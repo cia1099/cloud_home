@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-label="Cloud Home">
+<title>Cloud Home</title>
+<defs><radialGradient id="glow" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#0a84ff" stop-opacity=".22"/><stop offset="1" stop-color="#0a84ff" stop-opacity="0"/></radialGradient><filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="rgba(0,0,0,.6)"/></filter>
+    <linearGradient id="h-cd-tile" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#3a3a3c"/>
+      <stop offset="1" stop-color="#1c1c1e"/>
+    </linearGradient>
+    <linearGradient id="h-cd-glyph" gradientUnits="userSpaceOnUse" x1="0" y1="280" x2="0" y2="760">
+      <stop offset="0" stop-color="#6cb8ff"/>
+      <stop offset="1" stop-color="#2a7af0"/>
+    </linearGradient>
+  </defs>
+<rect width="1280" height="560" fill="#000000"/><rect width="1280" height="560" fill="url(#glow)"/><circle cx="640" cy="270" r="190" fill="none" stroke="#0a84ff" stroke-opacity="0.28" stroke-width="2"/><circle cx="640" cy="270" r="270" fill="none" stroke="#0a84ff" stroke-opacity="0.18" stroke-width="2"/><circle cx="640" cy="270" r="360" fill="none" stroke="#0a84ff" stroke-opacity="0.11" stroke-width="2"/><circle cx="640" cy="270" r="460" fill="none" stroke="#0a84ff" stroke-opacity="0.06" stroke-width="2"/><circle cx="640" cy="270" r="570" fill="none" stroke="#0a84ff" stroke-opacity="0.03" stroke-width="2"/><g filter="url(#lift)"><g transform="translate(520 150) scale(0.23438)">
+  <path d="M512 0C880 0 1024 144 1024 512C1024 880 880 1024 512 1024C144 1024 0 880 0 512C0 144 144 0 512 0Z" fill="url(#h-cd-tile)"/>
+  <g transform="translate(512 512) scale(1.12) translate(-520 -510)" fill="none" stroke="url(#h-cd-glyph)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" stroke-width="46"/>
+    <path d="M430 560L520 476L610 560M458 536V668H582V536" stroke-width="34"/>
+  </g>
+
+</g></g><text x="640" y="470" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','PingFang SC','PingFang TC','Noto Sans CJK SC','Noto Sans CJK TC','Segoe UI',Helvetica,Arial,sans-serif" font-size="76" font-weight="600" letter-spacing="-1.5" fill="#f5f5f7">Cloud Home</text>
+</svg>
