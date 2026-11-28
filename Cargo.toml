@@ -59,6 +59,9 @@ utoipa-scalar = { version = "0.3.0", features = ["axum"] }
 # 图片缩略图（image/预览）
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 
+# 照片 EXIF 拍摄时间读取（只在上传 / 回填时读一次）
+kamadak-exif = "0.6.2"
+
 # 批量下载打包（流式 ZIP / tar.gz）
 async_zip = { version = "0.0.19", features = ["tokio", "deflate"] }
 futures-lite = "2.6.1"

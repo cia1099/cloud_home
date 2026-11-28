@@ -6,6 +6,10 @@ use utoipa::{IntoParams, ToSchema};
 pub const FILE_TYPE_FILE: &str = "file";
 pub const FILE_TYPE_FOLDER: &str = "folder";
 
+/// 「图片」的唯一定义：MIME 类型以此前缀开头（jpeg、png、gif、webp、heic 等）。
+/// 缩略图、照片流（`GET /photos`）与回填都从这里取判断，不另写第二份。
+pub const IMAGE_MIME_PREFIX: &str = "image/";
+
 /// 数据库中的文件/资料夹行。
 #[derive(Debug, Clone, FromRow)]
 pub struct FileEntry {
@@ -22,6 +26,13 @@ pub struct FileEntry {
 impl FileEntry {
     pub fn is_folder(&self) -> bool {
         self.file_type == FILE_TYPE_FOLDER
+    }
+
+    /// 是否为图片文件（按 MIME 类型，见 [`IMAGE_MIME_PREFIX`]）。
+    pub fn is_image(&self) -> bool {
+        self.mime_type
+            .as_deref()
+            .is_some_and(|m| m.starts_with(IMAGE_MIME_PREFIX))
     }
 }
 

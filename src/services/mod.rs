@@ -9,3 +9,4 @@ pub mod thumbnail_service;
 pub mod trash_service;
 pub mod usage_service;
 pub mod user_service;
+pub mod photo_service;
