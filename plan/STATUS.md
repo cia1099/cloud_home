@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-11-29 (session 12) · R-078 gaps backend MERGED (204+62+12+7 tests, clippy only known warning). Running: frontend R-078 UI (agent/R-078-collections-ui2). Next: verify+merge, tester R-078, report deploy, ff main. Stray tmp: /tmp/ch-r078.*, /tmp/ch_r078, /tmp/ch078-*.
 - 2026-11-29 (session 12) · R-078 design committed (4a8f8fa, 81df549; not viewed). Running: backend-engineer R-078 gaps (agent/R-078-gaps). Next: frontend R-078 UI against its contract, tester, report deploy. Owner questions in design/collections-spec.md (Hidden PIN, duplicate keep rule, place localisation, smart albums+hidden).
 - 2026-11-29 (session 12) · R-078 UI blocked on design: designer running (main checkout) for design/collections-spec.md + mockup + glossary. Next: frontend R-078 UI (branch agent/R-078-collections-ui exists, empty), tester, report deploy.
 - 2026-11-29 (session 12) · R-078 backend MERGED (204+58+12+7 tests, clippy only known approval_http warning). Delegated frontend R-078 UI (agent/R-078-collections-ui). Gaps: no server-side root Photos folder/YYYY/MM upload setting. Next: verify+merge, tester R-078, report deploy, ff main.
