@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Photos stream backend (R-077).** `GET /photos` returns the caller's own
+  images from every folder (trash excluded, strict per-account scoping), newest
+  first by date taken (EXIF `DateTimeOriginal`, then file modified time, then
+  upload time), with keyset cursor pagination that stays stable while photos
+  are added, `from`/`to`/`folder` filters, and per item `width`/`height`,
+  `taken_at`, `folder_path`, `size_bytes`. Dimensions and the date are read
+  once (at upload, or by a startup backfill for older images) and stored by an
+  additive migration with a partial index; requests never open image files.
+  "Image" is defined once by MIME prefix and shared with the thumbnail service.
+  Thumbnails now also allow `size=2048` for the lightbox. HEIC/AVIF are listed
+  with null dimensions (no decoder added). New dependency: `kamadak-exif`
+  (pure-Rust EXIF reader).
 - **Registration ownership verification (R-024)** needed no new code: an email or
   phone given at registration is stored unverified and counts as verified only
   after the owner confirms the one-time code (`/me/identifier/verify/request` +
