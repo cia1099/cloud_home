@@ -8,6 +8,8 @@ import { LoadError } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
+import { Player } from '../player/Player'
+import { mediaKind } from '../preview/model'
 
 /** `/s/:token`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
 export function PublicSharePage() {
@@ -43,11 +45,31 @@ export function PublicSharePage() {
   }
 
   const share = state.data
+  const kind = share.file_type === 'file' && share.can_download ? mediaKind(share) : null
   return (
-    <AuthLayout>
-      <div className="public-file">
-        <FileGlyph item={{ id: '', name: share.name, file_type: share.file_type, mime_type: share.mime_type }} size={88} />
-      </div>
+    <AuthLayout wide={kind === 'video' || kind === 'audio'}>
+      {kind === 'video' || kind === 'audio' ? (
+        <Player
+          kind={kind}
+          name={share.name}
+          mime={share.mime_type}
+          sizeBytes={share.size_bytes}
+          src={publicDownloadUrl(token)}
+          downloadHref={publicDownloadUrl(token)}
+          userId="public"
+          fileId={token}
+          subtitlesFor={null}
+          previous={null}
+          next={null}
+          onGo={() => undefined}
+          autoStart={false}
+          embed
+        />
+      ) : (
+        <div className="public-file">
+          <FileGlyph item={{ id: '', name: share.name, file_type: share.file_type, mime_type: share.mime_type }} size={88} />
+        </div>
+      )}
       <h1>{share.name}</h1>
       <p className="sub">
         {t('public.shared_by', { name: share.shared_by })}

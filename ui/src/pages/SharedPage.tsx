@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { errorKey } from '../api/errors'
 import { getFile, type FileItem } from '../api/files'
-import { listReceived, listShares, markSeen, receivedDownloadUrl, revokeShare, type ReceivedShare, type Share } from '../api/shares'
+import { listReceived, listShares, markSeen, receivedDownloadUrl, receivedRawUrl, revokeShare, type ReceivedShare, type Share } from '../api/shares'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { ListSkeleton, LoadError, StateView } from '../components/StateView'
@@ -11,6 +11,8 @@ import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
+import { mediaKind, type MediaSource } from '../preview/model'
+import { Preview } from '../preview/Preview'
 import { expiresSoon, isExpired, shareUrl } from '../shares/model'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
@@ -84,7 +86,25 @@ function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) 
   )
 }
 
-function ReceivedRow({ item, onOpened }: { item: ReceivedShare; onOpened: () => void }) {
+/** The shared file as the preview sees it (the share, not a folder listing, is where it was found). */
+const asFileItem = (share: ReceivedShare): FileItem => ({
+  id: share.file_id,
+  name: share.name,
+  file_type: share.file_type,
+  size_bytes: share.size_bytes,
+  mime_type: share.mime_type,
+  parent_id: null,
+  created_at: share.created_at,
+  updated_at: share.created_at,
+})
+
+const receivedSource = (share: ReceivedShare): MediaSource => ({
+  raw: (fileId) => receivedRawUrl(share.id, fileId),
+  download: (fileId) => (share.can_download ? receivedDownloadUrl(share.id, fileId) : null),
+  subtitles: false,
+})
+
+function ReceivedRow({ item, onOpened, onPreview }: { item: ReceivedShare; onOpened: () => void; onPreview: (item: ReceivedShare) => void }) {
   const { t, tn, bytes, date } = useI18n()
   const unseen = item.seen_at === null
   const now = useNow()
@@ -103,7 +123,20 @@ function ReceivedRow({ item, onOpened }: { item: ReceivedShare; onOpened: () => 
               <span className="sr-only">{t('shared.new')}</span>
             </>
           )}
-          {item.name}
+          {item.file_type === 'file' && mediaKind(asFileItem(item)) ? (
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => {
+                opened()
+                onPreview(item)
+              }}
+            >
+              {item.name}
+            </button>
+          ) : (
+            item.name
+          )}
         </span>
         <span className="rmeta">
           <span className="small rclip">{[t('shared.from', { name: item.owner.display_name }), t('shared.on', { date: date(item.created_at) }), size].join(' · ')}</span>
@@ -132,6 +165,7 @@ export function SharedPage() {
   const own = useRemote(loadOwn)
   const received = useRemote(listReceived)
   const [stopping, setStopping] = useState<OwnShare | null>(null)
+  const [previewing, setPreviewing] = useState<ReceivedShare | null>(null)
 
   const reloadOwn = own.reload
   const reloadReceived = received.reload
@@ -139,6 +173,7 @@ export function SharedPage() {
   useStreamEvent('share.received', reloadReceived)
   useStreamEvent('share.revoked', reloadReceived)
 
+  const previewKind = previewing ? mediaKind(asFileItem(previewing)) : null
   const unseen = received.state.status === 'ready' && received.state.data.some((item) => item.seen_at === null)
   const choose = useCallback((next: 'by' | 'with') => setParams(next === 'with' ? { tab: 'with' } : {}, { replace: true }), [setParams])
 
@@ -158,7 +193,7 @@ export function SharedPage() {
     body = rows.length === 0 ? (
       <StateView icon="users" tone="gray" title={t('shared.with.empty.title')} text={t('shared.with.empty.text')} />
     ) : (
-      <VirtualRows items={rows} rowHeight={ROW_HEIGHT} itemKey={(item) => item.id} label={t('shared.tab.with')} render={(item) => <ReceivedRow item={item} onOpened={reloadReceived} />} />
+      <VirtualRows items={rows} rowHeight={ROW_HEIGHT} itemKey={(item) => item.id} label={t('shared.tab.with')} render={(item) => <ReceivedRow item={item} onOpened={reloadReceived} onPreview={setPreviewing} />} />
     )
   }
 
@@ -184,6 +219,16 @@ export function SharedPage() {
       <div id="shared-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="lbody">
         {body}
       </div>
+      {previewing && previewKind && (
+        <Preview
+          item={asFileItem(previewing)}
+          kind={previewKind}
+          gallery={[asFileItem(previewing)]}
+          onGo={() => undefined}
+          onClose={() => setPreviewing(null)}
+          source={receivedSource(previewing)}
+        />
+      )}
       {stopping && (
         <ConfirmDialog
           title={t('shared.stop.title', { name: stopping.file.name })}

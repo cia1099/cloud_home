@@ -1,5 +1,16 @@
-import type { FileItem } from '../api/files'
+import { downloadUrl, rawUrl, type FileItem } from '../api/files'
 import { kindOf } from '../files/model'
+
+/** Where the bytes of a file come from: the user's own files, or a file shared with them. */
+export interface MediaSource {
+  raw: (id: string) => string
+  /** Null when the owner switched downloading off. */
+  download: (id: string) => string | null
+  /** Subtitle files are listed for the user's own files only. */
+  subtitles: boolean
+}
+
+export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, subtitles: true }
 
 export type MediaKind = 'image' | 'audio' | 'video'
 
@@ -9,9 +20,10 @@ export function mediaKind(item: Pick<FileItem, 'file_type' | 'name' | 'mime_type
   return kind === 'image' || kind === 'audio' || kind === 'video' ? kind : null
 }
 
-/** What the gallery steps through: the images in display order for an image, otherwise just the file itself. */
+/** What the preview steps through: the files of the same kind in display order (images, songs, videos). */
 export function galleryOf<T extends Pick<FileItem, 'id' | 'file_type' | 'name' | 'mime_type'>>(items: readonly T[], current: T): T[] {
-  return mediaKind(current) === 'image' ? items.filter((item) => mediaKind(item) === 'image') : [current]
+  const kind = mediaKind(current)
+  return items.filter((item) => mediaKind(item) === kind)
 }
 
 /** The id `delta` steps from `id`, wrapping around at both ends; null when there is nothing else to show. */

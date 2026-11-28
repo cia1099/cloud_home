@@ -71,3 +71,6 @@ export const getPublicShare = (token: string, signal?: AbortSignal) => api<Publi
 export const publicDownloadUrl = (token: string) => `/api/v1/public/shares/${enc(token)}/download`
 
 export const receivedDownloadUrl = (shareId: string, fileId: string) => `/api/v1/shares/received/${enc(shareId)}/files/${enc(fileId)}/download`
+
+/** Inline stream (Range supported) of a file shared with the signed-in user. */
+export const receivedRawUrl = (shareId: string, fileId: string) => `/api/v1/shares/received/${enc(shareId)}/files/${enc(fileId)}/raw`
