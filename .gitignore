@@ -10,3 +10,4 @@ Cargo.lock
 /.verify
 /ui/dist
 /ui/node_modules
+/cloud_home.wiki/
