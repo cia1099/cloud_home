@@ -46,7 +46,7 @@ export function usePhotoStream(): PhotoStream {
   const retry = useRef<number | undefined>(undefined)
   const abort = useRef(new AbortController())
 
-  const pump = useCallback(() => {
+  const pump = useCallback(function pump() {
     const { days: all, byDay: loaded, chunks: parts, version: v } = latest.current
     if (v === 0) return
     const counts = new Map(all.map((d) => [d.date, d.count]))

@@ -69,6 +69,7 @@ export function FilesPage() {
   const location = useLocation()
   const previewId = params.get('preview')
   const query = params.get('q')?.trim() ?? ''
+  const selectId = params.get('select')
   const searching = query !== ''
   const coarse = useCoarse()
   const online = useOnline()
@@ -97,6 +98,14 @@ export function FilesPage() {
 
   const items = useMemo(() => (listing.status === 'ready' ? sortItems(listing.items, sort, INTL_TAGS[locale]) : []), [listing, sort, locale])
   const selectedItems = useMemo(() => items.filter((item) => selection.has(item.id)), [items, selection])
+
+  // "Show in Folder" from Photos arrives as ?select=<file id>: select that file (the list scrolls it into view).
+  const listingReady = listing.status === 'ready'
+  useEffect(() => {
+    if (!selectId || !listingReady) return
+    anchor.current = selectId
+    updateSelection(new Set([selectId]))
+  }, [selectId, listingReady, updateSelection])
 
   const refresh = useCallback(() => {
     reloadFolder()
@@ -316,6 +325,7 @@ export function FilesPage() {
         renameError={renaming?.error ?? null}
         coarse={coarse}
         label={t('files.items')}
+        revealId={selectId}
         actions={actions}
         footer={
           searching && search.hasMore ? (

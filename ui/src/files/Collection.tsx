@@ -42,10 +42,12 @@ interface Props {
   actions: CollectionActions
   /** Rendered after the last row (the "Show More" button of search results). */
   footer?: ReactNode
+  /** Scrolls this item into view (Show in Folder from Photos). */
+  revealId?: string | null
 }
 
 /** Windowed grid or list: only the rows near the viewport are in the DOM, so folders with thousands of items stay fast. */
-export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer }: Props) {
+export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer, revealId = null }: Props) {
   const { t, bytes, date } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   const [metrics, setMetrics] = useState({ width: 0, height: 0, top: 0 })
@@ -86,6 +88,13 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     else if (rowTop + rowHeight > element.scrollTop + element.clientHeight) element.scrollTop = rowTop + rowHeight - element.clientHeight
     setMetrics((m) => ({ ...m, top: element.scrollTop }))
   }
+
+  useEffect(() => {
+    const index = revealId ? items.findIndex((item) => item.id === revealId) : -1
+    if (index < 0 || metrics.height === 0) return
+    setActive(index)
+    reveal(index)
+  }, [revealId, metrics.height]) // runs when the target or the measured height changes; reveal reads the current layout
 
   const moveTo = (index: number, event: KeyboardEvent) => {
     event.preventDefault()

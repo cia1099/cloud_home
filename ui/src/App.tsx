@@ -6,6 +6,7 @@ import { SignInPage } from './auth/SignInPage'
 import { I18nProvider } from './i18n/I18nProvider'
 import { AdminPage } from './pages/AdminPage'
 import { FilesPage } from './pages/FilesPage'
+import { PhotosPage } from './pages/PhotosPage'
 import { PublicSharePage } from './pages/PublicSharePage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
@@ -13,6 +14,7 @@ import { StoragePage } from './pages/StoragePage'
 import { TrashPage } from './pages/TrashPage'
 import { SessionProvider } from './session/SessionProvider'
 import { AppShell } from './shell/AppShell'
+import { landingPath } from './shell/mode'
 import { RequireAuth } from './shell/RequireAuth'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { ToastProvider } from './toast/ToastProvider'
@@ -33,6 +35,7 @@ export function App() {
               <Route element={<RequireAuth />}>
                 <Route element={<AppShell />}>
                   <Route path="/files/:folderId?" element={<FilesPage />} />
+                  <Route path="/photos/:id?" element={<PhotosPage />} />
                   <Route path="/shared" element={<SharedPage />} />
                   <Route path="/trash" element={<TrashPage />} />
                   <Route path="/storage" element={<StoragePage />} />
@@ -40,7 +43,7 @@ export function App() {
                   <Route path="/admin" element={<AdminPage />} />
                 </Route>
               </Route>
-              <Route path="*" element={<Navigate to="/files" replace />} />
+              <Route path="*" element={<Navigate to={landingPath()} replace />} />
             </Routes>
             </ToastProvider>
           </SessionProvider>
