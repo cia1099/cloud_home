@@ -370,6 +370,17 @@ impl Server {
         });
     }
 
+    /// 直接改库：清掉照片元数据，模拟照片流上线前上传的旧行。
+    fn clear_photo_meta(&self) {
+        tokio::runtime::Runtime::new().unwrap().block_on(async {
+            let pool = self.db().await;
+            sqlx::query("UPDATE files SET width = NULL, height = NULL, photo_at = NULL")
+                .execute(&pool)
+                .await
+                .unwrap();
+        });
+    }
+
     fn log_text(&self) -> String {
         let mut text = std::fs::read_to_string(self.dir.join("stdout.log")).unwrap_or_default();
         let mut files = Vec::new();
@@ -3074,4 +3085,235 @@ fn registered_identifier_is_unverified_until_the_owner_confirms_the_code() {
     );
     assert_eq!(r.status, 200, "{}", r.body);
     assert!(verified(&alice) && !verified(&bob));
+}
+
+// =====================================================================
+// 照片流（R-077）
+// =====================================================================
+
+/// 带 EXIF DateTimeOriginal 的最小 JPEG（`date` 形如 `2019:07:01 12:30:45`）。
+fn jpeg_with_exif(date: &str) -> Vec<u8> {
+    let img = image::RgbImage::from_pixel(40, 20, image::Rgb([9, 9, 9]));
+    let mut jpg = Cursor::new(Vec::new());
+    img.write_to(&mut jpg, image::ImageFormat::Jpeg).unwrap();
+    let jpg = jpg.into_inner();
+    let mut tiff: Vec<u8> = b"MM\0\x2A\0\0\0\x08".to_vec();
+    tiff.extend([0, 1, 0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0x1A, 0, 0, 0, 0]);
+    tiff.extend([0, 1, 0x90, 0x03, 0, 2, 0, 0, 0, 20, 0, 0, 0, 0x2C, 0, 0, 0, 0]);
+    tiff.extend(date.as_bytes());
+    tiff.push(0);
+    let mut app1 = b"Exif\0\0".to_vec();
+    app1.extend(tiff);
+    let mut out = vec![0xFF, 0xD8, 0xFF, 0xE1];
+    out.extend(((app1.len() + 2) as u16).to_be_bytes());
+    out.extend(app1);
+    out.extend(&jpg[2..]);
+    out
+}
+
+fn photo_names(r: &Resp) -> Vec<String> {
+    r.items()
+        .iter()
+        .map(|i| i["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// 沿 `next_cursor` 翻完整个照片流，返回按顺序的文件名。
+fn all_photo_names(srv: &Server, who: &Acct, query: &str, limit: usize) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let mut path = format!("/photos?limit={limit}{query}");
+        if let Some(c) = &cursor {
+            path.push_str(&format!("&cursor={c}"));
+        }
+        let r = srv.get(who, &path);
+        assert_eq!(r.status, 200, "{path}: {}", r.body);
+        names.extend(photo_names(&r));
+        match r.data()["next_cursor"].as_str() {
+            Some(c) => cursor = Some(c.to_string()),
+            None => return names,
+        }
+    }
+}
+
+#[test]
+fn photos_list_only_own_non_trashed_images_and_never_leak_across_accounts() {
+    let (srv, alice, bob) = two();
+    let folder = srv.folder(&alice, None, "Trips");
+    let sub = srv.folder(&alice, Some(&folder), "2025");
+    srv.upload(&alice, None, "root.png", &png_bytes());
+    srv.upload(&alice, Some(&sub), "deep.png", &png_bytes());
+    srv.upload(&alice, None, "note.txt", b"text");
+    srv.upload(&alice, None, "clip.mp4", b"not a real video");
+    let gone = srv.upload(&alice, None, "gone.png", &png_bytes());
+    srv.upload(&bob, None, "bobs-secret.png", &png_bytes());
+
+    let r = srv.get(&alice, "/photos");
+    assert_eq!(r.status, 200);
+    let mut names = photo_names(&r);
+    names.sort();
+    assert_eq!(
+        names,
+        ["deep.png", "gone.png", "root.png"],
+        "只含图片，无文件夹/文本/视频"
+    );
+    let deep = r.items().iter().find(|i| i["name"] == "deep.png").unwrap();
+    assert_eq!(deep["folder_path"], "Trips/2025");
+    assert_eq!(deep["parent_id"], sub);
+    assert_eq!(
+        (deep["width"].as_i64(), deep["height"].as_i64()),
+        (Some(300), Some(200))
+    );
+    assert!(deep["taken_at"].as_str().unwrap().ends_with('Z'));
+    assert!(deep["size_bytes"].as_i64().unwrap() > 0);
+    let root = r.items().iter().find(|i| i["name"] == "root.png").unwrap();
+    assert_eq!(root["folder_path"], "");
+
+    // 回收站里的照片消失，还原后回来。
+    srv.delete_file(&alice, &gone);
+    assert!(!photo_names(&srv.get(&alice, "/photos")).contains(&"gone.png".to_string()));
+    let tid = srv.trash_id(&alice, &gone);
+    assert_eq!(
+        srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None)
+            .status,
+        200
+    );
+    assert!(photo_names(&srv.get(&alice, "/photos")).contains(&"gone.png".to_string()));
+
+    // 整个资料夹进回收站：其子树里的照片一并消失。
+    srv.delete_file(&alice, &folder);
+    let mut names = photo_names(&srv.get(&alice, "/photos"));
+    names.sort();
+    assert_eq!(names, ["gone.png", "root.png"]);
+
+    // 隔离：Bob 只看到自己的；Alice 的资料夹 id 对 Bob 是 404；Alice 的游标拿给 Bob 也不泄露。
+    assert_eq!(photo_names(&srv.get(&bob, "/photos")), ["bobs-secret.png"]);
+    assert_eq!(srv.get(&bob, &format!("/photos?folder={sub}")).status, 404);
+    let page = srv.get(&alice, "/photos?limit=1");
+    let cursor = page.data()["next_cursor"].as_str().unwrap();
+    let r = srv.get(&bob, &format!("/photos?cursor={cursor}"));
+    assert!(photo_names(&r).iter().all(|n| n == "bobs-secret.png"));
+    assert_eq!(srv.call(None, "GET", "/photos", None).status, 401);
+}
+
+#[test]
+fn photos_are_ordered_by_exif_then_mtime_and_pagination_stays_stable_while_adding() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    srv.upload(&alice, None, "d2020.jpg", &jpeg_with_exif("2020:01:01 10:00:00"));
+    srv.upload(&alice, None, "d2099.jpg", &jpeg_with_exif("2099:12:31 23:59:59"));
+    srv.upload(&alice, None, "d2001.jpg", &jpeg_with_exif("2001:02:03 04:05:06"));
+    // 没有 EXIF：用文件修改时间（刚上传 = 现在），介于 2020 与 2099 之间。
+    srv.upload(&alice, None, "plain.png", &png_bytes());
+    srv.upload(&alice, None, "d2010.jpg", &jpeg_with_exif("2010:05:05 05:05:05"));
+
+    let expected = ["d2099.jpg", "plain.png", "d2020.jpg", "d2010.jpg", "d2001.jpg"];
+    assert_eq!(all_photo_names(&srv, &alice, "", 100), expected);
+    assert_eq!(all_photo_names(&srv, &alice, "", 2), expected, "分页与整页顺序一致");
+
+    let r = srv.get(&alice, "/photos");
+    assert_eq!(r.items()[0]["taken_at"], "2099-12-31T23:59:59Z");
+    assert!(r.data()["next_cursor"].is_null(), "最后一页无游标");
+
+    // 翻到第二页前先新增一张最新的：已有的页不错位、不重复、不漏。
+    let p1 = srv.get(&alice, "/photos?limit=2");
+    assert_eq!(photo_names(&p1), ["d2099.jpg", "plain.png"]);
+    srv.upload(&alice, None, "newest.jpg", &jpeg_with_exif("2100:01:01 00:00:00"));
+    let cur = p1.data()["next_cursor"].as_str().unwrap();
+    let p2 = srv.get(&alice, &format!("/photos?limit=2&cursor={cur}"));
+    assert_eq!(photo_names(&p2), ["d2020.jpg", "d2010.jpg"]);
+    assert_eq!(photo_names(&srv.get(&alice, "/photos?limit=1")), ["newest.jpg"]);
+
+    assert_eq!(srv.get(&alice, "/photos?cursor=garbage").status, 400);
+    assert_eq!(
+        srv.get(&alice, "/photos?limit=0").items().len(),
+        1,
+        "limit 被夹到 1"
+    );
+}
+
+#[test]
+fn photos_filters_by_date_and_folder_and_rejects_bad_input() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let trips = srv.folder(&alice, None, "Trips");
+    let sub = srv.folder(&alice, Some(&trips), "2025");
+    let other = srv.folder(&alice, None, "Other");
+    srv.upload(&alice, Some(&trips), "a.jpg", &jpeg_with_exif("2024:03:10 08:00:00"));
+    srv.upload(&alice, Some(&sub), "b.jpg", &jpeg_with_exif("2024:03:11 23:59:59"));
+    srv.upload(&alice, Some(&other), "c.jpg", &jpeg_with_exif("2024:03:12 00:00:00"));
+    srv.upload(&alice, None, "d.jpg", &jpeg_with_exif("2023:01:01 00:00:00"));
+    let note = srv.upload(&alice, None, "n.txt", b"x");
+
+    let q = |s: &str| all_photo_names(&srv, &alice, s, 100);
+    assert_eq!(q("&from=2024-03-11&to=2024-03-11"), ["b.jpg"], "from/to 含当天整天");
+    assert_eq!(q("&from=2024-03-11"), ["c.jpg", "b.jpg"]);
+    assert_eq!(q("&to=2024-03-10"), ["a.jpg", "d.jpg"]);
+    assert_eq!(q(&format!("&folder={trips}")), ["b.jpg", "a.jpg"], "含子资料夹");
+    assert_eq!(q(&format!("&folder={sub}")), ["b.jpg"]);
+    assert_eq!(
+        q(&format!("&folder={trips}&from=2024-03-11")),
+        ["b.jpg"],
+        "筛选可组合"
+    );
+
+    for bad in ["from=yesterday", "to=2024-13-01", &format!("folder={note}")] {
+        assert_eq!(srv.get(&alice, &format!("/photos?{bad}")).status, 400, "{bad}");
+    }
+    assert_eq!(srv.get(&alice, "/photos?folder=nope").status, 404);
+}
+
+#[test]
+fn undecodable_images_stay_in_the_stream_as_placeholders_and_old_rows_are_backfilled() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    srv.upload(&alice, None, "shot.heic", b"ftypheic not decodable");
+    srv.upload(&alice, None, "ok.png", &png_bytes());
+    let r = srv.get(&alice, "/photos");
+    let heic = r.items().iter().find(|i| i["name"] == "shot.heic").unwrap();
+    assert_eq!(heic["mime_type"], "image/heic");
+    assert!(heic["width"].is_null() && heic["height"].is_null());
+    assert!(heic["taken_at"].as_str().is_some());
+
+    // 模拟「功能上线前上传的旧行」：清掉扫描结果并重启，启动回填会补上，尺寸恢复。
+    srv.clear_photo_meta();
+    let dir = srv.stop();
+    let srv = Server::start_in(dir, &[]);
+    let alice = relogin(&srv, "alice");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while srv.get(&alice, "/photos").items().len() != 2 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let r = srv.get(&alice, "/photos");
+    assert_eq!(r.items().len(), 2, "回填后旧图片回到照片流");
+    let ok = r.items().iter().find(|i| i["name"] == "ok.png").unwrap();
+    assert_eq!(ok["width"], 300);
+}
+
+#[test]
+fn photo_uploads_and_deletes_emit_file_events_and_lightbox_thumbnail_size_works() {
+    let (srv, alice, _bob) = two();
+    let mut stream = srv.events(&alice);
+    assert_eq!(stream.next(Duration::from_secs(5)).unwrap().0, "usage");
+    let id = srv.upload(&alice, None, "new.png", &png_bytes());
+    let created = stream
+        .wait_for("files", |d| d["kind"] == "created")
+        .expect("上传图片应发出 created 事件");
+    assert_eq!(created["file"]["id"], id);
+    assert_eq!(
+        created["file"]["mime_type"], "image/png",
+        "前端凭 mime 判断是否进照片流"
+    );
+
+    // 灯箱用的大尺寸缩略图复用现有缩略图服务。
+    let t = srv.get(&alice, &format!("/files/{id}/thumbnail?size=2048"));
+    assert_eq!(t.status, 200);
+    assert_eq!(&t.raw[..3], [0xFF, 0xD8, 0xFF]);
+
+    srv.delete_file(&alice, &id);
+    let deleted = stream
+        .wait_for("files", |d| d["kind"] == "deleted")
+        .expect("删除图片应发出 deleted 事件");
+    assert_eq!(deleted["file"]["id"], id);
 }
