@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Photos timeline and item details (R-077).** `GET /photos/timeline` returns
+  per-day photo counts (`{"data":{"days":[{"date":"2025-07-01","count":12}]}}`,
+  newest first) with the same `from`/`to`/`folder` filters and the same
+  owner-scoped, trash-excluding query as `GET /photos`. Each photo item now has
+  `taken_source` (`exif`, `mtime` or `upload`), stored by an additive migration.
+  Older rows are re-read once by the startup backfill.
+- **Subtitles (R-076).** `GET /files/:id/subtitles` lists the `.srt`/`.vtt`
+  files next to a video with the same base name (optional language tag, e.g.
+  `Trip.zh-CN.srt`); `GET /files/:id/subtitles/:sid` serves one as WebVTT
+  (SRT converted on the fly). Owner-scoped. Public share pages and received
+  shares do not get subtitles yet (they share a single file only).
 - **Photos stream backend (R-077).** `GET /photos` returns the caller's own
   images from every folder (trash excluded, strict per-account scoping), newest
   first by date taken (EXIF `DateTimeOriginal`, then file modified time, then
@@ -73,6 +84,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `20240101000010`). Existing public links are unchanged.
 
 ### Changed
+- **Breaking:** in `GET /photos` items `parent_id` is renamed to `folder_id`
+  (same meaning: containing folder id, `null` at the root; the old name is gone).
+- Photo `width`/`height` now follow the EXIF Orientation (swapped for
+  orientations 5-8), and thumbnails are auto-rotated, so rotated phone photos
+  display upright. Cached thumbnails of older photos are dropped by the backfill
+  and regenerated.
 - Internal cleanup, no behavior change: removed every `#[allow(dead_code)]` and
   the code behind it (unused `PayloadTooLarge` error variant, unused drive
   helpers, `ActivityTracker::wait_idle`, unread row fields); the upload form
