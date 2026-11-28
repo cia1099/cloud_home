@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
+import { hideFolderFromPhotos } from '../api/collections'
 import { createFolder, moveFile, renameFile, restoreFromTrash, trashFile, type FileItem } from '../api/files'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
@@ -225,6 +226,14 @@ export function FilesPage() {
     void finished.then(() => toast({ text: t('download.done') }), fail)
   }
 
+  const toggleHiddenFromPhotos = (folder: FileItem) => {
+    const hidden = !folder.hide_from_photos
+    hideFolderFromPhotos(folder.id, hidden).then(() => {
+      toast({ text: t(hidden ? 'fh.toast_on' : 'fh.toast_off', { name: folder.name }) })
+      refresh()
+    }, fail)
+  }
+
   const targetsFor = (item: FileItem) => (selection.has(item.id) ? selectedItems : [item])
 
   const actions: CollectionActions = {
@@ -245,6 +254,7 @@ export function FilesPage() {
       if (single) entries.push({ label: t('files.rename'), icon: 'edit', onSelect: () => setRenaming({ id: item.id, error: null }) })
       if (single) entries.push({ label: t('share.action'), icon: 'share', onSelect: () => setDialog('share') })
       entries.push({ label: t('files.move'), icon: 'move', onSelect: () => setDialog('move') })
+      if (single && item.file_type === 'folder') entries.push({ label: t(item.hide_from_photos ? 'fh.menu_show' : 'fh.title'), icon: item.hide_from_photos ? 'eye' : 'eyeOff', disabled: !online, onSelect: () => toggleHiddenFromPhotos(item) })
       entries.push({ label: t('files.delete'), icon: 'trash', danger: true, separated: true, onSelect: () => void trash(targets) })
       setMenu({ anchor: at, items: entries, label: t('files.actions', { name: item.name }) })
     },

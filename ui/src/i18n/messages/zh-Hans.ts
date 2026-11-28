@@ -681,4 +681,5 @@ export const zhHans: Messages = {
   'nav.library': '资料库',
   'nav.favorites': '个人收藏',
   'nav.hidden': '已隐藏',
+  'fh.marker': '已在“照片”中隐藏',
 }

@@ -682,6 +682,7 @@ export const en = {
   'nav.library': 'Library',
   'nav.favorites': 'Favorites',
   'nav.hidden': 'Hidden',
+  'fh.marker': 'Hidden from Photos',
 } as const
 
 export type MessageKey = keyof typeof en

@@ -10,7 +10,6 @@
 /* navigation */
 .navgroup { font-size: 12px; font-weight: 600; color: var(--text-2); padding: 14px 10px 4px; }
 @media (max-width: 1099px) { .navgroup { display: none; } }
-.phone-only { display: none; }
 @media (max-width: 699px) {
   .crumb.phone-only { display: inline-flex; }
   .dhead.phone-only { display: grid; }

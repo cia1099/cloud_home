@@ -682,4 +682,5 @@ export const zhHant: Messages = {
   'nav.library': '資料庫',
   'nav.favorites': '個人收藏',
   'nav.hidden': '已隱藏',
+  'fh.marker': '已在「照片」中隱藏',
 }

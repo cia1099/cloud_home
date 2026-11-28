@@ -197,6 +197,12 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         actions.menu(item, { x: event.clientX, y: event.clientY })
       },
     }
+    const mark = folder && item.hide_from_photos && (
+      <span className="fmark">
+        <Icon name="eyeOff" size={14} />
+        <span>{t('fh.marker')}</span>
+      </span>
+    )
     const tick = (
       <button
         type="button"
@@ -240,6 +246,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
           </div>
           <div className="nm">{name}</div>
           <div className="mt">{sub ?? (folder ? date(item.updated_at) : size)}</div>
+          {mark}
         </div>
       )
     }
@@ -255,6 +262,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
           <span className="rn">
             <span className="rn-name">{name}</span>
             {sub && <span className="sub">{sub}</span>}
+            {mark}
             <span className="sub compact">{[folder ? null : size, date(item.updated_at)].filter(Boolean).join(' · ')}</span>
           </span>
         </span>
