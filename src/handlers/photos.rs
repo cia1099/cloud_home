@@ -8,7 +8,7 @@ use utoipa::IntoParams;
 use crate::auth::AuthUser;
 use crate::error::{AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
-use crate::services::photo_service::{self, PhotoFilter, PhotoPage};
+use crate::services::photo_service::{self, PhotoFilter, PhotoPage, Timeline};
 use crate::state::AppState;
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -23,6 +23,18 @@ pub struct PhotosQuery {
     pub to: Option<String>,
     /// 只看某个资料夹（含其子资料夹）。
     pub folder: Option<String>,
+}
+
+fn build_filter(
+    from: Option<&str>,
+    to: Option<&str>,
+    folder: Option<String>,
+) -> AppResult<PhotoFilter> {
+    Ok(PhotoFilter {
+        from: parse_date("from", from)?,
+        to: parse_date("to", to)?,
+        folder: folder.filter(|f| !f.is_empty()),
+    })
 }
 
 fn parse_date(name: &str, v: Option<&str>) -> AppResult<Option<NaiveDate>> {
@@ -52,11 +64,7 @@ pub async fn list(
     user: AuthUser,
     Query(q): Query<PhotosQuery>,
 ) -> AppResult<ApiResponse<PhotoPage>> {
-    let filter = PhotoFilter {
-        from: parse_date("from", q.from.as_deref())?,
-        to: parse_date("to", q.to.as_deref())?,
-        folder: q.folder.filter(|f| !f.is_empty()),
-    };
+    let filter = build_filter(q.from.as_deref(), q.to.as_deref(), q.folder)?;
     let page = photo_service::list(
         &state.db,
         &user.user_id,
@@ -66,4 +74,40 @@ pub async fn list(
     )
     .await?;
     Ok(ApiResponse::new(page))
+}
+
+/// `GET /photos/timeline` 的查询参数：与 `GET /photos` 的筛选一致，没有分页。
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct TimelineQuery {
+    /// 起始日期（含），`YYYY-MM-DD`。
+    pub from: Option<String>,
+    /// 截止日期（含），`YYYY-MM-DD`。
+    pub to: Option<String>,
+    /// 只看某个资料夹（含其子资料夹）。
+    pub folder: Option<String>,
+}
+
+/// GET /photos/timeline
+#[utoipa::path(
+    get,
+    path = "/photos/timeline",
+    tag = "photos",
+    params(TimelineQuery),
+    responses(
+        (status = 200, description = "按日期统计的照片数（最新在前）", body = ApiResponse<Timeline>),
+        (status = 400, description = "参数无效（日期、folder 不是资料夹）", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "folder 不存在", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn timeline(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<TimelineQuery>,
+) -> AppResult<ApiResponse<Timeline>> {
+    let filter = build_filter(q.from.as_deref(), q.to.as_deref(), q.folder)?;
+    Ok(ApiResponse::new(
+        photo_service::timeline(&state.db, &user.user_id, &filter).await?,
+    ))
 }

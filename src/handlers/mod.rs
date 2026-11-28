@@ -101,6 +101,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(events::stream))
         // 照片流
         .routes(routes!(photos::list))
+        .routes(routes!(photos::timeline))
         // 搜索
         .routes(routes!(search::search))
         // 回收站

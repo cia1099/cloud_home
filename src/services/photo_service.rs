@@ -18,7 +18,7 @@ use crate::db::Db;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FILE, FILE_TYPE_FOLDER, IMAGE_MIME_PREFIX};
-use crate::services::file_service;
+use crate::services::{file_service, thumbnail_service};
 
 /// 单页条数：缺省值与上限。
 pub const DEFAULT_LIMIT: i64 = 100;
@@ -27,6 +27,11 @@ pub const MAX_LIMIT: i64 = 500;
 /// 固定的时间格式（UTC、秒精度），因此可直接按字符串比较与排序。
 const TIME_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 
+/// `photo_source` 的取值。
+const SOURCE_EXIF: &str = "exif";
+const SOURCE_MTIME: &str = "mtime";
+const SOURCE_UPLOAD: &str = "upload";
+
 /// 一张图片读到的元数据。
 #[derive(Debug, PartialEq)]
 pub struct PhotoMeta {
@@ -34,6 +39,8 @@ pub struct PhotoMeta {
     pub height: Option<i64>,
     /// 排序时间，固定格式 UTC 字符串。
     pub photo_at: String,
+    /// 排序时间的来源：`exif` / `mtime` / `upload`。
+    pub source: &'static str,
 }
 
 /// `GET /photos` 中的一张照片。
@@ -43,8 +50,8 @@ pub struct PhotoItem {
     pub name: String,
     pub mime_type: Option<String>,
     pub size_bytes: i64,
-    /// 所在资料夹 id，根目录为 null。
-    pub parent_id: Option<String>,
+    /// 所在资料夹 id，根目录为 null（供「在资料夹中显示」）。
+    pub folder_id: Option<String>,
     /// 所在资料夹的可读路径，如 `Trips/2025`；根目录为空字符串。
     pub folder_path: String,
     /// 像素宽高；无法解码的格式（如 HEIC）为 null，前端应显示占位。
@@ -53,6 +60,22 @@ pub struct PhotoItem {
     /// 拍摄时间（EXIF DateTimeOriginal，其次文件修改时间，最后上传时间），UTC。
     /// EXIF 不带时区，按 UTC 原样解读。
     pub taken_at: String,
+    /// `taken_at` 的来源：`exif`（EXIF DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间）。
+    pub taken_source: String,
+}
+
+/// `GET /photos/timeline` 的一个日期桶。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TimelineDay {
+    /// `taken_at` 的 UTC 日期，`YYYY-MM-DD`。
+    pub date: String,
+    pub count: i64,
+}
+
+/// `GET /photos/timeline` 响应体：最新的日期在前。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Timeline {
+    pub days: Vec<TimelineDay>,
 }
 
 /// `GET /photos` 响应体。
@@ -82,43 +105,65 @@ fn day_start(d: NaiveDate) -> String {
     format_utc(d.and_time(NaiveTime::MIN).and_utc())
 }
 
-/// 阻塞式读取元数据：头部尺寸 + EXIF 拍摄时间；读不出来的部分按回退链补齐。
+/// 阻塞式读取元数据：头部尺寸（按 EXIF 方向转正）+ EXIF 拍摄时间；读不出来的部分按回退链补齐。
 /// 解码失败（HEIC、损坏文件）不是错误：照片仍进入照片流，尺寸为空。
 pub fn read_meta(path: &Path, created_at: &str) -> PhotoMeta {
+    let exif = read_exif(path);
+
     // 只解析文件头，不解码像素。
     let (width, height) = ImageReader::open(path)
         .ok()
         .and_then(|r| r.with_guessed_format().ok())
         .and_then(|r| r.into_dimensions().ok())
         .map_or((None, None), |(w, h)| {
-            (Some(i64::from(w)), Some(i64::from(h)))
+            // EXIF 方向 5–8 是转 90°/270° 的：显示出来的宽高与文件头里的互换。
+            if exif.as_ref().and_then(exif_orientation).is_some_and(|o| (5..=8).contains(&o)) {
+                (Some(i64::from(h)), Some(i64::from(w)))
+            } else {
+                (Some(i64::from(w)), Some(i64::from(h)))
+            }
         });
 
-    let photo_at = exif_taken_at(path)
+    let (photo_at, source) = exif
+        .as_ref()
+        .and_then(exif_taken_at)
+        .map(|t| (t, SOURCE_EXIF))
         .or_else(|| {
             std::fs::metadata(path)
                 .and_then(|m| m.modified())
                 .ok()
-                .map(|t| format_utc(DateTime::<Utc>::from(t)))
+                .map(|t| (format_utc(DateTime::<Utc>::from(t)), SOURCE_MTIME))
         })
         .unwrap_or_else(|| {
-            DateTime::parse_from_rfc3339(created_at)
-                .map_or_else(|_| created_at.to_string(), |t| format_utc(t.to_utc()))
+            let t = DateTime::parse_from_rfc3339(created_at)
+                .map_or_else(|_| created_at.to_string(), |t| format_utc(t.to_utc()));
+            (t, SOURCE_UPLOAD)
         });
 
     PhotoMeta {
         width,
         height,
         photo_at,
+        source,
     }
 }
 
-/// EXIF `DateTimeOriginal`（如 `2024:07:01 12:30:45`）→ 固定格式 UTC 字符串。
-fn exif_taken_at(path: &Path) -> Option<String> {
+fn read_exif(path: &Path) -> Option<exif::Exif> {
     let file = std::fs::File::open(path).ok()?;
-    let exif = exif::Reader::new()
+    exif::Reader::new()
         .read_from_container(&mut BufReader::new(file))
-        .ok()?;
+        .ok()
+}
+
+/// EXIF `Orientation`（1–8）。
+fn exif_orientation(exif: &exif::Exif) -> Option<u32> {
+    exif.get_field(exif::Tag::Orientation, exif::In::PRIMARY)?
+        .value
+        .get_uint(0)
+}
+
+/// EXIF `DateTimeOriginal`（如 `2024:07:01 12:30:45`）→ 固定格式 UTC 字符串。
+fn exif_taken_at(exif: &exif::Exif) -> Option<String> {
     let field = exif.get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY)?;
     let exif::Value::Ascii(parts) = &field.value else {
         return None;
@@ -143,11 +188,13 @@ pub async fn scan_and_store(
         .await
         .map_err(|e| AppError::Other(anyhow::anyhow!("照片元数据任务失败: {e}")))?;
     sqlx::query(
-        "UPDATE files SET width = ?, height = ?, photo_at = ? WHERE id = ? AND owner_id = ?",
+        "UPDATE files SET width = ?, height = ?, photo_at = ?, photo_source = ? \
+         WHERE id = ? AND owner_id = ?",
     )
     .bind(meta.width)
     .bind(meta.height)
     .bind(&meta.photo_at)
+    .bind(meta.source)
     .bind(file_id)
     .bind(owner_id)
     .execute(db)
@@ -159,7 +206,7 @@ pub async fn scan_and_store(
 pub async fn backfill_batch(db: &Db, data_root: &Path, batch: i64) -> AppResult<usize> {
     let rows: Vec<(String, String, String)> = sqlx::query_as(
         "SELECT id, owner_id, created_at FROM files \
-         WHERE file_type = ? AND photo_at IS NULL AND mime_type LIKE ? LIMIT ?",
+         WHERE file_type = ? AND photo_source IS NULL AND mime_type LIKE ? LIMIT ?",
     )
     .bind(FILE_TYPE_FILE)
     .bind(format!("{IMAGE_MIME_PREFIX}%"))
@@ -169,6 +216,10 @@ pub async fn backfill_batch(db: &Db, data_root: &Path, batch: i64) -> AppResult<
     for (id, owner_id, created_at) in &rows {
         // 物理文件缺失时 read_meta 回退到上传时间，行照样被标记为已扫描，不会反复重试。
         scan_and_store(db, data_root, owner_id, id, created_at).await?;
+        // 旧缩略图缓存没有按 EXIF 方向转正，丢掉让它们按新规则重新生成。
+        for &size in thumbnail_service::ALLOWED_SIZES {
+            let _ = std::fs::remove_file(path_resolver::thumbnail_path(data_root, owner_id, id, size));
+        }
     }
     Ok(rows.len())
 }
@@ -198,19 +249,18 @@ type PhotoRow = (
     Option<i64>,
     Option<i64>,
     String,
+    String,
 );
 
-/// 查询当前账户的照片流：按 (photo_at, id) 倒序的键集分页。
-/// 新增照片只会出现在最前面，已翻过的页不会错位或重复。
-pub async fn list(
+/// 以 `select` 开头拼出「当前账户的照片」查询：只含本人、未进回收站、已扫描的图片，
+/// 并套用 from/to/folder 筛选。`GET /photos` 与 `GET /photos/timeline` 共用，
+/// 保证两者看到的是同一批照片。调用方可继续追加条件、排序与分页。
+async fn photo_query(
     db: &Db,
     owner_id: &str,
     filter: &PhotoFilter,
-    cursor: Option<&str>,
-    limit: i64,
-) -> AppResult<PhotoPage> {
-    let limit = limit.clamp(1, MAX_LIMIT);
-
+    select: &str,
+) -> AppResult<QueryBuilder<Sqlite>> {
     let mut q: QueryBuilder<Sqlite> = QueryBuilder::new("");
     if let Some(folder) = &filter.folder {
         // 校验资料夹归属当前账户且确为资料夹，再递归展开其子资料夹（同样限定 owner）。
@@ -229,12 +279,13 @@ pub async fn list(
         q.push_bind(FILE_TYPE_FOLDER);
         q.push(" AND f.is_deleted = 0) ");
     }
-    q.push(
-        "SELECT id, name, mime_type, size_bytes, parent_id, width, height, photo_at \
-         FROM files WHERE owner_id = ",
-    );
+    q.push(select);
+    q.push(" FROM files WHERE owner_id = ");
     q.push_bind(owner_id);
-    q.push(" AND is_deleted = 0 AND photo_at IS NOT NULL AND mime_type LIKE ");
+    q.push(
+        " AND is_deleted = 0 AND photo_at IS NOT NULL AND photo_source IS NOT NULL \
+         AND mime_type LIKE ",
+    );
     q.push_bind(format!("{IMAGE_MIME_PREFIX}%"));
     if filter.folder.is_some() {
         q.push(" AND parent_id IN (SELECT id FROM sub)");
@@ -248,6 +299,27 @@ pub async fn list(
         q.push(" AND photo_at < ");
         q.push_bind(day_start(to.succ_opt().unwrap_or(to)));
     }
+    Ok(q)
+}
+
+/// 查询当前账户的照片流：按 (photo_at, id) 倒序的键集分页。
+/// 新增照片只会出现在最前面，已翻过的页不会错位或重复。
+pub async fn list(
+    db: &Db,
+    owner_id: &str,
+    filter: &PhotoFilter,
+    cursor: Option<&str>,
+    limit: i64,
+) -> AppResult<PhotoPage> {
+    let limit = limit.clamp(1, MAX_LIMIT);
+
+    let mut q = photo_query(
+        db,
+        owner_id,
+        filter,
+        "SELECT id, name, mime_type, size_bytes, parent_id, width, height, photo_at, photo_source",
+    )
+    .await?;
     if let Some(cursor) = cursor {
         let (at, id) = decode_cursor(cursor)?;
         q.push(" AND (photo_at, id) < (");
@@ -271,24 +343,45 @@ pub async fn list(
     // 同一页里许多照片共享资料夹：每个资料夹只解析一次路径。
     let mut paths: HashMap<Option<String>, String> = HashMap::new();
     let mut items = Vec::with_capacity(rows.len());
-    for (id, name, mime_type, size_bytes, parent_id, width, height, photo_at) in rows {
-        if !paths.contains_key(&parent_id) {
-            let p = file_service::parent_path(db, owner_id, parent_id.as_deref()).await?;
-            paths.insert(parent_id.clone(), p);
+    for (id, name, mime_type, size_bytes, folder_id, width, height, photo_at, source) in rows {
+        if !paths.contains_key(&folder_id) {
+            let p = file_service::parent_path(db, owner_id, folder_id.as_deref()).await?;
+            paths.insert(folder_id.clone(), p);
         }
         items.push(PhotoItem {
             id,
             name,
             mime_type,
             size_bytes,
-            folder_path: paths[&parent_id].clone(),
-            parent_id,
+            folder_path: paths[&folder_id].clone(),
+            folder_id,
             width,
             height,
             taken_at: photo_at,
+            taken_source: source,
         });
     }
     Ok(PhotoPage { items, next_cursor })
+}
+
+/// 按 UTC 日期统计照片数，最新的日期在前；筛选条件与 [`list`] 相同。
+/// 走 `idx_files_photos(owner_id, photo_at DESC, …)`，一年只有几百行。
+pub async fn timeline(db: &Db, owner_id: &str, filter: &PhotoFilter) -> AppResult<Timeline> {
+    let mut q = photo_query(
+        db,
+        owner_id,
+        filter,
+        "SELECT substr(photo_at, 1, 10) AS day, COUNT(*)",
+    )
+    .await?;
+    q.push(" GROUP BY day ORDER BY day DESC");
+    let rows: Vec<(String, i64)> = q.build_query_as().fetch_all(db).await?;
+    Ok(Timeline {
+        days: rows
+            .into_iter()
+            .map(|(date, count)| TimelineDay { date, count })
+            .collect(),
+    })
 }
 
 #[cfg(test)]

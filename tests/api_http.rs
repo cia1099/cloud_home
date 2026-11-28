@@ -374,7 +374,7 @@ impl Server {
     fn clear_photo_meta(&self) {
         tokio::runtime::Runtime::new().unwrap().block_on(async {
             let pool = self.db().await;
-            sqlx::query("UPDATE files SET width = NULL, height = NULL, photo_at = NULL")
+            sqlx::query("UPDATE files SET width = NULL, height = NULL, photo_at = NULL, photo_source = NULL")
                 .execute(&pool)
                 .await
                 .unwrap();
@@ -3160,7 +3160,9 @@ fn photos_list_only_own_non_trashed_images_and_never_leak_across_accounts() {
     );
     let deep = r.items().iter().find(|i| i["name"] == "deep.png").unwrap();
     assert_eq!(deep["folder_path"], "Trips/2025");
-    assert_eq!(deep["parent_id"], sub);
+    assert_eq!(deep["folder_id"], sub);
+    assert!(deep.get("parent_id").is_none(), "parent_id 已改名为 folder_id");
+    assert_eq!(deep["taken_source"], "mtime");
     assert_eq!(
         (deep["width"].as_i64(), deep["height"].as_i64()),
         (Some(300), Some(200))
@@ -3316,4 +3318,109 @@ fn photo_uploads_and_deletes_emit_file_events_and_lightbox_thumbnail_size_works(
         .wait_for("files", |d| d["kind"] == "deleted")
         .expect("删除图片应发出 deleted 事件");
     assert_eq!(deleted["file"]["id"], id);
+}
+
+/// 只带 EXIF Orientation 的 40x20 JPEG（没有拍摄时间）。
+fn jpeg_with_orientation(orientation: u8) -> Vec<u8> {
+    let img = image::RgbImage::from_pixel(40, 20, image::Rgb([9, 9, 9]));
+    let mut jpg = Cursor::new(Vec::new());
+    img.write_to(&mut jpg, image::ImageFormat::Jpeg).unwrap();
+    let jpg = jpg.into_inner();
+    // 大端 TIFF：IFD0 只有一项 Orientation(0x0112, SHORT)。
+    let mut tiff: Vec<u8> = b"MM\0\x2A\0\0\0\x08".to_vec();
+    tiff.extend([0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0]);
+    let mut app1 = b"Exif\0\0".to_vec();
+    app1.extend(tiff);
+    let mut out = vec![0xFF, 0xD8, 0xFF, 0xE1];
+    out.extend(((app1.len() + 2) as u16).to_be_bytes());
+    out.extend(app1);
+    out.extend(&jpg[2..]);
+    out
+}
+
+#[test]
+fn photo_items_report_taken_source_and_folder_id() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let dir = srv.folder(&alice, None, "Trips");
+    srv.upload(&alice, Some(&dir), "e.jpg", &jpeg_with_exif("2020:01:01 10:00:00"));
+    srv.upload(&alice, None, "m.png", &png_bytes());
+    let r = srv.get(&alice, "/photos");
+    let by = |n: &str| r.items().iter().find(|i| i["name"] == n).unwrap().clone();
+    assert_eq!(by("e.jpg")["taken_source"], "exif");
+    assert_eq!(by("e.jpg")["folder_id"], dir);
+    assert_eq!(by("m.png")["taken_source"], "mtime");
+    assert!(by("m.png")["folder_id"].is_null());
+}
+
+#[test]
+fn photo_dimensions_follow_exif_orientation_and_thumbnails_are_upright() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let flat = srv.upload(&alice, None, "o1.jpg", &jpeg_with_orientation(1));
+    let rotated = srv.upload(&alice, None, "o6.jpg", &jpeg_with_orientation(6));
+    let other = srv.upload(&alice, None, "o8.jpg", &jpeg_with_orientation(8));
+    let r = srv.get(&alice, "/photos");
+    let dims = |n: &str| {
+        let i = r.items().iter().find(|i| i["name"] == n).unwrap();
+        (i["width"].as_i64().unwrap(), i["height"].as_i64().unwrap())
+    };
+    assert_eq!(dims("o1.jpg"), (40, 20));
+    assert_eq!(dims("o6.jpg"), (20, 40), "方向 6 宽高互换");
+    assert_eq!(dims("o8.jpg"), (20, 40), "方向 8 宽高互换");
+
+    let thumb_dims = |id: &str| {
+        let t = srv.get(&alice, &format!("/files/{id}/thumbnail?size=64"));
+        assert_eq!(t.status, 200);
+        let img = image::load_from_memory(&t.raw).unwrap();
+        (img.width(), img.height())
+    };
+    assert_eq!(thumb_dims(&flat), (64, 32));
+    assert_eq!(thumb_dims(&rotated), (32, 64), "缩略图已转正");
+    assert_eq!(thumb_dims(&other), (32, 64));
+}
+
+#[test]
+fn photo_timeline_counts_days_newest_first_with_same_filters_and_isolation() {
+    let (srv, alice, bob) = two();
+    let trips = srv.folder(&alice, None, "Trips");
+    let other = srv.folder(&alice, None, "Other");
+    srv.upload(&alice, Some(&trips), "a.jpg", &jpeg_with_exif("2024:03:10 08:00:00"));
+    srv.upload(&alice, Some(&trips), "b.jpg", &jpeg_with_exif("2024:03:10 23:59:59"));
+    srv.upload(&alice, Some(&other), "c.jpg", &jpeg_with_exif("2024:03:12 00:00:00"));
+    let gone = srv.upload(&alice, None, "d.jpg", &jpeg_with_exif("2023:01:01 00:00:00"));
+    srv.upload(&alice, None, "n.txt", b"x");
+    srv.upload(&bob, None, "bob.jpg", &jpeg_with_exif("2024:03:10 01:00:00"));
+
+    let days = |q: &str| -> Vec<(String, i64)> {
+        let r = srv.get(&alice, &format!("/photos/timeline{q}"));
+        assert_eq!(r.status, 200, "{}", r.body);
+        r.data()["days"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| (d["date"].as_str().unwrap().to_string(), d["count"].as_i64().unwrap()))
+            .collect()
+    };
+    let day = |d: &str, n: i64| (d.to_string(), n);
+    assert_eq!(
+        days(""),
+        [day("2024-03-12", 1), day("2024-03-10", 2), day("2023-01-01", 1)],
+        "最新在前；只算本人的图片"
+    );
+    assert_eq!(days(&format!("?folder={trips}")), [day("2024-03-10", 2)]);
+    assert_eq!(days("?from=2024-03-11"), [day("2024-03-12", 1)], "from/to 与照片流一致");
+    assert_eq!(days("?to=2023-12-31"), [day("2023-01-01", 1)]);
+
+    // 回收站里的照片不计。
+    srv.delete_file(&alice, &gone);
+    assert_eq!(days("").len(), 2);
+
+    // 响应形状与另一个账户的隔离。
+    let r = srv.get(&bob, "/photos/timeline");
+    assert_eq!(r.data()["days"], json!([{"date": "2024-03-10", "count": 1}]));
+    assert_eq!(srv.get(&bob, &format!("/photos/timeline?folder={trips}")).status, 404);
+    assert_eq!(srv.get(&alice, "/photos/timeline?from=bad").status, 400);
+    assert_eq!(srv.get(&alice, "/photos/timeline?folder=nope").status, 404);
+    assert_eq!(srv.call(None, "GET", "/photos/timeline", None).status, 401);
 }
