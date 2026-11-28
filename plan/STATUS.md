@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-11-29 (session 12) · R-078 backend MERGED (204+58+12+7 tests, clippy only known approval_http warning). Delegated frontend R-078 UI (agent/R-078-collections-ui). Gaps: no server-side root Photos folder/YYYY/MM upload setting. Next: verify+merge, tester R-078, report deploy, ff main.
 - 2026-11-29 (session 12) · R-076 player UI MERGED (ui build, 171 tests; browser-checked by worker in Chromium; autoplay/error state/WebKit unverified). R-076 backend parts (posters, tags, subtitle for shares, transcoding) still todo. Running: backend R-078 (agent/R-078-collections-api-2). Stray: /tmp/ch76.* and old worktree scratch.
 - 2026-11-29 (session 12) · previous session interrupted. R-077 tester work committed (578b05b). R-078 API and R-076 player left UNCOMMITTED in worktrees .claude/worktrees/agent-a8965fbcd6d1ed061 and agent-a6c6f4ce1b519394d; re-delegating to fresh workers that copy the files over and finish. Next: verify, merge, report deploy.
 - 2026-11-29 (session 11) · running: tester R-077 (main checkout), backend-engineer R-078 API (agent/R-078-collections-api), frontend-engineer R-076 player (agent/R-076-player). Note: flaky chat::flow_tests::bursts_are_coalesced_into_one_summary under load (passes alone 3/3). Next: verify+merge each, report deploy.
