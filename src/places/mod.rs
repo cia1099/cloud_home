@@ -58,9 +58,30 @@ mod tests {
 
     #[test]
     fn nearby_coordinates_resolve_to_the_city_and_country_code() {
-        assert_eq!(lookup(48.8566, 2.3522).as_deref(), Some("Paris, FR"));
-        assert_eq!(lookup(35.68, 139.76).as_deref(), Some("Tokyo, JP"));
-        assert_eq!(lookup(-33.87, 151.21).as_deref(), Some("Sydney, AU"));
+        assert_eq!(lookup(48.853, 2.349).as_deref(), Some("Paris, FR"));
+        assert_eq!(lookup(35.690, 139.692).as_deref(), Some("Tokyo, JP"));
+        assert_eq!(lookup(-33.868, 151.207).as_deref(), Some("Sydney, AU"));
+    }
+
+    /// 坐标的两个出口——地点查询与读取 EXIF 的照片服务——的源码里没有任何网络代码。
+    #[test]
+    fn the_modules_that_handle_coordinates_contain_no_network_code() {
+        let banned = [
+            ["req", "west"].concat(),
+            ["hy", "per"].concat(),
+            ["Tcp", "Stream"].concat(),
+            ["Udp", "Socket"].concat(),
+            ["std::", "net"].concat(),
+            ["tokio::", "net"].concat(),
+        ];
+        for (name, src) in [
+            ("places/mod.rs", include_str!("mod.rs")),
+            ("photo_service.rs", include_str!("../services/photo_service.rs")),
+        ] {
+            for word in &banned {
+                assert!(!src.contains(word.as_str()), "{name} 里出现了 {word}");
+            }
+        }
     }
 
     #[test]
