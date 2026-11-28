@@ -28,7 +28,7 @@ use crate::state::AppState;
     path = "/events/stream",
     tag = "usage",
     responses(
-        (status = 200, description = "SSE 事件流；`event: usage` 携带 UsageResponse，`event: files` 携带 FileChangeEvent，`event: share.received` / `event: share.revoked` 携带 `{share_id}`",
+        (status = 200, description = "SSE 事件流；`event: usage` 携带 UsageResponse，`event: files` 携带 FileChangeEvent，`event: share.received` / `event: share.revoked` 携带 `{share_id}`，`event: photos.changed` 携带 `{scope, album_id}`（scope 为 albums / album / favorites / hidden）",
          content_type = "text/event-stream", body = String),
         (status = 401, description = "认证失败", body = crate::error::ErrorResponse),
     ),
@@ -88,6 +88,17 @@ pub async fn stream(
                     }
                     Ok(ChangeEvent::Share(_)) => {
                         // 发给其他账户的分享通知。
+                    }
+                    Ok(ChangeEvent::Photos(notice)) if notice.owner_id == owner_id => {
+                        if let Ok(ev) = Event::default().event("photos.changed").json_data(serde_json::json!({
+                            "scope": notice.scope,
+                            "album_id": notice.album_id,
+                        })) {
+                            yield Ok(ev);
+                        }
+                    }
+                    Ok(ChangeEvent::Photos(_)) => {
+                        // 其他账户的照片合集变化。
                     }
                     Ok(ChangeEvent::UpdateAvailable(version)) => {
                         if let Ok(ev) = Event::default().event("update").json_data(serde_json::json!({ "version": version })) {

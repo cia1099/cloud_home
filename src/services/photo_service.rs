@@ -4,14 +4,15 @@
 //! 请求路径上永远不打开图片文件。所有查询按 `owner_id` 限定，且排除回收站。
 
 use std::collections::HashMap;
-use std::io::BufReader;
+use std::io::{BufReader, Read};
 use std::path::Path;
 
 use base64::Engine;
 use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, SecondsFormat, Utc};
 use image::ImageReader;
-use serde::Serialize;
-use sqlx::{QueryBuilder, Sqlite};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use sqlx::{FromRow, QueryBuilder, Sqlite};
 use utoipa::ToSchema;
 
 use crate::db::Db;
@@ -19,6 +20,9 @@ use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FILE, FILE_TYPE_FOLDER, IMAGE_MIME_PREFIX};
 use crate::services::{file_service, thumbnail_service};
+
+/// 「大图」分类的下限：10 MiB。
+pub const LARGE_BYTES: i64 = 10 * 1024 * 1024;
 
 /// 单页条数：缺省值与上限。
 pub const DEFAULT_LIMIT: i64 = 100;
@@ -62,6 +66,23 @@ pub struct PhotoItem {
     pub taken_at: String,
     /// `taken_at` 的来源：`exif`（EXIF DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间）。
     pub taken_source: String,
+    /// 是否已收藏。
+    pub favorite: bool,
+    /// 机型（EXIF 厂商 + 型号），未知为 null。后台惰性读取，刚上传时可能暂为 null。
+    pub camera: Option<String>,
+    /// 离线城市数据集推出的地点，如 `Paris, FR`；无 GPS 或附近无城市为 null。
+    pub place: Option<String>,
+    /// EXIF GPS 坐标（十进制度）；只返回给照片的主人。
+    pub gps: Option<Gps>,
+    /// 动图（多帧 GIF、动画 WebP）。
+    pub animated: bool,
+}
+
+/// EXIF GPS 坐标，十进制度，南纬西经为负。
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+pub struct Gps {
+    pub latitude: f64,
+    pub longitude: f64,
 }
 
 /// `GET /photos/timeline` 的一个日期桶。
@@ -86,8 +107,63 @@ pub struct PhotoPage {
     pub next_cursor: Option<String>,
 }
 
+/// 自动分类（无 AI，全部由元数据算出）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    /// 往年的今天拍的。
+    OnThisDay,
+    /// 截图：文件名像截图，或没有机型信息的屏幕尺寸 PNG。
+    Screenshots,
+    /// 全景：长边与短边之比不小于 2.5。
+    Panoramas,
+    /// 动图。
+    Animated,
+    /// 大图：不小于 [`LARGE_BYTES`]。
+    Large,
+}
+
+impl Category {
+    pub const ALL: [Category; 5] = [
+        Category::OnThisDay,
+        Category::Screenshots,
+        Category::Panoramas,
+        Category::Animated,
+        Category::Large,
+    ];
+
+    pub fn parse(s: &str) -> AppResult<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|c| c.as_str() == s)
+            .ok_or_else(|| AppError::BadRequest(format!("未知的 category: {s}")))
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Category::OnThisDay => "on_this_day",
+            Category::Screenshots => "screenshots",
+            Category::Panoramas => "panoramas",
+            Category::Animated => "animated",
+            Category::Large => "large",
+        }
+    }
+}
+
+/// 个别被隐藏的照片（`photo_hidden`）在某个视图里怎么处理。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum HiddenMode {
+    /// 排除（默认：时间线、分类、收藏、探索）。
+    #[default]
+    Exclude,
+    /// 只要被隐藏的（「已隐藏」视图）。
+    Only,
+    /// 不管（手动相册里的照片是用户亲手放进去的）。
+    Any,
+}
+
 /// `GET /photos` 的筛选条件（已解析）。
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct PhotoFilter {
     /// 含当天起。
     pub from: Option<NaiveDate>,
@@ -95,6 +171,18 @@ pub struct PhotoFilter {
     pub to: Option<NaiveDate>,
     /// 资料夹 id，含其所有子资料夹。
     pub folder: Option<String>,
+    /// 机型，`厂商 型号`。
+    pub camera: Option<String>,
+    /// 地点，`城市, 国家代码`。
+    pub place: Option<String>,
+    pub category: Option<Category>,
+    /// 只看收藏。
+    pub favorite: bool,
+    pub hidden: HiddenMode,
+    /// 手动相册 id（调用方已校验归属）：按相册内顺序列出成员。
+    pub album: Option<String>,
+    /// 「今天」（UTC），`on_this_day` 用；缺省取当前日期。
+    pub today: Option<NaiveDate>,
 }
 
 fn format_utc(t: DateTime<Utc>) -> String {
@@ -229,51 +317,354 @@ pub async fn backfill_batch(db: &Db, data_root: &Path, batch: i64) -> AppResult<
     Ok(rows.len())
 }
 
-fn encode_cursor(photo_at: &str, id: &str) -> String {
-    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!("{photo_at}|{id}"))
+/// 扩展元数据（机型、GPS、地点、动图、内容哈希）的惰性读取：同一时刻最多读一张，
+/// 且在阻塞线程里做，不抢请求路径的 CPU。
+static EXTRA_SCAN: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+
+/// 一张图片的扩展元数据。
+#[derive(Debug, Default)]
+pub struct ExtraMeta {
+    pub camera_make: Option<String>,
+    pub camera_model: Option<String>,
+    pub gps: Option<(f64, f64)>,
+    pub place: Option<String>,
+    pub animated: bool,
+    /// 文件内容的 SHA-256（十六进制）；文件读不出来为 `None`。
+    pub content_hash: Option<String>,
 }
 
-fn decode_cursor(cursor: &str) -> AppResult<(String, String)> {
+/// EXIF 的 ASCII 字段，去掉首尾空白与 NUL；空串视为没有。
+fn exif_text(exif: &exif::Exif, tag: exif::Tag) -> Option<String> {
+    let field = exif.get_field(tag, exif::In::PRIMARY)?;
+    let exif::Value::Ascii(parts) = &field.value else {
+        return None;
+    };
+    let s = String::from_utf8_lossy(parts.first()?)
+        .trim_matches(|c: char| c == ' ' || c == '\0')
+        .to_string();
+    (!s.is_empty()).then_some(s)
+}
+
+/// 度分秒 → 十进制度；南纬（S）与西经（W）为负。
+fn gps_degrees(dms: &[exif::Rational], reference: &[u8]) -> Option<f64> {
+    if dms.len() < 3 {
+        return None;
+    }
+    let d = dms[0].to_f64() + dms[1].to_f64() / 60.0 + dms[2].to_f64() / 3600.0;
+    Some(if matches!(reference.first(), Some(b'S' | b'W')) {
+        -d
+    } else {
+        d
+    })
+}
+
+fn exif_gps(exif: &exif::Exif) -> Option<(f64, f64)> {
+    let coord = |tag, ref_tag| {
+        let exif::Value::Rational(dms) = &exif.get_field(tag, exif::In::PRIMARY)?.value else {
+            return None;
+        };
+        let exif::Value::Ascii(r) = &exif.get_field(ref_tag, exif::In::PRIMARY)?.value else {
+            return None;
+        };
+        gps_degrees(dms, r.first()?)
+    };
+    Some((
+        coord(exif::Tag::GPSLatitude, exif::Tag::GPSLatitudeRef)?,
+        coord(exif::Tag::GPSLongitude, exif::Tag::GPSLongitudeRef)?,
+    ))
+}
+
+/// 动画 WebP：`RIFF….WEBPVP8X` 之后紧跟的头部里有 `ANIM` 块。
+fn webp_is_animated(head: &[u8]) -> bool {
+    head.len() > 16
+        && &head[..4] == b"RIFF"
+        && &head[8..12] == b"WEBP"
+        && &head[12..16] == b"VP8X"
+        && head[16..].windows(4).any(|w| w == b"ANIM")
+}
+
+/// 动图：多帧 GIF（只解前两帧，有界）或动画 WebP（只读文件头）。
+fn read_animated(path: &Path, mime: Option<&str>) -> bool {
+    use image::AnimationDecoder;
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    match mime {
+        Some("image/gif") => image::codecs::gif::GifDecoder::new(BufReader::new(file))
+            .map(|d| d.into_frames().take(2).filter(Result::is_ok).count() >= 2)
+            .unwrap_or(false),
+        Some("image/webp") => {
+            let mut head = Vec::with_capacity(64);
+            let _ = file.take(64).read_to_end(&mut head);
+            webp_is_animated(&head)
+        }
+        _ => false,
+    }
+}
+
+fn hash_file(path: &Path) -> Option<String> {
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            return Some(hex::encode(hasher.finalize()));
+        }
+        hasher.update(&buf[..n]);
+    }
+}
+
+/// 阻塞式读取扩展元数据。读不出来的部分留空，不是错误。
+pub fn read_extra(path: &Path, mime: Option<&str>) -> ExtraMeta {
+    let exif = read_exif(path);
+    let gps = exif.as_ref().and_then(exif_gps);
+    ExtraMeta {
+        camera_make: exif.as_ref().and_then(|e| exif_text(e, exif::Tag::Make)),
+        camera_model: exif.as_ref().and_then(|e| exif_text(e, exif::Tag::Model)),
+        // 坐标只在本机与内置城市表比较，不经过网络。
+        place: gps.and_then(|(lat, lon)| crate::places::lookup(lat, lon)),
+        gps,
+        animated: read_animated(path, mime),
+        content_hash: hash_file(path),
+    }
+}
+
+/// 读取并存下一张图片的扩展元数据；只写该账户名下的这一行。
+/// 文件读不出来时照样标记为已读，避免反复重试。
+pub async fn scan_extra_and_store(
+    db: &Db,
+    data_root: &Path,
+    owner_id: &str,
+    file_id: &str,
+    mime: Option<String>,
+) -> AppResult<()> {
+    let _permit = EXTRA_SCAN
+        .acquire()
+        .await
+        .map_err(|e| AppError::Other(anyhow::anyhow!("扩展元数据信号量关闭: {e}")))?;
+    let path = path_resolver::file_path(data_root, owner_id, file_id);
+    let meta = tokio::task::spawn_blocking(move || read_extra(&path, mime.as_deref()))
+        .await
+        .map_err(|e| AppError::Other(anyhow::anyhow!("照片扩展元数据任务失败: {e}")))?;
+    sqlx::query(
+        "UPDATE files SET camera_make = ?, camera_model = ?, gps_lat = ?, gps_lon = ?, \
+         place = ?, is_animated = ?, content_hash = ?, extra_scanned = 1 \
+         WHERE id = ? AND owner_id = ?",
+    )
+    .bind(&meta.camera_make)
+    .bind(&meta.camera_model)
+    .bind(meta.gps.map(|g| g.0))
+    .bind(meta.gps.map(|g| g.1))
+    .bind(&meta.place)
+    .bind(meta.animated)
+    .bind(&meta.content_hash)
+    .bind(file_id)
+    .bind(owner_id)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// 上传后在后台读取扩展元数据：不阻塞上传响应；失败只告警，启动回填会补上。
+pub fn spawn_extra_scan(
+    db: Db,
+    data_root: std::path::PathBuf,
+    owner_id: String,
+    file_id: String,
+    mime: Option<String>,
+) {
+    tokio::spawn(async move {
+        if let Err(e) = scan_extra_and_store(&db, &data_root, &owner_id, &file_id, mime).await {
+            tracing::warn!(error = %e, file_id = %file_id, "读取照片扩展元数据失败，留待回填");
+        }
+    });
+}
+
+/// 回填一批还没读扩展元数据的图片（含回收站里的），返回本批处理数量。
+pub async fn backfill_extra_batch(db: &Db, data_root: &Path, batch: i64) -> AppResult<usize> {
+    let rows: Vec<(String, String, Option<String>)> = sqlx::query_as(
+        "SELECT id, owner_id, mime_type FROM files \
+         WHERE extra_scanned = 0 AND file_type = ? AND mime_type LIKE ? LIMIT ?",
+    )
+    .bind(FILE_TYPE_FILE)
+    .bind(format!("{IMAGE_MIME_PREFIX}%"))
+    .bind(batch)
+    .fetch_all(db)
+    .await?;
+    for (id, owner_id, mime) in &rows {
+        scan_extra_and_store(db, data_root, owner_id, id, mime.clone()).await?;
+    }
+    Ok(rows.len())
+}
+
+/// 游标 = 排序键 + id。时间线的键是 `photo_at`，相册的键是相册内位置。
+fn encode_cursor(key: &str, id: &str) -> String {
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!("{key}|{id}"))
+}
+
+/// 解出游标；`album_order` 时键必须是整数位置，否则必须是我们自己生成的固定格式时间。
+fn decode_cursor(cursor: &str, album_order: bool) -> AppResult<(String, String)> {
     let bad = || AppError::BadRequest("cursor 无效".into());
     let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(cursor)
         .map_err(|_| bad())?;
     let text = String::from_utf8(raw).map_err(|_| bad())?;
-    let (at, id) = text.split_once('|').ok_or_else(bad)?;
-    // 游标里的时间必须是我们自己生成的固定格式。
-    NaiveDateTime::parse_from_str(at, TIME_FORMAT).map_err(|_| bad())?;
-    Ok((at.to_string(), id.to_string()))
+    let (key, id) = text.split_once('|').ok_or_else(bad)?;
+    if album_order {
+        key.parse::<i64>().map_err(|_| bad())?;
+    } else {
+        NaiveDateTime::parse_from_str(key, TIME_FORMAT).map_err(|_| bad())?;
+    }
+    Ok((key.to_string(), id.to_string()))
 }
 
-type PhotoRow = (
-    String,
-    String,
-    Option<String>,
-    i64,
-    Option<String>,
-    Option<i64>,
-    Option<i64>,
-    String,
-    String,
+/// 机型显示名：型号已含厂商名时（如 `Canon EOS 5D`）只用型号，否则 `厂商 型号`；全空为 NULL。
+macro_rules! camera_expr {
+    () => {
+        "NULLIF(CASE WHEN camera_model LIKE camera_make || '%' THEN camera_model \
+         ELSE TRIM(COALESCE(camera_make, '') || ' ' || COALESCE(camera_model, '')) END, '')"
+    };
+}
+pub(crate) use camera_expr;
+
+/// 一张照片的列表列（与 [`PhotoRow`] 一一对应，不含排序键）。
+pub(crate) const PHOTO_COLUMNS: &str = concat!(
+    "id, name, mime_type, size_bytes, parent_id, width, height, \
+     photo_at, photo_source, gps_lat, gps_lon, place, is_animated, \
+     EXISTS (SELECT 1 FROM photo_favorites pf \
+             WHERE pf.file_id = files.id AND pf.owner_id = files.owner_id) AS favorite, ",
+    camera_expr!(),
+    " AS camera"
 );
+
+#[derive(FromRow)]
+pub(crate) struct PhotoRow {
+    id: String,
+    name: String,
+    mime_type: Option<String>,
+    size_bytes: i64,
+    parent_id: Option<String>,
+    width: Option<i64>,
+    height: Option<i64>,
+    photo_at: String,
+    photo_source: String,
+    gps_lat: Option<f64>,
+    gps_lon: Option<f64>,
+    place: Option<String>,
+    is_animated: bool,
+    favorite: bool,
+    camera: Option<String>,
+}
+
+/// 把查询行变成 [`PhotoItem`]；同一批里许多照片共享资料夹，每个资料夹只解析一次路径。
+pub(crate) async fn into_items(
+    db: &Db,
+    owner_id: &str,
+    rows: Vec<PhotoRow>,
+) -> AppResult<Vec<PhotoItem>> {
+    let mut paths: HashMap<Option<String>, String> = HashMap::new();
+    let mut items = Vec::with_capacity(rows.len());
+    for r in rows {
+        if !paths.contains_key(&r.parent_id) {
+            let p = file_service::parent_path(db, owner_id, r.parent_id.as_deref()).await?;
+            paths.insert(r.parent_id.clone(), p);
+        }
+        items.push(PhotoItem {
+            id: r.id,
+            name: r.name,
+            mime_type: r.mime_type,
+            size_bytes: r.size_bytes,
+            folder_path: paths[&r.parent_id].clone(),
+            folder_id: r.parent_id,
+            width: r.width,
+            height: r.height,
+            taken_at: r.photo_at,
+            taken_source: r.photo_source,
+            favorite: r.favorite,
+            camera: r.camera,
+            place: r.place,
+            gps: r
+                .gps_lat
+                .zip(r.gps_lon)
+                .map(|(latitude, longitude)| Gps { latitude, longitude }),
+            animated: r.is_animated,
+        });
+    }
+    Ok(items)
+}
+
+/// 分类条件。屏幕尺寸 PNG：短边不小于 600 且长宽比在 1.3–2.5 之间（手机、平板、桌面截图）。
+fn push_category(q: &mut QueryBuilder<Sqlite>, category: Category, today: NaiveDate) {
+    match category {
+        Category::OnThisDay => {
+            q.push(" AND substr(photo_at, 6, 5) = ");
+            q.push_bind(today.format("%m-%d").to_string());
+            q.push(" AND substr(photo_at, 1, 4) < ");
+            q.push_bind(today.format("%Y").to_string());
+        }
+        Category::Screenshots => {
+            q.push(
+                " AND (lower(name) LIKE '%screenshot%' OR lower(name) LIKE '%screen shot%' \
+                 OR name LIKE '屏幕截图%' OR name LIKE '截屏%' OR name LIKE '截图%' \
+                 OR (mime_type = 'image/png' AND camera_make IS NULL AND width IS NOT NULL \
+                     AND height IS NOT NULL AND MIN(width, height) >= 600 \
+                     AND MAX(width, height) * 10 >= MIN(width, height) * 13 \
+                     AND MAX(width, height) * 10 <= MIN(width, height) * 25))",
+            );
+        }
+        Category::Panoramas => {
+            q.push(
+                " AND width IS NOT NULL AND height IS NOT NULL AND MIN(width, height) > 0 \
+                 AND MAX(width, height) * 10 >= MIN(width, height) * 25",
+            );
+        }
+        Category::Animated => {
+            q.push(" AND is_animated = 1");
+        }
+        Category::Large => {
+            q.push(" AND size_bytes >= ");
+            q.push_bind(LARGE_BYTES);
+        }
+    }
+}
 
 /// 以 `select` 开头拼出「当前账户的照片」查询：只含本人、未进回收站、已扫描的图片，
 /// 并套用 from/to/folder 筛选。`GET /photos` 与 `GET /photos/timeline` 共用，
 /// 保证两者看到的是同一批照片。调用方可继续追加条件、排序与分页。
-async fn photo_query(
+///
+/// 所有照片视图都经过这里，因此这些规则只写一份：
+/// - 隐藏资料夹（`hide_from_photos`，含其子资料夹）里的图片在任何视图都不出现；
+/// - 个别被隐藏的照片按 `filter.hidden` 处理；
+/// - 相册成员关系、收藏、分类、机型、地点都在这里变成 SQL 条件，且始终带 `owner_id`。
+pub(crate) async fn photo_query(
     db: &Db,
     owner_id: &str,
     filter: &PhotoFilter,
     select: &str,
 ) -> AppResult<QueryBuilder<Sqlite>> {
-    let mut q: QueryBuilder<Sqlite> = QueryBuilder::new("");
+    let mut q: QueryBuilder<Sqlite> = QueryBuilder::new(
+        "WITH RECURSIVE hid(id) AS (SELECT id FROM files WHERE owner_id = ",
+    );
+    // hid：被隐藏的资料夹及其所有子资料夹（限定 owner）。
+    q.push_bind(owner_id);
+    q.push(" AND file_type = ");
+    q.push_bind(FILE_TYPE_FOLDER);
+    q.push(
+        " AND hide_from_photos = 1 UNION SELECT f.id FROM files f JOIN hid ON f.parent_id = hid.id \
+         WHERE f.owner_id = ",
+    );
+    q.push_bind(owner_id);
+    q.push(" AND f.file_type = ");
+    q.push_bind(FILE_TYPE_FOLDER);
+    q.push(")");
     if let Some(folder) = &filter.folder {
         // 校验资料夹归属当前账户且确为资料夹，再递归展开其子资料夹（同样限定 owner）。
         let entry = file_service::get_owned(db, owner_id, folder).await?;
         if !entry.is_folder() {
             return Err(AppError::BadRequest("folder 必须是资料夹".into()));
         }
-        q.push("WITH RECURSIVE sub(id) AS (SELECT ");
+        q.push(", sub(id) AS (SELECT ");
         q.push_bind(entry.id);
         q.push(
             " UNION ALL SELECT f.id FROM files f JOIN sub ON f.parent_id = sub.id \
@@ -282,18 +673,56 @@ async fn photo_query(
         q.push_bind(owner_id);
         q.push(" AND f.file_type = ");
         q.push_bind(FILE_TYPE_FOLDER);
-        q.push(" AND f.is_deleted = 0) ");
+        q.push(" AND f.is_deleted = 0)");
     }
+    q.push(" ");
     q.push(select);
-    q.push(" FROM files WHERE owner_id = ");
+    q.push(" FROM files");
+    if let Some(album) = &filter.album {
+        q.push(" JOIN album_items ai ON ai.file_id = files.id AND ai.album_id = ");
+        q.push_bind(album.clone());
+    }
+    q.push(" WHERE owner_id = ");
     q.push_bind(owner_id);
     q.push(
         " AND is_deleted = 0 AND photo_at IS NOT NULL AND photo_source IS NOT NULL \
-         AND mime_type LIKE ",
+         AND (parent_id IS NULL OR parent_id NOT IN (SELECT id FROM hid)) AND mime_type LIKE ",
     );
     q.push_bind(format!("{IMAGE_MIME_PREFIX}%"));
     if filter.folder.is_some() {
         q.push(" AND parent_id IN (SELECT id FROM sub)");
+    }
+    match filter.hidden {
+        HiddenMode::Exclude => {
+            q.push(
+                " AND NOT EXISTS (SELECT 1 FROM photo_hidden ph \
+                 WHERE ph.file_id = files.id AND ph.owner_id = files.owner_id)",
+            );
+        }
+        HiddenMode::Only => {
+            q.push(
+                " AND EXISTS (SELECT 1 FROM photo_hidden ph \
+                 WHERE ph.file_id = files.id AND ph.owner_id = files.owner_id)",
+            );
+        }
+        HiddenMode::Any => {}
+    }
+    if filter.favorite {
+        q.push(
+            " AND EXISTS (SELECT 1 FROM photo_favorites pf \
+             WHERE pf.file_id = files.id AND pf.owner_id = files.owner_id)",
+        );
+    }
+    if let Some(camera) = &filter.camera {
+        q.push(concat!(" AND ", camera_expr!(), " = "));
+        q.push_bind(camera.clone());
+    }
+    if let Some(place) = &filter.place {
+        q.push(" AND place = ");
+        q.push_bind(place.clone());
+    }
+    if let Some(category) = filter.category {
+        push_category(&mut q, category, filter.today.unwrap_or_else(|| Utc::now().date_naive()));
     }
     if let Some(from) = filter.from {
         q.push(" AND photo_at >= ");
@@ -318,54 +747,55 @@ pub async fn list(
 ) -> AppResult<PhotoPage> {
     let limit = limit.clamp(1, MAX_LIMIT);
 
+    // 相册按相册内位置升序，其余按拍摄时间倒序。
+    let album_order = filter.album.is_some();
+    let key = if album_order {
+        "CAST(ai.position AS TEXT)"
+    } else {
+        "photo_at"
+    };
     let mut q = photo_query(
         db,
         owner_id,
         filter,
-        "SELECT id, name, mime_type, size_bytes, parent_id, width, height, photo_at, photo_source",
+        &format!("SELECT {PHOTO_COLUMNS}, {key} AS sort_key"),
     )
     .await?;
     if let Some(cursor) = cursor {
-        let (at, id) = decode_cursor(cursor)?;
-        q.push(" AND (photo_at, id) < (");
-        q.push_bind(at);
+        let (k, id) = decode_cursor(cursor, album_order)?;
+        if album_order {
+            q.push(" AND (ai.position, id) > (");
+            q.push_bind(k.parse::<i64>().unwrap_or(0));
+        } else {
+            q.push(" AND (photo_at, id) < (");
+            q.push_bind(k);
+        }
         q.push(", ");
         q.push_bind(id);
         q.push(")");
     }
-    q.push(" ORDER BY photo_at DESC, id DESC LIMIT ");
+    q.push(if album_order {
+        " ORDER BY ai.position ASC, id ASC LIMIT "
+    } else {
+        " ORDER BY photo_at DESC, id DESC LIMIT "
+    });
     q.push_bind(limit + 1);
 
-    let mut rows: Vec<PhotoRow> = q.build_query_as().fetch_all(db).await?;
+    let mut rows: Vec<(PhotoRow, String)> = q
+        .build()
+        .try_map(|r: sqlx::sqlite::SqliteRow| {
+            Ok((PhotoRow::from_row(&r)?, sqlx::Row::try_get(&r, "sort_key")?))
+        })
+        .fetch_all(db)
+        .await?;
 
     let next_cursor = if rows.len() as i64 > limit {
         rows.truncate(limit as usize);
-        rows.last().map(|r| encode_cursor(&r.7, &r.0))
+        rows.last().map(|(r, k)| encode_cursor(k, &r.id))
     } else {
         None
     };
-
-    // 同一页里许多照片共享资料夹：每个资料夹只解析一次路径。
-    let mut paths: HashMap<Option<String>, String> = HashMap::new();
-    let mut items = Vec::with_capacity(rows.len());
-    for (id, name, mime_type, size_bytes, folder_id, width, height, photo_at, source) in rows {
-        if !paths.contains_key(&folder_id) {
-            let p = file_service::parent_path(db, owner_id, folder_id.as_deref()).await?;
-            paths.insert(folder_id.clone(), p);
-        }
-        items.push(PhotoItem {
-            id,
-            name,
-            mime_type,
-            size_bytes,
-            folder_path: paths[&folder_id].clone(),
-            folder_id,
-            width,
-            height,
-            taken_at: photo_at,
-            taken_source: source,
-        });
-    }
+    let items = into_items(db, owner_id, rows.into_iter().map(|(r, _)| r).collect()).await?;
     Ok(PhotoPage { items, next_cursor })
 }
 
@@ -478,12 +908,36 @@ mod tests {
     fn cursor_round_trips_and_rejects_garbage() {
         let c = encode_cursor("2024-01-02T03:04:05Z", "abc");
         assert_eq!(
-            decode_cursor(&c).unwrap(),
+            decode_cursor(&c, false).unwrap(),
             ("2024-01-02T03:04:05Z".into(), "abc".into())
         );
         let enc = |s: &str| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(s);
-        assert!(decode_cursor("!!!").is_err());
-        assert!(decode_cursor(&enc("nope")).is_err());
-        assert!(decode_cursor(&enc("x|y")).is_err());
+        assert!(decode_cursor("!!!", false).is_err());
+        assert!(decode_cursor(&enc("nope"), false).is_err());
+        assert!(decode_cursor(&enc("x|y"), false).is_err());
+        // 相册游标的键是整数位置，时间格式的游标在相册里无效，反之亦然。
+        assert_eq!(
+            decode_cursor(&encode_cursor("7", "abc"), true).unwrap(),
+            ("7".into(), "abc".into())
+        );
+        assert!(decode_cursor(&c, true).is_err());
+        assert!(decode_cursor(&encode_cursor("7", "abc"), false).is_err());
+    }
+
+    #[test]
+    fn gps_rationals_become_signed_decimal_degrees() {
+        let r = |n, d| exif::Rational { num: n, denom: d };
+        let v = [r(48, 1), r(51, 1), r(2400, 100)];
+        let north = gps_degrees(&v, b"N").unwrap();
+        assert!((north - 48.8567).abs() < 1e-3);
+        assert!(gps_degrees(&v, b"S").unwrap() < 0.0);
+        assert!(gps_degrees(&v, b"W").unwrap() < 0.0);
+        assert_eq!(gps_degrees(&v[..2], b"N"), None);
+    }
+
+    #[test]
+    fn webp_animation_flag_comes_from_the_anim_chunk() {
+        assert!(webp_is_animated(b"RIFF\x20\0\0\0WEBPVP8X\x0a\0\0\0\x02\0\0\0\0\0\0\0ANIM"));
+        assert!(!webp_is_animated(b"RIFF\x20\0\0\0WEBPVP8 \x0a\0\0\0\0\0\0\0\0\0\0\0"));
     }
 }

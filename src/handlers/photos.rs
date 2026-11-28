@@ -8,9 +8,14 @@ use utoipa::IntoParams;
 use crate::auth::AuthUser;
 use crate::error::{AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
-use crate::services::photo_service::{self, PhotoFilter, PhotoPage, Timeline};
+use crate::services::collection_service;
+use crate::services::explore_service::{self, Duplicates, Explore};
+use crate::services::photo_service::{
+    self, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, Timeline,
+};
 use crate::state::AppState;
 
+/// `GET /photos` 与 `GET /photos/timeline` 共用的查询参数（时间线忽略 `cursor` 与 `limit`）。
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct PhotosQuery {
     /// 上一页响应里的 `next_cursor`；缺省为从最新一张开始。
@@ -23,17 +28,44 @@ pub struct PhotosQuery {
     pub to: Option<String>,
     /// 只看某个资料夹（含其子资料夹）。
     pub folder: Option<String>,
+    /// 机型，取 `GET /photos/explore` 里 `cameras` 的名称。
+    pub camera: Option<String>,
+    /// 地点，取 `GET /photos/explore` 里 `places` 的名称。
+    pub place: Option<String>,
+    /// 自动分类：`on_this_day`、`screenshots`、`panoramas`、`animated`、`large`。
+    pub category: Option<String>,
+    /// 为 true 时只看收藏。
+    pub favorite: Option<bool>,
+    /// 为 `only` 时只看被隐藏的照片（「已隐藏」视图）；缺省不含它们。
+    pub hidden: Option<String>,
+    /// 相册 id：手动相册按相册内顺序列出成员，智能相册按保存的条件；
+    /// 给出时其余筛选参数（日期、机型等）不再生效。
+    pub album: Option<String>,
 }
 
-fn build_filter(
-    from: Option<&str>,
-    to: Option<&str>,
-    folder: Option<String>,
-) -> AppResult<PhotoFilter> {
+async fn build_filter(state: &AppState, owner_id: &str, q: &PhotosQuery) -> AppResult<PhotoFilter> {
+    if let Some(album) = q.album.as_deref().filter(|a| !a.is_empty()) {
+        return collection_service::album_filter(&state.db, owner_id, album).await;
+    }
     Ok(PhotoFilter {
-        from: parse_date("from", from)?,
-        to: parse_date("to", to)?,
-        folder: folder.filter(|f| !f.is_empty()),
+        from: parse_date("from", q.from.as_deref())?,
+        to: parse_date("to", q.to.as_deref())?,
+        folder: q.folder.clone().filter(|f| !f.is_empty()),
+        camera: q.camera.clone().filter(|c| !c.is_empty()),
+        place: q.place.clone().filter(|p| !p.is_empty()),
+        category: q
+            .category
+            .as_deref()
+            .filter(|c| !c.is_empty())
+            .map(Category::parse)
+            .transpose()?,
+        favorite: q.favorite.unwrap_or(false),
+        hidden: match q.hidden.as_deref() {
+            None | Some("") => HiddenMode::Exclude,
+            Some("only") => HiddenMode::Only,
+            Some(_) => return Err(AppError::BadRequest("hidden 只能是 only".into())),
+        },
+        ..PhotoFilter::default()
     })
 }
 
@@ -53,9 +85,9 @@ fn parse_date(name: &str, v: Option<&str>) -> AppResult<Option<NaiveDate>> {
     params(PhotosQuery),
     responses(
         (status = 200, description = "照片流（最新在前）", body = ApiResponse<PhotoPage>),
-        (status = 400, description = "参数无效（cursor、日期、folder 不是资料夹）", body = ErrorResponse),
+        (status = 400, description = "参数无效（cursor、日期、category、hidden、folder 不是资料夹）", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
-        (status = 404, description = "folder 不存在", body = ErrorResponse),
+        (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
@@ -64,7 +96,7 @@ pub async fn list(
     user: AuthUser,
     Query(q): Query<PhotosQuery>,
 ) -> AppResult<ApiResponse<PhotoPage>> {
-    let filter = build_filter(q.from.as_deref(), q.to.as_deref(), q.folder)?;
+    let filter = build_filter(&state, &user.user_id, &q).await?;
     let page = photo_service::list(
         &state.db,
         &user.user_id,
@@ -76,38 +108,101 @@ pub async fn list(
     Ok(ApiResponse::new(page))
 }
 
-/// `GET /photos/timeline` 的查询参数：与 `GET /photos` 的筛选一致，没有分页。
-#[derive(Debug, Deserialize, IntoParams)]
-pub struct TimelineQuery {
-    /// 起始日期（含），`YYYY-MM-DD`。
-    pub from: Option<String>,
-    /// 截止日期（含），`YYYY-MM-DD`。
-    pub to: Option<String>,
-    /// 只看某个资料夹（含其子资料夹）。
-    pub folder: Option<String>,
-}
-
 /// GET /photos/timeline
 #[utoipa::path(
     get,
     path = "/photos/timeline",
     tag = "photos",
-    params(TimelineQuery),
+    params(PhotosQuery),
     responses(
         (status = 200, description = "按日期统计的照片数（最新在前）", body = ApiResponse<Timeline>),
         (status = 400, description = "参数无效（日期、folder 不是资料夹）", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
-        (status = 404, description = "folder 不存在", body = ErrorResponse),
+        (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
 pub async fn timeline(
     State(state): State<AppState>,
     user: AuthUser,
-    Query(q): Query<TimelineQuery>,
+    Query(q): Query<PhotosQuery>,
 ) -> AppResult<ApiResponse<Timeline>> {
-    let filter = build_filter(q.from.as_deref(), q.to.as_deref(), q.folder)?;
+    let filter = build_filter(&state, &user.user_id, &q).await?;
     Ok(ApiResponse::new(
         photo_service::timeline(&state.db, &user.user_id, &filter).await?,
+    ))
+}
+
+/// GET /photos/explore
+#[utoipa::path(
+    get,
+    path = "/photos/explore",
+    tag = "photos",
+    responses(
+        (status = 200, description = "自动分类、机型、地点、资料夹的计数与封面（只含有照片的项）", body = ApiResponse<Explore>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn explore(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<Explore>> {
+    Ok(ApiResponse::new(
+        explore_service::explore(&state.db, &user.user_id).await?,
+    ))
+}
+
+/// GET /photos/duplicates
+#[utoipa::path(
+    get,
+    path = "/photos/duplicates",
+    tag = "photos",
+    responses(
+        (status = 200, description = "内容完全相同的照片分组（只读：服务端从不自动删除，用户确认后用 DELETE /files/{id} 移入回收站）", body = ApiResponse<Duplicates>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn duplicates(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<Duplicates>> {
+    Ok(ApiResponse::new(
+        explore_service::duplicates(&state.db, &user.user_id).await?,
+    ))
+}
+
+/// `GET /photos/largest` 的查询参数。
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct LargestQuery {
+    /// 条数，缺省 50，最大 200。
+    pub limit: Option<i64>,
+}
+
+/// GET /photos/largest
+#[utoipa::path(
+    get,
+    path = "/photos/largest",
+    tag = "photos",
+    params(LargestQuery),
+    responses(
+        (status = 200, description = "占空间最大的照片，大的在前", body = ApiResponse<Vec<PhotoItem>>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn largest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<LargestQuery>,
+) -> AppResult<ApiResponse<Vec<PhotoItem>>> {
+    Ok(ApiResponse::new(
+        explore_service::largest(
+            &state.db,
+            &user.user_id,
+            q.limit.unwrap_or(explore_service::DEFAULT_LARGEST),
+        )
+        .await?,
     ))
 }

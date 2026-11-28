@@ -189,6 +189,16 @@ pub async fn upload(
             {
                 tracing::warn!(error = %e, file_id = %entry.id, "读取照片元数据失败，留待回填");
             }
+            // 机型、GPS、动图、内容哈希在后台惰性读取（一次一张），不拖慢上传响应。
+            if entry.is_image() {
+                photo_service::spawn_extra_scan(
+                    state.db.clone(),
+                    data_root.clone(),
+                    user.user_id.clone(),
+                    entry.id.clone(),
+                    entry.mime_type.clone(),
+                );
+            }
             let response = FileResponse::from(entry);
             let file_path = file_service::full_path(
                 &state.db,

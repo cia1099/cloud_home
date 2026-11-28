@@ -21,6 +21,8 @@ pub struct FileEntry {
     pub mime_type: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    /// 资料夹开关：为真时其下所有图片不出现在任何照片视图（文件恒为假）。
+    pub hide_from_photos: bool,
 }
 
 impl FileEntry {
@@ -73,6 +75,8 @@ pub struct FileResponse {
     pub parent_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    /// 资料夹是否已从「照片」中隐藏（文件恒为 false）。
+    pub hide_from_photos: bool,
 }
 
 impl From<FileEntry> for FileResponse {
@@ -86,6 +90,7 @@ impl From<FileEntry> for FileResponse {
             parent_id: f.parent_id,
             created_at: f.created_at,
             updated_at: f.updated_at,
+            hide_from_photos: f.hide_from_photos,
         }
     }
 }

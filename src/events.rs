@@ -28,12 +28,24 @@ pub struct ShareNotice {
     pub share_id: String,
 }
 
+/// 照片合集（相册、收藏、隐藏）发生了变化，只有 `owner_id` 对应账户的连接会转发。
+#[derive(Debug, Clone)]
+pub struct PhotosNotice {
+    pub owner_id: String,
+    /// 变了什么：`albums`（相册列表）、`album`（某个相册的成员或顺序）、`favorites`、`hidden`。
+    pub scope: &'static str,
+    /// `scope = album` 时的相册 id。
+    pub album_id: Option<String>,
+}
+
 /// 广播到所有 SSE 连接的事件。
 #[derive(Debug, Clone)]
 pub enum ChangeEvent {
     Changed(Box<Change>),
     /// 站内分享通知，只有 `user_id` 对应账户的连接会转发。
     Share(Box<ShareNotice>),
+    /// 照片合集变化（SSE `photos.changed`）。
+    Photos(Box<PhotosNotice>),
     /// 全局失效：跨账户批量操作（如回收站定时清理）后使用，不逐个通知。
     RefreshAll,
     /// 发现了新版本（载荷为版本号）。
@@ -67,6 +79,15 @@ impl ChangeNotifier {
             user_id: user_id.to_string(),
             kind,
             share_id: share_id.to_string(),
+        })));
+    }
+
+    /// 通知某个账户：照片合集（相册、收藏、隐藏）变了。
+    pub fn notify_photos(&self, owner_id: &str, scope: &'static str, album_id: Option<&str>) {
+        let _ = self.tx.send(ChangeEvent::Photos(Box::new(PhotosNotice {
+            owner_id: owner_id.to_string(),
+            scope,
+            album_id: album_id.map(str::to_string),
         })));
     }
 
