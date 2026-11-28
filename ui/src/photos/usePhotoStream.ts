@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { dayOf, fetchPhotoRange, fetchTimeline, type Photo, type TimelineDay } from '../api/photos'
+import { dayOf, fetchPhotoRange, fetchTimeline, type Photo, type PhotoFilter, type TimelineDay } from '../api/photos'
 import { chunkDays, type Chunk } from './timeline'
 
 /** Photos fetched with one request (a day with more is followed by its further pages). */
@@ -24,14 +24,18 @@ export interface PhotoStream {
   reload: () => void
   /** Drops photos from the loaded days at once (trashed or deleted), before the timeline catches up. */
   remove: (ids: ReadonlySet<string>) => void
+  /** Changes loaded photos in place (a heart, a hidden mark) before the server's answer is fetched again. */
+  patch: (ids: ReadonlySet<string>, change: Partial<Photo>) => void
 }
 
 /**
  * The photo stream: the day counts of the whole library first, then the photos of the days the
  * screen asks for, in chunks. Layout and scrolling work from the counts, so jumping far never
- * has to load what is in between.
+ * has to load what is in between. The filter is read when the screen mounts: a screen for another
+ * filter is a new mount (a `key`).
  */
-export function usePhotoStream(): PhotoStream {
+export function usePhotoStream(filter: PhotoFilter): PhotoStream {
+  const [fixed] = useState(filter)
   const [timeline, setTimeline] = useState<Timeline>({ status: 'loading' })
   const [byDay, setByDay] = useState<ReadonlyMap<string, readonly Photo[]>>(() => new Map())
   const days = useMemo(() => (timeline.status === 'ready' ? timeline.days : []), [timeline])
@@ -57,7 +61,7 @@ export function usePhotoStream(): PhotoStream {
       if (started.current.has(key) || !chunk.dates.some((date) => [...wanted.current.values()].some((set) => set.has(date))) || fresh(chunk)) continue
       started.current.add(key)
       running.current += 1
-      fetchPhotoRange(chunk.from, chunk.to, abort.current.signal)
+      fetchPhotoRange(fixed, chunk.from, chunk.to, abort.current.signal)
         .then((photos) => {
           if (!alive.current) return
           const grouped = new Map<string, Photo[]>(chunk.dates.map((date) => [date, []]))
@@ -76,7 +80,7 @@ export function usePhotoStream(): PhotoStream {
           if (alive.current) pump()
         })
     }
-  }, [])
+  }, [fixed])
 
   useEffect(() => {
     latest.current = { days, byDay, chunks, version }
@@ -96,13 +100,13 @@ export function usePhotoStream(): PhotoStream {
 
   const reload = useCallback(() => {
     setTimeline((prev) => (prev.status === 'error' ? { status: 'loading' } : prev))
-    fetchTimeline(abort.current.signal).then(
+    fetchTimeline(fixed, abort.current.signal).then(
       (next) => setTimeline((prev) => ({ status: 'ready', days: next, version: (prev.status === 'ready' ? prev.version : 0) + 1 })),
       (error: unknown) => {
         if (alive.current && !(error instanceof DOMException && error.name === 'AbortError')) setTimeline((prev) => (prev.status === 'ready' ? prev : { status: 'error', error }))
       },
     )
-  }, [])
+  }, [fixed])
 
   useEffect(() => {
     reload()
@@ -124,10 +128,18 @@ export function usePhotoStream(): PhotoStream {
     })
   }, [])
 
+  const patch = useCallback((ids: ReadonlySet<string>, change: Partial<Photo>) => {
+    setByDay((prev) => {
+      const next = new Map(prev)
+      for (const [date, photos] of prev) if (photos.some((p) => ids.has(p.id))) next.set(date, photos.map((p) => (ids.has(p.id) ? { ...p, ...change } : p)))
+      return next
+    })
+  }, [])
+
   const photoById = useMemo(() => new Map([...byDay.values()].flatMap((photos) => photos.map((p) => [p.id, p] as const))), [byDay])
 
   return useMemo(
-    () => ({ status: timeline.status, error: timeline.status === 'error' ? timeline.error : undefined, days, byDay, photoById, want, reload, remove }),
-    [timeline, days, byDay, photoById, want, reload, remove],
+    () => ({ status: timeline.status, error: timeline.status === 'error' ? timeline.error : undefined, days, byDay, photoById, want, reload, remove, patch }),
+    [timeline, days, byDay, photoById, want, reload, remove, patch],
   )
 }

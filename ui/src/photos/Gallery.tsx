@@ -33,6 +33,10 @@ export interface GalleryProps {
   ref?: Ref<GalleryHandle>
   stream: PhotoStream
   zoom: Zoom
+  /** One group without date headers, in the order of the stream (a manual album). */
+  flat?: boolean
+  /** The photo shown with a "Cover" chip (an album's cover that is not its first photo). */
+  coverId?: string | null
   selection: ReadonlySet<string>
   /** Selection mode: something is selected, or the person pressed Select. */
   selecting: boolean
@@ -69,6 +73,7 @@ interface TileProps {
   label: string
   selectLabel: string
   heic: string
+  coverLabel: string | null
 }
 
 /** Marks an image as shown or broken without re-rendering the tile (hundreds are live at once). */
@@ -76,7 +81,7 @@ const imageRef = (img: HTMLImageElement | null) => {
   if (img?.complete) img.classList.add(img.naturalWidth > 0 ? 'in' : 'bad')
 }
 
-const Tile = memo(function Tile({ photo, x, y, w, h, radius, selected, focusable, fresh, showImage, size, label, selectLabel, heic }: TileProps) {
+const Tile = memo(function Tile({ photo, x, y, w, h, radius, selected, focusable, fresh, showImage, size, label, selectLabel, heic, coverLabel }: TileProps) {
   const unknown = photo.width === null
   return (
     <div
@@ -105,6 +110,9 @@ const Tile = memo(function Tile({ photo, x, y, w, h, radius, selected, focusable
           />
         )
       )}
+      {coverLabel && <span className="cvr">{coverLabel}</span>}
+      {photo.favorite && <Icon name="heart" size={16} className="fv" />}
+      {photo.hidden && <Icon name="eyeOff" size={16} className="hd" />}
       <button type="button" className="tk" tabIndex={-1} aria-label={selectLabel}>
         <Icon name="check" size={14} />
       </button>
@@ -147,12 +155,13 @@ function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick 
 }
 
 /** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
-export function Gallery({ ref, stream, zoom, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
+export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
   const { t, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
   const coarse = useCoarse()
-  const spec = ZOOM_SPECS[zoom][bp]
+  const zoomSpec = ZOOM_SPECS[zoom][bp]
+  const spec = useMemo(() => (flat ? { ...zoomSpec, header: 0 } : zoomSpec), [flat, zoomSpec])
   const pad = PADDING[bp]
 
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
@@ -453,9 +462,10 @@ export function Gallery({ ref, stream, zoom, selection, selecting, fresh, onOpen
             fresh={fresh.has(tile.id)}
             showImage={!fast || seen.current.has(tile.id)}
             size={thumbnailSize(row.h, dpr)}
-            label={`${photo.name}, ${dateFormat.format(Date.parse(photo.taken_at))}`}
+            label={`${photo.name}, ${dateFormat.format(Date.parse(photo.taken_at))}${photo.favorite ? `, ${t('fav.add')}` : ''}${photo.hidden ? `, ${t('nav.hidden')}` : ''}`}
             selectLabel={t('photos.select_photo', { name: photo.name })}
             heic={t('photos.heic')}
+            coverLabel={tile.id === coverId && flat && tile.id !== firstPhoto ? t('al.cover') : null}
           />,
         )
       }
@@ -473,7 +483,7 @@ export function Gallery({ ref, stream, zoom, selection, selecting, fresh, onOpen
   const headerBottom = top + (1 + BUFFER_BELOW) * box.h
   const firstHeader = groupAt(layout, headerTop)
   const headers: ReactNode[] = []
-  for (let g = firstHeader; g < layout.groups.length && layout.groups[g].y <= headerBottom; g++) {
+  for (let g = firstHeader; !flat && g < layout.groups.length && layout.groups[g].y <= headerBottom; g++) {
     const group = layout.groups[g]
     const ids = groupIds(g)
     headers.push(
@@ -511,6 +521,7 @@ export function Gallery({ ref, stream, zoom, selection, selecting, fresh, onOpen
           <div className="phdrs">{headers}</div>
         </div>
       </div>
+      {!flat && (
       <div ref={overlay} className="stick" style={{ height: spec.header, visibility: stuck && stuckGroup ? 'visible' : 'hidden' }}>
         {stuckGroup && (
           <GroupHeader
@@ -525,7 +536,8 @@ export function Gallery({ ref, stream, zoom, selection, selecting, fresh, onOpen
           />
         )}
       </div>
-      {scroller && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} />}
+      )}
+      {scroller && !flat && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} />}
     </div>
   )
 }

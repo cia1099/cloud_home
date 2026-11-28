@@ -1,0 +1,542 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
+import { errorKey } from '../api/errors'
+import { setAlbumCover, type Album } from '../api/collections'
+import { dayOf, type Photo } from '../api/photos'
+import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
+import { Icon, type IconName } from '../components/Icon'
+import { Menu, type MenuAnchor } from '../components/Menu'
+import { LoadError, StateView } from '../components/StateView'
+import { DownloadDialog } from '../files/Dialogs'
+import { usePreference } from '../files/prefs'
+import { INTL_TAGS } from '../i18n/locale'
+import { useI18n } from '../i18n/useI18n'
+import { ShareDialog } from '../shares/ShareDialog'
+import { useStreamEvent } from '../sse/useEventStream'
+import { useOnline } from '../shell/useOnline'
+import { useToast } from '../toast/useToast'
+import { fromDrop, fromInput } from '../upload/collect'
+import type { Picked } from '../upload/model'
+import { useFileDrop } from '../upload/useFileDrop'
+import { useUpload } from '../upload/useUpload'
+import { photoChange } from './events'
+import { Gallery, type GalleryHandle } from './Gallery'
+import { Lightbox, type Side } from './Lightbox'
+import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
+import { extendTo, toggleGroup } from './selection'
+import { loadedPhotos, monthYear, neighborOf, type Neighbor } from './timeline'
+import { onlyImages, photosDestinations, PHOTOS_FOLDER } from './upload'
+import { useBreakpoint } from './useBreakpoint'
+import { hideLeaves, usePhotoActions, type Scope } from './usePhotoActions'
+import type { PhotoStream } from './usePhotoStream'
+
+const TOP_THRESHOLD = 40
+const RELOAD_DELAY_MS = 300
+const FRESH_MS = 1200
+const REMOVED_NOTE_MS = 3000
+const NO_SELECTION: ReadonlySet<string> = new Set()
+
+const sideOf = (n: Neighbor): Side => (n === null ? null : 'photo' in n ? n.photo : 'pending')
+
+export function ZoomControl({ zoom, onChange }: { zoom: Zoom; onChange: (zoom: Zoom) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="seg" role="radiogroup" aria-label={t('zoom.label')}>
+      {ZOOMS.map((value) => (
+        <button key={value} type="button" role="radio" aria-checked={zoom === value} onClick={() => onChange(value)}>
+          {t(`zoom.${value}`)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Placeholder with the footprint of the real wall at this zoom: group headers and rows of blocks with varied shapes. */
+export function WallSkeleton({ zoom, label }: { zoom: Zoom; label: string }) {
+  const bp = useBreakpoint()
+  const spec = ZOOM_SPECS[zoom][bp]
+  const pad = PADDING[bp]
+  const shapes = [[1.5, 0.75, 1.33, 1], [1, 1.78, 0.8], [1.33, 1.5, 1, 0.75, 1.5], [0.75, 1.5, 1.2]]
+  return (
+    <div className="pskel" role="status" aria-busy="true" aria-label={label} style={{ paddingInlineStart: pad.start, paddingInlineEnd: pad.end }}>
+      {shapes.map((row, g) => (
+        <div key={g} className="pskel-group">
+          <div className="sk-h" style={{ width: g % 2 ? 180 : 120, height: 18, margin: `${(spec.header - 18) / 2}px 0` }} />
+          <div className="pskel-row" style={{ height: spec.target, gap: spec.gap }}>
+            {row.map((aspect, i) => (
+              <div key={i} className="sk-ph" style={{ position: 'relative', width: aspect * spec.target, height: spec.target, borderRadius: spec.radius }} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The photo `delta` steps from `photo` in a flat list (an album's own order). */
+const flatNeighbor = (list: readonly Photo[], photo: Photo, delta: 1 | -1): Neighbor => {
+  const next = list[list.findIndex((p) => p.id === photo.id) + delta]
+  return next ? { photo: next } : null
+}
+
+export interface WallProps {
+  stream: PhotoStream
+  scope: Scope
+  /** The album this wall shows; a manual one is laid out in its own order without date headers, a smart one by date. */
+  album?: Album
+  /** Toolbar content before the buttons (a title, or a back button). */
+  lead: ReactNode
+  /** Extra toolbar buttons (Add Photos, Arrange, the more menu). */
+  extra?: ReactNode
+  /** A heading block above the wall. */
+  header?: ReactNode
+  /** Shown instead of the wall when there are no photos. */
+  empty: { icon: IconName; title: string; text: string }
+  /** Offers Upload Photos and accepts dropped files (the main library only). */
+  upload?: boolean
+  /** The wall changed membership or marks: pages that show counts fetch them again. */
+  onChanged?: () => void
+}
+
+/**
+ * A wall of photos with selection, the lightbox, and the actions on them (R-077, R-078). Pages choose the
+ * stream (library, a filter, an album) and what surrounds the wall; the open photo lives in `?p=`.
+ */
+export function Wall({ stream, scope, album, lead, extra, header, empty, upload = false, onChanged }: WallProps) {
+  const { t, tn, locale } = useI18n()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [params] = useSearchParams()
+  const openId = params.get('p')
+  const dayHint = params.get('d')
+  const online = useOnline()
+  const { enqueue } = useUpload()
+  const flat = album?.kind === 'album'
+  const { days, byDay, photoById, reload } = stream
+  const [zoomPref, setZoom] = usePreference<Zoom>('ch.photos.zoom', 'days', (raw) => ZOOMS.find((z) => z === raw) ?? undefined)
+  const zoom = flat ? 'days' : zoomPref
+  const gallery = useRef<GalleryHandle>(null)
+  const picker = useRef<HTMLInputElement>(null)
+
+  const [selected, setSelected] = useState<ReadonlySet<string>>(NO_SELECTION)
+  const [manual, setManual] = useState(false)
+  const anchor = useRef<string | null>(null)
+  const selecting = manual || selected.size > 0
+  const [downloading, setDownloading] = useState(false)
+  const [sharing, setSharing] = useState<Photo | null>(null)
+  const [albumTargets, setAlbumTargets] = useState<readonly string[] | null>(null)
+  const [moreMenu, setMoreMenu] = useState<MenuAnchor | null>(null)
+  const [rangeDate, setRangeDate] = useState<string | null>(null)
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(NO_SELECTION)
+  const [pending, setPending] = useState<ReadonlySet<string>>(NO_SELECTION)
+  const [removedNote, setRemovedNote] = useState(false)
+  const scrollTop = useRef(0)
+  const reloadTimer = useRef<number | undefined>(undefined)
+
+  const order = useMemo(() => loadedPhotos(days, byDay), [days, byDay])
+  const orderIds = useMemo(() => order.map((p) => p.id), [order])
+  const selectedPhotos = useMemo(() => order.filter((p) => selected.has(p.id)), [order, selected])
+  const total = useMemo(() => days.reduce((n, d) => n + d.count, 0), [days])
+
+  const fail = useCallback((cause: unknown) => toast({ text: t(errorKey(cause)) }), [toast, t])
+  const later = useCallback(() => {
+    window.clearTimeout(reloadTimer.current)
+    reloadTimer.current = window.setTimeout(reload, RELOAD_DELAY_MS)
+  }, [reload])
+  useEffect(() => () => window.clearTimeout(reloadTimer.current), [])
+
+  const changed = useCallback(() => {
+    later()
+    onChanged?.()
+  }, [later, onChanged])
+  const actions = usePhotoActions(stream, scope, album ?? null, changed)
+
+  const clear = useCallback(() => {
+    setSelected(NO_SELECTION)
+    setManual(false)
+    anchor.current = null
+  }, [])
+
+  const pick = useCallback(
+    (photo: Photo, mode: 'toggle' | 'range') => {
+      setSelected((prev) => {
+        if (mode === 'range') return extendTo(prev, orderIds, anchor.current, photo.id)
+        const next = new Set(prev)
+        if (!next.delete(photo.id)) next.add(photo.id)
+        return next
+      })
+      if (mode === 'toggle') anchor.current = photo.id
+    },
+    [orderIds],
+  )
+
+  const begin = useCallback((photo: Photo) => {
+    anchor.current = photo.id
+    setSelected((prev) => new Set(prev).add(photo.id))
+  }, [])
+
+  const selectLoaded = useCallback(() => setSelected(new Set(orderIds)), [orderIds])
+  const onToggleGroup = useCallback((ids: readonly string[]) => setSelected((prev) => toggleGroup(prev, ids)), [])
+
+  const photoSearch = useCallback((photo: Photo) => `?p=${encodeURIComponent(photo.id)}${flat ? '' : `&d=${dayOf(photo)}`}`, [flat])
+  const open = useCallback((photo: Photo) => void navigate({ search: photoSearch(photo) }, { state: { lightbox: true } }), [navigate, photoSearch])
+
+  const step = useCallback(
+    (delta: 1 | -1) => {
+      const next = ZOOMS[ZOOMS.indexOf(zoom) + (delta === 1 ? -1 : 1)]
+      if (next && !flat) setZoom(next)
+    },
+    [zoom, setZoom, flat],
+  )
+
+  const onScrollTop = useCallback((y: number) => {
+    scrollTop.current = y
+  }, [])
+
+  // Live: on the library new images appear at the top (or wait behind a pill when the person is further down); elsewhere the wall is fetched again.
+  useStreamEvent('files', (event) => {
+    const change = photoChange(event)
+    if (!change) return
+    if (scope !== 'library') {
+      if (change.kind === 'removed' || change.kind === 'changed') stream.remove(new Set([change.id]))
+      later()
+      return
+    }
+    if (change.kind === 'added') {
+      if (scrollTop.current < TOP_THRESHOLD) {
+        later()
+        setFresh((prev) => new Set(prev).add(change.id))
+        window.setTimeout(() => setFresh((prev) => new Set([...prev].filter((id) => id !== change.id))), FRESH_MS)
+      } else setPending((prev) => new Set(prev).add(change.id))
+    } else if (change.kind === 'removed' || change.kind === 'changed') {
+      stream.remove(new Set([change.id]))
+      setSelected((prev) => (prev.has(change.id) ? new Set([...prev].filter((id) => id !== change.id)) : prev))
+      later()
+    } else later()
+  })
+  useStreamEvent('photos.changed', later)
+
+  const showPending = () => {
+    setFresh(pending)
+    window.setTimeout(() => setFresh(NO_SELECTION), FRESH_MS)
+    setPending(NO_SELECTION)
+    gallery.current?.scrollToTop()
+    reload()
+  }
+
+  // The lightbox lives in the URL (?p=id), so Back closes it and the wall keeps its place.
+  const openPhoto = openId ? photoById.get(openId) : undefined
+  const neighbor = useCallback(
+    (photo: Photo, delta: 1 | -1): Neighbor => (flat ? flatNeighbor(order, photo, delta) : neighborOf(days, byDay, photo, delta)),
+    [flat, order, days, byDay],
+  )
+  const newer = useMemo(() => (openPhoto ? neighbor(openPhoto, -1) : null), [neighbor, openPhoto])
+  const older = useMemo(() => (openPhoto ? neighbor(openPhoto, 1) : null), [neighbor, openPhoto])
+  const lastOpen = useRef<{ older: Neighbor; newer: Neighbor } | null>(null)
+  const { want } = stream
+
+  useEffect(() => {
+    if (openPhoto) lastOpen.current = { older, newer }
+  }, [openPhoto, older, newer])
+
+  useEffect(() => {
+    const pendingDays = [dayHint, ...[newer, older].map((n) => (n && 'pending' in n ? n.pending : null))].filter((d): d is string => !!d)
+    want('lightbox', openId ? pendingDays : [])
+  }, [openId, dayHint, newer, older, want])
+
+  // The open photo is gone: the day it was in is loaded and no longer has it (removed elsewhere, or a stale link).
+  const loadedDay = dayHint ? byDay.has(dayHint) : false
+  useEffect(() => {
+    if (!openId || openPhoto || stream.status !== 'ready') return
+    if (dayHint && !loadedDay) return
+    const fallback = lastOpen.current
+    lastOpen.current = null
+    const next = fallback ? ((fallback.older && 'photo' in fallback.older ? fallback.older : fallback.newer && 'photo' in fallback.newer ? fallback.newer : null)?.photo ?? null) : null
+    if (next) {
+      setRemovedNote(true)
+      void navigate({ search: photoSearch(next) }, { replace: true, state: location.state })
+    } else void navigate({ search: '' }, { replace: true })
+  }, [openId, openPhoto, dayHint, loadedDay, stream.status, navigate, location.state, photoSearch])
+
+  useEffect(() => {
+    if (!removedNote) return
+    const timer = window.setTimeout(() => setRemovedNote(false), REMOVED_NOTE_MS)
+    return () => window.clearTimeout(timer)
+  }, [removedNote, openId])
+
+  const closeLightbox = () => {
+    const id = openId
+    if ((location.state as { lightbox?: boolean } | null)?.lightbox) void navigate(-1)
+    else void navigate({ search: '' }, { replace: true })
+    if (id) requestAnimationFrame(() => gallery.current?.reveal(id))
+  }
+
+  const goTo = (photo: Photo) => void navigate({ search: photoSearch(photo) }, { replace: true, state: location.state })
+
+  const trashOpen = () => {
+    if (!openPhoto) return
+    const next = (older && 'photo' in older ? older.photo : null) ?? (newer && 'photo' in newer ? newer.photo : null)
+    if (next) goTo(next)
+    else void navigate({ search: '' }, { replace: true })
+    void actions.trash([openPhoto])
+  }
+
+  const hideOpen = () => {
+    if (!openPhoto) return
+    const next = (older && 'photo' in older ? older.photo : null) ?? (newer && 'photo' in newer ? newer.photo : null)
+    if (hideLeaves(scope, !openPhoto.hidden)) {
+      if (next) goTo(next)
+      else void navigate({ search: '' }, { replace: true })
+    }
+    void actions.hide([openPhoto], !openPhoto.hidden)
+  }
+
+  const makeCover = (photo: Photo) => {
+    if (!album) return
+    setAlbumCover(album.id, photo.id).then(() => {
+      toast({ text: t('al.cover_set') })
+      onChanged?.()
+    }, fail)
+  }
+
+  const showInFolder = (photo: Photo) => void navigate(`/files${photo.folder_id ? `/${encodeURIComponent(photo.folder_id)}` : ''}?select=${encodeURIComponent(photo.id)}`)
+
+  const startDownload = (targets: readonly Photo[]) => {
+    if (targets.length === 1) downloadFile(targets[0].id)
+    else setDownloading(true)
+  }
+
+  const downloadSelection = async (format: ArchiveFormat) => {
+    const { finished } = await downloadArchive(selectedPhotos.map((p) => p.id), format, PHOTOS_FOLDER)
+    void finished.then(() => toast({ text: t('download.done') }), fail)
+  }
+
+  const uploadImages = useCallback(
+    (picked: Picked[]) => {
+      const { images, skipped } = onlyImages(picked)
+      if (skipped > 0) toast({ text: t('photos.drop.reject') })
+      if (images.length === 0) return
+      photosDestinations(images).then((destinations) => destinations.forEach((d) => enqueue(d.images, { id: d.id, name: d.name })), fail)
+    },
+    [enqueue, fail, toast, t],
+  )
+  const { dragging, handlers: dropHandlers } = useFileDrop(online && upload, (items) => {
+    fromDrop(items).then(uploadImages, fail)
+  })
+
+  const single = selectedPhotos.length === 1 ? selectedPhotos[0] : null
+  const rangeText = rangeDate ? monthYear(rangeDate, INTL_TAGS[locale]) : ''
+  const allFavorite = selectedPhotos.length > 0 && selectedPhotos.every((p) => p.favorite)
+  const unfavorite = scope === 'favorites' || allFavorite
+  const unhide = scope === 'hidden' || (selectedPhotos.length > 0 && selectedPhotos.every((p) => p.hidden))
+  const none = selected.size === 0
+
+  const uploadButton = upload && (
+    <>
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        tabIndex={-1}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          uploadImages(fromInput(event.target.files))
+          event.target.value = ''
+        }}
+      />
+      <button type="button" className="btn primary" disabled={!online} onClick={() => picker.current?.click()}>
+        <Icon name="upload" size={18} />
+        <span className="btn-label">{t('photos.upload')}</span>
+      </button>
+    </>
+  )
+
+  let body: ReactNode
+  if (stream.status === 'loading') body = <WallSkeleton zoom={zoom} label={t('photos.loading')} />
+  else if (stream.status === 'error') body = <LoadError error={stream.error} onRetry={reload} />
+  else if (total === 0) {
+    body = (
+      <StateView icon={empty.icon} title={empty.title} text={empty.text}>
+        {upload && (
+          <button type="button" className="btn primary" disabled={!online} onClick={() => picker.current?.click()}>
+            <Icon name="upload" size={18} />
+            {t('photos.upload')}
+          </button>
+        )}
+      </StateView>
+    )
+  }
+  else {
+    body = (
+      <Gallery
+        ref={gallery}
+        stream={stream}
+        zoom={zoom}
+        flat={flat}
+        coverId={album?.cover_file_id ?? null}
+        selection={selected}
+        selecting={selecting}
+        fresh={fresh}
+        onOpen={open}
+        onPick={pick}
+        onBegin={begin}
+        onToggleGroup={onToggleGroup}
+        onZoomStep={step}
+        onClear={clear}
+        onSelectLoaded={selectLoaded}
+        onScrollTop={onScrollTop}
+        onVisibleDate={setRangeDate}
+      />
+    )
+  }
+
+  const ready = stream.status === 'ready' && total > 0
+  return (
+    <div className="fpage photos" {...dropHandlers}>
+      <div className="photos-main" inert={!!openPhoto}>
+        <div className={selecting ? 'bar sel' : 'bar'}>
+          {selecting ? (
+            <div className="selbar">
+              <button type="button" className="ibtn" aria-label={t('photos.deselect')} onClick={clear}>
+                <Icon name="x" size={20} />
+              </button>
+              <span className="count" role="status">
+                {tn('photos.selected', selected.size)}
+              </span>
+              <div className="acts photos-acts">
+                <button type="button" className="abtn" disabled={none || !online} aria-label={t('al.add_to')} title={t('al.add_to')} onClick={() => setAlbumTargets(selectedPhotos.map((p) => p.id))}>
+                  <Icon name="albums" size={18} />
+                  <span>{t('al.add_to')}</span>
+                </button>
+                <button type="button" className="abtn" disabled={none || !online} aria-label={t(unfavorite ? 'fav.remove' : 'fav.add')} title={t(unfavorite ? 'fav.remove' : 'fav.add')} onClick={() => void actions.favorite(selectedPhotos, !unfavorite).then(clear)}>
+                  <Icon name="heart" size={18} />
+                  <span>{t(unfavorite ? 'fav.remove' : 'fav.add')}</span>
+                </button>
+                <button type="button" className="abtn" disabled={none || !online} aria-label={t(unhide ? 'hid.unhide' : 'hid.hide')} title={t(unhide ? 'hid.unhide' : 'hid.hide')} onClick={() => void actions.hide(selectedPhotos, !unhide).then(clear)}>
+                  <Icon name={unhide ? 'eye' : 'eyeOff'} size={18} />
+                  <span>{t(unhide ? 'hid.unhide' : 'hid.hide')}</span>
+                </button>
+                {flat && album && (
+                  <button type="button" className="abtn" disabled={none || !online} aria-label={t('al.remove')} title={t('al.remove')} onClick={() => void actions.removeFromAlbum(selectedPhotos).then(clear)}>
+                    <Icon name="minus" size={18} />
+                    <span>{t('al.remove')}</span>
+                  </button>
+                )}
+                <button type="button" className="abtn dng" disabled={none || !online} aria-label={t('photos.trash')} title={t('photos.trash')} onClick={() => void actions.trash(selectedPhotos).then(clear)}>
+                  <Icon name="trash" size={18} />
+                  <span>{t('photos.trash')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="abtn"
+                  disabled={none}
+                  aria-label={t('photos.more')}
+                  title={t('photos.more')}
+                  aria-haspopup="menu"
+                  onClick={(event) => {
+                    const at = event.currentTarget.getBoundingClientRect()
+                    setMoreMenu({ x: at.right - 220, y: at.bottom + 6 })
+                  }}
+                >
+                  <Icon name="more" size={18} />
+                  <span>{t('photos.more')}</span>
+                </button>
+              </div>
+              <span className="grow" />
+              <button type="button" className="btn text photos-done" onClick={clear}>
+                {t('photos.done')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {lead}
+              {!flat && (
+                <span className="range" aria-hidden="true">
+                  {ready ? rangeText : ''}
+                </span>
+              )}
+              <span className="grow" />
+              {extra}
+              {ready && !flat && <ZoomControl zoom={zoom} onChange={setZoom} />}
+              {ready && (
+                <button type="button" className="btn plain" onClick={() => setManual(true)}>
+                  {t('photos.select')}
+                </button>
+              )}
+              {uploadButton}
+            </>
+          )}
+        </div>
+        {header}
+        <div className="pbody">{body}</div>
+        {ready && !selecting && !flat && (
+          <div className="zoompill">
+            <ZoomControl zoom={zoom} onChange={setZoom} />
+          </div>
+        )}
+        {pending.size > 0 && (
+          <button type="button" className="pillnote" role="status" onClick={showPending}>
+            <Icon name="arrowUp" size={16} />
+            {tn('photos.new', pending.size)}
+          </button>
+        )}
+        {dragging && (
+          <div className="drop" aria-hidden="true">
+            <div className="in">
+              <span className="dz">
+                <Icon name="upload" size={40} />
+              </span>
+              <h2>{t('photos.drop.title')}</h2>
+              <p>{t('photos.drop.text')}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {openPhoto && (
+        <Lightbox
+          photo={openPhoto}
+          newer={sideOf(newer)}
+          older={sideOf(older)}
+          online={online}
+          removed={removedNote}
+          onGo={goTo}
+          onClose={closeLightbox}
+          onTrash={trashOpen}
+          onShare={() => setSharing(openPhoto)}
+          onShowInFolder={() => showInFolder(openPhoto)}
+          onFavorite={() => void actions.favorite([openPhoto], !openPhoto.favorite)}
+          onAddToAlbum={() => setAlbumTargets([openPhoto.id])}
+          onHide={hideOpen}
+          onMakeCover={flat ? () => makeCover(openPhoto) : undefined}
+        />
+      )}
+      {moreMenu && (
+        <Menu
+          anchor={moreMenu}
+          label={t('photos.more')}
+          onClose={() => setMoreMenu(null)}
+          items={[
+            { label: t('share.action'), icon: 'share', disabled: !single, onSelect: () => single && setSharing(single) },
+            { label: t('download.action'), icon: 'download', onSelect: () => startDownload(selectedPhotos) },
+            { label: t('photos.show_in_folder'), icon: 'folder', disabled: !single, onSelect: () => single && showInFolder(single) },
+          ]}
+        />
+      )}
+      {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}
+      {albumTargets && (
+        <AddToAlbumDialog
+          ids={albumTargets}
+          onClose={() => {
+            setAlbumTargets(null)
+            clear()
+          }}
+        />
+      )}
+      {downloading && selectedPhotos.length > 0 && <DownloadDialog count={selectedPhotos.length} onDownload={downloadSelection} onClose={() => setDownloading(false)} />}
+    </div>
+  )
+}

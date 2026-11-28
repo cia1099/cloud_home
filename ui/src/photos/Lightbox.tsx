@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { downloadUrl, thumbnailUrl } from '../api/files'
 import type { Photo } from '../api/photos'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
@@ -39,6 +39,11 @@ interface Props {
   onTrash: () => void
   onShare: () => void
   onShowInFolder: () => void
+  onFavorite: () => void
+  onAddToAlbum: () => void
+  onHide: () => void
+  /** Present in a manual album: makes this photo the album's cover. */
+  onMakeCover?: () => void
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -85,7 +90,7 @@ function Slide({ photo, box, current, onFail }: { photo: Photo; box: { w: number
 }
 
 /** Full-screen viewer over the photo stream: swipe, arrows, keyboard, info panel (design/photos-spec.md section 8). */
-export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder }: Props) {
+export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover }: Props) {
   const { t, locale, bytes } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -142,7 +147,9 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
       if (info) setInfo(false)
       else onClose()
     } else if (event.key.toLowerCase() === 'i') setInfo((open) => !open)
-    else if (event.key === 'Delete' || event.key === 'Backspace') onTrash()
+    else if (event.key.toLowerCase() === 'f') {
+      if (online) onFavorite()
+    } else if (event.key === 'Delete' || event.key === 'Backspace') onTrash()
     else if (event.key === 'Tab') {
       // Focus stays inside the viewer: the page behind is not reachable.
       const items = [...(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex="0"]') ?? [])].filter((el) => el.offsetParent !== null)
@@ -214,6 +221,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const failedHere = failed === photo.id
   const status = removed ? t('photos.removed') : failedHere ? t(online ? 'photos.fail' : 'photos.offline_full') : null
   const slides = [newer, photo, older]
+  const menuItems: MenuItem[] = [
+    { label: t(photo.hidden ? 'hid.unhide' : 'hid.hide'), icon: photo.hidden ? 'eye' : 'eyeOff', onSelect: onHide, disabled: !online },
+    ...(onMakeCover ? [{ label: t('al.make_cover'), icon: 'image' as const, onSelect: onMakeCover, disabled: !online }] : []),
+    ...(phone ? [{ label: t('photos.show_in_folder'), icon: 'folder' as const, onSelect: onShowInFolder }] : []),
+  ]
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
@@ -249,7 +261,21 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
             {photo.name}
           </div>
         </div>
-        <button type="button" className="ibtn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+        <button
+          type="button"
+          className="ibtn fv"
+          aria-label={t(photo.favorite ? 'fav.remove' : 'fav.add')}
+          title={t(photo.favorite ? 'fav.remove' : 'fav.add')}
+          aria-pressed={photo.favorite}
+          disabled={!online}
+          onClick={onFavorite}
+        >
+          <Icon name="heart" size={22} />
+        </button>
+        <button type="button" className="ibtn" aria-label={t('al.add_to')} title={t('al.add_to')} disabled={!online} onClick={onAddToAlbum}>
+          <Icon name="albums" size={22} />
+        </button>
+        <button type="button" className="ibtn info-btn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
           <Icon name="info" size={22} />
         </button>
         <button type="button" className="ibtn lb-desk" aria-label={t('share.action')} title={t('share.action')} onClick={onShare}>
@@ -266,7 +292,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
         </button>
         <button
           type="button"
-          className="ibtn lb-phone"
+          className="ibtn"
           aria-label={t('photos.more')}
           aria-haspopup="menu"
           onClick={(event) => {
@@ -340,7 +366,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
           {status}
         </div>
       )}
-      {menu && <Menu anchor={menu} label={t('photos.more')} onClose={() => setMenu(null)} items={[{ label: t('photos.show_in_folder'), icon: 'folder', onSelect: onShowInFolder }]} />}
+      {menu && <Menu anchor={menu} label={t('photos.more')} onClose={() => setMenu(null)} items={menuItems} />}
     </div>
   )
 }

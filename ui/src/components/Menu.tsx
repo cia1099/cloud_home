@@ -10,6 +10,7 @@ export interface MenuItem {
   checked?: boolean
   /** Draws a separator above this item. */
   separated?: boolean
+  disabled?: boolean
 }
 
 export interface MenuAnchor {
@@ -73,6 +74,7 @@ export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; it
             role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
             aria-checked={item.checked}
             className={item.danger ? 'dng' : undefined}
+            disabled={item.disabled}
             onClick={() => {
               onClose()
               item.onSelect()

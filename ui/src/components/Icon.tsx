@@ -46,6 +46,11 @@ const PATHS = {
   minus: 'M6 12h12',
   info: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.8v.01',
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
+  heart: 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z',
+  albums: 'M8 8.5h10a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM9 5.5h8M11 3h4',
+  compass: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM15.5 8.5l-2 5-5 2 2-5z',
+  library: 'M5 4.5h4v15H5zM11 4.5h4v15h-4zM17.5 5.5l2.5 14',
+  grip: 'M9 6.5h.01M15 6.5h.01M9 12h.01M15 12h.01M9 17.5h.01M15 17.5h.01',
 } as const
 
 export type IconName = keyof typeof PATHS
