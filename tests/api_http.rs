@@ -374,7 +374,7 @@ impl Server {
     fn clear_photo_meta(&self) {
         tokio::runtime::Runtime::new().unwrap().block_on(async {
             let pool = self.db().await;
-            sqlx::query("UPDATE files SET width = NULL, height = NULL, photo_at = NULL")
+            sqlx::query("UPDATE files SET width = NULL, height = NULL, photo_at = NULL, photo_source = NULL")
                 .execute(&pool)
                 .await
                 .unwrap();
@@ -3098,8 +3098,12 @@ fn jpeg_with_exif(date: &str) -> Vec<u8> {
     img.write_to(&mut jpg, image::ImageFormat::Jpeg).unwrap();
     let jpg = jpg.into_inner();
     let mut tiff: Vec<u8> = b"MM\0\x2A\0\0\0\x08".to_vec();
-    tiff.extend([0, 1, 0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0x1A, 0, 0, 0, 0]);
-    tiff.extend([0, 1, 0x90, 0x03, 0, 2, 0, 0, 0, 20, 0, 0, 0, 0x2C, 0, 0, 0, 0]);
+    tiff.extend([
+        0, 1, 0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0x1A, 0, 0, 0, 0,
+    ]);
+    tiff.extend([
+        0, 1, 0x90, 0x03, 0, 2, 0, 0, 0, 20, 0, 0, 0, 0x2C, 0, 0, 0, 0,
+    ]);
     tiff.extend(date.as_bytes());
     tiff.push(0);
     let mut app1 = b"Exif\0\0".to_vec();
@@ -3160,7 +3164,12 @@ fn photos_list_only_own_non_trashed_images_and_never_leak_across_accounts() {
     );
     let deep = r.items().iter().find(|i| i["name"] == "deep.png").unwrap();
     assert_eq!(deep["folder_path"], "Trips/2025");
-    assert_eq!(deep["parent_id"], sub);
+    assert_eq!(deep["folder_id"], sub);
+    assert!(
+        deep.get("parent_id").is_none(),
+        "parent_id 已改名为 folder_id"
+    );
+    assert_eq!(deep["taken_source"], "mtime");
     assert_eq!(
         (deep["width"].as_i64(), deep["height"].as_i64()),
         (Some(300), Some(200))
@@ -3201,16 +3210,46 @@ fn photos_list_only_own_non_trashed_images_and_never_leak_across_accounts() {
 fn photos_are_ordered_by_exif_then_mtime_and_pagination_stays_stable_while_adding() {
     let srv = Server::start();
     let alice = srv.signup("alice");
-    srv.upload(&alice, None, "d2020.jpg", &jpeg_with_exif("2020:01:01 10:00:00"));
-    srv.upload(&alice, None, "d2099.jpg", &jpeg_with_exif("2099:12:31 23:59:59"));
-    srv.upload(&alice, None, "d2001.jpg", &jpeg_with_exif("2001:02:03 04:05:06"));
+    srv.upload(
+        &alice,
+        None,
+        "d2020.jpg",
+        &jpeg_with_exif("2020:01:01 10:00:00"),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "d2099.jpg",
+        &jpeg_with_exif("2099:12:31 23:59:59"),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "d2001.jpg",
+        &jpeg_with_exif("2001:02:03 04:05:06"),
+    );
     // 没有 EXIF：用文件修改时间（刚上传 = 现在），介于 2020 与 2099 之间。
     srv.upload(&alice, None, "plain.png", &png_bytes());
-    srv.upload(&alice, None, "d2010.jpg", &jpeg_with_exif("2010:05:05 05:05:05"));
+    srv.upload(
+        &alice,
+        None,
+        "d2010.jpg",
+        &jpeg_with_exif("2010:05:05 05:05:05"),
+    );
 
-    let expected = ["d2099.jpg", "plain.png", "d2020.jpg", "d2010.jpg", "d2001.jpg"];
+    let expected = [
+        "d2099.jpg",
+        "plain.png",
+        "d2020.jpg",
+        "d2010.jpg",
+        "d2001.jpg",
+    ];
     assert_eq!(all_photo_names(&srv, &alice, "", 100), expected);
-    assert_eq!(all_photo_names(&srv, &alice, "", 2), expected, "分页与整页顺序一致");
+    assert_eq!(
+        all_photo_names(&srv, &alice, "", 2),
+        expected,
+        "分页与整页顺序一致"
+    );
 
     let r = srv.get(&alice, "/photos");
     assert_eq!(r.items()[0]["taken_at"], "2099-12-31T23:59:59Z");
@@ -3219,11 +3258,19 @@ fn photos_are_ordered_by_exif_then_mtime_and_pagination_stays_stable_while_addin
     // 翻到第二页前先新增一张最新的：已有的页不错位、不重复、不漏。
     let p1 = srv.get(&alice, "/photos?limit=2");
     assert_eq!(photo_names(&p1), ["d2099.jpg", "plain.png"]);
-    srv.upload(&alice, None, "newest.jpg", &jpeg_with_exif("2100:01:01 00:00:00"));
+    srv.upload(
+        &alice,
+        None,
+        "newest.jpg",
+        &jpeg_with_exif("2100:01:01 00:00:00"),
+    );
     let cur = p1.data()["next_cursor"].as_str().unwrap();
     let p2 = srv.get(&alice, &format!("/photos?limit=2&cursor={cur}"));
     assert_eq!(photo_names(&p2), ["d2020.jpg", "d2010.jpg"]);
-    assert_eq!(photo_names(&srv.get(&alice, "/photos?limit=1")), ["newest.jpg"]);
+    assert_eq!(
+        photo_names(&srv.get(&alice, "/photos?limit=1")),
+        ["newest.jpg"]
+    );
 
     assert_eq!(srv.get(&alice, "/photos?cursor=garbage").status, 400);
     assert_eq!(
@@ -3240,17 +3287,45 @@ fn photos_filters_by_date_and_folder_and_rejects_bad_input() {
     let trips = srv.folder(&alice, None, "Trips");
     let sub = srv.folder(&alice, Some(&trips), "2025");
     let other = srv.folder(&alice, None, "Other");
-    srv.upload(&alice, Some(&trips), "a.jpg", &jpeg_with_exif("2024:03:10 08:00:00"));
-    srv.upload(&alice, Some(&sub), "b.jpg", &jpeg_with_exif("2024:03:11 23:59:59"));
-    srv.upload(&alice, Some(&other), "c.jpg", &jpeg_with_exif("2024:03:12 00:00:00"));
-    srv.upload(&alice, None, "d.jpg", &jpeg_with_exif("2023:01:01 00:00:00"));
+    srv.upload(
+        &alice,
+        Some(&trips),
+        "a.jpg",
+        &jpeg_with_exif("2024:03:10 08:00:00"),
+    );
+    srv.upload(
+        &alice,
+        Some(&sub),
+        "b.jpg",
+        &jpeg_with_exif("2024:03:11 23:59:59"),
+    );
+    srv.upload(
+        &alice,
+        Some(&other),
+        "c.jpg",
+        &jpeg_with_exif("2024:03:12 00:00:00"),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "d.jpg",
+        &jpeg_with_exif("2023:01:01 00:00:00"),
+    );
     let note = srv.upload(&alice, None, "n.txt", b"x");
 
     let q = |s: &str| all_photo_names(&srv, &alice, s, 100);
-    assert_eq!(q("&from=2024-03-11&to=2024-03-11"), ["b.jpg"], "from/to 含当天整天");
+    assert_eq!(
+        q("&from=2024-03-11&to=2024-03-11"),
+        ["b.jpg"],
+        "from/to 含当天整天"
+    );
     assert_eq!(q("&from=2024-03-11"), ["c.jpg", "b.jpg"]);
     assert_eq!(q("&to=2024-03-10"), ["a.jpg", "d.jpg"]);
-    assert_eq!(q(&format!("&folder={trips}")), ["b.jpg", "a.jpg"], "含子资料夹");
+    assert_eq!(
+        q(&format!("&folder={trips}")),
+        ["b.jpg", "a.jpg"],
+        "含子资料夹"
+    );
     assert_eq!(q(&format!("&folder={sub}")), ["b.jpg"]);
     assert_eq!(
         q(&format!("&folder={trips}&from=2024-03-11")),
@@ -3259,7 +3334,11 @@ fn photos_filters_by_date_and_folder_and_rejects_bad_input() {
     );
 
     for bad in ["from=yesterday", "to=2024-13-01", &format!("folder={note}")] {
-        assert_eq!(srv.get(&alice, &format!("/photos?{bad}")).status, 400, "{bad}");
+        assert_eq!(
+            srv.get(&alice, &format!("/photos?{bad}")).status,
+            400,
+            "{bad}"
+        );
     }
     assert_eq!(srv.get(&alice, "/photos?folder=nope").status, 404);
 }
@@ -3316,4 +3395,267 @@ fn photo_uploads_and_deletes_emit_file_events_and_lightbox_thumbnail_size_works(
         .wait_for("files", |d| d["kind"] == "deleted")
         .expect("删除图片应发出 deleted 事件");
     assert_eq!(deleted["file"]["id"], id);
+}
+
+/// 只带 EXIF Orientation 的 40x20 JPEG（没有拍摄时间）。
+fn jpeg_with_orientation(orientation: u8) -> Vec<u8> {
+    let img = image::RgbImage::from_pixel(40, 20, image::Rgb([9, 9, 9]));
+    let mut jpg = Cursor::new(Vec::new());
+    img.write_to(&mut jpg, image::ImageFormat::Jpeg).unwrap();
+    let jpg = jpg.into_inner();
+    // 大端 TIFF：IFD0 只有一项 Orientation(0x0112, SHORT)。
+    let mut tiff: Vec<u8> = b"MM\0\x2A\0\0\0\x08".to_vec();
+    tiff.extend([
+        0,
+        1,
+        0x01,
+        0x12,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0,
+        orientation,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    ]);
+    let mut app1 = b"Exif\0\0".to_vec();
+    app1.extend(tiff);
+    let mut out = vec![0xFF, 0xD8, 0xFF, 0xE1];
+    out.extend(((app1.len() + 2) as u16).to_be_bytes());
+    out.extend(app1);
+    out.extend(&jpg[2..]);
+    out
+}
+
+#[test]
+fn photo_items_report_taken_source_and_folder_id() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let dir = srv.folder(&alice, None, "Trips");
+    srv.upload(
+        &alice,
+        Some(&dir),
+        "e.jpg",
+        &jpeg_with_exif("2020:01:01 10:00:00"),
+    );
+    srv.upload(&alice, None, "m.png", &png_bytes());
+    let r = srv.get(&alice, "/photos");
+    let by = |n: &str| r.items().iter().find(|i| i["name"] == n).unwrap().clone();
+    assert_eq!(by("e.jpg")["taken_source"], "exif");
+    assert_eq!(by("e.jpg")["folder_id"], dir);
+    assert_eq!(by("m.png")["taken_source"], "mtime");
+    assert!(by("m.png")["folder_id"].is_null());
+}
+
+#[test]
+fn photo_dimensions_follow_exif_orientation_and_thumbnails_are_upright() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let flat = srv.upload(&alice, None, "o1.jpg", &jpeg_with_orientation(1));
+    let rotated = srv.upload(&alice, None, "o6.jpg", &jpeg_with_orientation(6));
+    let other = srv.upload(&alice, None, "o8.jpg", &jpeg_with_orientation(8));
+    let r = srv.get(&alice, "/photos");
+    let dims = |n: &str| {
+        let i = r.items().iter().find(|i| i["name"] == n).unwrap();
+        (i["width"].as_i64().unwrap(), i["height"].as_i64().unwrap())
+    };
+    assert_eq!(dims("o1.jpg"), (40, 20));
+    assert_eq!(dims("o6.jpg"), (20, 40), "方向 6 宽高互换");
+    assert_eq!(dims("o8.jpg"), (20, 40), "方向 8 宽高互换");
+
+    let thumb_dims = |id: &str| {
+        let t = srv.get(&alice, &format!("/files/{id}/thumbnail?size=64"));
+        assert_eq!(t.status, 200);
+        let img = image::load_from_memory(&t.raw).unwrap();
+        (img.width(), img.height())
+    };
+    assert_eq!(thumb_dims(&flat), (64, 32));
+    assert_eq!(thumb_dims(&rotated), (32, 64), "缩略图已转正");
+    assert_eq!(thumb_dims(&other), (32, 64));
+}
+
+#[test]
+fn photo_timeline_counts_days_newest_first_with_same_filters_and_isolation() {
+    let (srv, alice, bob) = two();
+    let trips = srv.folder(&alice, None, "Trips");
+    let other = srv.folder(&alice, None, "Other");
+    srv.upload(
+        &alice,
+        Some(&trips),
+        "a.jpg",
+        &jpeg_with_exif("2024:03:10 08:00:00"),
+    );
+    srv.upload(
+        &alice,
+        Some(&trips),
+        "b.jpg",
+        &jpeg_with_exif("2024:03:10 23:59:59"),
+    );
+    srv.upload(
+        &alice,
+        Some(&other),
+        "c.jpg",
+        &jpeg_with_exif("2024:03:12 00:00:00"),
+    );
+    let gone = srv.upload(
+        &alice,
+        None,
+        "d.jpg",
+        &jpeg_with_exif("2023:01:01 00:00:00"),
+    );
+    srv.upload(&alice, None, "n.txt", b"x");
+    srv.upload(
+        &bob,
+        None,
+        "bob.jpg",
+        &jpeg_with_exif("2024:03:10 01:00:00"),
+    );
+
+    let days = |q: &str| -> Vec<(String, i64)> {
+        let r = srv.get(&alice, &format!("/photos/timeline{q}"));
+        assert_eq!(r.status, 200, "{}", r.body);
+        r.data()["days"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| {
+                (
+                    d["date"].as_str().unwrap().to_string(),
+                    d["count"].as_i64().unwrap(),
+                )
+            })
+            .collect()
+    };
+    let day = |d: &str, n: i64| (d.to_string(), n);
+    assert_eq!(
+        days(""),
+        [
+            day("2024-03-12", 1),
+            day("2024-03-10", 2),
+            day("2023-01-01", 1)
+        ],
+        "最新在前；只算本人的图片"
+    );
+    assert_eq!(days(&format!("?folder={trips}")), [day("2024-03-10", 2)]);
+    assert_eq!(
+        days("?from=2024-03-11"),
+        [day("2024-03-12", 1)],
+        "from/to 与照片流一致"
+    );
+    assert_eq!(days("?to=2023-12-31"), [day("2023-01-01", 1)]);
+
+    // 回收站里的照片不计。
+    srv.delete_file(&alice, &gone);
+    assert_eq!(days("").len(), 2);
+
+    // 响应形状与另一个账户的隔离。
+    let r = srv.get(&bob, "/photos/timeline");
+    assert_eq!(
+        r.data()["days"],
+        json!([{"date": "2024-03-10", "count": 1}])
+    );
+    assert_eq!(
+        srv.get(&bob, &format!("/photos/timeline?folder={trips}"))
+            .status,
+        404
+    );
+    assert_eq!(srv.get(&alice, "/photos/timeline?from=bad").status, 400);
+    assert_eq!(srv.get(&alice, "/photos/timeline?folder=nope").status, 404);
+    assert_eq!(srv.call(None, "GET", "/photos/timeline", None).status, 401);
+}
+
+// =====================================================================
+// 字幕（R-076）
+// =====================================================================
+
+#[test]
+fn subtitles_list_siblings_of_a_video_and_serve_srt_as_webvtt() {
+    let (srv, alice, bob) = two();
+    let dir = srv.folder(&alice, None, "Movies");
+    let video = srv.upload(&alice, Some(&dir), "Trip.mp4", b"not a real video");
+    let srt = srv.upload(
+        &alice,
+        Some(&dir),
+        "Trip.zh-CN.srt",
+        "1\r\n00:00:01,000 --> 00:00:02,000\r\n你好\r\n".as_bytes(),
+    );
+    let vtt = srv.upload(
+        &alice,
+        Some(&dir),
+        "trip.vtt",
+        b"WEBVTT\n\n00:01.000 --> 00:02.000\nHi\n",
+    );
+    srv.upload(&alice, Some(&dir), "Other.srt", b"1\n");
+    srv.upload(&alice, Some(&dir), "Trip.txt", b"x");
+    // 同名字幕在别的资料夹里不算。
+    srv.upload(&alice, None, "Trip.srt", b"1\n");
+    srv.upload(&bob, None, "Trip.mp4", b"bobs");
+    let bobs_srt = srv.upload(&bob, None, "Trip.srt", b"secret");
+
+    let r = srv.get(&alice, &format!("/files/{video}/subtitles"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        r.data()["items"],
+        json!([
+            {"id": srt, "name": "Trip.zh-CN.srt", "lang": "zh-CN", "format": "srt"},
+            {"id": vtt, "name": "trip.vtt", "lang": null, "format": "vtt"},
+        ])
+    );
+
+    let r = srv.get(&alice, &format!("/files/{video}/subtitles/{srt}"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(r.header("content-type").unwrap().starts_with("text/vtt"));
+    assert_eq!(
+        String::from_utf8(r.raw.clone()).unwrap(),
+        "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.000\n你好\n"
+    );
+    let r = srv.get(&alice, &format!("/files/{video}/subtitles/{vtt}"));
+    assert!(String::from_utf8(r.raw).unwrap().starts_with("WEBVTT"));
+
+    // sid 必须是这个视频旁边的字幕；别人的文件、不相干的文件都是 404。
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{video}/subtitles/{video}"))
+            .status,
+        404
+    );
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{video}/subtitles/{bobs_srt}"))
+            .status,
+        404
+    );
+    assert_eq!(
+        srv.get(&bob, &format!("/files/{video}/subtitles")).status,
+        404
+    );
+    assert_eq!(
+        srv.get(&bob, &format!("/files/{video}/subtitles/{srt}"))
+            .status,
+        404
+    );
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{dir}/subtitles")).status,
+        400
+    );
+    assert_eq!(
+        srv.call(None, "GET", &format!("/files/{video}/subtitles"), None)
+            .status,
+        401
+    );
+
+    // 回收站里的字幕不再列出。
+    srv.delete_file(&alice, &srt);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{video}/subtitles")).data()["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 }

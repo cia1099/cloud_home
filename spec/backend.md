@@ -112,7 +112,8 @@ cloud_home/
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders
     │   ├── search.rs     # /search
-    │   ├── photos.rs     # /photos（照片流）
+    │   ├── photos.rs     # /photos（照片流与时间线）
+    │   ├── subtitles.rs  # /files/:id/subtitles*（字幕）
     │   ├── trash.rs      # /trash/*
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
@@ -469,6 +470,8 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | PATCH  | /files/:id                  | JWT | 重命名（body: `{ "name": "..." }`） |
 | POST   | /files/:id/move             | JWT | 移动（body: `{ "target_parent_id": "..." }`） |
 | DELETE | /files/:id                  | JWT | 移入回收站（软删除，若是资料夹则递归） |
+| GET    | /files/:id/subtitles        | JWT | 列出该视频同资料夹、同主名的 `.srt` / `.vtt` 字幕（见「字幕」） |
+| GET    | /files/:id/subtitles/:sid   | JWT | 以 WebVTT（`text/vtt`）返回其中一条字幕，SRT 即时转换 |
 
 ### 资料夹
 
@@ -491,6 +494,7 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | GET | /photos | JWT | 当前账户所有资料夹里的图片，按拍摄时间倒序，游标分页 |
+| GET | /photos/timeline | JWT | 按 UTC 日期统计照片数（最新在前），筛选与 `/photos` 相同，不分页 |
 
 只返回调用者自己的、未进回收站的图片（整个资料夹被删时其子树一并排除）；视频、文档、资料夹不在其中。
 「图片」只有一个定义：`mime_type` 以 `image/` 开头（`models::file::IMAGE_MIME_PREFIX`），
@@ -508,8 +512,9 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 { "data": {
   "items": [
     { "id": "…", "name": "IMG_0001.jpg", "mime_type": "image/jpeg", "size_bytes": 2481932,
-      "parent_id": "…", "folder_path": "Trips/2025",
-      "width": 4032, "height": 3024, "taken_at": "2025-07-01T12:30:45Z" }
+      "folder_id": "…", "folder_path": "Trips/2025",
+      "width": 3024, "height": 4032,
+      "taken_at": "2025-07-01T12:30:45Z", "taken_source": "exif" }
   ],
   "next_cursor": "MjAyNS0wNy0wMVQxMjozMDo0NVp8…" } }
 ```
@@ -520,10 +525,44 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 - **只读一次**：尺寸与 `taken_at` 在上传时读取并存入 `files.width/height/photo_at`（迁移 `…012_add_photo_metadata.sql`，
   含部分索引 `idx_files_photos(owner_id, photo_at DESC, id DESC)`）；请求时只查库，不打开图片。
   功能上线前上传的旧图片由启动后的后台回填任务（`tasks/photo_backfill.rs`，串行、分批）补读一次。
-  像素尺寸是文件头里的原始值，未按 EXIF Orientation 交换宽高（缩略图同样不自动旋转）。
+  `width`/`height` 是**显示方向**的尺寸：EXIF Orientation 为 5–8（转 90°/270°）时已与文件头里的值互换；
+  缩略图同样按 Orientation 转正（先缩小再旋转），竖拍的手机照片直接显示为竖图。原图（`/raw`、下载）不改动。
+  `taken_source` 是 `taken_at` 的来源：`exif`（DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间），
+  存于 `files.photo_source`（迁移 `…013_add_photo_source.sql`）。该列为 NULL 的旧行（含按旧规则读到的尺寸）
+  由启动回填重新读取，并清掉它们的旧缩略图缓存；回填完成前这些行暂不出现在照片流里。
+  `folder_id` 是所在资料夹 id（根目录为 `null`），供「在资料夹中显示」；它取代了原来的 `parent_id`（不并存）。
 - **实时**：上传与删除图片沿用现有 SSE `files` 事件（`created` / `deleted`，`file.mime_type` 为 `image/*`），
   前端据此增删，无需新事件。
 - **灯箱大图**：`GET /files/:id/thumbnail?size=2048`（缩略图允许尺寸新增 2048，沿用同一磁盘缓存）。
+
+**`GET /photos/timeline`**：参数 `from` / `to` / `folder` 与 `/photos` 完全一致（同样的 400/404 规则），
+同样只统计本人、未进回收站的图片（与 `/photos` 共用同一段查询构造）。按 `taken_at` 的 UTC 日期分组，
+走部分索引 `idx_files_photos`，一年约几百行，不分页：
+
+```json
+{ "data": { "days": [ { "date": "2025-07-01", "count": 12 }, { "date": "2025-06-28", "count": 3 } ] } }
+```
+
+### 字幕（R-076）
+
+`GET /files/:id/subtitles` 列出与视频 `:id` 同资料夹、同主名（忽略大小写）的字幕文件：
+`Trip.srt`、`Trip.zh-CN.srt`、`trip.vtt` 都属于 `Trip.mp4`；主名与扩展名之间可有一段语言标记
+（字母数字、`-`、`_`，最长 16），`_` 视同 `-`。别的资料夹里的同名文件、回收站里的文件不算。
+
+```json
+{ "data": { "items": [
+  { "id": "…", "name": "Trip.zh-CN.srt", "lang": "zh-CN", "format": "srt" },
+  { "id": "…", "name": "Trip.vtt", "lang": null, "format": "vtt" } ] } }
+```
+
+`GET /files/:id/subtitles/:sid` 返回其中一条，`Content-Type: text/vtt; charset=utf-8`：SRT 即时转换为 WebVTT
+（补 `WEBVTT` 头、时间戳逗号改点、统一换行、去 BOM），VTT 只统一换行。`sid` 必须出现在该视频的字幕列表里，
+否则 404（所以不能借它读别人的文件，也不能读同账户里不相干的文件）。非 UTF-8 编码（如 GBK）按有损方式读取；
+超过 5 MiB 返回 413。`:id` 是资料夹返回 400。播放器用 `<track src=… kind="subtitles" srclang=lang>`，
+带 Cookie 同源请求即可。
+
+**公开分享页与收件人暂不支持字幕**：公开分享（`/public/shares/:token`）与「分享给我」目前只分享单个文件，
+字幕是它旁边的别的文件，不在分享范围内；要支持需要先决定「分享视频是否连带同主名字幕」。这是已知缺口。
 
 ### 搜索
 
