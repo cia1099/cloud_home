@@ -180,7 +180,7 @@
     h += '<nav aria-label="' + t('nav.main') + '" style="display:grid;gap:2px">';
     function it(k, i, l, cur) { return '<button class="navi" data-nav="' + k + '"' + (cur ? ' aria-current="page"' : '') + '>' + ic(i, 22) + '<span>' + l + '</span></button>'; }
     if (drive) { h += it('files', 'folder', t('nav.files'), true) + it('shared', 'shared', t('nav.shared')) + it('trash', 'trash', t('nav.trash')) + it('settings', 'settings', t('nav.settings')); }
-    else { h += it('photos', 'photo', t('nav.photos'), S.tab === 'photos') + it('albums', 'albums', t('nav.albums'), S.tab === 'albums') + it('explore', 'explore', t('nav.explore'), S.tab === 'explore') + '<div class="navi-h">' + t('nav.library') + '</div>' + it('favorites', 'heart', t('nav.favorites'), S.tab === 'favorites') + it('hidden', 'hidden', t('nav.hidden'), S.tab === 'hidden'); }
+    else { h += it('photos', 'photo', t('nav.photos'), S.tab === 'photos') + it('albums', 'albums', t('nav.albums'), S.tab === 'albums') + it('explore', 'explore', t('nav.explore'), S.tab === 'explore') + '<div class="navi-h">' + t('nav.library') + '</div>' + it('favorites', 'heart', t('nav.favorites'), S.tab === 'favorites') + it('hidden', 'hidden', t('nav.hidden'), S.tab === 'hidden') + it('duplicates', 'copy', t('nav.duplicates')) + it('largest', 'expand', t('nav.largest')); }
     h += '</nav><div class="side-sp"></div><div class="side-card"><div class="small">38.2 GB / 1 TB</div><div class="meter"><i></i></div></div>';
     return h;
   }
@@ -250,6 +250,7 @@
     if (S.toast) showToast(S.toast);
     if (S.lb >= 0) openLb(S.lb, true);
   }
+  function toCollections(v) { var q = new URLSearchParams(location.search); q.delete('state'); q.set('view', v); location.href = 'collections.html?' + q.toString(); }
   function onScroll() { if (ticking) return; ticking = true; requestAnimationFrame(function () { ticking = false; render(); scrubMove(); flashScrub(); }); }
 
   /* ---------- actions ---------- */
@@ -356,8 +357,8 @@
       var b = e.target.closest('[data-mode],[data-nav],[data-tab],[data-zoom],[data-act],.dtick,.ph');
       if (!b) { if (S.menu) { S.menu.remove(); S.menu = null; } return; }
       if (b.dataset.mode) { S.mode = b.dataset.mode; localStorage.setItem('mode', S.mode); S.tab = 'photos'; S.driveAt = ''; S.sel.clear(); S.manual = false; return build(); }
-      if (b.dataset.nav) { if (S.mode === 'photos') { S.tab = b.dataset.nav; build(); } return; }
-      if (b.dataset.tab) { var k = b.dataset.tab; if (k === 'drive') { S.mode = 'drive'; localStorage.setItem('mode', 'drive'); } else if (k === 'photos' && S.mode === 'drive') { S.mode = 'photos'; localStorage.setItem('mode', 'photos'); S.tab = 'photos'; } else if (S.mode === 'photos') S.tab = k; S.sel.clear(); S.manual = false; return build(); }
+      if (b.dataset.nav) { if (S.mode === 'photos') { if (b.dataset.nav !== 'photos') return toCollections(b.dataset.nav); S.tab = b.dataset.nav; build(); } return; }
+      if (b.dataset.tab) { var k = b.dataset.tab; if (k === 'drive') { S.mode = 'drive'; localStorage.setItem('mode', 'drive'); } else if (k === 'photos' && S.mode === 'drive') { S.mode = 'photos'; localStorage.setItem('mode', 'photos'); S.tab = 'photos'; } else if (S.mode === 'photos') { if (k !== 'photos') return toCollections(k); S.tab = k; } S.sel.clear(); S.manual = false; return build(); }
       if (b.dataset.zoom) return zoomTo(b.dataset.zoom);
       if (b.classList.contains('dtick')) { var g = L.groups[b.dataset.g], all = g.items.every(function (i) { return S.sel.has(i); }); g.items.forEach(function (i) { all ? S.sel.delete(i) : S.sel.add(i); }); return setSel(); }
       if (b.classList.contains('ph')) { var i = +b.dataset.i; S.fi = i; if (e.target.closest('.tk')) return toggle(i, e.shiftKey); if (S.sel.size || S.manual) return toggle(i, e.shiftKey); return openLb(i); }
