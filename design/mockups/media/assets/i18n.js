@@ -1,0 +1,171 @@
+/* Photos mode (R-077/R-078 navigation) and media player (R-076): strings in English, 简体中文, 繁體中文.
+   Format: key: [en, zh-Hans, zh-Hant]. Same keys as design/glossary.md table G. Plural keys end in _one / _other (Chinese has one form). */
+(function () {
+  var D = {
+    /* shared */
+    'close': ['Close', '关闭', '關閉'],
+    'cancel': ['Cancel', '取消', '取消'],
+    'download': ['Download', '下载', '下載'],
+    'share': ['Share', '分享', '分享'],
+    'undo': ['Undo', '撤销', '復原'],
+    'retry': ['Try Again', '重试', '重試'],
+    'loading': ['Loading…', '正在载入…', '載入中…'],
+
+    /* mode and navigation (R-077, R-078) */
+    'mode.label': ['Mode', '模式', '模式'],
+    'mode.drive': ['Drive', '云盘', '雲端硬碟'],
+    'mode.photos': ['Photos', '照片', '照片'],
+    'nav.photos': ['Photos', '照片', '照片'],
+    'nav.albums': ['Albums', '相簿', '相簿'],
+    'nav.explore': ['Explore', '探索', '探索'],
+    'nav.library': ['Library', '资料库', '資料庫'],
+    'nav.favorites': ['Favorites', '个人收藏', '個人收藏'],
+    'nav.hidden': ['Hidden', '已隐藏', '已隱藏'],
+    'nav.files': ['Files', '文件', '檔案'],
+    'nav.shared': ['Shared', '已分享', '已分享'],
+    'nav.trash': ['Trash', '回收站', '垃圾桶'],
+    'nav.settings': ['Settings', '设置', '設定'],
+    'nav.main': ['Main navigation', '主导航', '主要導覽'],
+    'ph.stub': ['Designed with the collections requirement (R-078). Only its place in the navigation is drawn here.', '由合集需求（R-078）另行设计，此处只展示它在导航中的位置。', '由相簿需求（R-078）另行設計，此處只呈現它在導覽中的位置。'],
+    'ph.drive_stub': ['This is the existing file browser.', '这里是现有的文件浏览器。', '這裡是現有的檔案瀏覽器。'],
+    'ph.drive_stub_link': ['Open the file browser mockup', '打开文件浏览器原型', '開啟檔案瀏覽器原型'],
+
+    /* gallery */
+    'ph.title': ['Photos', '照片', '照片'],
+    'zoom.label': ['Zoom', '缩放', '縮放'],
+    'zoom.days': ['Days', '日', '日'],
+    'zoom.months': ['Months', '月', '月'],
+    'zoom.years': ['Years', '年', '年'],
+    'ph.select': ['Select', '选择', '選取'],
+    'ph.done': ['Done', '完成', '完成'],
+    'ph.upload': ['Upload Photos', '上传照片', '上傳照片'],
+    'ph.count_one': ['{n} photo', '{n} 张照片', '{n} 張照片'],
+    'ph.count_other': ['{n} photos', '{n} 张照片', '{n} 張照片'],
+    'ph.selected': ['{n} selected', '已选择 {n} 项', '已選取 {n} 個項目'],
+    'ph.deselect': ['Deselect', '取消选择', '取消選取'],
+    'ph.select_photo': ['Select {name}', '选择 {name}', '選取 {name}'],
+    'ph.select_day': ['Select all photos from {label}', '选择 {label} 的全部照片', '選取 {label} 的所有照片'],
+    'ph.show_in_folder': ['Show in Folder', '在文件夹中显示', '在資料夾中顯示'],
+    'ph.trash': ['Move to Trash', '移到回收站', '移至垃圾桶'],
+    'ph.trashed_one': ['{n} photo moved to Trash', '已将 {n} 张照片移到回收站', '已將 {n} 張照片移至垃圾桶'],
+    'ph.trashed_other': ['{n} photos moved to Trash', '已将 {n} 张照片移到回收站', '已將 {n} 張照片移至垃圾桶'],
+    'ph.new_one': ['{n} new photo', '{n} 张新照片', '{n} 張新照片'],
+    'ph.new_other': ['{n} new photos', '{n} 张新照片', '{n} 張新照片'],
+    'ph.timeline': ['Timeline', '时间线', '時間軸'],
+    'ph.timeline_hint': ['Drag to jump to a date', '拖动以跳到某个日期', '拖曳以跳至某個日期'],
+    'ph.loading_grid': ['Loading photos', '正在载入照片', '正在載入照片'],
+    'ph.empty_title': ['No Photos Yet', '还没有照片', '尚無照片'],
+    'ph.empty_text': ['Pictures from all of your folders appear here. Upload photos, or add pictures to any folder.', '所有文件夹中的图片都会显示在这里。上传照片，或把图片放进任意文件夹。', '所有資料夾中的圖片都會顯示在這裡。上傳照片，或把圖片放進任何資料夾。'],
+    'ph.error_title': ['Can’t Load Photos', '无法载入照片', '無法載入照片'],
+    'ph.error_text': ['Cloud Home didn’t answer. Check that the drive is connected, then try again.', 'Cloud Home 没有响应。请确认硬盘已连接，然后重试。', 'Cloud Home 沒有回應。請確認硬碟已連接，然後重試。'],
+    'ph.offline': ['You’re offline. Showing the photos already loaded.', '当前无网络连接，仅显示已载入的照片。', '目前沒有網路連線，僅顯示已載入的照片。'],
+    'ph.drop_title': ['Drop photos to upload', '将照片拖到此处上传', '將照片拖曳到這裡上傳'],
+    'ph.drop_text': ['They will be added to the Photos folder.', '它们会添加到“照片”文件夹。', '它們會加入「照片」資料夾。'],
+    'ph.drop_reject': ['Only pictures can be added in Photos. Other files were skipped.', '在“照片”中只能添加图片，其他文件已跳过。', '在「照片」中只能加入圖片，其他檔案已略過。'],
+    'ph.heic': ['HEIC', 'HEIC', 'HEIC'],
+    'ph.range_sep': [' – ', ' – ', ' – '],
+
+    /* lightbox */
+    'lb.prev': ['Previous photo', '上一张', '上一張'],
+    'lb.next': ['Next photo', '下一张', '下一張'],
+    'lb.info': ['Info', '信息', '資訊'],
+    'lb.more': ['More', '更多', '更多'],
+    'lb.taken': ['Date taken', '拍摄日期', '拍攝日期'],
+    'lb.name': ['Name', '名称', '名稱'],
+    'lb.folder': ['Folder', '文件夹', '資料夾'],
+    'lb.size': ['Size', '大小', '大小'],
+    'lb.dims': ['Dimensions', '尺寸', '尺寸'],
+    'lb.src_exif': ['From the camera’s data', '来自相机数据', '來自相機資料'],
+    'lb.src_modified': ['From the file’s modified date', '来自文件修改日期', '來自檔案修改日期'],
+    'lb.src_uploaded': ['From the upload date', '来自上传日期', '來自上傳日期'],
+    'lb.heic_title': ['This photo can’t be shown yet', '暂时无法显示这张照片', '暫時無法顯示這張照片'],
+    'lb.heic_text': ['HEIC pictures aren’t supported in the browser. Download {name} to open it on your device.', '浏览器不支持 HEIC 图片。请下载 {name}，在你的设备上打开。', '瀏覽器不支援 HEIC 圖片。請下載 {name}，在你的裝置上開啟。'],
+    'lb.offline': ['Offline. The full-size photo isn’t available.', '无网络连接，无法显示原尺寸照片。', '沒有網路連線，無法顯示原尺寸照片。'],
+
+    /* player (R-076) */
+    'pl.play': ['Play', '播放', '播放'],
+    'pl.pause': ['Pause', '暂停', '暫停'],
+    'pl.back10': ['Back 10 seconds', '后退 10 秒', '倒轉 10 秒'],
+    'pl.fwd10': ['Forward 10 seconds', '前进 10 秒', '快轉 10 秒'],
+    'pl.seconds': ['{n} s', '{n} 秒', '{n} 秒'],
+    'pl.seek': ['Position', '播放位置', '播放位置'],
+    'pl.volume': ['Volume', '音量', '音量'],
+    'pl.mute': ['Mute', '静音', '靜音'],
+    'pl.unmute': ['Unmute', '取消静音', '取消靜音'],
+    'pl.speed': ['Playback Speed', '播放速度', '播放速度'],
+    'pl.normal': ['Normal', '正常', '正常'],
+    'pl.speed_set': ['Speed {s}×', '速度 {s}×', '速度 {s}×'],
+    'pl.subs': ['Subtitles', '字幕', '字幕'],
+    'pl.subs_off': ['Off', '关闭', '關閉'],
+    'pl.subs_hint': ['Files next to the video with the same name appear here (.srt, .vtt).', '与视频同名、放在同一文件夹的字幕文件会显示在这里（.srt、.vtt）。', '與影片同名、放在同一個資料夾的字幕檔會顯示在這裡（.srt、.vtt）。'],
+    'pl.subs_none': ['No subtitle files found next to this video.', '这段视频旁没有字幕文件。', '這部影片旁沒有字幕檔。'],
+    'pl.pip': ['Picture in Picture', '画中画', '子母畫面'],
+    'pl.fullscreen': ['Full Screen', '全屏', '全螢幕'],
+    'pl.exit_fullscreen': ['Exit Full Screen', '退出全屏', '結束全螢幕'],
+    'pl.shortcuts': ['Keyboard Shortcuts', '键盘快捷键', '鍵盤快速鍵'],
+    'pl.autoplay': ['Autoplay Next', '自动播放下一个', '自動播放下一個'],
+    'pl.next': ['Next', '下一个', '下一個'],
+    'pl.prev': ['Previous', '上一个', '上一個'],
+    'pl.next_in': ['Next: {name} in {n} s', '{n} 秒后播放：{name}', '{n} 秒後播放：{name}'],
+    'pl.resumed': ['Resumed at {t}', '已从 {t} 继续播放', '已從 {t} 繼續播放'],
+    'pl.start_over': ['Start Over', '从头开始', '從頭開始'],
+    'pl.buffering': ['Buffering', '正在缓冲', '緩衝中'],
+    'pl.more': ['More', '更多', '更多'],
+    'pl.cant_title': ['This format can’t be played in the browser', '浏览器无法播放此格式', '瀏覽器無法播放此格式'],
+    'pl.cant_text': ['Browsers can’t play {fmt} files. Download {name} and open it in a media player on your device.', '浏览器无法播放 {fmt} 文件。请下载 {name}，用设备上的播放器打开。', '瀏覽器無法播放 {fmt} 檔案。請下載 {name}，用裝置上的播放器開啟。'],
+    'pl.cant_detail': ['Container {c} · Video {v}', '封装 {c} · 视频 {v}', '封裝 {c} · 影像 {v}'],
+    'pl.download_size': ['Download ({size})', '下载（{size}）', '下載（{size}）'],
+    'pl.err_title': ['Can’t Load the Video', '无法载入视频', '無法載入影片'],
+    'pl.err_text': ['The connection was interrupted. Check your network, then try again.', '连接中断。请检查网络，然后重试。', '連線中斷。請檢查網路，然後重試。'],
+    'pl.live_playing': ['Playing', '正在播放', '正在播放'],
+    'pl.live_paused': ['Paused', '已暂停', '已暫停'],
+    'pl.live_subs': ['Subtitles: {l}', '字幕：{l}', '字幕：{l}'],
+    'pl.unknown_artist': ['Unknown Artist', '未知艺人', '未知演出者'],
+    'pl.unknown_album': ['Unknown Album', '未知专辑', '未知專輯'],
+
+    /* shortcuts overlay */
+    'sc.playback': ['Playback', '播放', '播放'],
+    'sc.seek': ['Seek', '跳转', '跳轉'],
+    'sc.volume': ['Volume', '音量', '音量'],
+    'sc.view': ['View', '显示', '顯示'],
+    'sc.files': ['Files', '文件', '檔案'],
+    'sc.play_pause': ['Play or pause', '播放或暂停', '播放或暫停'],
+    'sc.back10': ['Back 10 seconds', '后退 10 秒', '倒轉 10 秒'],
+    'sc.fwd10': ['Forward 10 seconds', '前进 10 秒', '快轉 10 秒'],
+    'sc.back5': ['Back 5 seconds', '后退 5 秒', '倒轉 5 秒'],
+    'sc.fwd5': ['Forward 5 seconds', '前进 5 秒', '快轉 5 秒'],
+    'sc.jump': ['Jump to 0 % to 90 %', '跳到 0% 至 90%', '跳至 0% 到 90%'],
+    'sc.start_end': ['Start or end', '开头或结尾', '開頭或結尾'],
+    'sc.vol_up': ['Volume up', '调高音量', '調高音量'],
+    'sc.vol_down': ['Volume down', '调低音量', '調低音量'],
+    'sc.mute': ['Mute or unmute', '静音或取消静音', '靜音或取消靜音'],
+    'sc.fullscreen': ['Full screen', '全屏', '全螢幕'],
+    'sc.speed_down': ['Slower', '减慢速度', '減慢速度'],
+    'sc.speed_up': ['Faster', '加快速度', '加快速度'],
+    'sc.subs': ['Subtitles on or off', '开启或关闭字幕', '開啟或關閉字幕'],
+    'sc.pip': ['Picture in Picture', '画中画', '子母畫面'],
+    'sc.next': ['Next file', '下一个文件', '下一個檔案'],
+    'sc.prev': ['Previous file', '上一个文件', '上一個檔案'],
+    'sc.show': ['Show this list', '显示此列表', '顯示此列表'],
+    'sc.close': ['Close the player', '关闭播放器', '關閉播放器'],
+
+    /* review dock (English only, not product copy) */
+    'rv.title': ['Review', 'Review', 'Review']
+  };
+  var langs = ['en', 'zh-Hans', 'zh-Hant'];
+  window.I18N = {
+    langs: langs,
+    t: function (lang, key, vars) {
+      var row = D[key]; if (!row) return '⟦' + key + '⟧';
+      var s = row[Math.max(0, langs.indexOf(lang))] || row[0];
+      if (vars) for (var k in vars) s = s.split('{' + k + '}').join(vars[k]);
+      return s;
+    },
+    plural: function (lang, key, n, vars) {
+      var one = lang === 'en' && n === 1;
+      vars = vars || {}; vars.n = n.toLocaleString(lang === 'en' ? 'en' : lang === 'zh-Hans' ? 'zh-Hans-CN' : 'zh-Hant-TW');
+      return this.t(lang, key + (one ? '_one' : '_other'), vars);
+    },
+    keys: function () { return Object.keys(D); }
+  };
+})();
