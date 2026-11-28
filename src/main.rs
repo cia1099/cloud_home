@@ -10,6 +10,7 @@ mod lifecycle;
 mod logging;
 mod models;
 mod openapi;
+mod places;
 mod services;
 mod state;
 mod tasks;

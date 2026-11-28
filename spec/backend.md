@@ -112,7 +112,8 @@ cloud_home/
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders
     │   ├── search.rs     # /search
-    │   ├── photos.rs     # /photos（照片流与时间线）
+    │   ├── photos.rs     # /photos（照片流、时间线、探索、重复、最大）
+    │   ├── albums.rs     # /photos/albums*、/photos/favorites、/photos/hidden、/folders/:id/hide-from-photos
     │   ├── subtitles.rs  # /files/:id/subtitles*（字幕）
     │   ├── trash.rs      # /trash/*
     │   ├── shares.rs     # /shares/*
@@ -543,6 +544,74 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 { "data": { "days": [ { "date": "2025-07-01", "count": 12 }, { "date": "2025-06-28", "count": 3 } ] } }
 ```
 
+### 照片合集与分类（R-078）
+
+无 AI、无外部服务，全部在本机用元数据算出。所有端点要求 JWT，所有查询都按 `owner_id` 限定；
+相册 id、照片 id、资料夹 id 不属于调用者一律 `404`（与不存在的 id 响应相同）。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | /photos/albums | 全部相册（手动与智能），最近创建的在前 |
+| POST | /photos/albums | 新建；body `{name, filter?}`，带 `filter` 为智能相册 → 201 |
+| GET / PATCH / DELETE | /photos/albums/:id | 详情 / 改名（智能相册还可换 `filter`）/ 删除（204，**照片不动**） |
+| POST / DELETE | /photos/albums/:id/items | body `{file_ids}`（1–1000）：加入（已在的忽略，排最后）/ 移出；返回 `{changed}` |
+| PUT | /photos/albums/:id/order | body `{file_ids}`：给出的排最前，其余保持相对顺序（204） |
+| PUT | /photos/albums/:id/cover | body `{file_id}`，`null` 恢复为「第一张」 |
+| POST / DELETE | /photos/favorites | body `{file_ids}`：收藏 / 取消；返回 `{changed}` |
+| POST / DELETE | /photos/hidden | body `{file_ids}`：隐藏 / 取消隐藏；返回 `{changed}` |
+| PUT | /folders/:id/hide-from-photos | body `{hidden: bool}`：资料夹开关，返回该资料夹（`hide_from_photos`） |
+| GET | /photos/explore | 自动分类、机型、地点、资料夹的计数与封面（只含有照片的项） |
+| GET | /photos/duplicates | 内容完全相同的照片分组（只读） |
+| GET | /photos/largest | 占空间最大的照片（`limit` 默认 50，最大 200） |
+
+**`GET /photos`（与 `/photos/timeline`）新增参数：** `camera`（机型名，如 `Canon EOS R5`）、`place`（如 `Paris, FR`）、
+`category`（`on_this_day` / `screenshots` / `panoramas` / `animated` / `large`，其它值 400）、`favorite=true`、
+`hidden=only`（「已隐藏」视图，其它值 400）、`album`（相册 id；手动相册按相册内位置升序、游标键是位置，
+智能相册按保存的条件；给出 `album` 时其余筛选参数不生效）。条目新增 `favorite`、`camera`、`place`、
+`gps`（`{latitude, longitude}`，只给照片主人）、`animated`；`camera`/`place`/`gps`/`animated` 由后台惰性读取，
+刚上传时可能暂为空。资料夹条目（`FileResponse`）新增 `hide_from_photos`。
+
+**语义（都有测试）：**
+- 相册是虚拟的：加入不移动不复制文件，删除相册不删照片；照片进回收站时成员关系保留但查询里按
+  `is_deleted = 0` 滤掉（相册数量、封面随之变化），还原后回到原来的位置，永久删除由外键级联清掉。
+- 隐藏资料夹（`hide_from_photos = 1`，含全部子资料夹）里的图片不出现在**任何**照片视图
+  （时间线、分类、收藏、相册、探索、重复、最大、封面），仍在文件视图里。个别隐藏的照片（`photo_hidden`）
+  只出现在 `hidden=only` 视图与手动相册里。所有视图共用 `photo_service::photo_query`，规则只写一份。
+- 智能相册：保存的筛选条件（`from`/`to`/`camera`/`place`/`category`/`folder`/`favorite`，至少一个），
+  内容随照片自动变化；成员不能手动增删（400）。
+- 重复照片：按 SHA-256 内容哈希找出（只算本人、可见的照片），组内拍摄时间最早的在前，组按可省空间排序。
+  **服务端从不自动删除**；前端在用户确认后对要丢的照片调用已有的 `DELETE /files/:id`（进回收站，可还原）。
+- 自动分类：On this day = 往年同月同日；Screenshots = 文件名含 screenshot / screen shot / 屏幕截图 / 截屏 / 截图，
+  或没有机型的 PNG 且短边 ≥ 600、长宽比 1.3–2.5；Panoramas = 长宽比 ≥ 2.5；Animated = 多帧 GIF 或动画 WebP；
+  Large = ≥ 10 MiB。机型名：EXIF 型号已含厂商名时只用型号，否则 `厂商 型号`。
+
+**扩展元数据与地点：** 迁移 `…014_add_photo_collections.sql`（只追加）新增 `files.hide_from_photos`、
+`camera_make/camera_model/gps_lat/gps_lon/place/is_animated/content_hash/extra_scanned`，以及表
+`photo_favorites`、`photo_hidden`、`albums`、`album_items`（`position` 排序）。扩展元数据在上传后由后台任务读取
+（同一时刻只读一张，阻塞线程里做；`tasks/photo_backfill.rs` 为旧图片分批补读，批间让出 CPU）。
+地点由 `src/places/cities.tsv`（编译进程序的 GeoNames `cities15000`，CC BY 4.0，署名见 `src/places/NOTICE.md`）
+在本机用最近邻算出（80 km 内），**坐标不经过网络**（测试：代理捕获服务进程的出站请求，其中没有坐标；
+并断言地点查询与照片服务的源码里没有网络代码）。GeoNames 的城市表含大城市的区（如 `Paris 07 Palais-Bourbon`），
+所以靠近市中心的照片可能显示为区名。
+
+**实时与审计：** 相册、收藏、隐藏的变更推 SSE `photos.changed`，载荷 `{scope, album_id}`（`scope` 为
+`albums` / `album` / `favorites` / `hidden`），只发给该账户的连接；资料夹开关另推 `files` `updated`。
+审计事件：`album.create` / `album.update` / `album.delete` / `album.add` / `album.remove` / `album.reorder` /
+`album.cover`（字段 `album_id`、`count`）、`photo.favorite` / `photo.unfavorite` / `photo.hide` / `photo.unhide`
+（`count`）、`folder.hide_from_photos`（`file_id`、`hidden`）。
+
+`GET /photos/explore` 响应：
+
+```json
+{ "data": {
+  "categories": [ { "name": "screenshots", "count": 12, "cover_file_id": "…" } ],
+  "cameras":    [ { "name": "Canon EOS R5", "count": 340, "cover_file_id": "…" } ],
+  "places":     [ { "name": "Paris, FR", "count": 58, "cover_file_id": "…" } ],
+  "folders":    [ { "folder_id": null, "path": "", "count": 9, "cover_file_id": "…" } ] } }
+```
+
+`GET /photos/duplicates` 响应：`{"data": {"groups": [ {"size_bytes", "wasted_bytes", "items": [PhotoItem…]} ]}}`（最多 200 组）。
+
 ### 字幕（R-076）
 
 `GET /files/:id/subtitles` 列出与视频 `:id` 同资料夹、同主名（忽略大小写）的字幕文件：
@@ -919,6 +988,9 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `share.create` | `handlers/shares.rs` | `share_id`, `file_id`, `share_token_prefix`（定向分享为空）, `recipient_count`, `expires_at`, `can_download` |
 | `share.update` | 同上 | `share_id`, `added_count`, `removed_count` |
 | `share.revoke` | 同上 | `share_id`, `recipient_count` |
+| `album.create` / `album.update` / `album.delete` / `album.add` / `album.remove` / `album.reorder` / `album.cover` | `handlers/albums.rs` | `album_id`（`create` 另有 `kind`；`add`/`remove` 另有 `count`） |
+| `photo.favorite` / `photo.unfavorite` / `photo.hide` / `photo.unhide` | 同上 | `count` |
+| `folder.hide_from_photos` | 同上 | `file_id`, `hidden` |
 | `share.received_view`（收件人，span 带其 `user_id`） | 同上 | `share_id`, `owner_id`, `file_id`, `what`（`list`/`metadata`/`raw`/`thumbnail`） |
 | `share.received_download` | 同上 | `share_id`, `owner_id`, `file_id`, `size_bytes`；失败 `reason="download_disabled"` |
 | `public.share_view` | `handlers/public.rs`（访问者匿名） | `share_token_prefix`, `owner_id`, `file_id` + span 的 `client_ip` |

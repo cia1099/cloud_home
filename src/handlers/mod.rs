@@ -5,6 +5,7 @@ pub mod admin_chat;
 #[cfg(test)]
 mod admin_chat_tests;
 pub mod admin_update;
+pub mod albums;
 pub mod auth;
 pub mod drives;
 pub mod events;
@@ -105,6 +106,17 @@ pub fn build_router(state: AppState) -> Router {
         // 照片流
         .routes(routes!(photos::list))
         .routes(routes!(photos::timeline))
+        .routes(routes!(photos::explore))
+        .routes(routes!(photos::duplicates))
+        .routes(routes!(photos::largest))
+        .routes(routes!(albums::list, albums::create))
+        .routes(routes!(albums::get, albums::update, albums::delete))
+        .routes(routes!(albums::add_items, albums::remove_items))
+        .routes(routes!(albums::reorder))
+        .routes(routes!(albums::set_cover))
+        .routes(routes!(albums::favorite, albums::unfavorite))
+        .routes(routes!(albums::hide, albums::unhide))
+        .routes(routes!(albums::hide_folder))
         // 搜索
         .routes(routes!(search::search))
         // 回收站
