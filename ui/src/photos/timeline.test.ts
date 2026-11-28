@@ -15,11 +15,12 @@ const photo = (id: string, date: string, width: number | null = 400, height: num
   name: `${id}.jpg`,
   mime_type: 'image/jpeg',
   size_bytes: 10,
-  parent_id: null,
+  folder_id: null,
   folder_path: '',
   width,
   height,
   taken_at: `${date}T10:00:00Z`,
+  taken_source: 'exif',
 })
 
 describe('groupDays', () => {

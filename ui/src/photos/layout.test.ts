@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorAt, aspectOf, breakpointOf, buildLayout, fitBox, groupAt, justify, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type GroupInput } from './layout'
+import { anchorAt, aspectOf, breakpointOf, buildLayout, fitBox, groupAt, justify, moveFocus, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type GroupInput } from './layout'
 
 const photos = (n: number, aspect = 1.5, prefix = 'p') => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, aspect }))
 
@@ -137,9 +137,42 @@ describe('scroll anchor', () => {
     expect(scrollForAnchor(layout, anchor!)).toBe(layout.groups[1].y + 100)
   })
 
-  it('returns null when the anchored photo is gone', () => {
+  it('falls back to the group that covers the photo when it is not in the new layout, and to null when nothing does', () => {
     const layout = buildLayout(sample(), { width: 1000, spec, bottom: 28 })
-    expect(scrollForAnchor(layout, { kind: 'photo', id: 'zzz', offset: 0 })).toBeNull()
+    expect(scrollForAnchor(layout, { kind: 'photo', id: 'zzz', groupKey: '2026-11', offset: 40 })).toBe(layout.groups[0].y)
+    expect(scrollForAnchor(layout, { kind: 'photo', id: 'zzz', groupKey: '2019', offset: 0 })).toBeNull()
+  })
+})
+
+describe('moveFocus', () => {
+  const layout = buildLayout(sample(), { width: 1000, spec, bottom: 28 })
+  const row0 = layout.rows[0].tiles!.map((t) => t.id)
+  const row1 = layout.rows[1].tiles!.map((t) => t.id)
+
+  it('moves along the reading order and wraps to the next row', () => {
+    expect(moveFocus(layout, row0[0], 'right', 800)).toBe(row0[1])
+    expect(moveFocus(layout, row0[row0.length - 1], 'right', 800)).toBe(row1[0])
+    expect(moveFocus(layout, row1[0], 'left', 800)).toBe(row0[row0.length - 1])
+    expect(moveFocus(layout, 'a0', 'left', 800)).toBeNull()
+  })
+
+  it('moves up and down to the tile with the nearest centre', () => {
+    expect(moveFocus(layout, row0[1], 'down', 800)).toBe(row1[1])
+    expect(moveFocus(layout, row1[1], 'up', 800)).toBe(row0[1])
+    expect(moveFocus(layout, row0[0], 'up', 800)).toBeNull()
+  })
+
+  it('stops at placeholder rows and jumps to the ends', () => {
+    const last = layout.rows[layout.groups[0].endRow - 1].tiles!
+    expect(moveFocus(layout, last[0].id, 'down', 800)).toBeNull()
+    expect(moveFocus(layout, 'a5', 'home', 800)).toBe('a0')
+    expect(moveFocus(layout, 'a0', 'end', 800)).toMatch(/^a|^c/)
+  })
+
+  it('pages by a viewport and lands on a loaded photo', () => {
+    const target = moveFocus(layout, 'a0', 'pagedown', 300)
+    expect(target).not.toBeNull()
+    expect(layout.rowOf.has(target!)).toBe(true)
   })
 })
 

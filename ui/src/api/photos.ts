@@ -6,13 +6,14 @@ export interface Photo {
   name: string
   mime_type: string | null
   size_bytes: number
-  parent_id: string | null
+  /** The folder the file is in; null for the drive root. */
+  folder_id: string | null
   folder_path: string
   width: number | null
   height: number | null
   /** UTC, `YYYY-MM-DDTHH:MM:SSZ`: EXIF date taken, else modified time, else upload time. */
   taken_at: string
-  taken_source?: 'exif' | 'modified' | 'uploaded'
+  taken_source: 'exif' | 'mtime' | 'upload'
 }
 
 /** Photos per day over the whole library, newest day first; lets the client size the scroll area without loading pages. */

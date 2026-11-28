@@ -203,24 +203,75 @@ export function groupAt(layout: Layout, y: number): number {
 }
 
 /** What stays still while the layout changes: the first visible photo (or, while it is only a placeholder, its group) and the offset from the top edge. */
-export type Anchor = { kind: 'photo'; id: string; offset: number } | { kind: 'group'; key: string; offset: number }
+export type Anchor = { kind: 'photo'; id: string; groupKey: string; offset: number } | { kind: 'group'; key: string; offset: number }
 
 export function anchorAt(layout: Layout, scrollTop: number): Anchor | null {
   const index = lastAtOrBefore(layout.rows, scrollTop, (row) => row.y)
   const row = layout.rows[Math.max(0, index)]
-  if (row?.tiles && row.tiles.length > 0 && row.y + row.h > scrollTop) return { kind: 'photo', id: row.tiles[0].id, offset: scrollTop - row.y }
+  if (row?.tiles && row.tiles.length > 0 && row.y + row.h > scrollTop) return { kind: 'photo', id: row.tiles[0].id, groupKey: layout.groups[row.group].key, offset: scrollTop - row.y }
   const group = layout.groups[groupAt(layout, scrollTop)]
   return group ? { kind: 'group', key: group.key, offset: scrollTop - group.y } : null
 }
 
-/** The scroll position that puts the anchor at the same offset in `layout`, or null when the anchor no longer exists. */
+/**
+ * The scroll position that puts the anchor at the same offset in `layout`. When the photo is not
+ * in the new layout (another zoom level, or not loaded there) the start of the group that covers
+ * its day is used: group keys are prefixes of each other (`2026`, `2026-11`, `2026-11-24`).
+ */
 export function scrollForAnchor(layout: Layout, anchor: Anchor): number | null {
   if (anchor.kind === 'photo') {
     const row = layout.rows[layout.rowOf.get(anchor.id) ?? -1]
-    return row ? Math.max(0, row.y + anchor.offset) : null
+    if (row) return Math.max(0, row.y + anchor.offset)
   }
-  const group = layout.groups.find((g) => g.key === anchor.key)
-  return group ? Math.max(0, group.y + anchor.offset) : null
+  const key = anchor.kind === 'photo' ? anchor.groupKey : anchor.key
+  const group = layout.groups.find((g) => g.key === key) ?? layout.groups.find((g) => g.key.startsWith(key) || key.startsWith(g.key))
+  if (!group) return null
+  return Math.max(0, group.y + (anchor.kind === 'group' && group.key === key ? anchor.offset : 0))
+}
+
+export type Move = 'left' | 'right' | 'up' | 'down' | 'home' | 'end' | 'pageup' | 'pagedown'
+
+const hasTiles = (row: LaidRow | undefined): row is LaidRow & { tiles: NonNullable<LaidRow['tiles']> } => !!row?.tiles && row.tiles.length > 0
+
+/** Where keyboard focus goes from photo `id`: left and right follow the reading order, up and down pick the tile with the nearest centre in the next row, pages move by a viewport. Null when there is nowhere to go. */
+export function moveFocus(layout: Layout, id: string, move: Move, viewport: number): string | null {
+  const r = layout.rowOf.get(id)
+  const row = r === undefined ? undefined : layout.rows[r]
+  if (r === undefined || !hasTiles(row)) return null
+  const at = row.tiles.findIndex((tile) => tile.id === id)
+  const edge = (index: number, first: boolean) => {
+    const target = layout.rows[index]
+    return hasTiles(target) ? target.tiles[first ? 0 : target.tiles.length - 1].id : null
+  }
+  const nearest = (index: number) => {
+    const target = layout.rows[index]
+    if (!hasTiles(target)) return null
+    const centre = row.tiles[at].x + row.tiles[at].w / 2
+    return target.tiles.reduce((best, tile) => (Math.abs(tile.x + tile.w / 2 - centre) < Math.abs(best.x + best.w / 2 - centre) ? tile : best)).id
+  }
+  switch (move) {
+    case 'left':
+      return at > 0 ? row.tiles[at - 1].id : edge(r - 1, false)
+    case 'right':
+      return at < row.tiles.length - 1 ? row.tiles[at + 1].id : edge(r + 1, true)
+    case 'up':
+      return nearest(r - 1)
+    case 'down':
+      return nearest(r + 1)
+    case 'home':
+      return edge(0, true)
+    case 'end':
+      return edge(layout.rows.length - 1, false)
+    case 'pageup':
+    case 'pagedown': {
+      const y = row.y + (move === 'pageup' ? -viewport : viewport)
+      let index = Math.min(layout.rows.length - 1, Math.max(0, rowWindow(layout, y, y).first))
+      // placeholder rows have no tiles to focus: settle on the nearest loaded row towards where we came from
+      const step = move === 'pageup' ? 1 : -1
+      while (index !== r && !hasTiles(layout.rows[index])) index += step
+      return nearest(index)
+    }
+  }
 }
 
 /** Thumbnail long edge to request for a row of this height (design section 3): one size up on high-density screens. */
