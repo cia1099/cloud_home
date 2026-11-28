@@ -112,6 +112,7 @@ cloud_home/
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders
     │   ├── search.rs     # /search
+    │   ├── photos.rs     # /photos（照片流）
     │   ├── trash.rs      # /trash/*
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
@@ -484,6 +485,45 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | 上传（`POST /files/upload`）、建立资料夹（`POST /folders`） | **自动改名**：仿照操作系统复制文件的做法，在扩展名前插入 `(n)`（n 从 1 起递增直到无冲突），如 `photo.jpg` → `photo(1).jpg`；资料夹直接附加于名称末尾，如 `Documents` → `Documents(1)`。永不失败。 |
 | 重命名（`PATCH /files/:id`）、移动（`POST /files/:id/move`） | **拒绝**，返回 `409 Conflict`。这是用户的显式操作，静默改名会造成困惑，交由前端提示用户另取名称。 |
 | 回收站还原（`POST /trash/:id/restore`） | **自动改名**，追加 `(已还原 <时间戳>)` 后缀，如 `report.pdf (已还原 20260101120000)`；同样永不失败。 |
+
+### 照片流（R-077）
+
+| 方法 | 路径 | 认证 | 说明 |
+|------|------|------|------|
+| GET | /photos | JWT | 当前账户所有资料夹里的图片，按拍摄时间倒序，游标分页 |
+
+只返回调用者自己的、未进回收站的图片（整个资料夹被删时其子树一并排除）；视频、文档、资料夹不在其中。
+「图片」只有一个定义：`mime_type` 以 `image/` 开头（`models::file::IMAGE_MIME_PREFIX`），
+缩略图、照片流与回填共用，前端判断文件类型也以 MIME 为准。HEIC/AVIF 目前无法解码：
+它们照样出现在流里，但 `width`/`height` 为 `null`、缩略图请求返回 400，前端显示占位与下载按钮
+（是否引入解码器待 `plan/APPROVALS.md` A-008）。
+
+**Query 参数：** `cursor`（上一页的 `next_cursor`）、`limit`（默认 100，范围 1–500）、
+`from` / `to`（`YYYY-MM-DD`，含当天，按 `taken_at` 的 UTC 日期）、`folder`（资料夹 id，含所有子资料夹；
+不存在或不属于本人返回 404，不是资料夹返回 400）。`cursor`、日期格式无效返回 400。
+
+**响应：**
+
+```json
+{ "data": {
+  "items": [
+    { "id": "…", "name": "IMG_0001.jpg", "mime_type": "image/jpeg", "size_bytes": 2481932,
+      "parent_id": "…", "folder_path": "Trips/2025",
+      "width": 4032, "height": 3024, "taken_at": "2025-07-01T12:30:45Z" }
+  ],
+  "next_cursor": "MjAyNS0wNy0wMVQxMjozMDo0NVp8…" } }
+```
+
+- **排序与时间**：`taken_at` = EXIF `DateTimeOriginal`（无时区，按 UTC 原样解读）→ 文件修改时间 → 上传时间；
+  按 `(taken_at, id)` 倒序。游标是键集分页（不透明，勿解析）：翻页期间新增的照片只会出现在最前面，
+  已翻过的页不会错位或重复。`next_cursor` 为 `null` 表示没有更多。
+- **只读一次**：尺寸与 `taken_at` 在上传时读取并存入 `files.width/height/photo_at`（迁移 `…012_add_photo_metadata.sql`，
+  含部分索引 `idx_files_photos(owner_id, photo_at DESC, id DESC)`）；请求时只查库，不打开图片。
+  功能上线前上传的旧图片由启动后的后台回填任务（`tasks/photo_backfill.rs`，串行、分批）补读一次。
+  像素尺寸是文件头里的原始值，未按 EXIF Orientation 交换宽高（缩略图同样不自动旋转）。
+- **实时**：上传与删除图片沿用现有 SSE `files` 事件（`created` / `deleted`，`file.mime_type` 为 `image/*`），
+  前端据此增删，无需新事件。
+- **灯箱大图**：`GET /files/:id/thumbnail?size=2048`（缩略图允许尺寸新增 2048，沿用同一磁盘缓存）。
 
 ### 搜索
 

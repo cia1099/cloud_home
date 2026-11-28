@@ -14,6 +14,7 @@ pub mod me;
 pub mod oauth;
 #[cfg(test)]
 mod oauth_tests;
+pub mod photos;
 pub mod public;
 pub mod search;
 pub mod shares;
@@ -98,6 +99,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(usage::breakdown))
         // 实时事件（SSE）
         .routes(routes!(events::stream))
+        // 照片流
+        .routes(routes!(photos::list))
         // 搜索
         .routes(routes!(search::search))
         // 回收站

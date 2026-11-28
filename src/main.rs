@@ -137,6 +137,7 @@ async fn main() -> anyhow::Result<()> {
         events.clone(),
     );
     tasks::pending_expirer::spawn(pool.clone(), config.registration.pending_expire_days);
+    tasks::photo_backfill::spawn(pool.clone(), drive_manager.clone());
     tasks::drive_monitor::spawn(
         config.clone(),
         drive_manager.clone(),

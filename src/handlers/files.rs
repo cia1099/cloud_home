@@ -20,7 +20,7 @@ use crate::models::file::{
     ThumbnailQuery,
 };
 use crate::openapi::ApiResponse;
-use crate::services::{file_service, thumbnail_service, trash_service};
+use crate::services::{file_service, photo_service, thumbnail_service, trash_service};
 use crate::state::AppState;
 
 /// `Content-Disposition` 类型：`download` 强制另存，`raw` 内联预览。
@@ -175,6 +175,20 @@ pub async fn upload(
     match result {
         Ok(entry) => {
             guard.0 = None;
+            // 图片：上传时读一次尺寸与拍摄时间供照片流使用。读不出来不影响上传本身，
+            // 启动回填会补上漏掉的行。
+            if entry.is_image()
+                && let Err(e) = photo_service::scan_and_store(
+                    &state.db,
+                    &data_root,
+                    &user.user_id,
+                    &entry.id,
+                    &entry.created_at,
+                )
+                .await
+            {
+                tracing::warn!(error = %e, file_id = %entry.id, "读取照片元数据失败，留待回填");
+            }
             let response = FileResponse::from(entry);
             let file_path = file_service::full_path(
                 &state.db,

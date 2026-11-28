@@ -10,14 +10,7 @@ use crate::error::{AppError, AppResult};
 use crate::models::file::FileEntry;
 
 /// 允许的缩略图尺寸（最长边像素），限制枚举值以防止任意 size 参数导致缓存膨胀。
-pub const ALLOWED_SIZES: &[u32] = &[64, 128, 256, 512, 1024];
-
-/// 判断某个 `mime_type` 是否属于图片，仅图片才可生成缩略图。
-pub fn is_image(mime: &Option<String>) -> bool {
-    mime.as_deref()
-        .map(|m| m.starts_with("image/"))
-        .unwrap_or(false)
-}
+pub const ALLOWED_SIZES: &[u32] = &[64, 128, 256, 512, 1024, 2048];
 
 /// 生成（或读取磁盘缓存的）缩略图，返回 JPEG 字节。
 pub async fn get_or_create(
@@ -26,7 +19,7 @@ pub async fn get_or_create(
     entry: &FileEntry,
     size: u32,
 ) -> AppResult<Vec<u8>> {
-    if !is_image(&entry.mime_type) {
+    if !entry.is_image() {
         return Err(AppError::BadRequest("仅支持图片文件生成缩略图".into()));
     }
     if !ALLOWED_SIZES.contains(&size) {
