@@ -59,6 +59,20 @@ export const thumbnailUrl = (id: string, size = 256) => `/api/v1/files/${encodeU
 /** Inline stream for the preview; the server answers Range requests so media can seek. */
 export const rawUrl = (id: string) => `/api/v1/files/${encodeURIComponent(id)}/raw`
 
+/** A `.srt` / `.vtt` file next to a video with the same base name (`lang` is the tag in the file name, if any). */
+export interface Subtitle {
+  id: string
+  name: string
+  lang: string | null
+  format: 'srt' | 'vtt'
+}
+
+export const listSubtitles = (fileId: string, signal?: AbortSignal) =>
+  api<{ items: Subtitle[] }>(`/files/${encodeURIComponent(fileId)}/subtitles`, { signal }).then((r) => r.items)
+
+/** One subtitle as WebVTT (the server converts SRT), for a `<track src>`. */
+export const subtitleUrl = (fileId: string, subtitleId: string) => `/api/v1/files/${encodeURIComponent(fileId)}/subtitles/${encodeURIComponent(subtitleId)}`
+
 /** Attachment download; the browser streams it straight to disk. */
 export const downloadUrl = (id: string) => `/api/v1/files/${encodeURIComponent(id)}/download`
 

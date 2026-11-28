@@ -1,3 +1,5 @@
+import type { Subtitle } from '../api/files'
+
 /** Pure player logic (design/player-spec.md): time formatting, shortcuts, speeds, tap gestures, resume rules, subtitle choice. */
 
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const
@@ -186,17 +188,10 @@ export function staleKeys(entries: readonly { key: string; u: number }[], limit:
 
 /* ---- subtitles (section 6) ---- */
 
-export interface SubtitleTrack {
-  id: string
-  name: string
-  lang: string | null
-  format: string
-}
-
 const primary = (tag: string) => tag.toLowerCase().split('-')[0]
 
 /** A track label in the track's own language ("English", "简体中文"); the file name when there is no language tag. */
-export function trackLabel(track: SubtitleTrack): string {
+export function trackLabel(track: Subtitle): string {
   if (track.lang === null) return track.name
   try {
     const own = new Intl.DisplayNames([track.lang], { type: 'language' }).of(track.lang)
@@ -208,7 +203,7 @@ export function trackLabel(track: SubtitleTrack): string {
 }
 
 /** The track for a language tag: exact match first, then the same primary subtag (zh-CN for zh-Hans). */
-export function trackForLanguage(tracks: readonly SubtitleTrack[], tag: string): SubtitleTrack | null {
+export function trackForLanguage(tracks: readonly Subtitle[], tag: string): Subtitle | null {
   const lower = tag.toLowerCase()
   const exact = tracks.find((t) => t.lang?.toLowerCase() === lower)
   if (exact) return exact
@@ -216,12 +211,12 @@ export function trackForLanguage(tracks: readonly SubtitleTrack[], tag: string):
 }
 
 /** The track "on" starts with: the remembered language only; never on for a file with an empty setting. */
-export function initialTrack(tracks: readonly SubtitleTrack[], stored: string | null): SubtitleTrack | null {
+export function initialTrack(tracks: readonly Subtitle[], stored: string | null): Subtitle | null {
   return stored === null || stored === 'off' ? null : trackForLanguage(tracks, stored)
 }
 
 /** The track the C key turns on: the last used language, else the interface language, else the first one. */
-export function keyboardTrack(tracks: readonly SubtitleTrack[], stored: string | null, uiLocale: string): SubtitleTrack | null {
+export function keyboardTrack(tracks: readonly Subtitle[], stored: string | null, uiLocale: string): Subtitle | null {
   const remembered = stored !== null && stored !== 'off' ? trackForLanguage(tracks, stored) : null
   return remembered ?? trackForLanguage(tracks, uiLocale) ?? tracks[0] ?? null
 }

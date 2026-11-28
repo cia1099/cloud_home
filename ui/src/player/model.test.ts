@@ -19,11 +19,11 @@ import {
   tapZone,
   trackForLanguage,
   trackLabel,
-  type SubtitleTrack,
 } from './model'
+import type { Subtitle } from '../api/files'
 
 const key = (k: string) => commandForKey({ key: k, ctrlKey: false, altKey: false, metaKey: false })
-const track = (id: string, lang: string | null, name = `m.${lang ?? 'x'}.srt`): SubtitleTrack => ({ id, name, lang, format: 'srt' })
+const track = (id: string, lang: string | null, name = `m.${lang ?? 'x'}.srt`): Subtitle => ({ id, name, lang, format: 'srt' })
 
 describe('player model', () => {
   it('formats the clock', () => {
