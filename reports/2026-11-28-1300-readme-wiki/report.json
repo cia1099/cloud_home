@@ -1,0 +1,45 @@
+{
+ "kind": "weekly",
+ "title": {
+  "en": "A product-style README, a wiki and contributor files",
+  "zh": "产品风格的 README、Wiki 与贡献者文件"
+ },
+ "summary": {
+  "en": "R-075 is built and merged (review). README.md, README.zh-CN.md and README.zh-TW.md are now a product page: hero, six real screenshots, a how-it-works diagram, a Status part linking this site and a Join-us part. All install and setup text moved to 8 wiki pages in wiki/ (copied to cloud_home.wiki/ with scripts/sync_wiki.sh; nothing pushed). CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue forms and a PR template were added; the old README's expired JWT is gone. Checked: scripts/check_docs.py (16 files, every link and image resolves) and a local render of the README in desktop and narrow width. Not checked: GitHub's own rendering, and the wiki is English only. Please, after pushing: enable private vulnerability reporting, test one report-site issue button (the new templates change issues/new), and view the diagram text on a phone. Still waiting on you: A-004, A-005, A-006.",
+  "zh": "R-075 已完成并合并（待验收）。三份 README（英文、简体、繁体）现在是产品页：主图、六张真实截图、工作原理图、链接本站的状态部分和「加入我们」。所有安装与配置内容移到 wiki/ 下的 8 个 Wiki 页面（用 scripts/sync_wiki.sh 复制到 cloud_home.wiki/，未推送）。新增 CONTRIBUTING、CODE_OF_CONDUCT、SECURITY、议题表单和 PR 模板；旧 README 中已过期的 JWT 已删除。已检查：scripts/check_docs.py（16 个文件，链接和图片都有效）以及本地渲染的桌面与窄屏效果。未检查：GitHub 上的实际渲染；Wiki 仅有英文。推送后请：开启私有漏洞报告、试一个报告站的议题按钮（新模板会改变 issues/new）、在手机上看一下示意图文字。仍在等你：A-004、A-005、A-006。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "README and wiki ready for review",
+   "zh": "README 与 Wiki 待审阅"
+  }
+ },
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-075 (review):** three READMEs, 8 wiki pages, sync script, contributor files, docs link checker.",
+      "zh": "**R-075（待验收）：**三份 README、8 个 Wiki 页面、同步脚本、贡献者文件、文档链接检查脚本。"
+     },
+     {
+      "en": "**R-066 (review):** the approval and chat test suite already exists; status corrected.",
+      "zh": "**R-066（待验收）：**审批与聊天测试套件已存在；状态已更正。"
+     }
+    ]
+   }
+  }
+ ]
+}

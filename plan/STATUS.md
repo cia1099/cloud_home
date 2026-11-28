@@ -16,7 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
-- 2026-11-28 (session 9) · R-075 · designer (main checkout) · state: delegated · next: frontend-engineer builds README x3, wiki/, docs/images, community files, scripts/sync_wiki.sh; verify; report. R-066 marked review (tests exist).
+- 2026-11-28 (session 9) FINAL: R-075 merged (review), wiki synced into cloud_home.wiki (not pushed). No workers active. Waiting on owner: A-004, A-005, A-006; R-022/R-068 blocked; R-025a owner call.
 - 2026-11-28 (session 8) FINAL: R-024 merged (already satisfied; test+docs), gap row R-025a added. Report 2026-11-28-0500-chat-alerts-guides live (200), A-006 shown on /decisions/. No workers active; nothing actionable left: waiting on owner A-004, A-005, A-006; R-022/R-068 blocked; R-025a owner call.
 - 2026-11-28 (session 8) · R-065 chat alerts merged (190+39+12+7 tests pass; clippy: 1 warning needless_borrows at tests/approval_http.rs:71, tester to fix; live Telegram check waits for token). No workers active.
 - 2026-11-28 (session 8) · R-073 guides merged + deployed live (/decisions/guides/ + telegram/google/apple all 200, A-005 shown). Remaining R-073: owner answers A-005, then backend wires real providers. Notes: guides write CHAT_&#95;BOT_TOKEN as HTML entities to pass the deploy secret-scan (key names are not secrets; owner may relax the gate); server does not read chat.env itself (guide says to source it); Google/Apple steps are from memory, not checked against current docs; pages not viewed in a browser. No workers active. Waiting on owner: A-004, A-005, R-040 (stable release).
