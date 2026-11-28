@@ -1,0 +1,36 @@
+# API overview
+
+The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. Interactive documentation (OpenAPI, generated from the code) is served by the box at `/docs`, and the schema at `/openapi.json`. The complete reference of every endpoint, field and rule is [`spec/backend.md`](https://github.com/cia1099/cloud_home/blob/main/spec/backend.md); the update system is described in [`spec/update.md`](https://github.com/cia1099/cloud_home/blob/main/spec/update.md) and the chat integration in [`spec/admin_chat.md`](https://github.com/cia1099/cloud_home/blob/main/spec/admin_chat.md).
+
+## Conventions
+
+- **Authentication.** After `POST /auth/login` the server sets an HttpOnly `auth_token` cookie (browsers) and also returns the token. Programs send `Authorization: Bearer <token>` instead. If both are present, the cookie wins.
+- **Responses.** Success: `{ "data": ... }`. Errors: `{ "error": { "code": "SOME_CODE", "message": "..." } }`. Treat the `code` as the stable part and the message as human text.
+- **Bodies.** JSON, except uploads, which are `multipart/form-data` and streamed to the drive. Downloads stream and support `Range` requests.
+- **Live updates.** `GET /events/stream` is a server-sent events stream (cookie auth) with events such as usage, file changes, update status and shares.
+- **Administration.** Endpoints under `/admin/` take the shared password in an `X-Admin-Password` header and only answer callers on the loopback or a private network. They answer 404 when no `ADMIN_PASSWORD` is set.
+
+## Main groups
+
+| Group | Endpoints (under `/api/v1`) |
+|---|---|
+| Accounts | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/providers` |
+| Profile | `PATCH /me`, `POST /me/password`, email and phone changes under `/me/identifier/...` |
+| Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload`, `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
+| Search | `GET /search?q=` |
+| Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |
+| Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in) |
+| Drive | `GET /drives`, `GET /health` |
+| Administration | `/admin/users` (list, approve, reject, delete, restore), `/admin/trash/purge`, `/admin/chat`, `/admin/update` (status, check, install, settings) |
+
+## A first call
+
+```sh
+BASE=http://127.0.0.1:8080/api/v1
+curl -s "$BASE/health"
+curl -s -c cookies.txt -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
+  -d '{"identifier":"you@example.com","password":"your password"}'
+curl -s -b cookies.txt "$BASE/files"
+```
+
+Cloud Home is pre-release and the API may still change; a change that breaks callers is marked **Breaking** in the [changelog](https://github.com/cia1099/cloud_home/blob/main/CHANGELOG.md).

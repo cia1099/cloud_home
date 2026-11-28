@@ -1,0 +1,61 @@
+# Chat approvals with Telegram
+
+Instead of running commands, you can approve new accounts from Telegram. The bot only makes **outgoing** HTTPS connections (it polls Telegram), so you open no port and need no public address for it.
+
+## Set it up
+
+1. In Telegram, talk to **@BotFather**, send `/newbot`, and copy the bot token it gives you. The token is a secret.
+2. In `.env` set:
+   ```
+   CHAT_PROVIDER=telegram
+   CHAT_BOT_TOKEN=<the token>
+   CHAT_LANGUAGE=en            # or zh-Hans, zh-Hant
+   ADMIN_PASSWORD=<a strong password>
+   ```
+   Restart the service. With `telegram` and no token, the program refuses to start.
+3. **Pair yourself as an administrator.** Ask the box for a one-time code (from the box or your home network):
+   ```sh
+   curl -X POST http://127.0.0.1:8080/api/v1/admin/chat/pairing -H "X-Admin-Password: $ADMIN_PASSWORD"
+   ```
+   The code has 8 characters, works once, and expires in 10 minutes. In Telegram open a **private chat** with your bot and send `/pair <code>`.
+4. Register a test account. You receive a message with **Approve** and **Deny** buttons.
+
+Anyone else who writes to the bot gets no answer at all; the attempt is only recorded in the audit log. Group chats are ignored.
+
+## Commands for paired administrators
+
+| Command | What it does |
+|---|---|
+| `/pending` | Lists waiting requests again, with fresh buttons |
+| `/whoami`, `/help` | Who you are as seen by the bot, and help |
+| `/users [pending\|approved\|rejected]` | Up to 20 accounts with status |
+| `/status` | Version, whether the drive is available, account counts |
+| `/restore <email or phone>` | Brings back a removed account |
+| `/delete <email or phone>` | Removes an account; asks for a confirmation code first |
+| `/purge <email or phone>` | Empties that account's Trash for good; asks for a confirmation code first |
+| `/confirm <code>`, `/cancel` | Carries out or drops the staged `/delete` or `/purge` (code valid 2 minutes) |
+
+## Alerts
+
+Paired administrators also get alerts: a new version is available (with an **Install now** button), the data drive was unplugged or plugged back in, free space is low, repeated wrong administrator passwords. Each kind has its own switch (`CHAT_ALERT_*`, see [Configuration](Configuration)) and is rate limited so a problem cannot flood your phone.
+
+## What is sent to Telegram
+
+Only to paired administrators: the applicant's display name, the email or phone **masked** (set `CHAT_MASK_IDENTIFIERS=false` to send it in full), the time and source address of the request, and the buttons. Never passwords, login tokens, file names or file contents. Telegram itself sees your account and your messages with the bot, which is inherent to using any chat service.
+
+## If the chat service is down
+
+Registrations still arrive and wait for approval; the messages are queued and sent when the service is back. Nobody is ever approved implicitly.
+
+## Checking and unpairing
+
+```sh
+# provider, connection state, paired administrators
+curl http://127.0.0.1:8080/api/v1/admin/chat -H "X-Admin-Password: $ADMIN_PASSWORD"
+# unpair one administrator at once
+curl -X DELETE http://127.0.0.1:8080/api/v1/admin/chat/admins/<id> -H "X-Admin-Password: $ADMIN_PASSWORD"
+```
+
+## Changing the bot token
+
+If the token leaks or you want a new one: in @BotFather send `/revoke` for the bot, put the new token in `CHAT_BOT_TOKEN`, restart. Paired administrators stay paired.
