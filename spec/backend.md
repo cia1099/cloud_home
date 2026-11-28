@@ -471,6 +471,7 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | PATCH  | /files/:id                  | JWT | 重命名（body: `{ "name": "..." }`） |
 | POST   | /files/:id/move             | JWT | 移动（body: `{ "target_parent_id": "..." }`） |
 | DELETE | /files/:id                  | JWT | 移入回收站（软删除，若是资料夹则递归） |
+| POST   | /files/batch-delete         | JWT | 批量移入回收站（原子，见「照片合集」一节） |
 | GET    | /files/:id/subtitles        | JWT | 列出该视频同资料夹、同主名的 `.srt` / `.vtt` 字幕（见「字幕」） |
 | GET    | /files/:id/subtitles/:sid   | JWT | 以 WebVTT（`text/vtt`）返回其中一条字幕，SRT 即时转换 |
 
@@ -563,6 +564,9 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | GET | /photos/explore | 自动分类、机型、地点、资料夹的计数与封面（只含有照片的项） |
 | GET | /photos/duplicates | 内容完全相同的照片分组（只读） |
 | GET | /photos/largest | 占空间最大的照片（`limit` 默认 50，最大 200） |
+| GET | /photos/count | 与 `GET /photos` 同样的筛选参数（忽略 `cursor`/`limit`），返回 `{total}`：满足条件的照片总数 |
+| GET / PATCH | /me/photos-settings | Photos 上传设置：`{organize_by_month, folder_id}`；PATCH body `{organize_by_month?}` |
+| POST | /files/batch-delete | body `{ids}`（1–1000）：批量移入回收站，返回 `{items:[{id, parent_id, trash_id}]}` |
 
 **`GET /photos`（与 `/photos/timeline`）新增参数：** `camera`（机型名，如 `Canon EOS R5`）、`place`（如 `Paris, FR`）、
 `category`（`on_this_day` / `screenshots` / `panoramas` / `animated` / `large`，其它值 400）、`favorite=true`、
@@ -611,6 +615,33 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 ```
 
 `GET /photos/duplicates` 响应：`{"data": {"groups": [ {"size_bytes", "wasted_bytes", "items": [PhotoItem…]} ]}}`（最多 200 组）。
+
+**补充（R-078 缺口，设计稿 `design/collections-spec.md` 第 13 节）：**
+- **相册字段**：`GET /photos/albums`（与 `/photos/albums/:id`）每个相册已含 `item_count`（可见照片数，不含回收站与
+  隐藏资料夹）、`cover_file_id`（解析后的封面）、`filter`（智能相册的筛选条件，手动相册为 `null`）、`kind`
+  （`album` / `smart`）。照片条目新增 `hidden`（个别隐藏；只会在 `hidden=only` 视图与手动相册里为 `true`），
+  与已有的 `favorite` 一起让照片墙画角标。
+- **总数**：`GET /photos/count?…` → `{"data": {"total": 58}}`，参数、400/404 规则与 `GET /photos` 完全一致
+  （共用 `photo_service::photo_query`），所以智能相册预览与分类页的总数与列表同源。
+- **探索页扫描标志**：`GET /photos/explore` 新增 `pending`：本人还没读扩展元数据的图片张数（含回收站里的，
+  后台回填也读它们）；大于 0 时机型与地点仍在陆续补全，归零后不再变。
+- **Photos 上传设置**：`GET /me/photos-settings` → `{organize_by_month: bool（默认 false）, folder_id: string|null}`；
+  `folder_id` 是该账户云盘**根目录**下名为 `Photos` 的未删除资料夹（别人的、子目录里的不算），还没有则为 `null`
+  （第一次在 Photos 上传时由前端创建）。`PATCH` 保存开关并返回最新设置，body 为空对象则不改。
+  开关存在 `users.photos_organize_by_month`（迁移 `…015_add_photos_upload_settings.sql`，只追加）；
+  上传本身仍走 `POST /folders` + `POST /files/upload`，后端不替前端建 `YYYY/MM` 子资料夹。审计 `photos.settings`。
+- **批量移入回收站**：`POST /files/batch-delete {ids}`（1–1000，重复 id 只算一次）。先逐个校验归属，任何一个不存在
+  或不属于调用者则整批 `404`、什么都不改；通过后在一个事务里写入，要么全部进回收站要么一个都没进。
+  列表里同时有资料夹和它的子孙时，子孙随资料夹走、不另建记录。响应 `{"data": {"items": [{"id", "parent_id",
+  "trash_id"}]}}`，前端撤销就对每个 `trash_id` 调 `POST /trash/:id/restore`。推一条 `files` `deleted` 事件
+  （`parent_ids` 为受影响的目录，`file` 为 `null`）；审计 `file.batch_delete`。`DELETE /files/:id` 与它走同一个函数。
+
+**已决定（设计稿第 13、14 节的剩余项）：**
+- 缺口 5「继承的隐藏状态 `hidden_by`」：不做。设计稿的界面从面包屑路径推出，没有调用方需要它。
+- 缺口 7「相册列表可拖动排序」：不做。设计稿明确相册列表按最近创建在前、不可排序，只有相册内排序（已有 `PUT …/order`）。
+- 缺口 8「地点本地化名称」：不做。需要数据集的备用名称列；界面继续显示 `City, CC`。
+- 开放问题 1：Hidden 不加 PIN，不是锁。2：重复组仍按拍摄时间最早的在前；每项带 `folder_path`，前端可据此偏向 Photos 文件夹里的那份。
+  3：中文地名不做（同缺口 8）。4：智能相册不含个别隐藏的照片（现状不变）。
 
 ### 字幕（R-076）
 

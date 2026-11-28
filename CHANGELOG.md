@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Photos collections gaps (R-078).** `GET /photos/count` returns the total
+  for the same filters as `GET /photos`; `GET`/`PATCH /me/photos-settings`
+  stores the per-account "sort uploads into YYYY/MM" switch and returns the
+  id of the root `Photos` folder (additive migration
+  `20240101000015_add_photos_upload_settings.sql`); photo items gain `hidden`;
+  `GET /photos/explore` gains `pending` (images whose camera/place details are
+  still being read); `POST /files/batch-delete` moves up to 1000 files and
+  folders to the trash atomically and returns the trash ids so the client can
+  undo with `POST /trash/{id}/restore`.
 - **Photo collections and categories (R-078 backend).** Albums (virtual: adding
   never moves or copies a file, deleting an album never deletes photos, a photo in
   the trash leaves its albums and returns on restore), smart albums (saved,

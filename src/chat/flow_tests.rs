@@ -263,7 +263,7 @@ async fn trashed_file(h: &H, owner: &str, name: &str) -> PathBuf {
     let path = path_resolver::file_path(&path_resolver::data_root(&h.mount, "d"), owner, &id);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, b"hello").unwrap();
-    crate::services::trash_service::soft_delete_many(&h.db, 7, owner, &[id.clone()])
+    crate::services::trash_service::soft_delete_many(&h.db, 7, owner, std::slice::from_ref(&id))
         .await
         .unwrap();
     path

@@ -4566,3 +4566,178 @@ fn no_network_request_carries_photo_coordinates() {
         assert!(!seen.contains(needle), "出站请求里出现了 {needle}：{seen}");
     }
 }
+
+#[test]
+fn photos_settings_are_per_account_and_find_the_photos_folder() {
+    let (srv, alice, bob) = two();
+    let r = srv.get(&alice, "/me/photos-settings");
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["organize_by_month"], false);
+    assert!(r.data()["folder_id"].is_null(), "第一次上传前还没有 Photos 文件夹");
+
+    // 空 PATCH 不改任何东西。
+    let r = srv.call(Some(&alice), "PATCH", "/me/photos-settings", Some(&json!({})));
+    assert_eq!(r.status, 200);
+    assert_eq!(r.data()["organize_by_month"], false);
+
+    // Bob 有一个同名文件夹、Alice 的子目录里也有一个：都不是 Alice 的根 Photos。
+    let bobs_photos = srv.folder(&bob, None, "Photos");
+    let other = srv.folder(&alice, None, "Other");
+    srv.folder(&alice, Some(&other), "Photos");
+    assert!(srv.get(&alice, "/me/photos-settings").data()["folder_id"].is_null());
+    let photos = srv.folder(&alice, None, "Photos");
+    assert_eq!(srv.get(&alice, "/me/photos-settings").data()["folder_id"], photos.as_str());
+
+    let r = srv.call(
+        Some(&alice),
+        "PATCH",
+        "/me/photos-settings",
+        Some(&json!({"organize_by_month": true})),
+    );
+    assert_eq!(r.data()["organize_by_month"], true);
+    assert_eq!(r.data()["folder_id"], photos.as_str());
+    assert_eq!(srv.get(&alice, "/me/photos-settings").data()["organize_by_month"], true);
+    let b = srv.get(&bob, "/me/photos-settings");
+    assert_eq!(b.data()["organize_by_month"], false, "设置按账户隔离");
+    assert_eq!(b.data()["folder_id"], bobs_photos.as_str());
+
+    // 放进回收站后不再算「已有」。
+    srv.delete_file(&alice, &photos);
+    assert!(srv.get(&alice, "/me/photos-settings").data()["folder_id"].is_null());
+    assert_eq!(srv.call(None, "GET", "/me/photos-settings", None).status, 401);
+    assert_eq!(srv.call(None, "PATCH", "/me/photos-settings", Some(&json!({}))).status, 401);
+}
+
+#[test]
+fn photo_count_matches_the_list_filters_and_is_per_account() {
+    let (srv, alice, bob) = two();
+    let folder = srv.folder(&alice, None, "Trips");
+    let a = srv.upload(&alice, None, "a.png", &png_bytes());
+    let b = srv.upload(&alice, Some(&folder), "b.png", &png_bytes());
+    srv.upload(&alice, Some(&folder), "c.png", &png_bytes());
+    srv.upload(&bob, None, "bobs.png", &png_bytes());
+    let total = |q: &str| {
+        let r = srv.get(&alice, &format!("/photos/count{q}"));
+        assert_eq!(r.status, 200, "{}", r.body);
+        r.data()["total"].as_i64().unwrap()
+    };
+    assert_eq!(total(""), 3, "不含 Bob 的");
+    assert_eq!(total(&format!("?folder={folder}")), 2);
+    assert_eq!(total("?limit=1&cursor=ignored"), 3, "忽略 cursor 与 limit");
+    srv.call(Some(&alice), "POST", "/photos/favorites", Some(&ids(&[&a])));
+    assert_eq!(total("?favorite=true"), 1);
+    assert_eq!(
+        total("?favorite=true") as usize,
+        srv.get(&alice, "/photos?favorite=true").items().len()
+    );
+    srv.call(Some(&alice), "POST", "/photos/hidden", Some(&ids(&[&b])));
+    assert_eq!(total(""), 2);
+    assert_eq!(total("?hidden=only"), 1);
+    let album = new_album(&srv, &alice, "Mine");
+    srv.call(
+        Some(&alice),
+        "POST",
+        &format!("/photos/albums/{album}/items"),
+        Some(&ids(&[&a, &b])),
+    );
+    assert_eq!(total(&format!("?album={album}")), 2, "手动相册含个别隐藏的");
+    srv.delete_file(&alice, &a);
+    assert_eq!(total(""), 1, "回收站里的不计");
+    assert_eq!(srv.get(&alice, "/photos/count?from=bad").status, 400);
+    assert_eq!(srv.get(&alice, "/photos/count?folder=nope").status, 404);
+    assert_eq!(srv.get(&bob, &format!("/photos/count?album={album}")).status, 404);
+    assert_eq!(srv.get(&bob, &format!("/photos/count?folder={folder}")).status, 404);
+    assert_eq!(srv.call(None, "GET", "/photos/count", None).status, 401);
+}
+
+#[test]
+fn photos_carry_hidden_and_explore_reports_pending_scans() {
+    let (srv, alice, bob) = two();
+    let p = srv.upload(&alice, None, "a.png", &png_bytes());
+    srv.upload(&alice, None, "b.png", &png_bytes());
+    srv.upload(&bob, None, "bobs.png", &png_bytes());
+    let album = new_album(&srv, &alice, "Mine");
+    srv.call(Some(&alice), "POST", "/photos/hidden", Some(&ids(&[&p])));
+    srv.call(
+        Some(&alice),
+        "POST",
+        &format!("/photos/albums/{album}/items"),
+        Some(&ids(&[&p])),
+    );
+    let marks = |r: &Resp| -> Vec<(String, bool)> {
+        r.items()
+            .iter()
+            .map(|i| (i["name"].as_str().unwrap().to_string(), i["hidden"].as_bool().unwrap()))
+            .collect()
+    };
+    assert_eq!(marks(&srv.get(&alice, "/photos")), [("b.png".to_string(), false)]);
+    assert_eq!(marks(&srv.get(&alice, "/photos?hidden=only")), [("a.png".to_string(), true)]);
+    assert_eq!(
+        marks(&srv.get(&alice, &format!("/photos?album={album}"))),
+        [("a.png".to_string(), true)]
+    );
+
+    // 后台读完扩展元数据后 pending 归零。
+    eventually("扩展元数据读完", || {
+        srv.get(&alice, "/photos/explore").data()["pending"] == 0
+            && srv.get(&bob, "/photos/explore").data()["pending"] == 0
+    });
+    assert_eq!(srv.call(None, "GET", "/photos/explore", None).status, 401);
+}
+
+#[test]
+fn batch_delete_is_atomic_isolated_and_undoable() {
+    let (srv, alice, bob) = two();
+    let folder = srv.folder(&alice, None, "Dir");
+    let a = srv.upload(&alice, None, "a.png", &png_bytes());
+    let b = srv.upload(&alice, Some(&folder), "b.png", &png_bytes());
+    srv.upload(&alice, None, "c.png", &png_bytes());
+    let bobs = srv.upload(&bob, None, "bobs.png", &png_bytes());
+
+    // 别人的 id 或不存在的 id：整批 404，什么都不动。
+    for bad in [bobs.as_str(), "nope"] {
+        let r = srv.call(
+            Some(&alice),
+            "POST",
+            "/files/batch-delete",
+            Some(&json!({"ids": [a, bad]})),
+        );
+        assert_eq!(r.status, 404, "{}", r.body);
+    }
+    assert_eq!(srv.get(&alice, "/photos").items().len(), 3);
+    assert!(trash_is_empty(&srv, &alice));
+    assert_eq!(srv.get(&bob, "/photos").items().len(), 1);
+    for body in [json!({"ids": []}), json!({"ids": vec!["x"; 1001]})] {
+        let r = srv.call(Some(&alice), "POST", "/files/batch-delete", Some(&body));
+        assert_eq!(r.status, 400, "{}", r.body);
+    }
+    let anon = srv.call(None, "POST", "/files/batch-delete", Some(&json!({"ids": [a]})));
+    assert_eq!(anon.status, 401);
+
+    // 重复 id 只算一次；资料夹与其子孙同时给出时，子孙随资料夹走、不另建记录。
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        "/files/batch-delete",
+        Some(&json!({"ids": [a, a, folder, b]})),
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    let items = r.data()["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2, "{items:?}");
+    assert_eq!(srv.get(&alice, "/trash").items().len(), 2);
+    assert_eq!(srv.get(&alice, "/photos").items().len(), 1);
+    assert_eq!(srv.get(&bob, "/photos").items().len(), 1);
+
+    // Bob 不能用 Alice 的 trash_id 还原；Alice 用返回的 trash_id 撤销。
+    let trash_of = |id: &str| {
+        items.iter().find(|i| i["id"] == id).unwrap()["trash_id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let restore = format!("/trash/{}/restore", trash_of(&a));
+    assert_eq!(srv.call(Some(&bob), "POST", &restore, None).status, 404);
+    assert_eq!(srv.call(Some(&alice), "POST", &restore, None).status, 200);
+    let names = photo_names(&srv.get(&alice, "/photos"));
+    assert!(names.contains(&"a.png".to_string()) && names.contains(&"c.png".to_string()), "{names:?}");
+}
