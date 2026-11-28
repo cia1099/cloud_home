@@ -1,24 +1,31 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
-import { downloadUrl, rawUrl, thumbnailUrl, type FileItem } from '../api/files'
+import { thumbnailUrl, type FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
-import { neighbor, stripWindow, swipeDelta, type MediaKind } from './model'
+import { Player } from '../player/Player'
+import { useSession } from '../session/useSession'
+import { neighbor, ownSource, stripWindow, swipeDelta, type MediaKind, type MediaSource } from './model'
 
 const STRIP_RADIUS = 12
 
 interface Props {
   item: FileItem
   kind: MediaKind
-  /** Images in gallery order (just the item itself for audio and video). */
+  /** The files of the same kind in display order (a single entry when opened alone). */
   gallery: readonly FileItem[]
   onGo: (id: string) => void
   onClose: () => void
-  onShare: () => void
+  /** Absent for files that are not the user's to share. */
+  onShare?: () => void
+  source?: MediaSource
 }
 
 /** Full-stage dark preview of an image gallery, an audio file or a video (design/app-spec.md section 5). */
-export function Preview({ item, kind, gallery, onGo, onClose, onShare }: Props) {
+export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = ownSource }: Props) {
   const { t, bytes } = useI18n()
+  const { session } = useSession()
+  const [autoStart, setAutoStart] = useState(false)
+  const download = source.download(item.id)
   const dialog = useRef<HTMLDialogElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const ids = gallery.map((g) => g.id)
@@ -35,8 +42,8 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare }: Props) 
 
   // Warm the cache for the neighbours so stepping is instant.
   useEffect(() => {
-    for (const id of [prevId, nextId]) if (id && kind === 'image') new Image().src = rawUrl(id)
-  }, [prevId, nextId, kind])
+    for (const id of [prevId, nextId]) if (id && kind === 'image') new Image().src = source.raw(id)
+  }, [prevId, nextId, kind, source])
 
   const go = (id: string | null) => id && onGo(id)
 
@@ -79,37 +86,64 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare }: Props) 
             {subtitle}
           </small>
         </div>
-        <button type="button" className="ibtn" aria-label={t('share.action')} onClick={onShare}>
-          <Icon name="share" size={20} />
-        </button>
-        <a className="ibtn" href={downloadUrl(item.id)} download={item.name} aria-label={t('preview.download')}>
-          <Icon name="download" size={20} />
-        </a>
+        {onShare && (
+          <button type="button" className="ibtn" aria-label={t('share.action')} onClick={onShare}>
+            <Icon name="share" size={20} />
+          </button>
+        )}
+        {download && (
+          <a className="ibtn" href={download} download={item.name} aria-label={t('preview.download')}>
+            <Icon name="download" size={20} />
+          </a>
+        )}
       </div>
 
       <MediaStage
         key={item.id}
         item={item}
-        kind={kind}
+        source={source}
+        player={
+          kind === 'image' ? null : (
+            <Player
+              kind={kind}
+              name={item.name}
+              mime={item.mime_type}
+              sizeBytes={item.size_bytes}
+              src={source.raw(item.id)}
+              downloadHref={download}
+              userId={session.phase === 'authed' ? session.user.id : 'public'}
+              fileId={item.id}
+              subtitlesFor={source.subtitles ? item.id : null}
+              previous={neighborOf(gallery, ids, item.id, -1)}
+              next={neighborOf(gallery, ids, item.id, 1)}
+              onGo={(id, play) => {
+                setAutoStart(play)
+                onGo(id)
+              }}
+              autoStart={autoStart}
+              embed={false}
+            />
+          )
+        }
         onTouchStart={(event) => {
           const touch = event.touches[0]
           touchStart.current = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null
         }}
         onTouchEnd={onTouchEnd}
       >
-        {prevId && (
+        {kind === 'image' && prevId && (
           <button type="button" className="ibtn pv-nav p" aria-label={t('preview.prev')} onClick={() => go(prevId)}>
             <Icon name="chevL" size={24} />
           </button>
         )}
-        {nextId && (
+        {kind === 'image' && nextId && (
           <button type="button" className="ibtn pv-nav n" aria-label={t('preview.next')} onClick={() => go(nextId)}>
             <Icon name="chevR" size={24} />
           </button>
         )}
       </MediaStage>
 
-      {gallery.length > 1 && (
+      {kind === 'image' && gallery.length > 1 && (
         <div className="strip" role="list" aria-label={t('preview.strip')}>
           {gallery.slice(span.from, span.to).map((g) => (
             <button
@@ -132,47 +166,41 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare }: Props) 
   )
 }
 
-function MediaStage({ item, kind, children, onTouchStart, onTouchEnd }: { item: FileItem; kind: MediaKind; children: ReactNode; onTouchStart: (event: TouchEvent) => void; onTouchEnd: (event: TouchEvent) => void }) {
+/** The previous or next file of the same kind, wrapping nowhere: a player stops at the ends of the folder. */
+function neighborOf(gallery: readonly FileItem[], ids: readonly string[], id: string, delta: 1 | -1): { id: string; name: string } | null {
+  const at = ids.indexOf(id) + delta
+  const found = gallery[at]
+  return found ? { id: found.id, name: found.name } : null
+}
+
+/** The stage: the player for audio and video, otherwise a still image with its own load-failure state. */
+function MediaStage({ item, source, player, children, onTouchStart, onTouchEnd }: { item: FileItem; source: MediaSource; player: ReactNode; children: ReactNode; onTouchStart: (event: TouchEvent) => void; onTouchEnd: (event: TouchEvent) => void }) {
   const { t } = useI18n()
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const src = rawUrl(item.id)
-  const fail = () => setFailed(true)
+  const download = source.download(item.id)
 
-  let media
-  if (failed) {
-    media = (
-      <div className="state pv-state">
-        <span className="big gray" aria-hidden="true">
-          <Icon name={kind === 'audio' ? 'music' : kind === 'video' ? 'video' : 'image'} size={44} />
-        </span>
-        <h2>{t('preview.error.title')}</h2>
-        <p>{t('preview.error.text')}</p>
-        <a className="btn primary" href={downloadUrl(item.id)} download={item.name}>
+  if (player) return <div className="pv-stage is-player">{player}</div>
+
+  const media = failed ? (
+    <div className="state pv-state">
+      <span className="big gray" aria-hidden="true">
+        <Icon name="image" size={44} />
+      </span>
+      <h2>{t('preview.error.title')}</h2>
+      <p>{t('preview.error.text')}</p>
+      {download && (
+        <a className="btn primary" href={download} download={item.name}>
           <Icon name="download" size={16} />
           {t('preview.download')}
         </a>
-      </div>
-    )
-  } else if (kind === 'image') {
-    media = (
-      <div className={loaded ? 'pv-img' : 'pv-img loading'}>
-        <img src={src} alt={item.name} draggable={false} onLoad={() => setLoaded(true)} onError={fail} />
-      </div>
-    )
-  } else if (kind === 'audio') {
-    media = (
-      <div className="audio-wrap">
-        <span className="cover" aria-hidden="true">
-          <Icon name="music" size={96} />
-        </span>
-        <h2>{item.name}</h2>
-        <audio className="pv-audio" src={src} controls preload="metadata" autoFocus onError={fail} />
-      </div>
-    )
-  } else {
-    media = <video className="pv-video" src={src} controls preload="metadata" playsInline autoFocus onError={fail} />
-  }
+      )}
+    </div>
+  ) : (
+    <div className={loaded ? 'pv-img' : 'pv-img loading'}>
+      <img src={source.raw(item.id)} alt={item.name} draggable={false} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
+    </div>
+  )
 
   return (
     <div className="pv-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>

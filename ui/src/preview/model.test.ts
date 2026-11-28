@@ -17,9 +17,10 @@ describe('preview model', () => {
     expect(mediaKind(file('v', 'v.mp4', 'video/mp4'))).toBe('video')
   })
 
-  it('galleries only the images, in display order; media plays alone', () => {
+  it('galleries the files of the same kind, in display order', () => {
     expect(galleryOf(items, items[2]).map((i) => i.id)).toEqual(['a', 'b', 'c'])
     expect(galleryOf(items, items[3]).map((i) => i.id)).toEqual(['song'])
+    expect(galleryOf([...items, file('song2', 't.flac', 'audio/flac')], items[3]).map((i) => i.id)).toEqual(['song', 'song2'])
   })
 
   it('steps through ids and wraps around', () => {

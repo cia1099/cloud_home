@@ -10,6 +10,7 @@ import {
 } from '../api/auth'
 import { oauthLogin, type OAuthProvider } from '../api/oauth'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
+import { forgetPositions } from '../player/storage'
 import { SessionContext, type Session } from './useSession'
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -62,8 +63,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // The cookie is cleared by the server; even if the request fails the user wants out.
     await apiLogout().catch(() => undefined)
+    if (session.phase === 'authed') forgetPositions(session.user.id)
     setSession({ phase: 'anon', expired: false })
-  }, [])
+  }, [session])
 
   const setUser = useCallback((user: User) => setSession({ phase: 'authed', user }), [])
 
