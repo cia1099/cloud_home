@@ -4,7 +4,7 @@ import { DEFAULT_SORT, type Sort } from './model'
 export type View = 'grid' | 'list'
 
 /** View mode and sort order are per-browser preferences (design/app-spec.md section 1). */
-function usePreference<T>(storageKey: string, fallback: T, parse: (raw: string) => T | undefined): [T, (value: T) => void] {
+export function usePreference<T>(storageKey: string, fallback: T, parse: (raw: string) => T | undefined): [T, (value: T) => void] {
   const [value, setValue] = useState<T>(() => {
     const raw = localStorage.getItem(storageKey)
     return (raw === null ? undefined : parse(raw)) ?? fallback

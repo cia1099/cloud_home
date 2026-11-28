@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+import type { Photo, TimelineDay } from '../api/photos'
+import { chunkDays, groupDays, groupInputs, groupKey, groupLabel, loadedPhotos, localDateKey, monthYear, neighborOf } from './timeline'
+
+const days: TimelineDay[] = [
+  { date: '2026-11-28', count: 5 },
+  { date: '2026-11-24', count: 3 },
+  { date: '2026-10-31', count: 2 },
+  { date: '2025-12-30', count: 4 },
+  { date: '2025-12-02', count: 1 },
+]
+
+const photo = (id: string, date: string, width: number | null = 400, height: number | null = 300): Photo => ({
+  id,
+  name: `${id}.jpg`,
+  mime_type: 'image/jpeg',
+  size_bytes: 10,
+  parent_id: null,
+  folder_path: '',
+  width,
+  height,
+  taken_at: `${date}T10:00:00Z`,
+})
+
+describe('groupDays', () => {
+  it('groups by day, month and year, newest first, with counts', () => {
+    expect(groupDays(days, 'days').map((g) => [g.key, g.count])).toEqual(days.map((d) => [d.date, d.count]))
+    expect(groupDays(days, 'months').map((g) => [g.key, g.count])).toEqual([['2026-11', 8], ['2026-10', 2], ['2025-12', 5]])
+    const years = groupDays(days, 'years')
+    expect(years.map((g) => [g.key, g.count, g.date])).toEqual([['2026', 10, '2026-11-28'], ['2025', 5, '2025-12-30']])
+    expect(years[0].dates).toEqual(['2026-11-28', '2026-11-24', '2026-10-31'])
+  })
+
+  it('skips days without photos', () => {
+    expect(groupDays([{ date: '2026-01-02', count: 0 }], 'days')).toEqual([])
+    expect(groupKey('2026-11-28', 'months')).toBe('2026-11')
+  })
+})
+
+describe('chunkDays', () => {
+  it('packs consecutive days up to the limit and never splits a day', () => {
+    const chunks = chunkDays(days, 8)
+    expect(chunks.map((c) => c.dates)).toEqual([['2026-11-28', '2026-11-24'], ['2026-10-31', '2025-12-30', '2025-12-02']])
+    expect(chunks[0]).toMatchObject({ from: '2026-11-24', to: '2026-11-28', id: '2026-11-28..2026-11-24' })
+    expect(chunkDays([{ date: '2026-01-01', count: 900 }], 400)).toHaveLength(1)
+    expect(chunkDays([], 400)).toEqual([])
+  })
+})
+
+describe('groupInputs', () => {
+  it('is loaded only when every day of the group is', () => {
+    const byDay = new Map([['2026-11-28', [photo('a', '2026-11-28'), photo('b', '2026-11-28', null, null)]]])
+    const months = groupInputs(groupDays(days, 'months'), byDay)
+    expect(months[0].photos).toBeNull()
+    expect(months[0].count).toBe(8)
+    const daily = groupInputs(groupDays(days, 'days'), byDay)
+    expect(daily[0].photos).toEqual([{ id: 'a', aspect: 400 / 300 }, { id: 'b', aspect: 1 }])
+    expect(daily[1].photos).toBeNull()
+  })
+
+  it('lists loaded photos across days in order', () => {
+    const byDay = new Map([['2026-11-24', [photo('c', '2026-11-24')]], ['2026-11-28', [photo('a', '2026-11-28'), photo('b', '2026-11-28')]]])
+    expect(loadedPhotos(days, byDay).map((p) => p.id)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('neighborOf', () => {
+  const a = photo('a', '2026-11-28')
+  const b = photo('b', '2026-11-28')
+  const c = photo('c', '2026-11-24')
+
+  it('steps inside a day and across days', () => {
+    const byDay = new Map([['2026-11-28', [a, b]], ['2026-11-24', [c]]])
+    expect(neighborOf(days, byDay, a, 1)).toEqual({ photo: b })
+    expect(neighborOf(days, byDay, b, 1)).toEqual({ photo: c })
+    expect(neighborOf(days, byDay, c, -1)).toEqual({ photo: b })
+    expect(neighborOf(days, byDay, a, -1)).toBeNull()
+  })
+
+  it('asks for the next day when it is not loaded, and stops at the oldest photo', () => {
+    const byDay = new Map([['2026-11-28', [a, b]]])
+    expect(neighborOf(days, byDay, b, 1)).toEqual({ pending: '2026-11-24' })
+    const all = new Map(days.map((d) => [d.date, [photo(`x${d.date}`, d.date)]]))
+    expect(neighborOf(days, all, photo('x2025-12-02', '2025-12-02'), 1)).toBeNull()
+  })
+})
+
+describe('labels', () => {
+  const today = '2026-11-28'
+
+  it('names today and yesterday, then weekday and date, adding the year for other years', () => {
+    expect(groupLabel('2026-11-28', 'days', 'en', today)).toBe('Today')
+    expect(groupLabel('2026-11-27', 'days', 'en', today)).toBe('Yesterday')
+    expect(groupLabel('2026-11-24', 'days', 'en', today)).toBe('Tue, Nov 24')
+    expect(groupLabel('2025-11-24', 'days', 'en', today)).toBe('Mon, Nov 24, 2025')
+    expect(groupLabel('2026-11-28', 'days', 'zh-Hans-CN', today)).toBe('今天')
+    expect(groupLabel('2026-11-27', 'days', 'zh-Hant-TW', today)).toBe('昨天')
+  })
+
+  it('formats months and years per locale', () => {
+    expect(groupLabel('2026-11', 'months', 'en', today)).toBe('November 2026')
+    expect(groupLabel('2026-11', 'months', 'zh-Hans-CN', today)).toBe('2026年11月')
+    expect(groupLabel('2026-11', 'months', 'zh-Hant-TW', today)).toBe('2026年11月')
+    expect(groupLabel('2026', 'years', 'en', today)).toBe('2026')
+    expect(groupLabel('2026', 'years', 'zh-Hans-CN', today)).toBe('2026年')
+    expect(monthYear('2025-03-09', 'en')).toBe('March 2025')
+  })
+
+  it('reads a local date key', () => {
+    expect(localDateKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
+  })
+})

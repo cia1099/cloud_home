@@ -38,11 +38,14 @@ const SHEET_EXT = new Set(['.xls', '.xlsx', '.csv', '.numbers', '.ods'])
 const DOC_EXT = new Set(['.doc', '.docx', '.txt', '.md', '.rtf', '.pages', '.odt', '.ppt', '.pptx', '.key'])
 const ZIP_EXT = new Set(['.zip', '.gz', '.tar', '.tgz', '.7z', '.rar', '.bz2', '.xz'])
 
+/** The one definition of "image": a MIME type under `image/` (the same rule as the backend's photo stream). */
+export const isImageMime = (mime: string | null | undefined): boolean => (mime ?? '').startsWith('image/')
+
 /** Picks the icon family from the MIME type, falling back to the extension. */
 export function kindOf(item: Pick<FileItem, 'file_type' | 'name' | 'mime_type'>): Kind {
   if (isFolder(item)) return 'folder'
   const mime = item.mime_type ?? ''
-  if (mime.startsWith('image/')) return 'image'
+  if (isImageMime(mime)) return 'image'
   if (mime.startsWith('video/')) return 'video'
   if (mime.startsWith('audio/')) return 'audio'
   if (mime === 'application/pdf') return 'pdf'

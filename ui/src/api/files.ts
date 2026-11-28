@@ -53,8 +53,8 @@ export async function searchFiles(query: string, page: number, signal?: AbortSig
   return { items: result.items, total: result.pagination.total }
 }
 
-/** JPEG thumbnail; the server only makes them for images. */
-export const thumbnailUrl = (id: string) => `/api/v1/files/${encodeURIComponent(id)}/thumbnail?size=256`
+/** JPEG thumbnail with the given long edge (the server allows 64 to 2048); it only makes them for images. */
+export const thumbnailUrl = (id: string, size = 256) => `/api/v1/files/${encodeURIComponent(id)}/thumbnail?size=${size}`
 
 /** Inline stream for the preview; the server answers Range requests so media can seek. */
 export const rawUrl = (id: string) => `/api/v1/files/${encodeURIComponent(id)}/raw`
