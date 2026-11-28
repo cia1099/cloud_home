@@ -3397,6 +3397,71 @@ fn photo_uploads_and_deletes_emit_file_events_and_lightbox_thumbnail_size_works(
     assert_eq!(deleted["file"]["id"], id);
 }
 
+#[test]
+fn photo_lightbox_size_and_photo_ids_do_not_cross_accounts() {
+    let (srv, alice, bob) = two();
+    let id = srv.upload(&alice, None, "pic.png", &png_bytes());
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{id}/thumbnail?size=2048"))
+            .status,
+        200
+    );
+    let ghost = uuid::Uuid::new_v4();
+    let theirs = srv.get(&bob, &format!("/files/{id}/thumbnail?size=2048"));
+    let nothing = srv.get(&bob, &format!("/files/{ghost}/thumbnail?size=2048"));
+    assert_eq!(theirs.status, 404);
+    assert_eq!(theirs.body, nothing.body, "不泄露存在性");
+    assert!(srv.get(&bob, "/photos").items().is_empty());
+    assert!(srv.get(&bob, "/photos/timeline").data()["days"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn photo_pages_with_identical_timestamps_have_no_gaps_or_duplicates_even_when_photos_leave_midway() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    // 12 张拍摄时间完全相同：只能靠 id 决定次序，翻页不能漏也不能重。
+    let mut ids = Vec::new();
+    for n in 0..12 {
+        ids.push(srv.upload(
+            &alice,
+            None,
+            &format!("tie{n:02}.jpg"),
+            &jpeg_with_exif("2022:02:02 02:02:02"),
+        ));
+    }
+    let whole = all_photo_names(&srv, &alice, "", 100);
+    assert_eq!(whole.len(), 12);
+    assert_eq!(all_photo_names(&srv, &alice, "", 5), whole);
+    assert_eq!(all_photo_names(&srv, &alice, "", 1), whole);
+
+    // 翻页途中把已翻过的一张和还没翻到的一张放进回收站：剩下的不重复、不漏。
+    let p1 = srv.get(&alice, "/photos?limit=4");
+    let seen = photo_names(&p1);
+    let by_name = |name: &str| ids[name[3..5].parse::<usize>().unwrap()].clone();
+    srv.delete_file(&alice, &by_name(&seen[0]));
+    srv.delete_file(&alice, &by_name(&whole[8]));
+    let mut rest = Vec::new();
+    let mut cursor = p1.data()["next_cursor"].as_str().map(str::to_string);
+    while let Some(c) = cursor {
+        let r = srv.get(&alice, &format!("/photos?limit=4&cursor={c}"));
+        rest.extend(photo_names(&r));
+        cursor = r.data()["next_cursor"].as_str().map(str::to_string);
+    }
+    let expected: Vec<_> = whole[4..]
+        .iter()
+        .filter(|n| **n != whole[8])
+        .cloned()
+        .collect();
+    assert_eq!(rest, expected);
+
+    // 时间线与照片流数量一致。
+    let days = srv.get(&alice, "/photos/timeline");
+    assert_eq!(days.data()["days"][0]["count"], 10);
+}
+
 /// 只带 EXIF Orientation 的 40x20 JPEG（没有拍摄时间）。
 fn jpeg_with_orientation(orientation: u8) -> Vec<u8> {
     let img = image::RgbImage::from_pixel(40, 20, image::Rgb([9, 9, 9]));
