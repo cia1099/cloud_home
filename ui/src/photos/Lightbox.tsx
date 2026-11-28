@@ -1,0 +1,346 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { downloadUrl, thumbnailUrl } from '../api/files'
+import type { Photo } from '../api/photos'
+import { Icon } from '../components/Icon'
+import { Menu, type MenuAnchor } from '../components/Menu'
+import { INTL_TAGS } from '../i18n/locale'
+import type { MessageKey } from '../i18n/messages/en'
+import { useI18n } from '../i18n/useI18n'
+import { fitBox } from './layout'
+import { useBreakpoint } from './useBreakpoint'
+
+const COMMIT_FRACTION = 0.25
+const COMMIT_VELOCITY = 0.5 // px per ms
+const EDGE_RESISTANCE = 0.25
+const AXIS_SLOP = 8
+const CLOSE_DRAG = 120
+const FADE_DRAG = 400
+const TRAVEL_MS = 350
+const SLOW_MS = 800
+const LARGE_EDGE = 2048
+const PANEL_W = 320
+
+const SOURCE_TEXT: Record<Photo['taken_source'], MessageKey> = { exif: 'photos.src.exif', mtime: 'photos.src.modified', upload: 'photos.src.uploaded' }
+
+/** The photo next to the open one: loaded, still being fetched, or none. */
+export type Side = Photo | 'pending' | null
+
+interface Props {
+  photo: Photo
+  /** The newer photo (left arrow, swipe right). */
+  newer: Side
+  /** The older photo (right arrow, swipe left). */
+  older: Side
+  online: boolean
+  /** The open photo was removed elsewhere: it stays until the person moves on. */
+  removed: boolean
+  onGo: (photo: Photo) => void
+  onClose: () => void
+  onTrash: () => void
+  onShare: () => void
+  onShowInFolder: () => void
+}
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function Slide({ photo, box, current, onFail }: { photo: Photo; box: { w: number; h: number }; current: boolean; onFail: (id: string) => void }) {
+  const { t, bytes } = useI18n()
+  const [loaded, setLoaded] = useState(false)
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (loaded || !current) return
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS)
+    return () => window.clearTimeout(timer)
+  }, [loaded, current])
+
+  if (photo.width === null || photo.height === null) {
+    return (
+      <div className="lb-card">
+        <span className="tile" aria-hidden="true">
+          <Icon name="image" size={34} />
+        </span>
+        <h2>{t('photos.cant_show.title')}</h2>
+        <p>{t('photos.cant_show.text', { name: photo.name })}</p>
+        <a className="btn primary" href={downloadUrl(photo.id)} download={photo.name}>
+          <Icon name="download" size={16} />
+          {t('photos.download_size', { size: bytes(photo.size_bytes) })}
+        </a>
+      </div>
+    )
+  }
+  const fit = fitBox(photo.width, photo.height, box.w, box.h, LARGE_EDGE)
+  return (
+    <div className="lb-box" style={{ width: fit.w, height: fit.h, backgroundImage: `url(${thumbnailUrl(photo.id, 512)})` }}>
+      <img
+        src={thumbnailUrl(photo.id, LARGE_EDGE)}
+        alt={photo.name}
+        draggable={false}
+        className={loaded ? 'in' : undefined}
+        onLoad={() => setLoaded(true)}
+        onError={() => onFail(photo.id)}
+      />
+      {slow && !loaded && <Icon name="spinner" size={24} className="spin lb-spin" />}
+    </div>
+  )
+}
+
+/** Full-screen viewer over the photo stream: swipe, arrows, keyboard, info panel (design/photos-spec.md section 8). */
+export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder }: Props) {
+  const { t, locale, bytes } = useI18n()
+  const tag = INTL_TAGS[locale]
+  const bp = useBreakpoint()
+  const phone = bp === 'phone'
+  const root = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const backdrop = useRef<HTMLDivElement>(null)
+  const gesture = useRef<{ x: number; y: number; t: number; axis: 'x' | 'y' | null; dx: number; dy: number } | null>(null)
+  const [info, setInfo] = useState(false)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [failed, setFailed] = useState<string | null>(null)
+  const [menu, setMenu] = useState<MenuAnchor | null>(null)
+
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    root.current?.focus()
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
+
+  useEffect(() => {
+    const element = stage.current
+    if (!element) return
+    const measure = () => setSize({ w: element.clientWidth, h: element.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  // After the stream moved on to the neighbour, the track starts from the middle again.
+  useLayoutEffect(() => {
+    if (!track.current) return
+    track.current.style.transition = 'none'
+    track.current.style.transform = ''
+  }, [photo.id])
+
+  const box = { w: Math.max(1, size.w - (phone ? 0 : 160)), h: Math.max(1, size.h - (phone ? 190 : 130)) }
+  const date = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeZone: 'UTC' }), [tag])
+  const takenText = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeStyle: 'medium', timeZone: 'UTC' }).format(Date.parse(photo.taken_at)), [tag, photo.taken_at])
+  const when = date.format(Date.parse(photo.taken_at))
+
+  const go = (side: Side) => {
+    if (side && side !== 'pending') onGo(side)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === 'ArrowLeft') go(newer)
+    else if (event.key === 'ArrowRight') go(older)
+    else if (event.key === 'Escape') {
+      if (info) setInfo(false)
+      else onClose()
+    } else if (event.key.toLowerCase() === 'i') setInfo((open) => !open)
+    else if (event.key === 'Delete' || event.key === 'Backspace') onTrash()
+    else if (event.key === 'Tab') {
+      // Focus stays inside the viewer: the page behind is not reachable.
+      const items = [...(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex="0"]') ?? [])].filter((el) => el.offsetParent !== null)
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (!first || !last) return
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === root.current)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    } else return
+    event.stopPropagation()
+  }
+
+  const settle = (transform: string, easing: string, then?: () => void) => {
+    const element = track.current
+    if (!element) return
+    const instant = reducedMotion()
+    element.style.transition = instant ? 'none' : `transform ${TRAVEL_MS}ms ${easing}`
+    element.style.transform = transform
+    if (then) window.setTimeout(then, instant ? 0 : TRAVEL_MS)
+  }
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse' || (event.target as Element).closest('button, a')) return
+    gesture.current = { x: event.clientX, y: event.clientY, t: event.timeStamp, axis: null, dx: 0, dy: 0 }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    if (track.current) track.current.style.transition = 'none'
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    const g = gesture.current
+    if (!g) return
+    g.dx = event.clientX - g.x
+    g.dy = event.clientY - g.y
+    if (!g.axis && Math.max(Math.abs(g.dx), Math.abs(g.dy)) > AXIS_SLOP) g.axis = Math.abs(g.dx) >= Math.abs(g.dy) ? 'x' : 'y'
+    if (!track.current) return
+    if (g.axis === 'x') {
+      const blocked = (g.dx > 0 && !newer) || (g.dx < 0 && !older)
+      track.current.style.transform = `translate3d(${blocked ? g.dx * EDGE_RESISTANCE : g.dx}px,0,0)`
+    } else if (g.axis === 'y') {
+      const progress = Math.min(1, Math.max(0, g.dy) / FADE_DRAG)
+      track.current.style.transform = `translate3d(0,${g.dy}px,0) scale(${1 - 0.25 * progress})`
+      if (backdrop.current) backdrop.current.style.opacity = String(1 - progress)
+    }
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    const g = gesture.current
+    gesture.current = null
+    if (!g || !g.axis) return
+    const width = stage.current?.clientWidth ?? 1
+    if (g.axis === 'x') {
+      const velocity = g.dx / Math.max(1, event.timeStamp - g.t)
+      const target = g.dx < 0 ? older : newer
+      const far = Math.abs(g.dx) > COMMIT_FRACTION * width || Math.abs(velocity) > COMMIT_VELOCITY
+      if (far && target && target !== 'pending') settle(`translate3d(${g.dx < 0 ? -width : width}px,0,0)`, 'var(--ease)', () => go(target))
+      else settle('translate3d(0,0,0)', 'var(--ease-spring)')
+    } else if (g.dy > CLOSE_DRAG) onClose()
+    else {
+      settle('translate3d(0,0,0) scale(1)', 'var(--ease-spring)')
+      if (backdrop.current) backdrop.current.style.opacity = '1'
+    }
+  }
+
+  const failedHere = failed === photo.id
+  const status = removed ? t('photos.removed') : failedHere ? t(online ? 'photos.fail' : 'photos.offline_full') : null
+  const slides = [newer, photo, older]
+  const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
+
+  return (
+    <div ref={root} className={info ? 'lb info-open' : 'lb'} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown}>
+      <div ref={backdrop} className="lb-bg" />
+      <div
+        ref={stage}
+        className="lb-stage"
+        style={{ right: info && !phone ? PANEL_W : 0 }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (gesture.current = null)}
+      >
+        <div ref={track} className="lb-track">
+          {slides.map((side, i) =>
+            side && side !== 'pending' ? (
+              <div key={side.id} className="lb-slide" style={{ transform: `translateX(${(i - 1) * 100}%)` }}>
+                <Slide photo={side} box={box} current={i === 1} onFail={setFailed} />
+              </div>
+            ) : null,
+          )}
+        </div>
+      </div>
+
+      <div className="lb-top">
+        <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
+          <Icon name={phone ? 'chevL' : 'x'} size={22} />
+        </button>
+        <div className="meta">
+          <div className="d">{when}</div>
+          <div className="n trunc" title={photo.name}>
+            {photo.name}
+          </div>
+        </div>
+        <button type="button" className="ibtn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+          <Icon name="info" size={22} />
+        </button>
+        <button type="button" className="ibtn lb-desk" aria-label={t('share.action')} title={t('share.action')} onClick={onShare}>
+          <Icon name="share" size={22} />
+        </button>
+        <a className="ibtn lb-desk" href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')} title={t('download.action')}>
+          <Icon name="download" size={22} />
+        </a>
+        <button type="button" className="ibtn lb-desk" aria-label={t('photos.show_in_folder')} title={t('photos.show_in_folder')} onClick={onShowInFolder}>
+          <Icon name="folder" size={22} />
+        </button>
+        <button type="button" className="ibtn lb-desk danger" aria-label={t('photos.trash')} title={t('photos.trash')} onClick={onTrash}>
+          <Icon name="trash" size={22} />
+        </button>
+        <button
+          type="button"
+          className="ibtn lb-phone"
+          aria-label={t('photos.more')}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            const at = event.currentTarget.getBoundingClientRect()
+            setMenu({ x: at.right - 220, y: at.bottom + 6 })
+          }}
+        >
+          <Icon name="more" size={22} />
+        </button>
+      </div>
+
+      {newer && (
+        <button type="button" className="lb-arrow prev" aria-label={t('photos.prev')} disabled={newer === 'pending'} style={{ left: 16 }} onClick={() => go(newer)}>
+          <Icon name="chevL" size={24} />
+        </button>
+      )}
+      {older && (
+        <button type="button" className="lb-arrow next" aria-label={t('photos.next')} disabled={older === 'pending'} style={{ right: info && !phone ? PANEL_W + 16 : 16 }} onClick={() => go(older)}>
+          <Icon name="chevR" size={24} />
+        </button>
+      )}
+
+      <div className="lb-bottom">
+        <button type="button" aria-label={t('share.action')} onClick={onShare}>
+          <Icon name="share" size={24} />
+        </button>
+        <a href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')}>
+          <Icon name="download" size={24} />
+        </a>
+        <button type="button" aria-label={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+          <Icon name="info" size={24} />
+        </button>
+        <button type="button" className="danger" aria-label={t('photos.trash')} onClick={onTrash}>
+          <Icon name="trash" size={24} />
+        </button>
+      </div>
+
+      {info && (
+        <aside className="lb-info" aria-label={t('photos.info')}>
+          <div className="grab" aria-hidden="true" />
+          <dl>
+            <div>
+              <dt>{t('photos.taken')}</dt>
+              <dd>{takenText}</dd>
+              <dd className="src">{t(SOURCE_TEXT[photo.taken_source])}</dd>
+            </div>
+            <div>
+              <dt>{t('photos.name')}</dt>
+              <dd>{photo.name}</dd>
+            </div>
+            <div>
+              <dt>{t('photos.folder')}</dt>
+              <dd>{photo.folder_path || t('nav.files')}</dd>
+            </div>
+            {dims && (
+              <div>
+                <dt>{t('photos.dims')}</dt>
+                <dd className="num">{dims}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t('photos.size')}</dt>
+              <dd className="num">{bytes(photo.size_bytes)}</dd>
+            </div>
+          </dl>
+        </aside>
+      )}
+
+      {status && (
+        <div className="lb-status" role="status">
+          {status}
+        </div>
+      )}
+      {menu && <Menu anchor={menu} label={t('photos.more')} onClose={() => setMenu(null)} items={[{ label: t('photos.show_in_folder'), icon: 'folder', onSelect: onShowInFolder }]} />}
+    </div>
+  )
+}

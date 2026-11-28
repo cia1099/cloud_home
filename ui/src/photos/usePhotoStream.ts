@@ -16,8 +16,10 @@ export interface PhotoStream {
   days: readonly TimelineDay[]
   /** The photos loaded so far, by day; a day is complete once its length equals its count. */
   byDay: ReadonlyMap<string, readonly Photo[]>
-  /** Says which days the screen needs now; their missing chunks are fetched (replaces the previous wish). */
-  want: (dates: readonly string[]) => void
+  /** Every loaded photo by id. */
+  photoById: ReadonlyMap<string, Photo>
+  /** Says which days a part of the screen (`source`) needs now; their missing chunks are fetched (replaces that source's previous wish). */
+  want: (source: string, dates: readonly string[]) => void
   /** Fetches the timeline again; days whose count changed are fetched again when they are wanted. */
   reload: () => void
   /** Drops photos from the loaded days at once (trashed or deleted), before the timeline catches up. */
@@ -37,7 +39,7 @@ export function usePhotoStream(): PhotoStream {
   const chunks = useMemo(() => chunkDays(days, CHUNK_PHOTOS), [days])
 
   const latest = useRef({ days, byDay, chunks, version })
-  const wanted = useRef<ReadonlySet<string>>(new Set())
+  const wanted = useRef(new Map<string, ReadonlySet<string>>())
   const started = useRef(new Set<string>())
   const running = useRef(0)
   const alive = useRef(true)
@@ -52,7 +54,7 @@ export function usePhotoStream(): PhotoStream {
     for (const chunk of parts) {
       if (running.current >= CONCURRENT_CHUNKS) return
       const key = `${v}|${chunk.id}`
-      if (started.current.has(key) || !chunk.dates.some((date) => wanted.current.has(date)) || fresh(chunk)) continue
+      if (started.current.has(key) || !chunk.dates.some((date) => [...wanted.current.values()].some((set) => set.has(date))) || fresh(chunk)) continue
       started.current.add(key)
       running.current += 1
       fetchPhotoRange(chunk.from, chunk.to, abort.current.signal)
@@ -107,8 +109,8 @@ export function usePhotoStream(): PhotoStream {
   }, [reload])
 
   const want = useCallback(
-    (dates: readonly string[]) => {
-      wanted.current = new Set(dates)
+    (source: string, dates: readonly string[]) => {
+      wanted.current.set(source, new Set(dates))
       pump()
     },
     [pump],
@@ -122,8 +124,10 @@ export function usePhotoStream(): PhotoStream {
     })
   }, [])
 
+  const photoById = useMemo(() => new Map([...byDay.values()].flatMap((photos) => photos.map((p) => [p.id, p] as const))), [byDay])
+
   return useMemo(
-    () => ({ status: timeline.status, error: timeline.status === 'error' ? timeline.error : undefined, days, byDay, want, reload, remove }),
-    [timeline, days, byDay, want, reload, remove],
+    () => ({ status: timeline.status, error: timeline.status === 'error' ? timeline.error : undefined, days, byDay, photoById, want, reload, remove }),
+    [timeline, days, byDay, photoById, want, reload, remove],
   )
 }

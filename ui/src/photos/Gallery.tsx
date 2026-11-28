@@ -1,0 +1,531 @@
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
+import type { Photo } from '../api/photos'
+import { thumbnailUrl } from '../api/files'
+import { Icon } from '../components/Icon'
+import { useCoarse } from '../files/useCoarse'
+import { INTL_TAGS } from '../i18n/locale'
+import { useI18n } from '../i18n/useI18n'
+import { anchorAt, buildLayout, groupAt, moveFocus, PADDING, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type Layout, type Move, type Zoom } from './layout'
+import { Scrubber } from './Scrubber'
+import { groupDays, groupInputs, groupLabel, localDateKey } from './timeline'
+import { useBreakpoint } from './useBreakpoint'
+import type { PhotoStream } from './usePhotoStream'
+
+const LONG_PRESS_MS = 450
+const LONG_PRESS_SLOP = 8
+/** Rows are kept around the viewport: this much above and below, in viewports. */
+const BUFFER_ABOVE = 0.75
+const BUFFER_BELOW = 0.75
+/** Scrolling faster than this many viewports per second starts no thumbnail requests. */
+const FAST_VIEWPORTS_PER_S = 3
+const FAST_SETTLE_MS = 150
+const PINCH_STEP = 0.25
+const WHEEL_STEP = 120
+const WHEEL_DEBOUNCE_MS = 250
+
+export interface GalleryHandle {
+  scrollToTop: () => void
+  /** Scrolls the photo into the middle of the viewport unless it is already fully visible (when it is loaded). */
+  reveal: (id: string) => void
+}
+
+export interface GalleryProps {
+  ref?: Ref<GalleryHandle>
+  stream: PhotoStream
+  zoom: Zoom
+  selection: ReadonlySet<string>
+  /** Selection mode: something is selected, or the person pressed Select. */
+  selecting: boolean
+  /** Photos that just arrived and get a highlight ring. */
+  fresh: ReadonlySet<string>
+  onOpen: (photo: Photo) => void
+  onPick: (photo: Photo, mode: 'toggle' | 'range') => void
+  /** Touch-and-hold: start selecting with this photo. */
+  onBegin: (photo: Photo) => void
+  onToggleGroup: (ids: readonly string[]) => void
+  /** +1 = closer (towards Days), -1 = further (towards Years). */
+  onZoomStep: (step: 1 | -1) => void
+  onClear: () => void
+  onSelectLoaded: () => void
+  onScrollTop: (top: number) => void
+  /** The newest day of the group at the top edge, for the toolbar's range text. */
+  onVisibleDate: (date: string | null) => void
+}
+
+const KEY_MOVES: Record<string, Move> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end', PageUp: 'pageup', PageDown: 'pagedown' }
+
+interface TileProps {
+  photo: Photo
+  x: number
+  y: number
+  w: number
+  h: number
+  radius: number
+  selected: boolean
+  focusable: boolean
+  fresh: boolean
+  showImage: boolean
+  size: number
+  label: string
+  selectLabel: string
+  heic: string
+}
+
+/** Marks an image as shown or broken without re-rendering the tile (hundreds are live at once). */
+const imageRef = (img: HTMLImageElement | null) => {
+  if (img?.complete) img.classList.add(img.naturalWidth > 0 ? 'in' : 'bad')
+}
+
+const Tile = memo(function Tile({ photo, x, y, w, h, radius, selected, focusable, fresh, showImage, size, label, selectLabel, heic }: TileProps) {
+  const unknown = photo.width === null
+  return (
+    <div
+      role="option"
+      aria-selected={selected}
+      aria-label={label}
+      tabIndex={focusable ? 0 : -1}
+      data-id={photo.id}
+      className={`ph${selected ? ' on' : ''}${fresh ? ' new' : ''}${unknown ? ' heic' : ''}`}
+      style={{ left: x, top: y, width: w, height: h, borderRadius: radius }}
+    >
+      {unknown ? (
+        <>
+          <Icon name="image" size={22} />
+          <span>{heic}</span>
+        </>
+      ) : (
+        showImage && (
+          <img
+            ref={imageRef}
+            src={thumbnailUrl(photo.id, size)}
+            alt=""
+            draggable={false}
+            onLoad={(event) => event.currentTarget.classList.add('in')}
+            onError={(event) => event.currentTarget.classList.add('bad')}
+          />
+        )
+      )}
+      <button type="button" className="tk" tabIndex={-1} aria-label={selectLabel}>
+        <Icon name="check" size={14} />
+      </button>
+    </div>
+  )
+})
+
+interface HeaderProps {
+  y: number | null
+  height: number
+  label: string
+  count: number
+  state: 'none' | 'some' | 'all'
+  disabled: boolean
+  hidden: boolean
+  onTick: () => void
+}
+
+function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick }: HeaderProps) {
+  const { t, tn } = useI18n()
+  return (
+    <div className={hidden ? 'ph-hdr hidden-real' : 'ph-hdr'} style={y === null ? { height } : { top: y, height }}>
+      <button
+        type="button"
+        role="checkbox"
+        className="dtick"
+        aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
+        aria-label={t('photos.select_group', { label })}
+        disabled={disabled}
+        onClick={onTick}
+      >
+        {state !== 'none' && <Icon name={state === 'all' ? 'check' : 'minus'} size={14} />}
+      </button>
+      <div className="hl">
+        <span className="t trunc">{label}</span>
+        <span className="c">{tn('photos.count', count)}</span>
+      </div>
+    </div>
+  )
+}
+
+/** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
+export function Gallery({ ref, stream, zoom, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
+  const { t, locale } = useI18n()
+  const tag = INTL_TAGS[locale]
+  const bp = useBreakpoint()
+  const coarse = useCoarse()
+  const spec = ZOOM_SPECS[zoom][bp]
+  const pad = PADDING[bp]
+
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  const [top, setTop] = useState(0)
+  const [current, setCurrent] = useState(0)
+  const [stuck, setStuck] = useState(false)
+  const [fast, setFast] = useState(false)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const overlay = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!scroller) return
+    const measure = () => setBox({ w: scroller.clientWidth, h: scroller.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [scroller])
+
+  const width = Math.max(0, box.w - pad.start - pad.end)
+  const dayGroups = useMemo(() => groupDays(stream.days, zoom), [stream.days, zoom])
+  const { photoById } = stream
+  const layout: Layout = useMemo(
+    () => buildLayout(groupInputs(dayGroups, stream.byDay), { width, spec, bottom: pad.bottom }),
+    [dayGroups, stream.byDay, width, spec, pad.bottom],
+  )
+
+  const live = useRef({ layout, spec, box, zoom })
+  const lastTop = useRef(0)
+  const lastDate = useRef<string | null>(null)
+  const previous = useRef<{ layout: Layout; zoom: Zoom } | null>(null)
+
+  // Position-dependent chrome that must not re-render the wall: the sticky header's push, and what the toolbar shows.
+  const applyScroll = useCallback(
+    (y: number) => {
+      const { layout: l, spec: s, box: b } = live.current
+      lastTop.current = y
+      setTop((prev) => (Math.abs(prev - y) > b.h * 0.25 ? y : prev))
+      const g = groupAt(l, y)
+      setCurrent(g)
+      setStuck(y > 0)
+      const next = l.groups[g + 1]
+      if (overlay.current) overlay.current.style.transform = `translateY(${next ? Math.min(0, next.y - y - s.header) : 0}px)`
+      const date = l.groups[g]?.date ?? null
+      if (date !== lastDate.current) {
+        lastDate.current = date
+        onVisibleDate(date)
+      }
+      onScrollTop(y)
+    },
+    [onScrollTop, onVisibleDate],
+  )
+
+  // The layout changed (photos arrived above, the width or the zoom changed): keep the first visible photo where it was.
+  useLayoutEffect(() => {
+    const before = previous.current
+    previous.current = { layout, zoom }
+    live.current = { layout, spec, box, zoom }
+    if (!scroller) return
+    const y = lastTop.current
+    if (before && before.layout !== layout && y > 0) {
+      const anchor = anchorAt(before.layout, y)
+      const next = anchor ? scrollForAnchor(layout, anchor) : null
+      if (next !== null && next !== y) scroller.scrollTop = next
+    }
+    applyScroll(scroller.scrollTop)
+  }, [layout, spec, box, zoom, scroller, applyScroll])
+
+  // Scroll events: one animation frame at a time; fast scrolling pauses thumbnail requests.
+  useEffect(() => {
+    if (!scroller) return
+    let frame = 0
+    let settle: number | undefined
+    let last = { y: scroller.scrollTop, t: performance.now() }
+    const tick = (now: number) => {
+      frame = 0
+      const y = scroller.scrollTop
+      const speed = (Math.abs(y - last.y) / Math.max(1, now - last.t)) * 1000
+      last = { y, t: now }
+      if (speed > FAST_VIEWPORTS_PER_S * live.current.box.h) setFast(true)
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => setFast(false), FAST_SETTLE_MS)
+      applyScroll(y)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(tick)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+      window.clearTimeout(settle)
+    }
+  }, [scroller, applyScroll])
+
+  // Ctrl/Cmd + wheel zooms one step per 120 units of delta, at most every 250 ms.
+  useEffect(() => {
+    if (!scroller) return
+    let sum = 0
+    let wait: number | undefined
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      sum += event.deltaY
+      if (wait !== undefined || Math.abs(sum) < WHEEL_STEP) return
+      onZoomStep(sum < 0 ? 1 : -1)
+      sum = 0
+      wait = window.setTimeout(() => (wait = undefined), WHEEL_DEBOUNCE_MS)
+    }
+    scroller.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      scroller.removeEventListener('wheel', onWheel)
+      window.clearTimeout(wait)
+    }
+  }, [scroller, onZoomStep])
+
+  // The window of rows to render: the viewport plus a buffer; the focused photo's row always stays in it.
+  const win = useMemo(() => rowWindow(layout, top - BUFFER_ABOVE * box.h, top + (1 + BUFFER_BELOW) * box.h), [layout, top, box.h])
+  const firstPhoto = useMemo(() => layout.rows.find((row) => row.tiles)?.tiles?.[0]?.id ?? null, [layout])
+  const focusable = focusId && layout.rowOf.has(focusId) ? focusId : firstPhoto
+  const focusRow = focusable ? layout.rowOf.get(focusable) : undefined
+
+  // Tell the store which days are on screen so it fetches them.
+  const { want } = stream
+  useEffect(() => {
+    if (win.end <= win.first) return
+    const from = layout.rows[win.first].group
+    const to = layout.rows[win.end - 1].group
+    want('view', dayGroups.slice(from, to + 1).flatMap((g) => g.dates))
+  }, [layout, win, dayGroups, want])
+
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'UTC' }), [tag])
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio
+  const today = localDateKey(new Date())
+
+  const groupIds = useCallback(
+    (g: number) => {
+      const group = layout.groups[g]
+      const ids: string[] = []
+      for (let i = group.firstRow; i < group.endRow; i++) for (const tile of layout.rows[i].tiles ?? []) ids.push(tile.id)
+      return ids
+    },
+    [layout],
+  )
+  const tickState = (ids: readonly string[]): 'none' | 'some' | 'all' => {
+    const n = ids.filter((id) => selection.has(id)).length
+    return n === 0 ? 'none' : n === ids.length ? 'all' : 'some'
+  }
+
+  const seen = useRef(new Set<string>())
+  useEffect(() => {
+    if (fast) return
+    for (let i = win.first; i < win.end; i++) for (const tile of layout.rows[i].tiles ?? []) seen.current.add(tile.id)
+  })
+
+  // Keyboard focus: after a move the target tile is rendered (its row is kept in the window), then focused.
+  const refocus = useRef(false)
+  useEffect(() => {
+    if (!refocus.current || !focusId || !scroller) return
+    const element = scroller.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`)
+    if (!element) return
+    refocus.current = false
+    element.focus({ preventScroll: true })
+  })
+
+  const revealRow = (index: number) => {
+    const row = layout.rows[index]
+    if (!scroller || !row) return
+    if (row.y - spec.header < scroller.scrollTop) scroller.scrollTop = Math.max(0, row.y - spec.header - 4)
+    else if (row.y + row.h > scroller.scrollTop + box.h) scroller.scrollTop = row.y + row.h - box.h + 8
+  }
+
+  useImperativeHandle(ref, () => ({
+    scrollToTop: () => scroller?.scrollTo({ top: 0 }),
+    reveal: (id) => {
+      const row = layout.rows[layout.rowOf.get(id) ?? -1]
+      const visible = row && scroller && row.y >= scroller.scrollTop && row.y + row.h <= scroller.scrollTop + box.h
+      if (row && scroller && !visible) scroller.scrollTop = Math.max(0, row.y - (box.h - row.h) / 2)
+    },
+  }))
+
+  const idOf = (event: { target: EventTarget }) => (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id
+
+  const suppressClick = useRef(false)
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<{ start: number; done: boolean } | null>(null)
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+
+  const onPointerDown = (event: PointerEvent) => {
+    suppressClick.current = false
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size === 2) {
+      cancelPress()
+      const [a, b] = [...pointers.current.values()]
+      pinch.current = { start: Math.hypot(a.x - b.x, a.y - b.y), done: false }
+      return
+    }
+    const id = idOf(event)
+    const photo = id ? photoById.get(id) : undefined
+    if (event.pointerType === 'mouse' || !photo) return
+    press.current = {
+      x: event.clientX,
+      y: event.clientY,
+      timer: window.setTimeout(() => {
+        suppressClick.current = true
+        press.current = null
+        onBegin(photo)
+      }, LONG_PRESS_MS),
+    }
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) cancelPress()
+    if (pinch.current && !pinch.current.done && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      const scale = Math.hypot(a.x - b.x, a.y - b.y) / pinch.current.start
+      // Fingers apart bring the photos closer (towards Days); together moves back towards Years. One step per gesture.
+      if (Math.abs(scale - 1) >= PINCH_STEP) {
+        pinch.current.done = true
+        onZoomStep(scale > 1 ? 1 : -1)
+      }
+    }
+  }
+
+  const onPointerEnd = (event: PointerEvent) => {
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size < 2) pinch.current = null
+    cancelPress()
+  }
+
+  const onClick = (event: MouseEvent) => {
+    const id = idOf(event)
+    if (!id) return
+    if (suppressClick.current) {
+      suppressClick.current = false
+      return
+    }
+    const photo = photoById.get(id)
+    if (!photo) return
+    setFocusId(id)
+    const onTick = (event.target as Element).closest('.tk') !== null
+    if (selecting || (onTick && !coarse)) onPick(photo, event.shiftKey ? 'range' : 'toggle')
+    else onOpen(photo)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const id = idOf(event) ?? focusable
+    const photo = id ? photoById.get(id) : undefined
+    const mod = event.metaKey || event.ctrlKey
+    if (mod && event.key.toLowerCase() === 'a') {
+      event.preventDefault()
+      onSelectLoaded()
+    } else if (event.key === 'Escape') onClear()
+    else if (event.key === '+' || event.key === '=') onZoomStep(1)
+    else if (event.key === '-') onZoomStep(-1)
+    else if (!photo || mod) return
+    else if (event.key === 'Enter') onOpen(photo)
+    else if (event.key === ' ') {
+      event.preventDefault()
+      onPick(photo, event.shiftKey ? 'range' : 'toggle')
+    } else if (KEY_MOVES[event.key]) {
+      event.preventDefault()
+      const target = moveFocus(layout, photo.id, KEY_MOVES[event.key], box.h)
+      const next = target ? photoById.get(target) : undefined
+      if (!target || !next) return
+      setFocusId(target)
+      refocus.current = true
+      revealRow(layout.rowOf.get(target) ?? 0)
+      if (event.shiftKey) onPick(next, 'range')
+    } else return
+    event.stopPropagation()
+  }
+
+  const rows: ReactNode[] = []
+  const renderRow = (index: number) => {
+    const row = layout.rows[index]
+    if (row.tiles) {
+      for (const tile of row.tiles) {
+        const photo = photoById.get(tile.id)
+        if (!photo) continue
+        rows.push(
+          <Tile
+            key={tile.id}
+            photo={photo}
+            x={pad.start + tile.x}
+            y={row.y}
+            w={tile.w}
+            h={row.h}
+            radius={spec.radius}
+            selected={selection.has(tile.id)}
+            focusable={tile.id === focusable}
+            fresh={fresh.has(tile.id)}
+            showImage={!fast || seen.current.has(tile.id)}
+            size={thumbnailSize(row.h, dpr)}
+            label={`${photo.name}, ${dateFormat.format(Date.parse(photo.taken_at))}`}
+            selectLabel={t('photos.select_photo', { name: photo.name })}
+            heic={t('photos.heic')}
+          />,
+        )
+      }
+    } else {
+      const each = (width - spec.gap * (row.placeholders - 1)) / row.placeholders
+      for (let k = 0; k < row.placeholders; k++) {
+        rows.push(<div key={`s${index}-${k}`} className="sk-ph" style={{ left: pad.start + Math.round(k * (each + spec.gap)), top: row.y, width: Math.round(each), height: row.h, borderRadius: spec.radius }} />)
+      }
+    }
+  }
+  for (let i = win.first; i < win.end; i++) renderRow(i)
+  if (focusRow !== undefined && (focusRow < win.first || focusRow >= win.end)) renderRow(focusRow)
+
+  const headerTop = top - BUFFER_ABOVE * box.h
+  const headerBottom = top + (1 + BUFFER_BELOW) * box.h
+  const firstHeader = groupAt(layout, headerTop)
+  const headers: ReactNode[] = []
+  for (let g = firstHeader; g < layout.groups.length && layout.groups[g].y <= headerBottom; g++) {
+    const group = layout.groups[g]
+    const ids = groupIds(g)
+    headers.push(
+      <GroupHeader
+        key={group.key}
+        y={group.y}
+        height={spec.header}
+        label={groupLabel(group.key, zoom, tag, today)}
+        count={dayGroups[g].count}
+        state={tickState(ids)}
+        disabled={!group.loaded}
+        hidden={stuck && g === current}
+        onTick={() => onToggleGroup(ids)}
+      />,
+    )
+  }
+
+  const stuckGroup = layout.groups[current]
+  const stuckIds = stuckGroup ? groupIds(current) : []
+  return (
+    <div className={selecting ? 'pwrap sel-mode' : 'pwrap'} style={{ '--px': `${bp === 'phone' ? 16 : pad.start}px` } as CSSProperties}>
+      <div
+        ref={setScroller}
+        className="pscroll"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onContextMenu={(event) => idOf(event) && coarse && event.preventDefault()}
+      >
+        <div className="pcanvas" style={{ height: layout.height }}>
+          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onClick={onClick} onKeyDown={onKeyDown}>
+            {rows}
+          </div>
+          <div className="phdrs">{headers}</div>
+        </div>
+      </div>
+      <div ref={overlay} className="stick" style={{ height: spec.header, visibility: stuck && stuckGroup ? 'visible' : 'hidden' }}>
+        {stuckGroup && (
+          <GroupHeader
+            y={null}
+            height={spec.header}
+            label={groupLabel(stuckGroup.key, zoom, tag, today)}
+            count={dayGroups[current].count}
+            state={tickState(stuckIds)}
+            disabled={!stuckGroup.loaded}
+            hidden={false}
+            onTick={() => onToggleGroup(stuckIds)}
+          />
+        )}
+      </div>
+      {scroller && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} />}
+    </div>
+  )
+}
