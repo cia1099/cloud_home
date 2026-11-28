@@ -18,15 +18,16 @@ pub mod photos;
 pub mod public;
 pub mod search;
 pub mod shares;
+pub mod subtitles;
 pub mod trash;
 pub mod usage;
 pub mod users;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::response::{IntoResponse, Response};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderValue, Method};
+use axum::response::{IntoResponse, Response};
 use tower::ServiceBuilder;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::cors::{AllowOrigin, CorsLayer};
@@ -91,6 +92,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(files::download))
         .routes(routes!(files::raw))
         .routes(routes!(files::thumbnail))
+        .routes(routes!(subtitles::list))
+        .routes(routes!(subtitles::get))
         .routes(routes!(files::move_file))
         // 资料夹
         .routes(routes!(folders::create))

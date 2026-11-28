@@ -117,7 +117,11 @@ pub fn read_meta(path: &Path, created_at: &str) -> PhotoMeta {
         .and_then(|r| r.into_dimensions().ok())
         .map_or((None, None), |(w, h)| {
             // EXIF 方向 5–8 是转 90°/270° 的：显示出来的宽高与文件头里的互换。
-            if exif.as_ref().and_then(exif_orientation).is_some_and(|o| (5..=8).contains(&o)) {
+            if exif
+                .as_ref()
+                .and_then(exif_orientation)
+                .is_some_and(|o| (5..=8).contains(&o))
+            {
                 (Some(i64::from(h)), Some(i64::from(w)))
             } else {
                 (Some(i64::from(w)), Some(i64::from(h)))
@@ -218,7 +222,8 @@ pub async fn backfill_batch(db: &Db, data_root: &Path, batch: i64) -> AppResult<
         scan_and_store(db, data_root, owner_id, id, created_at).await?;
         // 旧缩略图缓存没有按 EXIF 方向转正，丢掉让它们按新规则重新生成。
         for &size in thumbnail_service::ALLOWED_SIZES {
-            let _ = std::fs::remove_file(path_resolver::thumbnail_path(data_root, owner_id, id, size));
+            let _ =
+                std::fs::remove_file(path_resolver::thumbnail_path(data_root, owner_id, id, size));
         }
     }
     Ok(rows.len())
@@ -410,8 +415,12 @@ mod tests {
         // 大端 TIFF：IFD0 含一个指向 Exif IFD 的指针(0x8769)，
         // Exif IFD 含 DateTimeOriginal(0x9003)，字符串紧随其后。
         let mut tiff: Vec<u8> = b"MM\0\x2A\0\0\0\x08".to_vec();
-        tiff.extend([0, 1, 0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0x1A, 0, 0, 0, 0]);
-        tiff.extend([0, 1, 0x90, 0x03, 0, 2, 0, 0, 0, 20, 0, 0, 0, 0x2C, 0, 0, 0, 0]);
+        tiff.extend([
+            0, 1, 0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0x1A, 0, 0, 0, 0,
+        ]);
+        tiff.extend([
+            0, 1, 0x90, 0x03, 0, 2, 0, 0, 0, 20, 0, 0, 0, 0x2C, 0, 0, 0, 0,
+        ]);
         tiff.extend(date.as_bytes());
         tiff.push(0);
         let mut app1 = b"Exif\0\0".to_vec();
@@ -459,7 +468,10 @@ mod tests {
         let z = tmp("z.jpg");
         std::fs::write(&z, jpeg_with_exif("0000:00:00 00:00:00")).unwrap();
         let m = read_meta(&z, "2001-01-01T00:00:00+00:00");
-        assert!(m.photo_at.as_str() > "2020-01-01T00:00:00Z", "零日期回退到 mtime");
+        assert!(
+            m.photo_at.as_str() > "2020-01-01T00:00:00Z",
+            "零日期回退到 mtime"
+        );
     }
 
     #[test]
