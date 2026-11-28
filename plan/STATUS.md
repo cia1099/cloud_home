@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-11-28 (session 10) · R-077 backend (backend-engineer, agent/R-077-photos-api) + R-077/R-076 design (designer, main checkout) delegated; A-007 ffmpeg, A-008 HEIC added to APPROVALS. Next: verify, merge; frontend R-077 after design; R-078, R-076 follow.
 - 2026-11-28 (session 9) FINAL: R-075 merged (review), wiki synced into cloud_home.wiki (not pushed). No workers active. Waiting on owner: A-004, A-005, A-006; R-022/R-068 blocked; R-025a owner call.
 - 2026-11-28 (session 8) FINAL: R-024 merged (already satisfied; test+docs), gap row R-025a added. Report 2026-11-28-0500-chat-alerts-guides live (200), A-006 shown on /decisions/. No workers active; nothing actionable left: waiting on owner A-004, A-005, A-006; R-022/R-068 blocked; R-025a owner call.
 - 2026-11-28 (session 8) · R-065 chat alerts merged (190+39+12+7 tests pass; clippy: 1 warning needless_borrows at tests/approval_http.rs:71, tester to fix; live Telegram check waits for token). No workers active.

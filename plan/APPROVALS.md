@@ -64,3 +64,25 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - Why: R-020, R-021, R-030, R-031, R-060, R-061 and R-066 are implemented and in review; the full test suite passes (190 unit, 39 API, 12 approval, 7 share, 24 browser, 100 OTA e2e). Not yet checked by hand: the web app on a real device, the live Telegram bot, real Google/Apple sign-in (these stay off until credentials exist).
 - Risk: medium. A release is public and boxes with auto-update will install it; the OTA rollback path exists and was tested.
 - If approved: you merge agent/manager into main yourself or tell me to; I then prepare the release notes and ask once more before the push and tag. If denied: stay on rc tags; the note says what to change.
+
+### A-007 [ ] Use ffmpeg for on-demand video transcoding (R-076) — 2026-11-28 — requested by manager
+- What: allow an optional dependency on the external program `ffmpeg` to play formats browsers cannot (MKV, AVI, HEVC), and to make video posters.
+- Why: without it these files only offer a download. Off by default, detected at start, limited concurrent jobs, results cached.
+- Risk: medium. ffmpeg is LGPL/GPL depending on the build and costs CPU on the home box. It is not bundled; it is used only if you installed it.
+- If approved: backend adds the optional transcoding and posters, with a clear message when ffmpeg is missing.   If denied: the player shows "this format cannot be played in the browser" with a download button; the wiki lists the playable formats.
+- zh title: 使用 ffmpeg 做按需转码（R-076）
+- zh What: 允许可选依赖外部程序 ffmpeg，用来播放浏览器不支持的格式（MKV、AVI、HEVC）并生成视频封面。
+- zh Why: 没有它，这些文件只能下载。默认关闭，启动时检测，限制并发任务，结果缓存。
+- zh Risk: 中。ffmpeg 视构建不同为 LGPL/GPL，且占用设备 CPU。不随程序打包，只在你自己安装后使用。
+- zh If approved: 后端加入可选转码和封面，缺少 ffmpeg 时给出清楚提示。   zh If denied: 播放器提示“此格式无法在浏览器播放”并给出下载按钮；wiki 列出可播放的格式。
+
+### A-008 [ ] Add a HEIC/AVIF decoder for Photos (R-077) — 2026-11-28 — requested by manager
+- What: allow adding an image decoder (for example libheif) so HEIC and AVIF photos get thumbnails and show in Photos.
+- Why: iPhone photos are HEIC by default; today they show a placeholder with a download button.
+- Risk: medium. libheif is LGPL and HEVC decoding may carry patent concerns; it adds a native library to build and package.
+- If approved: backend adds the decoder behind the existing thumbnail service.   If denied: HEIC/AVIF keep the placeholder with a download button.
+- zh title: 为“照片”加入 HEIC/AVIF 解码器（R-077）
+- zh What: 允许加入图片解码器（例如 libheif），让 HEIC 和 AVIF 照片有缩略图并出现在“照片”里。
+- zh Why: iPhone 默认拍 HEIC；目前只显示占位图和下载按钮。
+- zh Risk: 中。libheif 为 LGPL，HEVC 解码可能涉及专利，并增加需要编译和打包的本地库。
+- zh If approved: 后端在现有缩略图服务后面加入解码器。   zh If denied: HEIC/AVIF 继续显示占位图和下载按钮。
