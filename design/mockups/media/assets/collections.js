@@ -171,7 +171,7 @@
     items.forEach(function (p, i) {
       var q = pos[i], on = S.sel.has(p.id), fv = isFav(p) && v !== 'favorites', hd = isHid(p) && v !== 'hidden';
       h += '<div class="ph' + (on ? ' on' : '') + (S.lift === p.id ? ' lift' : '') + '" role="option" aria-selected="' + on + '" tabindex="' + (i === 0 ? 0 : -1) + '" data-id="' + p.id + '" data-i="' + i + '"' + (S.arr ? ' draggable="true"' : '') + ' aria-label="' + esc(p.name + ', ' + fmtDate(p.ts) + (fv ? ', ' + t('nav.favorites') : '') + (hd ? ', ' + t('nav.hidden') : '')) + '" style="' + thumb(p.art + 3) + ';left:' + q.x + 'px;top:' + q.y + 'px;width:' + q.w + 'px;height:' + q.h + 'px;border-radius:' + (ph ? 0 : 4) + 'px">' +
-        '<button class="tk" tabindex="-1" aria-label="' + esc(t('ph.select_photo', { name: p.name })) + '">' + ic('check', 14) + '</button>' + (fv ? '<span class="fv">' + ic('heartf', 16) + '</span>' : '') + (hd ? '<span class="hd" aria-hidden="true">' + ic('hidden', 16) + '</span>' : '') + (cov === p.id ? '<span class="cvr">' + t('al.make_cover').split(' ').pop() + '</span>' : '') +
+        '<button class="tk" tabindex="-1" aria-label="' + esc(t('ph.select_photo', { name: p.name })) + '">' + ic('check', 14) + '</button>' + (fv ? '<span class="fv">' + ic('heartf', 16) + '</span>' : '') + (hd ? '<span class="hd" aria-hidden="true">' + ic('hidden', 16) + '</span>' : '') + (cov === p.id ? '<span class="cvr">' + t('al.cover') + '</span>' : '') +
         (S.arr ? '<div class="gr" aria-hidden="true"><span>' + ic('grip', 14) + '</span><em>' + (i + 1) + '</em></div>' : '') + '</div>';
     });
     el.innerHTML = h;
@@ -305,6 +305,7 @@
       var head2 = '<div class="pop-h"><span id="dt">' + t('al.picker_title') + '</span><span class="sp"></span><button class="ibtn" data-act="closeov" aria-label="' + t('close') + '">' + ic('x', 18) + '</button></div>';
       return ph ? '<div class="scrim" data-act="scrim" style="place-items:end stretch;padding:0"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="grab"></div>' + head2 + '<div class="scroll pop-l">' + rows + '</div>' + foot + '</div></div>' : '<div class="pop" role="dialog" aria-labelledby="dt">' + head2 + '<div class="pop-l">' + rows + '</div>' + foot + '</div>';
     }
+    if (k === 'addphotos') { var tl = ''; slice(60, 30).forEach(function (p) { tl += '<button class="apt' + (S.apSel && S.apSel.has(p.id) ? ' on' : '') + '" role="checkbox" aria-checked="' + !!(S.apSel && S.apSel.has(p.id)) + '" data-act="aptoggle" data-id="' + p.id + '" aria-label="' + esc(p.name) + '" style="' + thumb(p.art + 3) + '"><span class="tk2">' + ic('check', 14) + '</span></button>'; }); var n7 = S.apSel ? S.apSel.size : 0; return '<div class="scrim" data-act="scrim"' + (ph ? ' style="place-items:end stretch;padding:0"' : '') + '><div class="form-dlg' + (ph ? ' sheet tall' : '') + '" style="' + (ph ? '' : 'width:min(720px,100%);height:min(640px,calc(100% - 32px))') + '" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="fh"><button class="btn plain" data-act="closeov">' + t('cancel') + '</button><h2 id="dt" class="trunc">' + t('al.pick_title', { name: esc(a.name) }) + '</h2><button class="btn plain" style="font-weight:600" id="apadd" data-act="doaddphotos"' + (n7 ? '' : ' disabled') + '>' + (n7 ? pl('al.add_n', n7) : t('al.add_photos')) + '</button></div><p class="lead" style="padding:12px 20px 0;color:var(--text-2);font-size:14px">' + t('al.pick_hint') + '</p><div class="apgrid" role="group">' + tl + '</div></div></div>'; }
     if (k === 'smart_new' || k === 'smart_edit' || k === 'smart_empty') return smartForm(k);
     return '';
   }
@@ -425,7 +426,10 @@
       case 'dodelete': { var del = album(S.mid || S.album); ALBUMS.splice(ALBUMS.indexOf(del), 1); S.view = 'albums'; setOv(''); return toast({ text: t('al.deleted', { name: esc(del.name) }) }); }
       case 'savesm': { var sa = S.ov === 'smart_edit' ? album('s1') : { id: 's' + Date.now(), name: '', n: smartCount(S.smart), art: 5, off: 0, smart: true }; sa.name = ($('#smname').value || '').trim(); sa.f = S.smart; if (S.ov !== 'smart_edit') ALBUMS.push(sa); setOv(''); S.view = 'albums'; C.setq('view', 'albums'); render(); return toast({ text: esc(sa.name) }); }
       case 'smfav': S.smart.fav = !S.smart.fav; b.setAttribute('aria-checked', !!S.smart.fav); return updSmart();
-      case 'pickphotos': case 'addto': S.pickerSel = S.sel.size || 3; return setOv(a === 'addto' && !S.sel.size ? '' : 'picker');
+      case 'pickphotos': S.apSel = new Set(); return setOv('addphotos');
+      case 'addto': S.pickerSel = S.sel.size || 3; return setOv('picker');
+      case 'aptoggle': { var k = b.dataset.id; S.apSel.has(k) ? S.apSel.delete(k) : S.apSel.add(k); b.setAttribute('aria-checked', S.apSel.has(k)); b.classList.toggle('on', S.apSel.has(k)); var n5 = S.apSel.size, ab = $('#apadd'); ab.disabled = !n5; ab.textContent = n5 ? pl('al.add_n', n5) : t('al.add_photos'); return; }
+      case 'doaddphotos': { var n6 = S.apSel.size, al2 = curAlbum(); al2.n += n6; setOv(''); return toast({ text: pl('al.added', n6, { name: esc(al2.name) }) }); }
       case 'addto1': S.sel = new Set([S.lb]); S.pickerSel = 1; S.lb = S.lb; return setOv('picker');
       case 'newfromsel': S.pickerFromSel = S.sel.size || 1; S.newName = ''; return setOv('newalbum');
       case 'select': S.manual = true; return render();
@@ -435,7 +439,7 @@
       case 'removefrom': { var n3 = S.sel.size, aa = curAlbum(); aa.n = Math.max(0, aa.n - n3); return done(pl('al.removed', n3, { name: esc(aa.name) }), 'undo', t('undo')); }
       case 'trash': { var n4 = S.sel.size; return done(pl('ph.trashed', n4), 'undo', t('undo')); }
       case 'arrange': S.arr = true; S.order = wallItems().map(function (p) { return p.id; }); return render();
-      case 'arrdone': S.arr = false; S.lift = null; render(); return toast({ text: t('al.dropped', { n: 1 }).split(' ')[0] === '' ? '' : t('st.saved') });
+      case 'arrdone': S.arr = false; S.lift = null; render(); return toast({ text: t('st.saved') });
       case 'expand': S.expand[b.dataset.id] = !S.expand[b.dataset.id]; return render();
       case 'showmore': S.more = Math.min(50, S.more + 12); return render();
       case 'cleangroup': S.g = +b.dataset.g; return setOv('dupconfirm');
@@ -502,7 +506,7 @@
     if (ovq === 'bymonth') S.byMonth = true;
     if (/^(picker|picker_err)$/.test(ovq)) { S.sel = new Set(['p2', 'p3', 'p5']); }
     if (ovq === 'newalbum_sel') { S.pickerFromSel = 3; S.ov = 'newalbum'; }
-    if (ovq === 'newalbum') S.newName = ''; if (ovq === 'rename') S.mid = S.album;
+    if (ovq === 'newalbum') S.newName = ''; if (ovq === 'rename') S.mid = S.album; if (ovq === 'addphotos') { S.view = 'album'; S.album = 'a2'; S.apSel = new Set(['p62', 'p64']); }
     if (ovq === 'delete') S.mid = S.album;
     if (S.view === 'cat') { var cn = C.q.get('cat'); if (cn) S.cat = { kind: cn.split('|')[0], name: cn.split('|')[1] }; }
     C.observe(stage, function (b, w, ch) { bp = b; render(); });
@@ -510,7 +514,7 @@
     ['dragstart', 'dragover', 'drop', 'dragend'].forEach(function (n) { root.addEventListener(n, onDrag); });
     document.addEventListener('keydown', onKey);
     var views = VIEWS.map(function (v) { return [v, { albums: 'Albums', album: 'Album detail', 'album-smart': 'Smart album', explore: 'Explore', cat: 'Explore: category', favorites: 'Favorites', hidden: 'Hidden', library: 'Library (phone list)', duplicates: 'Duplicates', largest: 'Largest photos', folder: 'Drive: folder switch', settings: 'Settings: Photos' }[v]]; });
-    var ovs = [['', 'None'], ['newalbum', 'New album'], ['newalbum_err', 'New album, error'], ['newalbum_sel', 'New album from selection'], ['rename', 'Rename'], ['delete', 'Delete'], ['picker', 'Add to album'], ['picker_err', 'Add to album, error'], ['selecting', 'Selection'], ['arrange', 'Arrange'], ['menu_new', 'New menu'], ['smart_new', 'Smart album, new'], ['smart_edit', 'Smart album, edit'], ['smart_empty', 'Smart album, none chosen'], ['lightbox', 'Lightbox'], ['lightbox_album', 'Lightbox, in album'], ['dupconfirm', 'Duplicates, confirm'], ['dupall', 'Duplicates, confirm all'], ['scanning', 'Explore: still scanning'], ['inherit', 'Folder: inherited'], ['foldersheet', 'Folder: sheet (phone/tablet)'], ['foldererr', 'Folder: error'], ['bymonth', 'Settings: by month on'], ['seterr', 'Settings: error']];
+    var ovs = [['', 'None'], ['newalbum', 'New album'], ['newalbum_err', 'New album, error'], ['newalbum_sel', 'New album from selection'], ['rename', 'Rename'], ['delete', 'Delete'], ['addphotos', 'Add photos to album'], ['picker', 'Add to album'], ['picker_err', 'Add to album, error'], ['selecting', 'Selection'], ['arrange', 'Arrange'], ['menu_new', 'New menu'], ['smart_new', 'Smart album, new'], ['smart_edit', 'Smart album, edit'], ['smart_empty', 'Smart album, none chosen'], ['lightbox', 'Lightbox'], ['lightbox_album', 'Lightbox, in album'], ['dupconfirm', 'Duplicates, confirm'], ['dupall', 'Duplicates, confirm all'], ['scanning', 'Explore: still scanning'], ['inherit', 'Folder: inherited'], ['foldersheet', 'Folder: sheet (phone/tablet)'], ['foldererr', 'Folder: error'], ['bymonth', 'Settings: by month on'], ['seterr', 'Settings: error']];
     var cfg = [{ title: 'Screen', key: 'view', cur: function () { return S.view === 'album' && S.album === 's1' ? 'album-smart' : S.view; }, opts: views, set: function (v) { C.setq('view', v); C.setq('ov', ''); location.reload(); } },
       { title: 'State', key: 'state', cur: function () { return S.state; }, opts: [['populated', 'Populated'], ['loading', 'Loading'], ['empty', 'Empty'], ['error', 'Error'], ['offline', 'Offline']], set: function (v) { C.setq('state', v); S.state = v; render(); } },
       { title: 'Overlay', key: 'ov', cur: function () { return C.q.get('ov') || ''; }, opts: ovs, set: function (v) { C.setq('ov', v); location.reload(); } }].concat(C.envGroups(function () { render(); }));

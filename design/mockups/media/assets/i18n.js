@@ -185,6 +185,8 @@
     'al.loading': ['Loading albums', '正在载入相簿', '正在載入相簿'],
     'al.empty_album_title': ['This Album Is Empty', '这个相簿是空的', '這個相簿是空的'],
     'al.empty_album_text': ['Add photos from your library. They stay where they are.', '从资料库添加照片，它们不会移动位置。', '從資料庫加入照片，它們不會移動位置。'],
+    'al.cover': ['Cover', '封面', '封面'],
+    'al.pick_hint': ['Select photos to add.', '选择要添加的照片。', '選取要加入的照片。'],
     'al.add_photos': ['Add Photos', '添加照片', '加入照片'],
     'al.pick_title': ['Add Photos to “{name}”', '添加照片到“{name}”', '加入照片到「{name}」'],
     'al.add_n_one': ['Add {n} Photo', '添加 {n} 张', '加入 {n} 張'],
