@@ -89,6 +89,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(files::list))
         .routes(routes!(files::upload))
         .routes(routes!(files::download_archive))
+        .routes(routes!(files::batch_delete))
         .routes(routes!(files::get_metadata, files::rename, files::delete))
         .routes(routes!(files::download))
         .routes(routes!(files::raw))
@@ -106,6 +107,8 @@ pub fn build_router(state: AppState) -> Router {
         // 照片流
         .routes(routes!(photos::list))
         .routes(routes!(photos::timeline))
+        .routes(routes!(photos::count))
+        .routes(routes!(photos::get_settings, photos::update_settings))
         .routes(routes!(photos::explore))
         .routes(routes!(photos::duplicates))
         .routes(routes!(photos::largest))

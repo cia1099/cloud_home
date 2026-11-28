@@ -9,6 +9,7 @@ use utoipa::ToSchema;
 
 use crate::db::Db;
 use crate::error::AppResult;
+use crate::models::file::{FILE_TYPE_FILE, IMAGE_MIME_PREFIX};
 use crate::services::file_service;
 use crate::services::photo_service::{
     self, Category, PHOTO_COLUMNS, PhotoFilter, PhotoItem, PhotoRow, camera_expr,
@@ -42,6 +43,8 @@ pub struct Explore {
     pub cameras: Vec<ExploreEntry>,
     pub places: Vec<ExploreEntry>,
     pub folders: Vec<ExploreFolder>,
+    /// 还没读扩展元数据的图片张数；大于 0 说明机型与地点还在陆续补全。
+    pub pending: i64,
 }
 
 /// 一组内容完全相同的照片。
@@ -149,11 +152,23 @@ pub async fn explore(db: &Db, owner_id: &str) -> AppResult<Explore> {
         });
     }
 
+    // 含回收站里的图片：后台回填也会读它们，所以「还在读」以回填队列为准。
+    let (pending,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM files WHERE owner_id = ? AND extra_scanned = 0 \
+         AND file_type = ? AND mime_type LIKE ?",
+    )
+    .bind(owner_id)
+    .bind(FILE_TYPE_FILE)
+    .bind(format!("{IMAGE_MIME_PREFIX}%"))
+    .fetch_one(db)
+    .await?;
+
     Ok(Explore {
         categories,
         cameras,
         places,
         folders,
+        pending,
     })
 }
 

@@ -24,6 +24,9 @@ use crate::services::{file_service, thumbnail_service};
 /// 「大图」分类的下限：10 MiB。
 pub const LARGE_BYTES: i64 = 10 * 1024 * 1024;
 
+/// 在 Photos 里上传的图片所在的根目录资料夹名。
+const PHOTOS_FOLDER_NAME: &str = "Photos";
+
 /// 单页条数：缺省值与上限。
 pub const DEFAULT_LIMIT: i64 = 100;
 pub const MAX_LIMIT: i64 = 500;
@@ -68,6 +71,8 @@ pub struct PhotoItem {
     pub taken_source: String,
     /// 是否已收藏。
     pub favorite: bool,
+    /// 是否被个别隐藏（只会在「已隐藏」视图与手动相册里出现 true）。
+    pub hidden: bool,
     /// 机型（EXIF 厂商 + 型号），未知为 null。后台惰性读取，刚上传时可能暂为 null。
     pub camera: Option<String>,
     /// 离线城市数据集推出的地点，如 `Paris, FR`；无 GPS 或附近无城市为 null。
@@ -533,7 +538,9 @@ pub(crate) const PHOTO_COLUMNS: &str = concat!(
     "id, name, mime_type, size_bytes, parent_id, width, height, \
      photo_at, photo_source, gps_lat, gps_lon, place, is_animated, \
      EXISTS (SELECT 1 FROM photo_favorites pf \
-             WHERE pf.file_id = files.id AND pf.owner_id = files.owner_id) AS favorite, ",
+             WHERE pf.file_id = files.id AND pf.owner_id = files.owner_id) AS favorite, \
+     EXISTS (SELECT 1 FROM photo_hidden ph \
+             WHERE ph.file_id = files.id AND ph.owner_id = files.owner_id) AS hidden, ",
     camera_expr!(),
     " AS camera"
 );
@@ -554,6 +561,7 @@ pub(crate) struct PhotoRow {
     place: Option<String>,
     is_animated: bool,
     favorite: bool,
+    hidden: bool,
     camera: Option<String>,
 }
 
@@ -582,6 +590,7 @@ pub(crate) async fn into_items(
             taken_at: r.photo_at,
             taken_source: r.photo_source,
             favorite: r.favorite,
+            hidden: r.hidden,
             camera: r.camera,
             place: r.place,
             gps: r
@@ -797,6 +806,54 @@ pub async fn list(
     };
     let items = into_items(db, owner_id, rows.into_iter().map(|(r, _)| r).collect()).await?;
     Ok(PhotoPage { items, next_cursor })
+}
+
+/// 满足筛选条件的照片总数（与 [`list`] 同一套规则，不含游标与分页）。
+pub async fn count(db: &Db, owner_id: &str, filter: &PhotoFilter) -> AppResult<i64> {
+    let mut q = photo_query(db, owner_id, filter, "SELECT COUNT(*)").await?;
+    let (total,): (i64,) = q.build_query_as().fetch_one(db).await?;
+    Ok(total)
+}
+
+/// Photos 上传设置。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PhotosSettings {
+    /// 新上传是否放进 `Photos/YYYY/MM` 子资料夹。
+    pub organize_by_month: bool,
+    /// 云盘根目录下 `Photos` 资料夹的 id；还没创建（第一次上传时才建）为 null。
+    pub folder_id: Option<String>,
+}
+
+/// 读取当前账户的 Photos 上传设置；`Photos` 资料夹按名字在根目录里找（只看本人、未删除）。
+pub async fn get_settings(db: &Db, owner_id: &str) -> AppResult<PhotosSettings> {
+    let (organize_by_month,): (bool,) =
+        sqlx::query_as("SELECT photos_organize_by_month FROM users WHERE id = ?")
+            .bind(owner_id)
+            .fetch_one(db)
+            .await?;
+    let folder: Option<(String,)> = sqlx::query_as(
+        "SELECT id FROM files WHERE owner_id = ? AND parent_id IS NULL AND file_type = ? \
+         AND is_deleted = 0 AND name = ? ORDER BY created_at, id LIMIT 1",
+    )
+    .bind(owner_id)
+    .bind(FILE_TYPE_FOLDER)
+    .bind(PHOTOS_FOLDER_NAME)
+    .fetch_optional(db)
+    .await?;
+    Ok(PhotosSettings {
+        organize_by_month,
+        folder_id: folder.map(|f| f.0),
+    })
+}
+
+/// 保存「按年月归档」开关，返回最新设置。
+pub async fn set_organize_by_month(db: &Db, owner_id: &str, on: bool) -> AppResult<PhotosSettings> {
+    sqlx::query("UPDATE users SET photos_organize_by_month = ? WHERE id = ?")
+        .bind(on)
+        .bind(owner_id)
+        .execute(db)
+        .await?;
+    get_settings(db, owner_id).await
 }
 
 /// 按 UTC 日期统计照片数，最新的日期在前；筛选条件与 [`list`] 相同。

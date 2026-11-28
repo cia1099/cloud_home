@@ -8,6 +8,8 @@ use axum::http::header::{
 };
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 use crate::auth::AuthUser;
@@ -633,11 +635,11 @@ pub async fn delete(
     .await
     .unwrap_or_else(|_| "?".into());
 
-    trash_service::soft_delete(
+    trash_service::soft_delete_many(
         &state.db,
         state.config.trash_retention_days,
         &user.user_id,
-        &id,
+        std::slice::from_ref(&id),
     )
     .await?;
 
@@ -661,6 +663,61 @@ pub async fn delete(
         },
     );
     Ok(ApiResponse::new(OkResponse { ok: true }))
+}
+
+/// `POST /files/batch-delete` 请求体。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct BatchDeleteDto {
+    /// 1 到 1000 个文件/资料夹 id。
+    pub ids: Vec<String>,
+}
+
+/// `POST /files/batch-delete` 响应体。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BatchDeleted {
+    /// 每个进了回收站的顶层项目；用 `trash_id` 调 `POST /trash/{id}/restore` 即可撤销。
+    pub items: Vec<trash_service::Trashed>,
+}
+
+/// POST /files/batch-delete  批量移入回收站（原子：全部成功或一个都不动）。
+#[utoipa::path(
+    post,
+    path = "/files/batch-delete",
+    tag = "files",
+    request_body = BatchDeleteDto,
+    responses(
+        (status = 200, description = "已全部移入回收站", body = ApiResponse<BatchDeleted>),
+        (status = 400, description = "ids 数量不在 1 到 1000", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "有 id 不存在或不属于当前账户（整批不动）", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn batch_delete(
+    State(state): State<AppState>,
+    user: AuthUser,
+    ApiJson(dto): ApiJson<BatchDeleteDto>,
+) -> AppResult<ApiResponse<BatchDeleted>> {
+    let items = trash_service::soft_delete_many(
+        &state.db,
+        state.config.trash_retention_days,
+        &user.user_id,
+        &dto.ids,
+    )
+    .await?;
+    crate::audit!(info, "file.batch_delete", "success", count = items.len(), "批量移入回收站");
+    let mut parent_ids: Vec<Option<String>> = items.iter().map(|i| i.parent_id.clone()).collect();
+    parent_ids.sort();
+    parent_ids.dedup();
+    state.events.notify(
+        &user.user_id,
+        FileChangeEvent {
+            kind: ChangeKind::Deleted,
+            parent_ids,
+            file: None,
+        },
+    );
+    Ok(ApiResponse::new(BatchDeleted { items }))
 }
 
 /// POST /files/download  批量打包下载（流式归档，ZIP 或 tar.gz，前端通过 `format` 字段选择）。

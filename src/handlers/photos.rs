@@ -2,16 +2,16 @@
 
 use axum::extract::{Query, State};
 use chrono::NaiveDate;
-use serde::Deserialize;
-use utoipa::IntoParams;
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 
 use crate::auth::AuthUser;
-use crate::error::{AppError, AppResult, ErrorResponse};
+use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
 use crate::services::collection_service;
 use crate::services::explore_service::{self, Duplicates, Explore};
 use crate::services::photo_service::{
-    self, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, Timeline,
+    self, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, PhotosSettings, Timeline,
 };
 use crate::state::AppState;
 
@@ -131,6 +131,92 @@ pub async fn timeline(
     Ok(ApiResponse::new(
         photo_service::timeline(&state.db, &user.user_id, &filter).await?,
     ))
+}
+
+/// `GET /photos/count` 响应体。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PhotoCount {
+    pub total: i64,
+}
+
+/// GET /photos/count
+#[utoipa::path(
+    get,
+    path = "/photos/count",
+    tag = "photos",
+    params(PhotosQuery),
+    responses(
+        (status = 200, description = "满足同样筛选条件的照片总数（忽略 cursor 与 limit）", body = ApiResponse<PhotoCount>),
+        (status = 400, description = "参数无效（日期、category、hidden、folder 不是资料夹）", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn count(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<PhotosQuery>,
+) -> AppResult<ApiResponse<PhotoCount>> {
+    let filter = build_filter(&state, &user.user_id, &q).await?;
+    Ok(ApiResponse::new(PhotoCount {
+        total: photo_service::count(&state.db, &user.user_id, &filter).await?,
+    }))
+}
+
+/// `PATCH /me/photos-settings` 请求体。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdatePhotosSettingsDto {
+    /// 新上传是否按 `YYYY/MM` 归档到 Photos 文件夹的子资料夹；缺省不改。
+    pub organize_by_month: Option<bool>,
+}
+
+/// GET /me/photos-settings
+#[utoipa::path(
+    get,
+    path = "/me/photos-settings",
+    tag = "photos",
+    responses(
+        (status = 200, description = "当前账户的 Photos 上传设置", body = ApiResponse<PhotosSettings>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn get_settings(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<PhotosSettings>> {
+    Ok(ApiResponse::new(
+        photo_service::get_settings(&state.db, &user.user_id).await?,
+    ))
+}
+
+/// PATCH /me/photos-settings
+#[utoipa::path(
+    patch,
+    path = "/me/photos-settings",
+    tag = "photos",
+    request_body = UpdatePhotosSettingsDto,
+    responses(
+        (status = 200, description = "已保存，返回最新设置", body = ApiResponse<PhotosSettings>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn update_settings(
+    State(state): State<AppState>,
+    user: AuthUser,
+    ApiJson(dto): ApiJson<UpdatePhotosSettingsDto>,
+) -> AppResult<ApiResponse<PhotosSettings>> {
+    let settings = match dto.organize_by_month {
+        Some(on) => {
+            let s = photo_service::set_organize_by_month(&state.db, &user.user_id, on).await?;
+            crate::audit!(info, "photos.settings", "success", organize_by_month = on, "Photos 上传设置变更");
+            s
+        }
+        None => photo_service::get_settings(&state.db, &user.user_id).await?,
+    };
+    Ok(ApiResponse::new(settings))
 }
 
 /// GET /photos/explore

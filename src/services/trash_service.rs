@@ -1,8 +1,11 @@
 //! 回收站业务逻辑：软删除、恢复、永久删除、清理。
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use chrono::{Duration, Utc};
+use serde::Serialize;
+use utoipa::ToSchema;
 
 use crate::db::Db;
 use crate::drive::path_resolver;
@@ -12,47 +15,91 @@ use crate::models::trash::TrashItem;
 use crate::services::file_service;
 use crate::util::now_rfc3339;
 
-/// 软删除：将目标及其所有子孙标记为已删除，并为顶层项目建立一条回收站记录。
-pub async fn soft_delete(
+/// 一批软删除里，每个顶层项目对应的回收站记录。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Trashed {
+    /// 被删除的文件/资料夹 id。
+    pub id: String,
+    /// 原所在资料夹 id，根目录为 null。
+    pub parent_id: Option<String>,
+    /// 回收站记录 id（`POST /trash/{id}/restore` 用它还原）。
+    pub trash_id: String,
+}
+
+/// 一次最多删除的项目数。
+pub const MAX_BATCH: usize = 1000;
+
+/// 软删除：把每个目标及其所有子孙标记为已删除，并为顶层项目各建一条回收站记录。
+/// 先逐个校验归属（任何一个不存在或不属于该账户，整批 404、什么都不改），
+/// 再在同一个事务里写入，所以要么全部进回收站，要么一个都没进。
+/// 列表里若同时有资料夹和它的子孙，子孙随资料夹进回收站，不另建记录。
+pub async fn soft_delete_many(
     db: &Db,
     retention_days: i64,
     owner_id: &str,
-    id: &str,
-) -> AppResult<()> {
-    let entry = file_service::get_owned(db, owner_id, id).await?;
-    let subtree = file_service::collect_subtree_ids(db, owner_id, id).await?;
+    ids: &[String],
+) -> AppResult<Vec<Trashed>> {
+    if ids.is_empty() || ids.len() > MAX_BATCH {
+        return Err(AppError::BadRequest(format!(
+            "ids 需要 1 到 {MAX_BATCH} 个 id"
+        )));
+    }
+    let mut seen = HashSet::new();
+    let mut targets = Vec::with_capacity(ids.len());
+    for id in ids.iter().filter(|id| seen.insert(id.as_str())) {
+        let entry = file_service::get_owned(db, owner_id, id).await?;
+        let subtree = file_service::collect_subtree_ids(db, owner_id, id).await?;
+        targets.push((entry, subtree));
+    }
+    let tops: Vec<usize> = (0..targets.len())
+        .filter(|&i| {
+            !targets
+                .iter()
+                .enumerate()
+                .any(|(j, (_, sub))| j != i && sub.contains(&targets[i].0.id))
+        })
+        .collect();
 
     let now = Utc::now();
     let now_str = now.to_rfc3339();
     let expires = (now + Duration::days(retention_days)).to_rfc3339();
 
     let mut tx = db.begin().await?;
-
-    for fid in &subtree {
-        sqlx::query("UPDATE files SET is_deleted = 1, updated_at = ? WHERE id = ? AND owner_id = ?")
+    let mut out = Vec::with_capacity(tops.len());
+    for i in tops {
+        let (entry, subtree) = &targets[i];
+        for fid in subtree {
+            sqlx::query(
+                "UPDATE files SET is_deleted = 1, updated_at = ? WHERE id = ? AND owner_id = ?",
+            )
             .bind(&now_str)
             .bind(fid)
             .bind(owner_id)
             .execute(&mut *tx)
             .await?;
+        }
+        let trash_id = uuid::Uuid::new_v4().to_string();
+        sqlx::query(
+            "INSERT INTO trash (id, file_id, owner_id, original_parent_id, original_name, deleted_at, expires_at) \
+             VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(&trash_id)
+        .bind(&entry.id)
+        .bind(owner_id)
+        .bind(entry.parent_id.as_deref())
+        .bind(&entry.name)
+        .bind(&now_str)
+        .bind(&expires)
+        .execute(&mut *tx)
+        .await?;
+        out.push(Trashed {
+            id: entry.id.clone(),
+            parent_id: entry.parent_id.clone(),
+            trash_id,
+        });
     }
-
-    sqlx::query(
-        "INSERT INTO trash (id, file_id, owner_id, original_parent_id, original_name, deleted_at, expires_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(uuid::Uuid::new_v4().to_string())
-    .bind(&entry.id)
-    .bind(owner_id)
-    .bind(entry.parent_id.as_deref())
-    .bind(&entry.name)
-    .bind(&now_str)
-    .bind(&expires)
-    .execute(&mut *tx)
-    .await?;
-
     tx.commit().await?;
-    Ok(())
+    Ok(out)
 }
 
 /// 删除账户时使用：把该用户所有未删除文件一次性标记删除，并为每个顶层项目
