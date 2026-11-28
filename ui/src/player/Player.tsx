@@ -174,7 +174,6 @@ export function Player(props: Props) {
   }, [wake, playing, menu, help])
 
   useEffect(() => {
-    root.current?.focus({ preventScroll: true })
     const timers = [tapTimer, clickTimer]
     return () => timers.forEach((timer) => window.clearTimeout(timer.current))
   }, [])
@@ -268,6 +267,18 @@ export function Player(props: Props) {
     document.addEventListener('fullscreenchange', sync)
     return () => document.removeEventListener('fullscreenchange', sync)
   }, [])
+  useEffect(() => {
+    const element = media.current
+    if (!element) return
+    const enter = () => setPip(true)
+    const leave = () => setPip(false)
+    element.addEventListener('enterpictureinpicture', enter)
+    element.addEventListener('leavepictureinpicture', leave)
+    return () => {
+      element.removeEventListener('enterpictureinpicture', enter)
+      element.removeEventListener('leavepictureinpicture', leave)
+    }
+  }, [attempt, unsupported])
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else if (document.fullscreenEnabled) void root.current?.requestFullscreen()
@@ -320,6 +331,8 @@ export function Player(props: Props) {
   const run = useCallback(
     (command: Command) => {
       const element = media.current
+      if (command.type === 'file') go(command.direction === 1 ? next : previous, false)
+      else if (command.type === 'help') setHelp((open) => !open)
       if (!element) return
       switch (command.type) {
         case 'toggle':
@@ -358,18 +371,16 @@ export function Player(props: Props) {
         case 'pip':
           if (canPip) togglePip()
           break
-        case 'file':
-          go(command.direction === 1 ? next : previous, false)
-          break
-        case 'help':
-          setHelp((open) => !open)
-          break
       }
     },
     [toggle, seekBy, seekTo, t, canFullscreen, toggleFullscreen, setRate, tracks, chooseTrack, active, locale, canPip, togglePip, go, next, previous],
   )
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: globalThis.KeyboardEvent) => {
+    const own = root.current?.closest('dialog') ?? null
+    const target = event.target as HTMLElement
+    const dialog = target.closest('dialog')
+    if (event.defaultPrevented || (dialog !== null && dialog !== own)) return // Another dialog (Share) has the keyboard.
     wake()
     if (event.key === 'Escape') {
       if (help) setHelp(false)
@@ -380,7 +391,6 @@ export function Player(props: Props) {
       return
     }
     if (help) return
-    const target = event.target as HTMLElement
     if (target.matches('input, textarea')) return
     if ((event.key === ' ' || event.key === 'Enter') && target.matches('button, [role=menuitemradio], [role=menuitem]')) return
     if (menu && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return
@@ -389,6 +399,17 @@ export function Player(props: Props) {
     event.preventDefault()
     run(command)
   }
+
+  // The preview dialog owns the focus, so shortcuts are listened for on the document (capture, to beat the dialog's own Escape).
+  const keyHandler = useRef(onKeyDown)
+  useEffect(() => {
+    keyHandler.current = onKeyDown
+  })
+  useEffect(() => {
+    const listener = (event: globalThis.KeyboardEvent) => keyHandler.current(event)
+    document.addEventListener('keydown', listener, true)
+    return () => document.removeEventListener('keydown', listener, true)
+  }, [])
 
   /* ---- tap and click gestures ---- */
   const seekFrom = (zone: TapZone, total: number) => {
@@ -550,14 +571,12 @@ export function Player(props: Props) {
       const el = element()
       if (el && (el.volume !== volume.volume || el.muted !== volume.muted)) setVolume({ volume: el.volume, muted: el.muted })
     },
-    onEnterPictureInPicture: () => setPip(true),
-    onLeavePictureInPicture: () => setPip(false),
   }
 
   /* ---- unsupported / failed ---- */
   if (unsupported) {
     return (
-      <div ref={root} className={`pl${embed ? ' embed' : ''}${isVideo ? '' : ' audio'}${phone ? ' phone' : ''}`} tabIndex={-1} onKeyDown={onKeyDown}>
+      <div ref={root} className={`pl${embed ? ' embed' : ''}${isVideo ? '' : ' audio'}${phone ? ' phone' : ''}`} tabIndex={-1}>
         <div className="pl-cant">
           <span className="tile" aria-hidden="true">
             <PlayerIcon name="filmx" size={34} />
@@ -681,7 +700,6 @@ export function Player(props: Props) {
       tabIndex={-1}
       data-hidden={hidden || undefined}
       data-idle={hidden || undefined}
-      onKeyDown={onKeyDown}
       onPointerMove={wake}
     >
       {isVideo ? (
