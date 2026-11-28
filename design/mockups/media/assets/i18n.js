@@ -80,6 +80,8 @@
     'lb.src_uploaded': ['From the upload date', '来自上传日期', '來自上傳日期'],
     'lb.heic_title': ['This photo can’t be shown yet', '暂时无法显示这张照片', '暫時無法顯示這張照片'],
     'lb.heic_text': ['HEIC pictures aren’t supported in the browser. Download {name} to open it on your device.', '浏览器不支持 HEIC 图片。请下载 {name}，在你的设备上打开。', '瀏覽器不支援 HEIC 圖片。請下載 {name}，在你的裝置上開啟。'],
+    'lb.removed': ['This photo was removed.', '这张照片已被移除。', '這張照片已被移除。'],
+    'lb.fail': ['Can’t load the full-size photo.', '无法载入原尺寸照片。', '無法載入原尺寸照片。'],
     'lb.offline': ['Offline. The full-size photo isn’t available.', '无网络连接，无法显示原尺寸照片。', '沒有網路連線，無法顯示原尺寸照片。'],
 
     /* player (R-076) */

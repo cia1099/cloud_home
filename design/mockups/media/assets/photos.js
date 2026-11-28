@@ -299,8 +299,8 @@
     return '<div class="lb-slide"><div class="lb-img" role="img" aria-label="' + esc(p.name) + '" style="width:' + s[0] + 'px;height:' + s[1] + 'px;background-image:' + C.art(p.art + p.id) + '"></div></div>';
   }
   function openLb(i, keep) {
-    S.lb = i; if (!lb || !keep) { var o = $('.lb', root); if (o) o.remove(); }
-    lb = $('.lb', root);
+    S.lb = i; if (!lb || !keep) { var o = $('.lb'); if (o) o.remove(); }
+    lb = $('.lb');
     var st = $('#stage'), infoW = (S.info && bp !== 'phone') ? 320 : 0;
     var w = st.clientWidth - infoW - (bp === 'phone' ? 0 : 160), h = st.clientHeight - (bp === 'phone' ? 190 : 130);
     var p = photos[i], d = new Date(p.ts);

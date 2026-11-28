@@ -420,3 +420,11 @@ Longest-string checks done in the mockup: English `Annual family travel plan 202
 ## 23. Data and backend assumptions (app)
 
 See `design/app-spec.md` "Backend gaps" for the actionable list. Summary: thumbnails for images and videos, storage by kind, a count of items in a folder, audio metadata and cover art, a share-link public URL (`/s/<token>`), SSE event types for transfers and trash, and approval counts for the admin badge are not in the API today.
+
+---
+
+# Part 3. Photos mode and media player (R-077, R-078 navigation, R-076)
+
+Specs: `design/photos-spec.md` (Drive | Photos switch, justified-row gallery, sticky headers, timeline scrubber, Days / Months / Years, selection, lightbox, states) and `design/player-spec.md` (controls, shortcuts, speed and subtitle menus, resume, touch gestures, unsupported format). Mockups: `design/mockups/media/` (`photos.html`, `player.html`). Strings: `design/glossary.md` table G.
+
+Tokens added (all in `design/mockups/media/assets/media.css`, light and dark): `--seg-track`, `--seg-thumb`, `--seg-thumb-sh` (segmented controls), `--hdr-glass`, `--hdr-text-2` (sticky header), `--tick-bg`, `--tick-ring` (selection tick), `--ph-load` (thumbnail placeholder), and the dark-only player set `--pv-bg`, `--pv-text`, `--pv-text-2`, `--pv-track`, `--pv-buf`, `--pv-glass`, `--pv-hover`, `--pv-line`, `--pv-accent`. Components added: Mode switch (`.mode`, sidebar / rail / phone tab), Zoom control (`.seg`, phone `.zoompill`), Photo tile (`.ph`), Sticky header (`.stick`, `.ph-hdr`), Timeline scrubber (`.scrub`), Selection action bar (`.bar.sel`, `.floatbar`), Lightbox (`.lb`), Player (`.pv`, `.pv-ctl`, `.pv-scrub`, `.pv-menu`, `.pv-sheet`, `.pv-toast`, `.pv-next`, `.pv-cant`). Rules for both: white text never sits on `#0a84ff` (3.65:1), use `#0071e3` (4.70:1); the player and lightbox are dark in both themes; glass only on floating functional layers (headers, bars, menus), never behind the photographs themselves.
