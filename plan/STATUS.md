@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-11-29 (session 11) · R-077 UI MERGED (ui build, 158 tests, lint warnings only; not browser-checked). Delegated tester R-077 (browser tests, 2000 images, screenshots) on agent/manager. Next: report deploy, then R-078, R-076.
 - 2026-11-28 (session 10) · design R-077/R-076 committed (44c3b95). Backend gaps MERGED (197+49+12+7 tests; parent_id->folder_id Breaking; subtitles not on share pages). Running: frontend-engineer R-077 UI (agent/R-077-photos-ui; must use folder_id and /photos/timeline). Stray /tmp/ch77.* dir owner may delete. Next: verify, merge both, tester for R-077, report deploy.
 - 2026-11-28 (session 10) · R-077 backend MERGED (194+45+12+7 tests; rotation not handled) · R-077/R-076 design (designer, main checkout) delegated; A-007 ffmpeg, A-008 HEIC added to APPROVALS. Next: verify, merge; frontend R-077 after design; R-078, R-076 follow.
 - 2026-11-28 (session 9) FINAL: R-075 merged (review), wiki synced into cloud_home.wiki (not pushed). No workers active. Waiting on owner: A-004, A-005, A-006; R-022/R-068 blocked; R-025a owner call.
