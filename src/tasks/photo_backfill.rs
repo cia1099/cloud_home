@@ -40,10 +40,10 @@ async fn run_pass(db: &Db, root: &std::path::Path) -> bool {
 pub fn spawn(db: Db, drive_manager: DriveManager) {
     tokio::spawn(async move {
         loop {
-            if let Ok(root) = drive_manager.require_data_root().await {
-                if run_pass(&db, &root).await {
-                    return;
-                }
+            if let Ok(root) = drive_manager.require_data_root().await
+                && run_pass(&db, &root).await
+            {
+                return;
             }
             tokio::time::sleep(Duration::from_secs(30)).await;
         }

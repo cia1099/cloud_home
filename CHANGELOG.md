@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Photo collections and categories (R-078 backend).** Albums (virtual: adding
+  never moves or copies a file, deleting an album never deletes photos, a photo in
+  the trash leaves its albums and returns on restore), smart albums (saved,
+  self-updating filters), favorites, per-photo hide, and a per-folder
+  `hide_from_photos` switch (`PUT /folders/:id/hide-from-photos`) that removes a
+  folder's images from every Photos view while they stay in Drive. New
+  endpoints under `/photos/albums*`, `/photos/favorites`, `/photos/hidden`,
+  `/photos/explore` (categories, cameras, places, folders with counts and
+  covers), `/photos/duplicates` (exact duplicates by SHA-256, read-only: nothing
+  is ever deleted automatically) and `/photos/largest`; `GET /photos` and
+  `/photos/timeline` gain `camera`, `place`, `category`, `favorite`, `hidden`
+  and `album` filters, and items gain `favorite`, `camera`, `place`, `gps`,
+  `animated`. Categories need no AI: On this day, Screenshots, Panoramas,
+  Animated, Large. Camera, GPS, animated flag and content hash are read lazily
+  in the background (one image at a time). Places come from an offline city
+  table compiled into the program (GeoNames `cities15000`, CC BY 4.0, credited
+  in `src/places/NOTICE.md`); coordinates never leave the machine. Strictly
+  per-account; audit events and an SSE `photos.changed` event for every change.
+  Additive migration `014`. No new dependencies.
 - **Photos timeline and item details (R-077).** `GET /photos/timeline` returns
   per-day photo counts (`{"data":{"days":[{"date":"2025-07-01","count":12}]}}`,
   newest first) with the same `from`/`to`/`folder` filters and the same

@@ -3946,7 +3946,7 @@ fn collections_never_cross_accounts() {
         .is_empty());
     assert!(srv.get(&bob, "/photos?favorite=true").items().is_empty());
     // Alice 的数据没被动过。
-    assert_eq!(album_ids(&srv, &alice, &a_album), [a_photo.clone()]);
+    assert_eq!(album_ids(&srv, &alice, &a_album), [a_photo.as_str()]);
     assert_eq!(srv.get(&alice, "/photos?favorite=true").items().len(), 1);
 
     for p in [
