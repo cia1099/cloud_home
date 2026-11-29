@@ -162,3 +162,24 @@ could not be completed in a browser. Cause not verified.
 **Status: open.** `design/collections-spec.md` section 2 says an empty submit shows the inline `al.name_required` error. The Create button is
 disabled while the name is empty, so pressing Enter in the empty field does not submit and no error appears; the error only shows after typing and
 clearing the field. Repro: Albums > New > New Album..., press Enter with the field empty.
+
+## B-009 (P1, UI, phone) Photos selection actions are positioned above the screen and cannot be tapped
+
+**Status: open.** Found by the R-078 browser run (`e2e/ui/collections.test.ts`, test "phone: the selection actions sit inside the screen above the tab bar (B-009)", currently failing on purpose).
+
+**Repro:** register, upload a JPEG, open `/photos` in a 390x844 touch browser, tap Select, tap a photo.
+**Expected:** the action bar (Favorite, Add to Album, Hide, Trash, More) floats above the tab bar, as `app.css` (`.selbar .acts { position: fixed; bottom: calc(var(--tab-h) + ...) }`) intends.
+**Actual:** `.selbar .acts` has `position: fixed` and a bounding box of y=-74, height 64 (bottom edge at -10), so it is completely off-screen; Playwright reports "element is outside of the viewport" when clicking Favorite. The only way to use it is a synthetic click.
+Observed, not verified as the cause: the parent `.bar` has `backdrop-filter`, and a filtered ancestor becomes the containing block of `position: fixed` children.
+
+## B-010 (P3, UI, accessibility) Phone "New" button on the Albums page has no accessible name
+
+**Status: open.** On a phone (<700px) `.photos .bar .btn.tint .btn-label` and the plain/primary variants are `display: none`, so the icon-only
+`button[aria-haspopup=menu]` (plus + chevron) has no text and no `aria-label`; `getByRole('button', { name: 'New' })` finds nothing at 390px width, a screen reader announces an unnamed button.
+**Repro:** open `/photos/albums` at 390x844, inspect the button in `.bar`. **Expected:** name "New" (aria-label). **Actual:** none.
+
+## B-011 (P2, API) `/search` treats `_` and `%` in the query as SQL wildcards
+
+**Status: open.** Repro with a fresh account: create the folder `Hideme` and the file `HIDE_1.jpg`; `GET /api/v1/search?q=HIDE_` returns both
+(`HIDE_1.jpg` and the folder `Hideme`; `_` matched `m`); `q=HIDE%25` (a literal `%`) also returns both. `q=HIDE_1` returns only the file.
+**Expected:** a literal substring match, so `HIDE_` finds only names containing `HIDE_`. Only the user's own files are returned, so this is not an isolation issue.

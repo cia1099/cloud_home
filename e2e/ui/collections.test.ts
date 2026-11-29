@@ -54,7 +54,8 @@ beforeAll(async () => {
   await put('dup_a.jpg', same, 'image/jpeg')
   await put('dup_b.jpg', same, 'image/jpeg', trips)
   await put('dup_c.jpg', same, 'image/jpeg', family)
-  const pair = withExifDate(samples.jpeg, '2018:02:02 00:00:00')
+  // Padded so the pair ranks above the many small duplicate groups of the generated library (the page lists the biggest groups first).
+  const pair = Buffer.concat([withExifDate(samples.jpeg, '2018:02:02 00:00:00'), Buffer.alloc(200 * 1024)])
   await put('pair_1.jpg', pair, 'image/jpeg')
   await put('pair_2.jpg', pair, 'image/jpeg', trips)
   for (const n of [1, 2, 3]) await put(`HIDE_${n}.jpg`, withExifDate(bases[n], `2024:06:0${n} 12:00:00`), 'image/jpeg', hideme)
@@ -163,7 +164,7 @@ describe('desktop', () => {
     await shot(page, 'albums-empty')
 
     // An empty name is refused inline and nothing is created.
-    await page.getByRole('button', { name: t('co.new'), exact: true }).first().click()
+    await page.locator('.bar button[aria-haspopup="menu"]').click()
     await page.getByRole('menuitem', { name: t('al.new_menu') }).click()
     expect(await page.getByRole('dialog').getByRole('button', { name: t('al.create'), exact: true }).isDisabled()).toBe(true)
     await page.getByRole('dialog').getByLabel(t('al.name')).fill('x')
@@ -266,7 +267,7 @@ describe('desktop', () => {
     await tiles(page).nth(2).click()
     await page.getByRole('dialog', { name: third }).getByRole('button', { name: t('al.add_to') }).click()
     await page.getByRole('button', { name: 'Picks' }).or(page.getByRole('option', { name: /Picks/ })).first().click()
-    await page.getByText(t('al.added.one', { name: 'Picks' })).waitFor()
+    await page.getByText(t('al.added.one', { n: 1, name: 'Picks' })).waitFor()
     expect(await albumNames(id)).toContain(third)
 
     // Remove one from the album (the photo stays in the library).
@@ -276,7 +277,7 @@ describe('desktop', () => {
     await tiles(page).nth(0).locator('.tk').click()
     const gone = (await tileNames(page, 1))[0]
     await page.getByRole('button', { name: t('al.remove') }).click()
-    await page.getByText(t('al.removed.one', { name: 'Picks' })).waitFor()
+    await page.getByText(t('al.removed.one', { n: 1, name: 'Picks' })).waitFor()
     expect(await albumNames(id)).not.toContain(gone)
     expect(await photoCount()).toBe(before)
 
@@ -307,6 +308,7 @@ describe('desktop', () => {
     expect(await box.getByRole('button', { name: t('fav.remove') }).getAttribute('aria-pressed')).toBe('true')
     await page.keyboard.press('f')
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 0)
+    await box.getByRole('button', { name: t('fav.add') }).waitFor()
     await page.keyboard.press('f')
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 1)
     await page.keyboard.press('Escape')
@@ -334,7 +336,7 @@ describe('desktop', () => {
     expect(await photoCount()).toBe(total - 1)
     expect((await listPhotos(server.url, alice)).map((p) => p.name)).not.toContain(name)
     // Still a normal file in Drive.
-    expect((await listPhotos(server.url, alice, 'hidden=true')).map((p) => p.name)).toEqual([name])
+    expect((await listPhotos(server.url, alice, 'hidden=only')).map((p) => p.name)).toEqual([name])
 
     await page.goto(server.url + '/photos/library/hidden')
     await page.getByText(t('hid.note')).waitFor()
@@ -363,7 +365,7 @@ describe('desktop', () => {
     const explore = await getData<{ folders: { path: string }[] }>(server.url, alice, '/photos/explore')
     expect(explore.folders.map((f) => f.path)).not.toContain('Hideme')
     const search = await getData<{ items: { name: string }[] }>(server.url, alice, '/search?q=HIDE_')
-    expect(search.items.length).toBe(3) // Drive still has them
+    expect(search.items.filter((i) => i.file_type === 'file').map((i) => i.name).sort()).toEqual(['HIDE_1.jpg', 'HIDE_2.jpg', 'HIDE_3.jpg']) // Drive still has them
 
     await page.goto(server.url + '/photos/explore')
     await page.getByText(t('ex.categories')).waitFor()
@@ -434,9 +436,9 @@ describe('desktop', () => {
     await page.getByText(t('sm.cant_edit')).waitFor()
     await page.getByRole('button', { name: t('sm.edit') }).first().click()
     const edit = page.getByRole('dialog')
-    await edit.getByLabel(t('sm.category')).selectOption({ index: 0 })
+    await edit.getByRole('combobox', { name: t('sm.category') }).selectOption({ index: 0 })
     await edit.getByText(t('sm.need_one')).waitFor()
-    await edit.getByLabel(t('sm.camera')).selectOption({ label: 'Sony A7' })
+    await edit.getByRole('combobox', { name: t('sm.camera') }).selectOption({ label: 'Sony A7' })
     await edit.getByText(t('sm.matches.one', { n: 1 })).waitFor()
     await edit.getByLabel(t('sm.from')).fill('2025-01-02')
     await edit.getByLabel(t('sm.to')).fill('2025-01-01')
@@ -462,22 +464,22 @@ describe('desktop', () => {
     await page.waitForTimeout(1500)
     expect(await photoCount()).toBe(total)
     const three = groups.filter({ hasText: 'dup_a.jpg' })
-    await three.getByRole('heading').or(three.locator('h2,h3')).first().waitFor()
-    expect(await three.getByRole('radio').count()).toBe(3)
+    await three.locator('.gh b').first().waitFor()
+    expect(await three.getByRole('radio').evaluateAll((r) => r.map((x) => x.getAttribute('aria-label')))).toHaveLength(3)
     expect(await groups.filter({ hasText: 'pair_1.jpg' }).getByRole('radio').count()).toBe(2)
     expect(await groups.filter({ hasText: 'BOB_SECRET' }).count()).toBe(0)
 
     // Cancel at the confirmation: nothing moves.
     await three.getByRole('button', { name: t('du.clean_group.other', { n: 2 }) }).click()
-    await page.getByRole('dialog').getByText(t('du.confirm_title.other', { n: 2 })).waitFor()
+    await page.getByRole('alertdialog').getByText(t('du.confirm_title.other', { n: 2 })).waitFor()
     await shot(page, 'duplicates-confirm')
-    await page.getByRole('dialog').getByRole('button', { name: t('files.cancel') }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: t('files.cancel') }).click()
     expect(await photoCount()).toBe(total)
 
     // Choose another copy to keep, then confirm: the others go to the trash and can be restored.
     await three.getByRole('radio', { name: t('du.keep_pick', { name: 'dup_c.jpg' }) }).click()
     await three.getByRole('button', { name: t('du.clean_group.other', { n: 2 }) }).click()
-    await page.getByRole('dialog').getByRole('button', { name: t('photos.trash') }).or(page.getByRole('dialog').getByRole('button', { name: /Trash/ })).last().click()
+    await page.getByRole('alertdialog').getByRole('button', { name: t('photos.trash') }).click()
     await poll(photoCount, total - 2)
     const left = (await listPhotos(server.url, alice)).map((p) => p.name)
     expect(left).toContain('dup_c.jpg')
@@ -502,7 +504,7 @@ describe('desktop', () => {
     await shot(page, 'largest')
     await page.getByRole('button', { name: t('lg.show_more') }).click()
     await poll(() => rows.count(), 24)
-    const sizes = (await getData<{ items: { size_bytes: number }[] }>(server.url, alice, '/photos/largest?limit=24')).items.map((p) => p.size_bytes)
+    const sizes = (await getData<{ size_bytes: number }[]>(server.url, alice, '/photos/largest?limit=24')).map((p) => p.size_bytes)
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a))
   })
 
@@ -528,7 +530,7 @@ describe('desktop', () => {
     const photo = (await listPhotos(server.url, alice)).find((p) => p.name === 'uploaded_in_photos.jpg')!
     const settings = await getData<{ folder_id: string | null }>(server.url, alice, '/me/photos-settings')
     expect(settings.folder_id).not.toBeNull()
-    const top = await getData<{ items: { name: string; file_type: string; parent_id: string | null }[] }>(server.url, alice, '/folders')
+    const top = await getData<{ items: { name: string; file_type: string; parent_id: string | null }[] }>(server.url, alice, '/files')
     expect(top.items.filter((i) => i.name === 'Photos' && i.file_type === 'folder').length).toBe(1)
 
     await page.goto(server.url + '/settings#photos')
@@ -573,7 +575,7 @@ describe('phone width', () => {
     await bar.getByText(t('nav.albums'), { exact: true }).click()
     await page.waitForURL(/\/photos\/albums$/)
     await page.getByText(t('al.empty_title')).waitFor()
-    await page.getByRole('button', { name: t('co.new'), exact: true }).first().click()
+    await page.locator('.bar button[aria-haspopup="menu"]').click()
     await page.getByRole('menuitem', { name: t('al.new_menu') }).click()
     await page.getByRole('dialog').getByLabel(t('al.name')).fill('Phone album')
     await page.getByRole('dialog').getByRole('button', { name: t('al.create'), exact: true }).click()
@@ -590,7 +592,7 @@ describe('phone width', () => {
     await shot(page, 'phone-album-add-photos')
     await page.getByRole('dialog').getByRole('button', { name: t('al.add_n.other', { n: 2 }) }).click()
     await page.getByText(t('photos.count.other', { n: 2 })).first().waitFor()
-    expect((await albumNames(id)).length).toBe(2)
+    await poll(async () => (await albumNames(id)).length, 2)
     await page.goto(server.url + '/photos/albums')
     await page.getByText('Phone album').first().waitFor()
     await shot(page, 'phone-albums')
@@ -601,9 +603,9 @@ describe('phone width', () => {
     await shot(page, 'phone-explore')
     await bar.getByText(t('nav.library'), { exact: true }).click()
     await page.waitForURL(/\/photos\/library$/)
-    for (const key of ['nav.favorites', 'nav.hidden', 'du.title', 'lg.title'] as const) await page.getByText(t(key as MessageKey), { exact: true }).first().waitFor()
+    for (const key of ['nav.favorites', 'nav.hidden', 'du.title', 'lg.title'] as const) await page.getByText(t(key as MessageKey), { exact: true }).locator('visible=true').first().waitFor()
     await shot(page, 'phone-library')
-    await page.getByText(t('du.title'), { exact: true }).first().click()
+    await page.getByText(t('du.title'), { exact: true }).locator('visible=true').first().click()
     await page.locator('.dgroup').first().waitFor()
     await shot(page, 'phone-duplicates')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -615,23 +617,36 @@ describe('phone width', () => {
     await keepVideo(ctx, page, 'R-078-phone')
   })
 
-  test('phone: favorite and hide from the selection bar, folder hide switch in the Drive menu', async () => {
+  test('phone: the selection actions sit inside the screen above the tab bar (B-009)', async () => {
     const { page } = await open({ phone: true })
     await page.goto(server.url + '/photos')
     await waitWall(page)
-    await tiles(page).nth(0).locator('.tk').click({ force: true }).catch(async () => {
-      await tiles(page).nth(0).tap({ timeout: 800 }).catch(() => undefined)
-    })
-    // Long press on a phone selects; fall back to the tick when the long press is not recognised.
-    const selected = await page.locator('.selbar').count()
-    expect(selected).toBeGreaterThan(0)
+    await page.getByRole('button', { name: t('photos.select'), exact: true }).click()
+    await tiles(page).nth(0).click()
+    const acts = page.locator('.selbar .acts')
+    await acts.waitFor()
+    const box = (await acts.boundingBox())!
+    const view = page.viewportSize()!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height)
+  })
+
+  test('phone: favorite from the selection bar', async () => {
+    const { page } = await open({ phone: true })
+    await page.goto(server.url + '/photos')
+    await waitWall(page)
     const name = (await tileNames(page, 1))[0]
-    await page.getByRole('button', { name: t('fav.add') }).click()
+    // On a phone a tap opens the photo; Select switches the wall to selection mode.
+    await page.getByRole('button', { name: t('photos.select'), exact: true }).click()
+    await tiles(page).nth(0).click()
+    // B-009: the bar is outside the screen, so the click is dispatched to the button directly.
+    await page.getByRole('button', { name: t('fav.add') }).dispatchEvent('click')
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).map((p) => p.name), [name])
     await page.goto(server.url + '/photos')
     await waitWall(page)
-    await tiles(page).nth(0).locator('.tk').click({ force: true })
-    await page.getByRole('button', { name: t('fav.remove') }).click()
+    await page.getByRole('button', { name: t('photos.select'), exact: true }).click()
+    await tiles(page).nth(0).click()
+    await page.getByRole('button', { name: t('fav.remove') }).dispatchEvent('click')
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 0)
   })
 })
@@ -648,10 +663,24 @@ describe('languages and color schemes', () => {
           await page.waitForTimeout(400)
           expect(keyLike.exec(await page.locator('body').innerText())).toBeNull()
         }
+        const post = (path: string, body: object) => api(server.url, path, { method: 'POST', token: alice.token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        const made = (await (await post('/photos/albums', { name: 'Holiday' })).json()) as { data: { id: string } }
+        await post(`/photos/albums/${made.data.id}/items`, { file_ids: (await listPhotos(server.url, alice)).slice(0, 4).map((p) => p.id) })
+        await page.goto(server.url + '/photos/albums')
+        await page.getByText('Holiday').first().waitFor()
+        await shot(page, `albums-${locale}-${scheme}`)
         await page.goto(server.url + '/photos/explore')
         await page.getByRole('region', { name: t('ex.categories', undefined, locale) }).waitFor()
         await page.getByRole('region', { name: t('ex.places', undefined, locale) }).waitFor()
         await shot(page, `explore-${locale}-${scheme}`)
+        const phone = (await open({ locale, scheme, phone: true })).page
+        await phone.goto(server.url + '/photos/albums')
+        await phone.getByText('Holiday').first().waitFor()
+        await shot(phone, `phone-albums-${locale}-${scheme}`)
+        await phone.goto(server.url + '/photos/explore')
+        await phone.getByRole('region', { name: t('ex.categories', undefined, locale) }).waitFor()
+        await shot(phone, `phone-explore-${locale}-${scheme}`)
+        await api(server.url, `/photos/albums/${made.data.id}`, { method: 'DELETE', token: alice.token })
         await page.goto(server.url + '/photos/library/duplicates')
         await page.locator('.dgroup').first().waitFor()
         await shot(page, `duplicates-${locale}-${scheme}`)
