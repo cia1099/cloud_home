@@ -59,10 +59,13 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
 
   if (arranging) {
     const persist = (next: Photo[]) =>
-      reorderAlbum(album.id, next.map((p) => p.id)).catch((cause: unknown) => {
-        toast({ text: t(errorKey(cause)) })
-        stream.reload()
-      })
+      reorderAlbum(album.id, next.map((p) => p.id)).then(
+        () => stream.reload(),
+        (cause: unknown) => {
+          toast({ text: t(errorKey(cause)) })
+          stream.reload()
+        },
+      )
     return (
       <CollectionFrame
         lead={crumb}

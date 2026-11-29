@@ -63,6 +63,13 @@ export function AlbumNameDialog({
             maxLength={100}
             autoComplete="off"
             aria-invalid={error !== null}
+            onKeyDown={(event) => {
+              // The disabled Create button blocks implicit submission, so Enter on an empty name shows the error itself.
+              if (event.key === 'Enter' && empty) {
+                event.preventDefault()
+                setTouched(true)
+              }
+            }}
             onChange={(event) => {
               setName(event.target.value)
               setTouched(true)
@@ -80,7 +87,7 @@ export function AlbumNameDialog({
           <button type="button" className="btn plain" onClick={onClose}>
             {t('files.cancel')}
           </button>
-          <button type="submit" className="btn primary" disabled={busy}>
+          <button type="submit" className="btn primary" disabled={busy || empty}>
             {t(submitLabel)}
           </button>
         </div>
