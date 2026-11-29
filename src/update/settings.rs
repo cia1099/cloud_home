@@ -129,7 +129,7 @@ impl Settings {
         match serde_json::from_slice::<Settings>(&bytes) {
             Ok(s) if s.validate().is_ok() => s,
             _ => {
-                tracing::warn!("update/settings.json 无法解析，改用 .env 默认值");
+                tracing::warn!("{}", crate::log_text!(UpdateSettingsUnparsable));
                 defaults
             }
         }

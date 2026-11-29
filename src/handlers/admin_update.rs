@@ -86,11 +86,12 @@ pub async fn check(
                 "admin.update.check",
                 "success",
                 available = avail.as_ref().map(|a| a.version.as_str()).unwrap_or("none"),
-                "运维手动检查更新"
+                "{}",
+                crate::log_text!(AdminUpdateCheck)
             );
         }
         Err(UpdateError::Other(e)) => {
-            crate::audit!(warn, "admin.update.check", "failure", error = %format!("{e:#}"), "运维手动检查更新失败");
+            crate::audit!(warn, "admin.update.check", "failure", error = %format!("{e:#}"), "{}", crate::log_text!(AdminUpdateCheckFailed));
         }
         Err(e) => return Err(map_update_error(e)),
     }
@@ -137,7 +138,7 @@ pub async fn install(
         "accepted",
         version = %version,
         force,
-        "运维触发安装更新"
+        "{}", crate::log_text!(AdminUpdateInstall)
     );
     Ok((
         StatusCode::ACCEPTED,
@@ -184,7 +185,7 @@ pub async fn put_settings(
         window = %new.window,
         channel = ?new.channel,
         check_interval_hours = new.check_interval_hours,
-        "运维修改更新设置"
+        "{}", crate::log_text!(AdminUpdateSettings)
     );
     Ok(ApiResponse::new(status_response(&state)))
 }
@@ -236,6 +237,7 @@ mod tests {
             public_base_url: "http://localhost".into(),
             log_dir: root.clone(),
             log_format: "pretty".into(),
+            log_language: crate::config::LogLanguage::En,
             log_file_enabled: false,
             log_max_size_mb: 1,
             trust_proxy_headers: false,

@@ -198,7 +198,7 @@ impl ChatService {
             }
             Err(e) => {
                 self.inner.connected.store(false, Ordering::Relaxed);
-                tracing::warn!(error = %e, "聊天：拉取更新失败，稍后重试");
+                tracing::warn!(error = %e, "{}", crate::log_text!(ChatPollFailed));
                 false
             }
         }

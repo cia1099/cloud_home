@@ -82,6 +82,7 @@ See [Chat approvals with Telegram](Chat-approvals-with-Telegram) for the full se
 |---|---|---|
 | `LOG_DIR` | `./logs` | Where log files go (a local disk, not the external drive). |
 | `LOG_FORMAT` | `pretty` | Console format: `pretty` or `json`. Files are always JSON. |
+| `LOG_LANGUAGE` | `en` | Language of the readable `message` in every log line: `en` or `zh-CN`. Only the message changes; `event`, `target`, `level`, `result` and all other fields stay English and identical, so queries keep working. |
 | `LOG_FILE_ENABLED` | `true` | Write log files. |
 | `LOG_MAX_SIZE_MB` | `1` | A log file is rotated at this size; one backup (`cloud_home.log.1`) is kept. |
 | `RUST_LOG` | `cloud_home=info,http=info,audit=info,tower_http=warn` | Log filter in the standard `tracing` syntax. |

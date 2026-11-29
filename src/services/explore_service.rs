@@ -85,7 +85,9 @@ async fn grouped(
         &format!("SELECT {group_expr}, COUNT(*), id, MAX(photo_at)"),
     )
     .await?;
-    q.push(format!(" {extra_where} GROUP BY 1 ORDER BY COUNT(*) DESC, 1 ASC"));
+    q.push(format!(
+        " {extra_where} GROUP BY 1 ORDER BY COUNT(*) DESC, 1 ASC"
+    ));
     let rows: Vec<(Option<String>, i64, String, String)> = q.build_query_as().fetch_all(db).await?;
     Ok(rows.into_iter().map(|(n, c, id, _)| (n, c, id)).collect())
 }
@@ -111,13 +113,9 @@ pub async fn explore(db: &Db, owner_id: &str) -> AppResult<Explore> {
             today: Some(today),
             ..PhotoFilter::default()
         };
-        let mut q = photo_service::photo_query(
-            db,
-            owner_id,
-            &filter,
-            "SELECT COUNT(*), id, MAX(photo_at)",
-        )
-        .await?;
+        let mut q =
+            photo_service::photo_query(db, owner_id, &filter, "SELECT COUNT(*), id, MAX(photo_at)")
+                .await?;
         let row: (i64, Option<String>, Option<String>) = q.build_query_as().fetch_one(db).await?;
         if let (count, Some(cover_file_id), _) = row
             && count > 0

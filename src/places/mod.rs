@@ -76,7 +76,10 @@ mod tests {
         ];
         for (name, src) in [
             ("places/mod.rs", include_str!("mod.rs")),
-            ("photo_service.rs", include_str!("../services/photo_service.rs")),
+            (
+                "photo_service.rs",
+                include_str!("../services/photo_service.rs"),
+            ),
         ] {
             for word in &banned {
                 assert!(!src.contains(word.as_str()), "{name} 里出现了 {word}");

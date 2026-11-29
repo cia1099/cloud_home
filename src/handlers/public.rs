@@ -37,7 +37,7 @@ pub async fn info(
         share_token_prefix = %token_prefix(&token),
         owner_id = %share.owner_id,
         file_id = %file.id,
-        "查看分享信息"
+        "{}", crate::log_text!(PublicShareViewed)
     );
     let resp = PublicShareResponse {
         name: file.name,
@@ -94,7 +94,7 @@ pub async fn download(
             share_token_prefix = %token_prefix(&token),
             owner_id = %share.owner_id,
             file_id = %file.id,
-            "分享禁止下载"
+            "{}", crate::log_text!(ShareDownloadDisabled)
         );
         return Err(AppError::Forbidden);
     }
@@ -116,7 +116,7 @@ pub async fn download(
         owner_id = %share.owner_id,
         file_id = %file.id,
         size_bytes = file.size_bytes,
-        "下载分享文件"
+        "{}", crate::log_text!(PublicShareDownloaded)
     );
     share_service::record_access(&state.db, &share.id).await?;
     Ok(response)

@@ -215,7 +215,7 @@ impl ChatService {
                 list
             }
             Err(e) => {
-                tracing::warn!(error = %e, "聊天告警：读取管理员名单失败，改用缓存");
+                tracing::warn!(error = %e, "{}", crate::log_text!(ChatAdminListFailed));
                 self.inner.alert_state.lock().unwrap().admins.clone()
             }
         }
@@ -234,11 +234,13 @@ impl ChatService {
                         label: self.inner.texts.install_button(),
                         token,
                     }),
-                    Err(e) => tracing::warn!(error = %e, "聊天告警：签发安装按钮令牌失败"),
+                    Err(e) => {
+                        tracing::warn!(error = %e, "{}", crate::log_text!(ChatInstallTokenFailed))
+                    }
                 }
             }
             if let Err(e) = provider.send(&admin.chat_id, &msg).await {
-                tracing::warn!(error = %e, "聊天告警：发送失败");
+                tracing::warn!(error = %e, "{}", crate::log_text!(ChatAlertSendFailed));
             }
         }
     }
@@ -302,7 +304,7 @@ impl ChatService {
                     provider = self.inner.kind.as_str(),
                     sender_id = %sender_id,
                     version = %version,
-                    "聊天里点击安装更新"
+                    "{}", crate::log_text!(ChatInstallClicked)
                 );
                 texts.update_started(version)
             }

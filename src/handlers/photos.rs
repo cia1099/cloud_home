@@ -211,7 +211,14 @@ pub async fn update_settings(
     let settings = match dto.organize_by_month {
         Some(on) => {
             let s = photo_service::set_organize_by_month(&state.db, &user.user_id, on).await?;
-            crate::audit!(info, "photos.settings", "success", organize_by_month = on, "Photos 上传设置变更");
+            crate::audit!(
+                info,
+                "photos.settings",
+                "success",
+                organize_by_month = on,
+                "{}",
+                crate::log_text!(PhotosSettingsChanged)
+            );
             s
         }
         None => photo_service::get_settings(&state.db, &user.user_id).await?,

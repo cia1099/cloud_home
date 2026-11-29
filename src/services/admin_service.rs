@@ -26,7 +26,7 @@ pub async fn delete_account(
         target_user_id = %user.id,
         target_username = %user.username,
         affected_items = affected,
-        "运维删除账户"
+        "{}", crate::log_text!(AdminUserDeleted)
     );
     Ok((user, affected))
 }
@@ -42,7 +42,7 @@ pub async fn restore_account(db: &Db, target: &User, actor: &str) -> AppResult<(
         target_user_id = %user.id,
         target_username = %user.username,
         affected_items = affected,
-        "运维还原账户"
+        "{}", crate::log_text!(AdminUserRestored)
     );
     Ok((user, affected))
 }
@@ -68,7 +68,7 @@ pub async fn purge_trash(
         target_username = %target.username,
         deleted_count = count,
         freed_bytes = bytes,
-        "运维清空账户回收站"
+        "{}", crate::log_text!(AdminTrashPurged)
     );
 
     if count > 0 {

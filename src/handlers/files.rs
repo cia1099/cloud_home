@@ -9,8 +9,8 @@ use axum::http::header::{
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+use utoipa::ToSchema;
 
 use crate::auth::AuthUser;
 use crate::drive::path_resolver;
@@ -189,7 +189,7 @@ pub async fn upload(
                 )
                 .await
             {
-                tracing::warn!(error = %e, file_id = %entry.id, "读取照片元数据失败，留待回填");
+                tracing::warn!(error = %e, file_id = %entry.id, "{}", crate::log_text!(PhotoMetaFailed));
             }
             // 机型、GPS、动图、内容哈希在后台惰性读取（一次一张），不拖慢上传响应。
             if entry.is_image() {
@@ -218,7 +218,7 @@ pub async fn upload(
                 file_name = %response.name,
                 file_path = %file_path,
                 size_bytes = response.size_bytes,
-                "上传文件"
+                "{}", crate::log_text!(FileUploaded)
             );
             state.events.notify(
                 &user.user_id,
@@ -351,7 +351,7 @@ pub async fn download(
         file_name = %entry.name,
         file_path = %file_path,
         size_bytes = entry.size_bytes,
-        "下载文件"
+        "{}", crate::log_text!(FileDownloaded)
     );
     Ok(response)
 }
@@ -412,7 +412,7 @@ pub async fn raw(
         file_id = %entry.id,
         file_name = %entry.name,
         size_bytes = entry.size_bytes,
-        "预览/播放文件"
+        "{}", crate::log_text!(FileViewed)
     );
     Ok(response)
 }
@@ -515,7 +515,7 @@ pub async fn rename(
         change = %crate::logging::git_rename_notation(&old_path, &new_path),
         old_path = %old_path,
         new_path = %new_path,
-        "重命名文件"
+        "{}", crate::log_text!(FileRenamed)
     );
 
     state.events.notify(
@@ -588,7 +588,7 @@ pub async fn move_file(
         change = %crate::logging::git_rename_notation(&old_path, &new_path),
         old_path = %old_path,
         new_path = %new_path,
-        "移动文件"
+        "{}", crate::log_text!(FileMoved)
     );
 
     let mut parent_ids = vec![old_parent_id, response.parent_id.clone()];
@@ -652,7 +652,7 @@ pub async fn delete(
         file_name = %response.name,
         file_path = %file_path,
         size_bytes = response.size_bytes,
-        "移入回收站"
+        "{}", crate::log_text!(FileTrashed)
     );
     state.events.notify(
         &user.user_id,
@@ -705,7 +705,14 @@ pub async fn batch_delete(
         &dto.ids,
     )
     .await?;
-    crate::audit!(info, "file.batch_delete", "success", count = items.len(), "批量移入回收站");
+    crate::audit!(
+        info,
+        "file.batch_delete",
+        "success",
+        count = items.len(),
+        "{}",
+        crate::log_text!(FilesBatchTrashed)
+    );
     let mut parent_ids: Vec<Option<String>> = items.iter().map(|i| i.parent_id.clone()).collect();
     parent_ids.sort();
     parent_ids.dedup();
@@ -769,7 +776,7 @@ pub async fn download_archive(
         "started",
         count,
         format = ?format,
-        "批量打包下载"
+        "{}", crate::log_text!(ArchiveStarted)
     );
     let (reader, writer) = tokio::io::duplex(64 * 1024);
     tokio::spawn(crate::services::archive_service::write_archive(
@@ -979,10 +986,7 @@ mod tests {
 
     #[test]
     fn multi_range_is_full() {
-        assert_eq!(
-            resolve_range(Some("bytes=0-1,5-6"), LEN),
-            RangeResult::Full
-        );
+        assert_eq!(resolve_range(Some("bytes=0-1,5-6"), LEN), RangeResult::Full);
     }
 
     #[test]
@@ -1051,7 +1055,10 @@ mod tests {
 
     #[test]
     fn any_range_on_empty_file_is_unsatisfiable() {
-        assert_eq!(resolve_range(Some("bytes=0-"), 0), RangeResult::Unsatisfiable);
+        assert_eq!(
+            resolve_range(Some("bytes=0-"), 0),
+            RangeResult::Unsatisfiable
+        );
     }
 
     #[test]

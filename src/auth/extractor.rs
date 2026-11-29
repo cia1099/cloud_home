@@ -37,7 +37,7 @@ async fn active_user(state: &AppState, user_id: &str) -> Result<String, AppError
                 "failure",
                 reason = "user_inactive",
                 user_id = %user_id,
-                "令牌对应的账户已停用或不存在"
+                "{}", crate::log_text!(AuthTokenInactive)
             );
             Err(AppError::Unauthorized)
         }
@@ -54,7 +54,14 @@ impl FromRequestParts<AppState> for AuthUser {
         let token = match extract_token(parts) {
             Some(t) => t,
             None => {
-                crate::audit!(warn, "auth.token_rejected", "failure", reason = "token_missing", "缺少认证令牌");
+                crate::audit!(
+                    warn,
+                    "auth.token_rejected",
+                    "failure",
+                    reason = "token_missing",
+                    "{}",
+                    crate::log_text!(AuthTokenMissing)
+                );
                 return Err(AppError::Unauthorized);
             }
         };

@@ -128,11 +128,13 @@ pub async fn soft_delete_all_for_user(
     let mut tx = db.begin().await?;
 
     // 整棵树一次更新即可，无需逐个子树遍历。
-    sqlx::query("UPDATE files SET is_deleted = 1, updated_at = ? WHERE owner_id = ? AND is_deleted = 0")
-        .bind(at)
-        .bind(owner_id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "UPDATE files SET is_deleted = 1, updated_at = ? WHERE owner_id = ? AND is_deleted = 0",
+    )
+    .bind(at)
+    .bind(owner_id)
+    .execute(&mut *tx)
+    .await?;
 
     for (id, name) in &roots {
         sqlx::query(
@@ -197,22 +199,26 @@ pub async fn restore(db: &Db, owner_id: &str, trash_id: &str) -> AppResult<FileE
 
     let mut tx = db.begin().await?;
     for fid in &subtree {
-        sqlx::query("UPDATE files SET is_deleted = 0, updated_at = ? WHERE id = ? AND owner_id = ?")
-            .bind(&now)
-            .bind(fid)
-            .bind(owner_id)
-            .execute(&mut *tx)
-            .await?;
-    }
-    // 顶层项目更新父目录与（可能调整后的）名称。
-    sqlx::query("UPDATE files SET parent_id = ?, name = ?, updated_at = ? WHERE id = ? AND owner_id = ?")
-        .bind(restore_parent.as_deref())
-        .bind(&name)
+        sqlx::query(
+            "UPDATE files SET is_deleted = 0, updated_at = ? WHERE id = ? AND owner_id = ?",
+        )
         .bind(&now)
-        .bind(&trash.file_id)
+        .bind(fid)
         .bind(owner_id)
         .execute(&mut *tx)
         .await?;
+    }
+    // 顶层项目更新父目录与（可能调整后的）名称。
+    sqlx::query(
+        "UPDATE files SET parent_id = ?, name = ?, updated_at = ? WHERE id = ? AND owner_id = ?",
+    )
+    .bind(restore_parent.as_deref())
+    .bind(&name)
+    .bind(&now)
+    .bind(&trash.file_id)
+    .bind(owner_id)
+    .execute(&mut *tx)
+    .await?;
 
     sqlx::query("DELETE FROM trash WHERE id = ? AND owner_id = ?")
         .bind(trash_id)
@@ -264,7 +270,7 @@ pub async fn cleanup_expired(db: &Db, data_root: &Path) -> AppResult<u64> {
     let count = rows.len() as u64;
     for (file_id, owner_id) in rows {
         if let Err(e) = purge_subtree(db, data_root, &owner_id, &file_id).await {
-            tracing::warn!(file_id = %file_id, error = %e, "清理过期文件失败，跳过");
+            tracing::warn!(file_id = %file_id, error = %e, "{}", crate::log_text!(TrashCleanupExpiredFailed));
         }
     }
     Ok(count)
@@ -284,13 +290,12 @@ async fn purge_subtree(
     let mut released = 0u64;
 
     for fid in &subtree {
-        let row: Option<(String, i64)> = sqlx::query_as(
-            "SELECT file_type, size_bytes FROM files WHERE id = ? AND owner_id = ?",
-        )
-        .bind(fid)
-        .bind(owner_id)
-        .fetch_optional(db)
-        .await?;
+        let row: Option<(String, i64)> =
+            sqlx::query_as("SELECT file_type, size_bytes FROM files WHERE id = ? AND owner_id = ?")
+                .bind(fid)
+                .bind(owner_id)
+                .fetch_optional(db)
+                .await?;
 
         if let Some((file_type, size)) = row
             && file_type == crate::models::file::FILE_TYPE_FILE
@@ -303,7 +308,7 @@ async fn purge_subtree(
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => {
-                    tracing::warn!(path = %path.display(), error = %e, "删除物理文件失败");
+                    tracing::warn!(path = %path.display(), error = %e, "{}", crate::log_text!(TrashRemovePhysicalFailed));
                 }
             }
         }

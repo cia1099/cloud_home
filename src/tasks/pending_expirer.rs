@@ -12,7 +12,7 @@ pub fn spawn(db: Db, expire_days: i64) {
         loop {
             ticker.tick().await;
             if let Err(e) = approval_service::expire_pending(&db, expire_days).await {
-                tracing::warn!(error = %e, "待批准申请过期处理出错");
+                tracing::warn!(error = %e, "{}", crate::log_text!(PendingExpireFailed));
             }
         }
     });

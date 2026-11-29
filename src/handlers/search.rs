@@ -106,8 +106,7 @@ pub async fn search(
     let mut items = Vec::with_capacity(rows.len());
     for entry in rows {
         let parent_path =
-            file_service::parent_path(&state.db, &user.user_id, entry.parent_id.as_deref())
-                .await?;
+            file_service::parent_path(&state.db, &user.user_id, entry.parent_id.as_deref()).await?;
         items.push(SearchResultItem {
             id: entry.id,
             name: entry.name,
@@ -171,31 +170,27 @@ async fn fetch_matches(
     offset: i64,
 ) -> AppResult<Vec<FileEntry>> {
     let rows = match type_filter {
-        Some(t) => {
-            sqlx::query_as::<_, FileEntry>(
-                "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\' \
+        Some(t) => sqlx::query_as::<_, FileEntry>(
+            "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\' \
              AND file_type = ? ORDER BY name ASC LIMIT ? OFFSET ?",
-            )
-            .bind(owner_id)
-            .bind(pattern)
-            .bind(t)
-            .bind(per_page)
-            .bind(offset)
-            .fetch_all(db)
-            .await?
-        }
-        None => {
-            sqlx::query_as::<_, FileEntry>(
-                "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\' \
+        )
+        .bind(owner_id)
+        .bind(pattern)
+        .bind(t)
+        .bind(per_page)
+        .bind(offset)
+        .fetch_all(db)
+        .await?,
+        None => sqlx::query_as::<_, FileEntry>(
+            "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\' \
              ORDER BY name ASC LIMIT ? OFFSET ?",
-            )
-            .bind(owner_id)
-            .bind(pattern)
-            .bind(per_page)
-            .bind(offset)
-            .fetch_all(db)
-            .await?
-        }
+        )
+        .bind(owner_id)
+        .bind(pattern)
+        .bind(per_page)
+        .bind(offset)
+        .fetch_all(db)
+        .await?,
     };
     Ok(rows)
 }

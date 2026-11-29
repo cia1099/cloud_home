@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use tokio_util::sync::CancellationToken;
 
-use super::{AdminEnv, ChatService};
 use super::provider::{FakeProvider, MessageRef, Sender, Update};
+use super::{AdminEnv, ChatService};
 use crate::config::{
     AlertConfig, ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationMode,
     RegistrationPolicy,
@@ -51,6 +51,7 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
         public_base_url: "http://localhost".into(),
         log_dir: root.clone(),
         log_format: "pretty".into(),
+        log_language: crate::config::LogLanguage::En,
         log_file_enabled: false,
         log_max_size_mb: 1,
         trust_proxy_headers: false,
@@ -325,7 +326,10 @@ async fn status_summarizes_drive_and_accounts() {
     h.svc.handle_update(cmd("1", "status", "")).await;
     let t = last_text(&h);
     assert!(t.contains("Drive: connected"), "{t}");
-    assert!(t.contains("1 active, 1 pending, 0 rejected, 0 deleted"), "{t}");
+    assert!(
+        t.contains("1 active, 1 pending, 0 rejected, 0 deleted"),
+        "{t}"
+    );
 
     h.drive.set_active(None).await;
     h.svc.handle_update(cmd("1", "status", "")).await;
@@ -359,7 +363,9 @@ async fn delete_needs_confirmation_then_restore_brings_it_back() {
     );
 
     // 同一个确认不能再用一次。
-    h.svc.handle_update(cmd("1", "confirm", &code_in(&prompt))).await;
+    h.svc
+        .handle_update(cmd("1", "confirm", &code_in(&prompt)))
+        .await;
     assert!(last_text(&h).starts_with("Nothing is waiting"));
 
     h.svc
@@ -468,7 +474,10 @@ async fn purge_warns_irreversible_and_only_empties_the_target_trash() {
         .await;
     let prompt = last_text(&h);
     assert!(prompt.contains("IRREVERSIBLE"), "{prompt}");
-    assert!(file_a.exists() && trash_count(&h, &a.id).await == 1, "确认前不动");
+    assert!(
+        file_a.exists() && trash_count(&h, &a.id).await == 1,
+        "确认前不动"
+    );
 
     // 先拔盘再确认：什么都不动。
     let code = code_in(&prompt);
@@ -500,7 +509,9 @@ async fn bad_targets_get_usage_or_not_found_and_stage_nothing() {
     assert!(last_text(&h).starts_with("Usage: /delete"));
     h.svc.handle_update(cmd("1", "purge", "ghost@x.org")).await;
     assert!(last_text(&h).starts_with("No such account"));
-    h.svc.handle_update(cmd("1", "restore", "ghost@x.org")).await;
+    h.svc
+        .handle_update(cmd("1", "restore", "ghost@x.org"))
+        .await;
     assert!(last_text(&h).starts_with("No such account"));
     assert!(h.svc.inner.confirmations.lock().unwrap().is_empty());
 
@@ -519,7 +530,9 @@ async fn unpaired_and_group_senders_cannot_run_admin_commands() {
     let u = active_user(&h.db, "Alice", "alice@gmail.com").await;
     let sent_before = h.fake.sent().len();
 
-    for name in ["users", "status", "delete", "restore", "purge", "confirm", "cancel"] {
+    for name in [
+        "users", "status", "delete", "restore", "purge", "confirm", "cancel",
+    ] {
         h.svc
             .handle_update(cmd("666", name, "alice@gmail.com"))
             .await;
@@ -1188,7 +1201,11 @@ async fn tapping_install_starts_the_update_once_and_rejects_replay_and_other_adm
 
     // 别的管理员用不了这个令牌：按钮令牌绑定发起它的管理员。
     h.svc.handle_update(press("2", &token_1)).await;
-    assert!(last_text(&h).contains("no longer valid"), "{}", last_text(&h));
+    assert!(
+        last_text(&h).contains("no longer valid"),
+        "{}",
+        last_text(&h)
+    );
 
     h.svc.handle_update(press("1", &token_1)).await;
     assert!(
@@ -1199,7 +1216,11 @@ async fn tapping_install_starts_the_update_once_and_rejects_replay_and_other_adm
 
     // 令牌单次有效。
     h.svc.handle_update(press("1", &token_1)).await;
-    assert!(last_text(&h).contains("no longer valid"), "{}", last_text(&h));
+    assert!(
+        last_text(&h).contains("no longer valid"),
+        "{}",
+        last_text(&h)
+    );
 }
 
 #[tokio::test]

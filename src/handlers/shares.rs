@@ -60,7 +60,7 @@ pub async fn create(
         recipient_count = resp.recipients.len(),
         expires_at = ?resp.expires_at,
         can_download = resp.can_download,
-        "创建分享"
+        "{}", crate::log_text!(ShareCreated)
     );
     for p in &resp.recipients {
         state
@@ -124,8 +124,7 @@ pub async fn update(
     ApiJson(dto): ApiJson<UpdateShareDto>,
 ) -> AppResult<ApiResponse<ShareResponse>> {
     let (link, added, removed) =
-        share_service::update_recipients(&state.db, &user.user_id, &id, &dto.recipient_ids)
-            .await?;
+        share_service::update_recipients(&state.db, &user.user_id, &id, &dto.recipient_ids).await?;
     crate::audit!(
         info,
         "share.update",
@@ -133,7 +132,7 @@ pub async fn update(
         share_id = %id,
         added_count = added.len(),
         removed_count = removed.len(),
-        "修改分享收件人"
+        "{}", crate::log_text!(ShareRecipientsUpdated)
     );
     for u in &added {
         state.events.notify_share(u, ShareNoticeKind::Received, &id);
@@ -141,7 +140,9 @@ pub async fn update(
     for u in &removed {
         state.events.notify_share(u, ShareNoticeKind::Revoked, &id);
     }
-    Ok(ApiResponse::new(respond(&state, &user.user_id, link).await?))
+    Ok(ApiResponse::new(
+        respond(&state, &user.user_id, link).await?,
+    ))
 }
 
 /// DELETE /shares/:id  撤销分享（收件人的列表立即不再包含它）
@@ -169,7 +170,7 @@ pub async fn revoke(
         "success",
         share_id = %id,
         recipient_count = recipients.len(),
-        "撤销分享"
+        "{}", crate::log_text!(ShareRevoked)
     );
     for u in &recipients {
         state.events.notify_share(u, ShareNoticeKind::Revoked, &id);
@@ -228,7 +229,7 @@ fn audit_view(share: &ShareLink, file_id: &str, what: &'static str) {
         owner_id = %share.owner_id,
         file_id = %file_id,
         what,
-        "收件人查看分享内容"
+        "{}", crate::log_text!(ShareReceivedViewed)
     );
 }
 
@@ -385,7 +386,7 @@ pub async fn received_download(
             share_id = %share.id,
             owner_id = %share.owner_id,
             file_id = %file.id,
-            "分享禁止下载"
+            "{}", crate::log_text!(ShareDownloadDisabled)
         );
         return Err(AppError::Forbidden);
     }
@@ -405,7 +406,7 @@ pub async fn received_download(
         owner_id = %share.owner_id,
         file_id = %file.id,
         size_bytes = file.size_bytes,
-        "收件人下载分享文件"
+        "{}", crate::log_text!(ShareReceivedDownloaded)
     );
     Ok(response)
 }

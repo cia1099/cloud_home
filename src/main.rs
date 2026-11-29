@@ -8,6 +8,7 @@ mod events;
 mod handlers;
 mod lifecycle;
 mod logging;
+mod logmsg;
 mod models;
 mod openapi;
 mod places;
@@ -62,7 +63,7 @@ async fn main() -> anyhow::Result<()> {
 
     // 1. 侦测外接硬盘，确定数据盘挂载点。
     let mount = select_mount(&config)?;
-    tracing::info!(mount = %mount.display(), "使用数据盘");
+    tracing::info!(mount = %mount.display(), "{}", crate::log_text!(DriveInUse));
 
     // 2. 准备硬盘目录结构。
     let data_root = path_resolver::data_root(&mount, &config.drive_data_dir);
@@ -154,7 +155,7 @@ async fn main() -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .with_context(|| format!("绑定 {addr} 失败"))?;
-    tracing::info!(%addr, "Cloud Home 后端已启动");
+    tracing::info!(%addr, "{}", crate::log_text!(ServerStarted));
 
     // into_make_service_with_connect_info 让 handler 能拿到 TCP 对端地址（client_ip）。
     let serve = axum::serve(
@@ -171,10 +172,10 @@ async fn main() -> anyhow::Result<()> {
             shutdown.cancelled().await;
             tokio::time::sleep(SHUTDOWN_GRACE).await;
         } => {
-            tracing::warn!(grace_secs = SHUTDOWN_GRACE.as_secs(), "优雅关停超时，强制退出");
+            tracing::warn!(grace_secs = SHUTDOWN_GRACE.as_secs(), "{}", crate::log_text!(ShutdownTimeout));
         }
     }
-    tracing::info!("Cloud Home 后端已停止");
+    tracing::info!("{}", crate::log_text!(ServerStopped));
     Ok(())
 }
 
@@ -191,13 +192,13 @@ fn select_mount(config: &Config) -> anyhow::Result<PathBuf> {
     if let Ok(dev) = std::env::var("DEV_DRIVE_PATH") {
         let path = PathBuf::from(dev);
         std::fs::create_dir_all(&path).context("创建 DEV_DRIVE_PATH 失败")?;
-        tracing::warn!(path = %path.display(), "未侦测到外接硬盘，使用 DEV_DRIVE_PATH");
+        tracing::warn!(path = %path.display(), "{}", crate::log_text!(DriveFallbackEnv));
         return Ok(path);
     }
 
     let fallback = std::env::current_dir()?.join("dev_drive");
     std::fs::create_dir_all(&fallback).context("创建 dev_drive 兜底目录失败")?;
-    tracing::warn!(path = %fallback.display(), "未侦测到外接硬盘，使用 ./dev_drive 兜底（仅供开发）");
+    tracing::warn!(path = %fallback.display(), "{}", crate::log_text!(DriveFallbackDev));
     Ok(fallback)
 }
 

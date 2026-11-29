@@ -309,7 +309,8 @@ async fn check_registration_load(
             "failure",
             reason = "pending_max",
             pending = pending,
-            "注册被拒：待批准账户已达上限"
+            "{}",
+            crate::log_text!(RegisterPendingMax)
         );
         return Err(AppError::RegistrationBusy(
             "待批准的申请过多，请稍后再试".into(),
@@ -331,7 +332,7 @@ async fn check_registration_load(
                 "failure",
                 reason = "rate_limited",
                 client_ip = %ip,
-                "注册被拒：同一来源注册过于频繁"
+                "{}", crate::log_text!(RegisterRateLimited)
             );
             return Err(AppError::RegistrationBusy(
                 "该来源注册过于频繁，请稍后再试".into(),
@@ -430,7 +431,7 @@ async fn reapply_rejected(
         "user.register",
         "reapply",
         user_id = %old_id,
-        "被拒绝的申请人重新提交申请，账户改回待批准"
+        "{}", crate::log_text!(RegisterReapply)
     );
     get(db, old_id).await
 }
@@ -650,7 +651,7 @@ pub async fn restore(db: &Db, user_id: &str) -> AppResult<(User, u64)> {
         match trash_service::restore(db, user_id, trash_id).await {
             Ok(_) => restored += 1,
             Err(e) => {
-                tracing::warn!(trash_id = %trash_id, error = ?e, "还原账户项目失败，跳过");
+                tracing::warn!(trash_id = %trash_id, error = ?e, "{}", crate::log_text!(RestoreItemFailed));
             }
         }
     }

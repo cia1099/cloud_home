@@ -92,7 +92,7 @@ impl ChatService {
             "code_issued",
             provider = self.inner.kind.as_str(),
             expires_at = %expires_at,
-            "已签发聊天配对码"
+            "{}", crate::log_text!(ChatPairCodeIssued)
         );
         Ok(PairingResponse { code, expires_at })
     }
@@ -161,7 +161,7 @@ impl ChatService {
             "paired",
             provider = self.inner.kind.as_str(),
             sender_id = %identity.sender_id,
-            "管理员已配对"
+            "{}", crate::log_text!(ChatPaired)
         );
         Ok(Some(identity))
     }
@@ -186,7 +186,7 @@ impl ChatService {
             "success",
             provider = self.inner.kind.as_str(),
             sender_id = %sender_id,
-            "管理员已取消配对"
+            "{}", crate::log_text!(ChatUnpaired)
         );
         Ok(ChatUnpairResponse {
             id: id.to_string(),

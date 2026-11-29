@@ -91,9 +91,9 @@ pub async fn shutdown_signal(token: CancellationToken) {
     let terminate = std::future::pending::<()>();
 
     tokio::select! {
-        _ = ctrl_c => tracing::info!("收到 Ctrl-C，开始优雅关停"),
-        _ = terminate => tracing::info!("收到 SIGTERM，开始优雅关停"),
-        _ = token.cancelled() => tracing::info!("收到内部关停请求（更新/重启），开始优雅关停"),
+        _ = ctrl_c => tracing::info!("{}", crate::log_text!(ShutdownCtrlC)),
+        _ = terminate => tracing::info!("{}", crate::log_text!(ShutdownSigterm)),
+        _ = token.cancelled() => tracing::info!("{}", crate::log_text!(ShutdownInternal)),
     }
     // 保证其余持有同一 token 的组件（如 SSE 流）也能感知到关停。
     token.cancel();

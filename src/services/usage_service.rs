@@ -57,25 +57,28 @@ pub async fn breakdown(db: &Db, dm: &DriveManager) -> AppResult<UsageBreakdownRe
     let mut accounted_bytes = 0i64;
     let items = rows
         .into_iter()
-        .map(|(user_id, username, used_bytes, trashed_bytes, file_count)| {
-            accounted_bytes += used_bytes + trashed_bytes;
-            let percent_of_volume = if volume_total_bytes > 0 {
-                ((used_bytes + trashed_bytes) as f64 / volume_total_bytes as f64 * 100.0
-                    * 100.0)
-                    .round()
-                    / 100.0
-            } else {
-                0.0
-            };
-            UserUsageItem {
-                user_id,
-                username,
-                used_bytes,
-                trashed_bytes,
-                file_count,
-                percent_of_volume,
-            }
-        })
+        .map(
+            |(user_id, username, used_bytes, trashed_bytes, file_count)| {
+                accounted_bytes += used_bytes + trashed_bytes;
+                let percent_of_volume = if volume_total_bytes > 0 {
+                    ((used_bytes + trashed_bytes) as f64 / volume_total_bytes as f64
+                        * 100.0
+                        * 100.0)
+                        .round()
+                        / 100.0
+                } else {
+                    0.0
+                };
+                UserUsageItem {
+                    user_id,
+                    username,
+                    used_bytes,
+                    trashed_bytes,
+                    file_count,
+                    percent_of_volume,
+                }
+            },
+        )
         .collect();
 
     Ok(UsageBreakdownResponse {

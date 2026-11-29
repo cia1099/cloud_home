@@ -423,7 +423,10 @@ mod tests {
 
     #[test]
     fn split_stem_ext_multi_dot() {
-        assert_eq!(split_stem_ext("archive.tar.gz", false), ("archive.tar", ".gz"));
+        assert_eq!(
+            split_stem_ext("archive.tar.gz", false),
+            ("archive.tar", ".gz")
+        );
     }
 
     #[test]

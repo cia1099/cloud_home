@@ -52,6 +52,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         public_base_url: "http://localhost".into(),
         log_dir: root.clone(),
         log_format: "pretty".into(),
+        log_language: crate::config::LogLanguage::En,
         log_file_enabled: false,
         log_max_size_mb: 1,
         trust_proxy_headers: false,

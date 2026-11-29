@@ -9,7 +9,7 @@ import { chromium, type Browser } from 'playwright-core'
 export const REPO = resolve(import.meta.dir, '../..')
 export const ADMIN_PASSWORD = 'e2e-admin-pw-1234'
 export const USER_PASSWORD = 'correct-horse-battery'
-const READY = 'Cloud Home 后端已启动'
+const READY = 'Cloud Home backend started'
 
 export interface Server {
   url: string

@@ -16,8 +16,8 @@ pub fn scan(volumes_watch_path: &Path, data_dir: &str) -> Vec<PathBuf> {
 
     // 优先使用已初始化过（含 marker 或数据目录）的硬盘。
     drives.sort_by_key(|p| {
-        let has_marker = p.join(data_dir).join(DRIVE_MARKER).exists()
-            || p.join(DRIVE_MARKER).exists();
+        let has_marker =
+            p.join(data_dir).join(DRIVE_MARKER).exists() || p.join(DRIVE_MARKER).exists();
         // false(0) 排在 true(1) 前，因此对 has_marker 取反。
         !has_marker
     });

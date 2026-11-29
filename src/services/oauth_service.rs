@@ -125,7 +125,7 @@ fn ensure_usable(provider: &str, user: &User) -> AppResult<()> {
         reason = reason,
         provider = %provider,
         user_id = %user.id,
-        "第三方登录失败：账户未启用"
+        "{}", crate::log_text!(OauthInactive)
     );
     Err(err)
 }
@@ -257,7 +257,7 @@ async fn sync_profile(
             reason = "email_taken",
             provider = %provider,
             user_id = %user.id,
-            "第三方邮箱已属于另一个账户，跳过邮箱同步"
+            "{}", crate::log_text!(OauthEmailTaken)
         );
         return Ok(());
     }

@@ -1,6 +1,6 @@
+use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRequest, OptionalFromRequest, Request};
-use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
@@ -85,10 +85,14 @@ impl AppError {
             AppError::Database(_) | AppError::Io(_) | AppError::Other(_) => {
                 // Debug（`?`）而非 Display（`%`）：Other(anyhow::Error) 的 Debug
                 // 会打印完整 "Caused by:" 链，Display 只有最外层一句。
-                tracing::error!(error = ?self, "内部错误");
+                tracing::error!(error = ?self, "{}", crate::log_text!(ErrInternal));
             }
             AppError::DriveUnavailable => {
-                tracing::warn!(reason = "drive_unavailable", "外接硬盘不可用");
+                tracing::warn!(
+                    reason = "drive_unavailable",
+                    "{}",
+                    crate::log_text!(ErrDriveUnavailable)
+                );
             }
             AppError::Conflict(_)
             | AppError::CodedConflict(..)
@@ -97,13 +101,13 @@ impl AppError {
             | AppError::AccountRejected
             | AppError::RegistrationClosed
             | AppError::RegistrationBusy(_) => {
-                tracing::debug!(error = %self, "请求冲突/已过期");
+                tracing::debug!(error = %self, "{}", crate::log_text!(ErrConflict));
             }
             AppError::NotFound
             | AppError::PayloadTooLarge
             | AppError::BadRequest(_)
             | AppError::BadBody(..) => {
-                tracing::debug!(error = %self, "请求被拒绝");
+                tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
             }
             AppError::Unauthorized | AppError::Forbidden | AppError::ForbiddenReason(_) => {}
         }
@@ -118,9 +122,7 @@ impl AppError {
             AppError::AccountPending => (StatusCode::FORBIDDEN, "ACCOUNT_PENDING"),
             AppError::AccountRejected => (StatusCode::FORBIDDEN, "ACCOUNT_REJECTED"),
             AppError::RegistrationClosed => (StatusCode::FORBIDDEN, "REGISTRATION_CLOSED"),
-            AppError::RegistrationBusy(_) => {
-                (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY")
-            }
+            AppError::RegistrationBusy(_) => (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
@@ -205,9 +207,11 @@ where
     type Rejection = AppError;
 
     async fn from_request(req: Request, state: &S) -> Result<Option<Self>, AppError> {
-        Ok(<Json<T> as OptionalFromRequest<S>>::from_request(req, state)
-            .await?
-            .map(|j| Self(j.0)))
+        Ok(
+            <Json<T> as OptionalFromRequest<S>>::from_request(req, state)
+                .await?
+                .map(|j| Self(j.0)),
+        )
     }
 }
 
@@ -223,8 +227,16 @@ mod tests {
             (AppError::AccountPending, 403, "ACCOUNT_PENDING"),
             (AppError::AccountRejected, 403, "ACCOUNT_REJECTED"),
             (AppError::RegistrationClosed, 403, "REGISTRATION_CLOSED"),
-            (AppError::RegistrationBusy("x".into()), 429, "REGISTRATION_BUSY"),
-            (AppError::CodedConflict("UPDATE_X", "x".into()), 409, "UPDATE_X"),
+            (
+                AppError::RegistrationBusy("x".into()),
+                429,
+                "REGISTRATION_BUSY",
+            ),
+            (
+                AppError::CodedConflict("UPDATE_X", "x".into()),
+                409,
+                "UPDATE_X",
+            ),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
                 AppError::BadBody(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),

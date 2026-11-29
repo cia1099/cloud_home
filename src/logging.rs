@@ -33,7 +33,7 @@ const DEFAULT_FILTER: &str = "cloud_home=info,http=info,audit=info,tower_http=wa
 /// 统一的审计日志入口：固定 `target: "audit"`，强制携带 `event` 与 `result`，
 /// 避免各调用点自行拼字段导致的字段名漂移。
 ///
-/// 用法：`audit!(info, "file.upload", "success", user_id = %u, file_id = %id, "上传文件");`
+/// 用法：`audit!(info, "file.upload", "success", user_id = %u, file_id = %id, "{}", log_text!(FileUploaded));`
 #[macro_export]
 macro_rules! audit {
     ($lvl:ident, $event:expr, $result:expr, $($rest:tt)*) => {
@@ -49,6 +49,7 @@ fn make_filter() -> EnvFilter {
 /// （一旦丢弃，非阻塞写线程会停止刷新，文件日志将丢失）。
 #[must_use = "丢弃 WorkerGuard 会导致文件日志停止刷新"]
 pub fn init(cfg: &Config) -> Vec<WorkerGuard> {
+    crate::logmsg::set_language(cfg.log_language);
     let mut guards = Vec::new();
     let mut layers: Vec<Box<dyn Layer<Registry> + Send + Sync>> = Vec::new();
 
@@ -110,7 +111,7 @@ fn install_panic_hook() {
             event = "process.panic",
             result = "failure",
             panic = %info,
-            "进程 panic"
+            "{}", crate::log_text!(ProcessPanic)
         );
         prev(info);
     }));
@@ -185,9 +186,9 @@ pub fn on_response<B>(res: &Response<B>, latency: Duration, _span: &Span) {
     let status = res.status().as_u16();
     let latency_ms = latency.as_millis();
     if res.status().is_server_error() {
-        tracing::warn!(target: "http", event = "http.request", status, latency_ms, "请求完成");
+        tracing::warn!(target: "http", event = "http.request", status, latency_ms, "{}", crate::log_text!(RequestDone));
     } else {
-        tracing::info!(target: "http", event = "http.request", status, latency_ms, "请求完成");
+        tracing::info!(target: "http", event = "http.request", status, latency_ms, "{}", crate::log_text!(RequestDone));
     }
 }
 
@@ -209,9 +210,7 @@ pub fn git_rename_notation(old: &str, new: &str) -> String {
 
     // 公共前缀段数。
     let mut prefix = 0;
-    while prefix < old_segs.len()
-        && prefix < new_segs.len()
-        && old_segs[prefix] == new_segs[prefix]
+    while prefix < old_segs.len() && prefix < new_segs.len() && old_segs[prefix] == new_segs[prefix]
     {
         prefix += 1;
     }
@@ -286,10 +285,7 @@ mod tests {
 
     #[test]
     fn move_from_nested_to_root() {
-        assert_eq!(
-            git_rename_notation("A/B/x.txt", "x.txt"),
-            "{A/B => }/x.txt"
-        );
+        assert_eq!(git_rename_notation("A/B/x.txt", "x.txt"), "{A/B => }/x.txt");
     }
 
     #[test]

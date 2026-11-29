@@ -89,9 +89,9 @@ pub async fn decide(
 
     let user = user_service::get(db, user_id).await?;
     if updated.rows_affected() == 1 {
-        let event = match decision {
-            Decision::Approve => "user.approve",
-            Decision::Reject => "user.reject",
+        let (event, message) = match decision {
+            Decision::Approve => ("user.approve", crate::logmsg::Msg::AccountApproved),
+            Decision::Reject => ("user.reject", crate::logmsg::Msg::AccountRejected),
         };
         crate::audit!(
             info,
@@ -100,8 +100,8 @@ pub async fn decide(
             target_user_id = %user.id,
             target_username = %user.username,
             decided_by = %decided_by,
-            "账户审批：{}",
-            decision.target_status()
+            "{}",
+            crate::logmsg::text(message)
         );
         return Ok(Decided {
             user,
@@ -149,7 +149,7 @@ pub async fn expire_pending(db: &Db, expire_days: i64) -> AppResult<Vec<(String,
             target_user_id = %id,
             target_username = %username,
             expire_days = expire_days,
-            "待批准申请超期，自动拒绝"
+            "{}", crate::log_text!(PendingExpired)
         );
     }
     Ok(expired)
@@ -215,9 +215,16 @@ mod tests {
         assert_eq!(d.user.approval_note.as_deref(), Some("ok"));
 
         // 重复批准：幂等，不改动，且不覆盖先前的决定者。
-        let again = decide(&db, &u.id, Decision::Approve, "chat:telegram:1", None, false)
-            .await
-            .unwrap();
+        let again = decide(
+            &db,
+            &u.id,
+            Decision::Approve,
+            "chat:telegram:1",
+            None,
+            false,
+        )
+        .await
+        .unwrap();
         assert!(!again.changed);
         assert_eq!(
             again.user.approval_decided_by.as_deref(),
@@ -229,9 +236,16 @@ mod tests {
     async fn reject_keeps_inactive_and_reject_is_idempotent() {
         let db = test_pool().await;
         let u = pending(&db, "a@x.com").await;
-        let d = decide(&db, &u.id, Decision::Reject, "admin-endpoint", Some("spam"), true)
-            .await
-            .unwrap();
+        let d = decide(
+            &db,
+            &u.id,
+            Decision::Reject,
+            "admin-endpoint",
+            Some("spam"),
+            true,
+        )
+        .await
+        .unwrap();
         assert!(d.changed);
         assert_eq!(
             (d.user.is_active, d.user.approval_status.as_str()),
@@ -270,20 +284,38 @@ mod tests {
             .await
             .unwrap();
         assert!(matches!(
-            decide(&db, &u.id, Decision::Approve, "chat:telegram:1", None, false).await,
+            decide(
+                &db,
+                &u.id,
+                Decision::Approve,
+                "chat:telegram:1",
+                None,
+                false
+            )
+            .await,
             Err(AppError::Conflict(_))
         ));
         let after = user_service::get(&db, &u.id).await.unwrap();
-        assert_eq!((after.is_active, after.approval_status.as_str()), (0, "rejected"));
+        assert_eq!(
+            (after.is_active, after.approval_status.as_str()),
+            (0, "rejected")
+        );
     }
 
     #[tokio::test]
     async fn rejecting_an_approved_account_conflicts_and_names_the_decider() {
         let db = test_pool().await;
         let u = pending(&db, "a@x.com").await;
-        decide(&db, &u.id, Decision::Approve, "chat:telegram:42", None, false)
-            .await
-            .unwrap();
+        decide(
+            &db,
+            &u.id,
+            Decision::Approve,
+            "chat:telegram:42",
+            None,
+            false,
+        )
+        .await
+        .unwrap();
         let Err(AppError::Conflict(msg)) =
             decide(&db, &u.id, Decision::Reject, "admin-endpoint", None, true).await
         else {
@@ -325,8 +357,22 @@ mod tests {
         let db = test_pool().await;
         let u = pending(&db, "a@x.com").await;
         let (a, b) = tokio::join!(
-            decide(&db, &u.id, Decision::Approve, "chat:telegram:1", None, false),
-            decide(&db, &u.id, Decision::Approve, "chat:telegram:2", None, false),
+            decide(
+                &db,
+                &u.id,
+                Decision::Approve,
+                "chat:telegram:1",
+                None,
+                false
+            ),
+            decide(
+                &db,
+                &u.id,
+                Decision::Approve,
+                "chat:telegram:2",
+                None,
+                false
+            ),
         );
         let changed = [a.unwrap(), b.unwrap()]
             .iter()
@@ -341,9 +387,16 @@ mod tests {
         let old = pending(&db, "old@x.com").await;
         let fresh = pending(&db, "new@x.com").await;
         let approved = pending(&db, "ok@x.com").await;
-        decide(&db, &approved.id, Decision::Approve, "admin-endpoint", None, true)
-            .await
-            .unwrap();
+        decide(
+            &db,
+            &approved.id,
+            Decision::Approve,
+            "admin-endpoint",
+            None,
+            true,
+        )
+        .await
+        .unwrap();
 
         let backdated = (chrono::Utc::now() - chrono::Duration::days(15)).to_rfc3339();
         for id in [&old.id, &approved.id] {

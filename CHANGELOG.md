@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Log language (R-079).** New `LOG_LANGUAGE` (`en` default, `zh-CN`) sets the
+  language of the readable `message` of every log line, on the console and in
+  the JSON file. `event`, `target`, `level`, `result` and all other fields stay
+  English and identical in both languages, so queries and dashboards keep
+  working. All log messages now come from one catalog (`src/logmsg.rs`) with a
+  stable id per message. **Note:** the default log messages are now English;
+  they used to be Chinese. Set `LOG_LANGUAGE=zh-CN` to keep Chinese messages.
+  API error response texts are unchanged.
 - **Photos collections gaps (R-078).** `GET /photos/count` returns the total
   for the same filters as `GET /photos`; `GET`/`PATCH /me/photos-settings`
   stores the per-account "sort uploads into YYYY/MM" switch and returns the

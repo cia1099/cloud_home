@@ -151,8 +151,9 @@ async fn fetch_row(db: &Db, owner_id: &str, id: &str) -> AppResult<AlbumRow> {
 /// 智能相册：按保存的条件，走与时间线相同的规则。
 fn filter_for(row: &AlbumRow) -> AppResult<PhotoFilter> {
     if row.kind == KIND_SMART {
-        let saved: SmartFilter = serde_json::from_str(row.filter_json.as_deref().unwrap_or("{}"))
-            .map_err(|e| AppError::Other(anyhow::anyhow!("智能相册筛选条件损坏: {e}")))?;
+        let saved: SmartFilter =
+            serde_json::from_str(row.filter_json.as_deref().unwrap_or("{}"))
+                .map_err(|e| AppError::Other(anyhow::anyhow!("智能相册筛选条件损坏: {e}")))?;
         saved.to_photo_filter()
     } else {
         Ok(PhotoFilter {
@@ -179,7 +180,11 @@ async fn summarize(db: &Db, owner_id: &str, row: AlbumRow) -> AppResult<Album> {
         let mut q = photo_service::photo_query(db, owner_id, &filter, "SELECT id").await?;
         q.push(" AND id = ");
         q.push_bind(c.clone());
-        cover = q.build_query_as::<(String,)>().fetch_optional(db).await?.map(|r| r.0);
+        cover = q
+            .build_query_as::<(String,)>()
+            .fetch_optional(db)
+            .await?
+            .map(|r| r.0);
     }
     if cover.is_none() && item_count > 0 {
         let mut q = photo_service::photo_query(db, owner_id, &filter, "SELECT id").await?;
@@ -188,7 +193,11 @@ async fn summarize(db: &Db, owner_id: &str, row: AlbumRow) -> AppResult<Album> {
         } else {
             " ORDER BY photo_at DESC, id DESC LIMIT 1"
         });
-        cover = q.build_query_as::<(String,)>().fetch_optional(db).await?.map(|r| r.0);
+        cover = q
+            .build_query_as::<(String,)>()
+            .fetch_optional(db)
+            .await?
+            .map(|r| r.0);
     }
 
     let smart = row
@@ -231,7 +240,11 @@ pub async fn create_album(
     .bind(&id)
     .bind(owner_id)
     .bind(&name)
-    .bind(if filter.is_some() { KIND_SMART } else { KIND_ALBUM })
+    .bind(if filter.is_some() {
+        KIND_SMART
+    } else {
+        KIND_ALBUM
+    })
     .bind(filter_json)
     .bind(&now)
     .bind(&now)
@@ -345,7 +358,9 @@ async fn own_images(db: &Db, owner_id: &str, ids: &[String]) -> AppResult<Vec<St
 async fn manual_album(db: &Db, owner_id: &str, id: &str) -> AppResult<AlbumRow> {
     let row = fetch_row(db, owner_id, id).await?;
     if row.kind != KIND_ALBUM {
-        return Err(AppError::BadRequest("智能相册的内容由筛选条件决定，不能手动增删".into()));
+        return Err(AppError::BadRequest(
+            "智能相册的内容由筛选条件决定，不能手动增删".into(),
+        ));
     }
     Ok(row)
 }
@@ -361,11 +376,12 @@ pub async fn add_items(
     let ids = own_images(db, owner_id, file_ids).await?;
     let now = now_rfc3339();
     let mut tx = db.begin().await?;
-    let (mut pos,): (i64,) =
-        sqlx::query_as("SELECT COALESCE(MAX(position), -1) + 1 FROM album_items WHERE album_id = ?")
-            .bind(album_id)
-            .fetch_one(&mut *tx)
-            .await?;
+    let (mut pos,): (i64,) = sqlx::query_as(
+        "SELECT COALESCE(MAX(position), -1) + 1 FROM album_items WHERE album_id = ?",
+    )
+    .bind(album_id)
+    .fetch_one(&mut *tx)
+    .await?;
     let mut added = 0;
     for id in &ids {
         let n = sqlx::query(
@@ -470,10 +486,12 @@ pub async fn reorder(
             ));
         }
     }
-    let order = file_ids
-        .iter()
-        .cloned()
-        .chain(current.into_iter().map(|r| r.0).filter(|id| !seen.contains(id.as_str())));
+    let order = file_ids.iter().cloned().chain(
+        current
+            .into_iter()
+            .map(|r| r.0)
+            .filter(|id| !seen.contains(id.as_str())),
+    );
     for (pos, id) in order.enumerate() {
         sqlx::query("UPDATE album_items SET position = ? WHERE album_id = ? AND file_id = ?")
             .bind(pos as i64)
@@ -500,17 +518,23 @@ pub async fn set_cover(
         let mut q = photo_service::photo_query(db, owner_id, &filter, "SELECT id").await?;
         q.push(" AND id = ");
         q.push_bind(f.to_string());
-        if q.build_query_as::<(String,)>().fetch_optional(db).await?.is_none() {
+        if q.build_query_as::<(String,)>()
+            .fetch_optional(db)
+            .await?
+            .is_none()
+        {
             return Err(AppError::NotFound);
         }
     }
-    sqlx::query("UPDATE albums SET cover_file_id = ?, updated_at = ? WHERE id = ? AND owner_id = ?")
-        .bind(file_id)
-        .bind(now_rfc3339())
-        .bind(album_id)
-        .bind(owner_id)
-        .execute(db)
-        .await?;
+    sqlx::query(
+        "UPDATE albums SET cover_file_id = ?, updated_at = ? WHERE id = ? AND owner_id = ?",
+    )
+    .bind(file_id)
+    .bind(now_rfc3339())
+    .bind(album_id)
+    .bind(owner_id)
+    .execute(db)
+    .await?;
     get_album(db, owner_id, album_id).await
 }
 
