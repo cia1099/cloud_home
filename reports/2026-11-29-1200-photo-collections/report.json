@@ -1,0 +1,205 @@
+{
+ "kind": "weekly",
+ "title": {
+  "en": "Photo collections: albums, Explore, favorites, duplicates",
+  "zh": "照片集合：相册、探索、收藏、重复照片"
+ },
+ "summary": {
+  "en": "R-078 is built and merged and is ready for your review. Photos mode now has Albums (manual and smart), Explore categories, Favorites, Hidden, a duplicate finder and a largest-photos list, all computed on the home box. The first browser run found 3 blank or unstyled screens and a phone bug where the selection actions sat above the top of the screen; all four, plus a search wildcard bug, are fixed. Checked: cargo test 205+62+12+7 pass; UI build and 199 unit tests pass; browser tests collections.test.ts 19 of 20 passed before the phone fix, and the phone fix was re-run (19 pass, 1 desktop favorites timing flake that passes alone). Not checked: a full final re-run after the last merge, Safari/WebKit, and the open owner questions in design/collections-spec.md (Hidden PIN, duplicate keep rule, place names). Still waiting on you: A-004, A-005, A-006.",
+  "zh": "R-078 已完成并合并，等你验收。照片模式现在有相册（手动与智能）、探索分类、收藏、已隐藏、重复照片查找和最大照片列表，全部在家用主机上计算。首轮浏览器测试发现 3 个空白或无样式的页面，以及手机上选择操作栏跑到屏幕上方的问题；这四个问题和一个搜索通配符问题均已修复。已检查：cargo test 205+62+12+7 通过；UI 构建与 199 个单元测试通过；浏览器测试 19/20（手机修复前），修复后重跑 19 通过，1 个桌面收藏用例偶发超时（单独运行通过）。未检查：合并后的完整最终重跑、Safari/WebKit，以及 design/collections-spec.md 中待你回答的问题（隐藏 PIN、重复保留规则、地点名称）。仍在等你：A-004、A-005、A-006。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-078 ready for review",
+   "zh": "R-078 待验收"
+  }
+ },
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-078 (review):** albums, smart albums, Explore, Favorites, Hidden, duplicates, largest photos, per-folder hide switch, Photos settings.",
+      "zh": "**R-078（待验收）：**相册、智能相册、探索、收藏、已隐藏、重复照片、最大照片、文件夹隐藏开关、照片设置。"
+     },
+     {
+      "en": "**B-005 to B-011 fixed:** unstyled Photos mode, blank Albums/Largest/album pages, empty-name dialog, phone action bar off-screen, button label for screen readers, `_` and `%` in search no longer act as wildcards.",
+      "zh": "**B-005 至 B-011 已修复：**照片模式无样式、相册/最大照片/相册详情空白、空名称对话框、手机操作栏在屏幕外、按钮无障碍名称、搜索中的 `_` 与 `%` 不再作为通配符。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screens (real captures)",
+    "zh": "界面（真实截图）"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/albums-en-light.png",
+      "alt": {
+       "en": "Albums (light)",
+       "zh": "相册（浅色）"
+      },
+      "title": {
+       "en": "Albums (light)",
+       "zh": "相册（浅色）"
+      }
+     },
+     {
+      "src": "shots/albums-en-dark.png",
+      "alt": {
+       "en": "Albums (dark)",
+       "zh": "相册（深色）"
+      },
+      "title": {
+       "en": "Albums (dark)",
+       "zh": "相册（深色）"
+      }
+     },
+     {
+      "src": "shots/albums-zh-Hans-light.png",
+      "alt": {
+       "en": "Albums (Simplified Chinese)",
+       "zh": "相册（简体中文）"
+      },
+      "title": {
+       "en": "Albums (Simplified Chinese)",
+       "zh": "相册（简体中文）"
+      }
+     },
+     {
+      "src": "shots/explore-en-light.png",
+      "alt": {
+       "en": "Explore",
+       "zh": "探索"
+      },
+      "title": {
+       "en": "Explore",
+       "zh": "探索"
+      }
+     },
+     {
+      "src": "shots/explore-en-dark.png",
+      "alt": {
+       "en": "Explore (dark)",
+       "zh": "探索（深色）"
+      },
+      "title": {
+       "en": "Explore (dark)",
+       "zh": "探索（深色）"
+      }
+     },
+     {
+      "src": "shots/duplicates-en-light.png",
+      "alt": {
+       "en": "Duplicate finder",
+       "zh": "重复照片"
+      },
+      "title": {
+       "en": "Duplicate finder",
+       "zh": "重复照片"
+      }
+     },
+     {
+      "src": "shots/largest.png",
+      "alt": {
+       "en": "Largest photos",
+       "zh": "最大的照片"
+      },
+      "title": {
+       "en": "Largest photos",
+       "zh": "最大的照片"
+      }
+     },
+     {
+      "src": "shots/favorites.png",
+      "alt": {
+       "en": "Favorites",
+       "zh": "收藏"
+      },
+      "title": {
+       "en": "Favorites",
+       "zh": "收藏"
+      }
+     },
+     {
+      "src": "shots/phone-albums-en-light.png",
+      "alt": {
+       "en": "Albums on a phone",
+       "zh": "手机上的相册"
+      },
+      "title": {
+       "en": "Albums on a phone",
+       "zh": "手机上的相册"
+      }
+     },
+     {
+      "src": "shots/phone-explore-en-dark.png",
+      "alt": {
+       "en": "Explore on a phone (dark)",
+       "zh": "手机上的探索（深色）"
+      },
+      "title": {
+       "en": "Explore on a phone (dark)",
+       "zh": "手机上的探索（深色）"
+      }
+     },
+     {
+      "src": "shots/phone-library.png",
+      "alt": {
+       "en": "Library on a phone",
+       "zh": "手机上的资料库"
+      },
+      "title": {
+       "en": "Library on a phone",
+       "zh": "手机上的资料库"
+      }
+     },
+     {
+      "src": "shots/photos-settings-en-light.png",
+      "alt": {
+       "en": "Photos settings",
+       "zh": "照片设置"
+      },
+      "title": {
+       "en": "Photos settings",
+       "zh": "照片设置"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "R-076 backend parts (posters, tags, transcoding) and your answers to the R-078 design questions. Possible next steps listed as out of scope: AI categories, shared albums, map view.",
+      "zh": "R-076 后端部分（海报、标签、转码）以及你对 R-078 设计问题的回答。范围外的后续方向：AI 分类、共享相册、地图视图。"
+     }
+    ]
+   }
+  }
+ ]
+}
