@@ -86,3 +86,9 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: iPhone 默认拍 HEIC；目前只显示占位图和下载按钮。
 - zh Risk: 中。libheif 为 LGPL，HEVC 解码可能涉及专利，并增加需要编译和打包的本地库。
 - zh If approved: 后端在现有缩略图服务后面加入解码器。   zh If denied: HEIC/AVIF 继续显示占位图和下载按钮。
+
+### A-009 [ ] Cloud icon round 2: choose C, E, F or G — 2026-11-30 — requested by manager
+- What: pick one icon from the report site /decisions/brand/: C Hearth (corrected tile), E Daybreak (sun behind a frosted-glass cloud, house inside), F Rooftop sun, G Lamplight. Write the letter in the issue note.
+- Why: you asked for Apple-style corners (now a 22.37% squircle, no longer near-circular) and a translucent cloud with a sun like Apple's Weather icon. E is the recommended one: clearest at 16 px. F and G add a second brand colour (amber) and need one more tuning pass.
+- Risk: low. Nothing is applied to the product until you answer.
+- If approved: I produce the final SVG set, usage rules, and apply it to the web app, sign-in, share page and report-site header. If denied: the note says what to change.
