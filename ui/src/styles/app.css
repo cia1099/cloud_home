@@ -320,7 +320,7 @@ h1, h2, h3, p { margin: 0; }
   .crumbs .crumb-part { display: none; }
   .crumbs a.crumb-back { display: inline-grid; }
   .search, .search:focus-within { order: 3; flex: 1 1 100%; width: auto; }
-  .btn-label { display: none; }
+  .btn-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .grid-rows .vrow, .vrow:has(.tile) { padding-inline: 12px; gap: 0 8px; }
   .lhead, .lrow { grid-template-columns: 28px minmax(0, 1fr) 36px; padding: 0 12px; }
   .col-date, .col-size { display: none; }
@@ -328,6 +328,8 @@ h1, h2, h3, p { margin: 0; }
   .lrow .rn .compact { display: block; }
   .results-head { padding: 16px 12px 0; }
   .skeleton { padding: 16px 12px; }
+  /* a backdrop-filter makes its element the containing block of fixed descendants (B-009), so the bar holding the floating actions must not have one */
+  .bar:has(.selbar) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .selbar .acts { position: fixed; z-index: 30; inset-inline: 12px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 10px); justify-content: space-around; padding: 6px; border-radius: 18px; background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); }
   .abtn { min-height: 44px; }
   .toast-region { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 80px); }
