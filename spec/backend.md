@@ -938,6 +938,10 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | 控制台（stdout） | `LOG_FORMAT`（默认 `pretty`，可选 `json`） | 本地 `cargo run` 时人眼阅读 |
 | 文件（`LOG_DIR/cloud_home.log`） | 恒为 JSON | 供云端日志采集/监控代理（Filebeat/Promtail/Datadog Agent 等）读取 |
 
+### 日志语言（`LOG_LANGUAGE`）
+
+`LOG_LANGUAGE`：`en`（默认）| `zh-CN`，控制台与 JSON 文件的 `message` 一律随它变化。所有日志消息集中在 `src/logmsg.rs` 的消息目录：每条消息一个稳定 id（点分小写，如 `auth.login.succeeded`）与英文、简体中文两份文本；调用点写 `"{}", log_text!(Variant)`，不在调用点直接写自然语言。**机器侧不随语言变化**：`event`、`target`、`level`、`result`、`reason` 与其余结构化字段恒为英文且两种语言一致，JSON 形状不变。测试（`logmsg::tests`）校验：每个 id 两种语言齐全且唯一、`src/` 下所有日志宏里没有中文字面量、同一调用在两种语言下只有 `message` 不同。新增日志须先在目录里加一行。API 错误响应文本、聊天消息（`CHAT_LANGUAGE`）不在此范围。
+
 文件按**大小**滚动（`file-rotate` crate；`tracing-appender` 内建滚动仅支持按时间，不适用）：超过 `LOG_MAX_SIZE_MB`（默认 1）即把当前文件整体改名为 `cloud_home.log.1`，重新开始写入空文件；只保留 1 个备份，总占用约 2×`LOG_MAX_SIZE_MB`。保留 1 个备份而非直接原地截断，是为了让日志采集方有机会读完被滚动出去的旧文件而不丢行——原地截断在采集方读取滞后时会造成静默丢失。
 
 日志目录默认 `./logs`（本地磁盘，非外接硬盘）——外接硬盘的消失正是最需要被记录的事件之一，若日志本身写在盘上，卸载瞬间的日志就可能连带丢失。
@@ -1055,6 +1059,7 @@ PUBLIC_BASE_URL=http://localhost:8080
 LOG_DIR=./logs
 # 控制台格式：pretty（默认，人类可读）| json。文件恒为 json。
 LOG_FORMAT=pretty
+LOG_LANGUAGE=en
 LOG_FILE_ENABLED=true
 # 单个日志文件大小上限（MB），超过即滚动，保留 1 个备份（cloud_home.log.1）
 LOG_MAX_SIZE_MB=1
