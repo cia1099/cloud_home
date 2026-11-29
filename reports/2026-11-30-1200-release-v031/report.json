@@ -1,0 +1,49 @@
+{
+ "kind": "weekly",
+ "title": {
+  "en": "Stable v0.3.1 prepared, log language, icon round 2",
+  "zh": "稳定版 v0.3.1 已准备、日志语言、图标第二轮"
+ },
+ "summary": {
+  "en": "You approved the stable release (A-006): version 0.3.1 and its CHANGELOG section are committed and tagged v0.3.1 LOCALLY; nothing is pushed, you push the tag when ready. main now equals agent/manager. R-079 (LOG_LANGUAGE en/zh-CN, 135 catalogued messages, same events and fields in both languages) is built and in review: cargo test 209+62+12+7 pass, clippy has only the one old test warning, and a real run in each language showed the same events. Icon: you denied A-004; the designer made a squircle tile at the Apple 22.37% radius and new variants E, F, G (translucent cloud over a sun) beside a fixed C; they are on /decisions/brand/ as A-009 for your pick. Not checked: the icons were viewed only as a rendered sheet by the designer, the new page layout was not opened in a browser, and the manual checks named in A-006 (real device, live Telegram, real OAuth) are still open. Default log messages are now English, a visible change.",
+  "zh": "你已批准稳定版（A-006）：版本 0.3.1 与 CHANGELOG 已提交，并在本地打上 v0.3.1 标签；未推送，由你决定何时推送。main 已与 agent/manager 一致。R-079（LOG_LANGUAGE 英文/简体中文，135 条日志消息进入目录，两种语言事件与字段一致）已完成待验收：cargo test 209+62+12+7 通过，clippy 仅有一条旧的测试警告，两种语言的真实运行事件一致。图标：你否决了 A-004；设计师做了苹果 22.37% 圆角的方块底，并给出 E、F、G 新方案（半透明云朵叠在太阳前）和修正后的 C，已作为 A-009 放在 /decisions/brand/ 等你选择。未检查：图标只由设计师在渲染图中看过，新页面未在浏览器里打开，A-006 提到的真机、Telegram、OAuth 手动检查仍未做。默认日志消息现在是英文，这是可见的变化。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "v0.3.1 tagged locally",
+   "zh": "v0.3.1 已本地打标签"
+  }
+ },
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-040:** v0.3.1 prepared and tagged locally (not pushed).",
+      "zh": "**R-040：**v0.3.1 已准备并本地打标签（未推送）。"
+     },
+     {
+      "en": "**R-079 (review):** LOG_LANGUAGE=en|zh-CN, log message catalog, tests for catalog and no leftover Chinese in log calls.",
+      "zh": "**R-079（待验收）：**LOG_LANGUAGE=en|zh-CN、日志消息目录、目录与无残留中文日志的测试。"
+     },
+     {
+      "en": "**R-072 (doing):** icon round 2, pick one in A-009.",
+      "zh": "**R-072（进行中）：**图标第二轮，请在 A-009 中选择。"
+     }
+    ]
+   }
+  }
+ ]
+}
