@@ -110,7 +110,7 @@ Measured on `POST /folders`, `/shares`, `/files/download`, `PATCH /me`, `POST /m
 
 ## B-005 (P0, UI regression) Photos mode is unstyled: `photos/photos.css` is no longer imported anywhere
 
-**Status: open.** Found by the R-078 browser run on `agent/manager` (588a335).
+**Status: fixed** (verified by the R-078 browser run on 165590a; the album, wall and largest-photos journeys pass). Originally: Found by the R-078 browser run on `agent/manager` (588a335).
 
 Commit `0a2d3e8` (wip: R-078 collections UI) replaced the stylesheet import in `ui/src/shell/AppShell.tsx` (it used to
 carry `import '../photos/photos.css'`, added in `09a9c1d`) with `import '../collections/collections.css'`.
@@ -128,7 +128,7 @@ back (product source untouched), so the collections screens could be judged on t
 
 ## B-006 (P0, UI/API contract) Albums page, Add to Album and Largest Photos crash to a blank page: list responses are bare arrays, the UI reads `.items`
 
-**Status: open.** Found by the R-078 browser run on `agent/manager` (588a335).
+**Status: fixed** (verified by the R-078 browser run on 165590a; the album, wall and largest-photos journeys pass). Originally: Found by the R-078 browser run on `agent/manager` (588a335).
 
 `ui/src/api/collections.ts` reads `api<{ items: Album[] }>('/photos/albums').then((r) => r.items)` and
 `api<{ items: Photo[] }>('/photos/largest?limit=N').then((r) => r.items)`, but the backend answers both with
@@ -147,7 +147,7 @@ against a scratch copy of `ui/` with both `.then((r) => r.items)` removed (produ
 
 ## B-007 (P0, UI) Opening a manual album that contains photos throws "Invalid time value" and leaves a blank page
 
-**Status: open.** Found by the R-078 browser run on `agent/manager` (588a335); reproduced with B-005 and B-006 worked around in a scratch copy of `ui/`.
+**Status: fixed** (verified by the R-078 browser run on 165590a; the album, wall and largest-photos journeys pass). Originally: Found by the R-078 browser run on `agent/manager` (588a335); reproduced with B-005 and B-006 worked around in a scratch copy of `ui/`.
 
 **Repro:** register, upload three JPEGs with EXIF dates, `POST /api/v1/photos/albums {"name":"A"}`, `POST /api/v1/photos/albums/<id>/items {"file_ids":[3 ids]}`
 (both 2xx), then open `/photos/albums/<id>` in a 1280x800 browser.
