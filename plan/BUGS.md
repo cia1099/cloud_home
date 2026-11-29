@@ -107,3 +107,58 @@ curl -si -XPOST localhost:$PORT/api/v1/files/download -H "Authorization: Bearer 
 `Failed to deserialize the JSON body into the target type: format: unknown variant `rar`, expected `zip` or `tar.gz` at line 1 column 15`.
 Measured on `POST /folders`, `/shares`, `/files/download`, `PATCH /me`, `POST /me/password` with `{not json` (400),
 `[]` and `{"name": 5}` (422): all `text/plain`. A client that parses every error as JSON breaks on these.
+
+## B-005 (P0, UI regression) Photos mode is unstyled: `photos/photos.css` is no longer imported anywhere
+
+**Status: open.** Found by the R-078 browser run on `agent/manager` (588a335).
+
+Commit `0a2d3e8` (wip: R-078 collections UI) replaced the stylesheet import in `ui/src/shell/AppShell.tsx` (it used to
+carry `import '../photos/photos.css'`, added in `09a9c1d`) with `import '../collections/collections.css'`.
+`grep -rn "photos.css" ui/src` now finds nothing, so none of the R-077 gallery rules reach `ui/dist`.
+
+**Repro:** `cargo build && (cd ui && bun install --frozen-lockfile && bun run build)`, start the server with a throwaway
+`DEV_DRIVE_PATH`, register, upload a few JPEGs, open `/photos` in a 1280x800 browser.
+**Expected:** the justified wall (several photos per row, scrubber at the right edge, styled Drive | Photos switch).
+**Actual:** one huge photo per row, no scrubber, the Drive/Photos switch is two bare icons above their labels.
+`grep -c pscroll ui/dist/assets/*.css` prints `0`. Evidence: `plan/media/R-078/B-005-photos-wall-unstyled.png`.
+Consequence: 7 of the 19 R-077 browser tests in `e2e/ui/photos.test.ts` fail (wall layout, scrubber, selection,
+lightbox, Show in Folder, phone tab bar, scroll performance).
+The other R-078 browser tests were run against a copy of `ui/` in a scratch directory with only that import line added
+back (product source untouched), so the collections screens could be judged on their own.
+
+## B-006 (P0, UI/API contract) Albums page, Add to Album and Largest Photos crash to a blank page: list responses are bare arrays, the UI reads `.items`
+
+**Status: open.** Found by the R-078 browser run on `agent/manager` (588a335).
+
+`ui/src/api/collections.ts` reads `api<{ items: Album[] }>('/photos/albums').then((r) => r.items)` and
+`api<{ items: Photo[] }>('/photos/largest?limit=N').then((r) => r.items)`, but the backend answers both with
+`{"data": [ ... ]}` (a bare array; `spec/backend.md` and `tests/api_http.rs`, which does `data().as_array()`, agree with the backend).
+`r.items` is `undefined`, the next `.filter` / `[0]` throws and React unmounts the whole app.
+
+**Repro:** server as in B-005 (with the stylesheet import restored or not, it does not matter), register, upload one JPEG, open
+`/photos/albums` and `/photos/library/largest` in a browser.
+**Expected:** the album grid (or "No Albums Yet") and the largest-photos list.
+**Actual:** an empty `<div id="root"></div>`; page errors `Cannot read properties of undefined (reading 'filter')` on
+`/photos/albums` and `Cannot read properties of undefined (reading '0')` on `/photos/library/largest`.
+Raw API for comparison: `GET /api/v1/photos/albums` -> `200 {"data":[]}`; `GET /api/v1/photos/largest?limit=12` -> `200 {"data":[{...}]}`.
+Also affects every screen that lists albums (the Add to Album picker from the selection bar and the lightbox).
+The unit tests did not catch it because they mock the API with the shape the UI expects. The other R-078 browser tests ran
+against a scratch copy of `ui/` with both `.then((r) => r.items)` removed (product source untouched).
+
+## B-007 (P0, UI) Opening a manual album that contains photos throws "Invalid time value" and leaves a blank page
+
+**Status: open.** Found by the R-078 browser run on `agent/manager` (588a335); reproduced with B-005 and B-006 worked around in a scratch copy of `ui/`.
+
+**Repro:** register, upload three JPEGs with EXIF dates, `POST /api/v1/photos/albums {"name":"A"}`, `POST /api/v1/photos/albums/<id>/items {"file_ids":[3 ids]}`
+(both 2xx), then open `/photos/albums/<id>` in a 1280x800 browser.
+**Expected:** the album wall with 3 tiles and the subtitle "3 photos · date range".
+**Actual:** requests `GET /photos/albums/<id>` and `GET /photos?album=<id>&limit=500` both return 200, then the page error
+`Invalid time value` is thrown and the page stays blank (0 `.ph` elements). Evidence: `plan/media/R-078/B-007-album-with-photos-blank.png`.
+Same result right after "Add Photos" in the album UI, so the album journeys (add, arrange, rename, delete from the album page)
+could not be completed in a browser. Cause not verified.
+
+## B-008 (P3, UI) New Album dialog: Enter on an empty name does nothing
+
+**Status: open.** `design/collections-spec.md` section 2 says an empty submit shows the inline `al.name_required` error. The Create button is
+disabled while the name is empty, so pressing Enter in the empty field does not submit and no error appears; the error only shows after typing and
+clearing the field. Repro: Albums > New > New Album..., press Enter with the field empty.
