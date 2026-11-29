@@ -42,7 +42,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - If approved: approve means "I choose the variant named in my note" (A Sky or B Porcelain); I produce the final SVG set from it.   If denied: the note says what to change.
 - Owner note: DENIED (issue #5; the title said "choose A" but the body says deny, so treated as deny). "Follow Apple SF Symbol style. I hope the brand can present cloud drive at home." The designer redoes the icon.
 
-### A-004 [ ] Cloud icon: variant C (Hearth) or D (Roofline) — 2026-11-27 — requested by manager
+### A-004 [x] DENIED 2026-11-30 — Cloud icon: variant C (Hearth) or D (Roofline) — 2026-11-27 — requested by manager
 - What: approve one of two SF-Symbols-style "cloud drive at home" icons shown on the report site /decisions/brand/: C Hearth (a house drawn inside the cloud outline) or D Roofline (a cloud wearing a roof, with a doorway cut into its base). Write C or D in the issue note.
 - Why: you asked for an SF Symbols style that says "cloud drive at home". C is the more explicit picture and the one the owner's session recommends; D is a bolder silhouette that reads better at 16 px.
 - Risk: low. Nothing is applied to the product until you answer.
@@ -59,7 +59,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。你无需把任何秘密发给团队，文件留在你自己的机器上（权限 600）。你批准之前不会接入任何东西，设备只带登录接口。
 - zh If approved: 后端工程师接入真实登录提供方，做现场验证（手机上收到真实的审批消息、真实的 Google 和 Apple 登录），并汇报结果。   zh If denied: 在备注里写明缺什么或哪里不清楚，指南会更新。
 
-### A-006 [ ] Cut stable release v0.3.1 (R-040) — 2026-11-28 — requested by manager
+### A-006 [x] APPROVED 2026-11-30 — Cut stable release v0.3.1 (R-040) — 2026-11-28 — requested by manager
 - What: push the work on agent/manager, tag v0.3.1 and publish a stable release (replacing the rc tags).
 - Why: R-020, R-021, R-030, R-031, R-060, R-061 and R-066 are implemented and in review; the full test suite passes (190 unit, 39 API, 12 approval, 7 share, 24 browser, 100 OTA e2e). Not yet checked by hand: the web app on a real device, the live Telegram bot, real Google/Apple sign-in (these stay off until credentials exist).
 - Risk: medium. A release is public and boxes with auto-update will install it; the OTA rollback path exists and was tested.

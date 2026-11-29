@@ -175,3 +175,5 @@ Follow `CLAUDE.md`, `spec/backend.md`, `spec/update.md`. Backend migrations are 
 | 2026-11-28 | Added R-078: photo collections and categories (albums, smart albums, favorites, hidden, automatic categories, offline places, duplicate cleanup); owner decisions: all folders show by default with a per-folder hide switch, uploads from Photos go to a root `Photos` folder. |
 | 2026-11-30 | Added R-079 (log language: `LOG_LANGUAGE=en|zh-CN`, default English, events and fields stay English) and parked R-080 (log retention and backups) as blocked until the owner schedules it. |
 | 2026-11-30 | R-079: API error texts stay unchanged because the UI translates by error code; the UI lacks translations for a few codes (see plan/STATUS.md). |
+| 2026-11-30 | Owner denied A-004 (issue #8): C/D corners are too round, almost a circle; keep "a home inside a cloud", take inspiration from Apple's Weather icon (translucent cloud over a sun); wants more candidates (C may stay). R-072 stays `doing`: designer round 2. |
+| 2026-11-30 | Owner approved A-006 (issue #7): cut stable v0.3.1 (R-040). Manager prepares version bump + CHANGELOG + local tag only; the push stays with the owner. |
