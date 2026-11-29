@@ -58,6 +58,7 @@ export function PhotosSettings() {
   const path = checked ? `${PHOTOS_FOLDER}/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${EXAMPLE}` : `${PHOTOS_FOLDER}/${EXAMPLE}`
   return (
     <div className="sp-wrap">
+      <h3 className="group-label">{t('st.upload_sec')}</h3>
       <div className="cell-list">
         <div className="cell">
           <div>

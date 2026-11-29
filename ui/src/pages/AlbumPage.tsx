@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { deleteAlbum, getAlbum, reorderAlbum, updateAlbum, type Album } from '../api/collections'
+import { deleteAlbum, getAlbum, reorderAlbum, setAlbumCover, updateAlbum, type Album } from '../api/collections'
 import { errorKey } from '../api/errors'
 import type { Photo } from '../api/photos'
 import { ArrangeGrid } from '../collections/ArrangeGrid'
@@ -48,6 +48,12 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
   const parts = [tn('photos.count', total)]
   if (range) parts.push(`${format.format(Date.parse(range[0]))} – ${format.format(Date.parse(range[1]))}`)
   if (!manual) parts.push(t('sm.updates'))
+
+  const resetCover = () =>
+    setAlbumCover(album.id, null).then(() => {
+      toast({ text: t('al.cover_set') })
+      reloadAlbum()
+    }, (cause: unknown) => toast({ text: t(errorKey(cause)) }))
 
   const crumb = <Crumb to={ALBUMS} label={t('nav.albums')} />
 
@@ -135,6 +141,7 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
           onClose={() => setMenu(null)}
           items={[
             { label: t('al.rename'), icon: 'edit', disabled: !online, onSelect: () => setDialog('rename') },
+            ...(manual && total > 0 ? [{ label: t('al.reset_cover'), icon: 'image' as const, disabled: !online, onSelect: resetCover }] : []),
             ...(manual ? [] : [{ label: t('sm.edit'), icon: 'sliders' as const, disabled: !online, onSelect: () => setDialog('edit') }]),
             { label: t('al.delete'), icon: 'trash', danger: true, separated: true, disabled: !online, onSelect: () => setDialog('delete') },
           ]}

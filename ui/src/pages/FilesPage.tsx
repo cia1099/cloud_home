@@ -231,7 +231,7 @@ export function FilesPage() {
     hideFolderFromPhotos(folder.id, hidden).then(() => {
       toast({ text: t(hidden ? 'fh.toast_on' : 'fh.toast_off', { name: folder.name }) })
       refresh()
-    }, fail)
+    }, () => toast({ text: t('fh.fail') }))
   }
 
   const targetsFor = (item: FileItem) => (selection.has(item.id) ? selectedItems : [item])
