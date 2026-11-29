@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { Icon } from '../components/Icon'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useI18n } from '../i18n/useI18n'
@@ -11,6 +11,7 @@ import { AdminLink } from '../update/AdminLink'
 import { useToast } from '../toast/useToast'
 import { PasswordDialog } from '../settings/PasswordDialog'
 import { ProfileSection } from '../settings/ProfileSection'
+import { PhotosSettings } from '../settings/PhotosSettings'
 import { SignInMethods } from '../settings/SignInMethods'
 
 const APPEARANCE_LABELS: Record<Appearance, MessageKey> = {
@@ -28,6 +29,12 @@ export function SettingsPage() {
   const [signingOut, setSigningOut] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
   const user = session.phase === 'authed' ? session.user : null
+  const { hash } = useLocation()
+
+  // "Photos Settings" in Photos mode links to #photos.
+  useEffect(() => {
+    if (hash === '#photos') document.getElementById('photos')?.scrollIntoView()
+  }, [hash])
 
   return (
     <div className="page">
@@ -86,6 +93,10 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
+      </section>
+      <section id="photos">
+        <h2 className="group-label">{t('st.photos')}</h2>
+        <PhotosSettings />
       </section>
       <section className="phone-only">
         <div className="cell-list">

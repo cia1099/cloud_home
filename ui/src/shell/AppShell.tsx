@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
+import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import '../collections/collections.css'
 import { Icon, type IconName } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
@@ -20,6 +22,10 @@ interface NavItem {
   tab: boolean
   /** Only in the phone tab bar: on larger screens the mode switch does this job. */
   tabOnly?: boolean
+  /** Listed under a group heading in the sidebar (and never in the tab bar). */
+  group?: MessageKey
+  /** Matches only its own path, not the screens below it. */
+  end?: boolean
 }
 
 // Administration is added for callers the box lets in (see useAdmin).
@@ -32,6 +38,19 @@ const DRIVE_NAV: NavItem[] = [
   { to: '/settings', icon: 'sliders', label: 'nav.settings', tab: true },
 ]
 
+// Photos: the three tabs, the Library group and the upload settings; the phone tab bar swaps the group for one Library entry.
+const PHOTOS_NAV: NavItem[] = [
+  { to: '/photos', icon: 'image', label: 'nav.photos', tab: true, end: true },
+  { to: '/photos/albums', icon: 'albums', label: 'nav.albums', tab: true },
+  { to: '/photos/explore', icon: 'compass', label: 'nav.explore', tab: true },
+  { to: '/photos/library', icon: 'library', label: 'nav.library', tab: true, tabOnly: true },
+  { to: '/photos/library/favorites', icon: 'heart', label: 'nav.favorites', tab: false, group: 'nav.library' },
+  { to: '/photos/library/hidden', icon: 'eyeOff', label: 'nav.hidden', tab: false, group: 'nav.library' },
+  { to: '/photos/library/duplicates', icon: 'copy', label: 'nav.duplicates', tab: false, group: 'nav.library' },
+  { to: '/photos/library/largest', icon: 'sort', label: 'nav.largest', tab: false, group: 'nav.library' },
+  { to: '/settings#photos', icon: 'sliders', label: 'nav.photo_settings', tab: false },
+]
+
 const ADMIN_ITEM: NavItem = { to: '/admin', icon: 'shield', label: 'nav.admin', tab: false }
 
 function NavItems({ className, mode, tabs = false }: { className: string; mode: Mode; tabs?: boolean }) {
@@ -39,16 +58,18 @@ function NavItems({ className, mode, tabs = false }: { className: string; mode: 
   const { access } = useAdmin()
   let items: NavItem[]
   if (mode === 'photos') {
-    items = [{ to: '/photos', icon: 'image', label: 'nav.photos', tab: true }, { to: lastPath('drive'), icon: 'drive', label: 'mode.drive', tab: true, tabOnly: true }]
+    items = [...PHOTOS_NAV, { to: lastPath('drive'), icon: 'drive', label: 'mode.drive', tab: true, tabOnly: true }]
   } else items = access.state === 'locked' || access.state === 'unlocked' ? [...DRIVE_NAV, ADMIN_ITEM] : DRIVE_NAV
-  return items
-    .filter((item) => (tabs ? item.tab : !item.tabOnly))
-    .map((item) => (
-      <NavLink key={item.label} to={item.to === '/photos' ? lastPath('photos') : item.to} className={className}>
+  const shown = items.filter((item) => (tabs ? item.tab : !item.tabOnly))
+  return shown.map((item, i) => (
+    <Fragment key={item.label}>
+      {!tabs && item.group && shown[i - 1]?.group !== item.group && <div className="navgroup">{t(item.group)}</div>}
+      <NavLink to={item.to} end={item.end} className={className}>
         <Icon name={item.icon} size={22} />
         <span>{t(item.label)}</span>
       </NavLink>
-    ))
+    </Fragment>
+  ))
 }
 
 /** Drive | Photos: one control that changes what the whole sidebar shows, remembered per device. */

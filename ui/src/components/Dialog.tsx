@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 /** Modal dialog on the native `<dialog>` element: focus trap, Esc and focus return come from the browser. */
-export function Dialog({ title, onClose, alert = false, children }: { title: string; onClose: () => void; alert?: boolean; children: ReactNode }) {
+export function Dialog({ title, onClose, alert = false, wide = false, children }: { title: string; onClose: () => void; alert?: boolean; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -15,7 +15,7 @@ export function Dialog({ title, onClose, alert = false, children }: { title: str
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={wide ? 'dialog wide' : 'dialog'}
       role={alert ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
       onCancel={(event) => {

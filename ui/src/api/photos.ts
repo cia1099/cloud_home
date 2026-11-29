@@ -14,12 +14,38 @@ export interface Photo {
   /** UTC, `YYYY-MM-DDTHH:MM:SSZ`: EXIF date taken, else modified time, else upload time. */
   taken_at: string
   taken_source: 'exif' | 'mtime' | 'upload'
+  favorite: boolean
+  /** Hidden individually; only true in the Hidden view and inside manual albums. */
+  hidden: boolean
+  /** Read in the background after the upload: null until then. */
+  camera: string | null
+  place: string | null
+  gps: { latitude: number; longitude: number } | null
+  animated: boolean
 }
 
 /** Photos per day over the whole library, newest day first; lets the client size the scroll area without loading pages. */
 export interface TimelineDay {
   date: string
   count: number
+}
+
+export const CATEGORIES = ['on_this_day', 'screenshots', 'panoramas', 'animated', 'large'] as const
+export type Category = (typeof CATEGORIES)[number]
+
+/** The filters `GET /photos`, `/photos/timeline` and `/photos/count` share. With `album` the other filters are ignored by the server. */
+export interface PhotoFilter {
+  /** `YYYY-MM-DD`, UTC days, inclusive. */
+  from?: string
+  to?: string
+  camera?: string
+  place?: string
+  category?: Category
+  /** A folder id; includes its subfolders. */
+  folder?: string
+  favorite?: boolean
+  hidden?: 'only'
+  album?: string
 }
 
 interface PhotoPage {
@@ -29,18 +55,36 @@ interface PhotoPage {
 
 export const PHOTO_PAGE_SIZE = 500
 
-export const fetchTimeline = (signal?: AbortSignal) => api<{ days: TimelineDay[] }>('/photos/timeline', { signal }).then((r) => r.days)
+/** The query string of a filter, in a stable order (it doubles as a cache key). */
+export function filterParams(filter: PhotoFilter): URLSearchParams {
+  const params = new URLSearchParams()
+  const { favorite, ...text } = filter
+  for (const [key, value] of Object.entries(text).sort(([a], [b]) => a.localeCompare(b))) if (value) params.set(key, value)
+  if (favorite) params.set('favorite', 'true')
+  return params
+}
 
-/** Every photo from `from` to `to` (inclusive `YYYY-MM-DD`, UTC days), following the cursor pages. */
-export async function fetchPhotoRange(from: string, to: string, signal?: AbortSignal): Promise<Photo[]> {
+export const fetchTimeline = (filter: PhotoFilter, signal?: AbortSignal) => api<{ days: TimelineDay[] }>(`/photos/timeline?${filterParams(filter)}`, { signal }).then((r) => r.days)
+
+export const fetchPhotoCount = (filter: PhotoFilter, signal?: AbortSignal) => api<{ total: number }>(`/photos/count?${filterParams(filter)}`, { signal }).then((r) => r.total)
+
+/** One page of photos in the server's order (the album's own order for a manual album); `next` is null at the end. */
+export async function fetchPhotoPage(filter: PhotoFilter, cursor: string | null, limit: number, signal?: AbortSignal): Promise<{ items: Photo[]; next: string | null }> {
+  const params = filterParams(filter)
+  params.set('limit', String(limit))
+  if (cursor) params.set('cursor', cursor)
+  const page = await api<PhotoPage>(`/photos?${params}`, { signal })
+  return { items: page.items, next: page.next_cursor }
+}
+
+/** Every photo of the filter from `from` to `to` (inclusive `YYYY-MM-DD`, UTC days), following the cursor pages. */
+export async function fetchPhotoRange(filter: PhotoFilter, from: string, to: string, signal?: AbortSignal): Promise<Photo[]> {
   const photos: Photo[] = []
   let cursor: string | null = null
   do {
-    const params = new URLSearchParams({ from, to, limit: String(PHOTO_PAGE_SIZE) })
-    if (cursor) params.set('cursor', cursor)
-    const page: PhotoPage = await api<PhotoPage>(`/photos?${params}`, { signal })
+    const page: { items: Photo[]; next: string | null } = await fetchPhotoPage({ ...filter, from, to }, cursor, PHOTO_PAGE_SIZE, signal)
     photos.push(...page.items)
-    cursor = page.next_cursor
+    cursor = page.next
   } while (cursor)
   return photos
 }

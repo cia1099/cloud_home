@@ -8,6 +8,8 @@ export interface FileItem {
   size_bytes: number
   mime_type: string | null
   parent_id: string | null
+  /** Folders only: its pictures (and those of its subfolders) are kept out of every Photos view. */
+  hide_from_photos?: boolean
   created_at: string
   updated_at: string
 }

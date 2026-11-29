@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Photo, TimelineDay } from '../api/photos'
+import { testPhoto } from './testPhoto'
 import { chunkDays, groupDays, groupInputs, groupKey, groupLabel, loadedPhotos, localDateKey, monthYear, neighborOf } from './timeline'
 
 const days: TimelineDay[] = [
@@ -10,18 +11,7 @@ const days: TimelineDay[] = [
   { date: '2025-12-02', count: 1 },
 ]
 
-const photo = (id: string, date: string, width: number | null = 400, height: number | null = 300): Photo => ({
-  id,
-  name: `${id}.jpg`,
-  mime_type: 'image/jpeg',
-  size_bytes: 10,
-  folder_id: null,
-  folder_path: '',
-  width,
-  height,
-  taken_at: `${date}T10:00:00Z`,
-  taken_source: 'exif',
-})
+const photo = (id: string, date: string, width: number | null = 400, height: number | null = 300): Photo => testPhoto({ id, name: `${id}.jpg`, width, height, taken_at: `${date}T10:00:00Z` })
 
 describe('groupDays', () => {
   it('groups by day, month and year, newest first, with counts', () => {
