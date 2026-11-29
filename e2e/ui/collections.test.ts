@@ -639,14 +639,13 @@ describe('phone width', () => {
     // On a phone a tap opens the photo; Select switches the wall to selection mode.
     await page.getByRole('button', { name: t('photos.select'), exact: true }).click()
     await tiles(page).nth(0).click()
-    // B-009: the bar is outside the screen, so the click is dispatched to the button directly.
-    await page.getByRole('button', { name: t('fav.add') }).dispatchEvent('click')
+    await page.getByRole('button', { name: t('fav.add') }).click()
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).map((p) => p.name), [name])
     await page.goto(server.url + '/photos')
     await waitWall(page)
     await page.getByRole('button', { name: t('photos.select'), exact: true }).click()
     await tiles(page).nth(0).click()
-    await page.getByRole('button', { name: t('fav.remove') }).dispatchEvent('click')
+    await page.getByRole('button', { name: t('fav.remove') }).click()
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 0)
   })
 })
