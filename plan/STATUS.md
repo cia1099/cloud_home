@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-11-29 (session 13) · tester R-078 found P0 UI bugs B-005..B-008 (plan/BUGS.md; tests committed 0d92102, collections.test.ts never fully run). Running: frontend-engineer fixes (agent/R-078-ui-fixes). Next: verify+merge, re-run tester on collections.test.ts, media, report deploy, ff main. R-078 stays todo until then.
 - 2026-11-29 (session 13) · R-078 UI MERGED (ui build, 195 tests). Running: tester R-078 (main checkout). Next: report deploy, ff main.
 - 2026-11-29 (session 12) · R-078 gaps backend MERGED (204+62+12+7 tests, clippy only known warning). Running: frontend R-078 UI (agent/R-078-collections-ui2). Next: verify+merge, tester R-078, report deploy, ff main. Stray tmp: /tmp/ch-r078.*, /tmp/ch_r078, /tmp/ch078-*.
 - 2026-11-29 (session 12) · R-078 design committed (4a8f8fa, 81df549; not viewed). Running: backend-engineer R-078 gaps (agent/R-078-gaps). Next: frontend R-078 UI against its contract, tester, report deploy. Owner questions in design/collections-spec.md (Hidden PIN, duplicate keep rule, place localisation, smart albums+hidden).
