@@ -715,6 +715,13 @@ fn search_never_returns_other_accounts_files_or_trash() {
             .items()
             .is_empty()
     );
+    // `_` 与 `%` 按字面匹配，不是 LIKE 通配符（B-011）。
+    srv.upload(&bob, None, "Hideme.txt", b"b");
+    srv.upload(&bob, None, "HIDE_me.txt", b"b");
+    srv.upload(&bob, None, "50%off.txt", b"b");
+    assert_eq!(srv.get(&bob, "/search?q=HIDE_").names(), ["HIDE_me.txt"]);
+    assert_eq!(srv.get(&bob, "/search?q=50%25").names(), ["50%off.txt"]);
+    assert!(srv.get(&bob, "/search?q=HIDE%25me").items().is_empty());
     // A 自己能搜到文件与资料夹，但搜不到回收站里的。
     let own = srv.get(&alice, "/search?q=invoice");
     let mut names = own.names();

@@ -81,7 +81,7 @@ pub async fn search(
     let page = params.page.unwrap_or(1).max(1);
     let per_page = params.per_page.unwrap_or(50).clamp(1, 200);
     let offset = (page - 1) * per_page;
-    let pattern = format!("%{q}%");
+    let pattern = like_contains_pattern(q);
 
     // 统计总数。
     let total = count_matches(
@@ -143,7 +143,7 @@ async fn count_matches(
             Some(t) => {
                 sqlx::query_as(
                     "SELECT COUNT(*) FROM files WHERE owner_id = ? AND is_deleted = 0 \
-             AND name LIKE ? AND file_type = ?",
+             AND name LIKE ? ESCAPE '\\' AND file_type = ?",
                 )
                 .bind(owner_id)
                 .bind(pattern)
@@ -152,7 +152,7 @@ async fn count_matches(
                 .await?
             }
             None => sqlx::query_as(
-                "SELECT COUNT(*) FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ?",
+                "SELECT COUNT(*) FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\'",
             )
             .bind(owner_id)
             .bind(pattern)
@@ -173,7 +173,7 @@ async fn fetch_matches(
     let rows = match type_filter {
         Some(t) => {
             sqlx::query_as::<_, FileEntry>(
-                "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? \
+                "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\' \
              AND file_type = ? ORDER BY name ASC LIMIT ? OFFSET ?",
             )
             .bind(owner_id)
@@ -186,7 +186,7 @@ async fn fetch_matches(
         }
         None => {
             sqlx::query_as::<_, FileEntry>(
-                "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? \
+                "SELECT * FROM files WHERE owner_id = ? AND is_deleted = 0 AND name LIKE ? ESCAPE '\\' \
              ORDER BY name ASC LIMIT ? OFFSET ?",
             )
             .bind(owner_id)
@@ -198,4 +198,30 @@ async fn fetch_matches(
         }
     };
     Ok(rows)
+}
+
+/// 把用户输入转成「包含」匹配的 LIKE 模式：转义 `\`、`%`、`_`，
+/// 使它们按字面匹配（配合 SQL 里的 `ESCAPE '\'`）。
+fn like_contains_pattern(q: &str) -> String {
+    let mut out = String::with_capacity(q.len() + 2);
+    out.push('%');
+    for c in q.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('%');
+    out
+}
+
+#[cfg(test)]
+mod like_tests {
+    use super::like_contains_pattern;
+
+    #[test]
+    fn escapes_wildcards() {
+        assert_eq!(like_contains_pattern("a_b%c\\d"), "%a\\_b\\%c\\\\d%");
+        assert_eq!(like_contains_pattern("plain"), "%plain%");
+    }
 }
