@@ -91,7 +91,7 @@ pub async fn register(
                 "failure",
                 reason = "duplicate_identifier",
                 username = %username,
-                "注册失败：邮箱或手机号已被使用"
+                "{}", crate::log_text!(RegisterDuplicate)
             );
         }
     })?;
@@ -102,7 +102,7 @@ pub async fn register(
         outcome.as_str(),
         user_id = %user.id,
         username = %user.username,
-        "注册成功"
+        "{}", crate::log_text!(RegisterSucceeded)
     );
 
     if outcome == user_service::RegisterOutcome::Pending {
@@ -145,7 +145,7 @@ pub async fn login(
             "failure",
             reason = "unknown_user",
             identifier = %crate::services::otp_service::mask(&identifier),
-            "登录失败：用户不存在"
+            "{}", crate::log_text!(LoginUnknownUser)
         );
         return Err(AppError::Unauthorized);
     };
@@ -157,7 +157,7 @@ pub async fn login(
             "failure",
             reason = "no_password_credential",
             user_id = %user.id,
-            "登录失败：该账户未设置密码（仅限第三方登录）"
+            "{}", crate::log_text!(LoginNoPassword)
         );
         return Err(AppError::Unauthorized);
     };
@@ -170,7 +170,7 @@ pub async fn login(
             reason = "bad_password",
             user_id = %user.id,
             username = %user.username,
-            "登录失败：密码错误"
+            "{}", crate::log_text!(LoginBadPassword)
         );
         return Err(AppError::Unauthorized);
     }
@@ -188,7 +188,7 @@ pub async fn login(
             "failure",
             reason = reason,
             user_id = %user.id,
-            "登录失败：账户未获批准"
+            "{}", crate::log_text!(LoginNotApproved)
         );
         return Err(err);
     }
@@ -199,7 +199,7 @@ pub async fn login(
         "success",
         user_id = %user.id,
         username = %user.username,
-        "登录成功"
+        "{}", crate::log_text!(LoginSucceeded)
     );
     issue_auth_response(&state, user, StatusCode::OK).await
 }
@@ -227,7 +227,7 @@ fn normalize_login_identifier(raw: &str) -> String {
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
 pub async fn logout(user: AuthUser) -> AppResult<(HeaderMap, ApiResponse<OkResponse>)> {
-    crate::audit!(info, "auth.logout", "success", user_id = %user.user_id, "登出");
+    crate::audit!(info, "auth.logout", "success", user_id = %user.user_id, "{}", crate::log_text!(Logout));
     let mut headers = HeaderMap::new();
     let clear = "auth_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0";
     headers.insert(SET_COOKIE, clear.parse().unwrap());
@@ -270,7 +270,10 @@ pub(crate) async fn issue_auth_response(
     )?;
 
     let mut headers = HeaderMap::new();
-    headers.insert(SET_COOKIE, build_auth_cookie(state, &token).parse().unwrap());
+    headers.insert(
+        SET_COOKIE,
+        build_auth_cookie(state, &token).parse().unwrap(),
+    );
 
     let ids = user_service::identities(&state.db, &user.id).await?;
     let body = AuthResponse {

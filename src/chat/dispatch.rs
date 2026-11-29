@@ -40,7 +40,7 @@ impl ChatService {
     /// 处理一条更新；出错只记日志，不影响轮询循环。
     pub(super) async fn handle_update(&self, update: Update) {
         if let Err(e) = self.try_handle(update).await {
-            tracing::warn!(error = %e, "聊天：处理更新出错");
+            tracing::warn!(error = %e, "{}", crate::log_text!(ChatUpdateFailed));
         }
     }
 
@@ -81,7 +81,7 @@ impl ChatService {
             provider = self.inner.kind.as_str(),
             sender_id = %from.id,
             command = command,
-            "聊天指令（已授权）"
+            "{}", crate::log_text!(ChatCommandAuthorized)
         );
 
         match &update {
@@ -140,7 +140,7 @@ impl ChatService {
                 sender_id = %from.id,
                 private_chat = from.private,
                 command = command,
-                "聊天：未授权发送者被忽略"
+                "{}", crate::log_text!(ChatSenderUnauthorized)
             );
         }
     }
@@ -151,7 +151,7 @@ impl ChatService {
             return;
         };
         if let Err(e) = provider.send(chat, &Message::text(text)).await {
-            tracing::warn!(error = %e, "聊天：回复失败");
+            tracing::warn!(error = %e, "{}", crate::log_text!(ChatReplyFailed));
         }
     }
 
@@ -214,7 +214,7 @@ impl ChatService {
                 "invalid_token",
                 provider = self.inner.kind.as_str(),
                 sender_id = %from.id,
-                "聊天：按钮令牌无效（已用 / 过期 / 不属于该管理员）"
+                "{}", crate::log_text!(ChatButtonTokenInvalid)
             );
             self.reply(&from.chat, self.inner.texts.button_invalid())
                 .await;

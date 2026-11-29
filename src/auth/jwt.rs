@@ -1,9 +1,7 @@
 //! JWT 签发与验证。
 
 use chrono::{Duration, Utc};
-use jsonwebtoken::{
-    Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode,
-};
+use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
@@ -47,7 +45,14 @@ pub fn verify(secret: &str, token: &str) -> AppResult<Claims> {
         &Validation::new(Algorithm::HS256),
     )
     .map_err(|_| {
-        crate::audit!(warn, "auth.token_rejected", "failure", reason = "token_invalid", "令牌验证失败");
+        crate::audit!(
+            warn,
+            "auth.token_rejected",
+            "failure",
+            reason = "token_invalid",
+            "{}",
+            crate::log_text!(AuthTokenInvalid)
+        );
         AppError::Unauthorized
     })?;
 

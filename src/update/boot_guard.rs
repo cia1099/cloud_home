@@ -146,21 +146,22 @@ pub fn run(root: &Path, enabled: bool, my_version: &str, db_path: &Path) -> anyh
                 tracing::info!(
                     version = my_version,
                     attempts = state.attempts,
-                    "新版本试运行中，等待稳定后提交"
+                    "{}",
+                    crate::log_text!(UpdateTrial)
                 );
             }
             Ok(())
         }
         Decision::Rollback { failed } => {
-            crate::audit!(error, "update.rollback", "started", failed_version = %failed, "新版本多次启动未能稳定，回滚");
+            crate::audit!(error, "update.rollback", "started", failed_version = %failed, "{}", crate::log_text!(UpdateRollbackStarted));
             match rollback(root, db_path, &mut state) {
                 Ok(()) => {
-                    crate::audit!(warn, "update.rollback", "success", failed_version = %failed, "已回滚，退出以便守护进程拉起旧版本");
+                    crate::audit!(warn, "update.rollback", "success", failed_version = %failed, "{}", crate::log_text!(UpdateRollbackDone));
                     std::process::exit(1);
                 }
                 Err(e) => {
                     // 回滚本身失败：继续启动比反复崩溃更好——至少服务可能还能用。
-                    crate::audit!(error, "update.rollback", "failure", error = %e, "回滚失败，继续尝试启动当前版本");
+                    crate::audit!(error, "update.rollback", "failure", error = %e, "{}", crate::log_text!(UpdateRollbackFailed));
                     Ok(())
                 }
             }
@@ -177,9 +178,9 @@ pub async fn commit_after_health(root: PathBuf, my_version: String) {
         state.attempts = 0;
         match state.save(&root) {
             Ok(()) => {
-                crate::audit!(info, "update.commit", "success", version = %my_version, "更新已提交")
+                crate::audit!(info, "update.commit", "success", version = %my_version, "{}", crate::log_text!(UpdateCommitted))
             }
-            Err(e) => tracing::error!(error = %e, "提交更新状态失败"),
+            Err(e) => tracing::error!(error = %e, "{}", crate::log_text!(UpdateCommitFailed)),
         }
     }
 }

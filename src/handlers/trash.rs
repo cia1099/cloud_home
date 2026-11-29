@@ -65,7 +65,7 @@ pub async fn restore(
         file_id = %response.id,
         file_name = %response.name,
         file_path = %file_path,
-        "恢复文件"
+        "{}", crate::log_text!(TrashRestored)
     );
     state.events.notify(
         &user.user_id,
@@ -105,15 +105,16 @@ pub async fn delete_one(
         "success",
         trash_id = %id,
         freed_bytes = bytes,
-        "永久删除文件"
+        "{}", crate::log_text!(TrashDeleted)
     );
-    state
-        .events
-        .notify(&user.user_id, FileChangeEvent {
+    state.events.notify(
+        &user.user_id,
+        FileChangeEvent {
             kind: ChangeKind::Purged,
             file: None,
             parent_ids: Vec::new(),
-        });
+        },
+    );
     Ok(ApiResponse::new(FreedBytesResponse {
         freed_bytes: bytes as i64,
     }))
@@ -143,16 +144,18 @@ pub async fn empty(
         "success",
         count,
         freed_bytes = bytes,
-        "清空回收站"
+        "{}",
+        crate::log_text!(TrashEmptied)
     );
     if count > 0 {
-        state
-            .events
-            .notify(&user.user_id, FileChangeEvent {
+        state.events.notify(
+            &user.user_id,
+            FileChangeEvent {
                 kind: ChangeKind::Purged,
                 file: None,
                 parent_ids: Vec::new(),
-            });
+            },
+        );
     }
     Ok(ApiResponse::new(TrashEmptyResponse {
         deleted_count: count as i64,

@@ -63,7 +63,7 @@ impl ChatService {
         .await;
         match result {
             Ok(()) => self.inner.wake.notify_one(),
-            Err(e) => tracing::warn!(error = %e, "聊天：新申请通知入队失败"),
+            Err(e) => tracing::warn!(error = %e, "{}", crate::log_text!(ChatEnqueueFailed)),
         }
     }
 
@@ -192,7 +192,7 @@ impl ChatService {
     /// 投递所有到期的排队消息。失败按指数退避重试，超过 `MAX_ATTEMPTS` 放弃并审计。
     pub(super) async fn deliver_due(&self) {
         if let Err(e) = self.try_deliver_due().await {
-            tracing::warn!(error = %e, "聊天：投递队列出错");
+            tracing::warn!(error = %e, "{}", crate::log_text!(ChatOutboxFailed));
         }
     }
 
@@ -268,7 +268,7 @@ impl ChatService {
                             kind = %row.kind,
                             attempts = attempts,
                             error = %e,
-                            "聊天消息多次重试后仍未送达，已放弃"
+                            "{}", crate::log_text!(ChatDeliveryGaveUp)
                         );
                     } else {
                         let next = (Utc::now() + backoff(attempts)).to_rfc3339();
@@ -280,7 +280,7 @@ impl ChatService {
                         .bind(row.id)
                         .execute(db)
                         .await?;
-                        tracing::warn!(error = %e, attempts, "聊天：投递失败，稍后重试");
+                        tracing::warn!(error = %e, attempts, "{}", crate::log_text!(ChatDeliveryRetry));
                     }
                     // 提供方整体不可达时别逐条硬撞，等下一轮。
                     break;
@@ -293,7 +293,7 @@ impl ChatService {
     /// 每日提醒：有申请已 pending 超过 24 小时时，每位管理员 24 小时内最多收到一条摘要。
     pub(super) async fn remind_if_due(&self) {
         if let Err(e) = self.try_remind().await {
-            tracing::warn!(error = %e, "聊天：每日提醒出错");
+            tracing::warn!(error = %e, "{}", crate::log_text!(ChatReminderFailed));
         }
     }
 
@@ -376,7 +376,7 @@ impl ChatService {
         let rows = match claimed {
             Ok(r) => r,
             Err(e) => {
-                tracing::warn!(error = %e, "聊天：读取已发通知失败");
+                tracing::warn!(error = %e, "{}", crate::log_text!(ChatReadSentFailed));
                 return;
             }
         };
@@ -387,7 +387,7 @@ impl ChatService {
             };
             let msg = Message::text(format!("{text}\n\n{line}"));
             if let Err(e) = provider.edit(&target, &msg).await {
-                tracing::warn!(error = %e, "聊天：编辑原消息失败");
+                tracing::warn!(error = %e, "{}", crate::log_text!(ChatEditFailed));
             }
         }
     }

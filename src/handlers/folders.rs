@@ -73,7 +73,7 @@ pub async fn create(
         file_id = %response.id,
         file_name = %response.name,
         file_path = %file_path,
-        "创建资料夹"
+        "{}", crate::log_text!(FolderCreated)
     );
     state.events.notify(
         &user.user_id,

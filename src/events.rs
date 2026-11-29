@@ -98,7 +98,9 @@ impl ChangeNotifier {
 
     /// 通知所有连接：有新版本可装。
     pub fn notify_update(&self, version: &str) {
-        let _ = self.tx.send(ChangeEvent::UpdateAvailable(version.to_string()));
+        let _ = self
+            .tx
+            .send(ChangeEvent::UpdateAvailable(version.to_string()));
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<ChangeEvent> {

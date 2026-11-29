@@ -227,7 +227,8 @@ impl Texts {
 
     pub fn account_ambiguous(self) -> String {
         self.pick(
-            "That identifier matches more than one account. Add \"email\" or \"phone\" after it.".into(),
+            "That identifier matches more than one account. Add \"email\" or \"phone\" after it."
+                .into(),
             "该标识命中多个账户。请在后面加上 email 或 phone。".into(),
             "該標識命中多個帳戶。請在後面加上 email 或 phone。".into(),
         )
@@ -274,11 +275,7 @@ impl Texts {
     }
 
     pub fn cancelled(self) -> String {
-        self.pick(
-            "Cancelled.".into(),
-            "已取消。".into(),
-            "已取消。".into(),
-        )
+        self.pick("Cancelled.".into(), "已取消。".into(), "已取消。".into())
     }
 
     pub fn account_deleted(self, name: &str, items: u64) -> String {
@@ -362,7 +359,9 @@ impl Texts {
 
     pub fn update_busy(self, transfers: usize) -> String {
         self.pick(
-            format!("Not installed: {transfers} upload/download(s) are in progress. Try again later."),
+            format!(
+                "Not installed: {transfers} upload/download(s) are in progress. Try again later."
+            ),
             format!("未安装：有 {transfers} 个上传/下载正在进行，请稍后再试。"),
             format!("未安裝：有 {transfers} 個上傳/下載正在進行，請稍後再試。"),
         )

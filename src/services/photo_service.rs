@@ -481,7 +481,7 @@ pub fn spawn_extra_scan(
 ) {
     tokio::spawn(async move {
         if let Err(e) = scan_extra_and_store(&db, &data_root, &owner_id, &file_id, mime).await {
-            tracing::warn!(error = %e, file_id = %file_id, "读取照片扩展元数据失败，留待回填");
+            tracing::warn!(error = %e, file_id = %file_id, "{}", crate::log_text!(PhotoExtMetaFailed));
         }
     });
 }
@@ -593,10 +593,10 @@ pub(crate) async fn into_items(
             hidden: r.hidden,
             camera: r.camera,
             place: r.place,
-            gps: r
-                .gps_lat
-                .zip(r.gps_lon)
-                .map(|(latitude, longitude)| Gps { latitude, longitude }),
+            gps: r.gps_lat.zip(r.gps_lon).map(|(latitude, longitude)| Gps {
+                latitude,
+                longitude,
+            }),
             animated: r.is_animated,
         });
     }
@@ -652,9 +652,8 @@ pub(crate) async fn photo_query(
     filter: &PhotoFilter,
     select: &str,
 ) -> AppResult<QueryBuilder<Sqlite>> {
-    let mut q: QueryBuilder<Sqlite> = QueryBuilder::new(
-        "WITH RECURSIVE hid(id) AS (SELECT id FROM files WHERE owner_id = ",
-    );
+    let mut q: QueryBuilder<Sqlite> =
+        QueryBuilder::new("WITH RECURSIVE hid(id) AS (SELECT id FROM files WHERE owner_id = ");
     // hid：被隐藏的资料夹及其所有子资料夹（限定 owner）。
     q.push_bind(owner_id);
     q.push(" AND file_type = ");
@@ -731,7 +730,11 @@ pub(crate) async fn photo_query(
         q.push_bind(place.clone());
     }
     if let Some(category) = filter.category {
-        push_category(&mut q, category, filter.today.unwrap_or_else(|| Utc::now().date_naive()));
+        push_category(
+            &mut q,
+            category,
+            filter.today.unwrap_or_else(|| Utc::now().date_naive()),
+        );
     }
     if let Some(from) = filter.from {
         q.push(" AND photo_at >= ");
@@ -994,7 +997,11 @@ mod tests {
 
     #[test]
     fn webp_animation_flag_comes_from_the_anim_chunk() {
-        assert!(webp_is_animated(b"RIFF\x20\0\0\0WEBPVP8X\x0a\0\0\0\x02\0\0\0\0\0\0\0ANIM"));
-        assert!(!webp_is_animated(b"RIFF\x20\0\0\0WEBPVP8 \x0a\0\0\0\0\0\0\0\0\0\0\0"));
+        assert!(webp_is_animated(
+            b"RIFF\x20\0\0\0WEBPVP8X\x0a\0\0\0\x02\0\0\0\0\0\0\0ANIM"
+        ));
+        assert!(!webp_is_animated(
+            b"RIFF\x20\0\0\0WEBPVP8 \x0a\0\0\0\0\0\0\0\0\0\0\0"
+        ));
     }
 }

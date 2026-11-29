@@ -123,7 +123,7 @@ pub async fn login(
                 "failure",
                 reason = "exchange_failed",
                 provider = %provider,
-                "第三方登录失败：授权码换取资料失败"
+                "{}", crate::log_text!(OauthExchangeFailed)
             );
         })?;
     let ip = crate::logging::client_ip(
@@ -150,7 +150,7 @@ pub async fn login(
         provider = %provider,
         user_id = %user.id,
         username = %user.username,
-        "第三方登录成功"
+        "{}", crate::log_text!(OauthLoginSucceeded)
     );
 
     if user.is_active == 0 {
@@ -196,7 +196,7 @@ pub async fn link(
         "success",
         provider = %provider,
         user_id = %user.user_id,
-        "已绑定第三方账号"
+        "{}", crate::log_text!(OauthLinked)
     );
     let u = user_service::get(&state.db, &user.user_id).await?;
     let ids = user_service::identities(&state.db, &user.user_id).await?;

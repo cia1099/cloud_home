@@ -88,6 +88,26 @@ impl std::str::FromStr for ChatLanguage {
     }
 }
 
+/// 日志消息语言（`LOG_LANGUAGE`）：只影响人类可读的 `message`，
+/// `event` / `target` / `level` / `result` 与其余字段恒为英文。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogLanguage {
+    En,
+    ZhCn,
+}
+
+impl std::str::FromStr for LogLanguage {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "en" => Ok(Self::En),
+            "zh-cn" => Ok(Self::ZhCn),
+            other => anyhow::bail!("LOG_LANGUAGE 只能是 en|zh-CN，收到 {other:?}"),
+        }
+    }
+}
+
 /// 聊天告警开关与阈值（R-065）。四类告警各有独立开关，默认全开。
 #[derive(Debug, Clone, Copy)]
 pub struct AlertConfig {
@@ -200,6 +220,8 @@ pub struct Config {
     pub log_dir: PathBuf,
     /// 控制台日志格式：`pretty`（默认，人类可读）或 `json`。文件恒为 JSON。
     pub log_format: String,
+    /// 日志消息语言：`en`（默认）或 `zh-CN`。
+    pub log_language: LogLanguage,
     /// 是否写日志文件。
     pub log_file_enabled: bool,
     /// 单个日志文件大小上限（MB），超过即滚动。
@@ -238,11 +260,15 @@ impl std::fmt::Debug for Config {
             .field("jwt_expires_in_hours", &self.jwt_expires_in_hours)
             .field("max_upload_size_mb", &self.max_upload_size_mb)
             .field("trash_retention_days", &self.trash_retention_days)
-            .field("trash_cleanup_interval_hours", &self.trash_cleanup_interval_hours)
+            .field(
+                "trash_cleanup_interval_hours",
+                &self.trash_cleanup_interval_hours,
+            )
             .field("cors_allowed_origins", &self.cors_allowed_origins)
             .field("public_base_url", &self.public_base_url)
             .field("log_dir", &self.log_dir)
             .field("log_format", &self.log_format)
+            .field("log_language", &self.log_language)
             .field("log_file_enabled", &self.log_file_enabled)
             .field("log_max_size_mb", &self.log_max_size_mb)
             .field("trust_proxy_headers", &self.trust_proxy_headers)
@@ -254,7 +280,10 @@ impl std::fmt::Debug for Config {
             .field("update_mode", &self.update_mode)
             .field("update_window", &self.update_window)
             .field("update_channel", &self.update_channel)
-            .field("update_check_interval_hours", &self.update_check_interval_hours)
+            .field(
+                "update_check_interval_hours",
+                &self.update_check_interval_hours,
+            )
             .field("update_root", &self.update_root)
             .field("update_base_url", &self.update_base_url)
             .field("registration", &self.registration)
@@ -288,6 +317,7 @@ impl Config {
             public_base_url: env_or("PUBLIC_BASE_URL", "http://localhost:8080"),
             log_dir: PathBuf::from(env_or("LOG_DIR", "./logs")),
             log_format: env_or("LOG_FORMAT", "pretty"),
+            log_language: env_or("LOG_LANGUAGE", "en").parse()?,
             log_file_enabled: env_parse("LOG_FILE_ENABLED", true)?,
             log_max_size_mb: env_parse("LOG_MAX_SIZE_MB", 1)?,
             trust_proxy_headers: env_parse("TRUST_PROXY_HEADERS", false)?,
@@ -371,5 +401,12 @@ mod tests {
             ChatLanguage::ZhHant
         );
         assert!("fr".parse::<ChatLanguage>().is_err());
+    }
+
+    #[test]
+    fn log_language_parses() {
+        assert_eq!("en".parse::<LogLanguage>().unwrap(), LogLanguage::En);
+        assert_eq!("zh-CN".parse::<LogLanguage>().unwrap(), LogLanguage::ZhCn);
+        assert!("zh-TW".parse::<LogLanguage>().is_err());
     }
 }

@@ -60,7 +60,7 @@ pub async fn update_profile(
         "success",
         user_id = %updated.id,
         new_username = %updated.username,
-        "修改显示名"
+        "{}", crate::log_text!(ProfileUpdated)
     );
 
     let ids = user_service::identities(&state.db, &user.user_id).await?;
@@ -97,7 +97,7 @@ pub async fn change_password(
         "user.password_change",
         "success",
         user_id = %user.user_id,
-        "修改密码"
+        "{}", crate::log_text!(PasswordChanged)
     );
     Ok(ApiResponse::new(OkResponse { ok: true }))
 }
@@ -177,7 +177,7 @@ pub async fn change_identifier(
         user_id = %user.user_id,
         provider = %dto.provider,
         new_value = %otp_service::mask(&new_value),
-        "修改登录标识"
+        "{}", crate::log_text!(IdentifierChanged)
     );
 
     let u = user_service::get(&state.db, &user.user_id).await?;
@@ -207,7 +207,8 @@ pub async fn remove_identifier(
     check_provider(&dto.provider)?;
     assert_password(&state, &user.user_id, &dto.current_password).await?;
 
-    let identity = user_service::user_owned_identity(&state.db, &user.user_id, &dto.provider).await?;
+    let identity =
+        user_service::user_owned_identity(&state.db, &user.user_id, &dto.provider).await?;
     otp_service::verify(
         &state.db,
         otp_service::PURPOSE_IDENTIFIER_OLD,
@@ -224,7 +225,7 @@ pub async fn remove_identifier(
         user_id = %user.user_id,
         provider = %dto.provider,
         action = "remove",
-        "删除登录标识"
+        "{}", crate::log_text!(IdentifierRemoved)
     );
 
     let u = user_service::get(&state.db, &user.user_id).await?;
@@ -253,7 +254,8 @@ pub async fn verify_request(
     ApiJson(dto): ApiJson<VerifyRequestDto>,
 ) -> AppResult<StatusCode> {
     check_provider(&dto.provider)?;
-    let identity = user_service::user_owned_identity(&state.db, &user.user_id, &dto.provider).await?;
+    let identity =
+        user_service::user_owned_identity(&state.db, &user.user_id, &dto.provider).await?;
     if identity.verified_at.is_some() {
         return Err(AppError::Conflict("该标识已完成验证".into()));
     }
@@ -288,7 +290,8 @@ pub async fn verify_identifier(
     ApiJson(dto): ApiJson<VerifyIdentifierDto>,
 ) -> AppResult<ApiResponse<UserResponse>> {
     check_provider(&dto.provider)?;
-    let identity = user_service::user_owned_identity(&state.db, &user.user_id, &dto.provider).await?;
+    let identity =
+        user_service::user_owned_identity(&state.db, &user.user_id, &dto.provider).await?;
 
     otp_service::verify(
         &state.db,
@@ -306,7 +309,7 @@ pub async fn verify_identifier(
         user_id = %user.user_id,
         provider = %dto.provider,
         identifier = %otp_service::mask(&identity.identifier),
-        "标识验证通过"
+        "{}", crate::log_text!(IdentifierVerified)
     );
 
     let u = user_service::get(&state.db, &user.user_id).await?;
@@ -341,7 +344,7 @@ async fn assert_password(state: &AppState, user_id: &str, supplied: &str) -> App
             "failure",
             reason = "bad_password",
             user_id = %user_id,
-            "个人资料变更：当前密码错误"
+            "{}", crate::log_text!(ReauthBadPassword)
         );
         return Err(AppError::Unauthorized);
     }
@@ -350,11 +353,7 @@ async fn assert_password(state: &AppState, user_id: &str, supplied: &str) -> App
 
 /// 决定「旧通道」验证码该发往哪里：优先发往正在被改 / 删的同类标识；
 /// 若该 provider 尚不存在（即新增），则退回到账户已有的另一条自有标识。
-async fn challenge_target(
-    state: &AppState,
-    user_id: &str,
-    provider: &str,
-) -> AppResult<String> {
+async fn challenge_target(state: &AppState, user_id: &str, provider: &str) -> AppResult<String> {
     match user_service::user_owned_identity(&state.db, user_id, provider).await {
         Ok(identity) => Ok(identity.identifier),
         Err(AppError::NotFound) => Ok(user_service::any_user_owned_identity(&state.db, user_id)

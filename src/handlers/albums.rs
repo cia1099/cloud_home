@@ -92,14 +92,10 @@ pub async fn create(
     user: AuthUser,
     ApiJson(dto): ApiJson<CreateAlbumDto>,
 ) -> AppResult<(StatusCode, ApiResponse<Album>)> {
-    let album = collection_service::create_album(
-        &state.db,
-        &user.user_id,
-        &dto.name,
-        dto.filter.as_ref(),
-    )
-    .await?;
-    crate::audit!(info, "album.create", "success", album_id = %album.id, kind = %album.kind, "创建相册");
+    let album =
+        collection_service::create_album(&state.db, &user.user_id, &dto.name, dto.filter.as_ref())
+            .await?;
+    crate::audit!(info, "album.create", "success", album_id = %album.id, kind = %album.kind, "{}", crate::log_text!(AlbumCreated));
     state.events.notify_photos(&user.user_id, "albums", None);
     Ok((StatusCode::CREATED, ApiResponse::new(album)))
 }
@@ -156,7 +152,7 @@ pub async fn update(
         dto.filter.as_ref(),
     )
     .await?;
-    crate::audit!(info, "album.update", "success", album_id = %album.id, "更新相册");
+    crate::audit!(info, "album.update", "success", album_id = %album.id, "{}", crate::log_text!(AlbumUpdated));
     state.events.notify_photos(&user.user_id, "albums", None);
     Ok(ApiResponse::new(album))
 }
@@ -180,7 +176,7 @@ pub async fn delete(
     Path(id): Path<String>,
 ) -> AppResult<StatusCode> {
     collection_service::delete_album(&state.db, &user.user_id, &id).await?;
-    crate::audit!(info, "album.delete", "success", album_id = %id, "删除相册（照片保留）");
+    crate::audit!(info, "album.delete", "success", album_id = %id, "{}", crate::log_text!(AlbumDeleted));
     state.events.notify_photos(&user.user_id, "albums", None);
     Ok(StatusCode::NO_CONTENT)
 }
@@ -208,8 +204,10 @@ pub async fn add_items(
 ) -> AppResult<ApiResponse<ChangedCount>> {
     let changed =
         collection_service::add_items(&state.db, &user.user_id, &id, &dto.file_ids).await?;
-    crate::audit!(info, "album.add", "success", album_id = %id, count = changed, "照片加入相册");
-    state.events.notify_photos(&user.user_id, "album", Some(&id));
+    crate::audit!(info, "album.add", "success", album_id = %id, count = changed, "{}", crate::log_text!(AlbumPhotosAdded));
+    state
+        .events
+        .notify_photos(&user.user_id, "album", Some(&id));
     Ok(ApiResponse::new(ChangedCount { changed }))
 }
 
@@ -236,8 +234,10 @@ pub async fn remove_items(
 ) -> AppResult<ApiResponse<ChangedCount>> {
     let changed =
         collection_service::remove_items(&state.db, &user.user_id, &id, &dto.file_ids).await?;
-    crate::audit!(info, "album.remove", "success", album_id = %id, count = changed, "照片移出相册");
-    state.events.notify_photos(&user.user_id, "album", Some(&id));
+    crate::audit!(info, "album.remove", "success", album_id = %id, count = changed, "{}", crate::log_text!(AlbumPhotosRemoved));
+    state
+        .events
+        .notify_photos(&user.user_id, "album", Some(&id));
     Ok(ApiResponse::new(ChangedCount { changed }))
 }
 
@@ -263,8 +263,10 @@ pub async fn reorder(
     ApiJson(dto): ApiJson<FileIdsDto>,
 ) -> AppResult<StatusCode> {
     collection_service::reorder(&state.db, &user.user_id, &id, &dto.file_ids).await?;
-    crate::audit!(info, "album.reorder", "success", album_id = %id, "相册重排");
-    state.events.notify_photos(&user.user_id, "album", Some(&id));
+    crate::audit!(info, "album.reorder", "success", album_id = %id, "{}", crate::log_text!(AlbumReordered));
+    state
+        .events
+        .notify_photos(&user.user_id, "album", Some(&id));
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -291,7 +293,7 @@ pub async fn set_cover(
     let album =
         collection_service::set_cover(&state.db, &user.user_id, &id, dto.file_id.as_deref())
             .await?;
-    crate::audit!(info, "album.cover", "success", album_id = %id, "设置相册封面");
+    crate::audit!(info, "album.cover", "success", album_id = %id, "{}", crate::log_text!(AlbumCoverSet));
     state.events.notify_photos(&user.user_id, "albums", None);
     Ok(ApiResponse::new(album))
 }
@@ -315,7 +317,16 @@ pub async fn favorite(
     user: AuthUser,
     ApiJson(dto): ApiJson<FileIdsDto>,
 ) -> AppResult<ApiResponse<ChangedCount>> {
-    mark(&state, &user, Mark::Favorite, "photo.favorite", "favorites", &dto, true).await
+    mark(
+        &state,
+        &user,
+        Mark::Favorite,
+        "photo.favorite",
+        "favorites",
+        &dto,
+        true,
+    )
+    .await
 }
 
 /// DELETE /photos/favorites
@@ -336,7 +347,16 @@ pub async fn unfavorite(
     user: AuthUser,
     ApiJson(dto): ApiJson<FileIdsDto>,
 ) -> AppResult<ApiResponse<ChangedCount>> {
-    mark(&state, &user, Mark::Favorite, "photo.unfavorite", "favorites", &dto, false).await
+    mark(
+        &state,
+        &user,
+        Mark::Favorite,
+        "photo.unfavorite",
+        "favorites",
+        &dto,
+        false,
+    )
+    .await
 }
 
 /// POST /photos/hidden
@@ -358,7 +378,16 @@ pub async fn hide(
     user: AuthUser,
     ApiJson(dto): ApiJson<FileIdsDto>,
 ) -> AppResult<ApiResponse<ChangedCount>> {
-    mark(&state, &user, Mark::Hidden, "photo.hide", "hidden", &dto, true).await
+    mark(
+        &state,
+        &user,
+        Mark::Hidden,
+        "photo.hide",
+        "hidden",
+        &dto,
+        true,
+    )
+    .await
 }
 
 /// DELETE /photos/hidden
@@ -379,7 +408,16 @@ pub async fn unhide(
     user: AuthUser,
     ApiJson(dto): ApiJson<FileIdsDto>,
 ) -> AppResult<ApiResponse<ChangedCount>> {
-    mark(&state, &user, Mark::Hidden, "photo.unhide", "hidden", &dto, false).await
+    mark(
+        &state,
+        &user,
+        Mark::Hidden,
+        "photo.unhide",
+        "hidden",
+        &dto,
+        false,
+    )
+    .await
 }
 
 async fn mark(
@@ -396,7 +434,14 @@ async fn mark(
     } else {
         collection_service::unmark(&state.db, &user.user_id, kind, &dto.file_ids).await?
     };
-    crate::audit!(info, event, "success", count = changed, "照片标记变更");
+    crate::audit!(
+        info,
+        event,
+        "success",
+        count = changed,
+        "{}",
+        crate::log_text!(PhotoMarkChanged)
+    );
     state.events.notify_photos(&user.user_id, scope, None);
     Ok(ApiResponse::new(ChangedCount { changed }))
 }
@@ -431,7 +476,7 @@ pub async fn hide_folder(
         "success",
         file_id = %response.id,
         hidden = dto.hidden,
-        "资料夹在照片中的可见性变更"
+        "{}", crate::log_text!(FolderPhotosVisibility)
     );
     state.events.notify(
         &user.user_id,

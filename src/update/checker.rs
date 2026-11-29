@@ -26,10 +26,12 @@ pub fn spawn(updater: Updater) {
 async fn tick(updater: &Updater) {
     if updater.check_due() {
         match updater.check().await {
-            Ok(Some(a)) => tracing::info!(version = %a.version, "有可用更新"),
-            Ok(None) => tracing::debug!("已是最新版本"),
+            Ok(Some(a)) => {
+                tracing::info!(version = %a.version, "{}", crate::log_text!(UpdateAvailable))
+            }
+            Ok(None) => tracing::debug!("{}", crate::log_text!(UpdateUpToDate)),
             Err(UpdateError::InProgress) => return,
-            Err(e) => tracing::warn!(error = %e, "检查更新失败"),
+            Err(e) => tracing::warn!(error = %e, "{}", crate::log_text!(UpdateCheckFailed)),
         }
     }
 
@@ -47,6 +49,6 @@ async fn tick(updater: &Updater) {
     // 不强制：有传输进行中就留到下一轮，绝不打断用户的上传/下载。
     match updater.install(false).await {
         Ok(()) | Err(UpdateError::Busy(_)) => {}
-        Err(e) => tracing::warn!(error = %e, "自动安装更新失败"),
+        Err(e) => tracing::warn!(error = %e, "{}", crate::log_text!(UpdateAutoInstallFailed)),
     }
 }

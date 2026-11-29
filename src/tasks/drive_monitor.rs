@@ -35,13 +35,13 @@ pub fn spawn(
             Ok(mut w) => {
                 for root in detector::watch_roots(&config.volumes_watch_path) {
                     if let Err(e) = w.watch(&root, RecursiveMode::NonRecursive) {
-                        tracing::warn!(root = %root.display(), error = %e, "watch 挂载根目录失败");
+                        tracing::warn!(root = %root.display(), error = %e, "{}", crate::log_text!(DriveWatchRootFailed));
                     }
                 }
                 Some(w)
             }
             Err(e) => {
-                tracing::warn!(error = %e, "无法创建硬盘监控 watcher，改用纯轮询");
+                tracing::warn!(error = %e, "{}", crate::log_text!(DriveWatcherFailed));
                 None
             }
         };
@@ -63,7 +63,7 @@ pub fn spawn(
                         "drive.attached",
                         "success",
                         mount = %chosen_mount.display(),
-                        "数据盘重新挂载"
+                        "{}", crate::log_text!(DriveAttached)
                     );
                     drive_manager.set_active(Some(chosen_mount.clone())).await;
                     notify_drive(&chat, true);
@@ -73,7 +73,7 @@ pub fn spawn(
                         "drive.detached",
                         "failure",
                         mount = %chosen_mount.display(),
-                        "数据盘已卸载，写操作将返回 503"
+                        "{}", crate::log_text!(DriveDetached)
                     );
                     drive_manager.set_active(None).await;
                     notify_drive(&chat, false);

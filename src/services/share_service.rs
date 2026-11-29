@@ -97,13 +97,12 @@ pub async fn resolve_public(db: &Db, token: &str) -> AppResult<(ShareLink, FileE
     }
 
     // 文件可能已被删除。
-    let file = sqlx::query_as::<_, FileEntry>(
-        "SELECT * FROM files WHERE id = ? AND is_deleted = 0",
-    )
-    .bind(&share.file_id)
-    .fetch_optional(db)
-    .await?
-    .ok_or(AppError::NotFound)?;
+    let file =
+        sqlx::query_as::<_, FileEntry>("SELECT * FROM files WHERE id = ? AND is_deleted = 0")
+            .bind(&share.file_id)
+            .fetch_optional(db)
+            .await?
+            .ok_or(AppError::NotFound)?;
 
     let (username,): (String,) = sqlx::query_as("SELECT username FROM users WHERE id = ?")
         .bind(&share.owner_id)
@@ -217,11 +216,21 @@ pub async fn update_recipients(
         return Err(AppError::BadRequest("公开链接没有收件人，不能修改".into()));
     }
     if ids.is_empty() {
-        return Err(AppError::BadRequest("recipient_ids 不能为空，要停止分享请撤销".into()));
+        return Err(AppError::BadRequest(
+            "recipient_ids 不能为空，要停止分享请撤销".into(),
+        ));
     }
     let wanted = validate_recipients(db, owner_id, ids).await?;
-    let added: Vec<String> = wanted.iter().filter(|u| !current.contains(u)).cloned().collect();
-    let removed: Vec<String> = current.iter().filter(|u| !wanted.contains(u)).cloned().collect();
+    let added: Vec<String> = wanted
+        .iter()
+        .filter(|u| !current.contains(u))
+        .cloned()
+        .collect();
+    let removed: Vec<String> = current
+        .iter()
+        .filter(|u| !wanted.contains(u))
+        .cloned()
+        .collect();
 
     let now = now_rfc3339();
     let mut tx = db.begin().await?;
@@ -254,7 +263,11 @@ pub async fn directory(db: &Db, user_id: &str) -> AppResult<Vec<PersonRef>> {
 
 /// 分享是否已过期（过期时间无法解析时按已过期处理，宁可拒绝）。
 fn is_expired(expires_at: Option<&str>) -> bool {
-    expires_at.is_some_and(|exp| parse_rfc3339(exp).map(|dt| dt <= Utc::now()).unwrap_or(true))
+    expires_at.is_some_and(|exp| {
+        parse_rfc3339(exp)
+            .map(|dt| dt <= Utc::now())
+            .unwrap_or(true)
+    })
 }
 
 /// 列出分享给我的、仍有效的分享（最新在前）。

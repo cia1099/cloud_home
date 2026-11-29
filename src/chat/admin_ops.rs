@@ -240,7 +240,7 @@ impl ChatService {
                 "invalid_confirmation",
                 provider = self.inner.kind.as_str(),
                 sender_id = %from.id,
-                "聊天：确认码错误，待确认操作已取消"
+                "{}", crate::log_text!(ChatConfirmWrong)
             );
             self.reply(&admin.chat_id, texts.confirmation_wrong()).await;
             return Ok(());
@@ -258,16 +258,14 @@ impl ChatService {
         let actor = self.actor(from);
         let env = &self.inner.env;
         let outcome = match pending.action {
-            Action::Delete => {
-                admin_service::delete_account(
-                    &self.inner.db,
-                    env.trash_retention_days,
-                    &target,
-                    &actor,
-                )
-                .await
-                .map(|(_, n)| texts.account_deleted(&name, n))
-            }
+            Action::Delete => admin_service::delete_account(
+                &self.inner.db,
+                env.trash_retention_days,
+                &target,
+                &actor,
+            )
+            .await
+            .map(|(_, n)| texts.account_deleted(&name, n)),
             Action::Purge => admin_service::purge_trash(
                 &self.inner.db,
                 &env.drive_manager,

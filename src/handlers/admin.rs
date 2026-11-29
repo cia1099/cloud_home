@@ -15,9 +15,9 @@ use axum::http::request::Parts;
 
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::user::{
-    APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, AdminActionResponse,
-    AdminApproveDto, AdminDecisionResponse, AdminPurgeResponse, AdminRejectDto, AdminTargetDto,
-    AdminUserItem, AdminUserListQuery, AdminUserListResponse, IdentityResponse, PROVIDER_PASSWORD,
+    APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, AdminActionResponse, AdminApproveDto,
+    AdminDecisionResponse, AdminPurgeResponse, AdminRejectDto, AdminTargetDto, AdminUserItem,
+    AdminUserListQuery, AdminUserListResponse, IdentityResponse, PROVIDER_PASSWORD,
 };
 use crate::openapi::ApiResponse;
 use crate::services::approval_service::{self, Decision};
@@ -49,7 +49,9 @@ impl FromRequestParts<AppState> for AdminGuard {
             &parts.extensions,
             state.config.trust_proxy_headers,
         );
-        let client = ip.map(|i| i.to_string()).unwrap_or_else(|| "unknown".into());
+        let client = ip
+            .map(|i| i.to_string())
+            .unwrap_or_else(|| "unknown".into());
         if !ip.map(is_local).unwrap_or(false) {
             crate::audit!(
                 warn,
@@ -57,7 +59,7 @@ impl FromRequestParts<AppState> for AdminGuard {
                 "failure",
                 reason = "remote_caller",
                 client_ip = %client,
-                "管理端点拒绝非本地调用"
+                "{}", crate::log_text!(AdminRemoteCaller)
             );
             state.chat.note_admin_auth_failure(&client).await;
             return Err(AppError::ForbiddenReason(
@@ -75,7 +77,8 @@ impl FromRequestParts<AppState> for AdminGuard {
                 "admin.auth",
                 "failure",
                 reason = "missing_admin_password",
-                "管理端点缺少口令"
+                "{}",
+                crate::log_text!(AdminPasswordMissing)
             );
             state.chat.note_admin_auth_failure(&client).await;
             return Err(AppError::Unauthorized);
@@ -86,7 +89,8 @@ impl FromRequestParts<AppState> for AdminGuard {
                 "admin.auth",
                 "failure",
                 reason = "bad_admin_password",
-                "管理端点口令错误"
+                "{}",
+                crate::log_text!(AdminPasswordWrong)
             );
             state.chat.note_admin_auth_failure(&client).await;
             return Err(AppError::Unauthorized);
@@ -204,8 +208,14 @@ pub async fn approve_user(
     _guard: AdminGuard,
     ApiJson(dto): ApiJson<AdminApproveDto>,
 ) -> AppResult<ApiResponse<AdminDecisionResponse>> {
-    decide(&state, &dto.identifier, dto.provider.as_deref(), Decision::Approve, dto.note.as_deref())
-        .await
+    decide(
+        &state,
+        &dto.identifier,
+        dto.provider.as_deref(),
+        Decision::Approve,
+        dto.note.as_deref(),
+    )
+    .await
 }
 
 /// POST /admin/users/reject — 拒绝待批准的账户；已拒绝则幂等返回，已批准则 409。
@@ -228,8 +238,14 @@ pub async fn reject_user(
     _guard: AdminGuard,
     ApiJson(dto): ApiJson<AdminRejectDto>,
 ) -> AppResult<ApiResponse<AdminDecisionResponse>> {
-    decide(&state, &dto.identifier, dto.provider.as_deref(), Decision::Reject, dto.reason.as_deref())
-        .await
+    decide(
+        &state,
+        &dto.identifier,
+        dto.provider.as_deref(),
+        Decision::Reject,
+        dto.reason.as_deref(),
+    )
+    .await
 }
 
 async fn decide(
@@ -240,7 +256,8 @@ async fn decide(
     note: Option<&str>,
 ) -> AppResult<ApiResponse<AdminDecisionResponse>> {
     let target = user_service::find_any(&state.db, identifier.trim(), provider).await?;
-    let decided = approval_service::decide(&state.db, &target.id, decision, DECIDED_BY, note, true).await?;
+    let decided =
+        approval_service::decide(&state.db, &target.id, decision, DECIDED_BY, note, true).await?;
     let u = decided.user;
     Ok(ApiResponse::new(AdminDecisionResponse {
         user_id: u.id,
@@ -274,8 +291,8 @@ pub async fn delete_user(
     _guard: AdminGuard,
     ApiJson(dto): ApiJson<AdminTargetDto>,
 ) -> AppResult<ApiResponse<AdminActionResponse>> {
-    let target = user_service::find_any(&state.db, dto.identifier.trim(), dto.provider.as_deref())
-        .await?;
+    let target =
+        user_service::find_any(&state.db, dto.identifier.trim(), dto.provider.as_deref()).await?;
     let (user, affected) = admin_service::delete_account(
         &state.db,
         state.config.trash_retention_days,
@@ -314,8 +331,8 @@ pub async fn restore_user(
     _guard: AdminGuard,
     ApiJson(dto): ApiJson<AdminTargetDto>,
 ) -> AppResult<ApiResponse<AdminActionResponse>> {
-    let target = user_service::find_any(&state.db, dto.identifier.trim(), dto.provider.as_deref())
-        .await?;
+    let target =
+        user_service::find_any(&state.db, dto.identifier.trim(), dto.provider.as_deref()).await?;
     let (user, affected) =
         admin_service::restore_account(&state.db, &target, ADMIN_ENDPOINT).await?;
 

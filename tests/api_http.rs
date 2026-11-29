@@ -133,7 +133,7 @@ impl Server {
             dir: dir.to_path_buf(),
         };
         let deadline = Instant::now() + Duration::from_secs(30);
-        // 就绪 = 这个子进程自己打印了「已启动」且监听着我们选的端口（而不是别人的服务）。
+        // 就绪 = 这个子进程自己打印了 “backend started”且监听着我们选的端口（而不是别人的服务）。
         let started = format!(":{port}");
         loop {
             if srv.child.try_wait().unwrap().is_some() {
@@ -143,7 +143,7 @@ impl Server {
             let log = std::fs::read_to_string(dir.join("stdout.log")).unwrap_or_default();
             if log
                 .lines()
-                .any(|l| l.contains("已启动") && l.contains(&started))
+                .any(|l| l.contains("backend started") && l.contains(&started))
             {
                 return Some(srv);
             }
@@ -3419,14 +3419,17 @@ fn photo_lightbox_size_and_photo_ids_do_not_cross_accounts() {
     assert_eq!(theirs.status, 404);
     assert_eq!(theirs.body, nothing.body, "不泄露存在性");
     assert!(srv.get(&bob, "/photos").items().is_empty());
-    assert!(srv.get(&bob, "/photos/timeline").data()["days"]
-        .as_array()
-        .unwrap()
-        .is_empty());
+    assert!(
+        srv.get(&bob, "/photos/timeline").data()["days"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]
-fn photo_pages_with_identical_timestamps_have_no_gaps_or_duplicates_even_when_photos_leave_midway() {
+fn photo_pages_with_identical_timestamps_have_no_gaps_or_duplicates_even_when_photos_leave_midway()
+{
     let srv = Server::start();
     let alice = srv.signup("alice");
     // 12 张拍摄时间完全相同：只能靠 id 决定次序，翻页不能漏也不能重。
@@ -3774,7 +3777,11 @@ fn dms(x: f64) -> Vec<u8> {
     let m = ((x - d) * 60.0).floor();
     let s = ((x - d) * 60.0 - m) * 60.0;
     let mut v = Vec::new();
-    for (num, den) in [(d as u32, 1u32), (m as u32, 1), ((s * 10000.0) as u32, 10000)] {
+    for (num, den) in [
+        (d as u32, 1u32),
+        (m as u32, 1),
+        ((s * 10000.0) as u32, 10000),
+    ] {
         v.extend(num.to_be_bytes());
         v.extend(den.to_be_bytes());
     }
@@ -3811,9 +3818,27 @@ fn exif_jpeg(make: &str, model: &str, date: &str, gps: Option<(f64, f64)>) -> Ve
     body.extend(ifd_bytes(&[(0x9003, 2, dc, dv)], &mut data, data_start));
     if let Some((lat, lon)) = gps {
         let g: Vec<IfdEntry> = vec![
-            (1, 2, 2, if lat < 0.0 { b"S\0".to_vec() } else { b"N\0".to_vec() }),
+            (
+                1,
+                2,
+                2,
+                if lat < 0.0 {
+                    b"S\0".to_vec()
+                } else {
+                    b"N\0".to_vec()
+                },
+            ),
             (2, 5, 3, dms(lat)),
-            (3, 2, 2, if lon < 0.0 { b"W\0".to_vec() } else { b"E\0".to_vec() }),
+            (
+                3,
+                2,
+                2,
+                if lon < 0.0 {
+                    b"W\0".to_vec()
+                } else {
+                    b"E\0".to_vec()
+                },
+            ),
             (4, 5, 3, dms(lon)),
         ];
         body.extend(ifd_bytes(&g, &mut data, data_start));
@@ -3876,7 +3901,12 @@ fn album_ids(srv: &Server, who: &Acct, album: &str) -> Vec<String> {
 }
 
 fn new_album(srv: &Server, who: &Acct, name: &str) -> String {
-    let r = srv.call(Some(who), "POST", "/photos/albums", Some(&json!({"name": name})));
+    let r = srv.call(
+        Some(who),
+        "POST",
+        "/photos/albums",
+        Some(&json!({"name": name})),
+    );
     assert_eq!(r.status, 201, "{}", r.body);
     r.data()["id"].as_str().unwrap().to_string()
 }
@@ -3898,7 +3928,12 @@ fn collections_never_cross_accounts() {
         &format!("/photos/albums/{a_album}/items"),
         Some(&ids(&[&a_photo])),
     );
-    srv.call(Some(&alice), "POST", "/photos/favorites", Some(&ids(&[&a_photo])));
+    srv.call(
+        Some(&alice),
+        "POST",
+        "/photos/favorites",
+        Some(&ids(&[&a_photo])),
+    );
     let b_album = new_album(&srv, &bob, "Bobs");
 
     // Bob 看不到、也动不了 Alice 的相册：全是 404，与不存在的 id 一致。
@@ -3906,15 +3941,39 @@ fn collections_never_cross_accounts() {
     assert_eq!(missing.status, 404);
     for (m, p, body) in [
         ("GET", format!("/photos/albums/{a_album}"), None),
-        ("PATCH", format!("/photos/albums/{a_album}"), Some(json!({"name": "x"}))),
+        (
+            "PATCH",
+            format!("/photos/albums/{a_album}"),
+            Some(json!({"name": "x"})),
+        ),
         ("DELETE", format!("/photos/albums/{a_album}"), None),
-        ("POST", format!("/photos/albums/{a_album}/items"), Some(ids(&[&b_photo]))),
-        ("DELETE", format!("/photos/albums/{a_album}/items"), Some(ids(&[&a_photo]))),
-        ("PUT", format!("/photos/albums/{a_album}/order"), Some(ids(&[&a_photo]))),
-        ("PUT", format!("/photos/albums/{a_album}/cover"), Some(json!({"file_id": a_photo}))),
+        (
+            "POST",
+            format!("/photos/albums/{a_album}/items"),
+            Some(ids(&[&b_photo])),
+        ),
+        (
+            "DELETE",
+            format!("/photos/albums/{a_album}/items"),
+            Some(ids(&[&a_photo])),
+        ),
+        (
+            "PUT",
+            format!("/photos/albums/{a_album}/order"),
+            Some(ids(&[&a_photo])),
+        ),
+        (
+            "PUT",
+            format!("/photos/albums/{a_album}/cover"),
+            Some(json!({"file_id": a_photo})),
+        ),
         ("GET", format!("/photos?album={a_album}"), None),
         ("GET", format!("/photos/timeline?album={a_album}"), None),
-        ("PUT", format!("/folders/{a_folder}/hide-from-photos"), Some(json!({"hidden": true}))),
+        (
+            "PUT",
+            format!("/folders/{a_folder}/hide-from-photos"),
+            Some(json!({"hidden": true})),
+        ),
     ] {
         let r = srv.call(Some(&bob), m, &p, body.as_ref());
         assert_eq!(r.status, 404, "{m} {p}: {}", r.body);
@@ -3929,7 +3988,10 @@ fn collections_never_cross_accounts() {
         let r = srv.call(Some(&bob), "POST", &p, Some(&ids(&[&a_photo])));
         assert_eq!(r.status, 404, "{p}: {}", r.body);
     }
-    assert_eq!(srv.get(&bob, &format!("/photos?folder={a_folder}")).status, 404);
+    assert_eq!(
+        srv.get(&bob, &format!("/photos?folder={a_folder}")).status,
+        404
+    );
     // 把 Alice 的照片 id 混进批量请求里，整批失败，自己的那张也不生效。
     let r = srv.call(
         Some(&bob),
@@ -3947,10 +4009,12 @@ fn collections_never_cross_accounts() {
     let r = srv.get(&bob, "/photos/largest");
     assert_eq!(r.data().as_array().unwrap().len(), 1);
     assert_eq!(r.data()[0]["id"], b_photo);
-    assert!(srv.get(&bob, "/photos/duplicates").data()["groups"]
-        .as_array()
-        .unwrap()
-        .is_empty());
+    assert!(
+        srv.get(&bob, "/photos/duplicates").data()["groups"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
     assert!(srv.get(&bob, "/photos?favorite=true").items().is_empty());
     // Alice 的数据没被动过。
     assert_eq!(album_ids(&srv, &alice, &a_album), [a_photo.as_str()]);
@@ -3984,7 +4048,12 @@ fn albums_are_virtual_trash_and_restore_follow_the_photo_and_deleting_an_album_k
     let path = format!("/photos/albums/{album}");
     let items_path = format!("{path}/items");
 
-    let r = srv.call(Some(&alice), "POST", &items_path, Some(&ids(&[&p2, &p1, &p3])));
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        &items_path,
+        Some(&ids(&[&p2, &p1, &p3])),
+    );
     assert_eq!((r.status, r.data()["changed"].as_u64()), (200, Some(3)));
     // 再加一次：已在里面的忽略；加入不移动也不复制文件。
     let r = srv.call(Some(&alice), "POST", &items_path, Some(&ids(&[&p2])));
@@ -4004,8 +4073,13 @@ fn albums_are_virtual_trash_and_restore_follow_the_photo_and_deleting_an_album_k
         404
     );
     assert_eq!(
-        srv.call(Some(&alice), "POST", &items_path, Some(&json!({"file_ids": []})))
-            .status,
+        srv.call(
+            Some(&alice),
+            "POST",
+            &items_path,
+            Some(&json!({"file_ids": []}))
+        )
+        .status,
         400
     );
 
@@ -4052,8 +4126,13 @@ fn albums_are_virtual_trash_and_restore_follow_the_photo_and_deleting_an_album_k
     assert_eq!(r.data()["cover_file_id"], p1);
     let stray = srv.upload(&alice, None, "stray.png", &png_bytes());
     assert_eq!(
-        srv.call(Some(&alice), "PUT", &cover, Some(&json!({"file_id": stray})))
-            .status,
+        srv.call(
+            Some(&alice),
+            "PUT",
+            &cover,
+            Some(&json!({"file_id": stray}))
+        )
+        .status,
         404
     );
 
@@ -4062,7 +4141,11 @@ fn albums_are_virtual_trash_and_restore_follow_the_photo_and_deleting_an_album_k
     assert_eq!(album_ids(&srv, &alice, &album), [p3.clone(), p2.clone()]);
     let a = srv.get(&alice, &path);
     assert_eq!(a.data()["item_count"], 2);
-    assert_eq!(a.data()["cover_file_id"], p3, "封面被丢进回收站，回到第一张");
+    assert_eq!(
+        a.data()["cover_file_id"],
+        p3,
+        "封面被丢进回收站，回到第一张"
+    );
     let tid = srv.trash_id(&alice, &p1);
     srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None);
     assert_eq!(
@@ -4079,37 +4162,57 @@ fn albums_are_virtual_trash_and_restore_follow_the_photo_and_deleting_an_album_k
     let r = srv.call(Some(&alice), "DELETE", &items_path, Some(&ids(&[&p2])));
     assert_eq!(r.data()["changed"], 1);
     assert_eq!(album_ids(&srv, &alice, &album), [p3.clone(), p1.clone()]);
-    assert_eq!(srv.get(&alice, "/photos").items().len(), 4, "照片仍在照片流里");
+    assert_eq!(
+        srv.get(&alice, "/photos").items().len(),
+        4,
+        "照片仍在照片流里"
+    );
 
     // 删除相册：204，照片与文件原样保留。
     let before = srv.disk_files().len();
     assert_eq!(srv.call(Some(&alice), "DELETE", &path, None).status, 204);
     assert_eq!(srv.get(&alice, &path).status, 404);
-    assert!(srv
-        .get(&alice, "/photos/albums")
-        .data()
-        .as_array()
-        .unwrap()
-        .is_empty());
+    assert!(
+        srv.get(&alice, "/photos/albums")
+            .data()
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
     assert_eq!(srv.get(&alice, "/photos").items().len(), 4);
     assert_eq!(srv.disk_files().len(), before);
     assert!(trash_is_empty(&srv, &alice), "删相册不会把照片送进回收站");
 
     // 收藏同理：进回收站不丢，还原后回来。
-    srv.call(Some(&alice), "POST", "/photos/favorites", Some(&ids(&[&p2])));
+    srv.call(
+        Some(&alice),
+        "POST",
+        "/photos/favorites",
+        Some(&ids(&[&p2])),
+    );
     srv.delete_file(&alice, &p2);
     assert!(srv.get(&alice, "/photos?favorite=true").items().is_empty());
     let tid = srv.trash_id(&alice, &p2);
     srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None);
     assert_eq!(srv.get(&alice, "/photos?favorite=true").items().len(), 1);
-    let r = srv.call(Some(&alice), "DELETE", "/photos/favorites", Some(&ids(&[&p2])));
+    let r = srv.call(
+        Some(&alice),
+        "DELETE",
+        "/photos/favorites",
+        Some(&ids(&[&p2])),
+    );
     assert_eq!(r.data()["changed"], 1);
     assert!(srv.get(&alice, "/photos?favorite=true").items().is_empty());
     // 名称校验。
     for bad in ["", "   "] {
         assert_eq!(
-            srv.call(Some(&alice), "POST", "/photos/albums", Some(&json!({"name": bad})))
-                .status,
+            srv.call(
+                Some(&alice),
+                "POST",
+                "/photos/albums",
+                Some(&json!({"name": bad}))
+            )
+            .status,
             400
         );
     }
@@ -4126,8 +4229,18 @@ fn hidden_folders_and_hidden_photos_are_excluded_everywhere_but_stay_in_drive() 
     let s2 = srv.upload(&alice, Some(&inner), "s2.png", &png_bytes());
     let album = new_album(&srv, &alice, "Mixed");
     let album_items = format!("/photos/albums/{album}/items");
-    srv.call(Some(&alice), "POST", &album_items, Some(&ids(&[&open, &s1])));
-    srv.call(Some(&alice), "POST", "/photos/favorites", Some(&ids(&[&s1, &open])));
+    srv.call(
+        Some(&alice),
+        "POST",
+        &album_items,
+        Some(&ids(&[&open, &s1])),
+    );
+    srv.call(
+        Some(&alice),
+        "POST",
+        "/photos/favorites",
+        Some(&ids(&[&s1, &open])),
+    );
     let smart = srv
         .call(
             Some(&alice),
@@ -4164,7 +4277,10 @@ fn hidden_folders_and_hidden_photos_are_excluded_everywhere_but_stay_in_drive() 
     let only_open = ["open.png"];
     let none: Vec<String> = Vec::new();
     assert_eq!(photo_names(&srv.get(&alice, "/photos")), only_open);
-    assert_eq!(photo_names(&srv.get(&alice, "/photos?favorite=true")), only_open);
+    assert_eq!(
+        photo_names(&srv.get(&alice, "/photos?favorite=true")),
+        only_open
+    );
     assert_eq!(
         photo_names(&srv.get(&alice, &format!("/photos?album={album}"))),
         only_open
@@ -4202,7 +4318,11 @@ fn hidden_folders_and_hidden_photos_are_excluded_everywhere_but_stay_in_drive() 
         ex.body
     );
     assert_eq!(
-        srv.get(&alice, "/photos/largest").data().as_array().unwrap().len(),
+        srv.get(&alice, "/photos/largest")
+            .data()
+            .as_array()
+            .unwrap()
+            .len(),
         1
     );
     // 在文件视图里它们原样都在。
@@ -4236,10 +4356,15 @@ fn hidden_folders_and_hidden_photos_are_excluded_everywhere_but_stay_in_drive() 
     let r = srv.call(Some(&alice), "POST", "/photos/hidden", Some(&ids(&[&s2])));
     assert_eq!(r.data()["changed"], 1);
     assert!(!photo_names(&srv.get(&alice, "/photos")).contains(&"s2.png".to_string()));
-    assert_eq!(photo_names(&srv.get(&alice, "/photos?hidden=only")), ["s2.png"]);
+    assert_eq!(
+        photo_names(&srv.get(&alice, "/photos?hidden=only")),
+        ["s2.png"]
+    );
     srv.call(Some(&alice), "POST", &album_items, Some(&ids(&[&s2])));
-    assert!(photo_names(&srv.get(&alice, &format!("/photos?album={album}")))
-        .contains(&"s2.png".to_string()));
+    assert!(
+        photo_names(&srv.get(&alice, &format!("/photos?album={album}")))
+            .contains(&"s2.png".to_string())
+    );
     assert_eq!(srv.get(&alice, "/photos?hidden=maybe").status, 400);
     srv.call(Some(&alice), "DELETE", "/photos/hidden", Some(&ids(&[&s2])));
     assert_eq!(srv.get(&alice, "/photos").items().len(), 3);
@@ -4267,7 +4392,12 @@ fn automatic_categories_places_and_cameras_on_sample_files() {
         "otd.jpg",
         &exif_jpeg("Apple", "iPhone 15", &format!("2020:{md} 10:00:00"), None),
     );
-    srv.upload(&alice, None, "Screenshot 2024-01-01.png", &png_sized(300, 200));
+    srv.upload(
+        &alice,
+        None,
+        "Screenshot 2024-01-01.png",
+        &png_sized(300, 200),
+    );
     srv.upload(&alice, None, "IMG_9.png", &png_sized(1170, 2532));
     srv.upload(&alice, None, "wide.png", &png_sized(2600, 1000));
     srv.upload(&alice, None, "anim.gif", &gif_frames(3));
@@ -4296,8 +4426,14 @@ fn automatic_categories_places_and_cameras_on_sample_files() {
     assert_eq!(names("category=animated"), ["anim.gif"]);
     assert_eq!(names("category=large"), ["big.png"]);
     assert_eq!(names("category=on_this_day"), ["otd.jpg"]);
-    assert_eq!(names(&format!("camera={}", enc("Canon EOS R5"))), ["paris.jpg"]);
-    assert_eq!(names(&format!("camera={}", enc("Apple iPhone 15"))), ["otd.jpg"]);
+    assert_eq!(
+        names(&format!("camera={}", enc("Canon EOS R5"))),
+        ["paris.jpg"]
+    );
+    assert_eq!(
+        names(&format!("camera={}", enc("Apple iPhone 15"))),
+        ["otd.jpg"]
+    );
     assert_eq!(names(&format!("place={}", enc("Paris, FR"))), ["paris.jpg"]);
     assert_eq!(srv.get(&alice, "/photos?category=bogus").status, 400);
 
@@ -4457,27 +4593,31 @@ fn photo_collection_changes_are_audited_and_pushed_over_sse_to_the_owner_only() 
     assert_eq!(b.next(Duration::from_secs(5)).unwrap().0, "usage");
 
     let album = new_album(&srv, &alice, "Live");
-    assert!(a
-        .wait_for("photos.changed", |d| d["scope"] == "albums")
-        .is_some());
+    assert!(
+        a.wait_for("photos.changed", |d| d["scope"] == "albums")
+            .is_some()
+    );
     srv.call(
         Some(&alice),
         "POST",
         &format!("/photos/albums/{album}/items"),
         Some(&ids(&[&p])),
     );
-    assert!(a
-        .wait_for("photos.changed", |d| d["scope"] == "album"
+    assert!(
+        a.wait_for("photos.changed", |d| d["scope"] == "album"
             && d["album_id"] == album.as_str())
-        .is_some());
+            .is_some()
+    );
     srv.call(Some(&alice), "POST", "/photos/favorites", Some(&ids(&[&p])));
-    assert!(a
-        .wait_for("photos.changed", |d| d["scope"] == "favorites")
-        .is_some());
+    assert!(
+        a.wait_for("photos.changed", |d| d["scope"] == "favorites")
+            .is_some()
+    );
     srv.call(Some(&alice), "POST", "/photos/hidden", Some(&ids(&[&p])));
-    assert!(a
-        .wait_for("photos.changed", |d| d["scope"] == "hidden")
-        .is_some());
+    assert!(
+        a.wait_for("photos.changed", |d| d["scope"] == "hidden")
+            .is_some()
+    );
     assert!(
         !b.sees("photos.changed", Duration::from_secs(1)),
         "别的账户收到了合集事件"
@@ -4490,11 +4630,17 @@ fn photo_collection_changes_are_audited_and_pushed_over_sse_to_the_owner_only() 
         &format!("/folders/{folder}/hide-from-photos"),
         Some(&json!({"hidden": true})),
     );
-    assert!(a
-        .wait_for("files", |d| d["kind"] == "updated"
+    assert!(
+        a.wait_for("files", |d| d["kind"] == "updated"
             && d["file"]["hide_from_photos"] == true)
-        .is_some());
-    srv.call(Some(&alice), "DELETE", &format!("/photos/albums/{album}"), None);
+            .is_some()
+    );
+    srv.call(
+        Some(&alice),
+        "DELETE",
+        &format!("/photos/albums/{album}"),
+        None,
+    );
 
     eventually("审计日志落盘", || {
         let log = srv.log_text();
@@ -4569,7 +4715,15 @@ fn no_network_request_carries_photo_coordinates() {
     // （「根本不联网」是最强的保证；源码层面的保证见 `places` 模块的单元测试。）
     std::thread::sleep(Duration::from_secs(2));
     let seen = String::from_utf8_lossy(&proxy.seen.lock().unwrap()).to_string();
-    for needle in ["35.69", "139.69", "35.690", "139.692", "Tokyo", "tokyo.jpg", "latitude"] {
+    for needle in [
+        "35.69",
+        "139.69",
+        "35.690",
+        "139.692",
+        "Tokyo",
+        "tokyo.jpg",
+        "latitude",
+    ] {
         assert!(!seen.contains(needle), "出站请求里出现了 {needle}：{seen}");
     }
 }
@@ -4580,10 +4734,18 @@ fn photos_settings_are_per_account_and_find_the_photos_folder() {
     let r = srv.get(&alice, "/me/photos-settings");
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(r.data()["organize_by_month"], false);
-    assert!(r.data()["folder_id"].is_null(), "第一次上传前还没有 Photos 文件夹");
+    assert!(
+        r.data()["folder_id"].is_null(),
+        "第一次上传前还没有 Photos 文件夹"
+    );
 
     // 空 PATCH 不改任何东西。
-    let r = srv.call(Some(&alice), "PATCH", "/me/photos-settings", Some(&json!({})));
+    let r = srv.call(
+        Some(&alice),
+        "PATCH",
+        "/me/photos-settings",
+        Some(&json!({})),
+    );
     assert_eq!(r.status, 200);
     assert_eq!(r.data()["organize_by_month"], false);
 
@@ -4593,7 +4755,10 @@ fn photos_settings_are_per_account_and_find_the_photos_folder() {
     srv.folder(&alice, Some(&other), "Photos");
     assert!(srv.get(&alice, "/me/photos-settings").data()["folder_id"].is_null());
     let photos = srv.folder(&alice, None, "Photos");
-    assert_eq!(srv.get(&alice, "/me/photos-settings").data()["folder_id"], photos.as_str());
+    assert_eq!(
+        srv.get(&alice, "/me/photos-settings").data()["folder_id"],
+        photos.as_str()
+    );
 
     let r = srv.call(
         Some(&alice),
@@ -4603,7 +4768,10 @@ fn photos_settings_are_per_account_and_find_the_photos_folder() {
     );
     assert_eq!(r.data()["organize_by_month"], true);
     assert_eq!(r.data()["folder_id"], photos.as_str());
-    assert_eq!(srv.get(&alice, "/me/photos-settings").data()["organize_by_month"], true);
+    assert_eq!(
+        srv.get(&alice, "/me/photos-settings").data()["organize_by_month"],
+        true
+    );
     let b = srv.get(&bob, "/me/photos-settings");
     assert_eq!(b.data()["organize_by_month"], false, "设置按账户隔离");
     assert_eq!(b.data()["folder_id"], bobs_photos.as_str());
@@ -4611,8 +4779,15 @@ fn photos_settings_are_per_account_and_find_the_photos_folder() {
     // 放进回收站后不再算「已有」。
     srv.delete_file(&alice, &photos);
     assert!(srv.get(&alice, "/me/photos-settings").data()["folder_id"].is_null());
-    assert_eq!(srv.call(None, "GET", "/me/photos-settings", None).status, 401);
-    assert_eq!(srv.call(None, "PATCH", "/me/photos-settings", Some(&json!({}))).status, 401);
+    assert_eq!(
+        srv.call(None, "GET", "/me/photos-settings", None).status,
+        401
+    );
+    assert_eq!(
+        srv.call(None, "PATCH", "/me/photos-settings", Some(&json!({})))
+            .status,
+        401
+    );
 }
 
 #[test]
@@ -4652,8 +4827,16 @@ fn photo_count_matches_the_list_filters_and_is_per_account() {
     assert_eq!(total(""), 1, "回收站里的不计");
     assert_eq!(srv.get(&alice, "/photos/count?from=bad").status, 400);
     assert_eq!(srv.get(&alice, "/photos/count?folder=nope").status, 404);
-    assert_eq!(srv.get(&bob, &format!("/photos/count?album={album}")).status, 404);
-    assert_eq!(srv.get(&bob, &format!("/photos/count?folder={folder}")).status, 404);
+    assert_eq!(
+        srv.get(&bob, &format!("/photos/count?album={album}"))
+            .status,
+        404
+    );
+    assert_eq!(
+        srv.get(&bob, &format!("/photos/count?folder={folder}"))
+            .status,
+        404
+    );
     assert_eq!(srv.call(None, "GET", "/photos/count", None).status, 401);
 }
 
@@ -4674,11 +4857,22 @@ fn photos_carry_hidden_and_explore_reports_pending_scans() {
     let marks = |r: &Resp| -> Vec<(String, bool)> {
         r.items()
             .iter()
-            .map(|i| (i["name"].as_str().unwrap().to_string(), i["hidden"].as_bool().unwrap()))
+            .map(|i| {
+                (
+                    i["name"].as_str().unwrap().to_string(),
+                    i["hidden"].as_bool().unwrap(),
+                )
+            })
             .collect()
     };
-    assert_eq!(marks(&srv.get(&alice, "/photos")), [("b.png".to_string(), false)]);
-    assert_eq!(marks(&srv.get(&alice, "/photos?hidden=only")), [("a.png".to_string(), true)]);
+    assert_eq!(
+        marks(&srv.get(&alice, "/photos")),
+        [("b.png".to_string(), false)]
+    );
+    assert_eq!(
+        marks(&srv.get(&alice, "/photos?hidden=only")),
+        [("a.png".to_string(), true)]
+    );
     assert_eq!(
         marks(&srv.get(&alice, &format!("/photos?album={album}"))),
         [("a.png".to_string(), true)]
@@ -4718,7 +4912,12 @@ fn batch_delete_is_atomic_isolated_and_undoable() {
         let r = srv.call(Some(&alice), "POST", "/files/batch-delete", Some(&body));
         assert_eq!(r.status, 400, "{}", r.body);
     }
-    let anon = srv.call(None, "POST", "/files/batch-delete", Some(&json!({"ids": [a]})));
+    let anon = srv.call(
+        None,
+        "POST",
+        "/files/batch-delete",
+        Some(&json!({"ids": [a]})),
+    );
     assert_eq!(anon.status, 401);
 
     // 重复 id 只算一次；资料夹与其子孙同时给出时，子孙随资料夹走、不另建记录。
@@ -4746,5 +4945,8 @@ fn batch_delete_is_atomic_isolated_and_undoable() {
     assert_eq!(srv.call(Some(&bob), "POST", &restore, None).status, 404);
     assert_eq!(srv.call(Some(&alice), "POST", &restore, None).status, 200);
     let names = photo_names(&srv.get(&alice, "/photos"));
-    assert!(names.contains(&"a.png".to_string()) && names.contains(&"c.png".to_string()), "{names:?}");
+    assert!(
+        names.contains(&"a.png".to_string()) && names.contains(&"c.png".to_string()),
+        "{names:?}"
+    );
 }

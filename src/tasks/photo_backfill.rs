@@ -19,7 +19,7 @@ async fn run_pass(db: &Db, root: &std::path::Path) -> bool {
             Ok(0) => break,
             Ok(_) => tokio::task::yield_now().await,
             Err(e) => {
-                tracing::warn!(error = %e, "照片元数据回填出错");
+                tracing::warn!(error = %e, "{}", crate::log_text!(PhotoBackfillFailed));
                 return false;
             }
         }
@@ -29,7 +29,7 @@ async fn run_pass(db: &Db, root: &std::path::Path) -> bool {
             Ok(0) => return true,
             Ok(_) => tokio::time::sleep(EXTRA_PAUSE).await,
             Err(e) => {
-                tracing::warn!(error = %e, "照片扩展元数据回填出错");
+                tracing::warn!(error = %e, "{}", crate::log_text!(PhotoExtBackfillFailed));
                 return false;
             }
         }

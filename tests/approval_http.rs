@@ -56,7 +56,10 @@ impl Server {
                 return srv;
             }
         }
-        panic!("服务连续 5 次启动失败（端口被占用？）：\n{}", Self::read_log(&dir));
+        panic!(
+            "服务连续 5 次启动失败（端口被占用？）：\n{}",
+            Self::read_log(&dir)
+        );
     }
 
     fn try_start(dir: &Path, env: &[(&str, &str)]) -> Option<Self> {
@@ -89,7 +92,11 @@ impl Server {
             cmd.env(k, v);
         }
         let child = cmd.spawn().unwrap();
-        let mut srv = Self { child, port, dir: dir.to_path_buf() };
+        let mut srv = Self {
+            child,
+            port,
+            dir: dir.to_path_buf(),
+        };
         if srv.wait_ready(log_start) {
             return Some(srv);
         }
@@ -99,7 +106,7 @@ impl Server {
         None
     }
 
-    /// 以服务自己写出的“已启动”日志为准（只看本次启动之后追加的部分）：
+    /// 以服务自己写出的“backend started”日志为准（只看本次启动之后追加的部分）：
     /// 光是端口能连并不能证明是自己的进程，可能连上了别的服务。
     /// 子进程提前退出（如绑定失败）返回 false。
     fn wait_ready(&mut self, log_start: u64) -> bool {
@@ -107,7 +114,7 @@ impl Server {
         while Instant::now() < deadline {
             let log = std::fs::read(self.dir.join("stdout.log")).unwrap_or_default();
             if String::from_utf8_lossy(&log[(log_start as usize).min(log.len())..])
-                .contains("Cloud Home 后端已启动")
+                .contains("Cloud Home backend started")
             {
                 return true;
             }
@@ -126,24 +133,36 @@ impl Server {
         std::mem::take(&mut self.dir)
     }
 
-    fn call(&self, method: &str, path: &str, headers: &[(&str, &str)], body: Option<&Value>) -> Resp {
+    fn call(
+        &self,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Option<&Value>,
+    ) -> Resp {
         let mut s = TcpStream::connect(("127.0.0.1", self.port)).unwrap();
         s.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
         let payload = body.map(Value::to_string).unwrap_or_default();
-        let mut req = format!(
-            "{method} /api/v1{path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
-        );
+        let mut req =
+            format!("{method} /api/v1{path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
         for (k, v) in headers {
             req.push_str(&format!("{k}: {v}\r\n"));
         }
         if body.is_some() {
             req.push_str("Content-Type: application/json\r\n");
         }
-        req.push_str(&format!("Content-Length: {}\r\n\r\n{payload}", payload.len()));
+        req.push_str(&format!(
+            "Content-Length: {}\r\n\r\n{payload}",
+            payload.len()
+        ));
         s.write_all(req.as_bytes()).unwrap();
         let mut raw = Vec::new();
         if let Err(e) = s.read_to_end(&mut raw) {
-            panic!("{method} {path}: {e}; got {} bytes\n{}", raw.len(), self.log_text());
+            panic!(
+                "{method} {path}: {e}; got {} bytes\n{}",
+                raw.len(),
+                self.log_text()
+            );
         }
         let text = String::from_utf8_lossy(&raw).into_owned();
         let (head, body) = text.split_once("\r\n\r\n").unwrap();
@@ -191,7 +210,11 @@ impl Server {
     }
 
     fn admin_post(&self, action: &str, email: &str) -> Resp {
-        self.admin("POST", &format!("/admin/users/{action}"), Some(&json!({"identifier": email})))
+        self.admin(
+            "POST",
+            &format!("/admin/users/{action}"),
+            Some(&json!({"identifier": email})),
+        )
     }
 
     /// 管理端列表里该邮箱对应账户的整行。
@@ -201,13 +224,24 @@ impl Server {
             .as_array()
             .unwrap()
             .iter()
-            .find(|u| u["identities"].as_array().unwrap().iter().any(|i| i["identifier"] == email))
+            .find(|u| {
+                u["identities"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|i| i["identifier"] == email)
+            })
             .unwrap_or_else(|| panic!("找不到 {email}：{}", list.body))
             .clone()
     }
 
     fn me(&self, token: &str) -> Resp {
-        self.call("GET", "/auth/me", &[("Authorization", &format!("Bearer {token}"))], None)
+        self.call(
+            "GET",
+            "/auth/me",
+            &[("Authorization", &format!("Bearer {token}"))],
+            None,
+        )
     }
 
     /// 连上这台服务正在用的 SQLite 文件，供测试直接改数据 / 造「不可能经 API 产生」的状态。
@@ -246,7 +280,11 @@ impl Drop for Server {
 /// 取一个当前空闲的端口。释放到服务绑定之间有空窗，别的进程（或并行的测试）可能抢走，
 /// 所以调用者必须用 `Server::wait_ready` 确认服务确实绑定成功，失败则换端口重试。
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
 
 fn db_file(dir: &Path) -> PathBuf {
@@ -254,7 +292,9 @@ fn db_file(dir: &Path) -> PathBuf {
 }
 
 fn collect_files(dir: &Path, out: &mut String) {
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
     for e in rd.flatten() {
         let p = e.path();
         if p.is_dir() {
@@ -292,15 +332,28 @@ fn first_local_registration_is_approved_and_second_is_pending_without_token() {
     let first = srv.register("Owner", "owner@home.test", None);
     assert_eq!(first.status, 201);
     assert!(first.body["data"]["token"].is_string());
-    assert!(first.header("set-cookie").is_some_and(|c| c.starts_with("auth_token=")));
+    assert!(
+        first
+            .header("set-cookie")
+            .is_some_and(|c| c.starts_with("auth_token="))
+    );
     assert_eq!(srv.login("owner@home.test", PASSWORD).status, 200);
-    assert_eq!(srv.user("owner@home.test")["approval_decided_by"], "bootstrap");
+    assert_eq!(
+        srv.user("owner@home.test")["approval_decided_by"],
+        "bootstrap"
+    );
 
     let second = srv.register("Guest", "guest@home.test", None);
     assert_eq!(second.status, 202);
     assert_eq!(second.body["data"]["status"], "pending_approval");
-    assert!(second.header("set-cookie").is_none(), "pending 注册不得设 Cookie");
-    assert!(!second.body.to_string().contains("token"), "pending 注册不得返回令牌");
+    assert!(
+        second.header("set-cookie").is_none(),
+        "pending 注册不得设 Cookie"
+    );
+    assert!(
+        !second.body.to_string().contains("token"),
+        "pending 注册不得返回令牌"
+    );
 }
 
 #[test]
@@ -333,7 +386,10 @@ fn soft_deleted_rows_keep_the_table_non_empty_for_bootstrap() {
 fn pending_and_rejected_can_neither_obtain_nor_use_a_token() {
     let srv = server_with_owner();
     srv.register("Guest", "guest@home.test", None);
-    let id = srv.user("guest@home.test")["id"].as_str().unwrap().to_string();
+    let id = srv.user("guest@home.test")["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     // 密码对 → 403 ACCOUNT_PENDING，且没有令牌 / Cookie；密码错 → 401，不泄露状态。
     let pending = srv.login("guest@home.test", PASSWORD);
@@ -346,11 +402,18 @@ fn pending_and_rejected_can_neither_obtain_nor_use_a_token() {
     let token = forged_token(&id);
     assert_eq!(srv.me(&token).status, 401);
     let cookie = format!("auth_token={token}");
-    assert_eq!(srv.call("GET", "/files", &[("Cookie", &cookie)], None).status, 401);
+    assert_eq!(
+        srv.call("GET", "/files", &[("Cookie", &cookie)], None)
+            .status,
+        401
+    );
 
     assert_eq!(srv.admin_post("reject", "guest@home.test").status, 200);
     let rejected = srv.login("guest@home.test", PASSWORD);
-    assert_eq!((rejected.status, rejected.code()), (403, "ACCOUNT_REJECTED"));
+    assert_eq!(
+        (rejected.status, rejected.code()),
+        (403, "ACCOUNT_REJECTED")
+    );
     assert!(rejected.header("set-cookie").is_none());
     assert_eq!(srv.login("guest@home.test", "wrong-password").status, 401);
     assert_eq!(srv.me(&token).status, 401);
@@ -377,7 +440,11 @@ fn approve_is_idempotent_and_reject_then_approve_is_allowed_and_audited() {
 
     // 管理端点受保护：无口令 401，远程调用 403。
     let body = json!({"identifier": "guest@home.test"});
-    assert_eq!(srv.call("POST", "/admin/users/approve", &[], Some(&body)).status, 401);
+    assert_eq!(
+        srv.call("POST", "/admin/users/approve", &[], Some(&body))
+            .status,
+        401
+    );
     let remote = srv.call(
         "POST",
         "/admin/users/approve",
@@ -388,10 +455,26 @@ fn approve_is_idempotent_and_reject_then_approve_is_allowed_and_audited() {
     assert_eq!(srv.user("guest@home.test")["approval_status"], "pending");
 
     assert_eq!(srv.admin_post("reject", "guest@home.test").status, 200);
-    assert_eq!(srv.admin_post("reject", "guest@home.test").status, 200, "拒绝幂等");
-    assert_eq!(srv.admin_post("approve", "guest@home.test").status, 200, "允许改判");
-    assert_eq!(srv.admin_post("approve", "guest@home.test").status, 200, "批准幂等");
-    assert_eq!(srv.admin_post("reject", "guest@home.test").status, 409, "已批准不能再拒绝");
+    assert_eq!(
+        srv.admin_post("reject", "guest@home.test").status,
+        200,
+        "拒绝幂等"
+    );
+    assert_eq!(
+        srv.admin_post("approve", "guest@home.test").status,
+        200,
+        "允许改判"
+    );
+    assert_eq!(
+        srv.admin_post("approve", "guest@home.test").status,
+        200,
+        "批准幂等"
+    );
+    assert_eq!(
+        srv.admin_post("reject", "guest@home.test").status,
+        409,
+        "已批准不能再拒绝"
+    );
 
     let ok = srv.login("guest@home.test", PASSWORD);
     assert_eq!(ok.status, 200);
@@ -399,7 +482,11 @@ fn approve_is_idempotent_and_reject_then_approve_is_allowed_and_audited() {
     assert_eq!(srv.me(token).status, 200);
     let row = srv.user("guest@home.test");
     assert_eq!(
-        (row["approval_status"].as_str(), row["approval_decided_by"].as_str(), row["is_active"].as_bool()),
+        (
+            row["approval_status"].as_str(),
+            row["approval_decided_by"].as_str(),
+            row["is_active"].as_bool()
+        ),
         (Some("approved"), Some("admin-endpoint"), Some(true))
     );
 
@@ -409,7 +496,10 @@ fn approve_is_idempotent_and_reject_then_approve_is_allowed_and_audited() {
     // 文件日志是 JSON，一行一个事件；控制台是 pretty 格式，不会重复命中。
     let count = |ev: &str| {
         log.lines()
-            .filter(|l| l.contains(&format!("\"event\":\"{ev}\"")) && l.contains("\"target_username\":\"Guest\""))
+            .filter(|l| {
+                l.contains(&format!("\"event\":\"{ev}\""))
+                    && l.contains("\"target_username\":\"Guest\"")
+            })
             .count()
     };
     assert_eq!((count("user.reject"), count("user.approve")), (1, 1));
@@ -464,12 +554,18 @@ fn closed_mode_refuses_every_registration() {
     let srv = Server::start(&[("REGISTRATION_MODE", "closed")]);
     let r = srv.register("Owner", "owner@home.test", None);
     assert_eq!((r.status, r.code()), (403, "REGISTRATION_CLOSED"));
-    assert_eq!(srv.admin("GET", "/admin/users", None).body["data"]["items"], json!([]));
+    assert_eq!(
+        srv.admin("GET", "/admin/users", None).body["data"]["items"],
+        json!([])
+    );
 }
 
 #[test]
 fn pending_max_and_the_per_ip_rate_limit_return_429() {
-    let srv = Server::start(&[("PENDING_MAX", "2"), ("REGISTER_RATE_PER_IP_PER_HOUR", "1000")]);
+    let srv = Server::start(&[
+        ("PENDING_MAX", "2"),
+        ("REGISTER_RATE_PER_IP_PER_HOUR", "1000"),
+    ]);
     assert_eq!(srv.register("Owner", "owner@home.test", None).status, 201);
     assert_eq!(srv.register("Alice", "a@home.test", None).status, 202);
     assert_eq!(srv.register("Bobby", "b@home.test", None).status, 202);
@@ -480,12 +576,27 @@ fn pending_max_and_the_per_ip_rate_limit_return_429() {
     assert_eq!(srv.register("Carol", "c@home.test", None).status, 202);
 
     let limited = Server::start(&[("REGISTER_RATE_PER_IP_PER_HOUR", "2")]);
-    assert_eq!(limited.register("Olive", "o@home.test", Some("1.1.1.1")).status, 202);
-    assert_eq!(limited.register("Peter", "p@home.test", Some("1.1.1.1")).status, 202);
+    assert_eq!(
+        limited
+            .register("Olive", "o@home.test", Some("1.1.1.1"))
+            .status,
+        202
+    );
+    assert_eq!(
+        limited
+            .register("Peter", "p@home.test", Some("1.1.1.1"))
+            .status,
+        202
+    );
     let over = limited.register("Quinn", "q@home.test", Some("1.1.1.1"));
     assert_eq!((over.status, over.code()), (429, "REGISTRATION_BUSY"));
     // 限流按来源 IP：另一个来源不受影响。
-    assert_eq!(limited.register("Ruth!", "r@home.test", Some("2.2.2.2")).status, 202);
+    assert_eq!(
+        limited
+            .register("Ruth!", "r@home.test", Some("2.2.2.2"))
+            .status,
+        202
+    );
 }
 
 #[test]
@@ -493,14 +604,20 @@ fn rejected_applicant_registers_again_at_once_and_gets_no_token() {
     let srv = server_with_owner();
     srv.register("Guest", "guest@home.test", None);
     srv.admin_post("reject", "guest@home.test");
-    assert_eq!(srv.login("guest@home.test", PASSWORD).code(), "ACCOUNT_REJECTED");
+    assert_eq!(
+        srv.login("guest@home.test", PASSWORD).code(),
+        "ACCOUNT_REJECTED"
+    );
 
     let again = srv.register("Guest", "guest@home.test", None);
     assert_eq!(again.status, 202);
     assert!(again.header("set-cookie").is_none());
     assert!(!again.body.to_string().contains("token"));
     assert_eq!(srv.user("guest@home.test")["approval_status"], "pending");
-    assert_eq!(srv.login("guest@home.test", PASSWORD).code(), "ACCOUNT_PENDING");
+    assert_eq!(
+        srv.login("guest@home.test", PASSWORD).code(),
+        "ACCOUNT_PENDING"
+    );
 }
 
 #[tokio::test]
@@ -533,7 +650,10 @@ async fn expiry_task_rejects_stale_pending_accounts_and_leaves_fresh_ones() {
     assert_eq!(old["approval_status"], "rejected");
     assert_eq!(old["approval_decided_by"], "expiry");
     assert_eq!(srv.user("new@home.test")["approval_status"], "pending");
-    assert_eq!(srv.login("old@home.test", PASSWORD).code(), "ACCOUNT_REJECTED");
+    assert_eq!(
+        srv.login("old@home.test", PASSWORD).code(),
+        "ACCOUNT_REJECTED"
+    );
 }
 
 // ---- 验收 10：日志里没有密钥，也没有未打码的标识 ----
@@ -548,7 +668,12 @@ fn logs_hold_no_secret_and_no_unmasked_identifier() {
     srv.login("nobody.here@home.test", "wrong-password-1"); // 401 未知账户
     srv.login("owner@home.test", "wrong-password-2"); // 401 密码错
     srv.admin_post("approve", "guest.private@home.test");
-    srv.call("GET", "/admin/users", &[("X-Admin-Password", "bad-admin-guess")], None);
+    srv.call(
+        "GET",
+        "/admin/users",
+        &[("X-Admin-Password", "bad-admin-guess")],
+        None,
+    );
     srv.me(&token);
     std::thread::sleep(Duration::from_millis(500));
 
@@ -565,7 +690,11 @@ fn logs_hold_no_secret_and_no_unmasked_identifier() {
     ] {
         assert!(!log.contains(secret), "日志含有机密 {secret:?}");
     }
-    for ident in ["guest.private@home.test", "nobody.here@home.test", "owner@home.test"] {
+    for ident in [
+        "guest.private@home.test",
+        "nobody.here@home.test",
+        "owner@home.test",
+    ] {
         assert!(!log.contains(ident), "日志含有未打码标识 {ident:?}");
     }
 }

@@ -19,7 +19,7 @@ pub fn spawn(db: Db, drive_manager: DriveManager, interval_hours: u64, events: C
             let data_root = match drive_manager.require_data_root().await {
                 Ok(root) => root,
                 Err(_) => {
-                    tracing::debug!("硬盘不可用，跳过本轮回收站清理");
+                    tracing::debug!("{}", crate::log_text!(TrashDriveDown));
                     continue;
                 }
             };
@@ -27,11 +27,18 @@ pub fn spawn(db: Db, drive_manager: DriveManager, interval_hours: u64, events: C
             match trash_service::cleanup_expired(&db, &data_root).await {
                 Ok(0) => {}
                 Ok(n) => {
-                    crate::audit!(info, "task.trash_cleanup", "success", count = n, "回收站定时清理完成");
+                    crate::audit!(
+                        info,
+                        "task.trash_cleanup",
+                        "success",
+                        count = n,
+                        "{}",
+                        crate::log_text!(TrashCleanupDone)
+                    );
                     // 跨账户批量删除，范围未知，通知所有订阅者刷新。
                     events.notify_all();
                 }
-                Err(e) => tracing::warn!(error = %e, "回收站定时清理出错"),
+                Err(e) => tracing::warn!(error = %e, "{}", crate::log_text!(TrashCleanupFailed)),
             }
         }
     });

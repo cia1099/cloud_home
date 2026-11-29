@@ -15,13 +15,17 @@ use crate::services::file_service::DownloadEntry;
 ///
 /// 在独立 task 内调用；写入过程中的任何 I/O 失败仅记录日志，不 panic
 /// ——对端 `Body::from_stream` 会随流中断而自然结束响应。
-pub async fn write_archive(format: DownloadFormat, writer: DuplexStream, entries: Vec<DownloadEntry>) {
+pub async fn write_archive(
+    format: DownloadFormat,
+    writer: DuplexStream,
+    entries: Vec<DownloadEntry>,
+) {
     let result = match format {
         DownloadFormat::Zip => write_zip(writer, entries).await,
         DownloadFormat::TarGz => write_tar_gz(writer, entries).await,
     };
     if let Err(e) = result {
-        tracing::warn!(error = %e, "归档打包失败");
+        tracing::warn!(error = %e, "{}", crate::log_text!(ArchiveFailed));
     }
 }
 

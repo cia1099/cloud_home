@@ -41,13 +41,12 @@ pub async fn issue(
         .execute(db)
         .await?;
 
-    let (recent,): (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM otp_codes WHERE destination = ? AND created_at > ?",
-    )
-    .bind(destination)
-    .bind(&one_hour_ago)
-    .fetch_one(db)
-    .await?;
+    let (recent,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM otp_codes WHERE destination = ? AND created_at > ?")
+            .bind(destination)
+            .bind(&one_hour_ago)
+            .fetch_one(db)
+            .await?;
     if recent >= MAX_PER_HOUR {
         return Err(AppError::BadRequest(
             "验证码请求过于频繁，请稍后再试".into(),
@@ -111,7 +110,7 @@ pub async fn verify(db: &Db, purpose: &str, destination: &str, code: &str) -> Ap
             reason = "no_active_code",
             purpose = %purpose,
             destination = %mask(destination),
-            "验证码不存在或已过期"
+            "{}", crate::log_text!(OtpNoActiveCode)
         );
         return Err(AppError::BadRequest("验证码无效或已过期".into()));
     };
@@ -124,7 +123,7 @@ pub async fn verify(db: &Db, purpose: &str, destination: &str, code: &str) -> Ap
             reason = "too_many_attempts",
             purpose = %purpose,
             destination = %mask(destination),
-            "验证码尝试次数过多"
+            "{}", crate::log_text!(OtpTooManyAttempts)
         );
         return Err(AppError::BadRequest(
             "尝试次数过多，请重新获取验证码".into(),
@@ -143,7 +142,7 @@ pub async fn verify(db: &Db, purpose: &str, destination: &str, code: &str) -> Ap
             reason = "bad_code",
             purpose = %purpose,
             destination = %mask(destination),
-            "验证码错误"
+            "{}", crate::log_text!(OtpBadCode)
         );
         return Err(AppError::BadRequest("验证码错误".into()));
     }
@@ -179,7 +178,7 @@ fn deliver(destination: &str, code: &str) {
         channel = %channel,
         destination = %mask(destination),
         code = %code,
-        "验证码已签发（开发期：仅写入日志，未真实发送）"
+        "{}", crate::log_text!(OtpIssued)
     );
 }
 

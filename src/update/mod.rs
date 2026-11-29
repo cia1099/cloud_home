@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use serde::Serialize;
-use utoipa::ToSchema;
 use tokio_util::sync::CancellationToken;
+use utoipa::ToSchema;
 
 use crate::config::Config;
 use crate::db::Db;
@@ -289,7 +289,7 @@ impl Updater {
         let failed = boot_guard::UpdateState::load(&self.inner.root).last_failed;
         let avail = match eval {
             Evaluation::Available if failed.as_deref() == Some(m.version.as_str()) => {
-                tracing::warn!(version = %m.version, "该版本曾回滚，跳过");
+                tracing::warn!(version = %m.version, "{}", crate::log_text!(UpdateSkippedRolledBack));
                 None
             }
             Evaluation::Available => {
@@ -314,7 +314,7 @@ impl Updater {
             != self.snapshot().available.map(|a| a.version);
         if let Some(a) = &avail {
             if is_new {
-                crate::audit!(info, "update.check", "available", version = %a.version, "发现新版本");
+                crate::audit!(info, "update.check", "available", version = %a.version, "{}", crate::log_text!(UpdateNewVersionFound));
                 self.inner.events.notify_update(&a.version);
             }
             *self.inner.manifest.write().unwrap() = Some(m);
@@ -356,7 +356,7 @@ impl Updater {
         tokio::spawn(async move {
             // 失败已由 install 记入审计与 last_error；重复触发（InProgress）无需再报。
             if let Err(e) = this.install(force).await {
-                tracing::debug!(error = %e, "后台安装未执行或失败");
+                tracing::debug!(error = %e, "{}", crate::log_text!(UpdateBackgroundInstallSkipped));
             }
         });
         Ok(())
@@ -372,16 +372,16 @@ impl Updater {
             .map_err(|_| UpdateError::InProgress)?;
         let m = self.preflight(force)?;
 
-        crate::audit!(info, "update.install", "started", version = %m.version, force, "开始安装更新");
+        crate::audit!(info, "update.install", "started", version = %m.version, force, "{}", crate::log_text!(UpdateInstallStarted));
         match self.install_inner(&m).await {
             Ok(()) => {
                 self.set_phase(Phase::Restarting);
-                crate::audit!(info, "update.install", "success", version = %m.version, "更新已就位，重启中");
+                crate::audit!(info, "update.install", "success", version = %m.version, "{}", crate::log_text!(UpdateInstallReady));
                 self.inner.shutdown.cancel();
                 Ok(())
             }
             Err(e) => {
-                crate::audit!(error, "update.install", "failure", version = %m.version, error = %format!("{e:#}"), "安装更新失败");
+                crate::audit!(error, "update.install", "failure", version = %m.version, error = %format!("{e:#}"), "{}", crate::log_text!(UpdateInstallFailed));
                 let mut st = self.inner.status.write().unwrap();
                 st.phase = Phase::Failed;
                 st.last_error = Some(format!("{e:#}"));
@@ -480,7 +480,7 @@ pub fn is_managed(root: &Path) -> bool {
 /// 启动后台组件：定时检查任务 + 新版本稳定后的提交。未受管时什么也不做。
 pub fn start(updater: &Updater) {
     if !updater.enabled() {
-        tracing::info!(root = %updater.root().display(), "在线更新未启用（非安装目录运行）");
+        tracing::info!(root = %updater.root().display(), "{}", crate::log_text!(UpdateDisabled));
         return;
     }
     tokio::spawn(boot_guard::commit_after_health(
