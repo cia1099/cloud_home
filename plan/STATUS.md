@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-11-30 (session 14) · issues #7/#8 processed (A-006 approved, A-004 denied). Delegated: designer R-072 round 2 (main checkout, design/brand), backend-engineer R-079 (agent/R-079-log-language). Next: verify+merge R-079, then v0.3.1 release prep (bump, CHANGELOG, LOCAL tag, no push), report deploy, ff main.
 - 2026-11-29 (session 13) FINAL: R-078 -> review. B-005..B-011 fixed and merged (cargo 205+62+12+7, ui 199). e2e collections 19/20 (1 desktop favorites flake). Report 2026-11-29-1200-photo-collections deployed, live check passed. No workers active. Open: R-076 backend parts (posters, tags, transcoding); owner answers to design/collections-spec.md questions; A-004/A-005/A-006.
 - 2026-11-29 (session 13) · tester done: e2e collections 19/20 (fcdb4a9, media plan/media/R-078). Open: B-009 phone action bar offscreen (P1), B-010, B-011. Running: frontend (agent/R-078-phone-fixes) B-009/B-010; backend (agent/B-011-search-escape). Next: verify+merge, rerun e2e, R-078 -> review, report deploy, ff main.
 - 2026-11-29 (session 13) · B-005..B-008 fixes MERGED (ui build, 199 tests). e2e collections.test.ts 9/19 pass; 10 fail mostly test-side (`{n}` toast, hidden=true 400, GET /folders 405). Running: tester triage (main checkout). Next: media, report deploy, ff main, R-078 -> review.
