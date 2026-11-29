@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addToAlbum, batchTrash, createAlbum, removeFavorites, removeFromAlbum, setAlbumCover, unhidePhotos } from './collections'
+import { addToAlbum, batchTrash, createAlbum, fetchLargest, listAlbums, removeFavorites, removeFromAlbum, setAlbumCover, unhidePhotos } from './collections'
 import { fetchPhotoCount, filterParams } from './photos'
 
 function respond(body: unknown): void {
@@ -62,5 +62,20 @@ describe('album and mark endpoints', () => {
     respond({ total: 58 })
     await expect(fetchPhotoCount({ album: 'a' })).resolves.toBe(58)
     expect(lastCall().url).toBe('/api/v1/photos/count?album=a')
+  })
+})
+
+describe('list endpoints answer with a bare array in { data }', () => {
+  it('reads the albums list', async () => {
+    const album = { id: 'a1', name: 'Trip', kind: 'album', item_count: 3, cover_file_id: null, filter: null }
+    respond([album])
+    await expect(listAlbums()).resolves.toEqual([album])
+    expect(lastCall().url).toBe('/api/v1/photos/albums')
+  })
+
+  it('reads the largest photos', async () => {
+    respond([{ id: 'p1', name: 'big.jpg' }])
+    await expect(fetchLargest(12)).resolves.toEqual([{ id: 'p1', name: 'big.jpg' }])
+    expect(lastCall().url).toBe('/api/v1/photos/largest?limit=12')
   })
 })

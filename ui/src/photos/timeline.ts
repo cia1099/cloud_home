@@ -126,3 +126,8 @@ export function groupLabel(key: string, zoom: Zoom, tag: string, today: string):
 export function monthYear(date: string, tag: string): string {
   return new Intl.DateTimeFormat(tag, { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(utcDate(date))
 }
+
+/** The toolbar's visible range; a manual album has one group keyed "album" (not a date) and shows none. */
+export function visibleRangeText(date: string | null, flat: boolean, tag: string): string {
+  return date && !flat ? monthYear(date, tag) : ''
+}

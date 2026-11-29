@@ -80,7 +80,7 @@ export function AlbumNameDialog({
           <button type="button" className="btn plain" onClick={onClose}>
             {t('files.cancel')}
           </button>
-          <button type="submit" className="btn primary" disabled={busy || empty}>
+          <button type="submit" className="btn primary" disabled={busy}>
             {t(submitLabel)}
           </button>
         </div>

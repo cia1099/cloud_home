@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Photo, TimelineDay } from '../api/photos'
 import { testPhoto } from './testPhoto'
-import { chunkDays, groupDays, groupInputs, groupKey, groupLabel, loadedPhotos, localDateKey, monthYear, neighborOf } from './timeline'
+import { chunkDays, groupDays, groupInputs, groupKey, groupLabel, loadedPhotos, localDateKey, monthYear, neighborOf, visibleRangeText } from './timeline'
+
+describe('visibleRangeText', () => {
+  it('is empty in a manual album, whose single group is keyed "album" and not a date', () => {
+    expect(() => visibleRangeText('album', true, 'en')).not.toThrow()
+    expect(visibleRangeText('album', true, 'en')).toBe('')
+  })
+
+  it('names the month of a dated group', () => {
+    expect(visibleRangeText('2026-03-14', false, 'en')).toBe('March 2026')
+    expect(visibleRangeText(null, false, 'en')).toBe('')
+  })
+})
 
 const days: TimelineDay[] = [
   { date: '2026-11-28', count: 5 },

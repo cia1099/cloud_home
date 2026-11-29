@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import '../photos/photos.css'
 import '../collections/collections.css'
 import { Icon, type IconName } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'

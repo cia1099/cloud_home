@@ -25,7 +25,7 @@ import { Gallery, type GalleryHandle } from './Gallery'
 import { Lightbox, type Side } from './Lightbox'
 import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
 import { extendTo, toggleGroup } from './selection'
-import { loadedPhotos, monthYear, neighborOf, type Neighbor } from './timeline'
+import { loadedPhotos, neighborOf, visibleRangeText, type Neighbor } from './timeline'
 import { onlyImages, photosDestinations, PHOTOS_FOLDER } from './upload'
 import { useBreakpoint } from './useBreakpoint'
 import { hideLeaves, usePhotoActions, type Scope } from './usePhotoActions'
@@ -327,7 +327,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   })
 
   const single = selectedPhotos.length === 1 ? selectedPhotos[0] : null
-  const rangeText = rangeDate ? monthYear(rangeDate, INTL_TAGS[locale]) : ''
+  const rangeText = visibleRangeText(rangeDate, flat, INTL_TAGS[locale])
   const allFavorite = selectedPhotos.length > 0 && selectedPhotos.every((p) => p.favorite)
   const unfavorite = scope === 'favorites' || allFavorite
   const unhide = scope === 'hidden' || (selectedPhotos.length > 0 && selectedPhotos.every((p) => p.hidden))

@@ -17,7 +17,7 @@ export interface Album {
 
 const albumPath = (id: string) => `/photos/albums/${encodeURIComponent(id)}`
 
-export const listAlbums = (signal?: AbortSignal) => api<{ items: Album[] }>('/photos/albums', { signal }).then((r) => r.items)
+export const listAlbums = (signal?: AbortSignal) => api<Album[]>('/photos/albums', { signal })
 export const getAlbum = (id: string, signal?: AbortSignal) => api<Album>(albumPath(id), { signal })
 export const createAlbum = (name: string, filter?: SmartFilter) => api<Album>('/photos/albums', { method: 'POST', body: filter ? { name, filter } : { name } })
 export const updateAlbum = (id: string, change: { name?: string; filter?: SmartFilter }) => api<Album>(albumPath(id), { method: 'PATCH', body: change })
@@ -76,7 +76,7 @@ export interface DuplicateGroup {
 export const DUPLICATE_GROUP_CAP = 200
 
 export const fetchDuplicates = (signal?: AbortSignal) => api<{ groups: DuplicateGroup[] }>('/photos/duplicates', { signal }).then((r) => r.groups)
-export const fetchLargest = (limit: number, signal?: AbortSignal) => api<{ items: Photo[] }>(`/photos/largest?limit=${limit}`, { signal }).then((r) => r.items)
+export const fetchLargest = (limit: number, signal?: AbortSignal) => api<Photo[]>(`/photos/largest?limit=${limit}`, { signal })
 
 export interface PhotosSettings {
   organize_by_month: boolean
