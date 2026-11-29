@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Cloud Home">
+  <title>Cloud Home, variant E, light</title>
+  <defs>
+    <linearGradient id="el-bg" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#5bb4ff"/><stop offset="1" stop-color="#1668e0"/></linearGradient>
+    <linearGradient id="el-sun" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffd870"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+    <radialGradient id="el-glow"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="el-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.78"/><stop offset="1" stop-color="#fff" stop-opacity="0.38"/></linearGradient>
+    <linearGradient id="el-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset=".55" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+    <clipPath id="el-tile"><path d="M657.6 0C785.85 0 849.98 0 898.96 24.96A229 229 0 0 1 999.04 125.04C1024 174.02 1024 238.15 1024 366.4L1024 657.6C1024 785.85 1024 849.98 999.04 898.96A229 229 0 0 1 898.96 999.04C849.98 1024 785.85 1024 657.6 1024L366.4 1024C238.15 1024 174.02 1024 125.04 999.04A229 229 0 0 1 24.96 898.96C0 849.98 0 785.85 0 657.6L0 366.4C0 238.15 0 174.02 24.96 125.04A229 229 0 0 1 125.04 24.96C174.02 0 238.15 0 366.4 0Z"/></clipPath>
+    <clipPath id="el-cloud"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(490 610) scale(1.15) translate(-528 -501)"/></clipPath>
+    <filter id="el-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="el-lift" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#021a4a" flood-opacity=".28"/></filter>
+    <g id="el-back"><rect width="1024" height="1024" fill="url(#el-bg)"/><circle cx="655" cy="370" r="150" fill="url(#el-sun)"/></g>
+  </defs>
+  <g clip-path="url(#el-tile)">
+    <use href="#el-back"/>
+    <g clip-path="url(#el-cloud)"><use href="#el-back" filter="url(#el-blur)"/></g>
+    <g filter="url(#el-lift)" transform="translate(490 610) scale(1.15) translate(-528 -501)"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" fill="url(#el-glass)"/></g>
+    <g transform="translate(490 610) scale(1.15) translate(-528 -501)"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" fill="none" stroke="url(#el-edge)" stroke-width="5"/><path d="M528 452L628 540V672H428V540Z" fill="#0a58d0" fill-opacity="0.92" stroke="#0a58d0" stroke-opacity="0.92" stroke-width="28" stroke-linejoin="round"/></g>
+  </g>
+</svg>

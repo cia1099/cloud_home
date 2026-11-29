@@ -32,6 +32,35 @@ D at small sizes (favicon, tab, 16 to 24 px): the roof and door read as one bold
 
 ## Not yet done
 
-- Not rendered: there was no shell in this session, so there are no PNG previews. Check each SVG at 16, 32 and 256 px in a browser, `rsvg-convert` or `qlmanage -t -s 256 file.svg`. Likely tuning points: the house/roof proportions in C, and the door width in D at 16 px.
+- (Superseded by "Round 3" at the end of this file: files were rendered and the corner replaced.) Not rendered: there was no shell in this session, so there are no PNG previews. Check each SVG at 16, 32 and 256 px in a browser, `rsvg-convert` or `qlmanage -t -s 256 file.svg`. Likely tuning points: the house/roof proportions in C, and the door width in D at 16 px.
 - Corner curve is the same cubic approximation of a continuous corner used before; review before shipping an OS icon.
 - Applying the chosen mark to `manager-site/` (LOGO constant, favicon) is for the frontend. `design/brand/README.md` still lists the old A-001 directions and should be marked superseded.
+
+# Round 3 (A-004 denied): squircle fix and variants E, F, G
+
+Owner feedback: the tile corners were near-circular, "a home inside a cloud is not bad", look at Apple Weather (translucent cloud over a sun), C can stay as a candidate, show more. This round supersedes the "Not yet done" notes above about the corner curve and rendering.
+
+## Corner fix (all variants, including C)
+
+The old tile path was a near-circle. Every tile now uses a continuous-corner squircle on the 1024 grid: radius 229 (22.37%, the standard app-icon ratio) with 60% corner smoothing (the Figma/iOS construction). The same path is in every file. For an OS icon, supply a plain square and let the system mask it (`app-icons.md`).
+
+## Variants
+
+| | Idea | Files |
+|---|---|---|
+| **C, Hearth** (kept) | Outline cloud with a house inside. Unchanged except for the new tile. | `cloud-c*.svg` |
+| **E, Daybreak** | A warm sun behind the upper-right shoulder of a frosted glass cloud; a deep-blue house sits inside the cloud like an etched glyph. The most literal "home inside a cloud" and the most Weather-like. | `cloud-e.svg`, `cloud-e-dark.svg`, `cloud-e-favicon.svg`, `cloud-e-mono.svg` |
+| **F, Rooftop sun** | A white house with the sun as its halo, partly behind a wide glass cloud: the roof rises out of the cloud into the light. | `cloud-f*.svg` (same four suffixes) |
+| **G, Lamplight** | The house itself is the warm light (amber, soft glow) behind a glass cloud, on a deeper blue or graphite tile. No separate sun: home is the sun. | `cloud-g*.svg` |
+
+Glass: the cloud is a white fill fading from 78% to 38% opacity (light) or 36% to 12% (dark), over a frosted copy of what is behind it (background, sun and house blurred 16 u and clipped to the cloud), with a 5 u edge highlight brightest at the top, and one soft drop shadow. All geometry is original: the cloud path is the report-site cloud, the sun a plain gradient disc (#ffd870 to #ff8a3d).
+
+Favicons (16 to 32 px) are flat, with no glass or blur. E: white cloud, house cut in tile blue, yellow sun. F and G: tile, sun or amber house, white cloud with a tile-coloured keyline. Mono files are one colour (#000): E keeps the sun with a gap around the cloud and the house knocked out; F and G show the roof rising from the cloud and drop the sun and glow.
+
+## Rendered check
+
+All files were rendered in headless Edge and viewed as one sheet at 300 px, with favicons at 128, 32 and 16 px. The corner now matches an iOS icon. At 16 px C and E stay readable (cloud plus house or sun). F and G reduce to a roof over a white cloud: readable, but the sun and glow are lost. In F and G the frosted band where the house meets the cloud is a little busy and the cloud reads as a dome because the roof covers its top lobe; that is the next tuning point. Not checked: the system's own Liquid Glass masking and tinted/clear appearance.
+
+## Recommendation
+
+E for app icon and sign-in (clearest cloud, house and sun; holds up small), C if the owner wants no warm colour. F and G add a second brand hue (amber); if one is chosen, add it to `system.md` for brand moments only.
