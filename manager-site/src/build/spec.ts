@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 export interface Requirement {
   id: string;
-  pri: 'P0' | 'P1' | 'P2';
+  pri: 'P0' | 'P1' | 'P2' | 'P3';
   status: Status;
   area: string;
   title: Bi;
@@ -96,7 +96,7 @@ export function parseSpec(text: string, areaDefs: AreaDef[], zhTitles: Record<st
 
 function parseRow(line: string, area: string, zhTitles: Record<string, { title?: string; blocked?: string }>): Requirement {
   const [id = '', pri = '', status = '', body = '', ownerCell = ''] = splitRow(line);
-  if (pri !== 'P0' && pri !== 'P1' && pri !== 'P2') throw new Error(`SPEC.md ${id}: priority "${pri}" is not P0/P1/P2`);
+  if (pri !== 'P0' && pri !== 'P1' && pri !== 'P2' && pri !== 'P3') throw new Error(`SPEC.md ${id}: priority "${pri}" is not P0/P1/P2/P3`);
   if (!(STATUSES as readonly string[]).includes(status)) throw new Error(`SPEC.md ${id}: unknown status "${status}"`);
   const title = /\*\*(.+?)\*\*/.exec(body)?.[1]?.replace(/[`*]/g, '').replace(/\s*\.$/, '');
   if (!title) throw new Error(`SPEC.md ${id}: the requirement text must start with a **bold title**`);

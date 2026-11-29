@@ -66,6 +66,7 @@ export const S = {
   'priority.P0': ['must', '必须'],
   'priority.P1': ['should', '应该'],
   'priority.P2': ['nice to have', '锦上添花'],
+  'priority.P3': ['postponed by the owner', '已由你推迟'],
   'role.manager': ['Manager', '经理'],
   'role.backend': ['Backend engineer', '后端工程师'],
   'role.frontend': ['Frontend engineer', '前端工程师'],
