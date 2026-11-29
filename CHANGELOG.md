@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-30
+
 ### Added
 - **Log language (R-079).** New `LOG_LANGUAGE` (`en` default, `zh-CN`) sets the
   language of the readable `message` of every log line, on the console and in
