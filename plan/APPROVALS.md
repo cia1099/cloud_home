@@ -65,18 +65,20 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - Risk: medium. A release is public and boxes with auto-update will install it; the OTA rollback path exists and was tested.
 - If approved: you merge agent/manager into main yourself or tell me to; I then prepare the release notes and ask once more before the push and tag. If denied: stay on rc tags; the note says what to change.
 
-### A-007 [ ] Use ffmpeg for on-demand video transcoding (R-076) — 2026-11-28 — requested by manager
-- What: allow an optional dependency on the external program `ffmpeg` to play formats browsers cannot (MKV, AVI, HEVC), and to make video posters.
-- Why: without it these files only offer a download. Off by default, detected at start, limited concurrent jobs, results cached.
-- Risk: medium. ffmpeg is LGPL/GPL depending on the build and costs CPU on the home box. It is not bundled; it is used only if you installed it.
-- If approved: backend adds the optional transcoding and posters, with a clear message when ffmpeg is missing.   If denied: the player shows "this format cannot be played in the browser" with a download button; the wiki lists the playable formats.
+### A-007 [ ] Use ffmpeg for on-demand video transcoding (R-076) — 2026-11-28, revised 2026-11-30 — requested by manager
+- What: allow video transcoding and posters through `ffmpeg` run as a child process (never linked into `cloud_home`) to play formats browsers cannot (MKV, AVI, HEVC). Which ffmpeg is used, in this order: (1) a system ffmpeg (`FFMPEG_PATH`, then `PATH`, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`) whenever it can do the job; (2) a full static build the owner installs with one click in Settings, used when there is no system ffmpeg or the system one lacks a decoder or encoder the file needs (system builds are often stripped). The choice is made per file from the capability probe, never by guessing; a downloaded build is never run for a file the system ffmpeg can already handle.
+- Why: the web UI is often used from a phone with no shell on the device, so the owner cannot be asked to type an install command. Off by default, detected at start, limited concurrent jobs, results cached.
+- How the download is made safe: owner-only and audit-logged; no root and no package manager (installed under the data directory); URLs and sha256 per target are pinned in git (`packaging/ffmpeg-pins.json`, several mirrors per target) and shipped inside the minisign-signed `manifest.json`; after download the server runs a self-test (`-version`, a one-second transcode, capability probe) and deletes the file if it fails; a scheduled CI job re-checks every pin. We do not host or redistribute ffmpeg: the device downloads from the upstream site.
+- Risk: medium. The build may be GPL (a separate program, so `cloud_home` itself is unaffected), downloading and running a third-party binary needs trust in the pinned source, and transcoding costs CPU on the home box. Off by default.
+- If approved: backend adds detection, the capabilities endpoint, the installer, optional transcoding and posters; the UI adds Settings and clear messages. First task: a verified table per shipped target (source, version, licence, minimum OS, sha256, self-test result); a target without a trustworthy build gets no Install button.   If denied: the player shows "this format cannot be played in the browser" with a download button; the wiki lists the playable formats.
 - zh title: 使用 ffmpeg 做按需转码（R-076）
-- zh What: 允许可选依赖外部程序 ffmpeg，用来播放浏览器不支持的格式（MKV、AVI、HEVC）并生成视频封面。
-- zh Why: 没有它，这些文件只能下载。默认关闭，启动时检测，限制并发任务，结果缓存。
-- zh Risk: 中。ffmpeg 视构建不同为 LGPL/GPL，且占用设备 CPU。不随程序打包，只在你自己安装后使用。
-- zh If approved: 后端加入可选转码和封面，缺少 ffmpeg 时给出清楚提示。   zh If denied: 播放器提示“此格式无法在浏览器播放”并给出下载按钮；wiki 列出可播放的格式。
+- zh What: 允许通过子进程方式运行 `ffmpeg`（不链接进 `cloud_home`）来播放浏览器不支持的格式（MKV、AVI、HEVC）。使用顺序：(1) 系统已安装的 ffmpeg（`FFMPEG_PATH`，再 `PATH`，再 `/opt/homebrew/bin`、`/usr/local/bin`、`/usr/bin`），能胜任就用它；(2) 在设置里一键安装的完整静态构建，用于系统没有 ffmpeg、或系统版本缺少该文件所需编解码器的情况（系统版本常被裁剪）。按文件根据能力探测结果选择，不靠猜；系统 ffmpeg 已能处理的文件，绝不运行下载的那份。
+- zh Why: Web UI 常在手机上使用，设备上没有 shell，不能要求主人输入安装命令。默认关闭，启动时检测，限制并发任务，结果缓存。
+- zh 下载安全措施: 仅主人可操作并写审计日志；不需要 root、不用包管理器（装在数据目录下）；每个平台的下载地址与 sha256 固定在 git（`packaging/ffmpeg-pins.json`，每个平台多个镜像），并放进 minisign 签名的 `manifest.json`；下载后做自检（`-version`、一秒钟转码、能力探测），失败即删除；定时 CI 复查每个固定项。我们不托管、不再分发 ffmpeg：设备直接从上游下载。
+- zh Risk: 中。构建可能是 GPL（独立程序，不影响 `cloud_home` 本身）；下载并运行第三方二进制需要信任固定的来源；转码占用设备 CPU。默认关闭。
+- zh If approved: 后端加入检测、能力查询接口、安装器、可选转码和封面；UI 加设置页和清楚的提示。第一步：为每个发布平台写一张核实过的表（来源、版本、许可证、最低系统版本、sha256、自检结果）；没有可信构建的平台不显示安装按钮。   zh If denied: 播放器提示“此格式无法在浏览器播放”并给出下载按钮；wiki 列出可播放的格式。
 
-### A-008 [ ] Add a HEIC/AVIF decoder for Photos (R-077) — 2026-11-28 — requested by manager
+### A-008 [x] APPROVED 2026-11-30 — Add a HEIC/AVIF decoder for Photos (R-077) — 2026-11-28 — requested by manager
 - What: allow adding an image decoder (for example libheif) so HEIC and AVIF photos get thumbnails and show in Photos.
 - Why: iPhone photos are HEIC by default; today they show a placeholder with a download button.
 - Risk: medium. libheif is LGPL and HEVC decoding may carry patent concerns; it adds a native library to build and package.
@@ -87,7 +89,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 中。libheif 为 LGPL，HEVC 解码可能涉及专利，并增加需要编译和打包的本地库。
 - zh If approved: 后端在现有缩略图服务后面加入解码器。   zh If denied: HEIC/AVIF 继续显示占位图和下载按钮。
 
-### A-009 [ ] Cloud icon round 2: choose C, E, F or G — 2026-11-30 — requested by manager
+### A-009 [x] DENIED 2026-11-30 — Cloud icon round 2: choose C, E, F or G — 2026-11-30 — requested by manager
 - What: pick one icon from the report site /decisions/brand/: C Hearth (corrected tile), E Daybreak (sun behind a frosted-glass cloud, house inside), F Rooftop sun, G Lamplight. Write the letter in the issue note.
 - Why: you asked for Apple-style corners (now a 22.37% squircle, no longer near-circular) and a translucent cloud with a sun like Apple's Weather icon. E is the recommended one: clearest at 16 px. F and G add a second brand colour (amber) and need one more tuning pass.
 - Risk: low. Nothing is applied to the product until you answer.
