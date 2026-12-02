@@ -1,0 +1,49 @@
+{
+ "kind": "weekly",
+ "title": {
+  "en": "Firebase sign-in: your decision needed (A-011)",
+  "zh": "Firebase 登录：需要你的决定（A-011）"
+ },
+ "summary": {
+  "en": "No code changed this round. R-073 was rewritten per your note: Google/Apple sign-in goes through your Firebase project; the device holds no provider secret and password login never depends on Firebase. A-011 is now on the Decisions page. If you approve: (1) put the public project ID and web app config in ~/.config/cloud_home/firebase.env (mode 600); (2) enable Google in Firebase Authentication; (3) add the test origins as authorized domains; (4) have a Google account for testing. Apple waits for your developer membership. Also still waiting: A-010 (icon H or I), A-005, A-007 (ffmpeg install design rewritten, blocked until approved).",
+  "zh": "本轮没有改代码。R-073 已按你的说明重写：Google/Apple 登录经由你的 Firebase 项目；设备不保存任何服务商密钥，密码登录不依赖 Firebase。A-011 已显示在决策页。如果同意：(1) 把公开的项目 ID 和 Web 应用配置放进 ~/.config/cloud_home/firebase.env（权限 600）；(2) 在 Firebase Authentication 启用 Google；(3) 把测试来源加入授权域名；(4) 准备一个测试用 Google 账号。Apple 等你续费开发者会员。仍在等待：A-010（图标 H 或 I）、A-005、A-007（ffmpeg 安装方案已重写，批准前阻塞）。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "HEIC done, icon A-010 open",
+   "zh": "HEIC 完成，图标 A-010 待选"
+  }
+ },
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-077:** HEIC/AVIF decoding merged (zune-heic MIT/Apache/Zlib, avif-rust MIT; new data migration re-scans unreadable images).",
+      "zh": "**R-077：** 已合并 HEIC/AVIF 解码（zune-heic、avif-rust，均为宽松许可证；新增数据迁移以重新扫描此前无法读取的图片）。"
+     },
+     {
+      "en": "**R-072:** icon variants H and I published for A-010.",
+      "zh": "**R-072：** 图标方案 H 和 I 已发布，等待你在 A-010 中选择。"
+     },
+     {
+      "en": "**Next:** your pick for A-010; R-076 backend parts; try a real iPhone HEIC.",
+      "zh": "**下一步：** 你选择 A-010；R-076 后端部分；用真实 iPhone HEIC 测试。"
+     }
+    ]
+   }
+  }
+ ]
+}
