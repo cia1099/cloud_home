@@ -221,6 +221,8 @@ pub struct Config {
     pub update_root: PathBuf,
     /// 覆盖清单所在 URL 前缀——仅供测试用本地镜像，生产不要设置。
     pub update_base_url: Option<String>,
+    /// 手动指定的 ffmpeg 路径（`FFMPEG_PATH`）；未设置则自动侦测。
+    pub ffmpeg_path: Option<PathBuf>,
     /// 注册模式与限流。
     pub registration: RegistrationPolicy,
     /// 管理员聊天集成。
@@ -257,6 +259,7 @@ impl std::fmt::Debug for Config {
             .field("update_check_interval_hours", &self.update_check_interval_hours)
             .field("update_root", &self.update_root)
             .field("update_base_url", &self.update_base_url)
+            .field("ffmpeg_path", &self.ffmpeg_path)
             .field("registration", &self.registration)
             .field("chat", &self.chat)
             .finish()
@@ -308,6 +311,9 @@ impl Config {
             update_base_url: std::env::var("UPDATE_BASE_URL")
                 .ok()
                 .filter(|s| !s.trim().is_empty()),
+            ffmpeg_path: std::env::var_os("FFMPEG_PATH")
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from),
             registration: RegistrationPolicy {
                 mode: env_or("REGISTRATION_MODE", "approval").parse()?,
                 rate_per_ip_per_hour: env_parse("REGISTER_RATE_PER_IP_PER_HOUR", 5)?,

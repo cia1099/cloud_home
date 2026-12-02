@@ -117,6 +117,21 @@ async fn main() -> anyhow::Result<()> {
     )
     .context("初始化聊天集成失败")?;
 
+    let ffmpeg = services::ffmpeg_service::detect(
+        config.ffmpeg_path.as_deref(),
+        &config.update_root,
+    )
+    .await;
+    match &ffmpeg {
+        Some(f) => tracing::info!(
+            path = %f.path.display(),
+            version = %f.version,
+            license = f.license.as_str(),
+            "已找到 ffmpeg，视频封面可用"
+        ),
+        None => tracing::info!("未找到 ffmpeg，视频封面与转码关闭（其余功能不受影响）"),
+    }
+
     let state = AppState {
         db: pool.clone(),
         config: config.clone(),
@@ -127,6 +142,7 @@ async fn main() -> anyhow::Result<()> {
         shutdown: shutdown.clone(),
         oauth: auth::oauth::OAuthRegistry::new(config.oauth_enabled),
         updater: updater.clone(),
+        media: services::media_service::MediaService::new(ffmpeg),
         chat: chat.clone(),
     };
 

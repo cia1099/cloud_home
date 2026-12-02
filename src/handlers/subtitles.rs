@@ -22,13 +22,50 @@ pub struct SubtitleList {
     pub items: Vec<Subtitle>,
 }
 
-/// 取本人名下的非资料夹文件；资料夹没有字幕。
-async fn owned_video(state: &AppState, user: &AuthUser, id: &str) -> AppResult<FileEntry> {
-    let entry = file_service::get_owned(&state.db, &user.user_id, id).await?;
+/// 资料夹没有字幕。
+fn require_file(entry: &FileEntry) -> AppResult<()> {
     if entry.is_folder() {
         return Err(AppError::BadRequest("资料夹没有字幕".into()));
     }
-    Ok(entry)
+    Ok(())
+}
+
+/// 列出 `video` 旁边的字幕。`owner_id` 是视频所有者（本人、分享者）；
+/// 调用方先证明请求者能看这个视频（自己的文件、分享给他的文件、公开分享）。
+/// 字幕按「同所有者、同资料夹、同主名」选出，所以分享一个视频会连带它同主名的字幕。
+pub async fn list_response(
+    state: &AppState,
+    owner_id: &str,
+    video: &FileEntry,
+) -> AppResult<ApiResponse<SubtitleList>> {
+    require_file(video)?;
+    let items = subtitle_service::list_for(&state.db, owner_id, video).await?;
+    Ok(ApiResponse::new(SubtitleList { items }))
+}
+
+/// 以 WebVTT 返回 `video` 的一条字幕。
+pub async fn vtt_response(
+    state: &AppState,
+    owner_id: &str,
+    video: &FileEntry,
+    sid: &str,
+) -> AppResult<Response> {
+    require_file(video)?;
+    // 只有出现在该视频字幕列表里的 sid 才能读：既限定 owner，也限定「旁边的字幕」。
+    let subtitle = subtitle_service::list_for(&state.db, owner_id, video)
+        .await?
+        .into_iter()
+        .find(|s| s.id == sid)
+        .ok_or(AppError::NotFound)?;
+    let data_root = state.drive_manager.require_data_root().await?;
+    let vtt = subtitle_service::read_vtt(&data_root, owner_id, &subtitle).await?;
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(CONTENT_TYPE, "text/vtt; charset=utf-8")
+        .header(CACHE_CONTROL, "private, no-cache")
+        .body(Body::from(vtt))
+        .map(IntoResponse::into_response)
+        .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))
 }
 
 /// GET /files/:id/subtitles
@@ -50,9 +87,8 @@ pub async fn list(
     user: AuthUser,
     AxumPath(id): AxumPath<String>,
 ) -> AppResult<ApiResponse<SubtitleList>> {
-    let video = owned_video(&state, &user, &id).await?;
-    let items = subtitle_service::list_for(&state.db, &user.user_id, &video).await?;
-    Ok(ApiResponse::new(SubtitleList { items }))
+    let video = file_service::get_owned(&state.db, &user.user_id, &id).await?;
+    list_response(&state, &user.user_id, &video).await
 }
 
 /// GET /files/:id/subtitles/:sid  以 WebVTT 返回字幕（SRT 即时转换）。
@@ -78,20 +114,6 @@ pub async fn get(
     user: AuthUser,
     AxumPath((id, sid)): AxumPath<(String, String)>,
 ) -> AppResult<Response> {
-    let video = owned_video(&state, &user, &id).await?;
-    // 只有出现在该视频字幕列表里的 sid 才能读：既限定 owner，也限定「旁边的字幕」。
-    let subtitle = subtitle_service::list_for(&state.db, &user.user_id, &video)
-        .await?
-        .into_iter()
-        .find(|s| s.id == sid)
-        .ok_or(AppError::NotFound)?;
-    let data_root = state.drive_manager.require_data_root().await?;
-    let vtt = subtitle_service::read_vtt(&data_root, &user.user_id, &subtitle).await?;
-    Response::builder()
-        .status(StatusCode::OK)
-        .header(CONTENT_TYPE, "text/vtt; charset=utf-8")
-        .header(CACHE_CONTROL, "private, no-cache")
-        .body(Body::from(vtt))
-        .map(IntoResponse::into_response)
-        .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))
+    let video = file_service::get_owned(&state.db, &user.user_id, &id).await?;
+    vtt_response(&state, &user.user_id, &video, &sid).await
 }
