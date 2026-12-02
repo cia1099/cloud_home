@@ -3733,6 +3733,309 @@ fn subtitles_list_siblings_of_a_video_and_serve_srt_as_webvtt() {
 }
 
 // =====================================================================
+// 媒体：能力报告、封面与标签、分享页（R-076）
+// =====================================================================
+
+/// 假 ffmpeg：探测命令给出带 H.264/AAC/JPEG 的能力；`-i` 调用在 stderr 报 20 秒、640x360；
+/// 抽帧（`-frames:v`）输出 JPEG 头。每次 `-i` / 抽帧在 `calls` 里记一行，用来证明结果只算一次。
+fn fake_ffmpeg() -> (PathBuf, PathBuf) {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("ch-fakeffmpeg-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let calls = dir.join("calls");
+    let script = dir.join("ffmpeg");
+    let body = format!(
+        "#!/bin/sh\ncase \"$*\" in\n\
+         *-version*) printf 'ffmpeg version 9.9-fake Copyright\\nconfiguration: --enable-gpl\\n';;\n\
+         *-decoders*) printf 'D:\\n ------\\n V....D h264 H.264\\n V....D mjpeg MJPEG\\n';;\n\
+         *-encoders*) printf 'E:\\n ------\\n V....D libx264 H.264\\n A....D aac AAC\\n V....D mjpeg MJPEG\\n';;\n\
+         *-muxers*) printf 'M:\\n --\\n E hls HLS\\n E mp4 MP4\\n E mjpeg MJPEG\\n';;\n\
+         *-frames:v*) echo x >> '{c}'; printf '\\377\\330\\377\\340fakejpeg';;\n\
+         *) echo x >> '{c}'; echo '  Duration: 00:00:20.00, start: 0' >&2; echo '  Stream #0:0: Video: h264, yuv420p, 640x360, 25 fps' >&2; exit 1;;\n\
+         esac\n",
+        c = calls.display()
+    );
+    std::fs::write(&script, body).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    (script, calls)
+}
+
+/// 带 ID3v2.3 标签（标题、艺人、专辑、PNG 封面）和几帧静音 MPEG 的最小 MP3。
+fn tagged_mp3() -> Vec<u8> {
+    fn frame(id: &[u8; 4], data: &[u8]) -> Vec<u8> {
+        let mut f = id.to_vec();
+        f.extend((data.len() as u32).to_be_bytes());
+        f.extend([0, 0]);
+        f.extend(data);
+        f
+    }
+    fn text(id: &[u8; 4], s: &str) -> Vec<u8> {
+        let mut d = vec![0u8]; // ISO-8859-1
+        d.extend(s.as_bytes());
+        frame(id, &d)
+    }
+    let mut apic = vec![0u8];
+    apic.extend(b"image/png\0");
+    apic.push(3); // 封面（正面）
+    apic.push(0); // 空描述
+    apic.extend(png_bytes());
+    let mut frames = text(b"TIT2", "Harbor Lights");
+    frames.extend(text(b"TPE1", "The Quiet Band"));
+    frames.extend(text(b"TALB", "Evenings"));
+    frames.extend(frame(b"APIC", &apic));
+    let n = frames.len() as u32;
+    let syncsafe = [
+        ((n >> 21) & 0x7f) as u8,
+        ((n >> 14) & 0x7f) as u8,
+        ((n >> 7) & 0x7f) as u8,
+        (n & 0x7f) as u8,
+    ];
+    let mut mp3 = b"ID3\x03\x00\x00".to_vec();
+    mp3.extend(syncsafe);
+    mp3.extend(frames);
+    for _ in 0..12 {
+        // MPEG-1 Layer III，128 kbps，44.1 kHz，立体声：每帧 417 字节。
+        let mut f = vec![0xFF, 0xFB, 0x90, 0x00];
+        f.resize(417, 0);
+        mp3.extend(f);
+    }
+    mp3
+}
+
+#[test]
+fn media_capabilities_report_the_ffmpeg_in_use_to_any_signed_in_user() {
+    let (script, _calls) = fake_ffmpeg();
+    let srv = Server::start_with(&[("FFMPEG_PATH", script.to_str().unwrap())]);
+    let alice = srv.signup("alice");
+    assert_eq!(srv.call(None, "GET", "/media/capabilities", None).status, 401);
+    let r = srv.get(&alice, "/media/capabilities");
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["ffmpeg"]["source"], "system");
+    assert_eq!(r.data()["ffmpeg"]["version"], "9.9-fake");
+    assert_eq!(r.data()["ffmpeg"]["license"], "GPL");
+    let feature = |id: &str| {
+        r.data()["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["id"] == id)
+            .unwrap_or_else(|| panic!("缺少功能 {id}"))
+            .clone()
+    };
+    assert_eq!(feature("video_posters")["available"], true);
+    assert_eq!(feature("audio_covers")["available"], true);
+    assert_eq!(feature("transcode_h264")["available"], true);
+    let formats = r.data()["formats"].as_array().unwrap();
+    let hevc = formats.iter().find(|f| f["id"] == "hevc").unwrap();
+    assert_eq!(hevc["can_read"], false);
+    assert!(hevc["note"].as_str().unwrap().contains("cannot"));
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn video_poster_is_cached_isolated_per_account_and_removed_on_purge() {
+    let (script, calls) = fake_ffmpeg();
+    let srv = Server::start_with(&[("FFMPEG_PATH", script.to_str().unwrap())]);
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let video = srv.upload(&alice, None, "clip.mp4", b"pretend this is a video");
+    let note = srv.upload(&alice, None, "note.txt", b"text");
+
+    let r = srv.get(&alice, &format!("/files/{video}/media"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["kind"], "video");
+    assert_eq!(r.data()["duration_seconds"], 20.0);
+    assert_eq!(
+        (r.data()["width"].as_u64(), r.data()["height"].as_u64()),
+        (Some(640), Some(360))
+    );
+    assert_eq!(r.data()["has_poster"], true);
+    let p = srv.get(&alice, &format!("/files/{video}/poster"));
+    assert_eq!(p.status, 200);
+    assert_eq!(p.header("content-type"), Some("image/jpeg"));
+    assert!(p.raw.starts_with(&[0xFF, 0xD8]));
+    // 再请求几次：都走缓存，假 ffmpeg 一共只被调用 2 次（读信息 + 抽帧）。
+    srv.get(&alice, &format!("/files/{video}/media"));
+    srv.get(&alice, &format!("/files/{video}/poster"));
+    assert_eq!(std::fs::read_to_string(&calls).unwrap().lines().count(), 2);
+
+    // 别的账户、匿名、非媒体文件。
+    for path in [
+        format!("/files/{video}/media"),
+        format!("/files/{video}/poster"),
+    ] {
+        assert_eq!(srv.get(&bob, &path).status, 404, "{path}");
+        assert_eq!(srv.call(None, "GET", &path, None).status, 401, "{path}");
+    }
+    assert_eq!(srv.get(&alice, &format!("/files/{note}/media")).status, 400);
+    assert_eq!(srv.get(&alice, &format!("/files/{note}/poster")).status, 400);
+
+    // 缓存在账户目录下；彻底删除文件时一并清掉。
+    let cache = srv
+        .dir
+        .join("drive/cloud_home_data/users")
+        .join(&alice.id)
+        .join(".media");
+    assert!(cache.join(format!("{video}.json")).exists());
+    assert!(cache.join(format!("{video}.jpg")).exists());
+    srv.delete_file(&alice, &video);
+    let tid = srv.trash_id(&alice, &video);
+    assert_eq!(
+        srv.call(Some(&alice), "DELETE", &format!("/trash/{tid}"), None)
+            .status,
+        200
+    );
+    assert!(!cache.join(format!("{video}.json")).exists());
+    assert!(!cache.join(format!("{video}.jpg")).exists());
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn audio_tags_and_cover_art_are_read_without_ffmpeg() {
+    // FFMPEG_PATH 指向不存在的文件也不影响音频：标签与封面由纯 Rust 读取。
+    let srv = Server::start_with(&[("FFMPEG_PATH", "/nonexistent/ffmpeg")]);
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let song = srv.upload(&alice, None, "song.mp3", &tagged_mp3());
+    let r = srv.get(&alice, &format!("/files/{song}/media"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["kind"], "audio");
+    assert_eq!(r.data()["title"], "Harbor Lights");
+    assert_eq!(r.data()["artist"], "The Quiet Band");
+    assert_eq!(r.data()["album"], "Evenings");
+    assert!(r.data()["duration_seconds"].as_f64().unwrap() > 0.0);
+    assert_eq!(r.data()["has_poster"], true);
+    let p = srv.get(&alice, &format!("/files/{song}/poster"));
+    assert_eq!(p.status, 200);
+    let img = image::load_from_memory(&p.raw).unwrap();
+    assert_eq!((img.width(), img.height()), (300, 200));
+    assert_eq!(srv.get(&bob, &format!("/files/{song}/poster")).status, 404);
+
+    // 读不出标签的「音频」不报错，只是什么也没有。
+    let junk = srv.upload(&alice, None, "junk.mp3", b"not really audio");
+    let r = srv.get(&alice, &format!("/files/{junk}/media"));
+    assert_eq!(r.status, 200);
+    assert!(r.data()["title"].is_null());
+    assert_eq!(r.data()["has_poster"], false);
+    assert_eq!(srv.get(&alice, &format!("/files/{junk}/poster")).status, 404);
+}
+
+#[test]
+fn shared_with_me_and_public_pages_get_posters_and_subtitles_only_for_the_shared_video() {
+    let (script, _calls) = fake_ffmpeg();
+    let srv = Server::start_with(&[("FFMPEG_PATH", script.to_str().unwrap())]);
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let carol = srv.signup("carol");
+    let dir = srv.folder(&alice, None, "Movies");
+    let video = srv.upload(&alice, Some(&dir), "Trip.mp4", b"video");
+    let other = srv.upload(&alice, Some(&dir), "Private.mp4", b"video2");
+    let srt = srv.upload(
+        &alice,
+        Some(&dir),
+        "Trip.en.srt",
+        "1\r\n00:00:01,000 --> 00:00:02,000\r\nHi\r\n".as_bytes(),
+    );
+    let other_srt = srv.upload(&alice, Some(&dir), "Private.srt", b"1\n");
+
+    // 站内定向分享：只分享 Trip.mp4。
+    let sid = srv.share(&alice, &video, json!({"recipient_ids": [bob.id]}))["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let base = format!("/shares/received/{sid}/files");
+    let r = srv.get(&bob, &format!("{base}/{video}/media"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["has_poster"], true);
+    let p = srv.get(&bob, &format!("{base}/{video}/poster"));
+    assert_eq!((p.status, p.header("content-type")), (200, Some("image/jpeg")));
+    let r = srv.get(&bob, &format!("{base}/{video}/subtitles"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        r.data()["items"],
+        json!([{"id": srt, "name": "Trip.en.srt", "lang": "en", "format": "srt"}])
+    );
+    let v = srv.get(&bob, &format!("{base}/{video}/subtitles/{srt}"));
+    assert_eq!(v.status, 200);
+    assert!(
+        String::from_utf8(v.raw)
+            .unwrap()
+            .starts_with("WEBVTT\n\n1\n00:00:01.000")
+    );
+    // 分享范围之外：同资料夹别的视频与字幕，一律 404；非收件人 404，匿名 401。
+    for path in [
+        format!("{base}/{other}/media"),
+        format!("{base}/{other}/poster"),
+        format!("{base}/{other}/subtitles"),
+        format!("{base}/{video}/subtitles/{other_srt}"),
+    ] {
+        assert_eq!(srv.get(&bob, &path).status, 404, "{path}");
+    }
+    for path in [
+        format!("{base}/{video}/media"),
+        format!("{base}/{video}/poster"),
+        format!("{base}/{video}/subtitles"),
+        format!("{base}/{video}/subtitles/{srt}"),
+    ] {
+        assert_eq!(srv.get(&carol, &path).status, 404, "carol {path}");
+        assert_eq!(srv.call(None, "GET", &path, None).status, 401, "anon {path}");
+    }
+
+    // 公开链接：匿名可取媒体信息、封面与字幕。
+    let share = srv.share(&alice, &video, json!({}));
+    let token = share["token"].as_str().unwrap();
+    let pub_base = format!("/public/shares/{token}");
+    let r = srv.call(None, "GET", &format!("{pub_base}/media"), None);
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["duration_seconds"], 20.0);
+    let p = srv.call(None, "GET", &format!("{pub_base}/poster"), None);
+    assert_eq!(p.status, 200);
+    assert!(p.raw.starts_with(&[0xFF, 0xD8]));
+    let r = srv.call(None, "GET", &format!("{pub_base}/subtitles"), None);
+    assert_eq!(r.data()["items"].as_array().unwrap().len(), 1, "{}", r.body);
+    let v = srv.call(None, "GET", &format!("{pub_base}/subtitles/{srt}"), None);
+    assert_eq!(v.status, 200);
+    assert!(v.header("content-type").unwrap().starts_with("text/vtt"));
+    // 公开链接拿不到同资料夹别的字幕，也读不了不是字幕的文件。
+    for sid in [&other_srt, &video] {
+        assert_eq!(
+            srv.call(None, "GET", &format!("{pub_base}/subtitles/{sid}"), None)
+                .status,
+            404
+        );
+    }
+    // 令牌不存在、禁止下载的分享：不给任何预览内容。
+    assert_eq!(
+        srv.call(None, "GET", "/public/shares/nope/poster", None)
+            .status,
+        404
+    );
+    let locked = srv.share(&alice, &video, json!({"can_download": false}));
+    let lt = locked["token"].as_str().unwrap();
+    for tail in ["media", "poster", "subtitles", &format!("subtitles/{srt}")] {
+        assert_eq!(
+            srv.call(None, "GET", &format!("/public/shares/{lt}/{tail}"), None)
+                .status,
+            403,
+            "{tail}"
+        );
+    }
+    // 撤销后一并失效。
+    let id = share["id"].as_str().unwrap();
+    assert_eq!(
+        srv.call(Some(&alice), "DELETE", &format!("/shares/{id}"), None)
+            .status,
+        200
+    );
+    assert_eq!(
+        srv.call(None, "GET", &format!("{pub_base}/poster"), None)
+            .status,
+        404
+    );
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+// =====================================================================
 // 照片合集与分类（R-078）
 // =====================================================================
 

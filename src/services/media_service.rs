@@ -275,7 +275,12 @@ fn read_audio(path: &Path) -> Generated {
 /// 把内嵌封面（JPEG / PNG / GIF / WebP）缩到 [`POSTER_SIZE`] 并统一成 JPEG。
 fn to_poster_jpeg(data: &[u8]) -> Option<Vec<u8>> {
     let img = image::load_from_memory(data).ok()?;
-    let img = img.resize(POSTER_SIZE, POSTER_SIZE, FilterType::Triangle);
+    // 只缩小，不放大小图。
+    let img = if img.width().max(img.height()) > POSTER_SIZE {
+        img.resize(POSTER_SIZE, POSTER_SIZE, FilterType::Triangle)
+    } else {
+        img
+    };
     let mut buf = Vec::new();
     // JPEG 不带透明通道，先转成 RGB8。
     image::DynamicImage::ImageRgb8(img.to_rgb8())
