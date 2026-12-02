@@ -94,3 +94,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - Why: you asked for Apple-style corners (now a 22.37% squircle, no longer near-circular) and a translucent cloud with a sun like Apple's Weather icon. E is the recommended one: clearest at 16 px. F and G add a second brand colour (amber) and need one more tuning pass.
 - Risk: low. Nothing is applied to the product until you answer.
 - If approved: I produce the final SVG set, usage rules, and apply it to the web app, sign-in, share page and report-site header. If denied: the note says what to change.
+
+### A-010 [ ] Cloud icon round 3: choose H or I — 2026-12-02 — requested by manager
+- What: pick one icon from the report site /decisions/brand/: H (outline house behind a translucent cloud, mix of C and G, no fill, no sun) or I (a cloud that is itself a house, Apple Home-style house glyph idea). Write the letter in the issue note.
+- Why: you said G is close and asked for a C+G mix with an outline house and no sun (H), plus one try of a house-shaped cloud (I).
+- Risk: low now; the chosen mark goes into favicon, sign-in and the report site later. H's walls are lost at 16 px; I's door is lost at 16 px.
+- If approved: designer removes the other variants, fine-tunes the winner, frontend applies it. If denied: your note says what to change.
+- zh title: 云朵图标第三轮：选择 H 或 I
+- zh What: 在报告站 /decisions/brand/ 选一个：H（半透明云朵后的描边房子，C 与 G 的混合，无填充无太阳）或 I（云朵本身就是房子）。请在 issue 备注里写字母。
+- zh Why: 你说 G 已很接近，要求混合 C 和 G（房子只描边、不要太阳，即 H），并试一次房子形状的云（I）。
+- zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。H 的墙体和 I 的门在 16 px 会消失。
+- zh If approved: 设计师删除其余方案并微调，前端应用。 zh If denied: 按你的备注再改。
