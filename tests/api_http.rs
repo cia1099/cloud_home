@@ -3869,7 +3869,10 @@ fn media_capabilities_report_the_ffmpeg_in_use_to_any_signed_in_user() {
     let (script, _calls) = fake_ffmpeg();
     let srv = Server::start_with(&[("FFMPEG_PATH", script.to_str().unwrap())]);
     let alice = srv.signup("alice");
-    assert_eq!(srv.call(None, "GET", "/media/capabilities", None).status, 401);
+    assert_eq!(
+        srv.call(None, "GET", "/media/capabilities", None).status,
+        401
+    );
     let r = srv.get(&alice, "/media/capabilities");
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(r.data()["ffmpeg"]["source"], "system");
@@ -3930,7 +3933,10 @@ fn video_poster_is_cached_isolated_per_account_and_removed_on_purge() {
         assert_eq!(srv.call(None, "GET", &path, None).status, 401, "{path}");
     }
     assert_eq!(srv.get(&alice, &format!("/files/{note}/media")).status, 400);
-    assert_eq!(srv.get(&alice, &format!("/files/{note}/poster")).status, 400);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{note}/poster")).status,
+        400
+    );
 
     // 缓存在账户目录下；彻底删除文件时一并清掉。
     let cache = srv
@@ -3979,7 +3985,10 @@ fn audio_tags_and_cover_art_are_read_without_ffmpeg() {
     assert_eq!(r.status, 200);
     assert!(r.data()["title"].is_null());
     assert_eq!(r.data()["has_poster"], false);
-    assert_eq!(srv.get(&alice, &format!("/files/{junk}/poster")).status, 404);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{junk}/poster")).status,
+        404
+    );
 }
 
 #[test]
@@ -4010,7 +4019,10 @@ fn shared_with_me_and_public_pages_get_posters_and_subtitles_only_for_the_shared
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(r.data()["has_poster"], true);
     let p = srv.get(&bob, &format!("{base}/{video}/poster"));
-    assert_eq!((p.status, p.header("content-type")), (200, Some("image/jpeg")));
+    assert_eq!(
+        (p.status, p.header("content-type")),
+        (200, Some("image/jpeg"))
+    );
     let r = srv.get(&bob, &format!("{base}/{video}/subtitles"));
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(
@@ -4040,7 +4052,11 @@ fn shared_with_me_and_public_pages_get_posters_and_subtitles_only_for_the_shared
         format!("{base}/{video}/subtitles/{srt}"),
     ] {
         assert_eq!(srv.get(&carol, &path).status, 404, "carol {path}");
-        assert_eq!(srv.call(None, "GET", &path, None).status, 401, "anon {path}");
+        assert_eq!(
+            srv.call(None, "GET", &path, None).status,
+            401,
+            "anon {path}"
+        );
     }
 
     // 公开链接：匿名可取媒体信息、封面与字幕。
