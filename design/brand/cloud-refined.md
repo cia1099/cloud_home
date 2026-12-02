@@ -64,3 +64,29 @@ All files were rendered in headless Edge and viewed as one sheet at 300 px, with
 ## Recommendation
 
 E for app icon and sign-in (clearest cloud, house and sun; holds up small), C if the owner wants no warm colour. F and G add a second brand hue (amber); if one is chosen, add it to `system.md` for brand moments only.
+
+# Round 4 (A-009 denied): variants H and I
+
+Owner feedback: G is close; mix C and G. The house is not filled with colour, only a border line, and a bit smaller; no amber sun; the translucent cloud works very well. Try once a cloud whose shape is itself a house, referring to the house glyph of Apple's family apps (original artwork only). Keep the 22.37% squircle tile.
+
+| | Idea | Files |
+|---|---|---|
+| **H, Outline** (C + G) | G's layout and glass cloud, C's outline house. A 30 u white (dark: #d6e9ff) stroked house, about 30% smaller than G's, sits behind the frosted cloud: roof and walls rise out of the glass and fade into it. No fill, no sun, no amber; only a faint white light behind the house so the glass has something to frost. Deep blue tile (light) or graphite (dark). | `cloud-h.svg`, `cloud-h-dark.svg`, `cloud-h-favicon.svg`, `cloud-h-mono.svg` |
+| **I, House cloud** (one try) | The cloud silhouette is the house: pitched roof with a softly rounded apex, two round cloud lobes as shoulders where the eaves would be, a flat base, an arched doorway knocked out of the base. One translucent shape, like H. It follows the idea of the Home-app glyph (rounded pentagon house, arched door), not its drawing. | `cloud-i*.svg` (same four suffixes) |
+
+Favicons are flat (no glass, blur or gradient), #1668e0 with white (about 5.4:1, above the 3:1 graphic floor). H: white outlined house above a white cloud with a tile-coloured keyline. I: solid white house-cloud with the door cut through. Mono files are #000 only: H shows the roof outline with a gap around the cloud; I is one shape with the door as a true hole (even-odd), so it works as a template glyph.
+
+## Rendered check (viewed)
+
+Rendered in headless Edge and viewed at 300 px (light, dark, mono, favicon) and at 256, 32 and 16 px.
+- H: reads as a house resting in a cloud at 256 and 32 px. At 16 px it is a white cloud with a small roof chevron above it: legible, the walls are lost. The frosted band where the walls enter the cloud is slightly busy in light; first thing to tune if H is chosen (raise the cloud 20 u or shorten the walls).
+- I: the first pass was a tent shape and read as a hill; a steeper roof, larger lobes and the arched door fixed that. At 256 and 32 px it reads as a house made of cloud. At 16 px the door is about 2 px and disappears; the silhouette (pitched roof plus two lobes) still says house and cloud. If chosen, widen the favicon door.
+- Not checked: the system's own Liquid Glass masking and tinted/clear appearance.
+
+## apple-design review
+
+Checked against `app-icons.md`, `icons.md`, `color.md`, `dark-mode.md`. Findings and changes: (1) H's house was too tall and narrow, reading as a lid on the cloud; widened and shortened it. (2) I's first version failed the "simple, recognisable" test of `icons.md` (tent, no cloud cue); redrawn with larger lobes and a door. (3) Dark variants use a pale blue stroke and glass over graphite, no pure white, per `dark-mode.md`. (4) One brand hue (blue); amber removed, per `branding.md`. (5) No text in the mark.
+
+## Recommendation
+
+H is the safer successor to G (the owner's stated direction); I is the bolder, simpler shape and holds up better small. After the choice, `git rm` the unchosen variants.

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Cloud Home">
+  <title>Cloud Home, variant H, one colour</title>
+  <defs><mask id="hm-b" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(512 650) scale(1.15) translate(-528 -501)" fill="#000" stroke="#000" stroke-width="36" stroke-linejoin="round"/></mask></defs>
+  <g mask="url(#hm-b)"><path d="M512 205L730 378V600H294V378Z" fill="none" stroke="#000" stroke-width="56" stroke-linejoin="round"/></g>
+  <path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(512 650) scale(1.15) translate(-528 -501)" fill="#000"/>
+</svg>

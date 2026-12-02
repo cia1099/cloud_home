@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Cloud Home">
+  <title>Cloud Home, variant H, favicon</title>
+  <clipPath id="hf-t"><path d="M657.6 0C785.85 0 849.98 0 898.96 24.96A229 229 0 0 1 999.04 125.04C1024 174.02 1024 238.15 1024 366.4L1024 657.6C1024 785.85 1024 849.98 999.04 898.96A229 229 0 0 1 898.96 999.04C849.98 1024 785.85 1024 657.6 1024L366.4 1024C238.15 1024 174.02 1024 125.04 999.04A229 229 0 0 1 24.96 898.96C0 849.98 0 785.85 0 657.6L0 366.4C0 238.15 0 174.02 24.96 125.04A229 229 0 0 1 125.04 24.96C174.02 0 238.15 0 366.4 0Z"/></clipPath>
+  <g clip-path="url(#hf-t)"><rect width="1024" height="1024" fill="#1668e0"/><path d="M512 200L742 380V600H282V380Z" fill="none" stroke="#fff" stroke-width="64" stroke-linejoin="round"/><g transform="translate(512 650) scale(1.15) translate(-528 -501)"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" fill="#1668e0" stroke="#1668e0" stroke-width="44" stroke-linejoin="round"/><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" fill="#fff"/></g></g>
+</svg>
