@@ -105,3 +105,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 你说 G 已很接近，要求混合 C 和 G（房子只描边、不要太阳，即 H），并试一次房子形状的云（I）。
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。H 的墙体和 I 的门在 16 px 会消失。
 - zh If approved: 设计师删除其余方案并微调，前端应用。 zh If denied: 按你的备注再改。
+
+### A-011 [ ] Use your Firebase project for Google/Apple sign-in; start with a Google-only origin test (R-073) — 2026-12-02 — requested by manager
+- What: sign in with Google and Apple through your Firebase Authentication instead of direct Google/Apple OAuth (which needs an https public domain a home box does not have). The device holds no provider secret; it only verifies Firebase ID tokens. Step 1 reuses your existing Firebase project for a Google-only origin test; if it works you create a fresh project for Cloud Home. I need from you: the project ID and web app config (public values, in `~/.config/cloud_home/firebase.env`, mode 600), Google enabled, the test origins added as authorized domains, and a Google account to test with. Apple waits until your Apple Developer membership is renewed (Services ID and .p8 key go only into the Firebase console).
+- Why: much simpler for owners than the Google Cloud and Apple setups, and the only way the buttons can work for people who open Cloud Home at a LAN address.
+- Risk: medium. You become the identity provider for every install: if the Firebase project is shut down or unreachable, Google/Apple sign-in stops, so password login is built to work without it (tests prove it). Your Firebase project's users, quotas and consent-screen name are shared with whatever else is in it until you create a fresh project.
+- If approved: I (the manager) show you the exact steps on the report site, then the backend and tester run the origin test and report which origins Firebase accepts.   If denied: Google/Apple sign-in stays off; password login only.
+- zh title: 用你的 Firebase 项目做 Google/Apple 登录；先做仅 Google 的来源测试（R-073）
+- zh What: 通过你的 Firebase Authentication 登录 Google 和 Apple，不再直接对接 Google/Apple OAuth（那需要家用设备没有的 https 公网域名）。设备上不保存任何服务商密钥，只验证 Firebase ID token。第一步：复用你现有的 Firebase 项目，只测 Google 的来源；通过后你再为 Cloud Home 新建项目。需要你提供：项目 ID 和 Web 应用配置（公开值，放在 `~/.config/cloud_home/firebase.env`，权限 600）、已启用 Google、把测试来源加入授权域名、一个用于测试的 Google 账号。Apple 等你续费开发者会员后再做（Services ID 和 .p8 密钥只填在 Firebase 控制台）。
+- zh Why: 比 Google Cloud 和 Apple 的配置简单得多，也是让通过局域网地址访问的人能用登录按钮的唯一办法。
+- zh Risk: 中。你成为所有设备的身份提供方：Firebase 项目停用或连不上时，Google/Apple 登录就失效，所以密码登录被设计为不依赖它（有测试证明）。在你新建项目之前，该项目里的用户、配额和授权页名称与里面其他应用共用。
+- zh If approved: 我（manager）在报告站给出准确步骤，随后后端和测试做来源测试并报告 Firebase 接受哪些来源。   zh If denied: Google/Apple 登录保持关闭，仅密码登录。
