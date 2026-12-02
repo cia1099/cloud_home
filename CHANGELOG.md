@@ -8,6 +8,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Media posters, tags and ffmpeg detection (R-076 backend, slice 1).**
+  `GET /files/{id}/media` returns duration, size, audio tags (title, artist,
+  album) and `has_poster`; `GET /files/{id}/poster` returns a JPEG poster frame
+  for videos or the embedded cover art for audio. Results are made lazily,
+  cached per account under `users/{owner}/.media/`, never recomputed, at most 2
+  at a time, and removed when the file is deleted for good. The same endpoints
+  exist for files shared with you (`/shares/received/{id}/files/{file_id}/media`
+  and `/poster`) and for public share pages (`/public/shares/{token}/media` and
+  `/poster`; 403 when the link forbids downloads). Audio tags and covers are
+  read in pure Rust (new dependency `lofty`, MIT/Apache-2.0) and need no extra
+  program. Video posters use the optional external program `ffmpeg`, which is
+  only ever run as a child process, found from `FFMPEG_PATH`, `PATH`, the usual
+  Homebrew/system folders or a downloaded copy; without it videos simply have no
+  poster and nothing errors. `GET /media/capabilities` (any signed-in user)
+  tells which ffmpeg is used (`system`, `downloaded` or `none`) and, in plain
+  words, which formats (H.264, HEVC, AAC, MP3, JPEG, HLS, fragmented MP4) and
+  features (video posters, audio covers, H.264 conversion) work or what is
+  missing. ffmpeg runs with a protocol and demuxer allow-list so an uploaded
+  file cannot make it read other files. New env var `FFMPEG_PATH`.
+- **Subtitles on shared pages (R-076).** `GET /shares/received/{id}/files/{file_id}/subtitles`
+  (and `/{sid}`) and `GET /public/shares/{token}/subtitles` (and `/{sid}`) list
+  and serve the `.srt`/`.vtt` files with the same base name next to a shared
+  video (SRT converted to WebVTT). Sharing a video now carries its same-name
+  subtitles and nothing else from the folder.
+- **Pinned ffmpeg downloads (R-076).** `packaging/ffmpeg-pins.json` lists, per
+  shipped target, the ffmpeg build that may be offered for download: source URL,
+  version, licence, minimum OS and sha256, each checked by downloading and
+  hashing. No installer yet.
 - **Photos collections gaps (R-078).** `GET /photos/count` returns the total
   for the same filters as `GET /photos`; `GET`/`PATCH /me/photos-settings`
   stores the per-account "sort uploads into YYYY/MM" switch and returns the

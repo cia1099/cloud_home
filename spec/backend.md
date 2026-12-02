@@ -114,7 +114,8 @@ cloud_home/
     │   ├── search.rs     # /search
     │   ├── photos.rs     # /photos（照片流、时间线、探索、重复、最大）
     │   ├── albums.rs     # /photos/albums*、/photos/favorites、/photos/hidden、/folders/:id/hide-from-photos
-    │   ├── subtitles.rs  # /files/:id/subtitles*（字幕）
+    │   ├── subtitles.rs  # /files/:id/subtitles*（字幕；收件人与公开分享的同名端点复用其响应函数）
+    │   ├── media.rs      # /media/capabilities、/files/:id/media、/files/:id/poster（封面、标签、能力报告）
     │   ├── trash.rs      # /trash/*
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
@@ -124,6 +125,8 @@ cloud_home/
     │   ├── file_service.rs   # 文件业务逻辑（上传/下载/移动）
     │   ├── user_service.rs   # 用户与身份（凭证/标识）、账户软删除与还原
     │   ├── otp_service.rs    # 验证码签发/投递/校验（投递目前为日志占位）
+    │   ├── ffmpeg_service.rs # 侦测与探测外部 ffmpeg（子进程，不链接）、能力报告
+    │   ├── media_service.rs  # 视频封面与时长（ffmpeg）、音频标签与封面（lofty），惰性生成并缓存
     │   ├── trash_service.rs  # 软删除、恢复、清理
     │   └── share_service.rs  # token 生成与验证
     └── tasks/
@@ -474,6 +477,9 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | POST   | /files/batch-delete         | JWT | 批量移入回收站（原子，见「照片合集」一节） |
 | GET    | /files/:id/subtitles        | JWT | 列出该视频同资料夹、同主名的 `.srt` / `.vtt` 字幕（见「字幕」） |
 | GET    | /files/:id/subtitles/:sid   | JWT | 以 WebVTT（`text/vtt`）返回其中一条字幕，SRT 即时转换 |
+| GET    | /files/:id/media            | JWT | 音频 / 视频的时长、画面尺寸、标签、是否有封面（见「媒体封面与标签」） |
+| GET    | /files/:id/poster           | JWT | 封面 JPEG（最长边 640 px），没有封面 404 |
+| GET    | /media/capabilities         | JWT | ffmpeg 来源与各格式、各功能的可用情况（任何登录用户可读） |
 
 ### 资料夹
 
@@ -661,8 +667,54 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 超过 5 MiB 返回 413。`:id` 是资料夹返回 400。播放器用 `<track src=… kind="subtitles" srclang=lang>`，
 带 Cookie 同源请求即可。
 
-**公开分享页与收件人暂不支持字幕**：公开分享（`/public/shares/:token`）与「分享给我」目前只分享单个文件，
-字幕是它旁边的别的文件，不在分享范围内；要支持需要先决定「分享视频是否连带同主名字幕」。这是已知缺口。
+**分享页也有字幕（已决定：分享视频连带它的同主名字幕）。** 收件人用
+`GET /shares/received/:id/files/:file_id/subtitles` 与 `…/subtitles/:sid`，公开分享页用
+`GET /public/shares/:token/subtitles` 与 `…/subtitles/:sid`；响应与上面完全相同。字幕仍按「分享者名下、同资料夹、
+同主名」选出，`sid` 必须在列表里，所以分享一个视频不会泄露同资料夹别的文件（别的视频的字幕、不相干的文件都是 404）；
+唯一多出来的是该视频自己的同主名 `.srt` / `.vtt`。公开链接遵守 `can_download=false`：返回 403，不提供任何预览内容。
+被分享的是资料夹时（只有收件人能分享资料夹）用 `file_id` 指向其中的视频。
+
+### 媒体封面与标签（R-076）
+
+**ffmpeg 是可选的外部程序**（审批 A-007）：只作为子进程调用，不链接、不随程序打包。启动时侦测一次，顺序：
+`FFMPEG_PATH` → `PATH` → `/opt/homebrew/bin` → `/usr/local/bin` → `/usr/bin` → `{UPDATE_ROOT}/ffmpeg/ffmpeg`
+（程序自己下载的那份，`source` 为 `downloaded`）。每个候选先用 `-version` 确认自报为 ffmpeg，再用
+`-decoders`、`-encoders`、`-muxers` 探测能力。找不到就当它不存在：视频没有封面，其余功能不受影响，不报错。
+许可证类别取自 `-version` 的 configuration 行（`LGPL` / `GPL` / `non-free`）。
+
+`GET /media/capabilities`（任何登录用户）：
+
+```json
+{ "data": {
+  "ffmpeg": { "source": "system", "version": "8.1.1", "license": "GPL", "message": "Using the ffmpeg installed on this computer." },
+  "formats": [ { "id": "h264", "name": "H.264 video", "can_read": true, "can_write": true, "note": "ffmpeg can read and write H.264 video." }, … ],
+  "features": [ { "id": "video_posters", "available": true, "message": "Videos get a poster frame and a duration." },
+                { "id": "audio_covers", "available": true, "message": "…" },
+                { "id": "transcode_h264", "available": true, "message": "ffmpeg can convert videos to H.264/AAC for the browser." } ] } }
+```
+
+`source` 是 `system`、`downloaded` 或 `none`（`none` 时 `version`、`license` 为 null）。`formats` 固定含
+`h264`、`hevc`、`aac`、`mp3`、`mjpeg`（读 / 写）与 `hls`、`fmp4`（只有写；读为 null）。`note` / `message` 是给人看的
+英文大白话，前端可直接显示，也可按 `id` 自行翻译。`transcode_h264` 只说明「这份 ffmpeg 有能力转」，转码本身另做。
+
+`GET /files/:id/media` 返回 `{ kind: "video"|"audio", duration_seconds, width, height, title, artist, album, has_poster }`
+（读不出来的字段为 null）；`GET /files/:id/poster` 返回 JPEG（最长边 640 px，只缩小不放大），`has_poster` 为 false
+时 404。不是音频 / 视频（按 MIME）返回 400，文件不存在或不是本人的 404。收件人用
+`/shares/received/:id/files/:file_id/media|poster`（按分享者名下读取并缓存），公开分享页用
+`/public/shares/:token/media|poster`（`can_download=false` 返回 403，过期 410）。
+
+- **视频**：`ffmpeg -i` 读时长与画面尺寸，再在 10% 处（最多第 10 秒）抽一帧缩成 JPEG。ffmpeg 起不来或没有
+  ffmpeg 时返回「没有封面」并**不缓存**（装上 ffmpeg 后自然补上）；ffmpeg 能跑却读不出来（损坏、超时）则缓存「没有」。
+- **音频**：用纯 Rust 的 `lofty`（MIT/Apache-2.0）读标题、艺人、专辑、时长与内嵌封面，**不需要 ffmpeg**。
+- **缓存**：`{data_root}/users/{owner}/.media/{file_id}.json`（信息）与 `.jpg`（封面），先封面后 JSON，经临时文件改名；
+  **永不重算**；彻底删除文件时一并删除。缓存在文件所有者自己的目录下，所以账户隔离与文件本身一致。
+- **有界 CPU**：全局同时最多 2 个任务（排队的请求在拿到名额后先看缓存，不重复计算），ffmpeg 单线程、30 秒超时、
+  封面输出上限 8 MiB。
+- **安全**：ffmpeg 的参数里只有服务端生成的物理路径；输入限定 `-protocol_whitelist file` 与
+  `-format_whitelist`（普通媒体封装，不含 HLS / concat 等会按文件内容去打开别的路径或网址的格式），
+  `-nostdin`，用户上传的任意文件因此不能借 ffmpeg 读服务器上的别的文件或访问网络。
+- **钉住的下载**：`packaging/ffmpeg-pins.json` 记录每个发布目标可下载的 ffmpeg 构建（地址、版本、许可证、最低系统、
+  sha256）。目前只有清单，安装器后续再做；没有可信构建的目标写在 `unpinned` 里。
 
 ### 搜索
 
@@ -739,6 +791,10 @@ LIMIT ? OFFSET ?
 | GET    | /shares/received/:id/files/:file_id            | JWT | 被分享项目或其后代的元数据 |
 | GET    | /shares/received/:id/files/:file_id/raw        | JWT | 内联预览/播放，支持 Range |
 | GET    | /shares/received/:id/files/:file_id/thumbnail  | JWT | 图片缩略图 |
+| GET    | /shares/received/:id/files/:file_id/media      | JWT | 音频 / 视频的时长、标签、是否有封面 |
+| GET    | /shares/received/:id/files/:file_id/poster     | JWT | 封面 JPEG |
+| GET    | /shares/received/:id/files/:file_id/subtitles  | JWT | 视频旁边的字幕列表（见「字幕」） |
+| GET    | /shares/received/:id/files/:file_id/subtitles/:sid | JWT | 以 WebVTT 返回其中一条字幕 |
 | GET    | /shares/received/:id/files/:file_id/download   | JWT | 强制另存，支持 Range；分享 `can_download=false` 时 403 |
 | GET    | /users/directory | JWT | 人员目录：除自己外已批准、启用账户的 `id` + `display_name`，不含邮箱/手机/管理员标记 |
 
@@ -754,6 +810,10 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 |------|------|------|------|
 | GET | /public/shares/:token           | 无 | 查看分享文件信息（含 `shared_by` 用户名） |
 | GET | /public/shares/:token/download  | 无 | 流式下载分享文件，每次访问 +1 access_count |
+| GET | /public/shares/:token/media     | 无 | 音频 / 视频的时长、标签、是否有封面（`can_download=false` → 403） |
+| GET | /public/shares/:token/poster    | 无 | 封面 JPEG，没有封面 404 |
+| GET | /public/shares/:token/subtitles | 无 | 被分享视频的同主名字幕列表 |
+| GET | /public/shares/:token/subtitles/:sid | 无 | 以 WebVTT 返回其中一条字幕 |
 
 错误码：`404 NOT_FOUND`、`410 Gone`（已过期）、`403 FORBIDDEN`（can_download=false）
 
@@ -1022,9 +1082,9 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `album.create` / `album.update` / `album.delete` / `album.add` / `album.remove` / `album.reorder` / `album.cover` | `handlers/albums.rs` | `album_id`（`create` 另有 `kind`；`add`/`remove` 另有 `count`） |
 | `photo.favorite` / `photo.unfavorite` / `photo.hide` / `photo.unhide` | 同上 | `count` |
 | `folder.hide_from_photos` | 同上 | `file_id`, `hidden` |
-| `share.received_view`（收件人，span 带其 `user_id`） | 同上 | `share_id`, `owner_id`, `file_id`, `what`（`list`/`metadata`/`raw`/`thumbnail`） |
+| `share.received_view`（收件人，span 带其 `user_id`） | 同上 | `share_id`, `owner_id`, `file_id`, `what`（`list`/`metadata`/`raw`/`thumbnail`/`media`/`poster`/`subtitles`/`subtitle`） |
 | `share.received_download` | 同上 | `share_id`, `owner_id`, `file_id`, `size_bytes`；失败 `reason="download_disabled"` |
-| `public.share_view` | `handlers/public.rs`（访问者匿名） | `share_token_prefix`, `owner_id`, `file_id` + span 的 `client_ip` |
+| `public.share_view` | `handlers/public.rs`（访问者匿名） | `share_token_prefix`, `owner_id`, `file_id` + span 的 `client_ip`；预览类访问另带 `what`（`media`/`poster`/`subtitles`/`subtitle`），失败 `reason="download_disabled"` |
 | `public.share_download` | 同上 | 同上 + `size_bytes`；失败 `reason="download_disabled"` |
 | `drive.attached` / `drive.detached` | `tasks/drive_monitor.rs` | `mount` |
 | `task.trash_cleanup` | `tasks/trash_cleaner.rs` | `count` |
@@ -1083,6 +1143,9 @@ CHAT_MASK_IDENTIFIERS=true
 # CHAT_ALERT_DISK=true               # 数据盘剩余空间过低
 # CHAT_ALERT_DISK_FREE_PERCENT=10    # 剩余低于该百分比即告警（1-99）
 # CHAT_ALERT_ADMIN_AUTH=true         # 管理端点口令 10 分钟内连续失败 5 次
+
+# 可选的外部程序 ffmpeg（视频封面与时长，见「媒体封面与标签」）。不设置则自动侦测，找不到也不影响其余功能。
+# FFMPEG_PATH=/opt/homebrew/bin/ffmpeg
 ```
 
 > `DATABASE_URL` 由程序在运行时根据侦测到的硬盘路径自动构造，无需在 .env 中写死。

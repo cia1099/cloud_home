@@ -621,6 +621,46 @@ pub mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// `packaging/ffmpeg-pins.json` 的结构：每个发布目标至多一条，哈希是 64 位十六进制，下载地址是 https。
+    #[test]
+    fn pins_file_is_well_formed() {
+        let pins: serde_json::Value =
+            serde_json::from_str(include_str!("../../packaging/ffmpeg-pins.json")).unwrap();
+        assert_eq!(pins["schema"], 1);
+        let shipped = [
+            "aarch64-apple-darwin",
+            "aarch64-unknown-linux-musl",
+            "x86_64-unknown-linux-musl",
+        ];
+        let is_sha256 = |v: &serde_json::Value| {
+            v.as_str()
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        };
+        let mut seen = Vec::new();
+        for e in pins["entries"].as_array().unwrap() {
+            let target = e["target"].as_str().unwrap();
+            assert!(shipped.contains(&target), "未知目标 {target}");
+            assert!(!seen.contains(&target), "目标 {target} 重复");
+            seen.push(target);
+            assert!(e["url"].as_str().unwrap().starts_with("https://"));
+            assert!(is_sha256(&e["sha256"]) && is_sha256(&e["member_sha256"]), "{target}");
+            for key in ["version", "license", "min_os", "member", "format", "publisher"] {
+                assert!(e[key].as_str().is_some_and(|s| !s.is_empty()), "{target}.{key}");
+            }
+            assert_eq!(e["verified"]["downloaded_and_hashed"], true, "{target}");
+        }
+        // 没有可信构建的目标必须写进 unpinned（并给原因），不能悄悄缺席。
+        for t in shipped {
+            let listed = seen.contains(&t)
+                || pins["unpinned"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|u| u["target"] == t && u["reason"].as_str().is_some());
+            assert!(listed, "目标 {t} 既没有条目也没有说明");
+        }
+    }
+
     #[test]
     fn report_without_ffmpeg_is_graceful() {
         let report = report_without_ffmpeg();
