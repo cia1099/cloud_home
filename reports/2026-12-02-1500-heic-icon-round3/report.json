@@ -1,0 +1,49 @@
+{
+ "kind": "weekly",
+ "title": {
+  "en": "HEIC/AVIF photos, icon round 3",
+  "zh": "HEIC/AVIF 照片、图标第三轮"
+ },
+ "summary": {
+  "en": "HEIC and AVIF photos (iPhone default) now get thumbnails, dimensions and an EXIF date, so they appear in Photos (A-008, pure-Rust decoders, nothing extra to install). Verified: cargo test 213+63+12+7 pass, clippy only the one old test warning; the worker ran the real binary and saw both fixtures listed and thumbnailed. Not tested: real iPhone HEIC files (only tiny fixtures), speed on 12 MP photos. Icon: your A-009 feedback produced variants H (outline house behind translucent cloud) and I (a cloud shaped like a house); please choose on /decisions/brand/ (A-010). The page was built but not opened in a browser.",
+  "zh": "HEIC 和 AVIF 照片（iPhone 默认格式）现在有缩略图、尺寸和 EXIF 日期，会出现在“照片”中（A-008，纯 Rust 解码器，无需额外安装）。已验证：cargo test 213+63+12+7 通过，clippy 只有一个旧的测试警告；工作者运行了真实二进制，两个样例都能列出并生成缩略图。未测试：真实 iPhone HEIC 文件（只有很小的样例）、1200 万像素照片的速度。图标：根据你对 A-009 的意见做了 H（半透明云朵后的描边房子）和 I（房子形状的云）；请在 /decisions/brand/ 选择（A-010）。页面已构建但未在浏览器中打开。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "HEIC done, icon A-010 open",
+   "zh": "HEIC 完成，图标 A-010 待选"
+  }
+ },
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-077:** HEIC/AVIF decoding merged (zune-heic MIT/Apache/Zlib, avif-rust MIT; new data migration re-scans unreadable images).",
+      "zh": "**R-077：** 已合并 HEIC/AVIF 解码（zune-heic、avif-rust，均为宽松许可证；新增数据迁移以重新扫描此前无法读取的图片）。"
+     },
+     {
+      "en": "**R-072:** icon variants H and I published for A-010.",
+      "zh": "**R-072：** 图标方案 H 和 I 已发布，等待你在 A-010 中选择。"
+     },
+     {
+      "en": "**Next:** your pick for A-010; R-076 backend parts; try a real iPhone HEIC.",
+      "zh": "**下一步：** 你选择 A-010；R-076 后端部分；用真实 iPhone HEIC 测试。"
+     }
+    ]
+   }
+  }
+ ]
+}
