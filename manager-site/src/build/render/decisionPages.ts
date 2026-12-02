@@ -19,11 +19,11 @@ function answer(site: Site, id: string, intro: string): string {
   return `<section class="sec" id="answer"><div class="sec-h"><h2 class="title">${T('Your answer', '你的回答')}</h2></div>${intro}${body}</section>`;
 }
 
-// ---------- A-009: cloud icon round 2, variants C, E, F, G ----------
+// ---------- A-010: cloud icon round 3, variants H and I (A-009, round 2, was denied) ----------
 
 interface Variant {
-  /** Files in design/brand/: `cloud-<key>.svg` (light), `cloud-<key>-dark.svg`, `cloud-<key>-favicon.svg` (16/32px). */
-  key: 'c' | 'e' | 'f' | 'g';
+  /** Files in design/brand/: `cloud-<key>.svg` (light), `-dark`, `-mono` (black only), `-favicon` (flat, 16/32px). */
+  key: 'h' | 'i';
   name: string;
   idea: [string, string];
   rationale: [string, string];
@@ -31,67 +31,54 @@ interface Variant {
 
 const VARIANTS: Variant[] = [
   {
-    key: 'e',
-    name: 'Daybreak',
-    idea: ['A warm sun behind a frosted-glass cloud, with a house inside.', '磨砂玻璃般的云后面有一轮暖阳，云里有一座房子。'],
+    key: 'h',
+    name: 'Outline',
+    idea: ['A thin outline house rises out of a frosted-glass cloud: a mix of Hearth and Lamplight.', '一座只有轮廓线的房子从磨砂玻璃云里升起：Hearth 与 Lamplight 的混合。'],
     rationale: [
-      'The most literal “home inside a cloud” and the closest to Apple’s Weather icon: a sun behind the upper-right shoulder of a translucent cloud, with a deep-blue house etched into it. It stays clear at 16px, where you still see a white cloud, a house and a yellow sun.',
-      '最直白的“云里的家”，也最接近 Apple 天气图标：半透明的云，右上角后面露出太阳，云里刻着一座深蓝色的房子。缩到 16px 仍然清楚：白云、房子、黄色的太阳都在。',
+      'The house is a line, not a fill, about 30% smaller than before, with no sun and no amber: one brand blue. It is the safer successor to the round-2 favourite. At 16px it reads as a white cloud with a small roof above it; the walls are lost. If you pick it, the frosted band where the walls enter the cloud gets one more tuning pass.',
+      '房子只有线条、没有填充，比之前小约 30%，没有太阳也没有琥珀色，只用一种品牌蓝。它是上一轮最受关注方案的稳妥继承者。缩到 16px 时是一朵白云加一个小屋顶，墙体看不见。如果选它，墙体进入云的那条磨砂带还要再调一轮。',
     ],
   },
   {
-    key: 'c',
-    name: 'Hearth',
-    idea: ['An outline cloud with a house drawn inside it, now on the corrected tile.', '云的轮廓里画着一座房子，底座已改为正确的圆角。'],
+    key: 'i',
+    name: 'House cloud',
+    idea: ['One translucent shape that is a cloud and a house at once, with an arched door.', '一个半透明的形状，既是云也是房子，带一道拱形的门。'],
     rationale: [
-      'Unchanged from the last round except for the tile, which now has Apple’s continuous corner (22.37%). Pick it if you want no warm colour at all: just cloud and house, like an SF Symbol.',
-      '与上一轮相同，只是底座换成了 Apple 的连续圆角（22.37%）。如果你不想要任何暖色，就选它：只有云和房子，像 SF Symbols 一样。',
-    ],
-  },
-  {
-    key: 'f',
-    name: 'Rooftop sun',
-    idea: ['A white house with the sun as its halo, rising out of a wide glass cloud.', '白色的房子以太阳为光环，从宽阔的玻璃云里升起。'],
-    rationale: [
-      'The roof rises out of the cloud into the light. It adds a second brand colour (amber) and needs one more tuning pass: at 16px it reduces to a roof over a white cloud, and the frosted band where house meets cloud is a little busy.',
-      '屋顶从云中升起，迎向光。它会多出第二种品牌色（琥珀色），还需要再调一轮：16px 时只剩云上的屋顶，房子与云交界处的磨砂带也有点杂。',
-    ],
-  },
-  {
-    key: 'g',
-    name: 'Lamplight',
-    idea: ['The house is the warm light, glowing behind a glass cloud, on a deeper tile.', '房子本身就是暖光，在玻璃云后面发亮，底座颜色更深。'],
-    rationale: [
-      'No separate sun: home is the sun. It also adds amber as a second brand colour and needs one more tuning pass: at 16px the glow is lost and it reads as a roof over a cloud.',
-      '没有单独的太阳：家就是太阳。同样会多出琥珀色，也需要再调一轮：16px 时光晕消失，看起来就是云上的屋顶。',
+      'A pitched roof, two round cloud lobes where the eaves would be, a flat base and an arched doorway. It follows the idea of the Home-app house, not its drawing. It is the simpler, bolder shape and holds up better small: at 16px the door disappears but roof and lobes still say house and cloud. If you pick it, the favicon door is widened.',
+      '尖屋顶，屋檐的位置是两个圆润的云朵，平底，加一道拱形门。它借用了“家庭”App 里房子的想法，而不是它的画法。形状更简单更大胆，缩小后也更稳：16px 时门看不见，但屋顶和云朵仍能看出是房子和云。如果选它，favicon 里的门会加宽。',
     ],
   },
 ];
 
+type Kind = 'light' | 'dark' | 'mono';
+const KIND_LABEL: Record<Kind, { en: string; zh: string; note?: [string, string] }> = { light: { en: 'Light', zh: '浅色' }, dark: { en: 'Dark', zh: '深色' }, mono: { en: 'Mono', zh: '单色', note: [' (one colour, for template use)', '（只有一种颜色，用作模板）'] } };
+
 function variantCard(v: Variant, assets: Assets): string {
   const L = v.key.toUpperCase();
   const img = (name: string, s: number): string => `<img src="../../${assets.file(repoPath('design/brand', `${name}.svg`))}" width="${s}" height="${s}" alt="" loading="lazy" decoding="async">`;
-  const stage = (dark: boolean): string => {
-    const file = `cloud-${v.key}${dark ? '-dark' : ''}`;
-    const small = `cloud-${v.key}-favicon`;
-    const label = dark ? T('Dark', '深色') : T('Light', '浅色');
-    const sizes = [[file, 160], [small, 32], [small, 16]] as const;
+  const stage = (kind: Kind): string => {
+    const file = `cloud-${v.key}${kind === 'light' ? '' : `-${kind}`}`;
+    const small = kind === 'mono' ? file : `cloud-${v.key}-favicon`;
+    const sizes = [[file, 256], [small, 32], [small, 16]] as const;
     const figs = sizes.map(([f, s]) => `<figure>${img(f, s)}<figcaption>${s}px</figcaption></figure>`).join('');
-    return `<div class="stage${dark ? ' dark' : ''}"><span class="stage-l">${label}</span>
-<div class="mk-row" role="group" ${alBi({ en: `Variant ${L}, ${dark ? 'dark' : 'light'}: the icon at 160, 32 and 16 pixels`, zh: `方案 ${L}${dark ? '深色' : '浅色'}：160、32、16 像素的图标` })}>${figs}</div></div>`;
+    const { en, zh, note = ['', ''] } = KIND_LABEL[kind];
+    return `<div class="stage${kind === 'dark' ? ' dark' : ''}${kind === 'mono' ? ' wide' : ''}"><span class="stage-l">${T(en + note[0], zh + note[1])}</span>
+<div class="mk-row" role="group" ${alBi({ en: `Variant ${L}, ${en.toLowerCase()}: the icon at 256, 32 and 16 pixels`, zh: `方案 ${L}，${zh}：256、32、16 像素的图标` })}>${figs}</div></div>`;
   };
-  return `<article class="card dir" id="variant-${v.key}"><div class="dir-h"><span class="dir-l" aria-hidden="true">${L}</span><div><h3>${T(`Variant ${L}: ${v.name}`, `方案 ${L}：${v.name}`)}</h3><p class="sub" style="margin:2px 0 0">${T(v.idea[0], v.idea[1])}</p></div>${v.key === 'e' ? `<span class="chip ok" style="margin-left:auto">${ic('check')}${T('Designer’s recommendation', '设计师推荐')}</span>` : ''}</div>
-<div class="stages">${stage(false)}${stage(true)}</div>
+  return `<article class="card dir" id="variant-${v.key}"><div class="dir-h"><span class="dir-l" aria-hidden="true">${L}</span><div><h3>${T(`Variant ${L}: ${v.name}`, `方案 ${L}：${v.name}`)}</h3><p class="sub" style="margin:2px 0 0">${T(v.idea[0], v.idea[1])}</p></div></div>
+<div class="stages">${stage('light')}${stage('dark')}${stage('mono')}</div>
 <p style="margin:20px 0 0;text-wrap:pretty">${T(v.rationale[0], v.rationale[1])}</p></article>`;
 }
 
 export function brandPage(site: Site, assets: Assets): Rendered {
-  const intro = `<p class="sub" style="margin:0 0 16px;max-width:640px">${T('Approve means “I choose the variant named in my note”: write C, E, F or G in the issue note. Deny: say in the note what to change and the designer will adjust.', '批准表示“我选备注里写的那个方案”：请在议题备注里写 C、E、F 或 G。拒绝：在备注里写明想怎么改，设计师会调整。')}</p>`;
-  const main = `<main id="main" class="wrap">${head(T('Your cloud icon, round 2', '云图标，第二轮'), T('You asked for Apple-style corners and a translucent cloud with a sun, like Apple’s Weather icon. Here are four candidates, each large and at 32 and 16px, in light and dark. The tile now uses Apple’s continuous corner.', '你希望图标有 Apple 风格的圆角，以及像 Apple 天气图标那样、带太阳的半透明云。这里是四个候选，各自展示大图以及 32、16px，浅色与深色各一份。底座现在采用 Apple 的连续圆角。'))}
-<div style="max-width:720px">${callout('info', { en: 'The designer recommends E, Daybreak', zh: '设计师推荐 E：Daybreak' }, { en: 'E is the clearest cloud, house and sun, and holds up at 16px. C is the pick if you want no warm colour. F and G add amber as a second brand colour and need one more tuning pass. Nothing is applied to the product until you choose.', zh: 'E 的云、房子和太阳最清楚，16px 也看得清。不想要暖色就选 C。F 和 G 会多出琥珀色作为第二品牌色，还需要再调一轮。你选定之前，产品里不会改动任何地方。' })}</div>
+  const intro = `<p class="sub" style="margin:0 0 16px;max-width:640px">${T('Approve means “I choose the variant named in my note”: write H or I in the issue note. Deny: say in the note what to change and the designer will adjust.', '批准表示“我选备注里写的那个方案”：请在议题备注里写 H 或 I。拒绝：在备注里写明想怎么改，设计师会调整。')}</p>`;
+  const prev = site.approvals.find((x) => x.id === 'A-009');
+  const last = prev ? `<section class="sec"><div class="sec-h"><h2 class="title">${T('Last round', '上一轮')}</h2></div><div class="card" style="padding:8px 24px;max-width:720px"><ul class="hist">${historyItem(prev)}</ul></div><p class="small" style="margin-top:12px;max-width:640px">${T('You said G was close and asked for a mix of C and G: the house as an outline, a bit smaller, no amber sun, and keep the translucent cloud. You also asked for one try of a cloud that is itself a house.', '你说 G 已经很接近，希望混合 C 和 G：房子只描边、再小一点、不要琥珀色太阳，保留半透明的云；另外再试一次“本身就是房子形状的云”。')}</p></section>` : '';
+  const main = `<main id="main" class="wrap">${head(T('Your cloud icon, round 3', '云图标，第三轮'), T('Two candidates, each shown large at 256px and small at 32 and 16px (the flat favicon), in light, dark and a one-colour mono version. The tile keeps Apple’s continuous corner.', '两个候选，各自展示 256px 大图以及 32、16px（扁平的 favicon），包含浅色、深色和单色版本。底座仍采用 Apple 的连续圆角。'))}
+<div style="max-width:720px">${callout('info', { en: 'H is the safer step, I is the bolder shape', zh: 'H 更稳妥，I 更大胆' }, { en: 'H follows your direction most closely. I holds up better at small sizes. Both lose a detail at 16px (H its walls, I its door). Nothing is applied to the product until you choose.', zh: 'H 最贴近你的方向。I 在小尺寸下更稳。两者在 16px 都会丢掉一个细节（H 的墙体，I 的门）。你选定之前，产品里不会改动任何地方。' })}</div>
 <div class="stack" style="margin-top:32px">${VARIANTS.map((v) => variantCard(v, assets)).join('')}</div>
 <p class="small" style="margin-top:16px;max-width:640px">${T('For a system app icon the artwork is delivered as a full square and the system rounds it. Product name stays “Cloud Home” in every language.', '系统应用图标会提供完整的方形图稿，由系统自己裁圆角。产品名在所有语言里都是 “Cloud Home”。')}</p>
-${answer(site, 'A-009', intro)}</main>`;
+${answer(site, 'A-010', intro)}${last}</main>`;
   return { page: { path: '/decisions/brand/', nav: 'decisions', title: { en: 'Cloud icon', zh: '云图标' } }, main };
 }
 
