@@ -179,3 +179,4 @@ Follow `CLAUDE.md`, `spec/backend.md`, `spec/update.md`. Backend migrations are 
 | 2026-11-30 | Owner approved A-006 (issue #7): cut stable v0.3.1 (R-040). Manager prepares version bump + CHANGELOG + local tag only; the push stays with the owner. |
 | 2026-11-30 | Owner issues #9-#14: R-003, R-004, R-005, R-007, R-008, R-026 accepted → done (no notes). |
 | 2026-11-30 | Owner issue #15: A-008 approved (HEIC/AVIF decoder for Photos). Owner issue #16: A-009 denied with a brief for icon round 3 (see R-072). |
+| 2026-12-02 | Owner issue #17: A-007 approved (ffmpeg as child process, system first, optional pinned static build). R-076(d) unblocked. |
