@@ -25,6 +25,8 @@ pub struct AppState {
     pub oauth: crate::auth::oauth::OAuthRegistry,
     /// 在线更新器。
     pub updater: crate::update::Updater,
+    /// 媒体封面 / 标签 / 能力报告（ffmpeg 可选）。
+    pub media: crate::services::media_service::MediaService,
     /// 管理员聊天集成（`CHAT_PROVIDER=none` 时为空操作）。
     pub chat: crate::chat::ChatService,
 }

@@ -300,6 +300,7 @@ async fn purge_subtree(
         if let Some((file_type, size)) = row
             && file_type == crate::models::file::FILE_TYPE_FILE
         {
+            super::media_service::remove_cache(data_root, owner_id, fid).await;
             let path = path_resolver::file_path(data_root, owner_id, fid);
             match tokio::fs::remove_file(&path).await {
                 Ok(_) => {

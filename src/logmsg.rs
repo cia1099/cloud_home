@@ -239,6 +239,13 @@ catalog! {
     UpdateInstallFailed, "update.install.failed", "Update install failed", "安装更新失败";
     UpdateDisabled, "update.disabled", "Online update disabled (not running from an install directory)", "在线更新未启用（非安装目录运行）";
     UpdateSettingsUnparsable, "update.settings_unparsable", "update/settings.json cannot be parsed, using the .env defaults", "update/settings.json 无法解析，改用 .env 默认值";
+    FfmpegFound, "media.ffmpeg.found", "ffmpeg found, video posters available", "已找到 ffmpeg，视频封面可用";
+    FfmpegMissing, "media.ffmpeg.missing", "ffmpeg not found, video posters and transcoding are off (everything else works)", "未找到 ffmpeg，视频封面与转码关闭（其余功能不受影响）";
+    FfmpegSpawnFailed, "media.ffmpeg.spawn_failed", "Could not start ffmpeg", "启动 ffmpeg 失败";
+    FfmpegWaitFailed, "media.ffmpeg.wait_failed", "Waiting for ffmpeg failed", "等待 ffmpeg 失败";
+    FfmpegTimeout, "media.ffmpeg.timeout", "ffmpeg timed out and was stopped", "ffmpeg 超时，已终止";
+    FfmpegPathMissing, "media.ffmpeg.path_missing", "The file FFMPEG_PATH points to does not exist, using auto-detection", "FFMPEG_PATH 指向的文件不存在，改用自动侦测";
+    FfmpegUnusable, "media.ffmpeg.unusable", "The ffmpeg found cannot run, skipped", "找到的 ffmpeg 无法运行，已跳过";
 }
 
 #[cfg(test)]

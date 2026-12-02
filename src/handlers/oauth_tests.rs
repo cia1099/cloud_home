@@ -65,6 +65,7 @@ async fn app(enabled: bool, mode: RegistrationMode) -> Router {
         update_check_interval_hours: 6,
         update_root: root,
         update_base_url: None,
+        ffmpeg_path: None,
         registration: RegistrationPolicy {
             mode,
             rate_per_ip_per_hour: 100,
@@ -111,6 +112,7 @@ async fn app(enabled: bool, mode: RegistrationMode) -> Router {
         shutdown,
         oauth: OAuthRegistry::new(enabled).with(fake),
         updater,
+        media: crate::services::media_service::MediaService::new(None),
         chat,
     };
     crate::handlers::build_router(state)

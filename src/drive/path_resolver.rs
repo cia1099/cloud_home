@@ -29,6 +29,17 @@ pub fn file_path(data_root: &Path, user_id: &str, file_id: &str) -> PathBuf {
     file_dir(data_root, user_id, file_id).join(file_id)
 }
 
+/// 媒体信息缓存目录：`{data_root}/users/{user_id}/.media`，放 `{file_id}.json`（时长、标签）与
+/// `{file_id}.jpg`（视频封面帧 / 音频封面）。随账户目录存放，天然按账户隔离。
+pub fn media_cache_dir(data_root: &Path, user_id: &str) -> PathBuf {
+    data_root.join("users").join(user_id).join(".media")
+}
+
+/// 媒体信息缓存文件路径（`ext` 为 `json` 或 `jpg`）。
+pub fn media_cache_path(data_root: &Path, user_id: &str, file_id: &str, ext: &str) -> PathBuf {
+    media_cache_dir(data_root, user_id).join(format!("{file_id}.{ext}"))
+}
+
 /// 缩略图缓存路径：`{data_root}/users/{user_id}/.thumbnails/{file_id}_{size}.jpg`。
 pub fn thumbnail_path(data_root: &Path, user_id: &str, file_id: &str, size: u32) -> PathBuf {
     data_root

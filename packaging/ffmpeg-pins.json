@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "about": "Pinned third-party ffmpeg builds that Cloud Home may offer to download (R-076, approval A-007). ffmpeg is never bundled in the cloud_home binary or its release assets and never linked: it is a separate program that the owner chooses to install, and it is used as a child process only. An installer must (1) download `url` over HTTPS, (2) check the file against `sha256` before anything else, (3) extract only `member`, (4) check the extracted file against `member_sha256`, and refuse on any mismatch. Hashes were computed by the maintainer after downloading; for the two BtbN entries they also equal the digest GitHub publishes for the release asset, and for the macOS entry they equal the .sha256 file the publisher serves next to the zip. Bumping a pin means downloading the new file, hashing it, running the checks again and committing the new entry; never edit a hash without re-downloading.",
+  "entries": [
+    {
+      "target": "aarch64-apple-darwin",
+      "version": "9.1",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later (built with --enable-gpl --enable-version3; includes libx264 and libx265)",
+      "min_os": "macOS 12.0 (Mach-O LC_BUILD_VERSION minos 12.0)",
+      "requires": "Apple silicon (arm64)",
+      "publisher": "Martin Riedl, https://ffmpeg.martin-riedl.de/ (an individual's build server)",
+      "url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip",
+      "format": "zip",
+      "size_bytes": 28623086,
+      "sha256": "1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1",
+      "member": "ffmpeg",
+      "member_sha256": "bc18dd239c4e699e080f0d92d3707004a160da54e12f8d4946e4145080143d40",
+      "signature": "Developer ID Application: Martin Riedl (KU3N25YGLU), hardened runtime, valid code signature (notarization not checked)",
+      "source_url": "https://ffmpeg.martin-riedl.de/",
+      "verified": {
+        "date": "2026-12-02",
+        "downloaded_and_hashed": true,
+        "hash_equals_publisher_sha256_file": true,
+        "executed_self_test": "version, decoders/encoders/muxers listing, libx264+aac encode of a 3 s test clip, JPEG frame grab; run only inside a throwaway temp directory"
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-musl",
+      "version": "9.1 (n9.1-7-gb19b76de55)",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later (--enable-gpl --enable-version3; includes libx264 and libx265)",
+      "min_os": "Linux kernel 4.18 and glibc 2.28 (Ubuntu 20.04 / Debian 10 or newer)",
+      "requires": "x86_64 with a glibc system. The binary is dynamically linked against glibc (interpreter /lib64/ld-linux-x86-64.so.2) and does NOT run on musl-only systems such as Alpine, even though the cloud_home build target is named musl (cloud_home itself is static).",
+      "publisher": "BtbN/FFmpeg-Builds (GitHub Actions, public build scripts); tag autobuild-2026-11-30-12-45 is the last build of its month and the project keeps month-end builds for two years",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linux64-gpl-9.1.tar.xz",
+      "format": "tar.xz",
+      "size_bytes": 64532092,
+      "sha256": "1baa4ab43583a6c9882e7c7e61ed3bf16f8f09254c9a4265d616c30fe1fdf173",
+      "member": "ffmpeg-n9.1-7-gb19b76de55-linux64-gpl-9.1/bin/ffmpeg",
+      "member_sha256": "91e5b1045b9cd1f7d5449307f5b10d4a1a149ddd750af1ce1402127463c1c3e2",
+      "signature": "none (integrity comes from the pinned sha256 and GitHub's published asset digest)",
+      "source_url": "https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2026-11-30-12-45",
+      "verified": {
+        "date": "2026-12-02",
+        "downloaded_and_hashed": true,
+        "hash_equals_publisher_digest": true,
+        "executed_self_test": "not run: the build machine is macOS arm64 and cannot execute Linux binaries; the extracted member was identified as an ELF x86-64 executable"
+      }
+    },
+    {
+      "target": "aarch64-unknown-linux-musl",
+      "version": "9.1 (n9.1-7-gb19b76de55)",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later (--enable-gpl --enable-version3; includes libx264 and libx265)",
+      "min_os": "Linux kernel 4.18 and glibc 2.28 (Ubuntu 20.04 / Debian 10 or newer)",
+      "requires": "aarch64 with a glibc system. The binary is dynamically linked against glibc (interpreter /lib/ld-linux-aarch64.so.1) and does NOT run on musl-only systems such as Alpine. BtbN's arm64 build omits a few x86/Intel-only libraries (for example QSV); the software H.264/AAC/JPEG paths Cloud Home needs are present.",
+      "publisher": "BtbN/FFmpeg-Builds (GitHub Actions, public build scripts); tag autobuild-2026-11-30-12-45 is the last build of its month and the project keeps month-end builds for two years",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linuxarm64-gpl-9.1.tar.xz",
+      "format": "tar.xz",
+      "size_bytes": 54513760,
+      "sha256": "4d1269102e02fc809d6564c8c914b955e8210c7cda4a0ae6abaa8601a6388c0f",
+      "member": "ffmpeg-n9.1-7-gb19b76de55-linuxarm64-gpl-9.1/bin/ffmpeg",
+      "member_sha256": "05ac1835f102a72a7d58554d0056cb588ee6dd0480c436073d1e24cc311606fd",
+      "signature": "none (integrity comes from the pinned sha256 and GitHub's published asset digest)",
+      "source_url": "https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2026-11-30-12-45",
+      "verified": {
+        "date": "2026-12-02",
+        "downloaded_and_hashed": true,
+        "hash_equals_publisher_digest": true,
+        "executed_self_test": "not run: the build machine is macOS arm64 and cannot execute Linux binaries; the extracted member was identified as an ELF aarch64 executable"
+      }
+    }
+  ],
+  "unpinned": []
+}

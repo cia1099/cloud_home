@@ -12,6 +12,7 @@ pub mod events;
 pub mod files;
 pub mod folders;
 pub mod me;
+pub mod media;
 pub mod oauth;
 #[cfg(test)]
 mod oauth_tests;
@@ -96,6 +97,9 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(files::thumbnail))
         .routes(routes!(subtitles::list))
         .routes(routes!(subtitles::get))
+        .routes(routes!(media::info))
+        .routes(routes!(media::poster))
+        .routes(routes!(media::capabilities))
         .routes(routes!(files::move_file))
         // 资料夹
         .routes(routes!(folders::create))
@@ -135,12 +139,20 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(shares::received_metadata))
         .routes(routes!(shares::received_raw))
         .routes(routes!(shares::received_thumbnail))
+        .routes(routes!(shares::received_media))
+        .routes(routes!(shares::received_poster))
+        .routes(routes!(shares::received_subtitles))
+        .routes(routes!(shares::received_subtitle))
         .routes(routes!(shares::received_download))
         // 人员目录
         .routes(routes!(users::directory))
         // 公开访问（无 auth）
         .routes(routes!(public::info))
-        .routes(routes!(public::download));
+        .routes(routes!(public::download))
+        .routes(routes!(public::media_info))
+        .routes(routes!(public::media_poster))
+        .routes(routes!(public::subtitle_list))
+        .routes(routes!(public::subtitle));
 
     let (api_router, openapi) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .nest("/api/v1", api)

@@ -7,8 +7,12 @@ use axum::response::Response;
 
 use crate::error::{AppError, AppResult, ErrorResponse};
 use crate::handlers::files::{self, Disposition};
+use crate::handlers::media;
+use crate::handlers::subtitles::{self, SubtitleList};
+use crate::models::file::FileEntry;
 use crate::models::share::PublicShareResponse;
 use crate::openapi::ApiResponse;
+use crate::services::media_service::MediaInfo;
 use crate::services::share_service;
 use crate::state::AppState;
 
@@ -120,4 +124,137 @@ pub async fn download(
     );
     share_service::record_access(&state.db, &share.id).await?;
     Ok(response)
+}
+
+/// 公开分享页的「预览类」访问（封面、媒体信息、字幕）：分享有效，且允许下载
+/// （禁止下载的分享连预览内容都不外泄）。返回 (文件所有者 id, 文件)。
+async fn resolve_viewable(
+    state: &AppState,
+    token: &str,
+    what: &'static str,
+) -> AppResult<(String, FileEntry)> {
+    let (share, file, _shared_by) = share_service::resolve_public(&state.db, token).await?;
+    if share.can_download == 0 {
+        crate::audit!(
+            warn,
+            "public.share_view",
+            "failure",
+            reason = "download_disabled",
+            what,
+            share_token_prefix = %token_prefix(token),
+            owner_id = %share.owner_id,
+            file_id = %file.id,
+            "{}", crate::log_text!(ShareDownloadDisabled)
+        );
+        return Err(AppError::Forbidden);
+    }
+    crate::audit!(
+        info,
+        "public.share_view",
+        "success",
+        what,
+        share_token_prefix = %token_prefix(token),
+        owner_id = %share.owner_id,
+        file_id = %file.id,
+        "{}", crate::log_text!(PublicShareViewed)
+    );
+    Ok((share.owner_id, file))
+}
+
+/// GET /public/shares/:token/media
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/media",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌")),
+    responses(
+        (status = 200, description = "音频 / 视频的时长、标签与是否有封面", body = ApiResponse<MediaInfo>),
+        (status = 400, description = "不是音频或视频", body = ErrorResponse),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn media_info(
+    State(state): State<AppState>,
+    AxumPath(token): AxumPath<String>,
+) -> AppResult<ApiResponse<MediaInfo>> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "media").await?;
+    media::info_response(&state, &owner_id, &file).await
+}
+
+/// GET /public/shares/:token/poster
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/poster",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌")),
+    responses(
+        (status = 200, description = "封面 JPEG", content_type = "image/jpeg", body = [u8]),
+        (status = 400, description = "不是音频或视频", body = ErrorResponse),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在，或没有封面", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn media_poster(
+    State(state): State<AppState>,
+    AxumPath(token): AxumPath<String>,
+) -> AppResult<Response> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "poster").await?;
+    media::poster_response(&state, &owner_id, &file).await
+}
+
+/// GET /public/shares/:token/subtitles
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/subtitles",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌")),
+    responses(
+        (status = 200, description = "分享者名下、与被分享视频同资料夹同主名的字幕", body = ApiResponse<SubtitleList>),
+        (status = 400, description = "被分享的是资料夹", body = ErrorResponse),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn subtitle_list(
+    State(state): State<AppState>,
+    AxumPath(token): AxumPath<String>,
+) -> AppResult<ApiResponse<SubtitleList>> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "subtitles").await?;
+    subtitles::list_response(&state, &owner_id, &file).await
+}
+
+/// GET /public/shares/:token/subtitles/:sid  以 WebVTT 返回字幕
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/subtitles/{sid}",
+    tag = "public",
+    params(
+        ("token" = String, Path, description = "分享令牌"),
+        ("sid" = String, Path, description = "字幕文件 id（来自字幕列表）"),
+    ),
+    responses(
+        (status = 200, description = "WebVTT 文本", content_type = "text/vtt", body = String),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在，或 sid 不是它的字幕", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 413, description = "字幕文件超过 5 MiB", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn subtitle(
+    State(state): State<AppState>,
+    AxumPath((token, sid)): AxumPath<(String, String)>,
+) -> AppResult<Response> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "subtitle").await?;
+    subtitles::vtt_response(&state, &owner_id, &file, &sid).await
 }

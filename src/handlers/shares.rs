@@ -8,6 +8,8 @@ use crate::auth::AuthUser;
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::events::ShareNoticeKind;
 use crate::handlers::files::{self, Disposition};
+use crate::handlers::media;
+use crate::handlers::subtitles::{self, SubtitleList};
 use crate::models::common::OkResponse;
 use crate::models::file::{FileListResponse, FileResponse, ThumbnailQuery};
 use crate::models::share::{
@@ -15,6 +17,7 @@ use crate::models::share::{
     ShareResponse, UpdateShareDto,
 };
 use crate::openapi::ApiResponse;
+use crate::services::media_service::MediaInfo;
 use crate::services::{file_service, share_service};
 use crate::state::AppState;
 
@@ -348,6 +351,117 @@ pub async fn received_thumbnail(
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = files::thumbnail_response(&state, &share.owner_id, &file, q.size).await?;
     audit_view(&share, &file.id, "thumbnail");
+    Ok(response)
+}
+
+/// GET /shares/received/:id/files/:file_id/media  音频 / 视频的时长、标签与封面信息
+#[utoipa::path(
+    get,
+    path = "/shares/received/{id}/files/{file_id}/media",
+    tag = "media",
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
+    responses(
+        (status = 200, description = "媒体信息（按分享者名下缓存）", body = ApiResponse<MediaInfo>),
+        (status = 400, description = "不是音频或视频", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_media(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id)): AxumPath<(String, String)>,
+) -> AppResult<ApiResponse<MediaInfo>> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    let response = media::info_response(&state, &share.owner_id, &file).await?;
+    audit_view(&share, &file.id, "media");
+    Ok(response)
+}
+
+/// GET /shares/received/:id/files/:file_id/poster  音频 / 视频封面
+#[utoipa::path(
+    get,
+    path = "/shares/received/{id}/files/{file_id}/poster",
+    tag = "media",
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
+    responses(
+        (status = 200, description = "封面 JPEG", content_type = "image/jpeg", body = [u8]),
+        (status = 400, description = "不是音频或视频", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效，或没有封面", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_poster(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id)): AxumPath<(String, String)>,
+) -> AppResult<Response> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    let response = media::poster_response(&state, &share.owner_id, &file).await?;
+    audit_view(&share, &file.id, "poster");
+    Ok(response)
+}
+
+/// GET /shares/received/:id/files/:file_id/subtitles  视频旁边的字幕列表
+#[utoipa::path(
+    get,
+    path = "/shares/received/{id}/files/{file_id}/subtitles",
+    tag = "shares",
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "视频文件 id")),
+    responses(
+        (status = 200, description = "分享者名下、同资料夹、同主名的字幕", body = ApiResponse<SubtitleList>),
+        (status = 400, description = "file_id 是资料夹", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_subtitles(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id)): AxumPath<(String, String)>,
+) -> AppResult<ApiResponse<SubtitleList>> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    let response = subtitles::list_response(&state, &share.owner_id, &file).await?;
+    audit_view(&share, &file.id, "subtitles");
+    Ok(response)
+}
+
+/// GET /shares/received/:id/files/:file_id/subtitles/:sid  以 WebVTT 返回字幕
+#[utoipa::path(
+    get,
+    path = "/shares/received/{id}/files/{file_id}/subtitles/{sid}",
+    tag = "shares",
+    params(
+        ("id" = String, Path, description = "分享 id"),
+        ("file_id" = String, Path, description = "视频文件 id"),
+        ("sid" = String, Path, description = "字幕文件 id（来自字幕列表）"),
+    ),
+    responses(
+        (status = 200, description = "WebVTT 文本", content_type = "text/vtt", body = String),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效，或 sid 不是它的字幕", body = ErrorResponse),
+        (status = 413, description = "字幕文件超过 5 MiB", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_subtitle(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id, sid)): AxumPath<(String, String, String)>,
+) -> AppResult<Response> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    let response = subtitles::vtt_response(&state, &share.owner_id, &file, &sid).await?;
+    audit_view(&share, &file.id, "subtitle");
     Ok(response)
 }
 

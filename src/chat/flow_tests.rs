@@ -63,6 +63,7 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
         update_check_interval_hours: 6,
         update_root: root,
         update_base_url: None,
+        ffmpeg_path: None,
         registration: RegistrationPolicy {
             mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 5,
