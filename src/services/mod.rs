@@ -4,6 +4,7 @@ pub mod archive_service;
 pub mod collection_service;
 pub mod explore_service;
 pub mod file_service;
+pub mod heif_image;
 pub mod oauth_service;
 pub mod otp_service;
 pub mod photo_service;

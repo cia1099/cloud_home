@@ -500,9 +500,13 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 
 只返回调用者自己的、未进回收站的图片（整个资料夹被删时其子树一并排除）；视频、文档、资料夹不在其中。
 「图片」只有一个定义：`mime_type` 以 `image/` 开头（`models::file::IMAGE_MIME_PREFIX`），
-缩略图、照片流与回填共用，前端判断文件类型也以 MIME 为准。HEIC/AVIF 目前无法解码：
-它们照样出现在流里，但 `width`/`height` 为 `null`、缩略图请求返回 400，前端显示占位与下载按钮
-（是否引入解码器待 `plan/APPROVALS.md` A-008）。
+缩略图、照片流与回填共用，前端判断文件类型也以 MIME 为准。
+HEIC/AVIF 由纯 Rust 解码器处理（`services/heif_image.rs`：HEIC 用 `zune-heic`，AVIF 用 `avif-rust`，
+无系统库依赖，打包不变）：按文件头 `ftyp` 品牌识别（物理文件无扩展名），解码时按文件内的
+`irot`/`imir` 转正，所以 `width`/`height` 与缩略图都是显示方向，不再套 EXIF Orientation；
+HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）。只有损坏或解码器不支持的文件
+才 `width`/`height` 为 `null`、缩略图请求返回 400，前端显示占位与下载按钮。解码前会拒绝超过 2 亿像素的文件。
+迁移 `20240101000016_rescan_undecoded_images.sql` 清掉此前读不出尺寸的图片（多为 HEIC）的扫描标记，由启动回填重读。
 
 **Query 参数：** `cursor`（上一页的 `next_cursor`）、`limit`（默认 100，范围 1–500）、
 `from` / `to`（`YYYY-MM-DD`，含当天，按 `taken_at` 的 UTC 日期）、`folder`（资料夹 id，含所有子资料夹；

@@ -19,7 +19,7 @@ use crate::db::Db;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FILE, FILE_TYPE_FOLDER, IMAGE_MIME_PREFIX};
-use crate::services::{file_service, thumbnail_service};
+use crate::services::{file_service, heif_image, thumbnail_service};
 
 /// 「大图」分类的下限：10 MiB。
 pub const LARGE_BYTES: i64 = 10 * 1024 * 1024;
@@ -61,7 +61,7 @@ pub struct PhotoItem {
     pub folder_id: Option<String>,
     /// 所在资料夹的可读路径，如 `Trips/2025`；根目录为空字符串。
     pub folder_path: String,
-    /// 像素宽高；无法解码的格式（如 HEIC）为 null，前端应显示占位。
+    /// 像素宽高；无法解码的文件（损坏、格式不支持）为 null，前端应显示占位。
     pub width: Option<i64>,
     pub height: Option<i64>,
     /// 拍摄时间（EXIF DateTimeOriginal，其次文件修改时间，最后上传时间），UTC。
@@ -199,27 +199,32 @@ fn day_start(d: NaiveDate) -> String {
 }
 
 /// 阻塞式读取元数据：头部尺寸（按 EXIF 方向转正）+ EXIF 拍摄时间；读不出来的部分按回退链补齐。
-/// 解码失败（HEIC、损坏文件）不是错误：照片仍进入照片流，尺寸为空。
+/// 解码失败（损坏文件）不是错误：照片仍进入照片流，尺寸为空。
 pub fn read_meta(path: &Path, created_at: &str) -> PhotoMeta {
     let exif = read_exif(path);
 
-    // 只解析文件头，不解码像素。
-    let (width, height) = ImageReader::open(path)
-        .ok()
-        .and_then(|r| r.with_guessed_format().ok())
-        .and_then(|r| r.into_dimensions().ok())
-        .map_or((None, None), |(w, h)| {
-            // EXIF 方向 5–8 是转 90°/270° 的：显示出来的宽高与文件头里的互换。
-            if exif
-                .as_ref()
-                .and_then(exif_orientation)
-                .is_some_and(|o| (5..=8).contains(&o))
-            {
-                (Some(i64::from(h)), Some(i64::from(w)))
-            } else {
-                (Some(i64::from(w)), Some(i64::from(h)))
-            }
-        });
+    // 只解析文件头，不解码像素。HEIC/AVIF 的宽高已含 irot 旋转，不再按 EXIF 方向互换。
+    let (width, height) = match heif_image::sniff_file(path) {
+        Some(format) => heif_image::dimensions(path, format).map_or((None, None), |(w, h)| {
+            (Some(i64::from(w)), Some(i64::from(h)))
+        }),
+        None => ImageReader::open(path)
+            .ok()
+            .and_then(|r| r.with_guessed_format().ok())
+            .and_then(|r| r.into_dimensions().ok())
+            .map_or((None, None), |(w, h)| {
+                // EXIF 方向 5–8 是转 90°/270° 的：显示出来的宽高与文件头里的互换。
+                if exif
+                    .as_ref()
+                    .and_then(exif_orientation)
+                    .is_some_and(|o| (5..=8).contains(&o))
+                {
+                    (Some(i64::from(h)), Some(i64::from(w)))
+                } else {
+                    (Some(i64::from(w)), Some(i64::from(h)))
+                }
+            }),
+    };
 
     let (photo_at, source) = exif
         .as_ref()
@@ -930,6 +935,21 @@ mod tests {
         let m = read_meta(&p, "2026-01-01T00:00:00+00:00");
         assert_eq!(m.photo_at, "2019-07-01T12:30:45Z");
         assert_eq!((m.width, m.height), (Some(8), Some(4)));
+    }
+
+    #[test]
+    fn heic_and_avif_get_dimensions_and_heic_gets_its_exif_date() {
+        let p = tmp("d.heic");
+        std::fs::write(&p, include_bytes!("../../tests/fixtures/sample.heic")).unwrap();
+        let m = read_meta(&p, "2026-01-01T00:00:00+00:00");
+        assert_eq!((m.width, m.height), (Some(64), Some(48)));
+        assert_eq!(m.photo_at, "2019-07-01T12:30:45Z");
+        assert_eq!(m.source, SOURCE_EXIF);
+
+        let p = tmp("d.avif");
+        std::fs::write(&p, include_bytes!("../../tests/fixtures/sample.avif")).unwrap();
+        let m = read_meta(&p, "2026-01-01T00:00:00+00:00");
+        assert_eq!((m.width, m.height), (Some(64), Some(48)));
     }
 
     #[test]

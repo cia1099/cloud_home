@@ -9,6 +9,7 @@ use image::{DynamicImage, ImageDecoder, ImageReader};
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::FileEntry;
+use crate::services::heif_image;
 
 /// 允许的缩略图尺寸（最长边像素），限制枚举值以防止任意 size 参数导致缓存膨胀。
 pub const ALLOWED_SIZES: &[u32] = &[64, 128, 256, 512, 1024, 2048];
@@ -43,17 +44,25 @@ pub async fn get_or_create(
 
 /// 阻塞式解码 + 缩放 + 编码 + 写入缓存，供 `spawn_blocking` 调用。
 fn generate(source_path: &Path, cache_path: &Path, size: u32) -> AppResult<Vec<u8>> {
-    // 物理文件名为不带扩展名的 UUID，需按内容猜测格式而非按扩展名。
-    let mut decoder = ImageReader::open(source_path)
-        .map_err(|_| AppError::NotFound)?
-        .with_guessed_format()
-        .map_err(|e| AppError::Other(anyhow::anyhow!("读取图片失败: {e}")))?
-        .into_decoder()
-        .map_err(|e| AppError::BadRequest(format!("无法解码图片: {e}")))?;
-    // EXIF 方向：手机竖拍的照片像素是横的，缩略图要转正（读不到按不旋转处理）。
-    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
-    let img = DynamicImage::from_decoder(decoder)
-        .map_err(|e| AppError::BadRequest(format!("无法解码图片: {e}")))?;
+    let (img, orientation) = if let Some(format) = heif_image::sniff_file(source_path) {
+        // HEIC/AVIF 由解码器按文件内的 irot/imir 转正，不再套 EXIF 方向。
+        let img = heif_image::decode(source_path, format)
+            .map_err(|e| AppError::BadRequest(format!("无法解码图片: {e}")))?;
+        (img, Orientation::NoTransforms)
+    } else {
+        // 物理文件名为不带扩展名的 UUID，需按内容猜测格式而非按扩展名。
+        let mut decoder = ImageReader::open(source_path)
+            .map_err(|_| AppError::NotFound)?
+            .with_guessed_format()
+            .map_err(|e| AppError::Other(anyhow::anyhow!("读取图片失败: {e}")))?
+            .into_decoder()
+            .map_err(|e| AppError::BadRequest(format!("无法解码图片: {e}")))?;
+        // EXIF 方向：手机竖拍的照片像素是横的，缩略图要转正（读不到按不旋转处理）。
+        let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+        let img = DynamicImage::from_decoder(decoder)
+            .map_err(|e| AppError::BadRequest(format!("无法解码图片: {e}")))?;
+        (img, orientation)
+    };
 
     // 先缩小再旋转，旋转的像素量小得多。
     let mut thumb = img.resize(size, size, FilterType::Lanczos3);

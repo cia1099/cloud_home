@@ -3378,6 +3378,65 @@ fn undecodable_images_stay_in_the_stream_as_placeholders_and_old_rows_are_backfi
 }
 
 #[test]
+fn heic_and_avif_photos_get_dimensions_taken_date_and_thumbnails() {
+    let (srv, alice, bob) = two();
+    let heic = srv.upload(
+        &alice,
+        None,
+        "IMG_0001.HEIC",
+        include_bytes!("fixtures/sample.heic"),
+    );
+    let avif = srv.upload(
+        &alice,
+        None,
+        "pic.avif",
+        include_bytes!("fixtures/sample.avif"),
+    );
+    // 文件头合法但内容损坏：仍在照片流里（尺寸可能为空），缩略图返回 400 而不是 500。
+    let mut broken_bytes = include_bytes!("fixtures/sample.heic").to_vec();
+    broken_bytes.truncate(broken_bytes.len() / 2);
+    let broken = srv.upload(&alice, None, "broken.heic", &broken_bytes);
+
+    let r = srv.get(&alice, "/photos");
+    let items = r.items();
+    assert_eq!(items.len(), 3);
+    let h = items.iter().find(|i| i["id"] == heic).unwrap();
+    assert_eq!(
+        (h["width"].as_i64(), h["height"].as_i64()),
+        (Some(64), Some(48))
+    );
+    assert_eq!(
+        h["taken_at"], "2019-07-01T12:30:45Z",
+        "HEIC 的 EXIF 拍摄时间"
+    );
+    let a = items.iter().find(|i| i["id"] == avif).unwrap();
+    assert_eq!(
+        (a["width"].as_i64(), a["height"].as_i64()),
+        (Some(64), Some(48))
+    );
+
+    for id in [&heic, &avif] {
+        let t = srv.get(&alice, &format!("/files/{id}/thumbnail?size=2048"));
+        assert_eq!(t.status, 200);
+        assert_eq!(&t.raw[..3], [0xFF, 0xD8, 0xFF]);
+        let img = image::load_from_memory(&t.raw).unwrap();
+        assert_eq!((img.width(), img.height()), (2048, 1536));
+    }
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{broken}/thumbnail"))
+            .status,
+        400
+    );
+
+    // 账户隔离：别人看不到、也拿不到缩略图。
+    assert!(srv.get(&bob, "/photos").items().is_empty());
+    assert_eq!(
+        srv.get(&bob, &format!("/files/{heic}/thumbnail")).status,
+        404
+    );
+}
+
+#[test]
 fn photo_uploads_and_deletes_emit_file_events_and_lightbox_thumbnail_size_works() {
     let (srv, alice, _bob) = two();
     let mut stream = srv.events(&alice);
