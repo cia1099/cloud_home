@@ -956,3 +956,5 @@ Used by `design/mockups/folder-colors/index.html` and `design/folder-colors-spec
 | fc.fail | Couldn’t change the color. Try again. | 无法更改颜色，请重试。 | 無法變更顏色，請重試。 | toast, nothing changes |
 | fc.offline | You are offline. Colors can’t be changed. | 当前无网络连接，无法更改颜色。 | 目前沒有網路連線，無法變更顏色。 | picker disabled, shown under it |
 | a11y.fc.item | {kind} {name}, {c} | {kind} {name}，{c} | {kind} {name}，{c} | row/tile label when coloured; omitted when None. Reuses `folder`, “Move to Trash”, “Undo”, “Done” from table E |
+| fc.folder | Folder | 文件夹 | 資料夾 | accessible name prefix |
+| fc.done | Done | 完成 | 完成 | phone sheet button |
