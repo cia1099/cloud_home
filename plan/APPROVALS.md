@@ -142,7 +142,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 设计师删除其余方案（A 到 K 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
 - Owner note: DENIED (issue #24). Keep J, M and a mix: J layout (cloud placement) with the house from M or O. N rejected (window as a dot, not recognisable as a house). Only M and O read as houses; make the house more realistic. Keep the translucent cloud.
 
-### A-014 [!] Cloud icon round 6: choose one of Q, R, S, T (J, M, O for reference) — 2026-12-03 — requested by manager
+### A-014 [ ] Cloud icon round 6: choose one of Q, R, S, T (J, M, O for reference) — 2026-12-03 — requested by manager
 - What: pick one icon and write its letter in the issue note. All four use J's layout (translucent cloud centred, house up and to the right) with one realistic house: pitched roof with eaves, chimney, door and a four-pane window. Q: solid house behind the glass (M's silhouette). R: outline house behind the glass (O's drawing, like J). S: solid house in front of the glass, door and window in the tile colour. T: solid house knocked out of the glass where it overlaps the cloud. Designer's recommendation: S (Q if you want the house inside the glass like J). Files and a rendered sheet with J, M, O beside them are in design/brand/ (cloud-q to cloud-t, cloud-round6-sheet.png).
 - Why: you asked for J's layout with a more realistic house from M or O, and kept the translucent cloud.
 - Risk: low now; the chosen mark goes into favicon, sign-in and the report site later. Checked in a headless browser only, not on a device or in the system's own Liquid Glass masking. At 16 px the favicon is flat: S and Q read as a house on a cloud; R and T lose the window. T has small slivers where the blur meets the cut-out.
