@@ -777,7 +777,7 @@ LIMIT ? OFFSET ?
 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
-| GET    | /trash              | JWT | 列出回收站内容（含 expires_at） |
+| GET    | /trash              | JWT | 列出回收站内容（含 expires_at、资料夹 `color`，恢复后不变） |
 | POST   | /trash/:id/restore  | JWT | 恢复文件（原目录已删则恢复到根目录） |
 | DELETE | /trash/:id          | JWT | 立即永久删除单个文件 |
 | DELETE | /trash              | JWT | 清空回收站，返回删除数量和释放空间 |
@@ -790,9 +790,9 @@ LIMIT ? OFFSET ?
 | GET    | /shares          | JWT | 列出自己创建的所有分享；每条带 `recipients: [{id, display_name}]`，定向分享的 `token`/`url` 为 null |
 | PATCH  | /shares/:id      | JWT | 整组替换定向分享的收件人（body: `{ "recipient_ids": [...] }`，不能为空，也不能用于公开链接）；新增者收 SSE `share.received`，移除者收 `share.revoked` |
 | DELETE | /shares/:id      | JWT | 撤销分享（设 is_active=0）；收件人收 SSE `share.revoked`，其列表立即不再包含它 |
-| GET    | /shares/received | JWT | 分享给我的项目，最新在前；已撤销、已过期、文件已入回收站的不返回。每项：`id`, `file_id`, `name`, `file_type`, `mime_type`, `size_bytes`, `color`（仅资料夹，可为 null）, `child_count`（仅资料夹）, `owner {id, display_name}`, `created_at`, `expires_at`, `can_download`, `seen_at`（null = 未读） |
+| GET    | /shares/received | JWT | 分享给我的项目，最新在前；已撤销、已过期、文件已入回收站的不返回。每项：`id`, `file_id`, `name`, `file_type`, `mime_type`, `size_bytes`, `color`（恒为 null：分享不外露所有者的资料夹颜色）, `child_count`（仅资料夹）, `owner {id, display_name}`, `created_at`, `expires_at`, `can_download`, `seen_at`（null = 未读） |
 | POST   | /shares/:id/seen | JWT | 收件人标记已读，`seen_at` 只记第一次；非收件人 404 |
-| GET    | /shares/received/:id/files?parent_id= | JWT | 列出被分享资料夹（省略 `parent_id`）或其子资料夹的内容，只读 |
+| GET    | /shares/received/:id/files?parent_id= | JWT | 列出被分享资料夹（省略 `parent_id`）或其子资料夹的内容，只读；子项 `color` 恒为 null |
 | GET    | /shares/received/:id/files/:file_id            | JWT | 被分享项目或其后代的元数据 |
 | GET    | /shares/received/:id/files/:file_id/raw        | JWT | 内联预览/播放，支持 Range |
 | GET    | /shares/received/:id/files/:file_id/thumbnail  | JWT | 图片缩略图 |
@@ -813,7 +813,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
-| GET | /public/shares/:token           | 无 | 查看分享文件信息（含 `shared_by` 用户名） |
+| GET | /public/shares/:token           | 无 | 查看分享文件信息（含 `shared_by` 用户名；`color` 恒为 null，不外露所有者的资料夹颜色） |
 | GET | /public/shares/:token/download  | 无 | 流式下载分享文件，每次访问 +1 access_count |
 | GET | /public/shares/:token/media     | 无 | 音频 / 视频的时长、标签、是否有封面（`can_download=false` → 403） |
 | GET | /public/shares/:token/poster    | 无 | 封面 JPEG，没有封面 404 |

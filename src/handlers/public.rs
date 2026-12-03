@@ -48,7 +48,8 @@ pub async fn info(
         file_type: file.file_type,
         size_bytes: file.size_bytes,
         mime_type: file.mime_type,
-        color: file.color,
+        // 分享绝不外露所有者的资料夹颜色（那是所有者自己的整理标记）。
+        color: None,
         can_download: share.can_download != 0,
         shared_by,
     };

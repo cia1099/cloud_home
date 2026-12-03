@@ -61,9 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Folder colours (R-081).** `PUT /folders/{id}/color` with `{"color": ...}` sets
   one of `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `gray`, or `null`
   to clear it; anything else is `400 INVALID_FOLDER_COLOR`. Every folder
-  representation (`FileResponse` in listings, search and shared-folder
-  listings, `GET /shares/received`, `GET /public/shares/{token}`) gains
-  `color` (null for files and uncoloured folders). Owner-only like rename;
+  representation the owner sees (`FileResponse` in listings and search, and
+  the `GET /trash` items, so trashed folders keep their tint) gains `color`
+  (null for files and uncoloured folders). Sharing never exposes the owner's
+  colour: `GET /public/shares/{token}`, `GET /shares/received` and the items
+  listed inside received shares always return `color: null`. Owner-only like rename;
   audit event `folder.color`. Additive migration
   `20240101000016_add_folder_color.sql`. No new dependencies.
 - **Photos collections gaps (R-078).** `GET /photos/count` returns the total

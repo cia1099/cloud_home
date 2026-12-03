@@ -261,7 +261,7 @@ pub async fn received_children(
             .await?;
     let items = file_service::list_dir(&state.db, &share.owner_id, Some(&parent.id)).await?;
     audit_view(&share, &parent.id, "list");
-    let items = items.into_iter().map(FileResponse::from).collect();
+    let items = items.into_iter().map(FileResponse::for_recipient).collect();
     Ok(ApiResponse::new(FileListResponse { items }))
 }
 
@@ -286,7 +286,7 @@ pub async fn received_metadata(
     let (share, file) =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     audit_view(&share, &file.id, "metadata");
-    Ok(ApiResponse::new(FileResponse::from(file)))
+    Ok(ApiResponse::new(FileResponse::for_recipient(file)))
 }
 
 /// GET /shares/received/:id/files/:file_id/raw  内联预览/播放，支持 Range

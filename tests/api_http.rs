@@ -5386,14 +5386,36 @@ fn folder_color_set_clear_validate_and_stay_owner_only() {
         401
     );
 
-    // 分享页与「与我共享」也带颜色。
+    // 分享绝不外露所有者的颜色：公开页、「与我共享」、共享夹内的子项与元数据都是 color: null（字段仍在）。
+    let sub = srv.folder(&alice, Some(&folder), "Sub");
+    assert_eq!(put(&alice, &sub, json!("red")).status, 200);
     let link = srv.share(&alice, &folder, json!({}));
     let token = link["token"].as_str().unwrap();
     let public = srv.call(None, "GET", &format!("/public/shares/{token}"), None);
-    assert_eq!(public.data()["color"], "gray");
-    srv.share(&alice, &folder, json!({"recipient_ids": [bob.id]}));
+    assert_eq!(public.data().get("color"), Some(&Value::Null));
+    let share = srv.share(&alice, &folder, json!({"recipient_ids": [bob.id]}));
+    let sid = share["id"].as_str().unwrap();
     let received = srv.get(&bob, "/shares/received");
-    assert_eq!(received.items()[0]["color"], "gray");
+    assert_eq!(received.items()[0].get("color"), Some(&Value::Null));
+    let kids = srv.get(&bob, &format!("/shares/received/{sid}/files"));
+    assert_eq!(kids.items()[0]["name"], "Sub");
+    assert_eq!(kids.items()[0].get("color"), Some(&Value::Null));
+    let meta = srv.get(&bob, &format!("/shares/received/{sid}/files/{sub}"));
+    assert_eq!(meta.data().get("color"), Some(&Value::Null));
+    // 所有者自己看到的颜色不受影响。
+    assert_eq!(srv.list(&alice, Some(&folder)).items()[0]["color"], "red");
+
+    // 回收站列表保留颜色，恢复后不变。
+    srv.delete_file(&alice, &folder);
+    let trash = srv.get(&alice, "/trash");
+    let item = trash.items().iter().find(|i| i["file_id"] == folder.as_str()).unwrap();
+    assert_eq!(item["color"], "gray");
+    let tid = srv.trash_id(&alice, &folder);
+    assert_eq!(
+        srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None).status,
+        200
+    );
+    assert_eq!(color_of(&alice, &folder), "gray");
 
     // 清除。
     let r = put(&alice, &folder, Value::Null);

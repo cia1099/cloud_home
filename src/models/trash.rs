@@ -18,6 +18,8 @@ pub struct TrashItem {
     pub name: String,
     pub file_type: String,
     pub size_bytes: i64,
+    /// 资料夹颜色（回收站里保留，恢复后不变）；文件与未着色的资料夹为 null。
+    pub color: Option<String>,
     pub deleted_at: String,
     pub expires_at: String,
 }
