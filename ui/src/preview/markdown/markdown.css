@@ -1,7 +1,7 @@
 /* Markdown preview and editor: a document page that follows the app theme, inside the dark preview stage */
 .pv-stage.is-md { padding: 56px 0 0; place-items: stretch; touch-action: auto; }
 .pv-stage.is-md > .pv-img.loading, .pv-stage.is-md > .state { place-self: center; }
-.md { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; height: 100%; background: var(--bg); color: var(--text); }
+.md { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--bg); color: var(--text); }
 .md-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px; border-bottom: .5px solid var(--line); background: var(--surface); }
 .md-bar:empty { display: none; }
 .md-bar .btn { min-height: 32px; padding: 0 14px; font-size: 14px; }
@@ -10,7 +10,7 @@
 .md-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: color-mix(in srgb, #ff9f0a 16%, var(--surface)); color: var(--text); font-size: 14px; }
 .md-banner > div { flex: 1 1 260px; display: grid; gap: 2px; }
 .md-banner span { color: var(--text-2); }
-.md-single, .md-split { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.md-single, .md-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .md-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .md-pane { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .md-split .md-pane { border-inline-start: .5px solid var(--line); }
