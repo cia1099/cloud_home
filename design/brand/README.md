@@ -22,3 +22,7 @@ Compare them in `index.html` (open the file directly in a browser; no server, no
 - App icons are unmasked 1024px squares with a flat gradient; no custom highlights or shadows, per `app-icons.md` (the system adds them). The tinted/clear appearance is derived by the system from the dark icon.
 - PNG previews `previews/dir-{a,b,c}.png` (for the report site, each at most 300KB) are not rendered yet: export them from `index.html` once a renderer is available.
 - Product name stays Latin ("Cloud Home") in all three languages; no Chinese wordmark is designed.
+
+## Round 4 (R-072, A-012)
+
+`cloud-j*.svg`: cloud centred, smaller outline house offset to the upper right behind the translucent cloud (placement after a cloud-and-sun composition, whole group optically centred). `cloud-k*.svg`: smaller house inside a centred translucent cloud. Each has light, `-dark` and `-favicon`. Favicon J enlarges the roof; favicon K uses a filled house (the outline is lost at 16 px). H and I stay until the owner picks (A-012).

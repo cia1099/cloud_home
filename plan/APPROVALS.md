@@ -117,3 +117,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 比 Google Cloud 和 Apple 的配置简单得多，也是让通过局域网地址访问的人能用登录按钮的唯一办法。
 - zh Risk: 中。你成为所有设备的身份提供方：Firebase 项目停用或连不上时，Google/Apple 登录就失效，所以密码登录被设计为不依赖它（有测试证明）。在你新建项目之前，该项目里的用户、配额和授权页名称与里面其他应用共用。
 - zh If approved: 我（manager）在报告站给出准确步骤，随后后端和测试做来源测试并报告 Firebase 接受哪些来源。   zh If denied: Google/Apple 登录保持关闭，仅密码登录。
+
+### A-012 [!] Cloud icon round 4: choose J or K — 2026-12-03 — requested by manager
+- What: pick one icon from the report site /decisions/brand/: J (cloud centred, a smaller outline house offset to the upper right behind the translucent cloud, placed like the sun in Apple's Weather icon) or K (a smaller house inside the cloud, cloud centred as in C, cloud still translucent). Write the letter in the issue note. Designer's recommendation: J.
+- Why: you said H is good but its house is too big and too central. Both variants keep H's translucent cloud and make the house smaller; J moves it to the side, K puts it inside.
+- Risk: low now; the chosen mark goes into favicon, sign-in and the report site later. At 16 px J shows a cloud with a roof peeking out (reads at 32 px and up); K's house is lost at 16 px and the favicon falls back to a filled house.
+- If approved: designer removes the other variants (A to I and the loser), fine-tunes the winner, frontend applies it. If denied: your note says what to change.
+- zh title: 云朵图标第四轮：选择 J 或 K
+- zh What: 在报告站 /decisions/brand/ 选一个：J（云朵居中，较小的描边房子偏向右上，位置参考苹果天气图标里太阳与云的关系，房子在半透明云朵后面）或 K（较小的房子放进云朵里，云朵居中，沿用 C 的结构，云朵保持半透明）。请在 issue 备注里写字母。设计师推荐 J。
+- zh Why: 你说 H 不错，但房子偏大、太居中。两个方案都保留 H 的半透明云朵并缩小房子；J 把房子移到一侧，K 把房子放进云里。
+- zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。J 在 16 px 只能看到云朵和露出的屋顶（32 px 起清晰）；K 的房子在 16 px 会消失，favicon 改用实心房子。
+- zh If approved: 设计师删除其余方案（A 到 I 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
