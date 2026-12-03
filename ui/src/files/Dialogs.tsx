@@ -5,6 +5,8 @@ import { errorKey } from '../api/errors'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
+import { FolderIcon } from './FolderIcon'
+import { folderColorOf } from './folderColor'
 
 function ErrorLine({ message }: { message: string | null }) {
   return message ? (
@@ -148,7 +150,7 @@ export function MoveDialog({
             ?.filter((item) => !movingIds.has(item.id))
             .map((item) => (
               <button key={item.id} type="button" className="picker-row" onClick={() => setPath((p) => [...p, { id: item.id, name: item.name }])}>
-                <Icon name="folder" size={22} className="folder-glyph" />
+                <FolderIcon color={folderColorOf(item.color)} size={26} />
                 <span className="picker-name">{item.name}</span>
                 <Icon name="chevR" size={16} />
               </button>

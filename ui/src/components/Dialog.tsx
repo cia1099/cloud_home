@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-/** Modal dialog on the native `<dialog>` element: focus trap, Esc and focus return come from the browser. */
-export function Dialog({ title, onClose, alert = false, wide = false, children }: { title: string; onClose: () => void; alert?: boolean; wide?: boolean; children: ReactNode }) {
+/** Modal dialog on the native `<dialog>` element (`sheet`: docked to the bottom edge, for touch screens): focus trap, Esc and focus return come from the browser. */
+export function Dialog({ title, onClose, alert = false, wide = false, sheet = false, children }: { title: string; onClose: () => void; alert?: boolean; wide?: boolean; sheet?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -15,7 +15,7 @@ export function Dialog({ title, onClose, alert = false, wide = false, children }
   return (
     <dialog
       ref={ref}
-      className={wide ? 'dialog wide' : 'dialog'}
+      className={sheet ? 'dialog sheet' : wide ? 'dialog wide' : 'dialog'}
       role={alert ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
       onCancel={(event) => {

@@ -93,6 +93,7 @@ const asFileItem = (share: ReceivedShare): FileItem => ({
   file_type: share.file_type,
   size_bytes: share.size_bytes,
   mime_type: share.mime_type,
+  color: share.color,
   parent_id: null,
   created_at: share.created_at,
   updated_at: share.created_at,
@@ -114,7 +115,7 @@ function ReceivedRow({ item, onOpened, onPreview }: { item: ReceivedShare; onOpe
   const size = item.file_type === 'folder' ? tn('shared.folder_items', item.child_count ?? 0) : bytes(item.size_bytes)
   return (
     <>
-      <span className="rico"><FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: item.mime_type }} size={40} /></span>
+      <span className="rico"><FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: item.mime_type, color: item.color }} size={40} /></span>
       <span className="rtext">
         <span className="rname">
           {unseen && (

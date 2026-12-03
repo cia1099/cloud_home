@@ -3,6 +3,7 @@ import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { FileGlyph } from './FileGlyph'
+import { COLOR_NAME_KEY, folderColorOf } from './folderColor'
 import { chunk, gridColumns, visibleRange, type Sort, type SortKey } from './model'
 import { RenameField } from './RenameField'
 import type { View } from './prefs'
@@ -166,6 +167,8 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     const selected = selection.has(item.id)
     const renaming = renamingId === item.id
     const folder = item.file_type === 'folder'
+    const color = folder ? folderColorOf(item.color) : null
+    const colorName = color ? t(COLOR_NAME_KEY[color]) : ''
     const place = locationOf(item)
     const sub = place === null ? null : t('files.search.location', { path: place || t('nav.files') })
     const size = folder ? '' : bytes(item.size_bytes)
@@ -186,6 +189,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     }
     const common = {
       role: 'option',
+      'aria-label': color ? t('a11y.fc.item', { kind: t('fc.folder'), name: item.name, c: colorName }) : undefined, // colour is never the only signal
       'aria-selected': selected,
       'data-index': index,
       tabIndex: index === activeIndex ? 0 : -1,
@@ -242,7 +246,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
           {tick}
           {more}
           <div className={folder ? 'thumb folder' : 'thumb'}>
-            <FileGlyph item={item} size={folder ? 96 : 56} thumbnail />
+            <FileGlyph item={item} size={folder ? 112 : 56} thumbnail />
           </div>
           <div className="nm">{name}</div>
           <div className="mt">{sub ?? (folder ? date(item.updated_at) : size)}</div>
@@ -257,14 +261,22 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         </span>
         <span className="nm">
           <span className={folder ? 'ico f' : 'ico'}>
-            <FileGlyph item={item} size={32} thumbnail />
+            <FileGlyph item={item} size={folder ? 30 : 32} thumbnail />
           </span>
           <span className="rn">
             <span className="rn-name">{name}</span>
             {sub && <span className="sub">{sub}</span>}
             {mark}
-            <span className="sub compact">{[folder ? null : size, date(item.updated_at)].filter(Boolean).join(' · ')}</span>
+            <span className="sub compact">{[folder ? null : size, date(item.updated_at), colorName || null].filter(Boolean).join(' · ')}</span>
           </span>
+        </span>
+        <span className="meta col-color">
+          {color && (
+            <>
+              <span className="cdot" style={{ background: `var(--fc-${color}-2)` }} aria-hidden="true" />
+              {colorName}
+            </>
+          )}
         </span>
         <span className="meta col-date">{date(item.updated_at)}</span>
         <span className="meta col-size num">{folder ? '—' : size}</span>
@@ -288,6 +300,9 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         <div className="lhead" role="row">
           <span />
           {sortButton('name', t('files.col.name'))}
+          <span role="columnheader" className="col-color">
+            {t('fc.color')}
+          </span>
           {sortButton('modified', t('files.col.modified'), 'col-date')}
           {sortButton('size', t('files.col.size'), 'col-size')}
           <span />

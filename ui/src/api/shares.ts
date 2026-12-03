@@ -27,6 +27,8 @@ export interface ReceivedShare {
   mime_type: string | null
   size_bytes: number
   child_count: number | null
+  /** The colour the signed-in user gave this folder (folders only). */
+  color: string | null
   owner: Person
   created_at: string
   expires_at: string | null

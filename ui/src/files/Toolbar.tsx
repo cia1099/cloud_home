@@ -2,6 +2,8 @@ import type { KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
+import { FolderIcon } from './FolderIcon'
+import { folderColorOf } from './folderColor'
 import type { Crumb } from './model'
 import type { View } from './prefs'
 
@@ -10,7 +12,7 @@ const folderPath = (id: string | null) => (id ? `/files/${encodeURIComponent(id)
 /** Every ancestor is a link. On a phone only a back chevron and the current folder remain (CSS). */
 export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate: () => void }) {
   const { t } = useI18n()
-  const all: { id: string | null; name: string }[] = [{ id: null, name: t('nav.files') }, ...trail]
+  const all: { id: string | null; name: string; color?: string | null }[] = [{ id: null, name: t('nav.files') }, ...trail]
   const current = all[all.length - 1]
   const parent = all[all.length - 2]
   return (
@@ -29,7 +31,8 @@ export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate:
         </span>
       ))}
       <span className="cur" aria-current="page">
-        {current.name}
+        {current.id && <FolderIcon color={folderColorOf(current.color)} size={22} />}
+        <span className="cur-name">{current.name}</span>
       </span>
     </nav>
   )

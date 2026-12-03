@@ -91,21 +91,24 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
 export interface Crumb {
   id: string
   name: string
+  color?: string | null
 }
+
+type FolderRef = Pick<FileItem, 'id' | 'name' | 'parent_id'> & { color?: string | null }
 
 /** Walks `parent_id` upwards from `folder`; stops at the root, on a cycle or after `limit` levels. */
 export async function ancestorsOf(
-  folder: Pick<FileItem, 'id' | 'name' | 'parent_id'>,
-  fetchParent: (id: string) => Promise<Pick<FileItem, 'id' | 'name' | 'parent_id'>>,
+  folder: FolderRef,
+  fetchParent: (id: string) => Promise<FolderRef>,
   limit = 32,
 ): Promise<Crumb[]> {
-  const path: Crumb[] = [{ id: folder.id, name: folder.name }]
+  const path: Crumb[] = [{ id: folder.id, name: folder.name, color: folder.color }]
   const seen = new Set([folder.id])
   let parentId = folder.parent_id
   while (parentId && path.length < limit && !seen.has(parentId)) {
     const parent = await fetchParent(parentId)
     seen.add(parent.id)
-    path.unshift({ id: parent.id, name: parent.name })
+    path.unshift({ id: parent.id, name: parent.name, color: parent.color })
     parentId = parent.parent_id
   }
   return path

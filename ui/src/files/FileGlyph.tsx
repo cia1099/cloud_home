@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { thumbnailUrl, type FileItem } from '../api/files'
 import { Icon, type IconName } from '../components/Icon'
+import { FolderIcon } from './FolderIcon'
+import { folderColorOf } from './folderColor'
 import { kindOf, type Kind } from './model'
 
 const KIND_ICON: Record<Exclude<Kind, 'folder'>, IconName> = {
@@ -14,11 +16,11 @@ const KIND_ICON: Record<Exclude<Kind, 'folder'>, IconName> = {
   file: 'file',
 }
 
-/** Folder icon, server thumbnail for images, or a coloured kind glyph. `size` is the glyph size in px. */
-export function FileGlyph({ item, size, thumbnail = false }: { item: Pick<FileItem, 'id' | 'file_type' | 'name' | 'mime_type'>; size: number; thumbnail?: boolean }) {
+/** Folder icon, server thumbnail for images, or a coloured kind glyph. `size` is the glyph size in px (the width, for folders). */
+export function FileGlyph({ item, size, thumbnail = false }: { item: Pick<FileItem, 'id' | 'file_type' | 'name' | 'mime_type'> & { color?: string | null }; size: number; thumbnail?: boolean }) {
   const [thumbFailed, setThumbFailed] = useState(false)
   const kind = kindOf(item)
-  if (kind === 'folder') return <Icon name="folder" size={size} className="folder-glyph" />
+  if (kind === 'folder') return <FolderIcon color={folderColorOf(item.color)} size={size} />
   if (kind === 'image' && thumbnail && !thumbFailed) {
     return <img className="art" src={thumbnailUrl(item.id)} alt="" loading="lazy" draggable={false} onError={() => setThumbFailed(true)} />
   }
