@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Save text file content (R-083 backend).** `PUT /files/{id}/content`
+  replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)
+  so the web app can edit Markdown. Owner-only; `If-Match: "<updated_at>"` is
+  required and a stale version gets 412 `PRECONDITION_FAILED` (two tabs cannot
+  overwrite each other; a missing header is 428). Not enough free disk space is
+  507 `INSUFFICIENT_STORAGE`. The write is atomic (temp file, fsync, rename
+  with the database update in one transaction) and sends the usual SSE
+  `Updated` event. Folders, non-text files and files in the trash are
+  rejected.
+
 - **HEIC and AVIF photos (R-077, approved as A-008).** iPhone HEIC and AVIF
   images now get dimensions, an EXIF date taken (HEIC), and thumbnails (all
   sizes including the 2048 lightbox), so they show in Photos instead of a
