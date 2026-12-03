@@ -19,24 +19,24 @@ function answer(site: Site, id: string, intro: string): string {
   return `<section class="sec" id="answer"><div class="sec-h"><h2 class="title">${T('Your answer', '你的回答')}</h2></div>${intro}${body}</section>`;
 }
 
-// ---------- A-012: cloud icon round 4, variants J and K (A-010, round 3, was denied) ----------
+// ---------- A-013: cloud icon round 5, variants L to P (J and K from A-012, which was denied, stay for reference) ----------
 
 interface Variant {
   /** Files in design/brand/: `cloud-<key>.svg` (light), `-dark`, `-favicon` (flat, used at 16/32px). */
-  key: 'j' | 'k';
+  key: 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p';
   name: string;
   idea: [string, string];
   rationale: [string, string];
 }
 
-const VARIANTS: Variant[] = [
+const ROUND4: Variant[] = [
   {
     key: 'j',
     name: 'Side house',
     idea: ['The cloud sits in the centre; a smaller outline house peeks out behind its upper right, like the sun behind a cloud in Apple’s Weather icon.', '云朵居中；一座更小的描边房子从云的右上方后面露出来，像苹果天气图标里云后面的太阳。'],
     rationale: [
-      'Designer’s recommendation. It keeps H’s translucent cloud, makes the house smaller and moves it to the side, so the whole group feels balanced. At 16px you see a cloud with a roof peeking out; the house reads clearly from 32px up, and the favicon enlarges the roof.',
-      '设计师推荐。保留 H 的半透明云朵，房子变小并移到一侧，整体看起来对称平衡。16px 时是一朵云加露出的屋顶；从 32px 起房子清晰可辨，favicon 里屋顶会放大。',
+      'It keeps H’s translucent cloud, makes the house smaller and moves it to the side, so the whole group feels balanced. At 16px you see a cloud with a roof peeking out; the house reads clearly from 32px up, and the favicon enlarges the roof.',
+      '保留 H 的半透明云朵，房子变小并移到一侧，整体看起来对称平衡。16px 时是一朵云加露出的屋顶；从 32px 起房子清晰可辨，favicon 里屋顶会放大。',
     ],
   },
   {
@@ -47,6 +47,39 @@ const VARIANTS: Variant[] = [
       'It returns to the structure of the first rounds, with H’s glass cloud. The house is lost at 16px, so the favicon uses a filled house instead of the outline.',
       '回到前几轮的结构，并带上 H 的玻璃云。房子在 16px 会消失，所以 favicon 改用实心房子，而不是描边。',
     ],
+  },
+];
+
+const ROUND5: Variant[] = [
+  {
+    key: 'l',
+    name: 'Frosted',
+    idea: ['A small outline house sits in the middle of the cloud, seen through the frosted glass.', '一座较小的描边房子在云朵正中，隔着磨砂玻璃看到。'],
+    rationale: ['J’s idea moved into the middle. The softest of the five and the one that keeps the glass most intact, but also the faintest: a ghost at 32px in the light version, and one of the weakest at 16px.', '把 J 的做法移到正中。五个里最柔和、玻璃最完整的一个，但也最淡：浅色版在 32px 时只是个影子，16px 时是最弱的之一。'],
+  },
+  {
+    key: 'm',
+    name: 'Cut-out',
+    idea: ['A solid house with an arched door is knocked out of the glass, so the tile colour shows through the house.', '实心房子（带拱形门）从玻璃中镂空，房子处透出底座颜色。'],
+    rationale: ['The highest contrast and the clearest at small sizes: at 16px the favicon is a solid house with a door. Choose M if legibility at 16px matters most.', '对比最强、小尺寸最清晰：16px 的 favicon 是带门的实心房子。若最看重 16px 的清晰度，选 M。'],
+  },
+  {
+    key: 'n',
+    name: 'Engraved',
+    idea: ['An outline house with one round window is engraved into the glass as a groove; the glass casts a soft inner shadow into it.', '描边房子加一个圆窗，像凹槽一样刻在玻璃里；玻璃在凹槽里投下柔和的内阴影。'],
+    rationale: ['Designer’s recommendation. It is an outline, as you asked, and it stays part of the glass, so the translucency you like is kept; the window gives the house a face. Legible at 32px and in the flat favicon at 16px.', '设计师推荐。它是描边（符合你的要求），又仍是玻璃的一部分，所以你喜欢的透明感得以保留；圆窗让房子有了表情。32px 清晰，16px 的扁平 favicon 也能认出。'],
+  },
+  {
+    key: 'o',
+    name: 'Inked',
+    idea: ['An outline house with a chimney and a door, drawn crisp on top of the glass in the tile blue.', '带烟囱和门的描边房子，用底座蓝色清晰地画在玻璃上面。'],
+    rationale: ['The chimney breaks the symmetry on purpose, which gives it character, but it is the first thing lost at small sizes: at 16px it is a speck. Marks drawn on top of glass also read more like a UI glyph than an app icon.', '烟囱特意打破对称，更有个性，但小尺寸下最先消失：16px 时只是一个点。画在玻璃上面的标记也更像界面图标，而不像应用图标。'],
+  },
+  {
+    key: 'p',
+    name: 'Roof and doorway',
+    idea: ['Only a roof chevron over an arched doorway, with no walls: two strokes on top of the glass.', '只有屋顶折线和下面的拱形门洞，没有墙：玻璃上的两笔。'],
+    rationale: ['The most abstract and with the least ink, so the cloud stays almost clean. Legible at 16px, but it reads less obviously as a house.', '最抽象、墨迹最少，云朵几乎保持干净。16px 仍能辨认，但不那么明显是房子。'],
   },
 ];
 
@@ -61,20 +94,21 @@ function variantCard(v: Variant, assets: Assets): string {
     return `<div class="stage${dark ? ' dark' : ''}"><span class="stage-l">${dark ? T('Dark', '深色') : T('Light', '浅色')}</span>
 <div class="mk-row" role="group" ${alBi({ en: `Variant ${L}, ${dark ? 'dark' : 'light'}: the icon at 256, 64, 32 and 16 pixels`, zh: `方案 ${L}，${dark ? '深色' : '浅色'}：256、64、32、16 像素的图标` })}>${figs}</div></div>`;
   };
-  return `<article class="card dir" id="variant-${v.key}"><div class="dir-h"><span class="dir-l" aria-hidden="true">${L}</span><div><h3>${T(`Variant ${L}: ${v.name}`, `方案 ${L}：${v.name}`)}</h3><p class="sub" style="margin:2px 0 0">${T(v.idea[0], v.idea[1])}</p></div>${v.key === 'j' ? `<span class="chip ok" style="margin-left:auto">${ic('check')}${T('Designer’s recommendation', '设计师推荐')}</span>` : ''}</div>
+  return `<article class="card dir" id="variant-${v.key}"><div class="dir-h"><span class="dir-l" aria-hidden="true">${L}</span><div><h3>${T(`Variant ${L}: ${v.name}`, `方案 ${L}：${v.name}`)}</h3><p class="sub" style="margin:2px 0 0">${T(v.idea[0], v.idea[1])}</p></div>${v.key === 'n' ? `<span class="chip ok" style="margin-left:auto">${ic('check')}${T('Designer’s recommendation', '设计师推荐')}</span>` : ''}</div>
 <div class="stages">${stage(false)}${stage(true)}</div>
 <p style="margin:20px 0 0;text-wrap:pretty">${T(v.rationale[0], v.rationale[1])}</p></article>`;
 }
 
 export function brandPage(site: Site, assets: Assets): Rendered {
-  const intro = `<p class="sub" style="margin:0 0 16px;max-width:640px">${T('Approve means “I choose the variant named in my note”: write J or K in the issue note. Deny: say in the note what to change and the designer will adjust.', '批准表示“我选备注里写的那个方案”：请在议题备注里写 J 或 K。拒绝：在备注里写明想怎么改，设计师会调整。')}</p>`;
-  const prev = site.approvals.find((x) => x.id === 'A-010');
-  const last = prev ? `<section class="sec"><div class="sec-h"><h2 class="title">${T('Last round', '上一轮')}</h2></div><div class="card" style="padding:8px 24px;max-width:720px"><ul class="hist">${historyItem(prev)}</ul></div><p class="small" style="margin-top:12px;max-width:640px">${T('You said H is not bad and the cloud’s transparency should stay, but the house was a little big and too central. J moves a smaller house to the side, like the sun in Apple’s Weather icon; K puts a smaller house inside a centred cloud.', '你说 H 不错，云朵的透明感要保留，但房子偏大、太居中。J 把更小的房子移到一侧，像苹果天气图标里的太阳；K 把更小的房子放进居中的云里。')}</p></section>` : '';
-  const main = `<main id="main" class="wrap">${head(T('Your cloud icon, round 4', '云图标，第四轮'), T('Two candidates, each shown at 256, 64, 32 and 16px (the small sizes use the flat favicon), in light and dark. The tile keeps Apple’s continuous corner.', '两个候选，各自展示 256、64、32、16px（小尺寸使用扁平的 favicon），包含浅色和深色。底座仍采用 Apple 的连续圆角。'))}
-<div style="max-width:720px">${callout('info', { en: 'The designer recommends J', zh: '设计师推荐 J' }, { en: 'J is the closest to your Weather-icon idea. K keeps the house inside the cloud, but loses it at 16px. Nothing is applied to the product until you choose.', zh: 'J 最贴近你说的天气图标那种关系。K 把房子放在云里，但 16px 时房子会消失。你选定之前，产品里不会改动任何地方。' })}</div>
-<div class="stack" style="margin-top:32px">${VARIANTS.map((v) => variantCard(v, assets)).join('')}</div>
+  const intro = `<p class="sub" style="margin:0 0 16px;max-width:640px">${T('Approve means “I choose the variant named in my note”: write L, M, N, O or P in the issue note. Deny: say in the note what to change and the designer will adjust.', '批准表示“我选备注里写的那个方案”：请在议题备注里写 L、M、N、O 或 P。拒绝：在备注里写明想怎么改，设计师会调整。')}</p>`;
+  const prev = site.approvals.find((x) => x.id === 'A-012');
+  const last = prev ? `<section class="sec"><div class="sec-h"><h2 class="title">${T('Last round', '上一轮')}</h2></div><div class="card" style="padding:8px 24px;max-width:720px"><ul class="hist">${historyItem(prev)}</ul></div><p class="small" style="margin-top:12px;max-width:640px">${T('You kept J’s translucent cloud, but wanted the house smaller, centred inside the cloud, and more than three ideas. L to P below do that: the house is about a third of the cloud’s width and sits at the same centre in all five; they differ in how it meets the glass. J and K are shown again at the bottom for comparison.', '你保留了 J 的半透明云朵，但希望房子更小、居中于云朵里，并且想看到不止三种思路。下面的 L 到 P 就是这样：五个方案里房子都约为云朵宽度的三分之一、中心位置相同，区别在于房子与玻璃的关系。J 和 K 在最下面再次展示，方便对比。')}</p></section>` : '';
+  const main = `<main id="main" class="wrap">${head(T('Your cloud icon, round 5', '云图标，第五轮'), T('Five candidates, each shown at 256, 64, 32 and 16px (the small sizes use the flat favicon), in light and dark. The tile keeps Apple’s continuous corner.', '五个候选，各自展示 256、64、32、16px（小尺寸使用扁平的 favicon），包含浅色和深色。底座仍采用 Apple 的连续圆角。'))}
+<div style="max-width:720px">${callout('info', { en: 'The designer recommends N (M for small-size clarity)', zh: '设计师推荐 N（最看重小尺寸清晰度则选 M）' }, { en: 'All five keep J’s translucent cloud, centred on the tile, with a smaller house centred inside it. N is an outline that stays part of the glass; M is the clearest at 16px. Checked in a headless browser only, not on a device or under the system’s own Liquid Glass masking. Nothing is applied to the product until you choose.', zh: '五个方案都保留 J 的半透明云朵（居中），里面放一个更小、居中的房子。N 是描边，且仍是玻璃的一部分；M 在 16px 最清晰。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。你选定之前，产品里不会改动任何地方。' })}</div>
+<div class="stack" style="margin-top:32px">${ROUND5.map((v) => variantCard(v, assets)).join('')}</div>
 <p class="small" style="margin-top:16px;max-width:640px">${T('For a system app icon the artwork is delivered as a full square and the system rounds it. Product name stays “Cloud Home” in every language.', '系统应用图标会提供完整的方形图稿，由系统自己裁圆角。产品名在所有语言里都是 “Cloud Home”。')}</p>
-${answer(site, 'A-012', intro)}${last}</main>`;
+${answer(site, 'A-013', intro)}${last}
+<section class="sec"><div class="sec-h"><h2 class="title">${T('For reference: round 4', '供对比：第四轮')}</h2></div><div class="stack">${ROUND4.map((v) => variantCard(v, assets)).join('')}</div></section></main>`;
   return { page: { path: '/decisions/brand/', nav: 'decisions', title: { en: 'Cloud icon', zh: '云图标' } }, main };
 }
 
