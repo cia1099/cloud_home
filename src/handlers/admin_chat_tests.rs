@@ -65,6 +65,8 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         update_root: root,
         update_base_url: None,
         ffmpeg_path: None,
+        transcode_enabled: false,
+        transcode_max_jobs: 1,
         registration: RegistrationPolicy {
             mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 100,
@@ -110,7 +112,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         shutdown,
         oauth: crate::auth::oauth::OAuthRegistry::new(false),
         updater,
-        media: crate::services::media_service::MediaService::new(None),
+        media: crate::services::media_service::MediaService::for_tests(Default::default()),
         chat,
     };
     Harness {

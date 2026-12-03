@@ -67,6 +67,8 @@ async_zip = { version = "0.0.19", features = ["tokio", "deflate"] }
 futures-lite = "2.6.1"
 tar = { version = "0.4.46", default-features = false }
 flate2 = "1.1.10"
+# 解 ffmpeg 静态构建的 .tar.xz（只在所有者点「安装 ffmpeg」时用；C 源码随 crate 编译，无系统依赖）
+liblzma = "0.4"
 
 # 实时事件推送（SSE）
 async-stream = "0.3"

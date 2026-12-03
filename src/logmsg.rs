@@ -246,6 +246,15 @@ catalog! {
     FfmpegWaitFailed, "media.ffmpeg.wait_failed", "Waiting for ffmpeg failed", "等待 ffmpeg 失败";
     FfmpegTimeout, "media.ffmpeg.timeout", "ffmpeg timed out and was stopped", "ffmpeg 超时，已终止";
     FfmpegPathMissing, "media.ffmpeg.path_missing", "The file FFMPEG_PATH points to does not exist, using auto-detection", "FFMPEG_PATH 指向的文件不存在，改用自动侦测";
+    FfmpegInstalled, "media.ffmpeg.installed", "The owner installed the pinned ffmpeg build", "所有者安装了固定版本的 ffmpeg";
+    FfmpegInstallFailed, "media.ffmpeg.install_failed", "Installing the pinned ffmpeg build failed, nothing was kept", "安装固定版本的 ffmpeg 失败，未保留任何文件";
+    FfmpegInstallRequested, "media.ffmpeg.install_requested", "The owner asked to install ffmpeg", "所有者请求安装 ffmpeg";
+    TranscodeRequested, "media.transcode.requested", "A video conversion for playback was requested", "收到视频转换请求";
+    TranscodeStarted, "media.transcode.started", "Started converting a video for playback", "开始为播放转换视频";
+    TranscodeDone, "media.transcode.done", "Finished converting a video for playback", "视频转换完成";
+    TranscodeFailed, "media.transcode.failed", "Converting a video for playback failed", "视频转换失败";
+    TranscodeStalled, "media.transcode.stalled", "A conversion stopped making progress and was cancelled", "转换停滞，已取消";
+    TranscodeFfmpegOutput, "media.transcode.ffmpeg_output", "ffmpeg output of the failed conversion", "转换失败时 ffmpeg 的输出";
     FfmpegUnusable, "media.ffmpeg.unusable", "The ffmpeg found cannot run, skipped", "找到的 ffmpeg 无法运行，已跳过";
 }
 

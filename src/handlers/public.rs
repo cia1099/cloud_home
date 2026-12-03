@@ -1,8 +1,8 @@
 //! 公开分享端点（无需认证）。
 
 use axum::extract::{Path as AxumPath, State};
-use axum::http::HeaderMap;
 use axum::http::header::RANGE;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use crate::error::{AppError, AppResult, ErrorResponse};
@@ -14,6 +14,7 @@ use crate::models::share::PublicShareResponse;
 use crate::openapi::ApiResponse;
 use crate::services::media_service::MediaInfo;
 use crate::services::share_service;
+use crate::services::transcode_service::TranscodeStatus;
 use crate::state::AppState;
 
 /// GET /public/shares/:token
@@ -208,6 +209,83 @@ pub async fn media_poster(
 ) -> AppResult<Response> {
     let (owner_id, file) = resolve_viewable(&state, &token, "poster").await?;
     media::poster_response(&state, &owner_id, &file).await
+}
+
+/// GET /public/shares/:token/transcode
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/transcode",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌")),
+    responses(
+        (status = 200, description = "转码状态（同 `GET /files/{id}/transcode`）", body = ApiResponse<TranscodeStatus>),
+        (status = 400, description = "不是视频", body = ErrorResponse),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn transcode_status(
+    State(state): State<AppState>,
+    AxumPath(token): AxumPath<String>,
+) -> AppResult<ApiResponse<TranscodeStatus>> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "transcode").await?;
+    media::transcode_status_response(&state, &owner_id, &file).await
+}
+
+/// POST /public/shares/:token/transcode
+#[utoipa::path(
+    post,
+    path = "/public/shares/{token}/transcode",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌")),
+    responses(
+        (status = 202, description = "已受理，返回当前状态", body = ApiResponse<TranscodeStatus>),
+        (status = 400, description = "不是视频", body = ErrorResponse),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在", body = ErrorResponse),
+        (status = 409, description = "`TRANSCODE_DISABLED` / `TRANSCODE_NO_FFMPEG` / `TRANSCODE_CODEC_MISSING` / `TRANSCODE_BUSY`", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn transcode_start(
+    State(state): State<AppState>,
+    AxumPath(token): AxumPath<String>,
+) -> AppResult<(StatusCode, ApiResponse<TranscodeStatus>)> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "transcode").await?;
+    media::transcode_start_response(&state, &owner_id, &file).await
+}
+
+/// GET /public/shares/:token/transcode/stream
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/transcode/stream",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌")),
+    responses(
+        (status = 200, description = "转好的 video/mp4", content_type = "video/mp4", body = [u8]),
+        (status = 206, description = "部分内容（响应 Range 请求）", content_type = "video/mp4", body = [u8]),
+        (status = 400, description = "不是视频", body = ErrorResponse),
+        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
+        (status = 404, description = "分享不存在", body = ErrorResponse),
+        (status = 409, description = "`TRANSCODE_NOT_READY`：还没转好", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 416, description = "Range 不满足"),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn transcode_stream(
+    State(state): State<AppState>,
+    AxumPath(token): AxumPath<String>,
+    headers: HeaderMap,
+) -> AppResult<Response> {
+    let (owner_id, file) = resolve_viewable(&state, &token, "transcode").await?;
+    media::transcode_stream_response(&state, &owner_id, &file, &headers).await
 }
 
 /// GET /public/shares/:token/subtitles
