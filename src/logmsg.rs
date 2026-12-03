@@ -146,6 +146,7 @@ catalog! {
     FilesBatchTrashed, "file.batch_trashed", "Files moved to trash in a batch", "批量移入回收站";
     ArchiveStarted, "file.archive_started", "Batch archive download", "批量打包下载";
     FolderCreated, "folder.created", "Folder created", "创建资料夹";
+    FolderColorChanged, "folder.color_changed", "Folder color changed", "资料夹颜色变更";
 
     // 个人资料
     ProfileUpdated, "user.profile.updated", "Display name changed", "修改显示名";

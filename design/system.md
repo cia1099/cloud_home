@@ -431,3 +431,7 @@ Tokens added (all in `design/mockups/media/assets/media.css`, light and dark): `
 
 ### Photo collections (R-078): tokens and components
 Spec: `design/collections-spec.md`; code: `design/mockups/media/assets/collections.css`. Tokens (light / dark): `--fav` `#e5365f` / `#ff6482` (heart pressed state only), `--sw-off` `#e5e5ea` / `#3a3a3c` and `--sw-ring` `#86868b` / `#8e8e93` (switch off, 3.5:1), `--stack-1`, `--stack-2` (layers behind an album cover), `--scrim-tile` (label scrim on image tiles), `--danger-btn`. Components added: AlbumCard (`.acard`), ExploreTile (`.xt`) and Explore row (`.xrow`), Alert dialog (`.dlg`, 340 px), Popover (`.pop`, 340 px) and bottom Sheet (`.sheet`, medium 62% / tall), Form dialog (`.form-dlg`, 520 px) with inset grouped rows (`.scard`, `.srow`), Switch (`.sw`, 44x26, phone 51x31), Duplicate group (`.dgroup`, `.dopt` radio tiles), List row with size bar (`.lr`), Library list (`.lgroup`, `.lrow`), Folder inspector (`.insp`), Hint bar (`.hint-bar`).
+
+## Folder colors (R-081)
+
+Palette ids, tokens `--fc-<id>-1/-2/-e`, FolderIcon, SwatchRadio and ColorPicker components, states and accessibility: see `design/folder-colors-spec.md`. Mockup: `design/mockups/folder-colors/index.html`. Strings: `design/glossary.md` section H.

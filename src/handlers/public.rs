@@ -48,6 +48,7 @@ pub async fn info(
         file_type: file.file_type,
         size_bytes: file.size_bytes,
         mime_type: file.mime_type,
+        color: file.color,
         can_download: share.can_download != 0,
         shared_by,
     };

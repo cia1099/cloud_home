@@ -431,6 +431,7 @@ mod tests {
             created_at: String::new(),
             updated_at: String::new(),
             hide_from_photos: false,
+            color: None,
         }
     }
 

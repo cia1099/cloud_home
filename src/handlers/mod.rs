@@ -124,6 +124,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(albums::favorite, albums::unfavorite))
         .routes(routes!(albums::hide, albums::unhide))
         .routes(routes!(albums::hide_folder))
+        .routes(routes!(folders::set_color))
         // 搜索
         .routes(routes!(search::search))
         // 回收站

@@ -5328,3 +5328,76 @@ fn batch_delete_is_atomic_isolated_and_undoable() {
         "{names:?}"
     );
 }
+
+#[test]
+fn folder_color_set_clear_validate_and_stay_owner_only() {
+    let (srv, alice, bob) = two();
+    let folder = srv.folder(&alice, None, "Colorful");
+    let file = srv.upload(&alice, None, "a.txt", b"a");
+    let put = |who: &Acct, id: &str, color: Value| {
+        srv.call(
+            Some(who),
+            "PUT",
+            &format!("/folders/{id}/color"),
+            Some(&json!({"color": color})),
+        )
+    };
+    let color_of = |who: &Acct, id: &str| {
+        srv.list(who, None)
+            .items()
+            .iter()
+            .find(|i| i["id"] == id)
+            .unwrap()["color"]
+            .clone()
+    };
+
+    assert_eq!(color_of(&alice, &folder), Value::Null, "默认无颜色");
+    for c in ["red", "orange", "yellow", "green", "blue", "purple", "gray"] {
+        let r = put(&alice, &folder, json!(c));
+        assert_eq!(r.status, 200, "{}", r.body);
+        assert_eq!(r.data()["color"], c);
+        assert_eq!(color_of(&alice, &folder), c, "列表里能看到颜色");
+    }
+    // 重命名不丢颜色；搜索也带颜色。
+    let r = srv.call(
+        Some(&alice),
+        "PATCH",
+        &format!("/files/{folder}"),
+        Some(&json!({"name": "Renamed"})),
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(srv.get(&alice, "/search?q=Renamed").items()[0]["color"], "gray");
+
+    // 非法值：400 + 稳定错误码，且不改动原值。
+    for bad in ["pink", "RED", "", " red"] {
+        let r = put(&alice, &folder, json!(bad));
+        assert_eq!(r.status, 400, "{bad}: {}", r.body);
+        assert_eq!(r.body["error"]["code"], "INVALID_FOLDER_COLOR");
+    }
+    assert_eq!(color_of(&alice, &folder), "gray");
+    // 文件不能着色；他人的资料夹一律 404 且不改动。
+    assert_eq!(put(&alice, &file, json!("red")).status, 400);
+    assert_eq!(put(&bob, &folder, json!("red")).status, 404);
+    assert_eq!(put(&bob, &folder, json!(null)).status, 404);
+    assert_eq!(color_of(&alice, &folder), "gray");
+    assert_eq!(
+        srv.call(None, "PUT", &format!("/folders/{folder}/color"), Some(&json!({"color": "red"})))
+            .status,
+        401
+    );
+
+    // 分享页与「与我共享」也带颜色。
+    let link = srv.share(&alice, &folder, json!({}));
+    let token = link["token"].as_str().unwrap();
+    let public = srv.call(None, "GET", &format!("/public/shares/{token}"), None);
+    assert_eq!(public.data()["color"], "gray");
+    srv.share(&alice, &folder, json!({"recipient_ids": [bob.id]}));
+    let received = srv.get(&bob, "/shares/received");
+    assert_eq!(received.items()[0]["color"], "gray");
+
+    // 清除。
+    let r = put(&alice, &folder, Value::Null);
+    assert_eq!(r.status, 200);
+    assert_eq!(r.data()["color"], Value::Null);
+    assert_eq!(color_of(&alice, &folder), Value::Null);
+}

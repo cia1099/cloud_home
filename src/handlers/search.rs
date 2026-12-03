@@ -29,6 +29,8 @@ pub struct SearchResultItem {
     pub file_type: String,
     pub size_bytes: i64,
     pub mime_type: Option<String>,
+    /// 资料夹颜色；文件与未着色的资料夹为 null。
+    pub color: Option<String>,
     pub parent_id: Option<String>,
     pub parent_path: String,
     pub created_at: String,
@@ -113,6 +115,7 @@ pub async fn search(
             file_type: entry.file_type,
             size_bytes: entry.size_bytes,
             mime_type: entry.mime_type,
+            color: entry.color,
             parent_id: entry.parent_id,
             parent_path,
             created_at: entry.created_at,

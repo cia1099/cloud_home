@@ -23,6 +23,8 @@ pub struct FileEntry {
     pub updated_at: String,
     /// 资料夹开关：为真时其下所有图片不出现在任何照片视图（文件恒为假）。
     pub hide_from_photos: bool,
+    /// 资料夹颜色（见 `file_service::FOLDER_COLORS`），NULL 为默认；文件恒为 NULL。
+    pub color: Option<String>,
 }
 
 impl FileEntry {
@@ -58,6 +60,12 @@ pub struct RenameDto {
     pub name: String,
 }
 
+/// 设置资料夹颜色请求体；`color` 为 null 表示恢复默认。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct FolderColorDto {
+    pub color: Option<String>,
+}
+
 /// 移动请求体。
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct MoveDto {
@@ -77,6 +85,8 @@ pub struct FileResponse {
     pub updated_at: String,
     /// 资料夹是否已从「照片」中隐藏（文件恒为 false）。
     pub hide_from_photos: bool,
+    /// 资料夹颜色：red/orange/yellow/green/blue/purple/gray，null 为默认（文件恒为 null）。
+    pub color: Option<String>,
 }
 
 impl From<FileEntry> for FileResponse {
@@ -91,6 +101,7 @@ impl From<FileEntry> for FileResponse {
             created_at: f.created_at,
             updated_at: f.updated_at,
             hide_from_photos: f.hide_from_photos,
+            color: f.color,
         }
     }
 }

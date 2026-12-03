@@ -934,3 +934,25 @@ Terminology choices (Traditional follows Apple Taiwan and everyday Taiwanese usa
 | st.show_in_drive | Show in Drive | 在云盘中显示 | 在雲端硬碟中顯示 |
 | st.saved | Saved | 已保存 | 已儲存 |
 | st.fail | Couldn’t save. Try again. | 无法保存，请重试。 | 無法儲存，請重試。 |
+
+## H. Folder colors (R-081)
+
+Used by `design/mockups/folder-colors/index.html` and `design/folder-colors-spec.md`. The colour names are the accessible names of the swatches and are always shown as text. Traditional uses Taiwan wording (資料夾, 顏色, 復原, 移至垃圾桶), not converted from Simplified.
+
+| Key | English | 简体中文 | 繁體中文 | Notes |
+|---|---|---|---|---|
+| fc.title | Folder Color | 文件夹颜色 | 資料夾顏色 | group label of the picker, menu row and panel field |
+| fc.color | Color | 颜色 | 顏色 | list column header |
+| fc.none | None | 无 | 無 | removes the colour; the folder shows the default blue |
+| fc.red | Red | 红色 | 紅色 | palette id `red` |
+| fc.orange | Orange | 橙色 | 橙色 | `orange` |
+| fc.yellow | Yellow | 黄色 | 黃色 | `yellow` |
+| fc.green | Green | 绿色 | 綠色 | `green` |
+| fc.blue | Blue | 蓝色 | 藍色 | `blue` |
+| fc.purple | Purple | 紫色 | 紫色 | `purple` |
+| fc.gray | Gray | 灰色 | 灰色 | `gray`; US spelling in English |
+| fc.set | Color set to {c} | 颜色已设为{c} | 顏色已設為「{c}」 | toast with Undo; {c} is the colour name above |
+| fc.cleared | Color removed | 已移除颜色 | 已移除顏色 | toast with Undo |
+| fc.fail | Couldn’t change the color. Try again. | 无法更改颜色，请重试。 | 無法變更顏色，請重試。 | toast, nothing changes |
+| fc.offline | You are offline. Colors can’t be changed. | 当前无网络连接，无法更改颜色。 | 目前沒有網路連線，無法變更顏色。 | picker disabled, shown under it |
+| a11y.fc.item | {kind} {name}, {c} | {kind} {name}，{c} | {kind} {name}，{c} | row/tile label when coloured; omitted when None. Reuses `folder`, “Move to Trash”, “Undo”, “Done” from table E |

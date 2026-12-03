@@ -110,7 +110,7 @@ cloud_home/
     │   ├── admin.rs      # /admin/users*（共享口令 + 内网限制，AdminGuard 提取器）
     │   ├── admin_chat.rs # /admin/chat*（配对码、状态、取消配对）
     │   ├── files.rs      # /files/*
-    │   ├── folders.rs    # /folders
+    │   ├── folders.rs    # /folders、/folders/:id/color
     │   ├── search.rs     # /search
     │   ├── photos.rs     # /photos（照片流、时间线、探索、重复、最大）
     │   ├── albums.rs     # /photos/albums*、/photos/favorites、/photos/hidden、/folders/:id/hide-from-photos
@@ -486,6 +486,7 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | POST | /folders | JWT | 建立资料夹（body: `{ "name": "...", "parent_id": null }`） |
+| PUT | /folders/:id/color | JWT | body `{"color": "red"\|"orange"\|"yellow"\|"green"\|"blue"\|"purple"\|"gray"\|null}`，`null` 恢复默认；返回该资料夹（`FileResponse`）。颜色不在白名单 → 400 `INVALID_FOLDER_COLOR`；不是资料夹 → 400；不存在或不属于本人 → 404 |
 
 ### 重名处理策略
 
@@ -789,7 +790,7 @@ LIMIT ? OFFSET ?
 | GET    | /shares          | JWT | 列出自己创建的所有分享；每条带 `recipients: [{id, display_name}]`，定向分享的 `token`/`url` 为 null |
 | PATCH  | /shares/:id      | JWT | 整组替换定向分享的收件人（body: `{ "recipient_ids": [...] }`，不能为空，也不能用于公开链接）；新增者收 SSE `share.received`，移除者收 `share.revoked` |
 | DELETE | /shares/:id      | JWT | 撤销分享（设 is_active=0）；收件人收 SSE `share.revoked`，其列表立即不再包含它 |
-| GET    | /shares/received | JWT | 分享给我的项目，最新在前；已撤销、已过期、文件已入回收站的不返回。每项：`id`, `file_id`, `name`, `file_type`, `mime_type`, `size_bytes`, `child_count`（仅资料夹）, `owner {id, display_name}`, `created_at`, `expires_at`, `can_download`, `seen_at`（null = 未读） |
+| GET    | /shares/received | JWT | 分享给我的项目，最新在前；已撤销、已过期、文件已入回收站的不返回。每项：`id`, `file_id`, `name`, `file_type`, `mime_type`, `size_bytes`, `color`（仅资料夹，可为 null）, `child_count`（仅资料夹）, `owner {id, display_name}`, `created_at`, `expires_at`, `can_download`, `seen_at`（null = 未读） |
 | POST   | /shares/:id/seen | JWT | 收件人标记已读，`seen_at` 只记第一次；非收件人 404 |
 | GET    | /shares/received/:id/files?parent_id= | JWT | 列出被分享资料夹（省略 `parent_id`）或其子资料夹的内容，只读 |
 | GET    | /shares/received/:id/files/:file_id            | JWT | 被分享项目或其后代的元数据 |
@@ -1090,6 +1091,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `album.create` / `album.update` / `album.delete` / `album.add` / `album.remove` / `album.reorder` / `album.cover` | `handlers/albums.rs` | `album_id`（`create` 另有 `kind`；`add`/`remove` 另有 `count`） |
 | `photo.favorite` / `photo.unfavorite` / `photo.hide` / `photo.unhide` | 同上 | `count` |
 | `folder.hide_from_photos` | 同上 | `file_id`, `hidden` |
+| `folder.color` | `handlers/folders.rs` | `file_id`, `color`（`none` = 已清除） |
 | `share.received_view`（收件人，span 带其 `user_id`） | 同上 | `share_id`, `owner_id`, `file_id`, `what`（`list`/`metadata`/`raw`/`thumbnail`/`media`/`poster`/`subtitles`/`subtitle`） |
 | `share.received_download` | 同上 | `share_id`, `owner_id`, `file_id`, `size_bytes`；失败 `reason="download_disabled"` |
 | `public.share_view` | `handlers/public.rs`（访问者匿名） | `share_token_prefix`, `owner_id`, `file_id` + span 的 `client_ip`；预览类访问另带 `what`（`media`/`poster`/`subtitles`/`subtitle`），失败 `reason="download_disabled"` |
