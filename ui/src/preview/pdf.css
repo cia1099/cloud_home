@@ -1,0 +1,17 @@
+/* PDF preview: white pages on the dark preview stage, a floating glass bar for page and zoom */
+.pdf { position: relative; width: 100%; height: 100%; min-height: 0; display: grid; }
+.pdf-scroll { position: relative; overflow: auto; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; touch-action: pan-x pan-y pinch-zoom; outline: none; overscroll-behavior: contain; }
+.pdf-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.pdf-page { flex: none; margin-inline: auto; background: #fff; border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,.55); overflow: hidden; }
+.pdf-page canvas { display: block; width: 100%; height: 100%; }
+.pdf-bar { position: absolute; inset-inline: 0; bottom: 14px; margin-inline: auto; width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(40,40,44,.72); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); color: #f5f5f7; z-index: 2; }
+.pdf-bar .ibtn:disabled { opacity: .35; pointer-events: none; }
+.pdf-pos { min-width: 7.5em; text-align: center; font-size: 14px; font-weight: 600; display: grid; line-height: 1.2; }
+.pdf-pos small { font-weight: 400; color: #a1a1a6; font-size: 12px; }
+.pv-stage.is-pdf { padding: 56px 0 0; place-items: stretch; touch-action: auto; }
+.pv-stage.is-pdf > .pv-img.loading, .pv-stage.is-pdf > .state { place-self: center; }
+.public-pdf { height: min(72dvh, 760px); border-radius: 14px; overflow: hidden; background: #0b0b0d; color: #f5f5f7; display: grid; place-items: stretch; position: relative; }
+.public-pdf > .pv-img.loading, .public-pdf > .state { place-self: center; }
+@media (max-width: 699px) {
+  .pdf-scroll { padding: 8px; }
+}

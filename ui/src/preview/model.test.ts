@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { galleryOf, mediaKind, neighbor, stripWindow, swipeDelta } from './model'
+import { currentPage, galleryOf, mediaKind, neighbor, stepZoom, stripWindow, swipeDelta, ZOOM_MAX, ZOOM_MIN } from './model'
 
 const file = (id: string, name: string, mime: string | null) => ({ id, name, file_type: 'file' as const, mime_type: mime })
 const items = [
@@ -44,5 +44,26 @@ describe('preview model', () => {
     expect(stripWindow(1000, 0, 10)).toEqual({ from: 0, to: 21 })
     expect(stripWindow(1000, 999, 10)).toEqual({ from: 979, to: 1000 })
     expect(stripWindow(5, 2, 10)).toEqual({ from: 0, to: 5 })
+  })
+
+  it('previews PDFs by mime type or extension, one at a time', () => {
+    expect(mediaKind(file('p', 'paper.pdf', 'application/pdf'))).toBe('pdf')
+    expect(mediaKind(file('q', 'x.txt', 'text/plain'))).toBeNull()
+    const pdfs = [file('p', 'a.pdf', 'application/pdf'), file('i', 'a.jpg', 'image/jpeg'), file('q', 'b.pdf', 'application/pdf')]
+    expect(galleryOf(pdfs, pdfs[0]).map((i) => i.id)).toEqual(['p', 'q'])
+  })
+
+  it('zooms in steps within limits', () => {
+    expect(stepZoom(1, 1)).toBe(1.25)
+    expect(stepZoom(1, -1)).toBe(0.8)
+    expect(stepZoom(ZOOM_MAX, 1)).toBe(ZOOM_MAX)
+    expect(stepZoom(ZOOM_MIN, -1)).toBe(ZOOM_MIN)
+  })
+
+  it('finds the page under the reading line', () => {
+    expect(currentPage([0, 800, 1600], 0)).toBe(1)
+    expect(currentPage([0, 800, 1600], 900)).toBe(2)
+    expect(currentPage([0, 800, 1600], 5000)).toBe(3)
+    expect(currentPage([], 10)).toBe(1)
   })
 })

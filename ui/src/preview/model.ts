@@ -13,15 +13,15 @@ export interface MediaSource {
 
 export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, media: ownMedia }
 
-export type MediaKind = 'image' | 'audio' | 'video'
+export type MediaKind = 'image' | 'audio' | 'video' | 'pdf'
 
 /** The preview kind of a file, or null when it has no in-browser preview (it is downloaded instead). */
 export function mediaKind(item: Pick<FileItem, 'file_type' | 'name' | 'mime_type'>): MediaKind | null {
   const kind = kindOf(item)
-  return kind === 'image' || kind === 'audio' || kind === 'video' ? kind : null
+  return kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf' ? kind : null
 }
 
-/** What the preview steps through: the files of the same kind in display order (images, songs, videos). */
+/** What the preview steps through: the files of the same kind in display order (images, songs, videos, documents). */
 export function galleryOf<T extends Pick<FileItem, 'id' | 'file_type' | 'name' | 'mime_type'>>(items: readonly T[], current: T): T[] {
   const kind = mediaKind(current)
   return items.filter((item) => mediaKind(item) === kind)
@@ -47,4 +47,21 @@ export function stripWindow(length: number, index: number, radius: number): { fr
   const size = radius * 2 + 1
   const from = Math.max(0, Math.min(index - radius, length - size))
   return { from, to: Math.min(length, from + size) }
+}
+
+export const ZOOM_MIN = 0.5
+export const ZOOM_MAX = 4
+const ZOOM_STEP = 1.25
+
+/** One zoom step in or out from `zoom`, kept within the allowed range and rounded so repeated steps stay tidy. */
+export function stepZoom(zoom: number, direction: 1 | -1): number {
+  const next = direction === 1 ? zoom * ZOOM_STEP : zoom / ZOOM_STEP
+  return Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next)) * 100) / 100
+}
+
+/** The page being read: the last one whose top edge is above `probe` (a y offset inside the scroller). */
+export function currentPage(tops: readonly number[], probe: number): number {
+  let page = 1
+  for (let i = 0; i < tops.length; i++) if (tops[i] <= probe) page = i + 1
+  return page
 }

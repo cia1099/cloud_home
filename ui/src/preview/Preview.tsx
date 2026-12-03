@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
 import { useSession } from '../session/useSession'
+import { LazyPdfViewer } from './LazyPdfViewer'
 import { neighbor, ownSource, stripWindow, swipeDelta, type MediaKind, type MediaSource } from './model'
 
 const STRIP_RADIUS = 12
@@ -103,8 +104,11 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
         key={item.id}
         item={item}
         source={source}
+        isPdf={kind === 'pdf'}
         player={
-          kind === 'image' ? null : (
+          kind === 'image' ? null : kind === 'pdf' ? (
+            <LazyPdfViewer src={source.raw(item.id)} name={item.name} download={download} />
+          ) : (
             <Player
               kind={kind}
               name={item.name}
@@ -175,13 +179,13 @@ function neighborOf(gallery: readonly FileItem[], ids: readonly string[], id: st
 }
 
 /** The stage: the player for audio and video, otherwise a still image with its own load-failure state. */
-function MediaStage({ item, source, player, children, onTouchStart, onTouchEnd }: { item: FileItem; source: MediaSource; player: ReactNode; children: ReactNode; onTouchStart: (event: TouchEvent) => void; onTouchEnd: (event: TouchEvent) => void }) {
+function MediaStage({ item, source, player, isPdf, children, onTouchStart, onTouchEnd }: { item: FileItem; source: MediaSource; player: ReactNode; isPdf: boolean; children: ReactNode; onTouchStart: (event: TouchEvent) => void; onTouchEnd: (event: TouchEvent) => void }) {
   const { t } = useI18n()
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const download = source.download(item.id)
 
-  if (player) return <div className="pv-stage is-player">{player}</div>
+  if (player) return <div className={isPdf ? 'pv-stage is-pdf' : 'pv-stage is-player'}>{player}</div>
 
   const media = failed ? (
     <div className="state pv-state">

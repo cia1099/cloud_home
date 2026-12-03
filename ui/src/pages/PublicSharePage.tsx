@@ -10,6 +10,7 @@ import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
+import { LazyPdfViewer } from '../preview/LazyPdfViewer'
 import { mediaKind } from '../preview/model'
 
 /** `/s/:token`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
@@ -49,7 +50,7 @@ export function PublicSharePage() {
   const share = state.data
   const kind = share.file_type === 'file' && share.can_download ? mediaKind(share) : null
   return (
-    <AuthLayout wide={kind === 'video' || kind === 'audio'}>
+    <AuthLayout wide={kind === 'video' || kind === 'audio' || kind === 'pdf'}>
       {kind === 'video' || kind === 'audio' ? (
         <Player
           kind={kind}
@@ -67,6 +68,10 @@ export function PublicSharePage() {
           autoStart={false}
           embed
         />
+      ) : kind === 'pdf' ? (
+        <div className="public-pdf">
+          <LazyPdfViewer src={publicDownloadUrl(token)} name={share.name} download={publicDownloadUrl(token)} />
+        </div>
       ) : (
         <div className="public-file">
           <FileGlyph item={{ id: '', name: share.name, file_type: share.file_type, mime_type: share.mime_type }} size={88} />
