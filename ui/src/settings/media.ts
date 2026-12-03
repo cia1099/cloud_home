@@ -45,3 +45,22 @@ const FORMAT_LABEL: Record<string, MessageKey> = {
 /** The message key for a feature or format by its stable id; null for an id this app does not know yet. */
 export const featureLabel = (id: string): MessageKey | null => FEATURE_LABEL[id] ?? null
 export const formatLabel = (id: string): MessageKey | null => FORMAT_LABEL[id] ?? null
+
+/** Time between asking for the install state while it runs. */
+export const INSTALL_POLL_MS = 2000
+
+export const PHASE_LABEL: Record<Exclude<Capabilities['install']['phase'], 'idle' | 'failed'>, MessageKey> = {
+  downloading: 'md.install.downloading',
+  verifying: 'md.install.verifying',
+  testing: 'md.install.testing',
+}
+
+/** The download, check or test is running. */
+export const installing = (install: Capabilities['install']): install is Capabilities['install'] & { phase: keyof typeof PHASE_LABEL } => install.phase in PHASE_LABEL
+
+/**
+ * Offer the install when this computer has a trusted build and the full one is not there yet. The
+ * server has no "installed" flag: the downloaded copy is in use exactly when `ffmpeg.source` says so
+ * (a system ffmpeg wins otherwise, and then the server answers `FFMPEG_ALREADY_INSTALLED` if asked).
+ */
+export const shouldOffer = (capabilities: Capabilities): boolean => capabilities.install.available && !installing(capabilities.install) && capabilities.ffmpeg.source !== 'downloaded'

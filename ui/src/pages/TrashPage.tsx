@@ -84,7 +84,7 @@ export function TrashPage() {
         render={(item) => (
           <>
             <span className="rico">
-              <FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: null }} size={40} />
+              <FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: null, color: item.color }} size={40} />
             </span>
             <span className="rtext">
               <span className="rname">{item.name}</span>

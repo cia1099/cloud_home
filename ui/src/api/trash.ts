@@ -10,6 +10,8 @@ export interface TrashItem {
   size_bytes: number
   deleted_at: string
   expires_at: string
+  /** Folder colour (null for files, shares and uncoloured folders). */
+  color: string | null
 }
 
 export const listTrash = (signal?: AbortSignal) => api<{ items: TrashItem[] }>('/trash', { signal }).then((r) => r.items)

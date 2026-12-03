@@ -4,6 +4,7 @@ import type { MediaApi } from '../api/media'
 import { Icon } from '../components/Icon'
 import { useMediaInfo } from '../files/mediaInfo'
 import { useI18n } from '../i18n/useI18n'
+import { ConvertPanel } from './ConvertPanel'
 import { PlayerIcon } from './PlayerIcon'
 import { Shortcuts } from './Shortcuts'
 import {
@@ -110,7 +111,7 @@ function MenuPanel({ label, menu, children }: { label: string; menu: string; chi
 
 /** Video and audio player (design/player-spec.md): custom controls over a real media element streaming with Range requests. */
 export function Player(props: Props) {
-  const { kind, name, mime, sizeBytes, src, downloadHref, userId, fileId, media: source, previous, next, onGo, autoStart, embed } = props
+  const { kind, name, mime, sizeBytes, src: original, downloadHref, userId, fileId, media: source, previous, next, onGo, autoStart, embed } = props
   const { t, locale, bytes } = useI18n()
   const phone = useSyncExternalStore(subscribePhone, isPhone)
   const root = useRef<HTMLDivElement>(null)
@@ -152,11 +153,14 @@ export function Player(props: Props) {
   const [countdown, setCountdown] = useState<number | null>(null)
   const [failure, setFailure] = useState<'unsupported' | 'network' | null>(null)
   const [attempt, setAttempt] = useState(0)
+  /** `yes`: playing the server's H.264 conversion; `failed`: even that did not play, so only Download is left. */
+  const [converted, setConverted] = useState<'no' | 'yes' | 'failed'>('no')
 
   const info = useMediaInfo(source)
   const poster = info?.has_poster ? source.posterUrl : undefined
   const mimeProbe = probeMime(mime)
-  const unsupported = failure === 'unsupported' || (mimeProbe !== null && typeof document !== 'undefined' && document.createElement(kind).canPlayType(mimeProbe) === '')
+  const src = converted === 'yes' ? source.transcode.streamUrl : original
+  const unsupported = failure === 'unsupported' || (converted === 'no' && mimeProbe !== null && typeof document !== 'undefined' && document.createElement(kind).canPlayType(mimeProbe) === '')
   const isVideo = kind === 'video'
   const controlsPinned = !isVideo || !playing || menu !== null || help || waiting
   const hidden = isVideo && !controlsPinned && idle
@@ -530,6 +534,7 @@ export function Player(props: Props) {
     const code = element()?.error?.code
     setWaiting(false)
     setFailure(code === 3 || code === 4 ? 'unsupported' : 'network')
+    if (converted === 'yes' && (code === 3 || code === 4)) setConverted('failed')
   }
   const retry = () => {
     resumeAt.current = time
@@ -593,7 +598,17 @@ export function Player(props: Props) {
           </span>
           <h2>{t('pl.cant_title')}</h2>
           <p>{t('pl.cant_text', { fmt: formatLabel(name) || (mime ?? ''), name })}</p>
-          <p className="note">{t('pl.cant_convert')}</p>
+          {converted === 'no' && (
+            <ConvertPanel
+              transcode={source.transcode}
+              onReady={() => {
+                setConverted('yes')
+                setFailure(null)
+                setWaiting(true)
+                setAttempt((n) => n + 1)
+              }}
+            />
+          )}
           {downloadHref && (
             <a className="btn primary" href={downloadHref} download={name}>
               {t('pl.download_size', { size: bytes(sizeBytes) })}
