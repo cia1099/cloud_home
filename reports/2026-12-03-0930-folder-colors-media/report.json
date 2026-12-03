@@ -1,0 +1,53 @@
+{
+ "kind": "weekly",
+ "title": {
+  "en": "Folder colors, media posters, icon round 4",
+  "zh": "文件夹颜色、媒体海报、图标第四轮"
+ },
+ "summary": {
+  "en": "Your issues #18 and #19 are done. Folder colors (R-081) work end to end: seven colors plus none, set from the context menu or a phone sheet, with Undo, names beside every swatch, light and dark. Video posters, durations and audio covers now show in Files, and Settings has a Video and audio section (R-076). Icon round 4 (J and K) is on the Decisions page as A-012: please pick one. Checks: cargo 226+68+12+7 tests pass, clippy only the known test warning, UI build ok with 217 tests. Not done yet: folder color in the details panel, sidebar and trash; the public share page still sends the owner's color (backend fix next); ffmpeg installer and transcoding are in progress. Questions for you: should shared folders show the owner's color to recipients (I assumed no), and the default blue is close to the new Blue.",
+  "zh": "你的 issue #18 和 #19 已处理。文件夹颜色（R-081）已完整可用：七种颜色加无色，可通过右键菜单或手机底部面板设置，带撤销，每个色块都有文字名称，支持浅色与深色。文件列表现在显示视频海报、时长和音频封面，设置里新增“视频和音频”部分（R-076）。图标第四轮（J 和 K）已作为 A-012 放在决策页，请选一个。检查：cargo 测试 226+68+12+7 通过，clippy 仅有已知的测试警告，界面构建成功，217 项测试通过。尚未完成：详情面板、侧边栏和回收站里的文件夹颜色；公开分享页仍会返回所有者的颜色（下一步后端修复）；ffmpeg 安装与转码进行中。想问你：分享给他人的文件夹是否显示所有者的颜色（我假设不显示）；默认蓝色与新的蓝色很接近。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "Folder colors ready, icon A-012 open",
+   "zh": "文件夹颜色就绪，图标 A-012 待选"
+  }
+ },
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-081 (review):** folder colors: PUT /folders/{id}/color, picker, tinted icons. Screenshots are in the repo under plan/media/R-081.",
+      "zh": "**R-081（待审阅）：** 文件夹颜色：接口、选色器、着色图标。截图在仓库 plan/media/R-081。"
+     },
+     {
+      "en": "**R-076 (in progress):** posters, durations, audio covers, Settings media status merged; ffmpeg installer and transcoding running.",
+      "zh": "**R-076（进行中）：** 海报、时长、音频封面和设置里的媒体状态已合并；ffmpeg 安装与转码进行中。"
+     },
+     {
+      "en": "**R-072:** A-010 denied; round 4 (J, K) published as A-012.",
+      "zh": "**R-072：** A-010 已否决；第四轮（J、K）作为 A-012 发布。"
+     },
+     {
+      "en": "**Next:** pick J or K; backend: stop sending owner color on public shares; details panel and trash colors.",
+      "zh": "**下一步：** 请选 J 或 K；后端：公开分享不再返回所有者颜色；详情面板与回收站颜色。"
+     }
+    ]
+   }
+  }
+ ]
+}
