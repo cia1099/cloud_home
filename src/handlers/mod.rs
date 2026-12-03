@@ -83,6 +83,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin_update::status))
         .routes(routes!(admin_update::check))
         .routes(routes!(admin_update::install))
+        .routes(routes!(media::install_ffmpeg))
         .routes(routes!(admin_update::put_settings))
         // 硬盘
         .routes(routes!(drives::list))
@@ -100,6 +101,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(media::info))
         .routes(routes!(media::poster))
         .routes(routes!(media::capabilities))
+        .routes(routes!(media::transcode_status, media::transcode_start))
+        .routes(routes!(media::transcode_stream))
         .routes(routes!(files::move_file))
         // 资料夹
         .routes(routes!(folders::create))
@@ -142,6 +145,11 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(shares::received_thumbnail))
         .routes(routes!(shares::received_media))
         .routes(routes!(shares::received_poster))
+        .routes(routes!(
+            shares::received_transcode_status,
+            shares::received_transcode_start
+        ))
+        .routes(routes!(shares::received_transcode_stream))
         .routes(routes!(shares::received_subtitles))
         .routes(routes!(shares::received_subtitle))
         .routes(routes!(shares::received_download))
@@ -152,6 +160,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(public::download))
         .routes(routes!(public::media_info))
         .routes(routes!(public::media_poster))
+        .routes(routes!(public::transcode_status, public::transcode_start))
+        .routes(routes!(public::transcode_stream))
         .routes(routes!(public::subtitle_list))
         .routes(routes!(public::subtitle));
 

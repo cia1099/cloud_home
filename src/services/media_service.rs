@@ -27,7 +27,9 @@ use utoipa::ToSchema;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::FileEntry;
-use crate::services::ffmpeg_service::{self, CapabilitiesReport, Ffmpeg};
+use crate::services::ffmpeg_install::Installer;
+use crate::services::ffmpeg_service::{CapabilitiesReport, Ffmpeg, Tools};
+use crate::services::transcode_service::Transcoder;
 
 /// 同时进行的封面 / 标签任务上限。
 const MAX_JOBS: usize = 2;
@@ -83,7 +85,7 @@ impl MediaInfo {
 }
 
 /// 按 MIME 判断媒体种类；不是音视频返回 `None`。
-fn kind_of(entry: &FileEntry) -> Option<MediaKind> {
+pub(crate) fn kind_of(entry: &FileEntry) -> Option<MediaKind> {
     let mime = entry.mime_type.as_deref()?;
     if mime.starts_with("video/") {
         Some(MediaKind::Video)
@@ -94,27 +96,45 @@ fn kind_of(entry: &FileEntry) -> Option<MediaKind> {
     }
 }
 
-/// 媒体服务：持有（可选的）ffmpeg 与并发上限。便宜可克隆，放进 `AppState`。
+/// 媒体服务：持有（可选的）ffmpeg、封面并发上限、安装器与转码器。便宜可克隆，放进 `AppState`。
 #[derive(Clone)]
 pub struct MediaService {
-    ffmpeg: Option<Arc<Ffmpeg>>,
+    tools: Tools,
     jobs: Arc<Semaphore>,
+    installer: Installer,
+    transcoder: Transcoder,
 }
 
 impl MediaService {
-    pub fn new(ffmpeg: Option<Ffmpeg>) -> Self {
+    pub fn new(tools: Tools, installer: Installer, transcoder: Transcoder) -> Self {
         Self {
-            ffmpeg: ffmpeg.map(Arc::new),
+            tools,
             jobs: Arc::new(Semaphore::new(MAX_JOBS)),
+            installer,
+            transcoder,
         }
+    }
+
+    /// 测试用：只有给定的 ffmpeg，转码关闭，没有可安装的构建。
+    #[cfg(test)]
+    pub fn for_tests(tools: Tools) -> Self {
+        let installer = Installer::new(None, std::env::temp_dir(), tools.clone()).unwrap();
+        let transcoder = Transcoder::new(false, 1, tools.clone());
+        Self::new(tools, installer, transcoder)
+    }
+
+    pub fn installer(&self) -> &Installer {
+        &self.installer
+    }
+
+    pub fn transcoder(&self) -> &Transcoder {
+        &self.transcoder
     }
 
     /// 能力报告（`GET /media/capabilities`）。
     pub fn capabilities(&self) -> CapabilitiesReport {
-        match &self.ffmpeg {
-            Some(f) => f.report(),
-            None => ffmpeg_service::report_without_ffmpeg(),
-        }
+        self.tools
+            .report(self.installer.info(), self.transcoder.enabled())
     }
 
     /// 取（必要时生成并缓存）媒体信息。`owner_id` 是文件所有者。
@@ -130,7 +150,8 @@ impl MediaService {
             return Ok(cached);
         }
         // 没有 ffmpeg 的视频：不缓存，装上 ffmpeg 后就能补上。
-        if kind == MediaKind::Video && self.ffmpeg.is_none() {
+        let ffmpeg = self.tools.primary();
+        if kind == MediaKind::Video && ffmpeg.is_none() {
             return Ok(MediaInfo::empty(kind));
         }
         let source = path_resolver::file_path(data_root, owner_id, &entry.id);
@@ -155,7 +176,7 @@ impl MediaService {
                     .await
                     .map_err(|e| AppError::Other(anyhow::anyhow!("音频标签任务失败: {e}")))?
             }
-            MediaKind::Video => match &self.ffmpeg {
+            MediaKind::Video => match &ffmpeg {
                 Some(f) => match read_video(f, &source).await {
                     Some(g) => g,
                     None => return Ok(MediaInfo::empty(kind)),
@@ -228,7 +249,7 @@ async fn write_atomic(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<(
 
 /// 文件被彻底删除时清掉它的媒体缓存。
 pub async fn remove_cache(data_root: &Path, owner_id: &str, file_id: &str) {
-    for ext in ["json", "jpg"] {
+    for ext in ["json", "jpg", "mp4"] {
         let _ = tokio::fs::remove_file(path_resolver::media_cache_path(
             data_root, owner_id, file_id, ext,
         ))
@@ -295,13 +316,14 @@ fn to_poster_jpeg(data: &[u8]) -> Option<Vec<u8>> {
 // ───────────────────────────── 视频（ffmpeg） ─────────────────────────────
 
 /// ffmpeg 一次调用的结果。
-struct Ran {
-    stdout: Vec<u8>,
-    stderr: String,
+pub(crate) struct Ran {
+    pub stdout: Vec<u8>,
+    pub stderr: String,
 }
 
-/// 所有 ffmpeg 输入共用的安全参数：不读 stdin、只允许 `file` 协议、只允许普通媒体封装、单线程。
-fn input_guard() -> Vec<OsString> {
+/// 所有 ffmpeg 输入共用的安全参数：不读 stdin、只允许 `file` 协议、只允许普通媒体封装，
+/// 并限制线程数（封面 1 个，转码由调用方放宽）。
+pub(crate) fn input_guard(threads: u32) -> Vec<OsString> {
     [
         "-nostdin",
         "-hide_banner",
@@ -310,14 +332,14 @@ fn input_guard() -> Vec<OsString> {
         "-format_whitelist",
         INPUT_FORMATS,
         "-threads",
-        "1",
+        &threads.to_string(),
     ]
     .map(OsString::from)
     .to_vec()
 }
 
 /// 运行 ffmpeg；起不来返回 `None`，超时当作「读不出来」返回空输出。
-async fn run_ffmpeg(ffmpeg: &Ffmpeg, args: Vec<OsString>) -> Option<Ran> {
+pub(crate) async fn run_ffmpeg(ffmpeg: &Ffmpeg, args: Vec<OsString>) -> Option<Ran> {
     let child = Command::new(&ffmpeg.path)
         .args(args)
         .stdin(Stdio::null())
@@ -348,7 +370,7 @@ async fn run_ffmpeg(ffmpeg: &Ffmpeg, args: Vec<OsString>) -> Option<Ran> {
 
 /// 读视频：先 `ffmpeg -i` 取时长与画面尺寸，再抽一帧做封面。ffmpeg 起不来返回 `None`（不缓存）。
 async fn read_video(ffmpeg: &Ffmpeg, source: &Path) -> Option<Generated> {
-    let mut args = input_guard();
+    let mut args = input_guard(1);
     args.extend(["-i".into(), source.as_os_str().to_owned()]);
     let probe = run_ffmpeg(ffmpeg, args).await?;
     let (duration, dims) = parse_stream_info(&probe.stderr);
@@ -362,7 +384,7 @@ async fn read_video(ffmpeg: &Ffmpeg, source: &Path) -> Option<Generated> {
     if dims.is_some() {
         // 取 10% 处（最多 10 秒），避开常见的黑场片头；`-ss` 放在 `-i` 前是快速跳转，不解码前面的内容。
         let at = duration.map_or(0.0, |d| (d * 0.1).min(10.0));
-        let mut args = input_guard();
+        let mut args = input_guard(1);
         args.extend(["-ss".into(), format!("{at:.3}").into()]);
         args.extend(["-i".into(), source.as_os_str().to_owned()]);
         args.extend(
@@ -391,7 +413,7 @@ async fn read_video(ffmpeg: &Ffmpeg, source: &Path) -> Option<Generated> {
 }
 
 /// 从 `ffmpeg -i` 的 stderr 里取时长（秒）与第一条视频流的画面尺寸。
-fn parse_stream_info(stderr: &str) -> (Option<f64>, Option<(u32, u32)>) {
+pub(crate) fn parse_stream_info(stderr: &str) -> (Option<f64>, Option<(u32, u32)>) {
     let duration = stderr.lines().find_map(|l| {
         let rest = l.trim().strip_prefix("Duration: ")?;
         let clock = rest.split(',').next()?.trim();
@@ -418,7 +440,10 @@ fn parse_stream_info(stderr: &str) -> (Option<f64>, Option<(u32, u32)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::ffmpeg_service::tests::{temp_dir, write_script};
+    use crate::services::ffmpeg_service::{
+        self,
+        tests::{temp_dir, write_script},
+    };
 
     fn entry(id: &str, mime: &str) -> FileEntry {
         FileEntry {
@@ -476,7 +501,7 @@ mod tests {
     async fn service_with(script: &Path) -> MediaService {
         let found = ffmpeg_service::tests::only(script).await;
         assert!(found.is_some());
-        MediaService::new(found)
+        MediaService::for_tests(ffmpeg_service::tests::tools_with(found, None))
     }
 
     fn put_source(root: &Path, owner: &str, id: &str, bytes: &[u8]) {
@@ -527,7 +552,7 @@ mod tests {
         let dir = temp_dir();
         let root = dir.join("data");
         put_source(&root, "alice", "cd-1", b"video bytes");
-        let svc = MediaService::new(None);
+        let svc = MediaService::for_tests(Tools::default());
         let e = entry("cd-1", "video/mp4");
         let info = svc.info(&root, "alice", &e).await.unwrap();
         assert_eq!(info, MediaInfo::empty(MediaKind::Video));
@@ -544,7 +569,7 @@ mod tests {
     async fn non_media_is_rejected_and_unreadable_audio_is_cached_empty() {
         let dir = temp_dir();
         let root = dir.join("data");
-        let svc = MediaService::new(None);
+        let svc = MediaService::for_tests(Tools::default());
         assert!(matches!(
             svc.info(&root, "alice", &entry("ef-1", "image/png")).await,
             Err(AppError::BadRequest(_))

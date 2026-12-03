@@ -11,6 +11,7 @@ Cloud Home is a family cloud drive that runs on a small computer at home and kee
 | Create the first account and let family members in | [First run and account approval](First-run-and-account-approval) |
 | Approve new accounts from my phone | [Chat approvals with Telegram](Chat-approvals-with-Telegram) |
 | Update, or go back to the previous version | [Updates and rollback](Updates-and-rollback) |
+| Know which videos and music play, and what ffmpeg adds | [Video and audio formats](Video-and-audio-formats) |
 | Work on the code | [Development](Development) |
 | Call the API from my own program | [API overview](API-overview) |
 

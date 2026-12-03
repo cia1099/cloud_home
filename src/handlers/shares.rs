@@ -18,6 +18,7 @@ use crate::models::share::{
 };
 use crate::openapi::ApiResponse;
 use crate::services::media_service::MediaInfo;
+use crate::services::transcode_service::TranscodeStatus;
 use crate::services::{file_service, share_service};
 use crate::state::AppState;
 
@@ -406,6 +407,88 @@ pub async fn received_poster(
     let response = media::poster_response(&state, &share.owner_id, &file).await?;
     audit_view(&share, &file.id, "poster");
     Ok(response)
+}
+
+/// GET /shares/received/:id/files/:file_id/transcode  转码状态
+#[utoipa::path(
+    get,
+    path = "/shares/received/{id}/files/{file_id}/transcode",
+    tag = "media",
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
+    responses(
+        (status = 200, description = "转码状态（同 `GET /files/{id}/transcode`）", body = ApiResponse<TranscodeStatus>),
+        (status = 400, description = "不是视频", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_transcode_status(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id)): AxumPath<(String, String)>,
+) -> AppResult<ApiResponse<TranscodeStatus>> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    media::transcode_status_response(&state, &share.owner_id, &file).await
+}
+
+/// POST /shares/received/:id/files/:file_id/transcode  开始转码（转出的缓存在分享者名下）
+#[utoipa::path(
+    post,
+    path = "/shares/received/{id}/files/{file_id}/transcode",
+    tag = "media",
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
+    responses(
+        (status = 202, description = "已受理，返回当前状态", body = ApiResponse<TranscodeStatus>),
+        (status = 400, description = "不是视频", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
+        (status = 409, description = "`TRANSCODE_DISABLED` / `TRANSCODE_NO_FFMPEG` / `TRANSCODE_CODEC_MISSING` / `TRANSCODE_BUSY`", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_transcode_start(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id)): AxumPath<(String, String)>,
+) -> AppResult<(StatusCode, ApiResponse<TranscodeStatus>)> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    let response = media::transcode_start_response(&state, &share.owner_id, &file).await?;
+    audit_view(&share, &file.id, "transcode");
+    Ok(response)
+}
+
+/// GET /shares/received/:id/files/:file_id/transcode/stream  转好的 MP4（支持 Range）
+#[utoipa::path(
+    get,
+    path = "/shares/received/{id}/files/{file_id}/transcode/stream",
+    tag = "media",
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
+    responses(
+        (status = 200, description = "转好的 video/mp4", content_type = "video/mp4", body = [u8]),
+        (status = 206, description = "部分内容（响应 Range 请求）", content_type = "video/mp4", body = [u8]),
+        (status = 400, description = "不是视频", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
+        (status = 409, description = "`TRANSCODE_NOT_READY`：还没转好", body = ErrorResponse),
+        (status = 416, description = "Range 不满足"),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn received_transcode_stream(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath((id, file_id)): AxumPath<(String, String)>,
+    headers: HeaderMap,
+) -> AppResult<Response> {
+    let (share, file) =
+        share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
+    media::transcode_stream_response(&state, &share.owner_id, &file, &headers).await
 }
 
 /// GET /shares/received/:id/files/:file_id/subtitles  视频旁边的字幕列表

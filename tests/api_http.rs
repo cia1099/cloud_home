@@ -3889,7 +3889,18 @@ fn media_capabilities_report_the_ffmpeg_in_use_to_any_signed_in_user() {
     };
     assert_eq!(feature("video_posters")["available"], true);
     assert_eq!(feature("audio_covers")["available"], true);
-    assert_eq!(feature("transcode_h264")["available"], true);
+    // 转码默认关闭：即使 ffmpeg 能做，功能也报告为不可用，并说明怎么打开。
+    assert_eq!(r.data()["transcode_enabled"], false);
+    assert_eq!(feature("transcode_h264")["available"], false);
+    assert!(
+        feature("transcode_h264")["message"]
+            .as_str()
+            .unwrap()
+            .contains("TRANSCODE_ENABLED")
+    );
+    // 安装信息：任何已登录用户都能读（非所有者据此显示「请联系所有者」）。
+    assert_eq!(r.data()["install"]["phase"], "idle");
+    assert!(r.data()["install"]["available"].is_boolean());
     let formats = r.data()["formats"].as_array().unwrap();
     let hevc = formats.iter().find(|f| f["id"] == "hevc").unwrap();
     assert_eq!(hevc["can_read"], false);
@@ -3956,6 +3967,240 @@ fn video_poster_is_cached_isolated_per_account_and_removed_on_purge() {
     assert!(!cache.join(format!("{video}.json")).exists());
     assert!(!cache.join(format!("{video}.jpg")).exists());
     std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+/// 能转码的假 ffmpeg：`-i` 调用按文件内容报 H.264 或 HEVC（内容含 HEVC 即 HEVC），
+/// 没有 HEVC 解码器；转码（带 `-progress`）时写出最后一个参数指定的文件。
+fn fake_transcoding_ffmpeg() -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("ch-faketrans-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let script = dir.join("ffmpeg");
+    let body = "#!/bin/sh\n\
+         for a in \"$@\"; do case \"$prev\" in -i) input=\"$a\";; esac; prev=\"$a\"; last=\"$a\"; done\n\
+         case \"$*\" in\n\
+         *-version*) printf 'ffmpeg version 9.9-fake Copyright\\nconfiguration: --enable-gpl\\n';;\n\
+         *-decoders*) printf 'D:\\n ------\\n V....D h264 H.264\\n A....D aac AAC\\n';;\n\
+         *-encoders*) printf 'E:\\n ------\\n V....D libx264 H.264\\n A....D aac AAC\\n';;\n\
+         *-muxers*) printf 'M:\\n --\\n E mp4 MP4\\n';;\n\
+         *-progress*) printf 'out_time_us=1000000\\nprogress=end\\n'; printf 'FRAGMENTED-MP4-BYTES' > \"$last\";;\n\
+         *) if grep -q HEVC \"$input\"; then c=hevc; else c=h264; fi\n\
+            echo '  Duration: 00:00:02.00, start: 0' >&2\n\
+            echo \"  Stream #0:0: Video: $c, yuv420p, 640x360\" >&2\n\
+            echo '  Stream #0:1: Audio: aac, 48000 Hz, stereo' >&2; exit 1;;\n\
+         esac\n";
+    std::fs::write(&script, body).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    script
+}
+
+#[test]
+fn transcoding_is_off_by_default_with_a_clear_error_code() {
+    let script = fake_transcoding_ffmpeg();
+    let srv = Server::start_with(&[("FFMPEG_PATH", script.to_str().unwrap())]);
+    let alice = srv.signup("alice");
+    let video = srv.upload(&alice, None, "movie.mkv", b"matroska bytes");
+    let r = srv.get(&alice, &format!("/files/{video}/transcode"));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["state"], "unavailable");
+    assert_eq!(r.data()["code"], "TRANSCODE_DISABLED");
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        &format!("/files/{video}/transcode"),
+        None,
+    );
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(r.code(), "TRANSCODE_DISABLED");
+    let r = srv.get(&alice, &format!("/files/{video}/transcode/stream"));
+    assert_eq!((r.status, r.code()), (409, "TRANSCODE_NOT_READY"));
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn transcoding_converts_once_streams_ranges_and_stays_per_account() {
+    let script = fake_transcoding_ffmpeg();
+    let srv = Server::start_with(&[
+        ("FFMPEG_PATH", script.to_str().unwrap()),
+        ("TRANSCODE_ENABLED", "true"),
+    ]);
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let video = srv.upload(&alice, None, "movie.mkv", b"matroska bytes");
+    let hevc = srv.upload(&alice, None, "phone.mkv", b"HEVC bytes");
+    let note = srv.upload(&alice, None, "note.txt", b"text");
+    let status = format!("/files/{video}/transcode");
+
+    let r = srv.get(&alice, "/media/capabilities");
+    assert_eq!(r.data()["transcode_enabled"], true);
+
+    assert_eq!(srv.get(&alice, &status).data()["state"], "idle");
+    let r = srv.call(Some(&alice), "POST", &status, None);
+    assert_eq!(r.status, 202, "{}", r.body);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let state = srv.get(&alice, &status).data()["state"].clone();
+        if state == "ready" {
+            break;
+        }
+        assert!(
+            state != "failed" && Instant::now() < deadline,
+            "{}",
+            srv.get(&alice, &status).body
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    // 再 POST 是幂等的：直接 ready。
+    let r = srv.call(Some(&alice), "POST", &status, None);
+    assert_eq!((r.status, r.data()["state"].as_str()), (202, Some("ready")));
+
+    // 播放：整段与 Range（拖动进度条）。
+    let stream = format!("{status}/stream");
+    let r = srv.get(&alice, &stream);
+    assert_eq!(r.status, 200);
+    assert_eq!(r.header("content-type"), Some("video/mp4"));
+    assert_eq!(r.raw, b"FRAGMENTED-MP4-BYTES");
+    let r = srv.call_h(
+        Some(&alice),
+        "GET",
+        &stream,
+        None,
+        &[("Range", "bytes=5-9")],
+    );
+    assert_eq!(r.status, 206);
+    assert_eq!(r.raw, b"ENTED");
+    assert_eq!(r.header("content-range"), Some("bytes 5-9/20"));
+
+    // 结果缓存在账户目录下，永不重算；彻底删除文件时一并清掉。
+    let cache = srv
+        .dir
+        .join("drive/cloud_home_data/users")
+        .join(&alice.id)
+        .join(".media");
+    assert!(cache.join(format!("{video}.mp4")).is_file());
+    assert!(!cache.join(format!("{video}.mp4.part")).exists());
+
+    // 别的账户与匿名：拿到 id 也一概 404 / 401，也读不到别人的结果。
+    for (method, path) in [
+        ("GET", status.clone()),
+        ("POST", status.clone()),
+        ("GET", stream.clone()),
+    ] {
+        assert_eq!(
+            srv.call(Some(&bob), method, &path, None).status,
+            404,
+            "{path}"
+        );
+        assert_eq!(srv.call(None, method, &path, None).status, 401, "{path}");
+    }
+    // 不是视频：400。
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{note}/transcode")).status,
+        400
+    );
+
+    // 现有 ffmpeg 没有 HEVC 解码器：明确的错误码，并提示怎么办。
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        &format!("/files/{hevc}/transcode"),
+        None,
+    );
+    assert_eq!((r.status, r.code()), (409, "TRANSCODE_CODEC_MISSING"));
+    assert!(
+        r.body["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("hevc")
+    );
+
+    srv.delete_file(&alice, &video);
+    let tid = srv.trash_id(&alice, &video);
+    srv.call(Some(&alice), "DELETE", &format!("/trash/{tid}"), None);
+    assert!(!cache.join(format!("{video}.mp4")).exists());
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn transcoding_works_on_received_and_public_shares_only_for_the_shared_file() {
+    let script = fake_transcoding_ffmpeg();
+    let srv = Server::start_with(&[
+        ("FFMPEG_PATH", script.to_str().unwrap()),
+        ("TRANSCODE_ENABLED", "true"),
+    ]);
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let carol = srv.signup("carol");
+    let video = srv.upload(&alice, None, "movie.mkv", b"matroska bytes");
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        "/shares",
+        Some(&json!({"file_id": video, "recipient_ids": [bob.id]})),
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    let share_id = r.data()["id"].as_str().unwrap().to_string();
+    let base = format!("/shares/received/{share_id}/files/{video}/transcode");
+
+    assert_eq!(srv.call(Some(&bob), "POST", &base, None).status, 202);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while srv.get(&bob, &base).data()["state"] != "ready" {
+        assert!(Instant::now() < deadline, "{}", srv.get(&bob, &base).body);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let r = srv.get(&bob, &format!("{base}/stream"));
+    assert_eq!(
+        (r.status, r.raw.as_slice()),
+        (200, &b"FRAGMENTED-MP4-BYTES"[..])
+    );
+    // 没有被分享的人看不到。
+    assert_eq!(srv.get(&carol, &base).status, 404);
+    assert_eq!(srv.call(Some(&carol), "POST", &base, None).status, 404);
+    assert_eq!(srv.get(&carol, &format!("{base}/stream")).status, 404);
+
+    // 公开链接：同一份缓存（在所有者名下），禁止下载的分享连预览都不给。
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        "/shares",
+        Some(&json!({"file_id": video})),
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    let token = r.data()["token"].as_str().unwrap().to_string();
+    let public = format!("/public/shares/{token}/transcode");
+    assert_eq!(
+        srv.call(None, "GET", &public, None).data()["state"],
+        "ready"
+    );
+    let r = srv.call(None, "GET", &format!("{public}/stream"), None);
+    assert_eq!(
+        (r.status, r.raw.as_slice()),
+        (200, &b"FRAGMENTED-MP4-BYTES"[..])
+    );
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn ffmpeg_install_is_owner_only_and_local_only() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let path = "/admin/media/ffmpeg/install";
+    // 只有登录令牌不够：需要共享口令。
+    assert_eq!(srv.call(Some(&alice), "POST", path, None).status, 401);
+    let wrong = srv.call_h(None, "POST", path, None, &[("X-Admin-Password", "nope")]);
+    assert_eq!(wrong.status, 401);
+    // 口令对但来自公网：403。
+    let remote = srv.call_h(
+        None,
+        "POST",
+        path,
+        None,
+        &[("X-Admin-Password", ADMIN_PW), ("X-Forwarded-For", REMOTE)],
+    );
+    assert_eq!(remote.status, 403);
+    // 没有真的触发下载：这些请求都在守卫处被拒绝，能力报告仍是空闲。
+    let r = srv.get(&alice, "/media/capabilities");
+    assert_eq!(r.data()["install"]["phase"], "idle");
 }
 
 #[test]
@@ -5366,7 +5611,10 @@ fn folder_color_set_clear_validate_and_stay_owner_only() {
         Some(&json!({"name": "Renamed"})),
     );
     assert_eq!(r.status, 200, "{}", r.body);
-    assert_eq!(srv.get(&alice, "/search?q=Renamed").items()[0]["color"], "gray");
+    assert_eq!(
+        srv.get(&alice, "/search?q=Renamed").items()[0]["color"],
+        "gray"
+    );
 
     // 非法值：400 + 稳定错误码，且不改动原值。
     for bad in ["pink", "RED", "", " red"] {
@@ -5381,8 +5629,13 @@ fn folder_color_set_clear_validate_and_stay_owner_only() {
     assert_eq!(put(&bob, &folder, json!(null)).status, 404);
     assert_eq!(color_of(&alice, &folder), "gray");
     assert_eq!(
-        srv.call(None, "PUT", &format!("/folders/{folder}/color"), Some(&json!({"color": "red"})))
-            .status,
+        srv.call(
+            None,
+            "PUT",
+            &format!("/folders/{folder}/color"),
+            Some(&json!({"color": "red"}))
+        )
+        .status,
         401
     );
 

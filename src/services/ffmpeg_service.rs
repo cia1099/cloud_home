@@ -3,19 +3,26 @@
 //! ffmpeg 只作为**子进程**调用，从不链接进 `cloud_home`：它有自己的许可证（LGPL / GPL，
 //! 取决于构建）和 CPU 成本，用户没装就当它不存在，所有依赖它的功能静默缺席、不报错。
 //!
-//! 启动时侦测一次：`FFMPEG_PATH` → `PATH` → `/opt/homebrew/bin`、`/usr/local/bin`、`/usr/bin`
-//! → 安装目录下的 `ffmpeg/ffmpeg`（程序自己下载的那份）。找到后用 `-version`、`-decoders`、
-//! `-encoders`、`-muxers` 探测它到底会什么，结果给能力端点（`GET /media/capabilities`）用。
+//! 启动时侦测一次，两份各自独立探测（[`Tools`]）：
+//! - 用户自己装的（system）：`FFMPEG_PATH` → `PATH` → `/opt/homebrew/bin`、`/usr/local/bin`、`/usr/bin`；
+//! - 程序自己下载的（downloaded）：安装目录下的 `ffmpeg/ffmpeg`（见 `ffmpeg_install`）。
+//!
+//! 找到后用 `-version`、`-decoders`、`-encoders`、`-muxers` 探测它到底会什么，结果给能力端点
+//! （`GET /media/capabilities`）用。system 优先；downloaded 只在没有 system、或 system 缺某个
+//! 文件需要的解码器 / 编码器时才用（[`Tools::pick`]，按文件挑）。
 
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use serde::Serialize;
 use tokio::process::Command;
 use utoipa::ToSchema;
+
+use crate::services::ffmpeg_install::InstallInfo;
 
 /// 在 `PATH` 之外再找的固定目录（服务常常没有登录 shell 的 PATH，Homebrew 的目录尤其容易漏）。
 const SYSTEM_DIRS: [&str; 3] = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
@@ -91,55 +98,116 @@ pub struct Ffmpeg {
     pub caps: Caps,
 }
 
-/// 按优先级列出候选路径（只含确实是文件的）。纯函数，便于测试。
+/// 按优先级列出用户自己装的候选路径（只含确实是文件的）。纯函数，便于测试。
 fn candidates(
     configured: Option<&Path>,
     path_env: Option<&OsStr>,
     system_dirs: &[&str],
-    downloaded: &Path,
-) -> Vec<(PathBuf, Source)> {
-    let mut out: Vec<(PathBuf, Source)> = Vec::new();
-    let mut push = |p: PathBuf, s: Source| {
-        if p.is_file() && !out.iter().any(|(q, _)| *q == p) {
-            out.push((p, s));
+) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    let mut push = |p: PathBuf| {
+        if p.is_file() && !out.contains(&p) {
+            out.push(p);
         }
     };
     if let Some(p) = configured {
-        push(p.to_path_buf(), Source::System);
+        push(p.to_path_buf());
     }
     if let Some(env) = path_env {
         for dir in std::env::split_paths(env) {
-            push(dir.join("ffmpeg"), Source::System);
+            push(dir.join("ffmpeg"));
         }
     }
     for dir in system_dirs {
-        push(Path::new(dir).join("ffmpeg"), Source::System);
+        push(Path::new(dir).join("ffmpeg"));
     }
-    push(downloaded.to_path_buf(), Source::Downloaded);
     out
 }
 
-/// 启动时侦测：返回第一份能运行并自报为 ffmpeg 的程序；一份都没有则为 `None`。
-pub async fn detect(configured: Option<&Path>, update_root: &Path) -> Option<Ffmpeg> {
-    if let Some(p) = configured
-        && !p.is_file()
-    {
-        tracing::warn!(path = %p.display(), "{}", crate::log_text!(FfmpegPathMissing));
+/// 本机上的 ffmpeg：用户自己装的与程序下载的各探测一份，便宜可克隆，安装完成后原地刷新。
+#[derive(Clone, Default)]
+pub struct Tools {
+    inner: Arc<RwLock<Found>>,
+}
+
+#[derive(Default)]
+struct Found {
+    system: Option<Arc<Ffmpeg>>,
+    downloaded: Option<Arc<Ffmpeg>>,
+}
+
+impl Tools {
+    /// 启动时侦测。
+    pub async fn detect(configured: Option<&Path>, update_root: &Path) -> Self {
+        if let Some(p) = configured
+            && !p.is_file()
+        {
+            tracing::warn!(path = %p.display(), "{}", crate::log_text!(FfmpegPathMissing));
+        }
+        let path_env = std::env::var_os("PATH");
+        let system = first_working(candidates(configured, path_env.as_deref(), &SYSTEM_DIRS)).await;
+        let tools = Self::default();
+        tools.set_system(system);
+        tools.reload_downloaded(update_root).await;
+        tools
     }
-    let path_env = std::env::var_os("PATH");
-    first_working(candidates(
-        configured,
-        path_env.as_deref(),
-        &SYSTEM_DIRS,
-        &downloaded_path(update_root),
-    ))
-    .await
+
+    fn set_system(&self, system: Option<Ffmpeg>) {
+        self.inner.write().expect("ffmpeg 锁").system = system.map(Arc::new);
+    }
+
+    /// 重新探测程序自己下载的那份（安装完成后调用）。
+    pub async fn reload_downloaded(&self, update_root: &Path) {
+        let path = downloaded_path(update_root);
+        let found = if path.is_file() {
+            probe(path.clone(), Source::Downloaded).await
+        } else {
+            None
+        };
+        if found.is_none() && path.is_file() {
+            tracing::warn!(path = %path.display(), "{}", crate::log_text!(FfmpegUnusable));
+        }
+        self.inner.write().expect("ffmpeg 锁").downloaded = found.map(Arc::new);
+    }
+
+    /// 通用场景（封面、时长、能力报告）用的那份：system 优先，否则 downloaded。
+    pub fn primary(&self) -> Option<Arc<Ffmpeg>> {
+        let f = self.inner.read().expect("ffmpeg 锁");
+        f.system.clone().or_else(|| f.downloaded.clone())
+    }
+
+    /// 是否已有程序自己下载的那份。
+    pub fn has_downloaded(&self) -> bool {
+        self.inner.read().expect("ffmpeg 锁").downloaded.is_some()
+    }
+
+    /// 按文件挑：system 能满足就用 system，否则用 downloaded 里能满足的；都不行返回 `None`。
+    /// 能处理这个文件的 system 永远不会被 downloaded 顶替。
+    pub fn pick(&self, ok: impl Fn(&Caps) -> bool) -> Option<Arc<Ffmpeg>> {
+        let f = self.inner.read().expect("ffmpeg 锁");
+        [&f.system, &f.downloaded]
+            .into_iter()
+            .flatten()
+            .find(|t| ok(&t.caps))
+            .cloned()
+    }
+
+    /// 能力报告：格式表取 [`Tools::primary`]；「转成 H.264/AAC」只要任意一份能做就算可用。
+    pub fn report(&self, install: InstallInfo, transcode_enabled: bool) -> CapabilitiesReport {
+        let capable = self.pick(|c| transcode_missing(c).is_empty()).is_some();
+        report(
+            self.primary().as_deref(),
+            capable,
+            install,
+            transcode_enabled,
+        )
+    }
 }
 
 /// 按顺序探测候选，返回第一份能运行并自报为 ffmpeg 的。
-async fn first_working(list: Vec<(PathBuf, Source)>) -> Option<Ffmpeg> {
-    for (path, source) in list {
-        if let Some(found) = probe(path.clone(), source).await {
+async fn first_working(list: Vec<PathBuf>) -> Option<Ffmpeg> {
+    for path in list {
+        if let Some(found) = probe(path.clone(), Source::System).await {
             return Some(found);
         }
         tracing::warn!(path = %path.display(), "{}", crate::log_text!(FfmpegUnusable));
@@ -164,6 +232,19 @@ async fn run_text(path: &Path, args: &[&str]) -> Option<String> {
     out.status
         .success()
         .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// 探测刚下载的那份（自检用）：能运行并自报为 ffmpeg 才返回。
+pub async fn probe_binary(path: &Path) -> Option<Ffmpeg> {
+    probe(path.to_path_buf(), Source::Downloaded).await
+}
+
+/// 候选编码器里这份 ffmpeg 会的第一个（候选按偏好排序：软件编码器在前）。
+pub fn pick_encoder(caps: &Caps, candidates: &[&'static str]) -> Option<&'static str> {
+    candidates
+        .iter()
+        .copied()
+        .find(|n| caps.encoders.contains(*n))
 }
 
 /// 探测一份 ffmpeg 的版本、许可证与能力。
@@ -274,6 +355,10 @@ pub struct CapabilitiesReport {
     pub ffmpeg: FfmpegInfo,
     pub formats: Vec<FormatSupport>,
     pub features: Vec<Feature>,
+    /// 转码总开关（`TRANSCODE_ENABLED`）是否打开；关闭时 `transcode_h264` 一定不可用。
+    pub transcode_enabled: bool,
+    /// 「安装完整版 ffmpeg」的状态；非所有者只读它来显示「请联系所有者」。
+    pub install: InstallInfo,
 }
 
 /// 格式定义：id、名字、解码器候选、编码器候选（有一个即算会）。
@@ -323,7 +408,7 @@ const CODECS: [Codec; 5] = [
     },
 ];
 
-const H264_ENCODERS: &[&str] = &[
+pub const H264_ENCODERS: &[&str] = &[
     "libx264",
     "h264_videotoolbox",
     "h264_nvenc",
@@ -334,7 +419,7 @@ const H264_ENCODERS: &[&str] = &[
     "h264_amf",
     "h264_mf",
 ];
-const AAC_ENCODERS: &[&str] = &["aac", "aac_at", "libfdk_aac"];
+pub const AAC_ENCODERS: &[&str] = &["aac", "aac_at", "libfdk_aac"];
 
 /// 「能读 / 能写」翻成一句话。
 fn codec_note(name: &str, read: bool, write: bool) -> String {
@@ -346,18 +431,27 @@ fn codec_note(name: &str, read: bool, write: bool) -> String {
     }
 }
 
-/// 没有 ffmpeg 时的报告：所有格式都不支持，依赖它的功能不可用（音频标签与封面不依赖 ffmpeg）。
-pub fn report_without_ffmpeg() -> CapabilitiesReport {
-    report(None)
-}
-
-impl Ffmpeg {
-    pub fn report(&self) -> CapabilitiesReport {
-        report(Some(self))
+/// 转成 H.264/AAC 还缺什么（空表示这份 ffmpeg 能做）：H.264 与 AAC 编码器、分段 MP4 输出。
+pub fn transcode_missing(caps: &Caps) -> Vec<&'static str> {
+    let mut missing = Vec::new();
+    if !caps.can_encode(H264_ENCODERS) {
+        missing.push("an H.264 encoder");
     }
+    if !caps.can_encode(AAC_ENCODERS) {
+        missing.push("an AAC encoder");
+    }
+    if !caps.can_mux("mp4") {
+        missing.push("fragmented MP4 output");
+    }
+    missing
 }
 
-fn report(ffmpeg: Option<&Ffmpeg>) -> CapabilitiesReport {
+fn report(
+    ffmpeg: Option<&Ffmpeg>,
+    transcode_capable: bool,
+    install: InstallInfo,
+    transcode_enabled: bool,
+) -> CapabilitiesReport {
     let caps = ffmpeg.map(|f| &f.caps);
     let read = |c: &Codec| caps.is_some_and(|k| k.can_decode(c.decoders));
     let write = |c: &Codec| caps.is_some_and(|k| k.can_encode(c.encoders));
@@ -418,21 +512,18 @@ fn report(ffmpeg: Option<&Ffmpeg>) -> CapabilitiesReport {
         poster_msg.push_str(" It cannot read HEVC, so HEVC videos will have no poster.");
     }
 
-    let mut missing: Vec<&str> = Vec::new();
-    if !can("h264", true) {
-        missing.push("an H.264 encoder");
-    }
-    if !can("aac", true) {
-        missing.push("an AAC encoder");
-    }
-    if !(can("hls", true) || can("fmp4", true)) {
-        missing.push("HLS or MP4 output");
-    }
-    let transcode = ffmpeg.is_some() && missing.is_empty();
-    let transcode_msg = if ffmpeg.is_none() {
+    let missing = ffmpeg.map_or_else(Vec::new, |f| transcode_missing(&f.caps));
+    let transcode = transcode_enabled && transcode_capable;
+    let transcode_msg = if !transcode_enabled {
+        "Conversion is off. The owner can turn it on with TRANSCODE_ENABLED=true.".to_string()
+    } else if ffmpeg.is_none() {
         "Install ffmpeg to play formats the browser cannot (MKV, AVI, HEVC).".to_string()
-    } else if transcode {
+    } else if transcode_capable && missing.is_empty() {
         "ffmpeg can convert videos to H.264/AAC for the browser.".to_string()
+    } else if transcode_capable {
+        "Conversion uses the downloaded ffmpeg, because the one on this computer is missing \
+         something it needs."
+            .to_string()
     } else {
         format!("This ffmpeg build is missing {}.", missing.join(", "))
     };
@@ -478,6 +569,8 @@ fn report(ffmpeg: Option<&Ffmpeg>) -> CapabilitiesReport {
         ffmpeg: info,
         formats,
         features,
+        transcode_enabled,
+        install,
     }
 }
 
@@ -521,7 +614,35 @@ pub mod tests {
 
     /// 只探测这一个程序（不看真实的 PATH，测试不依赖本机装没装 ffmpeg）。
     pub async fn only(path: &Path) -> Option<Ffmpeg> {
-        first_working(candidates(Some(path), None, &[], Path::new("/nonexistent"))).await
+        first_working(candidates(Some(path), None, &[])).await
+    }
+
+    /// 测试用：直接指定 system 与 downloaded 两份。
+    pub fn tools_with(system: Option<Ffmpeg>, downloaded: Option<Ffmpeg>) -> Tools {
+        let tools = Tools::default();
+        {
+            let mut f = tools.inner.write().unwrap();
+            f.system = system.map(Arc::new);
+            f.downloaded = downloaded.map(Arc::new);
+        }
+        tools
+    }
+
+    /// 测试用：没有安装信息的能力报告。
+    pub fn report_of(tools: &Tools, transcode_enabled: bool) -> CapabilitiesReport {
+        tools.report(
+            InstallInfo {
+                available: false,
+                phase: crate::services::ffmpeg_install::Phase::Idle,
+                version: None,
+                license: None,
+                publisher: None,
+                size_bytes: None,
+                last_error: None,
+                message: String::new(),
+            },
+            transcode_enabled,
+        )
     }
 
     pub fn temp_dir() -> PathBuf {
@@ -570,7 +691,7 @@ pub mod tests {
         assert!(found.caps.can_decode(&["h264"]));
         assert!(found.caps.can_encode(H264_ENCODERS));
         assert!(found.caps.can_mux("hls"));
-        let report = found.report();
+        let report = report_of(&tools_with(Some(found), None), true);
         assert_eq!(report.ffmpeg.source, Source::System);
         assert!(report.features.iter().all(|f| f.available), "{report:?}");
         let h264 = report.formats.iter().find(|f| f.id == "h264").unwrap();
@@ -583,7 +704,7 @@ pub mod tests {
         let dir = temp_dir();
         let script = fake_script(&dir, false);
         let found = only(&script).await.unwrap();
-        let report = found.report();
+        let report = report_of(&tools_with(Some(found), None), true);
         let feature = |id: &str| report.features.iter().find(|f| f.id == id).unwrap();
         assert!(feature("video_posters").available);
         assert!(feature("audio_covers").available);
@@ -611,30 +732,60 @@ pub mod tests {
     }
 
     #[test]
-    fn candidate_order_is_configured_then_path_then_system_then_downloaded() {
+    fn candidate_order_is_configured_then_path_then_system() {
         let dir = temp_dir();
         let configured = write_script(&dir.join("cfg"), "ffmpeg", "");
         let on_path = write_script(&dir.join("onpath"), "ffmpeg", "");
         let system = write_script(&dir.join("sys"), "ffmpeg", "");
-        let root = dir.join("root");
-        let downloaded = write_script(&root.join("ffmpeg"), "ffmpeg", "");
-        assert_eq!(downloaded, downloaded_path(&root));
         let path_env = std::env::join_paths([dir.join("missing"), dir.join("onpath")]).unwrap();
         let got = candidates(
             Some(&configured),
             Some(&path_env),
             &[dir.join("sys").to_str().unwrap()],
-            &downloaded,
         );
+        assert_eq!(got, vec![configured, on_path, system]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// system 能处理的文件永远不交给 downloaded；system 缺东西才换 downloaded。
+    #[tokio::test]
+    async fn pick_prefers_system_and_falls_back_per_need() {
+        let dir = temp_dir();
+        let full = only(&fake_script(&dir.join("full"), true)).await.unwrap();
+        let weak = only(&fake_script(&dir.join("weak"), false)).await.unwrap();
+        let mut downloaded = full.clone();
+        downloaded.source = Source::Downloaded;
+        let can_transcode = |c: &Caps| transcode_missing(c).is_empty();
+
+        let both = tools_with(Some(full.clone()), Some(downloaded.clone()));
+        assert_eq!(both.pick(can_transcode).unwrap().source, Source::System);
+        let weak_system = tools_with(Some(weak.clone()), Some(downloaded.clone()));
         assert_eq!(
-            got,
-            vec![
-                (configured, Source::System),
-                (on_path, Source::System),
-                (system, Source::System),
-                (downloaded, Source::Downloaded),
-            ]
+            weak_system.pick(can_transcode).unwrap().source,
+            Source::Downloaded
         );
+        // 报告：system 缺编码器但下载的那份行，转码算可用，并说明用的是下载的那份。
+        let report = report_of(&weak_system, true);
+        let t = report
+            .features
+            .iter()
+            .find(|f| f.id == "transcode_h264")
+            .unwrap();
+        assert!(
+            t.available && t.message.contains("downloaded"),
+            "{}",
+            t.message
+        );
+        // 总开关关着：一律不可用。
+        let off = report_of(&both, false);
+        let t = off
+            .features
+            .iter()
+            .find(|f| f.id == "transcode_h264")
+            .unwrap();
+        assert!(!t.available && !off.transcode_enabled);
+        assert!(tools_with(Some(weak), None).pick(can_transcode).is_none());
+        assert!(Tools::default().pick(can_transcode).is_none());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -660,6 +811,9 @@ pub mod tests {
             assert!(!seen.contains(&target), "目标 {target} 重复");
             seen.push(target);
             assert!(e["url"].as_str().unwrap().starts_with("https://"));
+            for m in e["mirrors"].as_array().unwrap() {
+                assert!(m.as_str().unwrap().starts_with("https://"), "{target}");
+            }
             assert!(
                 is_sha256(&e["sha256"]) && is_sha256(&e["member_sha256"]),
                 "{target}"
@@ -693,7 +847,7 @@ pub mod tests {
 
     #[test]
     fn report_without_ffmpeg_is_graceful() {
-        let report = report_without_ffmpeg();
+        let report = report_of(&Tools::default(), true);
         assert_eq!(report.ffmpeg.source, Source::None);
         assert!(report.ffmpeg.version.is_none());
         assert!(

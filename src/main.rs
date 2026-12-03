@@ -118,9 +118,10 @@ async fn main() -> anyhow::Result<()> {
     )
     .context("初始化聊天集成失败")?;
 
-    let ffmpeg =
-        services::ffmpeg_service::detect(config.ffmpeg_path.as_deref(), &config.update_root).await;
-    match &ffmpeg {
+    let tools =
+        services::ffmpeg_service::Tools::detect(config.ffmpeg_path.as_deref(), &config.update_root)
+            .await;
+    match tools.primary() {
         Some(f) => tracing::info!(
             path = %f.path.display(),
             version = %f.version,
@@ -129,6 +130,16 @@ async fn main() -> anyhow::Result<()> {
         ),
         None => tracing::info!("{}", crate::log_text!(FfmpegMissing)),
     }
+    let installer = services::ffmpeg_install::Installer::new(
+        services::ffmpeg_install::pin_for(version::TARGET),
+        config.update_root.clone(),
+        tools.clone(),
+    )?;
+    let transcoder = services::transcode_service::Transcoder::new(
+        config.transcode_enabled,
+        config.transcode_max_jobs,
+        tools.clone(),
+    );
 
     let state = AppState {
         db: pool.clone(),
@@ -140,7 +151,7 @@ async fn main() -> anyhow::Result<()> {
         shutdown: shutdown.clone(),
         oauth: auth::oauth::OAuthRegistry::new(config.oauth_enabled),
         updater: updater.clone(),
-        media: services::media_service::MediaService::new(ffmpeg),
+        media: services::media_service::MediaService::new(tools, installer, transcoder),
         chat: chat.clone(),
     };
 

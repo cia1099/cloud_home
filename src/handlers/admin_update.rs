@@ -250,6 +250,8 @@ mod tests {
             update_root: root.clone(),
             update_base_url: base_url.map(str::to_string),
             ffmpeg_path: None,
+            transcode_enabled: false,
+            transcode_max_jobs: 1,
             registration: RegistrationPolicy {
                 mode: RegistrationMode::Approval,
                 rate_per_ip_per_hour: 5,
@@ -299,7 +301,7 @@ mod tests {
             shutdown,
             oauth: crate::auth::oauth::OAuthRegistry::new(false),
             updater,
-            media: crate::services::media_service::MediaService::new(None),
+            media: crate::services::media_service::MediaService::for_tests(Default::default()),
             chat,
         };
         Harness {

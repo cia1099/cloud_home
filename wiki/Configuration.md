@@ -60,6 +60,16 @@ These are the starting values. The Administration page can change mode, window a
 | `UPDATE_ROOT` | `/opt/cloud_home` | The install folder. Updates are only enabled when `current` in it is a symbolic link, as the installer sets it up. |
 | `UPDATE_BASE_URL` | empty | For tests only: read releases from a mirror instead of GitHub. Leave empty. |
 
+## Media
+
+Videos get posters and durations, and videos a browser cannot play can be converted, with the optional program ffmpeg. See [Video and audio formats](Video-and-audio-formats).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `FFMPEG_PATH` | unset | Use this ffmpeg. Unset: look in `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, then the copy installed from Settings (`$UPDATE_ROOT/ffmpeg/`). Having no ffmpeg is fine. |
+| `TRANSCODE_ENABLED` | `false` | Allow converting videos the browser cannot play to H.264/AAC on request. Costs CPU and drive space, so it is off until you turn it on. |
+| `TRANSCODE_MAX_JOBS` | `1` | How many conversions run at once, from 1 to 4. |
+
 ## Chat approvals
 
 See [Chat approvals with Telegram](Chat-approvals-with-Telegram) for the full setup.

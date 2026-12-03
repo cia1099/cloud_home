@@ -885,13 +885,6 @@ pub async fn stream_file(
 
     let data_root = state.drive_manager.require_data_root().await?;
     let path = path_resolver::file_path(&data_root, owner_id, &entry.id);
-
-    let mut file = tokio::fs::File::open(&path)
-        .await
-        .map_err(|_| AppError::NotFound)?;
-    let metadata = file.metadata().await?;
-    let file_len = metadata.len();
-
     let mime = entry
         .mime_type
         .clone()
@@ -904,6 +897,22 @@ pub async fn stream_file(
         "{disposition_kind}; filename*=UTF-8''{}",
         urlencode(&entry.name)
     );
+    stream_path(state, &path, mime, disposition_value, range).await
+}
+
+/// 以流式方式返回磁盘上的一个文件，支持 HTTP Range。`stream_file` 与转码结果共用。
+pub async fn stream_path(
+    state: &AppState,
+    path: &std::path::Path,
+    mime: String,
+    disposition_value: String,
+    range: Option<&str>,
+) -> AppResult<Response> {
+    let mut file = tokio::fs::File::open(path)
+        .await
+        .map_err(|_| AppError::NotFound)?;
+    let metadata = file.metadata().await?;
+    let file_len = metadata.len();
 
     match resolve_range(range, file_len) {
         RangeResult::Unsatisfiable => {

@@ -3,6 +3,10 @@
 
 usage: make_manifest.py <version> <repo> <dist_dir> [min_from_version]
 Tarballs must be named cloud_home-<version>-<target>.tar.gz
+
+The pinned ffmpeg downloads (packaging/ffmpeg-pins.json, R-076d) are copied into the manifest as `ffmpeg_pins`, so
+the minisign signature of manifest.json also covers them. The program itself uses the copy compiled into the binary;
+this one is the signed record that a release can be audited against (and that scripts/check_ffmpeg_pins.py compares).
 """
 import hashlib, json, pathlib, re, sys, datetime
 
@@ -21,12 +25,15 @@ for f in sorted(dist.glob(f"{prefix}*.tar.gz")):
 if not targets:
     sys.exit("no tarballs found in " + str(dist))
 
+pins = json.loads((pathlib.Path(__file__).resolve().parent.parent / "packaging" / "ffmpeg-pins.json").read_text())
+
 manifest = {
     "version": version,
     "released_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "notes_url": f"https://github.com/{repo}/releases/tag/v{version}",
     "min_from_version": min_from,
     "targets": targets,
+    "ffmpeg_pins": pins,
 }
 (dist / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 print(json.dumps(manifest, indent=2))

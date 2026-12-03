@@ -245,6 +245,10 @@ pub struct Config {
     pub update_base_url: Option<String>,
     /// 手动指定的 ffmpeg 路径（`FFMPEG_PATH`）；未设置则自动侦测。
     pub ffmpeg_path: Option<PathBuf>,
+    /// 按需把浏览器放不了的视频转成 H.264/AAC（`TRANSCODE_ENABLED`，默认关）。
+    pub transcode_enabled: bool,
+    /// 同时转码的任务数上限（`TRANSCODE_MAX_JOBS`，默认 1，范围 1–4）。
+    pub transcode_max_jobs: usize,
     /// 注册模式与限流。
     pub registration: RegistrationPolicy,
     /// 管理员聊天集成。
@@ -289,6 +293,8 @@ impl std::fmt::Debug for Config {
             .field("update_root", &self.update_root)
             .field("update_base_url", &self.update_base_url)
             .field("ffmpeg_path", &self.ffmpeg_path)
+            .field("transcode_enabled", &self.transcode_enabled)
+            .field("transcode_max_jobs", &self.transcode_max_jobs)
             .field("registration", &self.registration)
             .field("chat", &self.chat)
             .finish()
@@ -344,6 +350,8 @@ impl Config {
             ffmpeg_path: std::env::var_os("FFMPEG_PATH")
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from),
+            transcode_enabled: env_parse("TRANSCODE_ENABLED", false)?,
+            transcode_max_jobs: env_parse::<usize>("TRANSCODE_MAX_JOBS", 1)?.clamp(1, 4),
             registration: RegistrationPolicy {
                 mode: env_or("REGISTRATION_MODE", "approval").parse()?,
                 rate_per_ip_per_hour: env_parse("REGISTER_RATE_PER_IP_PER_HOUR", 5)?,
