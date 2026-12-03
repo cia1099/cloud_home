@@ -2,6 +2,7 @@ import { getCapabilities } from '../api/media'
 import { useLoad } from '../collections/useLoad'
 import { LoadError } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
+import { InstallFfmpeg } from './InstallFfmpeg'
 import { ACCESS_LABEL, SOURCE_LABEL, accessOf, featureLabel, formatLabel } from './media'
 
 /** What the box can do with video and audio: which ffmpeg it found, which features work, which formats it understands. Status only. */
@@ -11,7 +12,7 @@ export function MediaSection() {
 
   if (state.status === 'loading') return <p className="hint" role="status">{t('loading')}</p>
   if (state.status === 'error') return <LoadError error={state.error} onRetry={reload} />
-  const { ffmpeg, features, formats } = state.data
+  const { ffmpeg, features, formats, transcode_enabled: convertOn } = state.data
 
   return (
     <div className="sp-wrap">
@@ -37,6 +38,8 @@ export function MediaSection() {
           )
         })}
       </div>
+      {!convertOn && <p className="hint">{t('md.transcode_off')}</p>}
+      <InstallFfmpeg capabilities={state.data} reload={reload} />
       <h3 className="group-label">{t('md.formats')}</h3>
       <div className="cell-list">
         {formats.map((format) => {
