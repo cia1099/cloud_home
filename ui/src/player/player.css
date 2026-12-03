@@ -124,12 +124,17 @@
 .pl.phone .pl-cant h2 { font-size: 22px; }
 .pl-cant p { max-width: 460px; color: var(--pv-text-2); line-height: 1.5; overflow-wrap: anywhere; }
 .pl-cant:lang(zh-Hans) p, .pl-cant:lang(zh-Hant) p { line-height: 1.6; }
+.pl-cant .note { font-size: 13.5px; }
 .pl-cant .btn.primary { background: #0071e3; color: #fff; margin-top: 8px; height: 44px; padding: 0 22px; }
 
 .pl-audio { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 72px 24px 150px; text-align: center; overflow: hidden; }
-.pl-audio .cover { position: relative; width: 248px; height: 248px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #3d8ff0, #8a5cf0); box-shadow: 0 24px 60px rgba(0,0,0,.55); margin-bottom: 22px; color: #fff; }
+.pl-audio .cover { position: relative; width: 248px; height: 248px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #3d8ff0, #8a5cf0); box-shadow: 0 24px 60px rgba(0,0,0,.55); margin-bottom: 22px; color: #fff; overflow: hidden; }
 .pl.phone .pl-audio .cover { width: 264px; height: 264px; }
 .pl-audio h2 { max-width: 480px; overflow-wrap: anywhere; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.pl-audio .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl-audio .artist, .pl-audio .album { max-width: 480px; overflow-wrap: anywhere; }
+.pl-audio .artist { font-size: 17px; color: rgba(255,255,255,.88); }
+.pl-audio .album { font-size: 15px; color: var(--pv-text-2); }
 
 .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

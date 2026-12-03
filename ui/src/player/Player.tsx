@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { listSubtitles, subtitleUrl, type Subtitle } from '../api/files'
+import type { Subtitle } from '../api/files'
+import type { MediaApi } from '../api/media'
 import { Icon } from '../components/Icon'
+import { useMediaInfo } from '../files/mediaInfo'
 import { useI18n } from '../i18n/useI18n'
 import { PlayerIcon } from './PlayerIcon'
 import { Shortcuts } from './Shortcuts'
@@ -54,8 +56,8 @@ interface Props {
   /** Key for the stored position: the signed-in user, or "public". */
   userId: string
   fileId: string
-  /** Own files only: the id whose sibling `.srt` / `.vtt` files are offered. */
-  subtitlesFor: string | null
+  /** Info (tags, duration), poster or cover art, and the `.srt` / `.vtt` files next to the video. */
+  media: MediaApi
   previous: PlayerNeighbor | null
   next: PlayerNeighbor | null
   /** Opens a neighbour; `play` is true when the player just finished the file before it. */
@@ -108,7 +110,7 @@ function MenuPanel({ label, menu, children }: { label: string; menu: string; chi
 
 /** Video and audio player (design/player-spec.md): custom controls over a real media element streaming with Range requests. */
 export function Player(props: Props) {
-  const { kind, name, mime, sizeBytes, src, downloadHref, userId, fileId, subtitlesFor, previous, next, onGo, autoStart, embed } = props
+  const { kind, name, mime, sizeBytes, src, downloadHref, userId, fileId, media: source, previous, next, onGo, autoStart, embed } = props
   const { t, locale, bytes } = useI18n()
   const phone = useSyncExternalStore(subscribePhone, isPhone)
   const root = useRef<HTMLDivElement>(null)
@@ -151,6 +153,8 @@ export function Player(props: Props) {
   const [failure, setFailure] = useState<'unsupported' | 'network' | null>(null)
   const [attempt, setAttempt] = useState(0)
 
+  const info = useMediaInfo(source)
+  const poster = info?.has_poster ? source.posterUrl : undefined
   const mimeProbe = probeMime(mime)
   const unsupported = failure === 'unsupported' || (mimeProbe !== null && typeof document !== 'undefined' && document.createElement(kind).canPlayType(mimeProbe) === '')
   const isVideo = kind === 'video'
@@ -199,16 +203,17 @@ export function Player(props: Props) {
 
   /* ---- subtitles ---- */
   useEffect(() => {
-    if (!subtitlesFor || !isVideo) return
+    if (!isVideo) return
     const controller = new AbortController()
-    listSubtitles(subtitlesFor, controller.signal)
+    source
+      .subtitles(controller.signal)
       .then((found) => {
         setTracks(found)
         setActive(initialTrack(found, loadSubtitleChoice()))
       })
       .catch(() => undefined) // No list: the player works without subtitles.
     return () => controller.abort()
-  }, [subtitlesFor, isVideo])
+  }, [source, isVideo])
 
   useEffect(() => {
     const element = media.current
@@ -467,7 +472,12 @@ export function Player(props: Props) {
   useEffect(() => {
     if (!('mediaSession' in navigator)) return
     const session = navigator.mediaSession
-    session.metadata = new MediaMetadata({ title: baseName(name) })
+    session.metadata = new MediaMetadata({
+      title: info?.title || baseName(name),
+      artist: info?.artist ?? '',
+      album: info?.album ?? '',
+      artwork: poster ? [{ src: poster, sizes: '640x640', type: 'image/jpeg' }] : [],
+    })
     const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
       ['play', toggle],
       ['pause', toggle],
@@ -482,7 +492,7 @@ export function Player(props: Props) {
       for (const [action] of handlers) session.setActionHandler(action, null)
       session.metadata = null
     }
-  }, [name, toggle, seekBy, seekTo, go, previous, next])
+  }, [name, info, poster, toggle, seekBy, seekTo, go, previous, next])
   useEffect(() => {
     if ('mediaSession' in navigator && duration > 0 && Number.isFinite(duration)) {
       navigator.mediaSession.setPositionState({ duration, position: Math.min(time, duration), playbackRate: speed })
@@ -583,6 +593,7 @@ export function Player(props: Props) {
           </span>
           <h2>{t('pl.cant_title')}</h2>
           <p>{t('pl.cant_text', { fmt: formatLabel(name) || (mime ?? ''), name })}</p>
+          <p className="note">{t('pl.cant_convert')}</p>
           {downloadHref && (
             <a className="btn primary" href={downloadHref} download={name}>
               {t('pl.download_size', { size: bytes(sizeBytes) })}
@@ -593,7 +604,7 @@ export function Player(props: Props) {
     )
   }
 
-  const subtitleTrack = active && subtitlesFor ? <track key={active.id} kind="subtitles" src={subtitleUrl(subtitlesFor, active.id)} srcLang={active.lang ?? undefined} label={trackLabel(active)} /> : null
+  const subtitleTrack = active ? <track key={active.id} kind="subtitles" src={source.subtitleUrl(active.id)} srcLang={active.lang ?? undefined} label={trackLabel(active)} /> : null
 
   const speedLabel = (rate: number) => (rate === 1 ? t('pl.normal') : `${rate}×`)
   const check = (on: boolean) => <span className="chk">{on ? '✓' : ''}</span>
@@ -703,7 +714,7 @@ export function Player(props: Props) {
       onPointerMove={wake}
     >
       {isVideo ? (
-        <video key={attempt} className="pl-video" {...mediaProps} playsInline>
+        <video key={attempt} className="pl-video" {...mediaProps} poster={poster} playsInline>
           {subtitleTrack}
         </video>
       ) : (
@@ -711,9 +722,11 @@ export function Player(props: Props) {
           <audio key={attempt} {...mediaProps} />
           <div className="pl-audio">
             <span className="cover" aria-hidden="true">
-              <Icon name="music" size={96} />
+              {poster ? <img src={poster} alt="" draggable={false} /> : <Icon name="music" size={96} />}
             </span>
-            <h2 lang={undefined}>{baseName(name)}</h2>
+            <h2>{info?.title || baseName(name)}</h2>
+            {info?.artist && <p className="artist">{info.artist}</p>}
+            {info?.album && <p className="album">{info.album}</p>}
           </div>
         </>
       )}

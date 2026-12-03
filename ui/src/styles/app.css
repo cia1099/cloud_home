@@ -215,6 +215,7 @@ h1, h2, h3, p { margin: 0; }
 .tile:hover .thumb { transform: translateY(-2px); }
 .tile .thumb .art { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tile .thumb.folder { background: none; box-shadow: none; }
+.tile .thumb .dur { position: absolute; inset-block-end: 6px; inset-inline-end: 6px; padding: 1px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.5; color: #fff; background: rgba(0,0,0,.66); }
 .tile .nm { margin-top: 8px; font-size: 14px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .tile .mt { font-size: 12.5px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile[aria-selected=true] { background: var(--accent-tint-2); }
@@ -251,6 +252,7 @@ h1, h2, h3, p { margin: 0; }
 .lrow .nm .ico { width: 32px; height: 32px; flex: none; border-radius: 8px; display: grid; place-items: center; overflow: hidden; }
 .lrow .nm .ico .art { width: 100%; height: 100%; object-fit: cover; }
 .lrow .nm .ico .fileglyph { border-radius: 8px; }
+.lrow .nm .ico .dur { display: none; }
 .lrow .cb { grid-column: 1; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: grid; place-items: center; color: transparent; }
 .lrow[aria-selected=true] .cb { background: var(--accent-fill); color: #fff; box-shadow: none; }
 .lrow .meta { font-size: 13.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -326,6 +328,7 @@ h1, h2, h3, p { margin: 0; }
   .col-date, .col-size { display: none; }
   .lrow .more { opacity: 1; grid-column: 3; }
   .lrow .rn .compact { display: block; }
+  .lrow .rn .sub.dur { display: none; }
   .results-head { padding: 16px 12px 0; }
   .skeleton { padding: 16px 12px; }
   /* a backdrop-filter makes its element the containing block of fixed descendants (B-009), so the bar holding the floating actions must not have one */
@@ -476,11 +479,6 @@ a.cell { color: var(--text); }
 .strip button { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; flex: none; opacity: .55; transition: opacity var(--d1), transform var(--d2) var(--ease); }
 .strip button .art { width: 100%; height: 100%; object-fit: cover; display: block; }
 .strip button[aria-current=true] { opacity: 1; transform: scale(1.12); box-shadow: 0 0 0 2px #fff; }
-.audio-wrap { display: grid; gap: 22px; justify-items: center; width: min(720px, 100%); }
-.audio-wrap h2 { font-size: 21px; font-weight: 700; text-align: center; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.pv .cover { width: min(240px, 62%); aspect-ratio: 1; border-radius: 22px; display: grid; place-items: center; background: linear-gradient(135deg, #3d8ff0, #8a5cf0); box-shadow: 0 24px 60px rgba(0,0,0,.6); color: #fff; }
-.pv-audio { width: 100%; color-scheme: dark; }
-.pv-video { max-width: 100%; max-height: 100%; border-radius: 10px; background: #000; box-shadow: 0 20px 60px rgba(0,0,0,.6); color-scheme: dark; }
 .pv-state { color: #f5f5f7; }
 .pv-state p { color: #a1a1a6; }
 .pv-state .big.gray { background: rgba(255,255,255,.1); color: #a1a1a6; }

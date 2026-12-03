@@ -69,12 +69,6 @@ export interface Subtitle {
   format: 'srt' | 'vtt'
 }
 
-export const listSubtitles = (fileId: string, signal?: AbortSignal) =>
-  api<{ items: Subtitle[] }>(`/files/${encodeURIComponent(fileId)}/subtitles`, { signal }).then((r) => r.items)
-
-/** One subtitle as WebVTT (the server converts SRT), for a `<track src>`. */
-export const subtitleUrl = (fileId: string, subtitleId: string) => `/api/v1/files/${encodeURIComponent(fileId)}/subtitles/${encodeURIComponent(subtitleId)}`
-
 /** Attachment download; the browser streams it straight to disk. */
 export const downloadUrl = (id: string) => `/api/v1/files/${encodeURIComponent(id)}/download`
 

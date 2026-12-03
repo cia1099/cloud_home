@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
 import { thumbnailUrl, type FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -26,6 +26,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
   const { session } = useSession()
   const [autoStart, setAutoStart] = useState(false)
   const download = source.download(item.id)
+  const media = useMemo(() => source.media(item.id), [source, item.id])
   const dialog = useRef<HTMLDialogElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const ids = gallery.map((g) => g.id)
@@ -113,7 +114,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
               downloadHref={download}
               userId={session.phase === 'authed' ? session.user.id : 'public'}
               fileId={item.id}
-              subtitlesFor={source.subtitles ? item.id : null}
+              media={media}
               previous={neighborOf(gallery, ids, item.id, -1)}
               next={neighborOf(gallery, ids, item.id, 1)}
               onGo={(id, play) => {

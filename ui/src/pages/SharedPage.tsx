@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { errorKey } from '../api/errors'
 import { getFile, type FileItem } from '../api/files'
+import { receivedMedia } from '../api/media'
 import { listReceived, listShares, markSeen, receivedDownloadUrl, receivedRawUrl, revokeShare, type ReceivedShare, type Share } from '../api/shares'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
@@ -101,7 +102,7 @@ const asFileItem = (share: ReceivedShare): FileItem => ({
 const receivedSource = (share: ReceivedShare): MediaSource => ({
   raw: (fileId) => receivedRawUrl(share.id, fileId),
   download: (fileId) => (share.can_download ? receivedDownloadUrl(share.id, fileId) : null),
-  subtitles: false,
+  media: (fileId) => receivedMedia(share.id, fileId),
 })
 
 function ReceivedRow({ item, onOpened, onPreview }: { item: ReceivedShare; onOpened: () => void; onPreview: (item: ReceivedShare) => void }) {
@@ -173,6 +174,7 @@ export function SharedPage() {
   useStreamEvent('share.received', reloadReceived)
   useStreamEvent('share.revoked', reloadReceived)
 
+  const previewSource = useMemo(() => (previewing ? receivedSource(previewing) : null), [previewing])
   const previewKind = previewing ? mediaKind(asFileItem(previewing)) : null
   const unseen = received.state.status === 'ready' && received.state.data.some((item) => item.seen_at === null)
   const choose = useCallback((next: 'by' | 'with') => setParams(next === 'with' ? { tab: 'with' } : {}, { replace: true }), [setParams])
@@ -219,14 +221,14 @@ export function SharedPage() {
       <div id="shared-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="lbody">
         {body}
       </div>
-      {previewing && previewKind && (
+      {previewing && previewKind && previewSource && (
         <Preview
           item={asFileItem(previewing)}
           kind={previewKind}
           gallery={[asFileItem(previewing)]}
           onGo={() => undefined}
           onClose={() => setPreviewing(null)}
-          source={receivedSource(previewing)}
+          source={previewSource}
         />
       )}
       {stopping && (
