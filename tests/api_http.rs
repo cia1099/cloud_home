@@ -5661,11 +5661,16 @@ fn folder_color_set_clear_validate_and_stay_owner_only() {
     // 回收站列表保留颜色，恢复后不变。
     srv.delete_file(&alice, &folder);
     let trash = srv.get(&alice, "/trash");
-    let item = trash.items().iter().find(|i| i["file_id"] == folder.as_str()).unwrap();
+    let item = trash
+        .items()
+        .iter()
+        .find(|i| i["file_id"] == folder.as_str())
+        .unwrap();
     assert_eq!(item["color"], "gray");
     let tid = srv.trash_id(&alice, &folder);
     assert_eq!(
-        srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None).status,
+        srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None)
+            .status,
         200
     );
     assert_eq!(color_of(&alice, &folder), "gray");
@@ -5675,4 +5680,148 @@ fn folder_color_set_clear_validate_and_stay_owner_only() {
     assert_eq!(r.status, 200);
     assert_eq!(r.data()["color"], Value::Null);
     assert_eq!(color_of(&alice, &folder), Value::Null);
+}
+
+// =====================================================================
+// 覆盖保存文本内容（R-083）
+// =====================================================================
+
+impl Server {
+    /// `PUT /files/{id}/content`；`if_match` 为 None 时不带请求头。
+    fn save_content(&self, who: &Acct, id: &str, if_match: Option<&str>, body: &[u8]) -> Resp {
+        let mut h = vec![("Authorization".to_string(), format!("Bearer {}", who.token))];
+        if let Some(v) = if_match {
+            h.push(("If-Match".into(), v.into()));
+        }
+        self.send("PUT", &format!("/files/{id}/content"), &h, body)
+    }
+
+    fn updated_at(&self, who: &Acct, id: &str) -> String {
+        let r = self.get(who, &format!("/files/{id}"));
+        r.data()["updated_at"].as_str().unwrap().to_string()
+    }
+}
+
+#[test]
+fn save_content_replaces_the_file_atomically_and_bumps_the_version() {
+    let (srv, alice, _bob) = two();
+    let id = srv.upload(&alice, None, "note.md", b"# old");
+    let v0 = srv.updated_at(&alice, &id);
+
+    let r = srv.save_content(
+        &alice,
+        &id,
+        Some(&format!("\"{v0}\"")),
+        "# 新内容\n".as_bytes(),
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["size_bytes"], "# 新内容\n".len());
+    let v1 = r.data()["updated_at"].as_str().unwrap().to_string();
+    assert_ne!(v0, v1);
+    assert_eq!(srv.updated_at(&alice, &id), v1);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{id}/raw")).raw,
+        "# 新内容\n".as_bytes()
+    );
+
+    // 不带引号的版本号也接受；用新版本可继续保存，磁盘上不留临时文件。
+    let r = srv.save_content(&alice, &id, Some(&v1), b"third");
+    assert_eq!(r.status, 200, "{}", r.body);
+    let mut files = Vec::new();
+    walk(&srv.dir.join("drive"), &mut files);
+    assert!(
+        files.iter().all(|p| !p.to_string_lossy().contains(".tmp-")),
+        "{files:?}"
+    );
+
+    // 空内容也是合法内容。
+    let v2 = srv.updated_at(&alice, &id);
+    let r = srv.save_content(&alice, &id, Some(&v2), b"");
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["size_bytes"], 0);
+}
+
+#[test]
+fn save_content_needs_a_current_if_match() {
+    let (srv, alice, _bob) = two();
+    let id = srv.upload(&alice, None, "a.md", b"one");
+    let v0 = srv.updated_at(&alice, &id);
+
+    let r = srv.save_content(&alice, &id, None, b"x");
+    assert_eq!((r.status, r.code()), (428, "PRECONDITION_REQUIRED"));
+
+    // 标签页 A 保存成功后，标签页 B 仍拿旧版本：412，内容不被覆盖。
+    assert_eq!(
+        srv.save_content(&alice, &id, Some(&v0), b"tab A").status,
+        200
+    );
+    let r = srv.save_content(&alice, &id, Some(&v0), b"tab B");
+    assert_eq!((r.status, r.code()), (412, "PRECONDITION_FAILED"));
+    assert_eq!(srv.get(&alice, &format!("/files/{id}/raw")).raw, b"tab A");
+}
+
+#[test]
+fn save_content_is_owner_only_and_rejects_folders_trash_and_non_text() {
+    let (srv, alice, bob) = two();
+    let id = srv.upload(&alice, None, "a.md", b"mine");
+    let v = srv.updated_at(&alice, &id);
+
+    // 别人拿到 id 也只是 404，且内容不变。
+    let r = srv.save_content(&bob, &id, Some(&v), b"hacked");
+    assert_eq!((r.status, r.code()), (404, "NOT_FOUND"));
+    let ghost = srv.save_content(&bob, "no-such-id", Some(&v), b"x");
+    assert_eq!(ghost.body, r.body);
+    assert_eq!(srv.get(&alice, &format!("/files/{id}/raw")).raw, b"mine");
+    // 匿名 401。
+    let anon = srv.send("PUT", &format!("/files/{id}/content"), &[], b"x");
+    assert_eq!(anon.status, 401);
+
+    // 资料夹、非文本、非 UTF-8。
+    let folder = srv.folder(&alice, None, "Docs");
+    let fv = srv.updated_at(&alice, &folder);
+    assert_eq!(
+        srv.save_content(&alice, &folder, Some(&fv), b"x").status,
+        400
+    );
+    let img = srv.upload(&alice, None, "p.png", &png_bytes());
+    let iv = srv.updated_at(&alice, &img);
+    assert_eq!(srv.save_content(&alice, &img, Some(&iv), b"x").status, 400);
+    assert_eq!(
+        srv.save_content(&alice, &id, Some(&v), &[0xff, 0xfe, 0x00])
+            .status,
+        400
+    );
+
+    // 回收站里的文件不能保存，还原后又可以。
+    srv.delete_file(&alice, &id);
+    let r = srv.save_content(&alice, &id, Some(&v), b"late");
+    assert_eq!((r.status, r.code()), (404, "NOT_FOUND"));
+    let tid = srv.trash_id(&alice, &id);
+    let r = srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None);
+    assert_eq!(r.status, 200, "{}", r.body);
+    let v = srv.updated_at(&alice, &id);
+    assert_eq!(srv.save_content(&alice, &id, Some(&v), b"back").status, 200);
+}
+
+#[test]
+fn save_content_enforces_the_5_mib_cap_and_failures_change_nothing() {
+    let (srv, alice, _bob) = two();
+    let id = srv.upload(&alice, None, "big.md", b"small");
+    let v = srv.updated_at(&alice, &id);
+
+    let at_cap = vec![b'a'; 5 * 1024 * 1024];
+    let r = srv.save_content(&alice, &id, Some(&v), &at_cap);
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["size_bytes"], 5 * 1024 * 1024);
+
+    let v = srv.updated_at(&alice, &id);
+    let over = vec![b'a'; 5 * 1024 * 1024 + 1];
+    let r = srv.save_content(&alice, &id, Some(&v), &over);
+    assert_eq!((r.status, r.code()), (413, "PAYLOAD_TOO_LARGE"));
+    // 失败后版本与内容都没动。
+    assert_eq!(srv.updated_at(&alice, &id), v);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{id}/raw")).raw.len(),
+        5 * 1024 * 1024
+    );
 }

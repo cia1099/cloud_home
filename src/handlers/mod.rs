@@ -95,6 +95,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(files::get_metadata, files::rename, files::delete))
         .routes(routes!(files::download))
         .routes(routes!(files::raw))
+        .routes(routes!(files::save_content))
         .routes(routes!(files::thumbnail))
         .routes(routes!(subtitles::list))
         .routes(routes!(subtitles::get))

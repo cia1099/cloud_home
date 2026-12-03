@@ -307,6 +307,97 @@ pub async fn collect_subtree_ids(db: &Db, owner_id: &str, root_id: &str) -> AppR
     Ok(result)
 }
 
+/// 覆盖保存文件内容的大小上限（5 MiB）：只给网页编辑器存文本用，不是通用上传。
+pub const MAX_CONTENT_BYTES: usize = 5 * 1024 * 1024;
+
+/// 能在网页里当文本编辑的文件：`text/*`、JSON，或没有可识别扩展名（如 `README`）。
+fn is_editable_text(mime: Option<&str>) -> bool {
+    mime.is_none_or(|m| m.starts_with("text/") || m == "application/json")
+}
+
+/// 写入会多占 `delta` 字节时，硬盘剩余空间 `available` 是否够用（缩小或持平恒通过）。
+fn ensure_space(delta: i64, available: i64) -> AppResult<()> {
+    if delta > available {
+        return Err(AppError::InsufficientStorage);
+    }
+    Ok(())
+}
+
+/// 整体替换一个文本文件的内容（乐观并发）。
+///
+/// `expected_version` 是客户端最后一次看到的 `updated_at`，与当前不一致返回 412。
+/// 写入是原子的：先写同目录临时文件并 fsync，再在持有 SQLite 写锁的事务里以
+/// `WHERE updated_at = ?` 条件更新 size/updated_at（两个标签页同时保存只有一个能成），
+/// 最后 rename 覆盖；rename 失败则回滚事务，库与盘保持一致。
+/// 所有查询都带 `owner_id`，别人的文件与回收站里的文件一律 404。
+pub async fn replace_content(
+    db: &Db,
+    data_root: &Path,
+    owner_id: &str,
+    id: &str,
+    expected_version: &str,
+    content: &[u8],
+) -> AppResult<FileEntry> {
+    let entry = get_owned(db, owner_id, id).await?;
+    if entry.is_folder() {
+        return Err(AppError::BadRequest("资料夹没有内容可保存".into()));
+    }
+    if !is_editable_text(entry.mime_type.as_deref()) {
+        return Err(AppError::BadRequest("只能覆盖保存文本文件".into()));
+    }
+    if entry.updated_at != expected_version {
+        return Err(AppError::PreconditionFailed);
+    }
+    if content.len() > MAX_CONTENT_BYTES {
+        return Err(AppError::PayloadTooLarge);
+    }
+    let new_size = content.len() as i64;
+    let (_, available) = crate::services::usage_service::statvfs_bytes(data_root).await?;
+    ensure_space(new_size - entry.size_bytes, available)?;
+
+    let path = path_resolver::file_path(data_root, owner_id, id);
+    let tmp = path.with_file_name(format!("{id}.tmp-{}", uuid::Uuid::new_v4()));
+    if let Err(e) = write_synced(&tmp, content).await {
+        let _ = tokio::fs::remove_file(&tmp).await;
+        return Err(e.into());
+    }
+
+    let swap = async {
+        let mut tx = db.begin().await?;
+        let changed = sqlx::query(
+            "UPDATE files SET size_bytes = ?, updated_at = ? \
+             WHERE id = ? AND owner_id = ? AND is_deleted = 0 AND updated_at = ?",
+        )
+        .bind(new_size)
+        .bind(now_rfc3339())
+        .bind(id)
+        .bind(owner_id)
+        .bind(expected_version)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        if changed == 0 {
+            return Err(AppError::PreconditionFailed);
+        }
+        tokio::fs::rename(&tmp, &path).await?;
+        tx.commit().await?;
+        Ok::<(), AppError>(())
+    }
+    .await;
+    if let Err(e) = swap {
+        let _ = tokio::fs::remove_file(&tmp).await;
+        return Err(e);
+    }
+    get_owned(db, owner_id, id).await
+}
+
+async fn write_synced(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut f = tokio::fs::File::create(path).await?;
+    f.write_all(content).await?;
+    f.sync_all().await
+}
+
 /// 名称合法性校验（非空、无路径分隔符）。
 pub fn validate_name(name: &str) -> AppResult<()> {
     let trimmed = name.trim();
@@ -480,5 +571,25 @@ mod tests {
     fn dedupe_suffix_has_no_space() {
         let (stem, ext) = split_stem_ext("photo.jpg", false);
         assert_eq!(format!("{stem}(1){ext}"), "photo(1).jpg");
+    }
+
+    #[test]
+    fn editable_text_mimes() {
+        assert!(is_editable_text(Some("text/markdown")));
+        assert!(is_editable_text(Some("application/json")));
+        assert!(is_editable_text(None));
+        assert!(!is_editable_text(Some("image/png")));
+        assert!(!is_editable_text(Some("application/pdf")));
+    }
+
+    #[test]
+    fn ensure_space_only_counts_growth() {
+        assert!(ensure_space(100, 100).is_ok());
+        assert!(matches!(
+            ensure_space(101, 100),
+            Err(AppError::InsufficientStorage)
+        ));
+        assert!(ensure_space(-50, 0).is_ok());
+        assert!(ensure_space(0, 0).is_ok());
     }
 }

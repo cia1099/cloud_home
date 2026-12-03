@@ -4,7 +4,7 @@ use axum::body::Body;
 use axum::extract::{Multipart, Path as AxumPath, Query, State};
 use axum::http::header::{
     ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE,
-    RANGE,
+    IF_MATCH, RANGE,
 };
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -415,6 +415,87 @@ pub async fn raw(
         "{}", crate::log_text!(FileViewed)
     );
     Ok(response)
+}
+
+/// PUT /files/:id/content  整体替换文本文件内容（网页 Markdown 编辑器保存）。
+///
+/// 请求体即新内容（UTF-8）；`If-Match` 必填，值为最后一次拿到的 `updated_at`
+/// （带不带引号都行），别处已改过则 412，调用方应提示用户后再决定是否覆盖。
+#[utoipa::path(
+    put,
+    path = "/files/{id}/content",
+    tag = "files",
+    params(
+        ("id" = String, Path, description = "文件 id"),
+        ("If-Match" = String, Header, description = "文件当前的 updated_at（来自 FileResponse）"),
+    ),
+    request_body(content = String, content_type = "text/plain", description = "新的完整内容（UTF-8，最大 5 MiB）"),
+    responses(
+        (status = 200, description = "已保存；返回新的元数据（updated_at 即下一次的 If-Match）", body = ApiResponse<FileResponse>),
+        (status = 400, description = "资料夹、非文本文件或内容不是合法 UTF-8", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "文件不存在、在回收站或不属于当前账户", body = ErrorResponse),
+        (status = 412, description = "If-Match 与当前版本不一致（code=PRECONDITION_FAILED）", body = ErrorResponse),
+        (status = 413, description = "内容超过 5 MiB（code=PAYLOAD_TOO_LARGE）", body = ErrorResponse),
+        (status = 428, description = "缺少 If-Match（code=PRECONDITION_REQUIRED）", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+        (status = 507, description = "硬盘剩余空间不足（code=INSUFFICIENT_STORAGE）", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn save_content(
+    State(state): State<AppState>,
+    user: AuthUser,
+    AxumPath(id): AxumPath<String>,
+    headers: HeaderMap,
+    body: Body,
+) -> AppResult<ApiResponse<FileResponse>> {
+    let _activity = state.activity.begin();
+    let version = headers
+        .get(IF_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.trim().trim_matches('"'))
+        .ok_or(AppError::PreconditionRequired)?;
+    let data_root = state.drive_manager.require_data_root().await?;
+    // 先确认文件归属再读请求体，别人的 id 不会让服务器白读 5 MiB。
+    file_service::get_owned(&state.db, &user.user_id, &id).await?;
+    let bytes = axum::body::to_bytes(body, file_service::MAX_CONTENT_BYTES)
+        .await
+        .map_err(|_| AppError::PayloadTooLarge)?;
+    if std::str::from_utf8(&bytes).is_err() {
+        return Err(AppError::BadRequest("内容必须是 UTF-8 文本".into()));
+    }
+    let entry =
+        file_service::replace_content(&state.db, &data_root, &user.user_id, &id, version, &bytes)
+            .await?;
+    let response = FileResponse::from(entry);
+    let file_path = file_service::full_path(
+        &state.db,
+        &user.user_id,
+        response.parent_id.as_deref(),
+        &response.name,
+    )
+    .await
+    .unwrap_or_else(|_| "?".into());
+    crate::audit!(
+        info,
+        "file.save_content",
+        "success",
+        file_id = %response.id,
+        file_name = %response.name,
+        file_path = %file_path,
+        size_bytes = response.size_bytes,
+        "{}", crate::log_text!(FileContentSaved)
+    );
+    state.events.notify(
+        &user.user_id,
+        FileChangeEvent {
+            kind: ChangeKind::Updated,
+            parent_ids: vec![response.parent_id.clone()],
+            file: Some(response.clone()),
+        },
+    );
+    Ok(ApiResponse::new(response))
 }
 
 /// GET /files/:id/thumbnail?size=256  图片缩略图（JPEG，磁盘缓存），用于画廊网格。

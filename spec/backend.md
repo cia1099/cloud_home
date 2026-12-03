@@ -473,6 +473,7 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | POST   | /files/upload               | JWT | 上传文件（multipart/form-data，支持 `parent_id` 和 `name`） |
 | GET    | /files/:id                  | JWT | 获取文件元数据 |
 | GET    | /files/:id/download         | JWT | 流式下载文件 |
+| PUT    | /files/:id/content          | JWT | 整体替换文本文件内容（见下「覆盖保存」） |
 | PATCH  | /files/:id                  | JWT | 重命名（body: `{ "name": "..." }`） |
 | POST   | /files/:id/move             | JWT | 移动（body: `{ "target_parent_id": "..." }`） |
 | DELETE | /files/:id                  | JWT | 移入回收站（软删除，若是资料夹则递归） |
@@ -486,6 +487,8 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | POST   | /files/:id/transcode        | JWT | 开始把视频转成 H.264/AAC（幂等，202） |
 | GET    | /files/:id/transcode/stream | JWT | 转好的 `video/mp4`，支持 Range |
 | POST   | /admin/media/ffmpeg/install | `AdminGuard` | 所有者安装固定版本的完整 ffmpeg（202，后台进行） |
+
+**覆盖保存（`PUT /files/:id/content`，R-083，网页 Markdown 编辑器用）：** 请求体即新内容（原样 UTF-8 字节，`Content-Type` 随意）；必须带 `If-Match: "<updated_at>"`（取自最近一次 `FileResponse`，引号可省）。成功 200 返回新的 `FileResponse`，其 `updated_at` 是下一次保存的 `If-Match`，同时按其他文件变更一样推送 SSE `Updated` 事件。只对本人未删除的文本文件有效（`text/*`、`application/json` 或无可识别扩展名）。错误：缺 `If-Match` 428 `PRECONDITION_REQUIRED`；版本不一致 412 `PRECONDITION_FAILED`（两个标签页互相覆盖的保护，内容不动）；超过 5 MiB（常量 `MAX_CONTENT_BYTES`）413 `PAYLOAD_TOO_LARGE`；资料夹/非文本/非 UTF-8 400；别人的文件、不存在、回收站里 404；硬盘剩余空间小于增量 507 `INSUFFICIENT_STORAGE`（没有按账户配额，这里的「配额」就是硬盘剩余空间）；硬盘不在 503。实现：同目录临时文件 + fsync，在持写锁事务里 `UPDATE ... WHERE updated_at = ?` 后 rename，失败回滚，故并发保存只有一个成功且不留半截文件。文本文件没有缩略图/媒体缓存，搜索只按名称，故无索引需要失效。
 
 ### 资料夹
 

@@ -46,6 +46,18 @@ pub enum AppError {
     #[error("{0}")]
     BadRequest(String),
 
+    /// 412：`If-Match` 与资源当前版本不一致（别处已改过）。
+    #[error("文件已被修改，请刷新后再保存")]
+    PreconditionFailed,
+
+    /// 428：该端点必须带 `If-Match`。
+    #[error("缺少 If-Match 请求头")]
+    PreconditionRequired,
+
+    /// 507：硬盘剩余空间不足以写入。
+    #[error("硬盘剩余空间不足")]
+    InsufficientStorage,
+
     /// 请求体 JSON 提取失败（语法、类型、Content-Type、过大），由 `ApiJson` 产生。
     #[error("{2}")]
     BadBody(StatusCode, &'static str, String),
@@ -106,6 +118,9 @@ impl AppError {
             AppError::NotFound
             | AppError::PayloadTooLarge
             | AppError::BadRequest(_)
+            | AppError::PreconditionFailed
+            | AppError::PreconditionRequired
+            | AppError::InsufficientStorage
             | AppError::BadBody(..) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
             }
@@ -126,6 +141,15 @@ impl AppError {
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
+            AppError::PreconditionFailed => {
+                (StatusCode::PRECONDITION_FAILED, "PRECONDITION_FAILED")
+            }
+            AppError::PreconditionRequired => {
+                (StatusCode::PRECONDITION_REQUIRED, "PRECONDITION_REQUIRED")
+            }
+            AppError::InsufficientStorage => {
+                (StatusCode::INSUFFICIENT_STORAGE, "INSUFFICIENT_STORAGE")
+            }
             AppError::BadBody(status, code, _) => (*status, code),
             AppError::Conflict(_) => (StatusCode::CONFLICT, "CONFLICT"),
             AppError::CodedConflict(code, _) => (StatusCode::CONFLICT, code),

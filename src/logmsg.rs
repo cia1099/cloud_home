@@ -138,6 +138,7 @@ catalog! {
     PhotoMetaFailed, "photo.meta.read_failed", "Failed to read photo metadata, left for backfill", "读取照片元数据失败，留待回填";
     PhotoExtMetaFailed, "photo.meta.ext_read_failed", "Failed to read extended photo metadata, left for backfill", "读取照片扩展元数据失败，留待回填";
     FileUploaded, "file.uploaded", "File uploaded", "上传文件";
+    FileContentSaved, "file.content_saved", "File content replaced", "覆盖保存文件内容";
     FileDownloaded, "file.downloaded", "File downloaded", "下载文件";
     FileViewed, "file.viewed", "File previewed or played", "预览/播放文件";
     FileRenamed, "file.renamed", "File renamed", "重命名文件";
