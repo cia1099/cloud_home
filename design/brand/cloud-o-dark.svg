@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Cloud Home">
+  <title>Cloud Home, variant O, inked outline in front of the glass, dark</title>
+  <defs>
+    <linearGradient id="od-bg" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#26272c"/><stop offset="1" stop-color="#0b0c0f"/></linearGradient>
+    <radialGradient id="od-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="od-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.36"/><stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>
+    <linearGradient id="od-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset=".55" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.4"/></linearGradient>
+    <clipPath id="od-tile"><path d="M657.6 0C785.85 0 849.98 0 898.96 24.96A229 229 0 0 1 999.04 125.04C1024 174.02 1024 238.15 1024 366.4L1024 657.6C1024 785.85 1024 849.98 999.04 898.96A229 229 0 0 1 898.96 999.04C849.98 1024 785.85 1024 657.6 1024L366.4 1024C238.15 1024 174.02 1024 125.04 999.04A229 229 0 0 1 24.96 898.96C0 849.98 0 785.85 0 657.6L0 366.4C0 238.15 0 174.02 24.96 125.04A229 229 0 0 1 125.04 24.96C174.02 0 238.15 0 366.4 0Z"/></clipPath>
+    <clipPath id="od-cloud"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(512 506) scale(1.2) translate(-522 -533.5)"/></clipPath>
+    <filter id="od-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="od-lift" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000" flood-opacity="0.4"/></filter>
+    
+    <g id="od-back"><rect width="1024" height="1024" fill="url(#od-bg)"/><circle cx="512" cy="430" r="380" fill="url(#od-glow)"/></g>
+  </defs>
+  <g clip-path="url(#od-tile)">
+    <use href="#od-back"/>
+    <g clip-path="url(#od-cloud)"><use href="#od-back" filter="url(#od-blur)"/></g>
+    <g filter="url(#od-lift)"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(512 506) scale(1.2) translate(-522 -533.5)" fill="url(#od-glass)"/></g>
+    <path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(512 506) scale(1.2) translate(-522 -533.5)" fill="none" stroke="url(#od-edge)" stroke-width="5"/>
+    <g fill="none" stroke="#eaf3ff" stroke-opacity=".92" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"><path d="M407 504L512 424L617 504V620H407Z"/><path d="M574 458V430H602V482"/><path d="M490 620V580A22 22 0 0 1 534 580V620" stroke-width="20"/></g>
+  </g>
+</svg>

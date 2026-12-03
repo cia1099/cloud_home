@@ -129,3 +129,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 你说 H 不错，但房子偏大、太居中。两个方案都保留 H 的半透明云朵并缩小房子；J 把房子移到一侧，K 把房子放进云里。
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。J 在 16 px 只能看到云朵和露出的屋顶（32 px 起清晰）；K 的房子在 16 px 会消失，favicon 改用实心房子。
 - zh If approved: 设计师删除其余方案（A 到 I 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
+
+### A-013 [ ] Cloud icon round 5: choose one of L, M, N, O, P — 2026-12-03 — requested by manager
+- What: pick one icon and write its letter in the issue note. All five keep J's translucent cloud, centred on the tile, with a smaller house centred inside it (the house sits between the cloud's box centre and its visual weight, about a third of the cloud's width). They differ in how the house meets the glass. L: outline house behind the frosted glass. M: solid house with a door knocked out of the glass. N: outline house with a round window, engraved into the glass as a groove. O: outline house with chimney and door, drawn crisp on top. P: only a roof chevron over an arched doorway. Designer's recommendation: N (M if small-size clarity matters most). Files and a rendered sheet are in design/brand/ (cloud-l to cloud-p, cloud-round5-sheet.png); the report-site page is published by the frontend later.
+- Why: you asked to keep J, make the house smaller and centre it in the cloud, and to see more than three ideas.
+- Risk: low now; the chosen mark goes into favicon, sign-in and the report site later. Checked in a headless browser only, not on a device or in the system's own Liquid Glass masking. At 16 px the favicon is flat: M, N and P stay legible, L and O are weakest.
+- If approved: designer removes the other variants (A to K and the losers), fine-tunes the winner, frontend applies it. If denied: your note says what to change.
+- zh title: 云朵图标第五轮：从 L、M、N、O、P 中选一个
+- zh What: 选一个并在 issue 备注里写字母。五个方案都保留 J 的半透明云朵（云朵在图标正中），里面放一个更小、居中的房子（位于云朵外框中心与视觉重心之间，宽度约为云朵的三分之一）。区别在于房子与玻璃的关系。L：房子描边，在磨砂玻璃后面。M：实心房子，连门一起从玻璃中镂空。N：描边房子加一个圆窗，像刻在玻璃里的凹槽。O：描边房子带烟囱和门，清晰地画在玻璃上。P：只有屋顶折线加拱形门洞。设计师推荐 N（若最看重小尺寸清晰度则选 M）。文件和渲染预览在 design/brand/（cloud-l 到 cloud-p、cloud-round5-sheet.png）；报告站页面稍后由前端发布。
+- zh Why: 你要求保留 J，让房子更小并居中于云朵里，并希望看到不止三种思路。
+- zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：M、N、P 仍清晰，L 和 O 最弱。
+- zh If approved: 设计师删除其余方案（A 到 K 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
