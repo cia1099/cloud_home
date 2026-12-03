@@ -185,4 +185,4 @@ Follow `CLAUDE.md`, `spec/backend.md`, `spec/update.md`. Backend migrations are 
 | 2026-12-02 | Owner issue #17: A-007 approved (ffmpeg as child process, system first, optional pinned static build). R-076(d) unblocked. |
 | 2026-12-03 | Owner issue #19: added R-081 (folder colours, P1). Owner issue #18: A-010 denied with a brief for icon round 4 (see R-072). |
 | 2026-12-03 | Owner issue #20: R-075 accepted (done). R-076 backend + UI complete, now review (Linux ffmpeg pins untested on real devices). |
-| 2026-12-03 | Owner issue #21: A-012 denied: keep J but centre the house in the cloud, and propose more than 3 ideas (R-072 round 5). Issues #22/#23: added R-082 (PDF preview) and R-083 (Markdown preview + edit), both P2. |
+| 2026-12-03 | Owner issue #21: A-012 denied: keep J but centre the house in the cloud, and propose more than 3 ideas (R-072 round 5). Issues #22/#23: added R-082 (PDF preview) and R-083 (Markdown preview + edit), both P2. || 2026-12-03 | Owner issue #24: A-013 denied: keep J, M and a J+M/O mix (J layout, house of M or O); N dropped; house must look more realistic; keep the translucent cloud (R-072 round 6). |

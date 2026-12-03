@@ -130,7 +130,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。J 在 16 px 只能看到云朵和露出的屋顶（32 px 起清晰）；K 的房子在 16 px 会消失，favicon 改用实心房子。
 - zh If approved: 设计师删除其余方案（A 到 I 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
 
-### A-013 [ ] Cloud icon round 5: choose one of L, M, N, O, P — 2026-12-03 — requested by manager
+### A-013 [!] Cloud icon round 5: choose one of L, M, N, O, P — 2026-12-03 — requested by manager
 - What: pick one icon and write its letter in the issue note. All five keep J's translucent cloud, centred on the tile, with a smaller house centred inside it (the house sits between the cloud's box centre and its visual weight, about a third of the cloud's width). They differ in how the house meets the glass. L: outline house behind the frosted glass. M: solid house with a door knocked out of the glass. N: outline house with a round window, engraved into the glass as a groove. O: outline house with chimney and door, drawn crisp on top. P: only a roof chevron over an arched doorway. Designer's recommendation: N (M if small-size clarity matters most). Files and a rendered sheet are in design/brand/ (cloud-l to cloud-p, cloud-round5-sheet.png); the report-site page is published by the frontend later.
 - Why: you asked to keep J, make the house smaller and centre it in the cloud, and to see more than three ideas.
 - Risk: low now; the chosen mark goes into favicon, sign-in and the report site later. Checked in a headless browser only, not on a device or in the system's own Liquid Glass masking. At 16 px the favicon is flat: M, N and P stay legible, L and O are weakest.
@@ -140,3 +140,4 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 你要求保留 J，让房子更小并居中于云朵里，并希望看到不止三种思路。
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：M、N、P 仍清晰，L 和 O 最弱。
 - zh If approved: 设计师删除其余方案（A 到 K 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
+- Owner note: DENIED (issue #24). Keep J, M and a mix: J layout (cloud placement) with the house from M or O. N rejected (window as a dot, not recognisable as a house). Only M and O read as houses; make the house more realistic. Keep the translucent cloud.
