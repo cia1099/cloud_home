@@ -538,20 +538,20 @@ a.cell { color: var(--text); }
 .fc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 12.5px; color: var(--text-2); }
 .fc-head b { font-weight: 600; color: var(--text); min-height: 1.3em; }
 .fc-swatches { display: flex; justify-content: space-between; gap: 4px; padding: 0 3px; }
-.menu .swb { width: 26px; height: 26px; padding: 0; flex: none; border-radius: 50%; background: none; display: grid; place-items: center; }
-.menu .swb:hover, .menu .swb:focus-visible { background: none; }
-.menu .swb:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; }
-.sw { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(var(--s1), var(--s2)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); transition: transform var(--d1) var(--ease); }
-.sw .ic { stroke-width: 3.2; }
-.swb:hover .sw { transform: scale(1.1); }
-.swb[aria-checked=true] .sw { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
-.sw.yellow { color: #3a2a00; }
-.sw.none { background: var(--surface); color: var(--text-2); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-.swb[aria-checked=true] .sw.none { box-shadow: inset 0 0 0 1.5px var(--line-strong), 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
-.menu .swb[aria-disabled=true], .fc-opt[aria-disabled=true] { opacity: .4; cursor: not-allowed; }
-.menu .swb[aria-disabled=true]:hover .sw { transform: none; }
+.menu .fcb { width: 26px; height: 26px; padding: 0; flex: none; border-radius: 50%; background: none; display: grid; place-items: center; }
+.menu .fcb:hover, .menu .fcb:focus-visible { background: none; }
+.menu .fcb:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; }
+.fcs { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(var(--s1), var(--s2)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); transition: transform var(--d1) var(--ease); }
+.fcs .ic { stroke-width: 3.2; }
+.fcb:hover .fcs { transform: scale(1.1); }
+.fcb[aria-checked=true] .fcs { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.fcs.yellow { color: #3a2a00; }
+.fcs.none { background: var(--surface); color: var(--text-2); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.fcb[aria-checked=true] .fcs.none { box-shadow: inset 0 0 0 1.5px var(--line-strong), 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.menu .fcb[aria-disabled=true], .fc-opt[aria-disabled=true] { opacity: .4; cursor: not-allowed; }
+.menu .fcb[aria-disabled=true]:hover .fcs { transform: none; }
 .fc-note { font-size: 12px; color: var(--text-2); margin-top: 6px; }
-@media (forced-colors: active) { .swb[aria-checked=true] .sw { outline: 3px solid Highlight; } }
+@media (forced-colors: active) { .fcb[aria-checked=true] .fcs { outline: 3px solid Highlight; } }
 .dialog.sheet { width: min(560px, 100%); max-width: none; margin: auto auto 0; border-radius: 22px 22px 0 0; padding: 20px 0 calc(20px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
 .dialog.sheet h2 { padding: 0 20px; font-size: 17px; }
 .dialog.sheet > .btn { margin: 8px 20px 0; width: calc(100% - 40px); height: 50px; }
@@ -559,6 +559,6 @@ a.cell { color: var(--text); }
 .fc-sheet-name { display: flex; align-items: center; gap: 10px; margin: 0 20px; color: var(--text-2); font-size: 14px; overflow-wrap: anywhere; }
 .fc-opt { display: grid; grid-template-columns: 28px 1fr 20px; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 20px; font-size: 17px; text-align: start; color: var(--text); }
 .fc-opt[aria-checked=true] { background: var(--accent-tint); }
-.fc-opt .sw { width: 28px; height: 28px; }
+.fc-opt .fcs { width: 28px; height: 28px; }
 .fc-opt:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: -3px; }
-@media (prefers-reduced-motion: reduce) { .sw { transition: none; } .swb:hover .sw { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fcs { transition: none; } .fcb:hover .fcs { transform: none; } }

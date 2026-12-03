@@ -8,7 +8,7 @@ import { COLOR_NAME_KEY, FOLDER_COLORS, type FolderColor } from './folderColor'
 /** `'mixed'`: several folders with different colours, so no option is checked. */
 export type PickerValue = FolderColor | null | 'mixed'
 /** Sets the colour on the server (`previous` is what Undo restores); resolves to false when it failed, so the picker can put the check mark back. */
-export type ApplyColor = (color: FolderColor | null, previous: PickerValue) => Promise<boolean>
+type ApplyColor = (color: FolderColor | null, previous: PickerValue) => Promise<boolean>
 
 const OPTIONS: readonly (FolderColor | null)[] = [null, ...FOLDER_COLORS]
 
@@ -49,7 +49,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>, axis: 'x' | 'y') {
 
 function Dot({ color, checked }: { color: FolderColor | null; checked: boolean }) {
   return (
-    <span className={color ? `sw ${color}` : 'sw none'} style={swatchStyle(color)} aria-hidden="true">
+    <span className={color ? `fcs ${color}` : 'fcs none'} style={swatchStyle(color)} aria-hidden="true">
       {checked ? (
         <Icon name="check" size={14} />
       ) : (
@@ -85,7 +85,7 @@ export function ColorRow({ initial, disabled, apply }: { initial: PickerValue; d
               key={color ?? 'none'}
               type="button"
               role="radio"
-              className="swb"
+              className="fcb"
               aria-checked={value === color}
               aria-disabled={disabled || undefined}
               aria-label={name}
