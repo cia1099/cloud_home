@@ -1,0 +1,49 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "PDF preview, Markdown save API, icon round 5",
+  "zh": "PDF 预览、Markdown 保存接口、图标第五轮"
+ },
+ "summary": {
+  "en": "Your issues #21-#23 are handled. PDF preview (R-082) works in the web app and on public share pages (pdf.js, lazy-loaded; checked in Chromium on desktop and phone width, not in real iOS Safari). The backend can now save edited text files (PUT /files/{id}/content with a version check, 5 MiB cap); the Markdown preview and editor (R-083) are being built on top of it. Icon round 5 (L to P, house centred in the cloud, five different ideas) is on the Decisions page as A-013: please pick a letter. Checks: cargo 241+76+12+7 tests pass, clippy only the known test warning, UI build ok with 226 tests.",
+  "zh": "你的 issue #21-#23 已处理。PDF 预览（R-082）已可在网页应用和公开分享页使用（pdf.js，按需加载；已在 Chromium 的桌面与手机宽度下检查，未在真实 iOS Safari 测试）。后端现在可以保存编辑后的文本文件（PUT /files/{id}/content，带版本检查，上限 5 MiB）；Markdown 预览与编辑器（R-083）正在此基础上开发。图标第五轮（L 到 P，房子居中于云朵内，五种不同方案）已作为 A-013 放在决策页，请在备注里写下字母。检查：cargo 测试 241+76+12+7 通过，clippy 仅有已知的测试警告，界面构建成功，226 项测试通过。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "PDF preview ready, icon A-013 open",
+   "zh": "PDF 预览就绪，图标 A-013 待选"
+  }
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-082 (review):** PDF preview in the web app and on public shares; screenshots in plan/media/R-082 in the repo.",
+      "zh": "**R-082（待审阅）：** 网页应用和公开分享页可预览 PDF；截图在仓库 plan/media/R-082。"
+     },
+     {
+      "en": "**R-083 (in progress):** backend save endpoint merged; Markdown preview and editor in progress.",
+      "zh": "**R-083（进行中）：** 后端保存接口已合并；Markdown 预览与编辑器开发中。"
+     },
+     {
+      "en": "**R-072:** A-012 denied per your note; round 5 (L to P) published as A-013.",
+      "zh": "**R-072：** 按你的备注否决 A-012；第五轮（L 到 P）作为 A-013 发布。"
+     }
+    ]
+   }
+  }
+ ]
+}
