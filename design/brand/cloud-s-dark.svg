@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Cloud Home">
+  <title>Cloud Home, variant S, solid house in front of the glass, dark</title>
+  <defs>
+    <linearGradient id="sd-bg" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#26272c"/><stop offset="1" stop-color="#0b0c0f"/></linearGradient>
+    <radialGradient id="sd-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sd-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.36"/><stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>
+    <linearGradient id="sd-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset=".55" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+    <clipPath id="sd-tile"><path d="M657.6 0C785.85 0 849.98 0 898.96 24.96A229 229 0 0 1 999.04 125.04C1024 174.02 1024 238.15 1024 366.4L1024 657.6C1024 785.85 1024 849.98 999.04 898.96A229 229 0 0 1 898.96 999.04C849.98 1024 785.85 1024 657.6 1024L366.4 1024C238.15 1024 174.02 1024 125.04 999.04A229 229 0 0 1 24.96 898.96C0 849.98 0 785.85 0 657.6L0 366.4C0 238.15 0 174.02 24.96 125.04A229 229 0 0 1 125.04 24.96C174.02 0 238.15 0 366.4 0Z"/></clipPath>
+    <clipPath id="sd-cloud"><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(496 566) scale(1.0) translate(-516 -517)"/></clipPath>
+    <filter id="sd-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="sd-lift" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000" flood-opacity="0.4"/></filter>
+    <g id="sd-back"><rect width="1024" height="1024" fill="url(#sd-bg)"/><circle cx="560" cy="420" r="380" fill="url(#sd-glow)"/></g>
+    
+  </defs>
+  <g clip-path="url(#sd-tile)">
+    <use href="#sd-back"/>
+    <g clip-path="url(#sd-cloud)"><use href="#sd-back" filter="url(#sd-blur)"/></g>
+    <g filter="url(#sd-lift)" ><path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(496 566) scale(1.0) translate(-516 -517)" fill="url(#sd-glass)"/></g>
+    <path d="M344 731H680A132 132 0 0 0 698 468A197 197 0 0 0 318 501A117 117 0 0 0 344 731Z" transform="translate(496 566) scale(1.0) translate(-516 -517)" fill="none" stroke="url(#sd-edge)" stroke-width="5"/>
+    <g transform="translate(656 494) scale(1.3) translate(-632 -516)"><g filter="url(#sd-lift)"><path d="M684 296H712V360H684Z M510 404L632 288L754 404Z M532 396H732V516H532Z" fill="#eaf3ff" stroke="#eaf3ff" stroke-width="2" stroke-linejoin="round"/></g>
+    <path d="M556 440H596V516H556Z M634 428H706V484H634Z" fill="url(#sd-bg)"/><path d="M670 428V484M634 456H706" stroke="#eaf3ff" stroke-width="6"/></g>
+  </g>
+</svg>

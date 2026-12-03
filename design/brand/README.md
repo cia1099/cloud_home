@@ -46,3 +46,16 @@ Rendered check (viewed): all five are centred and read as a house in a cloud at 
 apple-design review (`app-icons.md`, `icons.md`, `dark-mode.md`, own judgment where noted). Findings and changes: (1) first pass had the cloud too small in the tile (about 64% wide), so the house dropped below legibility; cloud scaled from 1.1 to 1.2. (2) L's behind-glass house was almost invisible in light; stroke widened to 38 u, frost blur cut from 7 to 3, colour darkened. It stays the faintest: that is the nature of the idea, not a bug. (3) N and L looked alike in light, so N got the round window and a wider groove to make it a different idea. (4) Dark variants keep pale-blue or white-ish marks over graphite, no pure white and no extra hue. (5) No text; one brand hue. (6) Judgment: a house engraved into glass (M, N) keeps the translucency the owner values, because the glass stays one shape; marks drawn on top (O, P) read more like a UI glyph than an icon.
 
 Recommendation: N (outline, as the owner asked, engraved so it stays part of the glass, with a window that gives it a face); M if legibility at 16 px matters most. J to O are not removed; the owner's choice decides which files are deleted.
+
+## Round 6 (R-072, A-014)
+
+Owner note on A-013: keep J, M and a mix; use J's layout (cloud centred, house to the upper right) with a more realistic house taken from M (solid) or O (outline with chimney and door). N rejected. All four variants (`cloud-{q,r,s,t}.svg`, each with `-dark` and `-favicon`) use J's cloud placement and one shared house: pitched roof with eaves overhang, chimney, a door and a four-pane window, body proportion about 5:3, scaled 1.3 and set so most of it clears the cloud. The cloud stays translucent. Comparison with J, M, O: `cloud-round6-sheet.png`. The generator is not kept; the SVGs are the source.
+
+| | House | Meets the glass |
+|---|---|---|
+| **Q** | Solid (M's silhouette) with door and window holes | Behind the glass; frosted where they overlap |
+| **R** | Outline (O's drawing, thinner stroke) | Behind the glass, like J; most detail, weakest small |
+| **S** | Solid, door and window in tile colour | In front of the glass with a soft lift shadow; crispest |
+| **T** | Solid, knocked out of the glass (M's mechanism) | Where it overlaps the cloud the house becomes a clear window; small slivers where the blur meets the cut |
+
+Favicons are flat: cloud and house in white with a tile-colour halo between them (Q, T: cloud in front; S: house in front; R: thick-stroke outline). 16 px check: S and Q read as a house on a cloud; T and R lose the window and show a roof on a cloud.

@@ -141,3 +141,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：M、N、P 仍清晰，L 和 O 最弱。
 - zh If approved: 设计师删除其余方案（A 到 K 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
 - Owner note: DENIED (issue #24). Keep J, M and a mix: J layout (cloud placement) with the house from M or O. N rejected (window as a dot, not recognisable as a house). Only M and O read as houses; make the house more realistic. Keep the translucent cloud.
+
+### A-014 [!] Cloud icon round 6: choose one of Q, R, S, T (J, M, O for reference) — 2026-12-03 — requested by manager
+- What: pick one icon and write its letter in the issue note. All four use J's layout (translucent cloud centred, house up and to the right) with one realistic house: pitched roof with eaves, chimney, door and a four-pane window. Q: solid house behind the glass (M's silhouette). R: outline house behind the glass (O's drawing, like J). S: solid house in front of the glass, door and window in the tile colour. T: solid house knocked out of the glass where it overlaps the cloud. Designer's recommendation: S (Q if you want the house inside the glass like J). Files and a rendered sheet with J, M, O beside them are in design/brand/ (cloud-q to cloud-t, cloud-round6-sheet.png).
+- Why: you asked for J's layout with a more realistic house from M or O, and kept the translucent cloud.
+- Risk: low now; the chosen mark goes into favicon, sign-in and the report site later. Checked in a headless browser only, not on a device or in the system's own Liquid Glass masking. At 16 px the favicon is flat: S and Q read as a house on a cloud; R and T lose the window. T has small slivers where the blur meets the cut-out.
+- If approved: designer removes the other variants (A to P and the losers), fine-tunes the winner, frontend applies it. If denied: your note says what to change.
+- zh title: 云朵图标第六轮：从 Q、R、S、T 中选一个（J、M、O 供对照）
+- zh What: 选一个并在 issue 备注里写字母。四个方案都采用 J 的布局（半透明云朵居中，房子在右上方），并使用同一个更写实的房子：带屋檐的坡屋顶、烟囱、门和四格窗。Q：实心房子在玻璃后面（M 的剪影）。R：描边房子在玻璃后面（O 的画法，与 J 相同）。S：实心房子在玻璃前面，门和窗用图标底色。T：实心房子，与云朵重叠处从玻璃中镂空。设计师推荐 S（若希望房子像 J 那样嵌在玻璃里则选 Q）。文件和与 J、M、O 并排的渲染预览在 design/brand/（cloud-q 到 cloud-t、cloud-round6-sheet.png）。
+- zh Why: 你要求用 J 的布局，配 M 或 O 的更写实的房子，并保留半透明云朵。
+- zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：S 和 Q 仍能读成云上的房子，R 和 T 会丢失窗户。T 在模糊与镂空交界处有细小的瑕疵。
+- zh If approved: 设计师删除其余方案（A 到 P 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
