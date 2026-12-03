@@ -1,0 +1,45 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Icon round 6 (A-014), Markdown editor merged",
+  "zh": "图标第六轮（A-014）、Markdown 编辑器已合并"
+ },
+ "summary": {
+  "en": "Your issue #24 is handled: A-013 is denied and round 6 is ready. Variants Q, R, S and T keep J's layout with a more realistic house (pitched roof, chimney, door, four-pane window); J, M and O are shown for reference. The designer recommends S (Q if you want the house inside the glass). Please pick a letter on the Decisions page (A-014). Checked in a headless browser only; the page was verified by build, type check and link check (31 pages, 913 links), not looked at by a person. Markdown preview and editor (R-083) is merged and waiting for your review.",
+  "zh": "你的 issue #24 已处理：A-013 被否决，第六轮已就绪。Q、R、S、T 保留 J 的布局并使用更写实的房子（斜屋顶、烟囱、门、四格窗）；J、M、O 作为参照。设计师推荐 S（若希望房子在玻璃内则选 Q）。请在决策页（A-014）选一个字母。仅在无头浏览器中检查；页面通过构建、类型检查和链接检查（31 页，913 个链接）验证，尚无人工查看。Markdown 预览与编辑器（R-083）已合并，待你审阅。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "Icon A-014 open",
+   "zh": "图标 A-014 待选"
+  }
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-072:** A-013 denied per your note; round 6 (Q to T) published as A-014.",
+      "zh": "**R-072：** 按你的备注否决 A-013；第六轮（Q 到 T）作为 A-014 发布。"
+     },
+     {
+      "en": "**R-083 (review):** Markdown preview and editor merged.",
+      "zh": "**R-083（待审阅）：** Markdown 预览与编辑器已合并。"
+     }
+    ]
+   }
+  }
+ ]
+}
