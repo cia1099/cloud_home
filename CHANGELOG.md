@@ -45,7 +45,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Pinned ffmpeg downloads (R-076).** `packaging/ffmpeg-pins.json` lists, per
   shipped target, the ffmpeg build that may be offered for download: source URL,
   version, licence, minimum OS and sha256, each checked by downloading and
-  hashing. No installer yet.
+  hashing.
+- **Install ffmpeg from Settings (R-076d, A-007).** New owner-only
+  `POST /admin/media/ffmpeg/install` (same shared admin password and local
+  network rule as `/admin/update`; audit-logged) downloads the pinned build for
+  this computer from `packaging/ffmpeg-pins.json` (main URL, then mirrors, two
+  tries each), checks the SHA-256 of the download and of the extracted program,
+  runs a self-test (`-version`, a one-second real conversion, capability probe)
+  and keeps it under `{UPDATE_ROOT}/ffmpeg/` only if everything passes; on any
+  failure nothing is left behind. No root needed. The installed copy is a
+  fallback: the ffmpeg already on the computer is used for every file it can
+  handle, and the installed one only when there is none or when the other lacks
+  a decoder or encoder the file needs (chosen per file). `GET /media/capabilities`
+  gains `install` (`available`, `phase`, version, license, publisher, size,
+  `last_error`) and `transcode_enabled`. Errors: `FFMPEG_INSTALL_UNAVAILABLE`,
+  `FFMPEG_INSTALL_IN_PROGRESS`, `FFMPEG_ALREADY_INSTALLED`. New dependency
+  `liblzma` (MIT/Apache-2.0; builds xz from bundled C source) to unpack
+  `.tar.xz`; `.zip` reuses `async_zip`.
+- **On-demand transcoding to H.264/AAC (R-076d, A-007).** Off by default; set
+  `TRANSCODE_ENABLED=true` (and optionally `TRANSCODE_MAX_JOBS`, 1 by default).
+  `GET`/`POST /files/{id}/transcode` report and start a conversion (states
+  `unavailable`, `idle`, `queued`, `running` with `progress`, `ready`, `failed`),
+  `GET /files/{id}/transcode/stream` plays the result as `video/mp4` with Range
+  support. H.264 video and AAC audio are copied, the rest is re-encoded. Results
+  are cached per account under `users/{owner}/.media/` and never recomputed. The
+  same endpoints exist for files shared with you and public share pages.
+  Clear 409 error codes: `TRANSCODE_DISABLED`, `TRANSCODE_NO_FFMPEG`,
+  `TRANSCODE_CODEC_MISSING`, `TRANSCODE_BUSY`, `TRANSCODE_NOT_READY`.
+- **ffmpeg pins are signed and re-checked (R-076d).** `make_manifest.py` copies
+  `packaging/ffmpeg-pins.json` into the signed `manifest.json` as `ffmpeg_pins`;
+  a weekly workflow (`.github/workflows/ffmpeg-pins.yml`, script
+  `scripts/check_ffmpeg_pins.py`) downloads every pinned build and compares size
+  and hashes.
+- Wiki page "Video and audio formats": which formats play in a browser, what
+  ffmpeg adds and how to turn conversion on.
+
+### Changed
+- **Breaking (API):** in `GET /media/capabilities`, the `transcode_h264` feature
+  is now `available` only when `TRANSCODE_ENABLED=true` and either ffmpeg (the
+  one on the computer or the installed one) can write H.264, AAC and MP4. Before
+  it only described what ffmpeg could do. The response also gained `install` and
+  `transcode_enabled`.
 
 ## [0.3.1] - 2026-11-30
 

@@ -7,7 +7,7 @@
 ```
 git tag vX.Y.Z ─► GitHub Actions (.github/workflows/release.yml)
                   ├─ 构建 3 个目标：aarch64/x86_64 Linux(musl)、aarch64 macOS
-                  ├─ 生成 manifest.json（每目标 url + sha256 + size）
+                  ├─ 生成 manifest.json（每目标 url + sha256 + size；另带 `ffmpeg_pins`，即 packaging/ffmpeg-pins.json 的副本，随签名一起受保护，R-076d）
                   └─ 用 minisign 私钥签名 → manifest.json.minisig → 发布 Release
 
 设备：update::checker（每 UPDATE_CHECK_INTERVAL_HOURS 小时）

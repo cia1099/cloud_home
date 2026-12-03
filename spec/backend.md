@@ -115,7 +115,7 @@ cloud_home/
     │   ├── photos.rs     # /photos（照片流、时间线、探索、重复、最大）
     │   ├── albums.rs     # /photos/albums*、/photos/favorites、/photos/hidden、/folders/:id/hide-from-photos
     │   ├── subtitles.rs  # /files/:id/subtitles*（字幕；收件人与公开分享的同名端点复用其响应函数）
-    │   ├── media.rs      # /media/capabilities、/files/:id/media、/files/:id/poster（封面、标签、能力报告）
+    │   ├── media.rs      # /media/capabilities、/files/:id/media、/files/:id/poster（封面、标签、能力报告）、/files/:id/transcode*、/admin/media/ffmpeg/install
     │   ├── trash.rs      # /trash/*
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
@@ -125,7 +125,9 @@ cloud_home/
     │   ├── file_service.rs   # 文件业务逻辑（上传/下载/移动）
     │   ├── user_service.rs   # 用户与身份（凭证/标识）、账户软删除与还原
     │   ├── otp_service.rs    # 验证码签发/投递/校验（投递目前为日志占位）
-    │   ├── ffmpeg_service.rs # 侦测与探测外部 ffmpeg（子进程，不链接）、能力报告
+    │   ├── ffmpeg_service.rs # 侦测与探测外部 ffmpeg（system / downloaded 两份，子进程，不链接）、按文件挑选、能力报告
+    │   ├── ffmpeg_install.rs # 所有者触发的 ffmpeg 安装：固定构建下载、sha256 校验、解包、自检
+    │   ├── transcode_service.rs # 按需转码为 H.264/AAC 分段 MP4：任务表、并发上限、缓存
     │   ├── media_service.rs  # 视频封面与时长（ffmpeg）、音频标签与封面（lofty），惰性生成并缓存
     │   ├── trash_service.rs  # 软删除、恢复、清理
     │   └── share_service.rs  # token 生成与验证
@@ -479,7 +481,11 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 | GET    | /files/:id/subtitles/:sid   | JWT | 以 WebVTT（`text/vtt`）返回其中一条字幕，SRT 即时转换 |
 | GET    | /files/:id/media            | JWT | 音频 / 视频的时长、画面尺寸、标签、是否有封面（见「媒体封面与标签」） |
 | GET    | /files/:id/poster           | JWT | 封面 JPEG（最长边 640 px），没有封面 404 |
-| GET    | /media/capabilities         | JWT | ffmpeg 来源与各格式、各功能的可用情况（任何登录用户可读） |
+| GET    | /media/capabilities         | JWT | ffmpeg 来源与各格式、各功能的可用情况、安装状态（任何登录用户可读） |
+| GET    | /files/:id/transcode        | JWT | 转码状态（`unavailable` / `idle` / `queued` / `running` / `ready` / `failed`，见「转码」） |
+| POST   | /files/:id/transcode        | JWT | 开始把视频转成 H.264/AAC（幂等，202） |
+| GET    | /files/:id/transcode/stream | JWT | 转好的 `video/mp4`，支持 Range |
+| POST   | /admin/media/ffmpeg/install | `AdminGuard` | 所有者安装固定版本的完整 ffmpeg（202，后台进行） |
 
 ### 资料夹
 
@@ -683,7 +689,7 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
 
 **ffmpeg 是可选的外部程序**（审批 A-007）：只作为子进程调用，不链接、不随程序打包。启动时侦测一次，顺序：
 `FFMPEG_PATH` → `PATH` → `/opt/homebrew/bin` → `/usr/local/bin` → `/usr/bin` → `{UPDATE_ROOT}/ffmpeg/ffmpeg`
-（程序自己下载的那份，`source` 为 `downloaded`）。每个候选先用 `-version` 确认自报为 ffmpeg，再用
+（程序自己下载的那份，`source` 为 `downloaded`；与 system 各探测一份、互不替代，见「转码」）。每个候选先用 `-version` 确认自报为 ffmpeg，再用
 `-decoders`、`-encoders`、`-muxers` 探测能力。找不到就当它不存在：视频没有封面，其余功能不受影响，不报错。
 许可证类别取自 `-version` 的 configuration 行（`LGPL` / `GPL` / `non-free`）。
 
@@ -695,12 +701,19 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
   "formats": [ { "id": "h264", "name": "H.264 video", "can_read": true, "can_write": true, "note": "ffmpeg can read and write H.264 video." }, … ],
   "features": [ { "id": "video_posters", "available": true, "message": "Videos get a poster frame and a duration." },
                 { "id": "audio_covers", "available": true, "message": "…" },
-                { "id": "transcode_h264", "available": true, "message": "ffmpeg can convert videos to H.264/AAC for the browser." } ] } }
+                { "id": "transcode_h264", "available": false, "message": "Conversion is off. The owner can turn it on with TRANSCODE_ENABLED=true." } ],
+  "transcode_enabled": false,
+  "install": { "available": true, "phase": "idle", "version": "9.1", "license": "GPL-3.0-or-later (…)", "publisher": "…",
+               "size_bytes": 28623086, "last_error": null, "message": "A full ffmpeg can be installed. …" } } }
 ```
 
 `source` 是 `system`、`downloaded` 或 `none`（`none` 时 `version`、`license` 为 null）。`formats` 固定含
 `h264`、`hevc`、`aac`、`mp3`、`mjpeg`（读 / 写）与 `hls`、`fmp4`（只有写；读为 null）。`note` / `message` 是给人看的
-英文大白话，前端可直接显示，也可按 `id` 自行翻译。`transcode_h264` 只说明「这份 ffmpeg 有能力转」，转码本身另做。
+英文大白话，前端可直接显示，也可按 `id` 自行翻译。`formats` 与 `ffmpeg` 描述 system 那份（没有 system 时是 downloaded）。
+`transcode_h264.available` = 总开关 `transcode_enabled`（`TRANSCODE_ENABLED`）打开，**且** system 或 downloaded 任意一份
+有 H.264 编码器、AAC 编码器与 MP4 输出。`install` 是「安装完整版 ffmpeg」的状态：`available` 为 false 表示这个发布目标
+没有可信的固定构建（前端不显示安装按钮）；`phase` 为 `idle` / `downloading` / `verifying` / `testing` / `failed`
+（失败时 `last_error` 写原因）；非所有者只读它，显示「请联系所有者」。
 
 `GET /files/:id/media` 返回 `{ kind: "video"|"audio", duration_seconds, width, height, title, artist, album, has_poster }`
 （读不出来的字段为 null）；`GET /files/:id/poster` 返回 JPEG（最长边 640 px，只缩小不放大），`has_poster` 为 false
@@ -718,8 +731,54 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
 - **安全**：ffmpeg 的参数里只有服务端生成的物理路径；输入限定 `-protocol_whitelist file` 与
   `-format_whitelist`（普通媒体封装，不含 HLS / concat 等会按文件内容去打开别的路径或网址的格式），
   `-nostdin`，用户上传的任意文件因此不能借 ffmpeg 读服务器上的别的文件或访问网络。
-- **钉住的下载**：`packaging/ffmpeg-pins.json` 记录每个发布目标可下载的 ffmpeg 构建（地址、版本、许可证、最低系统、
-  sha256）。目前只有清单，安装器后续再做；没有可信构建的目标写在 `unpinned` 里。
+- **钉住的下载**：`packaging/ffmpeg-pins.json` 记录每个发布目标可下载的 ffmpeg 构建（主地址 `url` 与备用 `mirrors`、版本、
+  许可证、最低系统、整包 `sha256`、压缩包里的 `member` 与它的 `member_sha256`）；没有可信构建的目标写在 `unpinned` 里。
+  这份清单编进程序，并被 `scripts/make_manifest.py` 复制进验签的 `manifest.json`（`ffmpeg_pins`，供审计与定时检查）。
+
+### ffmpeg 安装（R-076d，审批 A-007）
+
+`POST /admin/media/ffmpeg/install`：**只有所有者**——与 `/admin/update` 同一道 `AdminGuard`（`X-Admin-Password` + 本机 / 内网
+来源；登录令牌不够）。不涉及用户数据，因此不涉及账户隔离。成功受理返回 202 与最新的能力报告，安装在后台进行：
+
+1. 依次从 `url`、`mirrors` 下载（流式、边收边算 sha256、大小必须等于 `size_bytes`、两个数据块之间最多停 60 秒），
+   整包 `sha256` 对不上就丢掉换下一个地址；
+2. 只从压缩包里解出 `member` 这一个文件（`.zip` 与 `.tar.xz`，不信任归档里的路径），再核对 `member_sha256`；
+3. 自检：`-version`、能力探测（要有 H.264 与 AAC 编码器和 MP4 输出）、一秒钟的真实转码；
+4. 通过才放到 `{UPDATE_ROOT}/ffmpeg/ffmpeg`（在 `versions/` 之外，更新不会冲掉它），随即刷新能力报告，**不用重启**。
+   任何一步失败都删光下载的内容，`phase` 变 `failed`、`last_error` 写原因，可以重试。不需要 root。
+
+错误（409，`error.code`）：`FFMPEG_INSTALL_UNAVAILABLE`（这个发布目标没有可信构建）、`FFMPEG_INSTALL_IN_PROGRESS`、
+`FFMPEG_ALREADY_INSTALLED`。审计事件 `admin.media.ffmpeg_install`（`accepted` / `success` / `failure`）。
+
+**谁用哪份 ffmpeg**：system（用户自己装的）优先，能处理的文件**永远**用它；downloaded 只在没有 system、或 system 缺这个文件需要的
+解码器 / 编码器时才用，按文件从能力探测结果里挑（`Tools::pick`）。封面与时长用 system，没有 system 才用 downloaded。
+
+### 转码（R-076d）
+
+**默认关闭**：`TRANSCODE_ENABLED=true` 才开。目标是把浏览器放不了的视频（MKV、AVI、HEVC……）转成 H.264/AAC 的**分段 MP4**
+（`-movflags +frag_keyframe+empty_moov+default_base_moof`），转完整个文件后用 Range 播放（可拖动进度条）。
+
+- `GET /files/:id/transcode` → `{ state, progress, code, message }`。`state`：`unavailable`（`code` = `TRANSCODE_DISABLED` /
+  `TRANSCODE_NO_FFMPEG`）、`idle`（可以转，还没开始）、`queued`、`running`（`progress` 0..1，时长未知为 null）、`ready`、
+  `failed`（`code` = `TRANSCODE_FAILED`，`message` 写原因）。便宜：不运行 ffmpeg。
+- `POST /files/:id/transcode`（202，幂等）：开始转；已经好了 / 排队 / 运行中直接返回当前状态；`failed` 时重试。
+  409 错误码：`TRANSCODE_DISABLED`、`TRANSCODE_NO_FFMPEG`、`TRANSCODE_CODEC_MISSING`（所有 ffmpeg 都缺这个文件需要的解码器或编码器；
+  `message` 说明是什么编码，并提示所有者可以在设置里安装完整版）、`TRANSCODE_BUSY`（运行中加排队已满）。不是视频 400，没有画面 400。
+- `GET /files/:id/transcode/stream`：`video/mp4`，200 或 206；还没好 409 `TRANSCODE_NOT_READY`。
+- 收件人：`/shares/received/:id/files/:file_id/transcode`（GET、POST）与 `…/transcode/stream`；公开分享页：
+  `/public/shares/:token/transcode`（GET、POST）与 `…/transcode/stream`（`can_download=false` 返回 403，过期 410）。
+  转出的结果缓存在**文件所有者**名下。
+- **按文件定计划**：`ffmpeg -i` 读出第一条视频流与音频流的编码。H.264 8 位（`yuv420p`）的视频、AAC 音频**直接复制**，
+  所以 MKV 里装 H.264/AAC 的常见情形只是秒级的换封装；其余才重编码（视频 libx264 `-preset veryfast -crf 23`，没有 libx264
+  时用别的 H.264 编码器；最高 1080 行，不放大；音频 AAC 160 kb/s 立体声）。只取第一条视频与第一条音轨，去掉字幕与数据流。
+  然后从 system、downloaded 里挑第一份能满足（需要的解码器 + 编码器 + MP4 输出）的。
+- **缓存**：`{data_root}/users/{owner}/.media/{file_id}.mp4`，转的过程中写 `.mp4.part`，完成才改名；永不重算；
+  彻底删除文件时一并删除。
+- **有界**：同时最多 `TRANSCODE_MAX_JOBS`（默认 1，1–4）个 ffmpeg，排队最多再 8 个；ffmpeg 2 线程；180 秒没有任何进度输出就当卡死并终止。
+  任务表在内存里，重启后未完成的任务不保留（`.part` 在下次转码时被覆盖）。
+- **安全**：与封面相同的输入参数（`-protocol_whitelist file`、`-format_whitelist`、`-nostdin`）；进度走 `-progress pipe:1`。
+- **账户隔离**：源文件、缓存路径、任务表的键都带文件所有者 id；调用方先证明请求者能看这个文件（自己的 `get_owned`、
+  收件人的 `resolve_received`、公开分享的 `resolve_viewable`）。审计事件 `media.transcode`（`accepted`）。
 
 ### 搜索
 
@@ -1157,6 +1216,10 @@ CHAT_MASK_IDENTIFIERS=true
 
 # 可选的外部程序 ffmpeg（视频封面与时长，见「媒体封面与标签」）。不设置则自动侦测，找不到也不影响其余功能。
 # FFMPEG_PATH=/opt/homebrew/bin/ffmpeg
+# 按需转码（R-076d）：把浏览器放不了的视频转成 H.264/AAC。默认关闭；开启后每次转码占用 CPU 与硬盘空间。
+# TRANSCODE_ENABLED=false
+# 同时转码的任务数上限（1-4）
+# TRANSCODE_MAX_JOBS=1
 ```
 
 > `DATABASE_URL` 由程序在运行时根据侦测到的硬盘路径自动构造，无需在 .env 中写死。

@@ -26,6 +26,13 @@ use crate::update::installer;
 const PINS: &str = include_str!("../../packaging/ffmpeg-pins.json");
 /// 解出的 ffmpeg 可执行文件大小上限（静态构建约 200 MB），防止压缩炸弹。
 const MAX_MEMBER_BYTES: u64 = 1024 * 1024 * 1024;
+/// 每个下载地址的尝试次数，以及两次之间的等待（测试里不等）。
+const ATTEMPTS: u32 = 2;
+const RETRY_DELAY: Duration = if cfg!(test) {
+    Duration::ZERO
+} else {
+    Duration::from_secs(3)
+};
 /// 自检里「一秒钟转码」的超时。
 const SELF_TEST_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -229,14 +236,22 @@ impl Installer {
         let archive = work.join("archive");
         let mut errors = Vec::new();
         let mut downloaded = false;
-        for url in std::iter::once(&pin.url).chain(&pin.mirrors) {
-            match installer::download(&self.http, url, &archive, pin.size_bytes, &pin.sha256).await
-            {
-                Ok(()) => {
-                    downloaded = true;
-                    break;
+        // 每个地址试 ATTEMPTS 次（个人搭的下载服务偶尔会断连），都失败才换下一个。
+        'urls: for url in std::iter::once(&pin.url).chain(&pin.mirrors) {
+            for attempt in 0..ATTEMPTS {
+                if attempt > 0 {
+                    tokio::time::sleep(RETRY_DELAY).await;
                 }
-                Err(e) => errors.push(format!("{url}: {e:#}")),
+                match installer::download(&self.http, url, &archive, pin.size_bytes, &pin.sha256)
+                    .await
+                {
+                    Ok(()) => {
+                        downloaded = true;
+                        break 'urls;
+                    }
+                    Err(e) if attempt + 1 == ATTEMPTS => errors.push(format!("{url}: {e:#}")),
+                    Err(_) => {}
+                }
             }
         }
         if !downloaded {
