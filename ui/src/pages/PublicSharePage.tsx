@@ -1,6 +1,7 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
+import { publicMedia } from '../api/media'
 import { getPublicShare, publicDownloadUrl } from '../api/shares'
 import { AuthLayout } from '../auth/AuthLayout'
 import { Icon } from '../components/Icon'
@@ -17,6 +18,7 @@ export function PublicSharePage() {
   const token = useParams().token ?? ''
   const load = useCallback((signal: AbortSignal) => getPublicShare(token, signal), [token])
   const { state, reload } = useRemote(load)
+  const media = useMemo(() => publicMedia(token), [token])
 
   if (state.status === 'loading') {
     return (
@@ -58,7 +60,7 @@ export function PublicSharePage() {
           downloadHref={publicDownloadUrl(token)}
           userId="public"
           fileId={token}
-          subtitlesFor={null}
+          media={media}
           previous={null}
           next={null}
           onGo={() => undefined}

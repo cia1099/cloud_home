@@ -1,4 +1,5 @@
 import { downloadUrl, rawUrl, type FileItem } from '../api/files'
+import { ownMedia, type MediaApi } from '../api/media'
 import { kindOf } from '../files/model'
 
 /** Where the bytes of a file come from: the user's own files, or a file shared with them. */
@@ -6,11 +7,11 @@ export interface MediaSource {
   raw: (id: string) => string
   /** Null when the owner switched downloading off. */
   download: (id: string) => string | null
-  /** Subtitle files are listed for the user's own files only. */
-  subtitles: boolean
+  /** Info, poster and subtitles of a media file. */
+  media: (id: string) => MediaApi
 }
 
-export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, subtitles: true }
+export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, media: ownMedia }
 
 export type MediaKind = 'image' | 'audio' | 'video'
 

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
-import { FileGlyph } from './FileGlyph'
+import { FileGlyph, MediaDuration } from './FileGlyph'
 import { chunk, gridColumns, visibleRange, type Sort, type SortKey } from './model'
 import { RenameField } from './RenameField'
 import type { View } from './prefs'
@@ -261,7 +261,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
           </span>
           <span className="rn">
             <span className="rn-name">{name}</span>
-            {sub && <span className="sub">{sub}</span>}
+            {sub ? <span className="sub">{sub}</span> : <MediaDuration item={item} />}
             {mark}
             <span className="sub compact">{[folder ? null : size, date(item.updated_at)].filter(Boolean).join(' · ')}</span>
           </span>
