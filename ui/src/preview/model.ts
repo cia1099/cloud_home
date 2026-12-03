@@ -1,6 +1,6 @@
 import { downloadUrl, rawUrl, type FileItem } from '../api/files'
 import { ownMedia, type MediaApi } from '../api/media'
-import { kindOf } from '../files/model'
+import { kindOf, splitName } from '../files/model'
 
 /** Where the bytes of a file come from: the user's own files, or a file shared with them. */
 export interface MediaSource {
@@ -13,10 +13,13 @@ export interface MediaSource {
 
 export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, media: ownMedia }
 
-export type MediaKind = 'image' | 'audio' | 'video' | 'pdf'
+export type MediaKind = 'image' | 'audio' | 'video' | 'pdf' | 'markdown'
+
+const MARKDOWN_EXT = new Set(['.md', '.markdown'])
 
 /** The preview kind of a file, or null when it has no in-browser preview (it is downloaded instead). */
 export function mediaKind(item: Pick<FileItem, 'file_type' | 'name' | 'mime_type'>): MediaKind | null {
+  if (item.file_type === 'file' && MARKDOWN_EXT.has(splitName(item).ext.toLowerCase())) return 'markdown'
   const kind = kindOf(item)
   return kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf' ? kind : null
 }

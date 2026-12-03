@@ -15,6 +15,9 @@ describe('preview model', () => {
   it('classifies previewable files', () => {
     expect(items.map(mediaKind)).toEqual(['image', null, 'image', 'audio', 'image', null])
     expect(mediaKind(file('v', 'v.mp4', 'video/mp4'))).toBe('video')
+    expect(mediaKind(file('m', 'README.MD', 'text/markdown'))).toBe('markdown')
+    expect(mediaKind(file('m', 'notes.markdown', null))).toBe('markdown')
+    expect(mediaKind({ name: 'x.md', file_type: 'folder', mime_type: null })).toBeNull()
   })
 
   it('galleries the files of the same kind, in display order', () => {

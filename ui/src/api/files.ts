@@ -39,7 +39,11 @@ export const renameFile = (id: string, name: string) =>
 export const moveFile = (id: string, targetParentId: string | null) =>
   api<FileItem>(`/files/${encodeURIComponent(id)}/move`, { method: 'POST', body: { target_parent_id: targetParentId } })
 
-export const trashFile = (id: string) => api<void>(`/files/${encodeURIComponent(id)}`, { method: 'DELETE' })
+/** Replaces the text of a file. `updatedAt` is the version being edited: the server refuses (412) when the file has changed since. */
+export const saveContent = (id: string, text: string, updatedAt: string) =>
+  api<FileItem>(`/files/${encodeURIComponent(id)}/content`, { method: 'PUT', text, headers: { 'If-Match': `"${updatedAt}"` } })
+
+export const trashFile =(id: string) => api<void>(`/files/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const createFolder = (name: string, parentId: string | null) =>
   api<FileItem>('/folders', { method: 'POST', body: { name, parent_id: parentId } })
