@@ -6,15 +6,18 @@ import { createFolder, moveFile, renameFile, restoreFromTrash, trashFile, type F
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
+import { Menu, type MenuAnchor, type MenuCustom, type MenuItem } from '../components/Menu'
 import { StateView } from '../components/StateView'
+import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
 import { DownloadDialog, MoveDialog, NewFolderDialog } from '../files/Dialogs'
+import { sharedColor } from '../files/folderColor'
 import { affectsFolder, rangeIds, sortItems, toggleId, type Sort, type SortKey } from '../files/model'
 import { useSort, useView } from '../files/prefs'
 import { Breadcrumbs, SearchField, SelectionBar, ViewToggle } from '../files/Toolbar'
 import { useCoarse } from '../files/useCoarse'
 import { useCrumbs } from '../files/useCrumbs'
+import { useFolderColor } from '../files/useFolderColor'
 import { useFolderListing, useSearchListing } from '../files/useListing'
 import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
@@ -36,7 +39,7 @@ const SORT_LABELS: Record<SortKey, MessageKey> = { name: 'files.col.name', modif
 
 interface MenuState {
   anchor: MenuAnchor
-  items: MenuItem[]
+  items: (MenuItem | MenuCustom)[]
   label: string
 }
 
@@ -82,6 +85,7 @@ export function FilesPage() {
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [dialog, setDialog] = useState<DialogName>(null)
   const [sharing, setSharing] = useState<FileItem | null>(null)
+  const [coloring, setColoring] = useState<readonly FileItem[] | null>(null)
   const [renaming, setRenaming] = useState<{ id: string; error: string | null } | null>(null)
 
   const { listing: folderListing, reload: reloadFolder } = useFolderListing(folderId)
@@ -234,6 +238,8 @@ export function FilesPage() {
     }, () => toast({ text: t('fh.fail') }))
   }
 
+  const colorFolders = useFolderColor(refresh)
+
   const targetsFor = (item: FileItem) => (selection.has(item.id) ? selectedItems : [item])
 
   const actions: CollectionActions = {
@@ -248,13 +254,21 @@ export function FilesPage() {
     menu: (item, at) => {
       const targets = targetsFor(item)
       const single = targets.length === 1
-      const entries: MenuItem[] = []
+      const entries: (MenuItem | MenuCustom)[] = []
       if (single && item.file_type === 'folder') entries.push({ label: t('files.open'), icon: 'folder', onSelect: () => open(item) })
       entries.push({ label: t('download.action'), icon: 'download', onSelect: () => startDownload(targets) })
       if (single) entries.push({ label: t('files.rename'), icon: 'edit', onSelect: () => setRenaming({ id: item.id, error: null }) })
       if (single) entries.push({ label: t('share.action'), icon: 'share', onSelect: () => setDialog('share') })
       entries.push({ label: t('files.move'), icon: 'move', onSelect: () => setDialog('move') })
       if (single && item.file_type === 'folder') entries.push({ label: t(item.hide_from_photos ? 'fh.menu_show' : 'fh.title'), icon: item.hide_from_photos ? 'eye' : 'eyeOff', disabled: !online, onSelect: () => toggleHiddenFromPhotos(item) })
+      if (targets.every((target) => target.file_type === 'folder')) {
+        const initial = sharedColor(targets)
+        if (coarse) entries.push({ label: t('fc.title'), icon: 'folder', separated: true, onSelect: () => setColoring(targets) })
+        else {
+          const row = <ColorRow initial={initial} disabled={!online} apply={(color, previous) => colorFolders(targets, color, previous)} />
+          entries.push({ label: t('fc.title'), custom: row, separated: true })
+        }
+      }
       entries.push({ label: t('files.delete'), icon: 'trash', danger: true, separated: true, onSelect: () => void trash(targets) })
       setMenu({ anchor: at, items: entries, label: t('files.actions', { name: item.name }) })
     },
@@ -412,6 +426,15 @@ export function FilesPage() {
         />
       )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}
+      {coloring && (
+        <ColorSheet
+          name={coloring.length === 1 ? coloring[0].name : null}
+          initial={sharedColor(coloring)}
+          disabled={!online}
+          apply={(color, previous) => colorFolders(coloring, color, previous)}
+          onClose={() => setColoring(null)}
+        />
+      )}
       {menu && <Menu anchor={menu.anchor} items={menu.items} label={menu.label} onClose={closeMenu} />}
       {dialog === 'new-folder' && (
         <NewFolderDialog

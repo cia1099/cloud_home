@@ -10,6 +10,7 @@ function item(name: string, extra: Partial<FileItem> = {}): FileItem {
     size_bytes: 0,
     mime_type: null,
     parent_id: null,
+    color: null,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...extra,

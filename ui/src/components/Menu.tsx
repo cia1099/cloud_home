@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
 export interface MenuItem {
@@ -13,13 +13,23 @@ export interface MenuItem {
   disabled?: boolean
 }
 
+/** A row with its own controls (the folder colour swatches); it handles its own keys and does not close the menu. `label` is its React key. */
+export interface MenuCustom {
+  label: string
+  custom: ReactNode
+  separated?: boolean
+}
+
 export interface MenuAnchor {
   x: number
   y: number
 }
 
+/** What arrow keys stop on: every button, but of a radio group only the one in the tab order. */
+const STOPS = 'button:not([role=radio]):not(:disabled), [role=radio][tabindex="0"]'
+
 /** Popover menu at a fixed viewport position: arrows, Home/End, Esc, click outside, focus returns to the opener. */
-export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; items: MenuItem[]; label: string; onClose: () => void }) {
+export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; items: (MenuItem | MenuCustom)[]; label: string; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<MenuAnchor>(anchor)
 
@@ -47,7 +57,7 @@ export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; it
   }, [onClose])
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const buttons = [...(ref.current?.querySelectorAll<HTMLElement>('button') ?? [])]
+    const buttons = [...(ref.current?.querySelectorAll<HTMLElement>(STOPS) ?? [])]
     const at = buttons.indexOf(document.activeElement as HTMLElement)
     const move = (index: number) => {
       event.preventDefault()
@@ -69,21 +79,25 @@ export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; it
       {items.map((item) => (
         <div key={item.label} role="none">
           {item.separated && <hr />}
-          <button
-            type="button"
-            role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-            aria-checked={item.checked}
-            className={item.danger ? 'dng' : undefined}
-            disabled={item.disabled}
-            onClick={() => {
-              onClose()
-              item.onSelect()
-            }}
-          >
-            {item.icon ? <Icon name={item.icon} size={18} /> : <span className="menu-gap" />}
-            <span className="menu-label">{item.label}</span>
-            {item.checked && <Icon name="check" size={16} className="menu-check" />}
-          </button>
+          {'custom' in item ? (
+            item.custom
+          ) : (
+            <button
+              type="button"
+              role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.checked}
+              className={item.danger ? 'dng' : undefined}
+              disabled={item.disabled}
+              onClick={() => {
+                onClose()
+                item.onSelect()
+              }}
+            >
+              {item.icon ? <Icon name={item.icon} size={18} /> : <span className="menu-gap" />}
+              <span className="menu-label">{item.label}</span>
+              {item.checked && <Icon name="check" size={16} className="menu-check" />}
+            </button>
+          )}
         </div>
       ))}
     </div>

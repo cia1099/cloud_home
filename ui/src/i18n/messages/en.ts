@@ -695,6 +695,25 @@ export const en = {
   'md.rw.read': 'Reads only',
   'md.rw.write': 'Writes only',
   'md.rw.none': 'Not available',
+
+  'fc.title': 'Folder Color',
+  'fc.color': 'Color',
+  'fc.none': 'None',
+  'fc.red': 'Red',
+  'fc.orange': 'Orange',
+  'fc.yellow': 'Yellow',
+  'fc.green': 'Green',
+  'fc.blue': 'Blue',
+  'fc.purple': 'Purple',
+  'fc.gray': 'Gray',
+  'fc.set': 'Color set to {c}',
+  'fc.cleared': 'Color removed',
+  'fc.fail': 'Couldn’t change the color. Try again.',
+  'fc.offline': 'You are offline. Colors can’t be changed.',
+  'fc.folder': 'Folder',
+  'fc.done': 'Done',
+  'a11y.fc.item': '{kind} {name}, {c}',
+  'error.INVALID_FOLDER_COLOR': 'That folder color isn’t available.',
 } as const
 
 export type MessageKey = keyof typeof en

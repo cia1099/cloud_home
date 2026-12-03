@@ -10,6 +10,8 @@ export interface FileItem {
   parent_id: string | null
   /** Folders only: its pictures (and those of its subfolders) are kept out of every Photos view. */
   hide_from_photos?: boolean
+  /** Folders only: the palette id the signed-in user gave it (`null` = default). Unknown ids must be treated as `null`. */
+  color: string | null
   created_at: string
   updated_at: string
 }
@@ -41,6 +43,10 @@ export const trashFile = (id: string) => api<void>(`/files/${encodeURIComponent(
 
 export const createFolder = (name: string, parentId: string | null) =>
   api<FileItem>('/folders', { method: 'POST', body: { name, parent_id: parentId } })
+
+/** Sets (or, with `null`, clears) the colour of a folder; the colour is per account. */
+export const setFolderColor = (id: string, color: string | null) =>
+  api<FileItem>(`/folders/${encodeURIComponent(id)}/color`, { method: 'PUT', body: { color } })
 
 /** Undo for "Move to Trash": the restore endpoint takes the trash entry id, so look it up by file id first. */
 export async function restoreFromTrash(fileId: string): Promise<void> {
