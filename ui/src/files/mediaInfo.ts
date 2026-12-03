@@ -63,7 +63,9 @@ function ask(media: MediaApi): () => void {
   const mine = entry
   return () => {
     mine.askers--
-    if (mine.askers === 0) mine.controller.abort()
+    if (mine.askers > 0) return
+    mine.controller.abort()
+    if (pending.get(key) === mine) pending.delete(key)
   }
 }
 
