@@ -260,7 +260,7 @@ fn is_expired(expires_at: Option<&str>) -> bool {
 /// 列出分享给我的、仍有效的分享（最新在前）。
 pub async fn list_received(db: &Db, user_id: &str) -> AppResult<Vec<ReceivedShare>> {
     let rows = sqlx::query_as::<_, ReceivedShareRow>(
-        "SELECT s.id, s.file_id, f.name, f.file_type, f.size_bytes, f.mime_type, \
+        "SELECT s.id, s.file_id, f.name, f.file_type, f.size_bytes, f.mime_type, f.color, \
                 (SELECT COUNT(*) FROM files c WHERE c.parent_id = f.id AND c.is_deleted = 0) AS child_count, \
                 s.owner_id, o.username AS owner_name, s.created_at, s.expires_at, s.can_download, r.seen_at \
          FROM share_recipients r \

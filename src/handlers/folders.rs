@@ -1,12 +1,12 @@
 //! 资料夹端点。
 
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 
 use crate::auth::AuthUser;
 use crate::error::{ApiJson, AppResult, ErrorResponse};
 use crate::models::event::{ChangeKind, FileChangeEvent};
-use crate::models::file::{CreateFolderDto, FILE_TYPE_FOLDER, FileResponse};
+use crate::models::file::{CreateFolderDto, FILE_TYPE_FOLDER, FileResponse, FolderColorDto};
 use crate::openapi::ApiResponse;
 use crate::services::file_service;
 use crate::state::AppState;
@@ -85,4 +85,48 @@ pub async fn create(
     );
 
     Ok((StatusCode::CREATED, ApiResponse::new(response)))
+}
+
+/// PUT /folders/{id}/color
+#[utoipa::path(
+    put,
+    path = "/folders/{id}/color",
+    tag = "folders",
+    params(("id" = String, Path, description = "资料夹 id")),
+    request_body = FolderColorDto,
+    responses(
+        (status = 200, description = "已设置；`color` 为 null 恢复默认。返回该资料夹", body = ApiResponse<FileResponse>),
+        (status = 400, description = "不是资料夹，或颜色不在 red/orange/yellow/green/blue/purple/gray 之内（`INVALID_FOLDER_COLOR`）", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "资料夹不存在或不属于当前账户", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn set_color(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<String>,
+    ApiJson(dto): ApiJson<FolderColorDto>,
+) -> AppResult<ApiResponse<FileResponse>> {
+    let entry =
+        file_service::set_folder_color(&state.db, &user.user_id, &id, dto.color.as_deref())
+            .await?;
+    let response = FileResponse::from(entry);
+    crate::audit!(
+        info,
+        "folder.color",
+        "success",
+        file_id = %response.id,
+        color = response.color.as_deref().unwrap_or("none"),
+        "资料夹颜色变更"
+    );
+    state.events.notify(
+        &user.user_id,
+        FileChangeEvent {
+            kind: ChangeKind::Updated,
+            parent_ids: vec![response.parent_id.clone()],
+            file: Some(response.clone()),
+        },
+    );
+    Ok(ApiResponse::new(response))
 }

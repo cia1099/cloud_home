@@ -85,6 +85,8 @@ pub struct PublicShareResponse {
     pub file_type: String,
     pub size_bytes: i64,
     pub mime_type: Option<String>,
+    /// 资料夹颜色；文件与未着色的资料夹为 null。
+    pub color: Option<String>,
     pub can_download: bool,
     pub shared_by: String,
 }
@@ -110,6 +112,7 @@ pub struct ReceivedShareRow {
     pub file_type: String,
     pub size_bytes: i64,
     pub mime_type: Option<String>,
+    pub color: Option<String>,
     pub child_count: i64,
     pub owner_id: String,
     pub owner_name: String,
@@ -128,6 +131,8 @@ pub struct ReceivedShare {
     pub file_type: String,
     pub size_bytes: i64,
     pub mime_type: Option<String>,
+    /// 资料夹颜色；文件与未着色的资料夹为 null。
+    pub color: Option<String>,
     /// 仅资料夹有值：直接子项数量。
     pub child_count: Option<i64>,
     pub owner: PersonRef,
@@ -148,6 +153,7 @@ impl From<ReceivedShareRow> for ReceivedShare {
             file_type: r.file_type,
             size_bytes: r.size_bytes,
             mime_type: r.mime_type,
+            color: r.color,
             child_count: is_folder.then_some(r.child_count),
             owner: PersonRef {
                 id: r.owner_id,

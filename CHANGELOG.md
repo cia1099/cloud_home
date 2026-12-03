@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Folder colours (R-081).** `PUT /folders/{id}/color` with `{"color": ...}` sets
+  one of `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `gray`, or `null`
+  to clear it; anything else is `400 INVALID_FOLDER_COLOR`. Every folder
+  representation (`FileResponse` in listings, search and shared-folder
+  listings, `GET /shares/received`, `GET /public/shares/{token}`) gains
+  `color` (null for files and uncoloured folders). Owner-only like rename;
+  audit event `folder.color`. Additive migration
+  `20240101000016_add_folder_color.sql`. No new dependencies.
 - **Photos collections gaps (R-078).** `GET /photos/count` returns the total
   for the same filters as `GET /photos`; `GET`/`PATCH /me/photos-settings`
   stores the per-account "sort uploads into YYYY/MM" switch and returns the

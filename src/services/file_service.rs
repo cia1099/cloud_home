@@ -9,6 +9,38 @@ use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FOLDER, FileEntry};
 use crate::util::now_rfc3339;
 
+/// 资料夹允许的颜色（`files.color` 只会是其中之一或 NULL）。
+pub const FOLDER_COLORS: [&str; 7] = ["red", "orange", "yellow", "green", "blue", "purple", "gray"];
+
+/// 设置或清除（`None`）资料夹颜色；只能是本人的资料夹，颜色不在白名单返回 400 `INVALID_FOLDER_COLOR`。
+pub async fn set_folder_color(
+    db: &Db,
+    owner_id: &str,
+    id: &str,
+    color: Option<&str>,
+) -> AppResult<FileEntry> {
+    if let Some(c) = color
+        && !FOLDER_COLORS.contains(&c)
+    {
+        return Err(AppError::BadBody(
+            axum::http::StatusCode::BAD_REQUEST,
+            "INVALID_FOLDER_COLOR",
+            format!("颜色必须是 {} 之一", FOLDER_COLORS.join("/")),
+        ));
+    }
+    let entry = get_owned(db, owner_id, id).await?;
+    if !entry.is_folder() {
+        return Err(AppError::BadRequest("只有资料夹可以设置颜色".into()));
+    }
+    sqlx::query("UPDATE files SET color = ? WHERE id = ? AND owner_id = ?")
+        .bind(color)
+        .bind(id)
+        .bind(owner_id)
+        .execute(db)
+        .await?;
+    get_owned(db, owner_id, id).await
+}
+
 /// 获取单个文件（强制账户隔离），不存在或非本人所有返回 404。
 pub async fn get_owned(db: &Db, owner_id: &str, id: &str) -> AppResult<FileEntry> {
     let entry = sqlx::query_as::<_, FileEntry>(
