@@ -15,6 +15,7 @@ const version = cargoVersion()
 
 // pdf.js loads CJK character maps, the standard fonts and its wasm decoders on demand; they ship with the app (no CDN).
 const PDFJS_DATA = ['cmaps', 'standard_fonts', 'wasm']
+// Not shipped: the PDF scripting engine (quickjs) and the no-wasm decoder fallbacks.
 
 export default defineConfig({
   plugins: [

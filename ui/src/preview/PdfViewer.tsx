@@ -165,6 +165,8 @@ function PdfPage({ doc, number, width, ratio, root }: PageProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [near, setNear] = useState(false)
   const [own, setOwn] = useState<number | null>(null)
+  // pdf.js refuses a second render on a canvas until the cancelled one has settled.
+  const settled = useRef<Promise<unknown>>(Promise.resolve())
 
   useEffect(() => {
     const element = box.current
@@ -179,19 +181,23 @@ function PdfPage({ doc, number, width, ratio, root }: PageProps) {
     if (!near || !target || width <= 0) return
     let cancelled = false
     let cancel: (() => void) | null = null
-    void doc
-      .getPage(number)
+    const run = settled.current
+      .then(() => (cancelled ? undefined : doc.getPage(number)))
       .then((page) => {
-        if (cancelled) return
+        if (!page || cancelled) return
         const base = page.getViewport({ scale: 1 })
         setOwn(base.height / base.width)
         const scale = width / base.width
         const density = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (base.width * base.height * scale * scale)))
-        const task = page.render({ canvas: target, viewport: page.getViewport({ scale: scale * density }) })
+        const viewport = page.getViewport({ scale: scale * density })
+        target.width = Math.floor(viewport.width)
+        target.height = Math.floor(viewport.height)
+        const task = page.render({ canvas: target, viewport })
         cancel = () => task.cancel()
         return task.promise
       })
       .catch(() => undefined) // a cancelled render (zoomed again, scrolled away) is expected
+    settled.current = run
     return () => {
       cancelled = true
       cancel?.()
