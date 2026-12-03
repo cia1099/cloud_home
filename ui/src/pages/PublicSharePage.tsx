@@ -11,6 +11,7 @@ import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
 import { LazyPdfViewer } from '../preview/LazyPdfViewer'
+import { LazyMarkdownDocument } from '../preview/markdown/LazyMarkdownDocument'
 import { mediaKind } from '../preview/model'
 
 /** `/s/:token`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
@@ -50,7 +51,7 @@ export function PublicSharePage() {
   const share = state.data
   const kind = share.file_type === 'file' && share.can_download ? mediaKind(share) : null
   return (
-    <AuthLayout wide={kind === 'video' || kind === 'audio' || kind === 'pdf'}>
+    <AuthLayout wide={kind === 'video' || kind === 'audio' || kind === 'pdf' || kind === 'markdown'}>
       {kind === 'video' || kind === 'audio' ? (
         <Player
           kind={kind}
@@ -71,6 +72,10 @@ export function PublicSharePage() {
       ) : kind === 'pdf' ? (
         <div className="public-pdf">
           <LazyPdfViewer src={publicDownloadUrl(token)} name={share.name} download={publicDownloadUrl(token)} />
+        </div>
+      ) : kind === 'markdown' ? (
+        <div className="public-md">
+          <LazyMarkdownDocument id={token} name={share.name} sizeBytes={share.size_bytes} src={publicDownloadUrl(token)} download={publicDownloadUrl(token)} />
         </div>
       ) : (
         <div className="public-file">

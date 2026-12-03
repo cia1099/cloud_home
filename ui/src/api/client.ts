@@ -16,6 +16,9 @@ export class ApiError extends Error {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
+  /** A raw UTF-8 text body (file contents); mutually exclusive with `body`. */
+  text?: string
+  headers?: Record<string, string>
   signal?: AbortSignal
   /** For requests that carry the current password: a 401 means "wrong password", not "session ended". */
   keepSession?: boolean
@@ -43,7 +46,7 @@ export function isErrorEnvelope(value: unknown): value is { error: { code: strin
 
 /** Sends a JSON request and returns the `data` of the `{ data }` envelope. */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal, keepSession = false, adminPassword } = options
+  const { method = 'GET', body, text, headers, signal, keepSession = false, adminPassword } = options
   let response: Response
   try {
     response = await fetch(API_BASE + path, {
@@ -52,9 +55,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       signal,
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(text === undefined ? {} : { 'Content-Type': 'text/plain; charset=utf-8' }),
+        ...headers,
         ...(adminPassword === undefined ? {} : { 'X-Admin-Password': adminPassword }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: text ?? (body === undefined ? undefined : JSON.stringify(body)),
     })
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause

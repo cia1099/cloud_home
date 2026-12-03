@@ -423,6 +423,7 @@ export function FilesPage() {
           onGo={(id) => setParams((prev) => withPreview(prev, id), { replace: true, state: { preview: true } })}
           onClose={closePreview}
           onShare={() => setSharing(previewItem)}
+          onSaved={refresh}
         />
       )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}

@@ -4,6 +4,9 @@ import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
 import { useSession } from '../session/useSession'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { LazyMarkdownDocument } from './markdown/LazyMarkdownDocument'
+import { folderResolver } from './markdown/resolve'
 import { LazyPdfViewer } from './LazyPdfViewer'
 import { neighbor, ownSource, stripWindow, swipeDelta, type MediaKind, type MediaSource } from './model'
 
@@ -18,17 +21,22 @@ interface Props {
   onClose: () => void
   /** Absent for files that are not the user's to share. */
   onShare?: () => void
+  /** Present for Markdown files the user owns: it switches editing on and is called with the file after each save. */
+  onSaved?: (item: FileItem) => void
   source?: MediaSource
 }
 
 /** Full-stage dark preview of an image gallery, an audio file or a video (design/app-spec.md section 5). */
-export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = ownSource }: Props) {
+export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, source = ownSource }: Props) {
   const { t, bytes } = useI18n()
   const { session } = useSession()
   const [autoStart, setAutoStart] = useState(false)
   const download = source.download(item.id)
   const media = useMemo(() => source.media(item.id), [source, item.id])
   const dialog = useRef<HTMLDialogElement>(null)
+  const [unsaved, setUnsaved] = useState(false)
+  const [askClose, setAskClose] = useState(false)
+  const resolveImage = useMemo(() => (source === ownSource ? folderResolver(item.parent_id) : undefined), [source, item.parent_id])
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const ids = gallery.map((g) => g.id)
   const index = ids.indexOf(item.id)
@@ -48,6 +56,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
   }, [prevId, nextId, kind, source])
 
   const go = (id: string | null) => id && onGo(id)
+  const requestClose = () => (unsaved ? setAskClose(true) : onClose())
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (kind !== 'image' || event.altKey || event.ctrlKey || event.metaKey) return
@@ -74,12 +83,12 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
       aria-label={t('preview.label', { name: item.name })}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        requestClose()
       }}
       onKeyDown={onKeyDown}
     >
       <div className="pv-top">
-        <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
+        <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={requestClose}>
           <Icon name="x" size={20} />
         </button>
         <div className="t">
@@ -104,10 +113,21 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
         key={item.id}
         item={item}
         source={source}
-        isPdf={kind === 'pdf'}
+        variant={kind === 'pdf' ? 'is-pdf' : kind === 'markdown' ? 'is-md' : 'is-player'}
         player={
           kind === 'image' ? null : kind === 'pdf' ? (
             <LazyPdfViewer src={source.raw(item.id)} name={item.name} download={download} />
+          ) : kind === 'markdown' ? (
+            <LazyMarkdownDocument
+              id={item.id}
+              name={item.name}
+              sizeBytes={item.size_bytes}
+              src={source.raw(item.id)}
+              download={download}
+              resolveImage={resolveImage}
+              onSaved={onSaved}
+              onDirtyChange={setUnsaved}
+            />
           ) : (
             <Player
               kind={kind}
@@ -167,6 +187,15 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, source = 
           ))}
         </div>
       )}
+      {askClose && (
+        <ConfirmDialog
+          title={t('md.discard.title')}
+          text={t('md.discard.text')}
+          confirmLabel={t('md.discard')}
+          onClose={() => setAskClose(false)}
+          onConfirm={async () => onClose()}
+        />
+      )}
     </dialog>
   )
 }
@@ -179,13 +208,13 @@ function neighborOf(gallery: readonly FileItem[], ids: readonly string[], id: st
 }
 
 /** The stage: the player for audio and video, otherwise a still image with its own load-failure state. */
-function MediaStage({ item, source, player, isPdf, children, onTouchStart, onTouchEnd }: { item: FileItem; source: MediaSource; player: ReactNode; isPdf: boolean; children: ReactNode; onTouchStart: (event: TouchEvent) => void; onTouchEnd: (event: TouchEvent) => void }) {
+function MediaStage({ item, source, player, variant, children, onTouchStart, onTouchEnd }: { item: FileItem; source: MediaSource; player: ReactNode; variant: string; children: ReactNode; onTouchStart: (event: TouchEvent) => void; onTouchEnd: (event: TouchEvent) => void }) {
   const { t } = useI18n()
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const download = source.download(item.id)
 
-  if (player) return <div className={isPdf ? 'pv-stage is-pdf' : 'pv-stage is-player'}>{player}</div>
+  if (player) return <div className={`pv-stage ${variant}`}>{player}</div>
 
   const media = failed ? (
     <div className="state pv-state">
