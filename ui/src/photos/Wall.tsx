@@ -386,6 +386,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         onToggleGroup={onToggleGroup}
         onZoomStep={step}
         onClear={clear}
+        onEmptyClick={() => setSelected(NO_SELECTION)}
         onSelectLoaded={selectLoaded}
         onScrollTop={onScrollTop}
         onVisibleDate={setRangeDate}

@@ -4,6 +4,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import '../photos/photos.css'
 import '../collections/collections.css'
 import { Icon, type IconName } from '../components/Icon'
+import { DropTip } from '../files/DropTip'
+import { useDropTarget } from '../files/useDropTarget'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
@@ -55,6 +57,20 @@ const PHOTOS_NAV: NavItem[] = [
 
 const ADMIN_ITEM: NavItem = { to: '/admin', icon: 'shield', label: 'nav.admin', tab: false }
 
+/** One entry of the sidebar or tab bar. In the sidebar, Files is also a drop target: dragged items go to the root of the drive. */
+function NavEntry({ item, className, dropRoot }: { item: NavItem; className: string; dropRoot: boolean }) {
+  const { t } = useI18n()
+  const drop = useDropTarget({ id: null, name: t('nav.files') })
+  const target = dropRoot && item.to === '/files'
+  return (
+    <NavLink to={item.to} end={item.end} draggable={false} className={target && drop.over === 'ok' ? `${className} drop-ok` : className} {...(target ? drop.props : {})}>
+      <Icon name={item.icon} size={22} />
+      <span>{t(item.label)}</span>
+      {target && <DropTip over={drop.over} name={t('nav.files')} at={drop.at} />}
+    </NavLink>
+  )
+}
+
 function NavItems({ className, mode, tabs = false }: { className: string; mode: Mode; tabs?: boolean }) {
   const { t } = useI18n()
   const { access } = useAdmin()
@@ -66,10 +82,7 @@ function NavItems({ className, mode, tabs = false }: { className: string; mode: 
   return shown.map((item, i) => (
     <Fragment key={item.label}>
       {!tabs && item.group && shown[i - 1]?.group !== item.group && <div className="navgroup">{t(item.group)}</div>}
-      <NavLink to={item.to} end={item.end} className={className}>
-        <Icon name={item.icon} size={22} />
-        <span>{t(item.label)}</span>
-      </NavLink>
+      <NavEntry item={item} className={className} dropRoot={!tabs && mode === 'drive'} />
     </Fragment>
   ))
 }

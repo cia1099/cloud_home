@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import type { FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -22,6 +22,8 @@ export function RenameField({
   const { t } = useI18n()
   const input = useRef<HTMLInputElement>(null)
   const finished = useRef(false)
+  const [slash, setSlash] = useState(false)
+  const slashTimer = useRef(0)
 
   useEffect(() => {
     const field = input.current
@@ -65,12 +67,30 @@ export function RenameField({
         onKeyDown={onKeyDown}
         onClick={(event) => event.stopPropagation()}
         onDoubleClick={(event) => event.stopPropagation()}
-        onChange={() => {
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
           // Typing after a failed attempt starts a fresh attempt.
           finished.current = false
+          // A name cannot hold "/": it is refused on the spot, with a hint and a 2 px nudge of the field.
+          const field = event.target
+          const refused = field.value.includes('/')
+          if (refused) {
+            field.value = field.value.replaceAll('/', '')
+            field.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], 160)
+          }
+          if (refused) {
+            // The hint stays a moment, through the next keystrokes.
+            setSlash(true)
+            window.clearTimeout(slashTimer.current)
+            slashTimer.current = window.setTimeout(() => setSlash(false), 3000)
+          }
         }}
         onBlur={() => (error ? onCancel() : commit())}
       />
+      {slash && !error && (
+        <span className="hint" role="status">
+          {t('files.name_slash')}
+        </span>
+      )}
       {error && (
         <span id="rename-error" className="hint err" role="alert">
           <Icon name="alert" size={14} />
