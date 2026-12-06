@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Registration bypassed approval once a chat admin was paired (R-090).** The
+  bootstrap rule (the first account on an empty `users` table from a
+  loopback/private caller is auto-approved) ignored that the owner signs in to
+  `/admin/*` with `ADMIN_PASSWORD` and so owns no `users` row: with a paired
+  Telegram admin and an empty table, the first local (or reverse-proxy
+  loopback) registration still got a token and no approval message was sent.
+  Bootstrap now applies only while no chat admin is paired. The effective
+  `REGISTRATION_MODE` and chat provider are logged at startup
+  (`config.registration_mode`).
+
 ### Added
 - **Save text file content (R-083 backend).** `PUT /files/{id}/content`
   replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)

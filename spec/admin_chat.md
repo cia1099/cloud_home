@@ -47,7 +47,7 @@ Registration mode `REGISTRATION_MODE` (default `approval`):
 **Bootstrap rule (owner decision):** in `approval` mode the first account is auto-approved
 (`approved_by = bootstrap`) so the owner can get in — but **only if** the `users` table is completely empty
 (soft-deleted rows count) **and** the caller's IP is loopback/private (same test as `AdminGuard`). Decided inside one
-transaction so two simultaneous first registrations cannot both win. A remote first registrant is `pending`.
+transaction so two simultaneous first registrations cannot both win. Once a chat admin is paired the bootstrap no longer applies (the owner already has an approval channel; R-090). A remote first registrant is `pending`.
 
 Login behaviour: wrong credentials → `401` exactly as today (no state leaks). **Correct** password on a
 `pending` account → `403 ACCOUNT_PENDING`; on a `rejected` account → `403 ACCOUNT_REJECTED`.

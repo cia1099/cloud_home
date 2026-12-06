@@ -170,7 +170,14 @@ mod fake {
         }
 
         fn next_updates(&self) -> BoxFut<'_, Vec<Update>> {
-            Box::pin(async move { Ok(self.0.lock().unwrap().updates.drain(..).collect()) })
+            Box::pin(async move {
+                let batch: Vec<Update> = self.0.lock().unwrap().updates.drain(..).collect();
+                if batch.is_empty() {
+                    // 像真实的长轮询一样让出执行权，否则后台轮询循环会饿死同一线程上的其它任务。
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+                Ok(batch)
+            })
         }
     }
 }

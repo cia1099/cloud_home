@@ -229,9 +229,9 @@ async fn registration_queues_a_masked_notification_for_paired_admins() {
     let h = harness(ChatProviderKind::Telegram).await;
     insert_admin(&h.db).await;
 
-    // 首个账户按引导规则直接批准，不通知；第二个才是 pending。
+    // 已有配对管理员时不再引导批准（R-090）：两个申请都是 pending，都通知。
     for (name, email, want) in [
-        ("first", "first@x.org", 201),
+        ("first", "first@x.org", 202),
         ("second", "second@x.org", 202),
     ] {
         let (s, _) = call(
@@ -250,11 +250,13 @@ async fn registration_queues_a_masked_notification_for_paired_admins() {
             .fetch_all(&h.db)
             .await
             .unwrap();
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].0, "queued");
-    assert!(
-        rows[0].1.contains("s***@x.org") && !rows[0].1.contains("second@"),
-        "{}",
-        rows[0].1
-    );
+    assert_eq!(rows.len(), 2);
+    for (state, text) in &rows {
+        assert_eq!(state, "queued");
+        assert!(
+            !text.contains("first@") && !text.contains("second@"),
+            "{text}"
+        );
+    }
+    assert!(rows.iter().any(|(_, t)| t.contains("s***@x.org")));
 }
