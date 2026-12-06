@@ -120,3 +120,19 @@ Severity: **High** = a person expects it and it is missing or wrong; **Medium** 
 2. F6/P3: long-press opens the menu (iOS Files, Photos) versus starts selection (Android, current Photos spec). Proposal: menu.
 3. T1/S1: confirm that Trash and Shared rows get the full selection model.
 4. R-085: when a move hits a name that already exists, should the server rename (like upload) or refuse (today, 409)? The design shows the refusal and keeps the file in place; "Keep both" would need the backend.
+
+## apple-design review of this change set (R-084 to R-089)
+
+Lenses run: accessibility, platform, craft, interaction, writing. References opened: `drag-and-drop.md`, `undo-and-redo.md`, `modality.md`, `sheets.md`, `context-menus.md`, `alerts.md`, plus those listed at the top. The mockup could be checked only by loading it in headless Chromium and reading the DOM (the review environment cannot open screenshots): every new state renders, the smoke test passes (231 routes x 3 languages, no missing keys). Real drag gestures were not driven by an automated browser; that is for the tester.
+
+Rating: **Good**. No Critical finding. Found and fixed in this pass:
+
+| Lens | Finding | Fix |
+|---|---|---|
+| Interaction (Medium) | `undo-and-redo.md`: "highlight the result of each undo ... content no longer visible". Undo of a move did not say what happens if the person has left the folder | Undo returns to the original folder, selects and scrolls to the items (app-spec 13.2) |
+| Interaction (Medium) | `drag-and-drop.md`: "When people drop an item on an invalid destination ... provide visual feedback" was only the cursor | Snap back and source opacity restored over `--d1` (app-spec 13.2) |
+| Accessibility (High) | Drop-target feedback was colour (blue ring) only | Text label *Move into {folder}* after 400 ms plus a polite live region; ring 4.7:1 / 5.6:1 |
+| Platform (High) | `N` for New Folder: the Finder shortcut `Cmd/Ctrl+Shift+N` opens a private window in browsers | `N` alone, documented as such |
+| Platform (Medium) | Unsaved-changes alert stacks a second modal on the preview layer; `modality.md` asks people to be able to dismiss a modal before presenting another | Accepted on purpose: the alert is the confirmation `modality.md` asks for ("get confirmation before closing a modal view" when data would be lost); Keep Editing returns to the layer; no other stacking is allowed |
+
+Left as is, with the reason: dragging out to the desktop (F11) and rubber-band selection (F13) are P2; the sidebar has no folder tree so only the root is a drop target; the media mockups (`photos.html`, `player.html`) still draw the full-stage preview, the specs are updated and the mockups follow when the frontend work starts (flagged in the report).
