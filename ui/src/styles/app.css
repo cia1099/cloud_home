@@ -71,6 +71,8 @@ h1, h2, h3, p { margin: 0; }
 .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(160deg, #5eb2ff, #0071e3 70%); display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 1px 3px rgba(0,60,140,.35); flex: none; }
 .navi { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--text); position: relative; transition: background var(--d1) var(--ease); }
 .navi .ic { color: var(--accent-fill); }
+.navi.signout { margin-top: auto; width: 100%; border: 0; background: none; font-family: inherit; cursor: pointer; text-align: start; }
+.navi.signout:disabled { opacity: .5; cursor: default; }
 .navi:hover { background: rgba(120,120,128,.12); }
 .navi[aria-current=page] { background: var(--accent-tint-2); color: var(--accent); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
@@ -165,7 +167,7 @@ h1, h2, h3, p { margin: 0; }
   .side { padding: 12px 8px; align-items: center; }
   .brand > span:not(.logo) { display: none; }
   .brand { padding: 4px 0 12px; }
-  .navi { width: 60px; min-height: 52px; padding: 0 2px; justify-content: center; flex-direction: column; gap: 2px; font-size: 10.5px; text-align: center; }
+  .navi, .navi.signout { width: 60px; min-height: 52px; padding: 0 2px; justify-content: center; flex-direction: column; gap: 2px; font-size: 10.5px; text-align: center; }
 }
 /* phone: bottom tab bar */
 @media (max-width: 699px) {
