@@ -147,6 +147,16 @@ async fn main() -> anyhow::Result<()> {
         tools.clone(),
     );
 
+    // Google 登录：只装配公开配置与公钥缓存；取不到公钥不影响启动，也不影响密码登录。
+    let firebase = match &config.firebase {
+        Some(fc) => auth::firebase::start(
+            fc,
+            config.update_root.join("firebase_keys.json"),
+            shutdown.clone(),
+        )?,
+        None => auth::firebase::FirebaseAuth::off(),
+    };
+
     let state = AppState {
         db: pool.clone(),
         config: config.clone(),
@@ -155,7 +165,7 @@ async fn main() -> anyhow::Result<()> {
         events: events.clone(),
         activity,
         shutdown: shutdown.clone(),
-        oauth: auth::oauth::OAuthRegistry::new(config.oauth_enabled),
+        firebase,
         updater: updater.clone(),
         media: services::media_service::MediaService::new(tools, installer, transcoder),
         chat: chat.clone(),

@@ -18,6 +18,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `REGISTRATION_MODE` and chat provider are logged at startup
   (`config.registration_mode`).
 
+### Changed
+- **Breaking: Google sign-in now goes through Firebase (R-073 backend).** The
+  web app signs in with the Firebase web SDK and sends the ID token; the box
+  verifies it offline (RS256 against Google's public signing keys, cached on
+  disk and refreshed in the background; checks `aud`, `iss`, `exp`, `sub` and
+  that the provider is Google) and holds no provider secret. A valid token
+  alone gives no access: the account lookup and registration rules are the
+  same as before. Removed: `OAUTH_ENABLED`, `GET /auth/oauth/{provider}/authorize`
+  and `POST /auth/oauth/{provider}/login|link` (the authorization-code flow).
+  New: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
+  `FIREBASE_APP_ID` (all four or none; optional `FIREBASE_KEYS_URL`),
+  `GET /auth/firebase/config` (public web config, 404 when not configured),
+  `POST /auth/firebase/login` and `POST /auth/firebase/link` with body
+  `{"id_token"}`, and `GET /auth/providers` now returns
+  `{"status": "off" | "available" | "unavailable", "providers": [...]}`
+  (`unavailable` = configured but Google's keys cannot be reached; login then
+  answers 503 `SIGNIN_UNAVAILABLE`). Password login, uploads and shares never
+  depend on Firebase, and the server starts without network.
+
 ### Added
 - **File area: New Folder everywhere, drag to move, click to let go (R-084, R-085,
   R-086; web app only).** *New Folder* is in the toolbar of every folder (phone: the

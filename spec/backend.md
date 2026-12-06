@@ -315,10 +315,10 @@ Base URL: `http://localhost:8080/api/v1`
 | POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 auth_token Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED` |
 | POST | /auth/logout   | JWT | 清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
 | GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by 与 has_password） |
-| GET  | /auth/providers | 无 | 报告第三方登录是否开启与已配置的 provider：`{"data":{"enabled":bool,"providers":["google"]}}`；前端据此显隐「用 Google / Apple 继续」按钮 |
-| GET  | /auth/oauth/{provider}/authorize?redirect_uri=&state= | 无 | 返回 `{"data":{"url":"..."}}`，前端把浏览器导向该地址；`state` 由前端生成并在回调时自行核对 |
-| POST | /auth/oauth/{provider}/login | 无 | body `{code, redirect_uri}`；200，响应同 `/auth/login`（token + Cookie + user） |
-| POST | /auth/oauth/{provider}/link  | JWT | body 同上；为当前账户绑定第三方账号，返回 `UserResponse`；幂等 |
+| GET  | /auth/providers | 无 | 第三方登录能力：`{"data":{"status":"off"\|"available"\|"unavailable","providers":["google"]}}`；`off` = 未配置 Firebase（隐藏按钮），`available` = 可登录，`unavailable` = 已配置但 Google 签名公钥暂时取不到（按钮显示「暂时不可用」或隐藏）；`providers` 仅 `available` 时非空 |
+| GET  | /auth/firebase/config | 无 | Firebase Web SDK 的公开配置 `{project_id, api_key, auth_domain, app_id}`；未配置 → 404 |
+| POST | /auth/firebase/login | 无 | body `{id_token}`（Web SDK 的 `user.getIdToken()`）；200，响应同 `/auth/login`（token + Cookie + user）；202 待批准；无效 token 401；公钥不可用 503 `SIGNIN_UNAVAILABLE`；未配置 404 |
+| POST | /auth/firebase/link  | JWT | body 同上；为当前账户绑定 Google 账号，返回 `UserResponse`；幂等 |
 
 #### 账户审批（`users.approval_status`，迁移 `…0008_add_user_approval.sql`）
 
@@ -417,19 +417,30 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 **投递目前是开发期占位**：没有 SMTP / SMS 通道，验证码直接写进审计日志
 （`otp.issued`），接入真实发送方时只需替换 `otp_service::deliver` 一个函数。
 
-### 第三方登录（Google / Apple）的约定
+### 第三方登录（Google，经 Firebase）的约定
 
-接口层已实现（`auth/oauth.rs` 的 `OAuthProvider` trait 与 `OAuthRegistry`、`services/oauth_service.rs`、
-`handlers/oauth.rs`），但 **Google / Apple 的真实客户端（凭证、令牌交换）尚未接入**，
-生产注册表为空，`GET /auth/providers` 恒返回 `providers: []`；自动化测试用 `cfg(test)` 的
-`FakeProvider`，不联网。总开关 `OAUTH_ENABLED`（默认 `false`）关闭时，除 `/auth/providers`
-外的 oauth 端点一律 404；provider 未配置同样 404。错误码：
+设备上**不存放任何 provider 密钥**：所有者的 Firebase 项目负责 Google 登录，网页端用 Firebase Web SDK
+登录后把 ID token 交给 `POST /auth/firebase/login`。服务端（`auth/firebase.rs`）**离线**校验：
+取 Google 公开的 securetoken 签名公钥（JWK，地址可用 `FIREBASE_KEYS_URL` 指向镜像），
+缓存在内存与 `$UPDATE_ROOT/firebase_keys.json`，按响应的 `Cache-Control: max-age`
+（夹在 1 分钟～24 小时之间）在后台刷新，失败按 1→10 分钟退避重试；校验 RS256 签名、
+`aud == FIREBASE_PROJECT_ID`、`iss == https://securetoken.google.com/<project>`、`exp`、非空 `sub`、
+`iat` 不在未来、`firebase.sign_in_provider == google.com`（邮箱密码 / 匿名等一律拒绝）。
+`FIREBASE_PROJECT_ID` / `FIREBASE_API_KEY` / `FIREBASE_AUTH_DOMAIN` / `FIREBASE_APP_ID` 四个公开值要么全设、
+要么全不设（只设一部分启动即报错）；全不设 = 功能关闭，`/auth/providers` 报告 `off`，
+firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 / 绑定 503；**密码登录、上传、分享完全不依赖它**，
+且服务器无网络也能启动。因此至少要有一个管理员保留密码。
+
+**一个有效 token 本身不带来访问权限**：校验通过后仍由 `oauth_service` 按 `user_identities`
+查账户 / 并入既有账户 / 按注册模式新建，规则同下。`user_identities.identifier` 存 token 的 `sub`
+（Firebase uid；换 Firebase 项目会变，已验证邮箱的账户可重新并入）。错误码：
 
 | 状态 | code | 场景 |
 |---|---|---|
 | 200 / 202 | — | login：既有账户或 open 模式新建 → 200（token + Cookie）；approval 模式新建 → 202 `{"status":"pending_approval"}`，**无 token、无 Cookie** |
 | 400 | `BAD_REQUEST` | 第三方未给已验证邮箱 |
-| 401 | `UNAUTHORIZED` | 授权码无效，或账户已被运维删除 |
+| 401 | `UNAUTHORIZED` | ID token 无效（验签 / aud / iss / 过期 / 登录方式不对），或账户已被运维删除 |
+| 503 | `SIGNIN_UNAVAILABLE` | Google 签名公钥暂时不可用 |
 | 403 | `ACCOUNT_PENDING` / `ACCOUNT_REJECTED` | 既有账户未获批准（与密码登录一致） |
 | 403 | `REGISTRATION_CLOSED` | `REGISTRATION_MODE=closed` 时新建账户被拒（既有账户仍可登录） |
 | 409 | `OAUTH_EMAIL_UNVERIFIED_LINK` | login：邮箱已属于一个「本地邮箱尚未验证」的账户，不能并入 |
@@ -1133,8 +1144,9 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `auth.login` failure（未获批准） | 同上 | `reason="pending_approval"` \| `"rejected"`, `user_id` |
 | `auth.login` success | 同上 | `user_id`, `username` |
 | `auth.logout` | 同上 | `user_id` |
-| `auth.oauth_login` | `handlers/oauth.rs`、`services/oauth_service.rs` | success：`provider`, `user_id`, `username`；failure：`reason`（`exchange_failed` / `user_inactive`） |
-| `auth.oauth_link` | `handlers/oauth.rs` | `provider`, `user_id` |
+| `auth.oauth_login` | `handlers/firebase.rs`、`services/oauth_service.rs` | success：`provider`, `user_id`, `username`；failure：`reason`（`verify_failed` / `user_inactive`） |
+| `auth.oauth_link` | `handlers/firebase.rs` | `provider`, `user_id` |
+| `auth.firebase_keys` failure | `auth/firebase.rs` | warn，`reason`：刷新 Google 签名公钥失败 |
 | `auth.oauth_sync` skipped | `services/oauth_service.rs` | warn，`reason="email_taken"`，同步邮箱撞名被跳过 |
 | `auth.token_rejected` | `auth/extractor.rs`（`token_missing`）、`auth/jwt.rs`（`token_invalid`） | warn, `reason` |
 | `file.upload` | `handlers/files.rs` | `file_id`, `file_name`, `file_path`, `size_bytes` |
@@ -1197,8 +1209,14 @@ TRUST_PROXY_HEADERS=false
 # 运维端点（/admin/users）的共享口令；留空 = 这些端点一律 404（功能关闭）。
 # 另有一层「调用方须来自回环或内网」的限制，注意其在反向代理之后会失效。
 ADMIN_PASSWORD=
-# 第三方登录总开关，默认关闭（目前只有接口层，真实 provider 未接入）。
-OAUTH_ENABLED=false
+# Google 登录（经 Firebase）：四个公开值（不是密钥）要么全填、要么全空（= 关闭）。
+# 值来自 Firebase 控制台的 Web app 配置；设备上不存放任何 provider 密钥。
+FIREBASE_PROJECT_ID=
+FIREBASE_API_KEY=
+FIREBASE_AUTH_DOMAIN=
+FIREBASE_APP_ID=
+# Google 签名公钥（JWK）的地址，默认是官方地址；只在需要镜像时设置。
+# FIREBASE_KEYS_URL=
 
 # 注册模式：open（注册即启用）| approval（默认，须管理员批准）| closed（关闭注册）
 REGISTRATION_MODE=approval

@@ -1,16 +1,19 @@
-//! 第三方登录端点：provider 列表、授权地址、授权码登录、绑定。
+//! Google 登录端点（经 Firebase）：能力报告、Web SDK 公开配置、ID token 登录 / 绑定。
 //!
-//! 总开关 `OAUTH_ENABLED` 关闭（默认）时，除 `GET /auth/providers`（报告空列表）外
-//! 一律 404。真实 provider 尚未接入，所以目前生产环境列表恒为空。
+//! 网页端用 Firebase Web SDK 登录后，把 ID token 交给这里；服务端离线验签
+//! （见 `auth::firebase`）。未配置 Firebase 时，除 `GET /auth/providers`（报告 `off`）外
+//! 一律 404。公钥取不到时 `providers` 报告 `unavailable`，登录 / 绑定回 503；
+//! 密码登录等其他功能不受影响。
 
-use axum::extract::{Path as AxumPath, Query, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use utoipa::{IntoParams, ToSchema};
+use utoipa::ToSchema;
 
 use crate::auth::AuthUser;
+use crate::auth::firebase::{PROVIDER, Status};
 use crate::error::{ApiJson, AppResult, ErrorResponse};
 use crate::handlers::auth::issue_auth_response;
 use crate::models::user::{AuthResponse, RegisterPendingResponse, UserResponse};
@@ -22,35 +25,27 @@ use crate::state::AppState;
 /// `GET /auth/providers` 响应体。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ProvidersResponse {
-    /// 总开关是否开启。
-    pub enabled: bool,
-    /// 已配置、可用的 provider（`google` / `apple`）；关闭时为空，前端据此隐藏按钮。
-    pub providers: Vec<String>,
+    /// `off`：未配置，隐藏按钮；`available`：可登录；`unavailable`：已配置但 Google 公钥暂时取不到，
+    /// 按钮显示「暂时不可用」或隐藏。
+    pub status: &'static str,
+    /// 可用的 provider（目前只有 `google`）；仅 `available` 时非空。
+    pub providers: Vec<&'static str>,
 }
 
-/// `GET /auth/oauth/{provider}/authorize` 查询参数。
-#[derive(Debug, Deserialize, IntoParams)]
-pub struct AuthorizeQuery {
-    /// 授权完成后回到前端的地址（须在 provider 侧登记过）。
-    pub redirect_uri: String,
-    /// 前端生成并在回调时核对的 CSRF 随机串，服务端原样带进授权地址。
-    pub state: String,
-}
-
-/// `GET /auth/oauth/{provider}/authorize` 响应体。
+/// `GET /auth/firebase/config` 响应体：Firebase Web SDK 的公开配置（都不是密钥）。
 #[derive(Debug, Serialize, ToSchema)]
-pub struct AuthorizeResponse {
-    /// 把浏览器导向此地址开始授权。
-    pub url: String,
+pub struct FirebaseWebConfig {
+    pub project_id: String,
+    pub api_key: String,
+    pub auth_domain: String,
+    pub app_id: String,
 }
 
-/// 授权码登录 / 绑定请求体。
+/// ID token 登录 / 绑定请求体。
 #[derive(Debug, Deserialize, ToSchema)]
-pub struct OAuthCodeDto {
-    /// provider 回调带回的授权码。
-    pub code: String,
-    /// 与授权时相同的 redirect_uri。
-    pub redirect_uri: String,
+pub struct IdTokenDto {
+    /// Firebase Web SDK 登录成功后取得的 ID token（`user.getIdToken()`）。
+    pub id_token: String,
 }
 
 /// GET /auth/providers
@@ -58,72 +53,75 @@ pub struct OAuthCodeDto {
     get,
     path = "/auth/providers",
     tag = "auth",
-    responses((status = 200, description = "已配置的第三方登录 provider", body = ApiResponse<ProvidersResponse>))
+    responses((status = 200, description = "第三方登录能力", body = ApiResponse<ProvidersResponse>))
 )]
 pub async fn providers(State(state): State<AppState>) -> ApiResponse<ProvidersResponse> {
-    ApiResponse::new(ProvidersResponse {
-        enabled: state.oauth.enabled(),
-        providers: state.oauth.names().into_iter().map(String::from).collect(),
-    })
+    let (status, providers) = match state.firebase.status() {
+        Status::Off => ("off", vec![]),
+        Status::Available => ("available", vec![PROVIDER]),
+        Status::Unavailable => ("unavailable", vec![]),
+    };
+    ApiResponse::new(ProvidersResponse { status, providers })
 }
 
-/// GET /auth/oauth/{provider}/authorize
+/// GET /auth/firebase/config
 #[utoipa::path(
     get,
-    path = "/auth/oauth/{provider}/authorize",
+    path = "/auth/firebase/config",
     tag = "auth",
-    params(("provider" = String, Path, description = "google | apple"), AuthorizeQuery),
     responses(
-        (status = 200, description = "授权地址", body = ApiResponse<AuthorizeResponse>),
-        (status = 404, description = "第三方登录未启用，或该 provider 未配置", body = ErrorResponse),
+        (status = 200, description = "Firebase Web SDK 的公开配置", body = ApiResponse<FirebaseWebConfig>),
+        (status = 404, description = "未配置 Firebase", body = ErrorResponse),
     )
 )]
-pub async fn authorize(
+pub async fn web_config(
     State(state): State<AppState>,
-    AxumPath(provider): AxumPath<String>,
-    Query(q): Query<AuthorizeQuery>,
-) -> AppResult<ApiResponse<AuthorizeResponse>> {
-    let p = state.oauth.get(&provider)?;
-    let url = p.authorize_url(&q.redirect_uri, &q.state)?;
-    Ok(ApiResponse::new(AuthorizeResponse { url }))
+) -> AppResult<ApiResponse<FirebaseWebConfig>> {
+    let c = state.firebase.web_config()?;
+    Ok(ApiResponse::new(FirebaseWebConfig {
+        project_id: c.project_id.clone(),
+        api_key: c.api_key.clone(),
+        auth_domain: c.auth_domain.clone(),
+        app_id: c.app_id.clone(),
+    }))
 }
 
-/// POST /auth/oauth/{provider}/login
+/// POST /auth/firebase/login
 #[utoipa::path(
     post,
-    path = "/auth/oauth/{provider}/login",
+    path = "/auth/firebase/login",
     tag = "auth",
-    params(("provider" = String, Path, description = "google | apple")),
-    request_body = OAuthCodeDto,
+    request_body = IdTokenDto,
     responses(
         (status = 200, description = "登录成功（既有账户，或按注册模式新建并启用），设置 auth_token Cookie", body = ApiResponse<AuthResponse>),
         (status = 202, description = "新账户已创建、等待管理员批准（`REGISTRATION_MODE=approval`）；不签发 token、不设 Cookie", body = ApiResponse<RegisterPendingResponse>),
         (status = 400, description = "第三方未提供已验证的邮箱", body = ErrorResponse),
-        (status = 401, description = "授权码无效，或账户已被运维删除", body = ErrorResponse),
+        (status = 401, description = "ID token 无效（签名 / aud / iss / 过期等），或账户已被运维删除", body = ErrorResponse),
         (status = 403, description = "REGISTRATION_CLOSED；或账户 ACCOUNT_PENDING / ACCOUNT_REJECTED", body = ErrorResponse),
-        (status = 404, description = "第三方登录未启用，或该 provider 未配置", body = ErrorResponse),
+        (status = 404, description = "未配置 Firebase", body = ErrorResponse),
+        (status = 503, description = "SIGNIN_UNAVAILABLE：Google 公钥暂时不可用", body = ErrorResponse),
         (status = 409, description = "OAUTH_EMAIL_UNVERIFIED_LINK：邮箱已属于一个本地邮箱尚未验证的账户，无法并入", body = ErrorResponse),
         (status = 429, description = "REGISTRATION_BUSY：待批准队列已满或同一来源注册过于频繁", body = ErrorResponse),
     )
 )]
 pub async fn login(
     State(state): State<AppState>,
-    AxumPath(provider): AxumPath<String>,
     parts: Parts,
-    ApiJson(dto): ApiJson<OAuthCodeDto>,
+    ApiJson(dto): ApiJson<IdTokenDto>,
 ) -> AppResult<Response> {
-    let p = state.oauth.get(&provider)?;
-    let profile = p
-        .exchange(&dto.code, &dto.redirect_uri)
+    let profile = state
+        .firebase
+        .verify(&dto.id_token)
         .await
         .inspect_err(|_| {
             crate::audit!(
                 warn,
                 "auth.oauth_login",
                 "failure",
-                reason = "exchange_failed",
-                provider = %provider,
-                "{}", crate::log_text!(OauthExchangeFailed)
+                reason = "verify_failed",
+                provider = PROVIDER,
+                "{}",
+                crate::log_text!(OauthExchangeFailed)
             );
         })?;
     let ip = crate::logging::client_ip(
@@ -138,7 +136,7 @@ pub async fn login(
     let OAuthLogin { user, created } = oauth_service::login(
         &state.db,
         &state.config.registration,
-        p.name(),
+        PROVIDER,
         &profile,
         source,
     )
@@ -147,7 +145,7 @@ pub async fn login(
         info,
         "auth.oauth_login",
         if created { "created" } else { "success" },
-        provider = %provider,
+        provider = PROVIDER,
         user_id = %user.id,
         username = %user.username,
         "{}", crate::log_text!(OauthLoginSucceeded)
@@ -166,17 +164,17 @@ pub async fn login(
         .into_response())
 }
 
-/// POST /auth/oauth/{provider}/link
+/// POST /auth/firebase/link
 #[utoipa::path(
     post,
-    path = "/auth/oauth/{provider}/link",
+    path = "/auth/firebase/link",
     tag = "auth",
-    params(("provider" = String, Path, description = "google | apple")),
-    request_body = OAuthCodeDto,
+    request_body = IdTokenDto,
     responses(
         (status = 200, description = "已绑定，返回最新的当前用户信息", body = ApiResponse<UserResponse>),
-        (status = 401, description = "认证失败，或授权码无效", body = ErrorResponse),
-        (status = 404, description = "第三方登录未启用，或该 provider 未配置", body = ErrorResponse),
+        (status = 401, description = "认证失败，或 ID token 无效", body = ErrorResponse),
+        (status = 404, description = "未配置 Firebase", body = ErrorResponse),
+        (status = 503, description = "SIGNIN_UNAVAILABLE：Google 公钥暂时不可用", body = ErrorResponse),
         (status = 409, description = "OAUTH_ACCOUNT_ALREADY_LINKED：该第三方账号已绑定到别的账户；OAUTH_PROVIDER_ALREADY_LINKED：当前账户已绑了同一家的另一个账号", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
@@ -184,17 +182,15 @@ pub async fn login(
 pub async fn link(
     State(state): State<AppState>,
     user: AuthUser,
-    AxumPath(provider): AxumPath<String>,
-    ApiJson(dto): ApiJson<OAuthCodeDto>,
+    ApiJson(dto): ApiJson<IdTokenDto>,
 ) -> AppResult<ApiResponse<UserResponse>> {
-    let p = state.oauth.get(&provider)?;
-    let profile = p.exchange(&dto.code, &dto.redirect_uri).await?;
-    oauth_service::link(&state.db, &user.user_id, p.name(), &profile).await?;
+    let profile = state.firebase.verify(&dto.id_token).await?;
+    oauth_service::link(&state.db, &user.user_id, PROVIDER, &profile).await?;
     crate::audit!(
         info,
         "auth.oauth_link",
         "success",
-        provider = %provider,
+        provider = PROVIDER,
         user_id = %user.user_id,
         "{}", crate::log_text!(OauthLinked)
     );

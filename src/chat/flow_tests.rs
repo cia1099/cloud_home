@@ -56,7 +56,7 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
         log_max_size_mb: 1,
         trust_proxy_headers: false,
         admin_password: None,
-        oauth_enabled: false,
+        firebase: None,
         update_mode: Mode::Manual,
         update_window: "03:00-05:00".into(),
         update_channel: Channel::Stable,

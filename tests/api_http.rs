@@ -5825,3 +5825,71 @@ fn save_content_enforces_the_5_mib_cap_and_failures_change_nothing() {
         5 * 1024 * 1024
     );
 }
+
+/// Google 登录（Firebase）的公钥取不到时，只有登录按钮受影响：
+/// 密码登录、上传、分享、公开下载照常工作。服务指向一个无人监听的本机端口，
+/// 不会访问真实的 Google。
+#[test]
+fn google_sign_in_down_leaves_password_login_uploads_and_shares_working() {
+    let dead = TcpListener::bind("127.0.0.1:0").unwrap();
+    let keys_url = format!("http://{}/keys", dead.local_addr().unwrap());
+    drop(dead); // 端口不再监听：连接立即被拒绝。
+    let srv = Server::start_with(&[
+        ("FIREBASE_PROJECT_ID", "demo-proj"),
+        ("FIREBASE_API_KEY", "api-key"),
+        ("FIREBASE_AUTH_DOMAIN", "demo-proj.firebaseapp.com"),
+        ("FIREBASE_APP_ID", "1:123:web:abc"),
+        ("FIREBASE_KEYS_URL", &keys_url),
+    ]);
+
+    // 能力报告：已配置但不可用；公开配置仍可取；登录入口 503。
+    let r = srv.call(None, "GET", "/auth/providers", None);
+    assert_eq!(r.status, 200);
+    assert_eq!(r.data()["status"], "unavailable");
+    assert_eq!(r.data()["providers"], json!([]));
+    let r = srv.call(None, "GET", "/auth/firebase/config", None);
+    assert_eq!(
+        (r.status, r.data()["project_id"].as_str()),
+        (200, Some("demo-proj"))
+    );
+    let r = srv.call(
+        None,
+        "POST",
+        "/auth/firebase/login",
+        Some(&json!({"id_token": "a.b.c"})),
+    );
+    assert_eq!((r.status, r.code()), (503, "SIGNIN_UNAVAILABLE"));
+
+    // 其余功能不受影响：注册、密码登录、上传、分享、公开下载。
+    srv.signup("alice");
+    let alice = relogin(&srv, "alice");
+    let id = srv.upload(&alice, None, "hello.txt", b"hello");
+    let share = srv.share(&alice, &id, json!({}));
+    let token = share["token"].as_str().unwrap();
+    let r = srv.call(
+        None,
+        "GET",
+        &format!("/public/shares/{token}/download"),
+        None,
+    );
+    assert_eq!((r.status, r.raw.ends_with(b"hello")), (200, true));
+}
+
+/// 未配置 Firebase：能力为 off，公开配置与登录都是 404。
+#[test]
+fn google_sign_in_is_off_when_firebase_is_not_configured() {
+    let srv = Server::start();
+    let r = srv.call(None, "GET", "/auth/providers", None);
+    assert_eq!(r.data()["status"], "off");
+    assert_eq!(
+        srv.call(None, "GET", "/auth/firebase/config", None).status,
+        404
+    );
+    let r = srv.call(
+        None,
+        "POST",
+        "/auth/firebase/login",
+        Some(&json!({"id_token": "x"})),
+    );
+    assert_eq!(r.status, 404);
+}
