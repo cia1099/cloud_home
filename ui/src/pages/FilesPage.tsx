@@ -12,6 +12,7 @@ import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
 import { DownloadDialog, MoveDialog } from '../files/Dialogs'
 import { PLACEHOLDER_ID } from '../files/dnd'
+import { useDragSession } from '../files/dragSession'
 import { sharedColor } from '../files/folderColor'
 import { affectsFolder, rangeIds, sortItems, toggleId, type Sort, type SortKey } from '../files/model'
 import { useSort, useView } from '../files/prefs'
@@ -425,7 +426,9 @@ export function FilesPage() {
     openAreaMenu({ x: event.clientX, y: event.clientY })
   }
 
-  const selecting = selectedItems.length > 0
+  // While items are being dragged the breadcrumb stays in the bar: it is a drop target the selection bar would hide.
+  const itemsDragged = useDragSession() !== null
+  const selecting = selectedItems.length > 0 && !itemsDragged
   const barTrail = folderId && trail.length === 0 ? [{ id: folderId, name: '…' }] : trail
 
   let body: ReactNode

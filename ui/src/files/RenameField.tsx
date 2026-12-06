@@ -23,6 +23,7 @@ export function RenameField({
   const input = useRef<HTMLInputElement>(null)
   const finished = useRef(false)
   const [slash, setSlash] = useState(false)
+  const slashTimer = useRef(0)
 
   useEffect(() => {
     const field = input.current
@@ -76,7 +77,12 @@ export function RenameField({
             field.value = field.value.replaceAll('/', '')
             field.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], 160)
           }
-          setSlash(refused)
+          if (refused) {
+            // The hint stays a moment, through the next keystrokes.
+            setSlash(true)
+            window.clearTimeout(slashTimer.current)
+            slashTimer.current = window.setTimeout(() => setSlash(false), 3000)
+          }
         }}
         onBlur={() => (error ? onCancel() : commit())}
       />

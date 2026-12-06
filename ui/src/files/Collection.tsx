@@ -424,7 +424,10 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     <div
       ref={scroller}
       className="scroller"
-      onScroll={(event) => setMetrics((m) => ({ ...m, top: event.currentTarget.scrollTop }))}
+      onScroll={(event) => {
+        const scrolled = event.currentTarget.scrollTop // read now: currentTarget is null by the time a queued state update runs
+        setMetrics((m) => ({ ...m, top: scrolled }))
+      }}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
