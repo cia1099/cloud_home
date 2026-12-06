@@ -129,7 +129,7 @@
     });
   }
   function nav(key, ico, label, href, cur, badge) {
-    return '<a class="navi" href="' + href + '"' + (cur ? ' aria-current="page"' : '') + ' title="' + esc(label) + '">' + I(ico, 22) + '<span class="lbl">' + esc(label) + '</span><span class="lbl2" aria-hidden="true">' + esc(label) + '</span>' + (badge ? '<span class="badge" aria-label="' + badge + '">' + badge + '</span>' : '') + '</a>';
+    return '<a class="navi"' + (key === 'files' ? ' data-drop="0"' : '') + ' href="' + href + '"' + (cur ? ' aria-current="page"' : '') + ' title="' + esc(label) + '">' + I(ico, 22) + '<span class="lbl">' + esc(label) + '</span><span class="lbl2" aria-hidden="true">' + esc(label) + '</span>' + (badge ? '<span class="badge" aria-label="' + badge + '">' + badge + '</span>' : '') + '</a>';
   }
   var USED = 428 * GB, TOTAL = 1000 * GB;
   var KINDS = [['photos', 212, 'photo'], ['videos', 118, 'video'], ['audio', 22, 'audio'], ['documents', 41, 'doc'], ['other', 35, 'other']];

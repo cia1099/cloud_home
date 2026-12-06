@@ -23,16 +23,16 @@ Read together with `design/system.md` Part 2 (tokens, type, components), `design
 State machine for the content area: `loading` (skeleton, same footprint as real items, `aria-busy`) -> `ready` | `error` (load error, drive missing, offline-with-nothing-cached). `ready` has sub-states: `empty` (folder has no items), `search` (query non-empty: results across the whole drive, header "Results for ..." + count; `no results` when none), `selecting` (>= 1 selected), `dragging` (files dragged over the window).
 
 - **Click model.** Pointer (fine): click selects, Cmd/Ctrl/Shift-click extends, double-click or Enter opens, Space toggles, Cmd/Ctrl+A selects all, right-click opens the row menu. Touch (< 700 or coarse pointer): tap opens when nothing is selected; tapping the tick circle starts selection; with a selection, tap toggles. The tick has an 11 px invisible extension so its hit area is 44 px.
-- **Selection bar.** Replaces the toolbar contents (accent tint): count, Download, Share (only for exactly one item), Move, Rename (one item), Move to Trash, Deselect. Phone: the actions float above the tab bar. Move opens a folder picker sheet (not drawn; use the same sheet/dialog components with a folder list and Move here / New Folder). Rename is inline in the name cell (grid: under the thumbnail); `409` on rename or move shows an inline error "A file with this name already exists" (add the string) and keeps editing, because rename/move do not auto-rename (backend rule).
+- **Selection bar.** Replaces the toolbar contents (accent tint): count, Download, Share (only for exactly one item), Move, Rename (one item), Move to Trash, Deselect. Phone: the actions float above the tab bar. Move opens the folder picker (section 13.2) and is the keyboard, touch and screen-reader path for what drag and drop does with the pointer (section 13.2). Rename is inline in the name cell (grid: under the thumbnail); `409` on rename or move shows an inline error "A file with this name already exists" (add the string) and keeps editing, because rename/move do not auto-rename (backend rule).
 - **Delete** is a Move to Trash with an Undo toast (4.5 s); no confirmation alert. Only irreversible actions (Delete Forever, Empty Trash, Stop Sharing, forced update install) use the alert.
 - **Sorting**: Name (natural, locale-aware, folders always first), Date Modified, Size; click a list header to toggle direction; the menu lists the same. Persist.
-- **Breadcrumb**: every ancestor is a link; on phone only back chevron + current folder name. Drop target: dropping files on a folder tile or a breadcrumb segment uploads into it.
+- **Breadcrumb**: every ancestor is a link; on phone only back chevron + current folder name. Drop target: dropping OS files on a folder tile or a breadcrumb segment uploads into it; dropping items from the app moves them (section 13.2).
 - **Search**: `GET /search?q=` debounced 250 ms, field in the toolbar (phone: row above the list). Clear button, Esc clears. Results are a flat list (grid or list view) and show the parent folder name as secondary text (needs `parent_name`, see gaps).
 - **Offline**: strip "Offline. Changes will wait." under the toolbar, loaded content stays, Upload is disabled, uploads in the panel show "Paused, waiting for connection" and resume automatically. If nothing is cached show the offline state with Try Again. "Live link lost" (SSE reconnecting) is a quieter blue strip with a spinner; it is not an error.
 
 ## 4. Upload (R-008)
 
-- Entry points: Upload button menu (Upload Files / Upload Folder / New Folder), drag and drop anywhere on the file area, paste is not required.
+- Entry points: Upload button menu (Upload Files / Upload Folder / New Folder), drag and drop of OS files anywhere on the file area, paste is not required. The dashed overlay below belongs to OS files only; an internal drag of items never shows it (section 13.2).
 - Drag over: full-area dashed overlay + hovered folder highlight. Remove the overlay on drag leave/drop/Esc. Implementation: count dragenter/dragleave, do not re-render the page under the cursor.
 - Panel: bottom-end card (above the tab bar on phone). Header ring = overall bytes progress; title "Uploading n items", subtitle remaining time and destination folder; minimise and close (close while active = cancel all, with the alert if more than one is running). Rows: per-file progress, percent and bytes, cancel; on finish the **name returned by the server** is shown, and if it differs from the local name show the `renamed_as` note. A failed row shows the reason and a retry button; cancelled rows stay greyed until cleared. At most 2 concurrent transfers visible as "uploading", the rest "waiting" (client queue; pick a limit that suits large files).
 - Folders: upload as a tree; the panel shows the folder as one row with a file count.
@@ -42,7 +42,7 @@ State machine for the content area: `loading` (skeleton, same footprint as real 
 
 ## 5. Preview (R-009)
 
-- Opens as a full-stage dark layer over the folder (route `/preview/:id`). Gallery order = images in the folder in the current sort. Left/right keys, arrow buttons (tablet/desktop), swipe (touch), thumbnail strip. Preload next and previous. Esc or the close button returns to the folder with the same scroll and selection.
+- Opens as a layer over the folder (route `/preview/:id`): desktop and tablet with a visible margin and a blurred, dimmed backdrop that closes it, phone edge to edge (section 13.4). The folder stays mounted and inert behind it. Gallery order = images in the folder in the current sort. Left/right keys, arrow buttons (tablet/desktop), swipe (touch), thumbnail strip. Preload next and previous. Esc, the close button or a click on the backdrop returns to the folder with the same scroll and selection.
 - Image: contain, no crop; double click/tap or pinch to zoom is a P2; keep the title and "n of m".
 - Audio: native `<audio>` or a custom player over `Range` requests; custom controls as drawn (scrubber is an `<input type=range>` under a drawn track for keyboard and screen reader support, step 1 s, Page keys 10 s). Show title; artist and cover only if the backend provides them (see gaps), otherwise show the generic tile.
 - Video: `<video>` with the drawn controls or the native ones (native is acceptable for v1; keep the dark stage and the unsupported-format state). Buffered range is shown as a lighter track.
@@ -125,3 +125,95 @@ Skip link; focus ring everywhere; `listbox`/`option` semantics with `aria-multis
    - Validation: format check with `libphonenumber`-style rules per country on blur and on Send Code, never while typing. Errors: "This number doesn’t look right for {country}. Check the digits." (field-level, `role=alert`, clears on the next keystroke) and "This number is already used by another account." The helper line "We’ll send a code by text message to confirm it." is replaced by the error and returns when it is fixed.
    - Where it appears: Settings > Ways to sign in > phone > Change (dialog "Change Phone Number", then the one-time-code phase shows the number in E.164 form); Register has an **Email | Phone number** segmented control above the identifier field, phone mode shows this control. Sign in keeps one free field (identifier is an email or a phone number) with the placeholder "name@example.com or +1 555 0134": a phone identifier must be written with its country code and `+`, because no country is known before sign-in. The UI sends the E.164 string (`+8613800138000`); display uses the national grouping for the number's country.
    - Backend needs: gap 15.
+
+## 13. Direct manipulation layer (R-084 to R-087, rules in `system.md` section 24)
+
+Mockup: `design/mockups/app/index.html`, Review tab, group *File browser* (New folder, New folder in an empty folder, Empty-area menu, Drag items onto a folder, Drag onto itself) and group *Preview* (Markdown, unsaved prompt). The mockup also runs the real gestures: click empty space, right-click empty space, press *New Folder*, drag a tile onto a folder or a breadcrumb segment (Chromium, desktop width), click the backdrop of a preview. Strings: glossary table E (`moved_*`, `drop_*`, `unsaved_*`, `discard`, `keep_editing`, `move_*`, `name_slash`, `sel_cleared`).
+
+### 13.1 New folder is always available (R-084)
+
+- **Where.** My Files only (every folder, grid and list, every width). Not shown in Trash, Shared with you, search results and Photos mode: those views cannot hold a new folder, so the button is absent, not disabled (Photos has *New Album*). Offline: disabled, like Upload (it needs the server).
+  - Desktop and tablet (>= 700): a **tint** button *New Folder* (folder glyph 16, label 14/600, 36 px high) directly before the primary *Upload*; order in the toolbar: breadcrumb, search, view, sort, New Folder, Upload. Longest label checked: 新增資料夾 (5 characters, about 84 px), English *New Folder* (about 96 px); the breadcrumb is the element that shortens (ellipsis), never the buttons.
+  - Phone (< 700): the `+` icon button (44 px) opens the add menu: *Upload Files*, *Upload Folder*, divider, *New Folder*. No separate button (the toolbar has no room; the add menu is one tap).
+  - Empty area: right-click (or long-press 450 ms on touch) on blank file space opens the **area menu**: *New Folder*, divider, *Upload Files*, *Upload Folder*, divider, *Select All*. Right-click on blank space also clears the selection first (Finder behaviour), so the menu never describes a selection.
+  - Empty folder: the empty state keeps *Upload Files* (primary) and adds *New Folder* (tint) beside it as a second entry; the hint text stays. The toolbar button is still there (rule 2).
+  - Keyboard: `N` in My Files when no field is focused. (`Cmd/Ctrl+Shift+N` is reserved by browsers.) The menu items show no shortcut hint on touch.
+- **Behaviour.**
+  1. Pressing any entry puts a **placeholder** (a local row or tile, no request yet) at the start of the folder group: a folder icon and an inline name field, focused, the whole default name *Untitled Folder* selected (so typing replaces it). The field is the text-field component at 28 px, `--surface`, 2 px `--accent-fill` ring plus a 5 px 28 % halo; in list view it replaces the name in the first row. On phone the keyboard opens at once and the placeholder scrolls above it. Any current selection is cleared.
+  2. **Enter** or leaving the field (click elsewhere, Tab) creates the folder: `POST` with the typed name; empty or whitespace falls back to the default name. **Esc** cancels: the placeholder is removed and no request is sent, so nothing needs cleaning up on the server. Typing `/` is refused with the inline hint `name_slash` (the field nudges 2 px, `--d1`).
+  3. While the request runs the placeholder shows the folder with a small spinner in place of the item count (no blocking). On success the tile takes the **name the server returns**: a duplicate is renamed by the server and shown as it is (for example *Untitled Folder (1)*), without an error (R-084 "done when"). The new folder moves to its sorted place (folders first), scrolls into view (`scrollIntoView({block:'nearest'})`), is selected and focused, with the 1 s soft highlight used after uploads (static in reduced motion). Screen readers: polite status "Folder {name} created".
+  4. On a failed request the placeholder returns with the field still holding the text, and a toast with the reason; no data is lost.
+- **Tokens and components.** Reuses `.btn.tint`, `.menu`, `.input`; new class `.rename` (the inline name field) and `.nfp` (placeholder, pop-in with `--ease-spring`, `--d2`). The same inline field is used for **Rename** (selects the base name only, owner decision 12.1).
+
+### 13.2 Move by dragging, and the folder picker (R-085)
+
+**What can be dragged where.**
+
+| | Drag source | Drop targets |
+|---|---|---|
+| My Files, grid and list | any file or folder tile or row; if the dragged item is part of the selection the whole selection moves, otherwise only that item (and it becomes the selection) | a folder tile or row, a breadcrumb segment (ancestors, including *Files*), the sidebar item *Files* (the root); the phone has none (touch keeps Move) |
+| Search results, Trash, Shared with you, Photos | not draggable (read-only or not a folder context) | none; items from the app dropped there are refused (not-allowed cursor) |
+
+(The sidebar lists no folders, so the root is its only drop target; a folder tree in the sidebar is not designed.)
+
+**While dragging** (all on `dragstart` .. `dragend`; use native HTML drag and drop with `draggable`):
+
+| Element | Look |
+|---|---|
+| Drag image | stack of up to three item thumbnails, 44 x 44 px, radius 10, each next layer offset 5 px right / 4 px down and rotated 3 deg, `0 6px 18px rgba(0,0,0,.28)` and a hairline; when more than one item, a red count badge (22 px, `--err`, white 12.5/700, 2 px `--bg` ring) at the top-end corner. The cursor hot spot is 18 px, 18 px. For one item the badge is absent |
+| Source items | opacity 45 % while the drag lasts |
+| **Valid target** | folder tile: `--accent-tint` fill, 2.5 px `--accent-fill` ring, the folder glyph scales to 1.05 (`--d2`, `--ease-spring`); row: tint and an inset ring; breadcrumb segment and sidebar *Files*: tint pill with ring. Ring #0071e3 on `--bg` is 4.7:1 light, #0a84ff 5.6:1 dark (graphic needs 3:1). A label *Move into {folder}* (`.dtip`: `--glass-pop`, 12.5/600, 14 px radius, `--sh-2`) appears above the target after 400 ms so colour is never the only cue; the same text goes to a polite live region. `dropEffect = move`. |
+| **Invalid target** | no highlight and no `preventDefault`, so the browser shows the not-allowed cursor. Invalid: the dragged folder itself, any folder inside a dragged folder, the folder the items already sit in (the current breadcrumb segment), and any file tile. For self and descendants the label *Can't move a folder into itself* shows in `--err` after 400 ms |
+| Empty space | nothing happens on drop (no highlight, not-allowed cursor); items stay |
+| Cancel | Esc, or a drop outside the window, cancels with no change |
+
+**Drop.**
+
+1. Dropped items leave the view at once (optimistic): fade and scale .96 over `--d1` (instant under reduced motion). The selection is cleared.
+2. Toast (one line, `role=status`, **Undo**, 7 s, paused on hover or focus): *Moved 3 items to Family Photos* / *Moved "IMG_4821.jpg" to Family Photos*. **Undo** moves them back to their original folder and selects them. If the original folder was removed meanwhile, they go to the root and the toast says so. `Cmd/Ctrl+Z` does the same for 30 s. There is no confirmation dialog.
+3. Requests: use the existing move endpoint. If it takes one item per call, send them one by one (two at a time) and show **one** combined toast when all have settled. An item the server refuses stays or returns to the view (fades in over `--d1`) and is never lost. A name that already exists in the target is a `409` today (move does not auto-rename, backend rule): the toast reads *Moved 2 of 3 items to Family Photos* with a second line *1 not moved: the name already exists there.*, the unmoved item is selected and the action is **Show**. Offering *Keep both* would need the server to rename on move (backend gap 12, owner question 1).
+4. Spring-loaded folders (hovering 900 ms on a folder opens it so the target can be deeper) are P2, not designed.
+
+**Does not clash with OS-file upload.** An internal drag puts the custom type `application/x-cloudhome-items` on the `dataTransfer`; the page shows the dashed upload overlay only when `types` contains `Files` and not that type, and counts `dragenter`/`dragleave` pairs for that case only. OS files dropped on a folder tile still upload into that folder (the tile gets the same ring with the label *Upload into {folder}*); OS files dropped on empty space upload to the current folder. Items dropped on the dashed overlay's area are ignored.
+
+**Does not break text.** Only tiles and rows start a drag (the name field, search field and any input are excluded; while a name is being edited its tile is `draggable=false` and text inside the field can be selected and dragged as text). Tiles are already `user-select: none`; text elsewhere is unaffected.
+
+**Keyboard, touch and screen reader (rule 7): the Move picker.** *Move* (selection bar and item menu) opens a dialog (centred 440 px; bottom sheet on phone) titled *Move 3 Items* / *Move "name"*: a path row (back chevron + current picker folder), a list of the folders in it (rows 44 px, folder glyph, name, chevron to go inside, the current folder of the items marked *Current folder* and disabled, a dragged folder and its descendants disabled with `aria-disabled`), *New Folder* (text button, adds the inline field of 13.1 inside the picker) and the primary **Move Here** (disabled until the chosen folder differs from the current one). Result: the same toast with Undo. Arrow keys move the list focus, Enter goes inside, Backspace goes up. Long-press then drag on touch is P2.
+
+### 13.3 Click empty space to deselect (R-086)
+
+- **Rule.** With items selected, a click or tap on empty space in the file area clears the selection and the selection bar returns to the normal toolbar. Esc does too (when no menu, dialog or layer is open). Announce "Selection cleared" (`sel_cleared`) through the polite live region.
+- **Empty space exists.** The file area fills the visible height: the grid container has `min-height: 100%`, the list's wrapper too (the 120 px bottom padding is part of it). The gaps between tiles belong to the grid container, so clicks there deselect. The same applies to the Photos stream (gaps between justified rows and the area below the last row), Trash, Shared with you and search results.
+- **Does not deselect.** Clicks on an item or its tick, the selection bar, toolbar buttons, the sidebar, menus, dialogs, the upload panel, toasts, banners, text fields, the preview layer. `Cmd/Ctrl`-click and `Shift`-click on empty space keep the selection. A press that starts on empty space and moves more than 4 px before release is not a click (it will become rubber-band selection, P2) and never deselects; a drag that started on an item never deselects either. Implementation: remember the `pointerdown` target and position; deselect on `click` only when the `pointerdown` was on empty space and movement was <= 4 px.
+- **Touch.** A tap on empty space deselects; on phone the floating action bar leaves with it. In Photos' manual selection mode (after *Select*) an empty tap clears the set but the mode stays until *Done*.
+- **Right-click on empty space** clears the selection and opens the area menu (13.1).
+
+### 13.4 Preview is a layer (R-087)
+
+| | Desktop >= 1100 | Tablet 700-1099 | Phone < 700 |
+|---|---|---|---|
+| Layer | margin 40 px top and bottom, 56 px sides; radius 20; max width 1480 px, centred | margin 28 px / 32 px; radius 20 | edge to edge, radius 0, no backdrop |
+| Backdrop | the folder behind it dimmed `rgba(0,0,0,.42)` and blurred (28 px, saturate 1.15); reduced transparency: solid `rgba(0,0,0,.78)` | same | solid black |
+| Layer surface | `#0b0b0d`, shadow `0 30px 80px rgba(0,0,0,.5)` and a 1 px `rgba(255,255,255,.08)` ring, both themes | same | none |
+| Enter / exit | scale .96 to 1 and fade, `--d2` `--ease-spring`; exit fade `--d1`; reduced motion: fade only | same | slide up .35 s (`--ease`) as a push; reduced motion: fade |
+| Closes with | backdrop click, close button, Esc, browser Back | same | close button, system Back, swipe down on **images** (follow the finger; commit at > 80 px or > 0.5 px/ms, the layer fades to transparent; otherwise spring back), never a tap on the picture |
+
+- **What does not close it.** A click or tap on the media, its controls, the top bar, the thumbnail strip, arrows, the info panel and every menu. A press that **starts inside the layer** (seeking, panning, selecting text) and ends on the backdrop does not close it: close only when both `pointerdown` and `pointerup` targets are the backdrop. With a menu or popover open, a backdrop click closes that first (top-most layer first, same order as Esc).
+- **After closing.** Back on the same folder: the folder stayed mounted (inert while the layer is open), so scroll position and selection are unchanged; focus returns to the tile that opened it (or to the tile of the image being shown, scrolled into view, after gallery navigation). Playback stops, PiP exits (R-088; player-spec 19).
+- **Real full screen** (`F`, the full-screen button) hides margin and backdrop; Esc leaves full screen first.
+- **Dirty Markdown (R-083).** The Markdown preview shows "Editing" and a dot under the title once something is typed. Any close path (close button, Esc, backdrop click, Back, moving to another file, route change) goes through `requestClose()`: clean, it closes; dirty, it opens the **unsaved-changes alert** (320 px `.alert`, stacked buttons): title *Save changes to "{name}"?*, text *Your changes are lost if you don't save them.*, **Save** (primary, default, Enter), **Discard** (destructive tint), **Keep Editing** (plain; Esc and a click outside the alert also mean Keep Editing). Save runs the save and then closes; a failed save keeps the layer and shows the error. A tab close or reload also triggers the browser's `beforeunload` prompt while dirty. The close button has the same prompt (it had none).
+- **Accessibility.** The layer is `role=dialog`, `aria-modal`, labelled with the file name; the folder behind is `inert` and `aria-hidden`; focus is trapped; the backdrop is `role=presentation` and not in the tab order (Esc and the close button are the keyboard paths).
+- **Tablet touch.** A tap on the backdrop closes; swipe down on an image works as on phone.
+
+### 13.5 Smaller rules adopted from the audit (`design/reviews/interaction-audit.md`)
+
+- Dialogs with typed text ignore backdrop clicks (nudge 1.02, `--d1`); clean dialogs close on it. Cancel and Esc always close.
+- Undo toasts last 7 s and pause while pointer or focus is on them.
+- Rename: click the name of the only selected item (after 500 ms, not part of a double-click) or `F2`.
+- Same gestures everywhere: long-press opens the item menu (first row *Select*); selection, Shift range, right-click menu behave identically in My Files, Shared with you, Trash, Photos and search results (Trash and Shared rows get the selection model; owner confirmation pending).
+
+### 13.6 Backend gaps added by this section
+
+1. Move: a batch endpoint (several ids, one call, per-item result) and an optional `on_conflict=rename` so *Keep both* is possible. Until then: one request per item and the refusal described in 13.2.
+2. Create folder: the name returned in the response (already assumed), and `409`-free duplicate handling (server renames) as in R-084 "done when".
+3. Update download cancel (audit A1).
