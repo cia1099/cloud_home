@@ -6,7 +6,7 @@ import { translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { launch, startServer, USER_PASSWORD, type Server } from './harness'
 import { shot } from './media'
-import { api, folder, register, upload, type Account } from './photos_data'
+import { api, baseJpegs, exifDate, folder, register, upload, withExifDate, type Account } from './photos_data'
 
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 390, height: 844 }
@@ -452,5 +452,32 @@ describe('R-086 click empty space to deselect', () => {
     await page.locator('.selbar').waitFor({ state: 'detached' })
     expect(await selected(page).count()).toBe(0)
     await shot(page, 'R-086-phone-deselected')
+  })
+
+  test('Photos: a click on empty space clears the selection and keeps the selection mode until Done', async () => {
+    const bases = await baseJpegs(browser)
+    const parent = await fresh('Pics')
+    for (let i = 0; i < 6; i++) await upload(server.url, alice, `P${i}.jpg`, withExifDate(bases[i % bases.length], exifDate(i)), 'image/jpeg', parent)
+    const { page } = await open()
+    await page.goto(server.url + '/photos')
+    const photos = page.locator('.ph[role="option"]')
+    await photos.first().waitFor()
+    await page.getByRole('button', { name: t('photos.select'), exact: true }).click() // selection mode ("Select")
+    await photos.nth(0).click()
+    await photos.nth(1).click()
+    expect(await page.locator('.ph[aria-selected="true"]').count()).toBe(2)
+    const box = (await page.locator('.pscroll').boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20) // below the last row
+    await page.waitForFunction(() => document.querySelectorAll('.ph[aria-selected="true"]').length === 0)
+    // the selection mode stays (the Done button is still there), a click on a photo selects it
+    await page.getByRole('button', { name: t('photos.done') }).waitFor()
+    await photos.nth(2).click()
+    await page.waitForFunction(() => document.querySelectorAll('.ph[aria-selected="true"]').length === 1)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 300, box.y + box.height - 60, { steps: 5 })
+    await page.mouse.up()
+    expect(await page.locator('.ph[aria-selected="true"]').count()).toBe(1) // a drag from empty space is not a click
+    await shot(page, 'R-086-photos-selection')
   })
 })

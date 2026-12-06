@@ -50,6 +50,8 @@ export interface GalleryProps {
   /** +1 = closer (towards Days), -1 = further (towards Years). */
   onZoomStep: (step: 1 | -1) => void
   onClear: () => void
+  /** A click or tap on empty space (between rows, below the last): clears the selection, the selection mode stays. */
+  onEmptyClick: () => void
   onSelectLoaded: () => void
   onScrollTop: (top: number) => void
   /** The newest day of the group at the top edge, for the toolbar's range text. */
@@ -155,7 +157,7 @@ function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick 
 }
 
 /** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
-export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
+export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onEmptyClick, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
   const { t, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -355,7 +357,18 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     press.current = null
   }
 
+  // Empty space is anything but a photo, a group header or a control. A press that moves is not a click (R-086).
+  const emptyPress = useRef<{ x: number; y: number } | null>(null)
+  const isEmpty = (target: EventTarget | null) => target instanceof Element && target.closest('[data-id], .ph-hdr, button') === null
+  const onEmptyUp = (event: MouseEvent) => {
+    const down = emptyPress.current
+    emptyPress.current = null
+    if (!down || !isEmpty(event.target) || event.shiftKey || event.metaKey || event.ctrlKey || selection.size === 0) return
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 4) onEmptyClick()
+  }
+
   const onPointerDown = (event: PointerEvent) => {
+    emptyPress.current = event.button === 0 && isEmpty(event.target) ? { x: event.clientX, y: event.clientY } : null
     suppressClick.current = false
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (pointers.current.size === 2) {
@@ -512,6 +525,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
+        onClick={onEmptyUp}
         onContextMenu={(event) => idOf(event) && coarse && event.preventDefault()}
       >
         <div className="pcanvas" style={{ height: layout.height }}>
