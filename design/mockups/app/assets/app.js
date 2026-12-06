@@ -619,7 +619,7 @@
   });
   stage.addEventListener('dblclick', function (e) { var el = e.target.closest('[data-act=item]'); if (el && !isTouch()) openItem(+el.getAttribute('data-id')); });
   stage.addEventListener('contextmenu', function (e) { var el = e.target.closest('[data-act=item]'); var r = stage.getBoundingClientRect();
-    if (!el) { if (R.name !== 'files' || !e.target.closest('.content') || e.target.closest('input, .state, [data-md]')) return; e.preventDefault(); ST.menu = { type: 'area', x: Math.min(e.clientX - r.left, stage.clientWidth - 250), y: Math.min(e.clientY - r.top, stage.clientHeight - 200) }; return render(); }
+    if (!el) { if (R.name !== 'files' || !e.target.closest('.content') || e.target.closest('input, .state, [data-md]')) return; e.preventDefault(); ST.sel = []; ST.menu = { type: 'area', x: Math.min(e.clientX - r.left, stage.clientWidth - 250), y: Math.min(e.clientY - r.top, stage.clientHeight - 200) }; return render(); }
     e.preventDefault(); ST.menu = { type: 'file', id: +el.getAttribute('data-id'), x: Math.min(e.clientX - r.left, stage.clientWidth - 250), y: Math.min(e.clientY - r.top, stage.clientHeight - 260) }; render(); });
   stage.addEventListener('input', function (e) {
     var el = e.target;
