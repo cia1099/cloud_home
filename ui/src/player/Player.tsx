@@ -31,6 +31,7 @@ import {
   type TapRun,
   type TapZone,
 } from './model'
+import { pauseOthers, releaseMedia } from './release'
 import { clearPosition, loadAutoplay, loadPosition, loadSubtitleChoice, loadVolume, saveAutoplay, savePosition, saveSubtitleChoice, saveVolume } from './storage'
 import './player.css'
 
@@ -116,6 +117,11 @@ export function Player(props: Props) {
   const phone = useSyncExternalStore(subscribePhone, isPhone)
   const root = useRef<HTMLDivElement>(null)
   const media = useRef<HTMLVideoElement & HTMLAudioElement>(null)
+  // A detached element keeps playing (and keeps its Picture-in-Picture window), so leaving the page or retrying releases it.
+  const mediaRef = useCallback((node: (HTMLVideoElement & HTMLAudioElement) | null) => {
+    media.current = node
+    return node ? () => releaseMedia(node) : undefined
+  }, [])
   const bar = useRef<HTMLDivElement>(null)
   const scrub = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -495,6 +501,7 @@ export function Player(props: Props) {
     return () => {
       for (const [action] of handlers) session.setActionHandler(action, null)
       session.metadata = null
+      session.playbackState = 'none'
     }
   }, [name, info, poster, toggle, seekBy, seekTo, go, previous, next])
   useEffect(() => {
@@ -560,7 +567,7 @@ export function Player(props: Props) {
   const shown = drag !== null ? drag * duration : time
   const fraction = duration > 0 ? Math.min(1, shown / duration) : 0
   const mediaProps = {
-    ref: media,
+    ref: mediaRef,
     src,
     preload: 'metadata' as const,
     onLoadedMetadata,
@@ -568,6 +575,8 @@ export function Player(props: Props) {
     onTimeUpdate,
     onProgress: onTimeUpdate,
     onPlay: () => {
+      const el = element()
+      if (el) pauseOthers(el)
       setPlaying(true)
       setEnded(false)
       setCountdown(null)

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+// The legacy build carries its own polyfills (Promise.try, Map.getOrInsertComputed, ...): the standard one fails on browsers a year or so old.
+import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { currentPage, stepZoom, ZOOM_MAX, ZOOM_MIN } from './model'

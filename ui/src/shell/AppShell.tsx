@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import '../photos/photos.css'
@@ -6,6 +6,7 @@ import '../collections/collections.css'
 import { Icon, type IconName } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
+import { useSession } from '../session/useSession'
 import { useStreamStatus } from '../sse/useEventStream'
 import { AdminProvider } from '../update/AdminProvider'
 import { UpdateWatcher } from '../update/UpdateWatcher'
@@ -89,6 +90,27 @@ function ModeSwitch({ mode }: { mode: Mode }) {
   )
 }
 
+/** Sign out at the foot of the sidebar and icon rail, so it is one click away on every screen of the app. */
+function SignOutButton() {
+  const { t } = useI18n()
+  const { signOut } = useSession()
+  const [busy, setBusy] = useState(false)
+  return (
+    <button
+      type="button"
+      className="navi signout"
+      disabled={busy}
+      onClick={() => {
+        setBusy(true)
+        void signOut()
+      }}
+    >
+      <Icon name="logout" size={22} />
+      <span>{t('auth.sign_out')}</span>
+    </button>
+  )
+}
+
 /** Sidebar (desktop), icon rail (tablet) or tab bar (phone) around the routed content. */
 export function AppShell() {
   const { t } = useI18n()
@@ -113,6 +135,7 @@ export function AppShell() {
         </div>
         <ModeSwitch mode={mode} />
         <NavItems className="navi" mode={mode} />
+        <SignOutButton />
       </nav>
       <div className="main">
         {!online && (

@@ -96,6 +96,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   one on the computer or the installed one) can write H.264, AAC and MP4. Before
   it only described what ffmpeg could do. The response also gained `install` and
   `transcode_enabled`.
+- Web app: Sign Out is now at the foot of the sidebar and the tablet icon rail
+  (R-006); on phones it stays in Settings.
+
+### Fixed
+- **Picture-in-Picture video kept playing after another file was opened
+  (R-088).** Leaving a player now pauses it, closes its Picture-in-Picture
+  window and frees the stream, and starting one player pauses any other.
+- **PDF preview showed "damaged or protected" on browsers a year or so old
+  (R-082).** The preview now uses the pdf.js build with its own polyfills.
 
 ## [0.3.1] - 2026-11-30
 
