@@ -48,7 +48,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - Risk: low. Nothing is applied to the product until you answer.
 - If approved: approve means "I choose the variant named in my note". I produce the final SVG set (app icon, maskable, favicon, light/dark, one-colour), usage rules, and apply it to the mockup, sign-in, share page and report-site header.   If denied: the note says what to change and the designer does another round.
 
-### A-005 [ ] Credentials ready? — 2026-11-28 — requested by manager
+### A-005 [x] APPROVED 2026-12-06 — Credentials ready? — 2026-11-28 — requested by manager
 - What: tell the manager you have put the credentials from the guides on the box, in files readable only by you: the Telegram bot token, the Google OAuth client, and the Apple key with its ids. Step-by-step guides: report site /decisions/guides/.
 - Why: the Telegram approval bot can be checked live as soon as its token is in place; the real Google and Apple sign-in is wired only after you confirm.
 - Risk: low. You never send a secret to the team; the files stay on your machine (mode 600). Until you approve, nothing is wired and the box ships only the sign-in interface.
@@ -107,7 +107,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 设计师删除其余方案并微调，前端应用。 zh If denied: 按你的备注再改。
 - Owner note (2026-12-03, issue #18): deny. H is not bad, keep the cloud's transparency. The house is a little big and too central. Try individually: (1) move the cloud to the centre and offset the house slightly right; relative cloud/house placement like Apple's Weather icon (cloud and sun), whole view feels symmetric; (2) smaller house put inside the cloud, cloud centred (back to C's structure) but keep the cloud transparent.
 
-### A-011 [ ] Use your Firebase project for Google/Apple sign-in; start with a Google-only origin test (R-073) — 2026-12-02 — requested by manager
+### A-011 [x] APPROVED 2026-12-06 — Use your Firebase project for Google/Apple sign-in; start with a Google-only origin test (R-073) — 2026-12-02 — requested by manager
 - What: sign in with Google and Apple through your Firebase Authentication instead of direct Google/Apple OAuth (which needs an https public domain a home box does not have). The device holds no provider secret; it only verifies Firebase ID tokens. Step 1 reuses your existing Firebase project for a Google-only origin test; if it works you create a fresh project for Cloud Home. I need from you: the project ID and web app config (public values, in `~/.config/cloud_home/firebase.env`, mode 600), Google enabled, the test origins added as authorized domains, and a Google account to test with. Apple waits until your Apple Developer membership is renewed (Services ID and .p8 key go only into the Firebase console).
 - Why: much simpler for owners than the Google Cloud and Apple setups, and the only way the buttons can work for people who open Cloud Home at a LAN address.
 - Risk: medium. You become the identity provider for every install: if the Firebase project is shut down or unreachable, Google/Apple sign-in stops, so password login is built to work without it (tests prove it). Your Firebase project's users, quotas and consent-screen name are shared with whatever else is in it until you create a fresh project.
