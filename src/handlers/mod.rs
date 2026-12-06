@@ -16,10 +16,10 @@ pub mod media;
 pub mod oauth;
 #[cfg(test)]
 mod oauth_tests;
-#[cfg(test)]
-mod register_chat_tests;
 pub mod photos;
 pub mod public;
+#[cfg(test)]
+mod register_chat_tests;
 pub mod search;
 pub mod shares;
 pub mod subtitles;

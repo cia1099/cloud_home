@@ -247,8 +247,13 @@ async fn paired_admin_gets_buttons_and_approve_lets_the_applicant_in() {
 
     let (approve, _) = wait_for_buttons(&h).await;
     h.fake.push_update(press(&approve));
-    wait_for(|| async { call(&h.app, "/auth/login", login("guest@home.test")).await.0 == 200 })
-        .await;
+    wait_for(|| async {
+        call(&h.app, "/auth/login", login("guest@home.test"))
+            .await
+            .0
+            == 200
+    })
+    .await;
     h.shutdown.cancel();
 }
 
