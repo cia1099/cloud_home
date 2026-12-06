@@ -216,7 +216,7 @@ describe('desktop', () => {
     await poll(() => albumNames(id), [order[2], order[0], order[1]])
     await page.getByRole('button', { name: t('photos.done') }).click()
     await waitWall(page)
-    expect(await tileNames(page, 3)).toEqual([order[2], order[0], order[1]])
+    await poll(() => tileNames(page, 3), [order[2], order[0], order[1]]) // the wall reloads the album after Done
 
     // Rename from the toolbar menu.
     await page.getByRole('button', { name: t('photos.more') }).click()
