@@ -337,7 +337,8 @@ Base URL: `http://localhost:8080/api/v1`
 - **引导规则**（approval 模式）：仅当 `users` 表**完全为空**（软删除行也算）且调用方为回环 / 内网
   （与 `AdminGuard` 同一判定 `is_local`）时，首个账户自动批准（`approval_decided_by = bootstrap`），
   响应同 `open`（`201` + token）。判定与插入在同一事务内：事务首条语句即 INSERT（取得写锁），
-  随后 `UPDATE … WHERE (SELECT COUNT(*) FROM users) = 1`，并发的两个首次注册不会都胜出。
+  随后 `UPDATE … WHERE (SELECT COUNT(*) FROM users) = 1 AND NOT EXISTS (SELECT 1 FROM admin_chat_identities)`，
+  并发的两个首次注册不会都胜出；已配对聊天管理员时不再引导（所有者已有批准渠道，R-090）。
   远程调用方首注册 → `pending`。
 - **登录**：错误凭证一律 `401`，不泄露状态；**密码正确**时 `pending` → `403 ACCOUNT_PENDING`，
   `rejected` → `403 ACCOUNT_REJECTED`。已软删除的账户仍是 `401`。

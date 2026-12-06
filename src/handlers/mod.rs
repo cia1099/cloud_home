@@ -16,6 +16,8 @@ pub mod media;
 pub mod oauth;
 #[cfg(test)]
 mod oauth_tests;
+#[cfg(test)]
+mod register_chat_tests;
 pub mod photos;
 pub mod public;
 pub mod search;

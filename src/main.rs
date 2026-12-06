@@ -106,6 +106,12 @@ async fn main() -> anyhow::Result<()> {
         events.clone(),
     )?;
 
+    tracing::info!(
+        registration_mode = ?config.registration.mode,
+        chat_provider = config.chat.provider.as_str(),
+        "{}", crate::log_text!(RegistrationModeEffective)
+    );
+
     let chat = chat::ChatService::from_config(
         pool.clone(),
         &config.chat,
