@@ -8,7 +8,7 @@ import {
   type Registration,
   type User,
 } from '../api/auth'
-import { oauthLogin, type OAuthProvider } from '../api/oauth'
+import { firebaseLogin } from '../api/firebase'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { forgetPositions } from '../player/storage'
 import { SessionContext, type Session } from './useSession'
@@ -54,8 +54,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return result.status
   }, [])
 
-  const signInWithOAuth = useCallback(async (provider: OAuthProvider, code: string, redirectUri: string) => {
-    const result = await oauthLogin(provider, code, redirectUri)
+  const signInWithGoogle = useCallback(async (idToken: string) => {
+    const result = await firebaseLogin(idToken)
     if (result.status === 'signed_in') setSession({ phase: 'authed', user: result.user })
     return result.status
   }, [])
@@ -74,6 +74,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1)
   }, [])
 
-  const value = useMemo(() => ({ session, signIn, signUp, signInWithOAuth, signOut, setUser, retry }), [session, signIn, signUp, signInWithOAuth, signOut, setUser, retry])
+  const value = useMemo(() => ({ session, signIn, signUp, signInWithGoogle, signOut, setUser, retry }), [session, signIn, signUp, signInWithGoogle, signOut, setUser, retry])
   return <SessionContext value={value}>{children}</SessionContext>
 }

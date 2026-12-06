@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../api/client'
+import { errorKey } from '../api/errors'
+import { fetchFirebaseConfig, fetchProviders, firebaseLogin } from '../api/firebase'
+import { googleIdToken, PopupClosed } from './googleSignIn'
+
+const sdk = vi.hoisted(() => ({
+  initializeApp: vi.fn(() => ({ name: 'app' })),
+  getApps: vi.fn(() => [] as unknown[]),
+  getApp: vi.fn(() => ({ name: 'app' })),
+  getAuth: vi.fn(() => ({ auth: true })),
+  signInWithPopup: vi.fn(),
+}))
+
+vi.mock('firebase/app', () => ({ initializeApp: sdk.initializeApp, getApps: sdk.getApps, getApp: sdk.getApp }))
+vi.mock('firebase/auth', () => ({ getAuth: sdk.getAuth, GoogleAuthProvider: class {}, signInWithPopup: sdk.signInWithPopup }))
+
+function respond(status: number, body: unknown): void {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+const config = { project_id: 'p', api_key: 'k', auth_domain: 'p.firebaseapp.com', app_id: 'a' }
+
+describe('fetchProviders', () => {
+  it('passes the three statuses through when Google is listed', async () => {
+    for (const status of ['off', 'available', 'unavailable'] as const) {
+      respond(200, { data: { status, providers: ['google'] } })
+      await expect(fetchProviders()).resolves.toBe(status)
+    }
+  })
+
+  it('hides the button when Google is not listed', async () => {
+    respond(200, { data: { status: 'available', providers: [] } })
+    await expect(fetchProviders()).resolves.toBe('off')
+  })
+})
+
+describe('config and login', () => {
+  it('reads the web config', async () => {
+    respond(200, { data: config })
+    await expect(fetchFirebaseConfig()).resolves.toEqual(config)
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe('/api/v1/auth/firebase/config')
+  })
+
+  it('posts the id token; 202 is pending approval and 200 is signed in', async () => {
+    respond(202, { data: { status: 'pending_approval' } })
+    await expect(firebaseLogin('tok')).resolves.toEqual({ status: 'pending_approval' })
+    respond(200, { data: { user: { id: 'u' } } })
+    await expect(firebaseLogin('tok')).resolves.toMatchObject({ status: 'signed_in' })
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe('/api/v1/auth/firebase/login')
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body))).toEqual({ id_token: 'tok' })
+  })
+
+  it('localizes SIGNIN_UNAVAILABLE', async () => {
+    respond(503, { error: { code: 'SIGNIN_UNAVAILABLE', message: 'x' } })
+    const error = await firebaseLogin('tok').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(errorKey(error)).toBe('error.SIGNIN_UNAVAILABLE')
+  })
+})
+
+describe('googleIdToken', () => {
+  it('initializes the app from the server config and returns the ID token', async () => {
+    sdk.signInWithPopup.mockResolvedValue({ user: { getIdToken: async () => 'id-token' } })
+    await expect(googleIdToken(config)).resolves.toBe('id-token')
+    expect(sdk.initializeApp).toHaveBeenCalledWith({ projectId: 'p', apiKey: 'k', authDomain: 'p.firebaseapp.com', appId: 'a' })
+  })
+
+  it('reuses an existing app', async () => {
+    sdk.getApps.mockReturnValueOnce([{}])
+    sdk.signInWithPopup.mockResolvedValue({ user: { getIdToken: async () => 't' } })
+    await googleIdToken(config)
+    expect(sdk.initializeApp).not.toHaveBeenCalled()
+  })
+
+  it('turns a closed popup into PopupClosed and rethrows anything else', async () => {
+    sdk.signInWithPopup.mockRejectedValueOnce({ code: 'auth/popup-closed-by-user' })
+    await expect(googleIdToken(config)).rejects.toBeInstanceOf(PopupClosed)
+    const boom = new Error('boom')
+    sdk.signInWithPopup.mockRejectedValueOnce(boom)
+    await expect(googleIdToken(config)).rejects.toBe(boom)
+  })
+})

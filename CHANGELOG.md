@@ -37,6 +37,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   answers 503 `SIGNIN_UNAVAILABLE`). Password login, uploads and shares never
   depend on Firebase, and the server starts without network.
 
+### Changed
+- **Breaking: the web app signs in with Google through Firebase.** "Continue with
+  Google" on sign-in and registration loads the Firebase web SDK on demand
+  (auth modules only, so password sign-in does not download it), opens the
+  Google popup with the config from `GET /auth/firebase/config`, and posts the
+  ID token to `POST /auth/firebase/login`. `GET /auth/providers` `status`
+  drives the button: `off` hides it, `unavailable` shows it disabled with a
+  note. Password sign-in works in every state. The redirect-based OAuth flow
+  (`/auth/callback/:provider` page, Apple button) is removed. New dependency:
+  `firebase` (Apache-2.0).
+
 ### Added
 - **File area: New Folder everywhere, drag to move, click to let go (R-084, R-085,
   R-086; web app only).** *New Folder* is in the toolbar of every folder (phone: the
