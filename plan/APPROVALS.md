@@ -152,3 +152,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 你要求用 J 的布局，配 M 或 O 的更写实的房子，并保留半透明云朵。
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：S 和 Q 仍能读成云上的房子，R 和 T 会丢失窗户。T 在模糊与镂空交界处有细小的瑕疵。
 - zh If approved: 设计师删除其余方案（A 到 P 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
+
+### A-015 [ ] Firebase live test: please run the Google sign-in origin test (R-073) — 2026-12-07 — requested by manager
+- What: the backend verifier and the "Continue with Google" button are merged and unit-tested, but no real Google sign-in has run yet (nothing unattended can sign in as you). Please: (1) put `~/.config/cloud_home/firebase.env` in place (already there), (2) start Cloud Home with those variables loaded (`set -a; . ~/.config/cloud_home/firebase.env; set +a; cargo run`), (3) in the Firebase console enable Google under Authentication → Sign-in method and add `localhost`, your `<name>.local`, and your LAN IP as Authorized domains, (4) open the app from each origin (`http://localhost:<port>`, `http://<name>.local:<port>`, `http://<LAN IP>:<port>`) and click Continue with Google with an email that already has an account. Answer in the issue note which origins worked. You do NOT need the Admin SDK key (the repo-root `*-adminsdk-*.json`); the device only uses the four public values. Apple stays deferred.
+- Why: the result decides whether the web app signs in directly or needs a small https sign-in page on your domain.
+- Risk: low. Password login never depends on Firebase.
+- If approved: I record the accepted origins and, if LAN origins fail, design the https sign-in page (new request). If denied: Google sign-in stays built but untested.
+- zh title: Firebase 实机测试：请运行 Google 登录来源测试（R-073）
+- zh What: 后端验证器和“使用 Google 继续”按钮已合并并通过单元测试，但还没有真实的 Google 登录（无人值守时无法以你的身份登录）。请：(1) 确认 `~/.config/cloud_home/firebase.env` 就位；(2) 加载这些变量后启动 Cloud Home；(3) 在 Firebase 控制台启用 Google 登录，并把 `localhost`、`<name>.local` 和局域网 IP 加入授权域名；(4) 分别从这三个来源打开应用，用已有账户的邮箱点击“使用 Google 继续”。在 issue 备注里写下哪些来源可用。不需要 Admin SDK 密钥；设备只用四个公开值。Apple 仍然推迟。
+- zh Why: 结果决定网页应用能否直接登录，还是需要你域名下的一个 https 登录小页面。
+- zh Risk: 低。密码登录从不依赖 Firebase。
+- zh If approved: 我记录可用的来源；如果局域网来源失败，再设计 https 登录页（新请求）。 zh If denied: Google 登录保持已构建但未测试。
