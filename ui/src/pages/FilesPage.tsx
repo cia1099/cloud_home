@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
 import { hideFolderFromPhotos } from '../api/collections'
-import { createFolder, moveFile, renameFile, restoreFromTrash, trashFile, type FileItem } from '../api/files'
+import { createFolder, renameFile, restoreFromTrash, trashFile, type FileItem } from '../api/files'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
@@ -10,7 +10,8 @@ import { Menu, type MenuAnchor, type MenuCustom, type MenuItem } from '../compon
 import { StateView } from '../components/StateView'
 import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
-import { DownloadDialog, MoveDialog, NewFolderDialog } from '../files/Dialogs'
+import { DownloadDialog, MoveDialog } from '../files/Dialogs'
+import { PLACEHOLDER_ID } from '../files/dnd'
 import { sharedColor } from '../files/folderColor'
 import { affectsFolder, rangeIds, sortItems, toggleId, type Sort, type SortKey } from '../files/model'
 import { useSort, useView } from '../files/prefs'
@@ -19,6 +20,7 @@ import { useCoarse } from '../files/useCoarse'
 import { useCrumbs } from '../files/useCrumbs'
 import { useFolderColor } from '../files/useFolderColor'
 import { useFolderListing, useSearchListing } from '../files/useListing'
+import { useMoveItems } from '../files/useMoveItems'
 import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
@@ -31,6 +33,7 @@ import { useOnline } from '../shell/useOnline'
 import { fromDrop } from '../upload/collect'
 import { UploadButton } from '../upload/UploadButton'
 import { useFileDrop } from '../upload/useFileDrop'
+import { useUploadPickers } from '../upload/useUploadPickers'
 import { useUpload } from '../upload/useUpload'
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -50,7 +53,7 @@ function withPreview(prev: URLSearchParams, id: string | null) {
   return next
 }
 
-type DialogName = 'new-folder' | 'move' | 'share' | 'download' | null
+type DialogName = 'move' | 'share' | 'download' | null
 
 function Skeleton({ list }: { list: boolean }) {
   const { t } = useI18n()
@@ -73,7 +76,9 @@ export function FilesPage() {
   const location = useLocation()
   const previewId = params.get('preview')
   const query = params.get('q')?.trim() ?? ''
-  const selectId = params.get('select')
+  // `?select=a,b` selects those items (Show in Folder from Photos, Undo of a move) and scrolls the first into view.
+  const selectParam = params.get('select') ?? ''
+  const selectId = selectParam.split(',')[0] || null
   const searching = query !== ''
   const coarse = useCoarse()
   const online = useOnline()
@@ -87,6 +92,13 @@ export function FilesPage() {
   const [sharing, setSharing] = useState<FileItem | null>(null)
   const [coloring, setColoring] = useState<readonly FileItem[] | null>(null)
   const [renaming, setRenaming] = useState<{ id: string; error: string | null } | null>(null)
+  // New Folder: a placeholder with an inline name field until the name is confirmed (`busy` while the request runs).
+  const [creating, setCreating] = useState<{ name: string; busy: boolean } | null>(null)
+  // The folder just created stays in the list until the next listing arrives, so there is no flash of an empty folder.
+  const [made, setMade] = useState<{ base: readonly FileItem[]; item: FileItem } | null>(null)
+  const [announce, setAnnounce] = useState('')
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const [flashId, setFlashId] = useState<string | null>(null)
 
   const { listing: folderListing, reload: reloadFolder } = useFolderListing(folderId)
   const search = useSearchListing(searching ? query : null)
@@ -101,7 +113,27 @@ export function FilesPage() {
   const anchor = useRef<string | null>(null)
   const updateSelection = useCallback((ids: ReadonlySet<string>) => setSelected({ scope, ids }), [scope])
 
-  const items = useMemo(() => (listing.status === 'ready' ? sortItems(listing.items, sort, INTL_TAGS[locale]) : []), [listing, sort, locale])
+  // Items that are on their way to another folder are out of the view already (per folder, so Undo and other folders are unaffected).
+  const [hidden, setHidden] = useState<{ scope: string; ids: ReadonlySet<string> }>({ scope, ids: NO_SELECTION })
+  const gone = hidden.scope === scope ? hidden.ids : NO_SELECTION
+  const hide = useCallback(
+    (ids: readonly string[], away: boolean) =>
+      setHidden((prev) => {
+        const next = new Set(prev.scope === scope ? prev.ids : [])
+        for (const id of ids) {
+          if (away) next.add(id)
+          else next.delete(id)
+        }
+        return { scope, ids: next }
+      }),
+    [scope],
+  )
+
+  const items = useMemo(() => {
+    if (listing.status !== 'ready') return []
+    const fresh = !searching && made && made.base === listing.items && !listing.items.some((item) => item.id === made.item.id) ? [made.item] : []
+    return sortItems([...listing.items, ...fresh].filter((item) => !gone.has(item.id)), sort, INTL_TAGS[locale])
+  }, [listing, searching, made, gone, sort, locale])
   const selectedItems = useMemo(() => items.filter((item) => selection.has(item.id)), [items, selection])
 
   // "Show in Folder" from Photos arrives as ?select=<file id>: select that file (the list scrolls it into view).
@@ -109,8 +141,8 @@ export function FilesPage() {
   useEffect(() => {
     if (!selectId || !listingReady) return
     anchor.current = selectId
-    updateSelection(new Set([selectId]))
-  }, [selectId, listingReady, updateSelection])
+    updateSelection(new Set(selectParam.split(',')))
+  }, [selectId, selectParam, listingReady, updateSelection])
 
   const refresh = useCallback(() => {
     reloadFolder()
@@ -171,6 +203,50 @@ export function FilesPage() {
   )
 
   const fail = useCallback((cause: unknown) => toast({ text: t(errorKey(cause)) }), [toast, t])
+
+  const reveal = useCallback(
+    (ids: readonly string[], origin: string | null) => {
+      if (origin === folderId) {
+        anchor.current = ids[0]
+        setFocusId(ids[0])
+        updateSelection(new Set(ids))
+      } else void navigate(`/files${origin ? `/${encodeURIComponent(origin)}` : ''}?select=${ids.map(encodeURIComponent).join(',')}`)
+    },
+    [folderId, navigate, updateSelection],
+  )
+  const moveItems = useMoveItems({ hide, refresh, reveal })
+
+  const canCreate = !searching && online
+  const startCreate = useCallback(() => {
+    if (!canCreate) return
+    setRenaming(null)
+    updateSelection(NO_SELECTION)
+    setFocusId(null)
+    setCreating((prev) => prev ?? { name: t('files.untitled_folder'), busy: false })
+  }, [canCreate, updateSelection, t])
+
+  const createHere = useCallback(
+    async (typed: string) => {
+      const name = typed.trim() || t('files.untitled_folder')
+      setCreating({ name, busy: true })
+      try {
+        const created = await createFolder(name, folderId)
+        setMade({ base: folderListing.status === 'ready' ? folderListing.items : [], item: created })
+        setCreating(null)
+        refresh()
+        anchor.current = created.id
+        updateSelection(new Set([created.id]))
+        setFocusId(created.id)
+        setFlashId(created.id)
+        setAnnounce(t('files.created', { name: created.name }))
+      } catch (cause) {
+        // The placeholder returns with what was typed, so nothing is lost.
+        setCreating({ name: typed, busy: false })
+        fail(cause)
+      }
+    },
+    [folderId, folderListing, refresh, updateSelection, fail, t],
+  )
 
   const trash = useCallback(
     async (targets: readonly FileItem[]) => {
@@ -242,14 +318,34 @@ export function FilesPage() {
 
   const targetsFor = (item: FileItem) => (selection.has(item.id) ? selectedItems : [item])
 
+  const destination = { id: folderId, name: trail.length > 0 ? trail[trail.length - 1].name : t('nav.files') }
+  const uploadHere = (picked: Parameters<typeof enqueue>[0]) => enqueue(picked, destination)
+  const pickers = useUploadPickers(uploadHere)
+
+  /** Right-click or long-press on blank space: what the folder itself can do. Clears the selection first, so the menu never describes it. */
+  const openAreaMenu = (at: { x: number; y: number }) => {
+    updateSelection(NO_SELECTION)
+    setMenu({
+      anchor: at,
+      label: t('files.title'),
+      items: [
+        { label: t('files.new_folder'), icon: 'folderPlus', disabled: !online, onSelect: startCreate },
+        { label: t('upload.files'), icon: 'file', separated: true, disabled: !online, onSelect: pickers.pickFiles },
+        { label: t('upload.folder'), icon: 'folder', disabled: !online, onSelect: pickers.pickFolder },
+        { label: t('files.select_all'), icon: 'check', separated: true, disabled: items.length === 0, onSelect: () => updateSelection(new Set(items.map((item) => item.id))) },
+      ],
+    })
+  }
+
   const actions: CollectionActions = {
     select,
     selectAll: () => updateSelection(new Set(items.map((item) => item.id))),
     clearSelection: () => updateSelection(NO_SELECTION),
     open,
     startRename: (item) => setRenaming({ id: item.id, error: null }),
-    commitRename: (item, name) => void commitRename(item, name),
-    cancelRename: () => setRenaming(null),
+    commitRename: (item, name) => void (item.id === PLACEHOLDER_ID ? createHere(name) : commitRename(item, name)),
+    cancelRename: () => (creating ? setCreating(null) : setRenaming(null)),
+    areaMenu: searching ? undefined : openAreaMenu,
     trashSelection: () => void trash(selectedItems),
     menu: (item, at) => {
       const targets = targetsFor(item)
@@ -274,6 +370,21 @@ export function FilesPage() {
     },
   }
 
+  // N starts a new folder; Esc lets go of the selection when no menu, dialog or layer is open. Neither fires while typing.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]') !== null
+      if (typing || menu || dialog || previewId || document.querySelector('dialog[open]')) return
+      if (event.key === 'Escape' && selection.size > 0) updateSelection(NO_SELECTION)
+      else if (event.key.toLowerCase() === 'n' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.repeat && canCreate) {
+        event.preventDefault()
+        startCreate()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menu, dialog, previewId, selection, canCreate, startCreate, updateSelection])
+
   const previewItem = previewId ? items.find((item) => item.id === previewId) : undefined
   const previewKind = previewItem ? mediaKind(previewItem) : null
   const closePreview = () => {
@@ -281,7 +392,6 @@ export function FilesPage() {
     else setParams((prev) => withPreview(prev, null), { replace: true })
   }
 
-  const destination = { id: folderId, name: trail.length > 0 ? trail[trail.length - 1].name : t('nav.files') }
   const { dragging, handlers: dropHandlers } = useFileDrop(online, (items) => {
     fromDrop(items).then((picked) => enqueue(picked, destination), fail)
   })
@@ -300,6 +410,19 @@ export function FilesPage() {
         { label: t('files.sort.desc'), checked: sort.dir === 'desc', onSelect: pick({ ...sort, dir: 'desc' }) },
       ],
     })
+  }
+
+  const placeholder = useMemo<FileItem>(
+    () => ({ id: PLACEHOLDER_ID, name: creating?.name ?? '', file_type: 'folder', size_bytes: 0, mime_type: null, parent_id: folderId, color: null, created_at: '', updated_at: '' }),
+    [creating?.name, folderId],
+  )
+
+  // Right-click on blank space outside the list (an empty folder's message) opens the same area menu.
+  const onAreaContextMenu = (event: MouseEvent) => {
+    const blank = event.target instanceof Element && event.target.closest('.bar, .menu, dialog, input, textarea, a, button, .lhead, .tile, .lrow') === null
+    if (event.defaultPrevented || !blank || searching || previewId || listing.status !== 'ready') return
+    event.preventDefault()
+    openAreaMenu({ x: event.clientX, y: event.clientY })
   }
 
   const selecting = selectedItems.length > 0
@@ -326,30 +449,38 @@ export function FilesPage() {
         </StateView>
       )
     } else body = <StateView icon="alert" tone="err" title={t('files.error.title')} text={t('files.error.text')}>{retry}</StateView>
-  } else if (items.length === 0) {
+  } else if (items.length === 0 && !creating) {
     body = searching ? (
       <StateView icon="search" tone="gray" title={t('files.search.empty.title')} text={t('files.search.empty.text', { q: query })} />
     ) : (
       <StateView icon="folder" title={t('files.empty.title')} text={t('files.empty.text')}>
-        <button type="button" className="btn primary" onClick={() => setDialog('new-folder')}>
-          <Icon name="folderPlus" size={18} />
-          {t('files.new_folder')}
-        </button>
+        <div className="state-acts">
+          <button type="button" className="btn primary" disabled={!online} onClick={pickers.pickFiles}>
+            <Icon name="upload" size={18} />
+            {t('upload.files')}
+          </button>
+          <button type="button" className="btn tint" disabled={!online} onClick={startCreate}>
+            <Icon name="folderPlus" size={18} />
+            {t('files.new_folder')}
+          </button>
+        </div>
       </StateView>
     )
   } else {
     body = (
       <Collection
-        items={items}
+        items={creating ? [placeholder, ...items] : items}
         view={view}
         sort={sort}
         onSort={onSort}
         selection={selection}
-        renamingId={renaming?.id ?? null}
+        renamingId={creating ? (creating.busy ? null : PLACEHOLDER_ID) : (renaming?.id ?? null)}
         renameError={renaming?.error ?? null}
         coarse={coarse}
         label={t('files.items')}
-        revealId={selectId}
+        revealId={creating ? PLACEHOLDER_ID : (focusId ?? selectId)}
+        flashId={flashId}
+        movable={online && !searching}
         actions={actions}
         footer={
           searching && search.hasMore ? (
@@ -365,8 +496,12 @@ export function FilesPage() {
   }
 
   return (
-    <div className="fpage" {...dropHandlers}>
+    <div className="fpage" {...dropHandlers} onContextMenu={onAreaContextMenu}>
       <h1 className="sr-only">{t('files.title')}</h1>
+      {pickers.inputs}
+      <div className="sr-only" role="status">
+        {announce}
+      </div>
       <div className={selecting ? 'bar sel' : 'bar'}>
         {selecting ? (
           <SelectionBar
@@ -387,7 +522,13 @@ export function FilesPage() {
             <button type="button" className="ibtn" aria-label={t('files.sort_by')} aria-haspopup="menu" onClick={(event) => openSortMenu(event.currentTarget)}>
               <Icon name="sort" size={20} />
             </button>
-            <UploadButton disabled={!online} onPick={(picked) => enqueue(picked, destination)} onNewFolder={() => setDialog('new-folder')} />
+            {!searching && (
+              <button type="button" className="btn tint btn-new" disabled={!online} onClick={startCreate}>
+                <Icon name="folderPlus" size={16} />
+                <span>{t('files.new_folder')}</span>
+              </button>
+            )}
+            <UploadButton disabled={!online} pickFiles={pickers.pickFiles} pickFolder={pickers.pickFolder} onNewFolder={canCreate ? startCreate : undefined} />
           </>
         )}
       </div>
@@ -437,17 +578,6 @@ export function FilesPage() {
         />
       )}
       {menu && <Menu anchor={menu.anchor} items={menu.items} label={menu.label} onClose={closeMenu} />}
-      {dialog === 'new-folder' && (
-        <NewFolderDialog
-          onClose={() => setDialog(null)}
-          onCreate={async (name) => {
-            const created = await createFolder(name, folderId)
-            refresh()
-            anchor.current = created.id
-            updateSelection(new Set([created.id]))
-          }}
-        />
-      )}
       {dialog === 'share' && selectedItems.length === 1 && <ShareDialog item={selectedItems[0]} onClose={() => setDialog(null)} />}
       {dialog === 'download' && selectedItems.length > 0 && (
         <DownloadDialog count={selectedItems.length} onDownload={downloadSelection} onClose={() => setDialog(null)} />
@@ -456,14 +586,7 @@ export function FilesPage() {
         <MoveDialog
           moving={selectedItems}
           onClose={() => setDialog(null)}
-          onMove={async (target) => {
-            try {
-              for (const item of selectedItems) await moveFile(item.id, target)
-            } finally {
-              refresh()
-            }
-            updateSelection(NO_SELECTION)
-          }}
+          onMove={(target) => void moveItems(selectedItems, target, folderId)}
         />
       )}
     </div>

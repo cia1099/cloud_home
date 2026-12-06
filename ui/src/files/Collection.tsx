@@ -1,7 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
+import { ITEMS_TYPE, PLACEHOLDER_ID, verdictFor } from './dnd'
+import { setDragImage } from './dragImage'
+import { beginDrag, currentDrag, dropOn, endDrag, isInternalDrag, useDragSession } from './dragSession'
+import { DropTip } from './DropTip'
 import { FileGlyph, MediaDuration } from './FileGlyph'
 import { COLOR_NAME_KEY, folderColorOf } from './folderColor'
 import { chunk, gridColumns, visibleRange, type Sort, type SortKey } from './model'
@@ -21,7 +25,18 @@ export interface CollectionActions {
   commitRename: (item: FileItem, name: string) => void
   cancelRename: () => void
   trashSelection: () => void
+  /** Right-click or long-press on blank space: the menu of the area (New Folder, Upload, Select All). Absent where nothing can be created. */
+  areaMenu?: (at: { x: number; y: number }) => void
 }
+
+/** A press on blank space that moves further than this is a drag (rubber-band), not a click. */
+const CLICK_SLOP = 4
+/** Long-press on blank space (touch) opens the area menu. */
+const LONG_PRESS_MS = 450
+const LONG_PRESS_SLOP = 8
+
+/** Blank space: anything that is not an item, a column header or a control. */
+const isBlank = (target: EventTarget | null) => target instanceof Element && target.closest('.tile, .lrow, .lhead, button, a, input, .more-row') === null
 
 const LIST_ROW = 56
 const GRID_ROW = 212 // 196 px tile + 16 px gap
@@ -43,17 +58,38 @@ interface Props {
   actions: CollectionActions
   /** Rendered after the last row (the "Show More" button of search results). */
   footer?: ReactNode
-  /** Scrolls this item into view (Show in Folder from Photos). */
+  /** Scrolls this item into view (Show in Folder from Photos, a new folder). */
   revealId?: string | null
+  /** Briefly highlights this item (the folder just created). */
+  flashId?: string | null
+  /** Items can be dragged onto folders (My Files while online). */
+  movable?: boolean
 }
 
 /** Windowed grid or list: only the rows near the viewport are in the DOM, so folders with thousands of items stay fast. */
-export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer, revealId = null }: Props) {
+export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer, revealId = null, flashId = null, movable = false }: Props) {
   const { t, bytes, date } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   const [metrics, setMetrics] = useState({ width: 0, height: 0, top: 0 })
   const [active, setActive] = useState(0)
   const focusAfterRender = useRef(false)
+  const revealed = useRef<string | null>(null)
+  const drag = useDragSession()
+  const [over, setOver] = useState<{ id: string; ok: boolean } | null>(null)
+  const [cleared, setCleared] = useState(false)
+  const press = useRef<{ x: number; y: number; blank: boolean; timer: number | null; fired: boolean } | null>(null)
+
+  // A drag cancelled with Esc or dropped outside the window ends on the source (dragend); a window-level listener also covers a source that was unmounted.
+  useEffect(() => {
+    window.addEventListener('dragend', endDrag)
+    return () => window.removeEventListener('dragend', endDrag)
+  }, [])
+
+  useEffect(() => {
+    if (!cleared) return
+    const timer = window.setTimeout(() => setCleared(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [cleared])
 
   useLayoutEffect(() => {
     const element = scroller.current
@@ -90,12 +126,18 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     setMetrics((m) => ({ ...m, top: element.scrollTop }))
   }
 
+  // Scrolls to the item once it is in the list (a new folder arrives after the request), and again only for another item.
   useEffect(() => {
-    const index = revealId ? items.findIndex((item) => item.id === revealId) : -1
-    if (index < 0 || metrics.height === 0) return
+    if (!revealId) {
+      revealed.current = null
+      return
+    }
+    const index = items.findIndex((item) => item.id === revealId)
+    if (index < 0 || metrics.height === 0 || revealed.current === revealId) return
+    revealed.current = revealId
     setActive(index)
     reveal(index)
-  }, [revealId, metrics.height]) // runs when the target or the measured height changes; reveal reads the current layout
+  }, [revealId, metrics.height, items]) // reveal reads the current layout
 
   const moveTo = (index: number, event: KeyboardEvent) => {
     event.preventDefault()
@@ -164,16 +206,19 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   }
 
   const renderItem = (item: FileItem | SearchItem, index: number) => {
+    const placeholder = item.id === PLACEHOLDER_ID
     const selected = selection.has(item.id)
     const renaming = renamingId === item.id
     const folder = item.file_type === 'folder'
+    const dragged = drag !== null && drag.items.some((dragging) => dragging.id === item.id)
+    const dropState = drag !== null && folder && over?.id === item.id ? (over.ok ? 'ok' : 'no') : null
     const color = folder ? folderColorOf(item.color) : null
     const colorName = color ? t(COLOR_NAME_KEY[color]) : ''
     const place = locationOf(item)
     const sub = place === null ? null : t('files.search.location', { path: place || t('nav.files') })
     const size = folder ? '' : bytes(item.size_bytes)
     const name = renaming ? (
-      <RenameField item={item} error={renameError} onCommit={(value) => actions.commitRename(item, value)} onCancel={actions.cancelRename} />
+      <RenameField key={item.name} item={item} error={renameError} onCommit={(value) => actions.commitRename(item, value)} onCancel={actions.cancelRename} />
     ) : (
       item.name
     )
@@ -187,8 +232,22 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
       else if (event.metaKey || event.ctrlKey) actions.select(item, 'toggle')
       else actions.select(item, 'replace')
     }
-    const common = {
+    const onDragStart = (event: DragEvent) => {
+      if (event.target instanceof Element && event.target.closest('input')) return
+      const moving = selected ? items.filter((candidate) => selection.has(candidate.id)) : [item]
+      if (!selected) actions.select(item, 'replace')
+      beginDrag({ items: moving, from: item.parent_id })
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData(ITEMS_TYPE, moving.map((moved) => moved.id).join(','))
+      setDragImage(event.dataTransfer, moving.length, event.currentTarget.querySelector('.thumb, .ico'))
+    }
+    const live = {
       role: 'option',
+      draggable: movable && !renaming,
+      onDragStart,
+      onDragEnd: endDrag,
+      'data-drop-id': folder && movable ? item.id : undefined,
+      'data-drop-name': folder && movable ? item.name : undefined,
       'aria-label': color ? t('a11y.fc.item', { kind: t('fc.folder'), name: item.name, c: colorName }) : undefined, // colour is never the only signal
       'aria-selected': selected,
       'data-index': index,
@@ -201,6 +260,9 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         actions.menu(item, { x: event.clientX, y: event.clientY })
       },
     }
+    // The new-folder placeholder only holds its name field: no selection, menu, opening or dragging.
+    const common = placeholder ? { role: 'option', 'aria-selected': false, 'data-index': index, tabIndex: -1 } : live
+    const stateClass = [dragged && 'dragging', item.id === flashId && 'flash', placeholder && 'nfp'].filter(Boolean).join(' ')
     const mark = folder && item.hide_from_photos && (
       <span className="fmark">
         <Icon name="eyeOff" size={14} />
@@ -242,20 +304,21 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
 
     if (view === 'grid') {
       return (
-        <div key={item.id} className={selection.size > 0 ? 'tile selecting' : 'tile'} {...common}>
-          {tick}
-          {more}
+        <div key={item.id} className={['tile', selection.size > 0 && 'selecting', dropState === 'ok' && 'drop-ok', stateClass].filter(Boolean).join(' ')} {...common}>
+          {!placeholder && tick}
+          {!placeholder && more}
           <div className={folder ? 'thumb folder' : 'thumb'}>
             <FileGlyph item={item} size={folder ? 112 : 56} thumbnail />
           </div>
           <div className="nm">{name}</div>
-          <div className="mt">{sub ?? (folder ? date(item.updated_at) : size)}</div>
+          <div className="mt">{placeholder ? !renaming && <Icon name="spinner" size={14} className="spin" /> : (sub ?? (folder ? date(item.updated_at) : size))}</div>
           {mark}
+          <DropTip over={dropState} name={item.name} />
         </div>
       )
     }
     return (
-      <div key={item.id} className="lrow" {...common}>
+      <div key={item.id} className={['lrow', dropState === 'ok' && 'drop-ok', stateClass].filter(Boolean).join(' ')} {...common}>
         <span className="cb" aria-hidden="true">
           <Icon name="check" size={14} />
         </span>
@@ -280,7 +343,8 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         </span>
         <span className="meta col-date">{date(item.updated_at)}</span>
         <span className="meta col-size num">{folder ? '—' : size}</span>
-        {more}
+        {!placeholder && more}
+        <DropTip over={dropState} name={item.name} />
       </div>
     )
   }
@@ -294,8 +358,86 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     </span>
   )
 
+  // Drag over: the folder under the cursor (tile or row) is the target; anything else is not, so the browser shows "not allowed".
+  const onDragOver = (event: DragEvent) => {
+    const dragging = currentDrag()
+    if (!dragging || !isInternalDrag(event)) return
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-drop-id]') : null
+    const id = target?.dataset.dropId
+    if (!id) return setOver(null)
+    const ok = verdictFor(dragging, id) === 'ok'
+    if (ok) {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+    }
+    setOver((prev) => (prev?.id === id && prev.ok === ok ? prev : { id, ok }))
+  }
+  const onDragLeave = (event: DragEvent) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null)
+  }
+  const onDrop = (event: DragEvent) => {
+    const target = isInternalDrag(event) && event.target instanceof Element ? event.target.closest<HTMLElement>('[data-drop-id]') : null
+    const dragging = currentDrag()
+    setOver(null)
+    if (!target?.dataset.dropId || !dragging || verdictFor(dragging, target.dataset.dropId) !== 'ok') return
+    event.preventDefault()
+    dropOn({ id: target.dataset.dropId, name: target.dataset.dropName ?? '' })
+  }
+
+  // Click on blank space deselects (R-086); a press that moves is a drag, not a click. A long press on touch opens the area menu (R-084).
+  const stopPress = () => {
+    if (press.current?.timer) window.clearTimeout(press.current.timer)
+    if (press.current) press.current.timer = null
+  }
+  const onPointerDown = (event: PointerEvent) => {
+    const blank = event.button === 0 && isBlank(event.target)
+    press.current = { x: event.clientX, y: event.clientY, blank, timer: null, fired: false }
+    if (blank && event.pointerType === 'touch' && actions.areaMenu) {
+      const at = { x: event.clientX, y: event.clientY }
+      press.current.timer = window.setTimeout(() => {
+        if (!press.current) return
+        press.current.fired = true
+        actions.areaMenu?.(at)
+      }, LONG_PRESS_MS)
+    }
+  }
+  const onPointerMove = (event: PointerEvent) => {
+    if (press.current?.timer && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) stopPress()
+  }
+  const onBlankClick = (event: MouseEvent) => {
+    const down = press.current
+    press.current = null
+    stopPress()
+    if (!down?.blank || down.fired || !isBlank(event.target)) return
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP) return
+    if (event.shiftKey || event.metaKey || event.ctrlKey || selection.size === 0) return
+    actions.clearSelection()
+    setCleared(true)
+  }
+  const onContextMenu = (event: MouseEvent) => {
+    if (!isBlank(event.target)) return
+    event.preventDefault()
+    actions.areaMenu?.({ x: event.clientX, y: event.clientY })
+  }
+
   return (
-    <div ref={scroller} className="scroller" onScroll={(event) => setMetrics((m) => ({ ...m, top: event.currentTarget.scrollTop }))}>
+    <div
+      ref={scroller}
+      className="scroller"
+      onScroll={(event) => setMetrics((m) => ({ ...m, top: event.currentTarget.scrollTop }))}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={stopPress}
+      onPointerCancel={stopPress}
+      onClick={onBlankClick}
+      onContextMenu={onContextMenu}
+    >
+      <div className="sr-only" role="status">
+        {cleared ? t('files.sel_cleared') : ''}
+      </div>
       {view === 'list' && (
         <div className="lhead" role="row">
           <span />
