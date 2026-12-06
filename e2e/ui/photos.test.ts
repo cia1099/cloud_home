@@ -80,6 +80,13 @@ const waitWall = async (page: Page) => {
   await tiles(page).first().waitFor()
   await page.waitForFunction(() => document.querySelectorAll('.ph img.in').length > 0)
 }
+async function swipeLeft(ctx: BrowserContext, page: Page): Promise<void> {
+  const cdp = await ctx.newCDPSession(page)
+  const y = PHONE.height / 2
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 330, y }] })
+  for (let x = 300; x >= 40; x -= 40) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
 const scrollTop = (page: Page) => page.evaluate(() => document.querySelector('.pscroll')!.scrollTop)
 
 async function keepVideo(ctx: BrowserContext, page: Page, name: string): Promise<void> {
@@ -143,9 +150,8 @@ describe('desktop', () => {
     const box = (await bar.boundingBox())!
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6)
     await page.waitForFunction(() => document.querySelector('.pscroll')!.scrollTop > 2000)
-    await waitWall(page)
-    expect(await tiles(page).first().getAttribute('data-id')).not.toBe(first)
-    expect(Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(30)
+    await page.waitForFunction((id) => document.querySelector('.ph[role="option"]')?.getAttribute('data-id') !== id, first)
+    await page.waitForFunction(() => Number(document.querySelector('[role=slider]')?.getAttribute('aria-valuenow')) > 30)
     await ctx.close()
   })
 
@@ -159,13 +165,17 @@ describe('desktop', () => {
     await page.getByText(t('photos.selected.other', { n: 5 })).waitFor()
     await page.getByRole('button', { name: t('photos.deselect') }).click()
     await expect(page.locator('.selbar').count()).resolves.toBe(0)
+    await page.locator('.ph-hdr').first().hover() // the day tick appears on hover
     await page.getByRole('checkbox', { name: /.+/ }).first().click()
     expect(await page.locator('.selbar .count').textContent()).toMatch(/\d+/)
+    await tiles(page).nth(0).locator('.tk').click() // Escape works while a tile has the focus
     await page.keyboard.press('Escape')
+    await expect(page.locator('.selbar').count()).resolves.toBe(0)
     await tiles(page).nth(0).locator('.tk').click()
     const name = await tiles(page).nth(0).getAttribute('aria-label')
     const download = page.waitForEvent('download')
-    await page.getByRole('button', { name: t('download.action') }).click()
+    await page.getByRole('button', { name: t('photos.more') }).click()
+    await page.getByRole('menuitem', { name: t('download.action') }).click()
     expect((await download).suggestedFilename().length).toBeGreaterThan(0)
     await page.getByRole('button', { name: t('photos.trash') }).click()
     await page.getByText(t('photos.trashed.one', { n: 1 })).waitFor()
@@ -178,20 +188,39 @@ describe('desktop', () => {
     for (const i of items) await api(server.url, `/trash/${i.id}/restore`, { method: 'POST', token: alice.token })
   })
 
+  test('Escape clears the selection after the day tick was clicked (B-012)', async () => {
+    const { ctx, page } = await open()
+    await page.goto(server.url + '/photos')
+    await waitWall(page)
+    await page.locator('.ph-hdr').first().hover() // the day tick appears on hover
+    await page.getByRole('checkbox', { name: /.+/ }).first().click()
+    await page.locator('.selbar').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.selbar').waitFor({ state: 'detached', timeout: 3000 })
+    await ctx.close()
+  })
+
   test('lightbox: arrows cross day boundaries and the loaded page, Escape and Back close', async () => {
     const { ctx, page, errors } = await open()
     await page.goto(server.url + '/photos')
     await waitWall(page)
     await tiles(page).first().click()
-    await page.waitForURL(/\/photos\/[^/?]+/)
+    await page.waitForURL((u) => u.searchParams.has('p'))
     const lb = page.getByRole('dialog')
     await lb.waitFor()
-    const seen = new Set<string>([page.url().split('?')[0]])
+    await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'dialog') // keys reach the viewer once it holds the focus
+    const openId = () => new URL(page.url()).searchParams.get('p')!
+    const seen = new Set<string>([openId()])
     const days = new Set<string>([new URL(page.url()).searchParams.get('d')!])
     for (let i = 0; i < 160; i++) {
-      await page.keyboard.press('ArrowRight')
-      await page.waitForFunction((u) => location.pathname !== u, new URL(page.url()).pathname)
-      seen.add(new URL(page.url()).pathname)
+      const was = openId()
+      // an arrow press is ignored while the neighbour is still loading, so press again until the viewer moves
+      for (let tries = 0; openId() === was; tries++) {
+        expect(tries).toBeLessThan(100)
+        await page.keyboard.press('ArrowRight')
+        await page.waitForTimeout(100)
+      }
+      seen.add(openId())
       days.add(new URL(page.url()).searchParams.get('d')!)
     }
     expect(seen.size).toBe(161)
@@ -199,6 +228,8 @@ describe('desktop', () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft')
     await page.getByRole('button', { name: t('photos.info') }).first().click()
     await page.getByRole('complementary', { name: t('photos.info') }).waitFor()
+    await page.keyboard.press('Escape') // the first Escape closes the info panel, the second the viewer
+    await page.getByRole('complementary', { name: t('photos.info') }).waitFor({ state: 'detached' })
     await page.keyboard.press('Escape')
     await page.waitForURL(/\/photos$/)
     await tiles(page).first().click()
@@ -216,7 +247,8 @@ describe('desktop', () => {
     const tile = page.locator('.ph[role="option"]').first()
     const label = (await tile.getAttribute('aria-label'))!
     await tile.locator('.tk').click()
-    await page.getByRole('button', { name: t('photos.show_in_folder') }).click()
+    await page.getByRole('button', { name: t('photos.more') }).click()
+    await page.getByRole('menuitem', { name: t('photos.show_in_folder') }).click()
     await page.waitForURL((u) => u.pathname.startsWith('/files'))
     await page.getByRole('option', { name: new RegExp(label.split(/[ ,]/)[0]) }).first().waitFor()
     await ctx.close()
@@ -247,7 +279,7 @@ describe('empty state', () => {
 })
 
 describe('phone width', () => {
-  test('tab bar switches modes; tap opens the lightbox; long-press selects; swipe navigation buttons work', async () => {
+  test('tab bar switches modes; tap opens the lightbox; swipe steps it; long-press selects', async () => {
     const { ctx, page, errors } = await open({ phone: true, size: PHONE, record: 'phone' })
     await page.goto(server.url + '/files')
     await page.getByRole('link', { name: t('nav.photos') }).first().click()
@@ -258,9 +290,12 @@ describe('phone width', () => {
     await tiles(page).first().tap()
     await page.getByRole('dialog').waitFor()
     const before = page.url()
-    await page.getByRole('button', { name: t('photos.next') }).click()
+    await page.waitForFunction(() => document.querySelectorAll('.lb-slide').length === 2) // the newest photo has only an older neighbour, loaded
+    await page.waitForTimeout(500) // a swipe that starts in the first instant after the tap closes the viewer instead (see plan/BUGS.md B-013)
+    await swipeLeft(ctx, page) // the arrow buttons are hidden on a phone; the viewer is stepped by swiping
     await page.waitForFunction((u) => location.href !== u, before)
     await page.goBack()
+    await waitWall(page)
     const target = (await tiles(page).nth(1).boundingBox())!
     await page.touchscreen.tap(target.x + 2, target.y + 2) // sanity: a tap is not a press
     await page.getByRole('dialog').waitFor()
