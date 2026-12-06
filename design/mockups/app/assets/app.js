@@ -29,9 +29,10 @@
     10: { t: 'pdf', n: 'Tax summary 2026.pdf', m: 1, s: 1.2 * MB }, 11: { t: 'doc', n: 'Recipes.docx', m: 60, s: 240e3 }, 12: { t: 'sheet', n: 'Household budget.xlsx', m: 5, s: 88e3 },
     13: { t: 'zip', n: 'Backup 2025.zip', m: 200, s: 1.8 * GB },
     14: { t: 'pdf', n: 'Annual family travel plan 2027, itinerary, bookings and insurance documents (final, reviewed by everyone).pdf', m: 7, s: 5.5 * MB },
-    15: { t: 'image', n: 'Lake sunrise.jpg', m: 14, s: 5.3 * MB, a: 4 }, 16: { t: 'image', n: 'Pet portraits.jpg', m: 18, s: 2.9 * MB, a: 2 }
+    15: { t: 'image', n: 'Lake sunrise.jpg', m: 14, s: 5.3 * MB, a: 4 }, 16: { t: 'image', n: 'Pet portraits.jpg', m: 18, s: 2.9 * MB, a: 2 },
+    18: { t: 'doc', n: 'Trip notes.md', m: 2, s: 3e3 }
   };
-  var CH = { 0: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 1: [17, 5, 6, 7, 15, 16], 17: [5, 15], 2: [8], 3: [10, 11, 12, 14], 4: [] };
+  var CH = { 0: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18], 1: [17, 5, 6, 7, 15, 16], 17: [5, 15], 2: [8], 3: [10, 11, 12, 14], 4: [] };
   var PAR = { 1: 0, 2: 0, 3: 0, 4: 0, 17: 1 };
   var GAL = [5, 6, 7, 15, 16];
   var KIND_ICON = { folder: 'folder', image: 'image', audio: 'music', video: 'video', pdf: 'pdf', doc: 'doc', sheet: 'sheet', zip: 'zip', file: 'file' };
@@ -59,7 +60,7 @@
 
   function initState() {
     var q = R.q, s = q.state || '';
-    if (R.name === 'files' && 'state' in q) { ST.sel = []; ST.menu = null; ST.dlg = null; ST.up = null; ST.drag = false; ST.q = ''; ST.toast = null; }
+    if (R.name === 'files' && 'state' in q) { ST.sel = []; ST.menu = null; ST.dlg = null; ST.up = null; ST.drag = false; ST.q = ''; ST.toast = null; ST.nf = null; ST.dragIds = null; }
     if (R.name === 'trash' && !ST.trash) ST.trash = TRASH0.slice();
     if (R.name === 'shared' && !ST.shares) ST.shares = SHARES0.slice();
     if (!ST.recv) ST.recv = RECV0.slice();
@@ -70,7 +71,10 @@
       if (s === 'selection') ST.sel = [1, 6, 9];
       if (s === 'download') { ST.sel = [1, 6, 9]; ST.dlg = { type: 'download', fmt: 'zip', phase: 0 }; }
       if (s === 'share') { ST.sel = [5]; ST.dlg = { type: 'share', phase: 0, exp: '7d', dl: true, id: 5 }; }
-      if (s === 'newfolder') ST.dlg = { type: 'newfolder' };
+      if (s === 'newfolder') ST.nf = { name: t('untitled_folder') };
+      if (s === 'areamenu') ST.menu = { type: 'area', x: 520, y: 330 };
+      if (s === 'dragmove') ST.sel = [6, 7];
+      if (s === 'dragno') ST.sel = [1];
       if (s === 'offline') ST.up = mkUp('run');
       if (s === 'menu') ST.menu = { type: 'file', id: 6, x: 360, y: 260 };
       if (s === 'search') { ST.q = q.q || 'kyoto'; }
@@ -87,7 +91,7 @@
     if (R.name === 'settings' && s === 'otp') ST.dlg = { type: 'otp', phase: 0, which: 'phone' };
     if (R.name === 'settings' && s === 'password') ST.dlg = { type: 'password' };
     if (R.name === 'admin') { ST.upd = { phase: q.u || 'idle', pct: q.u === 'downloading' ? 62 : 0 }; if (q.u === 'busy') ST.upd.phase = 'available'; if (q.u === 'busy') ST.dlg = { type: 'busy' }; }
-    if (R.name === 'preview') { ST.pv = { playing: false, pos: 0 }; if (s === 'playing') { ST.pv.playing = true; ST.pv.pos = 64; } }
+    if (R.name === 'preview') { ST.mdDirty = s === 'dirty'; if (s === 'dirty') ST.dlg = { type: 'unsaved' }; else ST.dlg = null; ST.pv = { playing: false, pos: 0 }; if (s === 'playing') { ST.pv.playing = true; ST.pv.pos = 64; } }
     if (q.banner === 'updating') startRetry();
   }
   function mkUp(k) {
@@ -204,8 +208,8 @@
     if (!path.length) return h + '<span class="cur" aria-current="page">' + t('nav.files') + '</span></nav>';
     var back = fid ? H('files/' + (PAR[fid] || ''), { state: 'populated' }) : '';
     h += '<a class="hide-wide" href="' + back + '" aria-label="' + t('nav.files') + '" style="padding:4px 2px 4px 0;display:inline-flex;align-items:center">' + I('chevL', 22) + '</a>';
-    h += '<a class="hide-phone" href="' + H('files', { state: 'populated' }) + '">' + t('nav.files') + '</a>';
-    path.forEach(function (id, i) { var last = i === path.length - 1; h += '<span class="hide-phone">' + I('chevR', 16) + '</span>' + (last ? '<span class="cur" aria-current="page">' + esc(F[id].n) + '</span>' : '<a class="hide-phone" href="' + H('files/' + id, { state: 'populated' }) + '">' + esc(F[id].n) + '</a>'); });
+    h += '<a class="hide-phone" data-drop="0" href="' + H('files', { state: 'populated' }) + '">' + t('nav.files') + '</a>';
+    path.forEach(function (id, i) { var last = i === path.length - 1; h += '<span class="hide-phone">' + I('chevR', 16) + '</span>' + (last ? '<span class="cur" aria-current="page">' + esc(F[id].n) + '</span>' : '<a class="hide-phone" data-drop="' + id + '" href="' + H('files/' + id, { state: 'populated' }) + '">' + esc(F[id].n) + '</a>'); });
     return h + '</nav>';
   }
   function filesBar(fid, offline) {
@@ -220,22 +224,36 @@
       '<div class="seg hide-phone" role="group" aria-label="' + t('view_as') + '"><button data-act="view" data-v="grid" aria-pressed="' + (ST.view === 'grid') + '" aria-label="' + t('view_grid') + '">' + I('grid', 17) + '</button><button data-act="view" data-v="list" aria-pressed="' + (ST.view === 'list') + '" aria-label="' + t('view_list') + '">' + I('list', 17) + '</button></div>' +
       '<button class="ibtn hide-phone" data-act="sortmenu" aria-label="' + t('sort_by') + '" aria-haspopup="menu">' + I('sort', 20) + '</button>' +
       '<button class="ibtn hide-wide" data-act="view" data-v="' + (ST.view === 'grid' ? 'list' : 'grid') + '" aria-label="' + (ST.view === 'grid' ? t('view_list') : t('view_grid')) + '">' + I(ST.view === 'grid' ? 'list' : 'grid', 20) + '</button>' +
+      '<button class="btn tint hide-phone" data-act="newfolder"' + (offline ? ' disabled' : '') + '>' + I('folder', 16) + t('new_folder') + '</button>' +
       '<button class="btn primary hide-phone" data-act="uploadmenu" aria-haspopup="menu"' + (offline ? ' disabled' : '') + '>' + I('upload', 16) + t('upload') + '</button>' +
       '<button class="ibtn acc hide-wide" data-act="uploadmenu" aria-label="' + t('upload') + '" aria-haspopup="menu">' + I('plus', 24) + '</button></header>';
+  }
+  /* R-084: inline new-folder placeholder (grid tile or list row), name field focused with the default name selected */
+  function nfPlaceholder() {
+    if (!ST.nf) return '';
+    var inp = '<input class="rename" data-nf aria-label="' + t('folder_name') + '" value="' + esc(ST.nf.name) + '" autocomplete="off" spellcheck="false">';
+    if (ST.view === 'grid') return '<div class="tile nfp" role="option" aria-selected="true" tabindex="-1">' + thumb({ t: 'folder' }) + inp + '<div class="mt num">' + t('items_n', { n: 0 }) + '</div></div>';
+    return '<div class="lrow nfp" role="option" aria-selected="true" tabindex="-1"><span></span><div class="nm">' + mini({ t: 'folder' }, 'ico') + inp + '</div><span class="meta c-mod num">' + dfmt(0) + '</span><span class="meta c-size num">' + t('items_n', { n: 0 }) + '</span><span></span></div>';
+  }
+  /* R-085: drag image = stacked thumbnails with a count badge; badge 'no' marks a refused drop */
+  function dragImg(ids, badge) {
+    var stack = ids.slice(0, 3).reverse().map(function (id, i, a) { var k = a.length - 1 - i; return '<span class="dg-c" style="--k:' + k + '">' + mini(F[id], 'ico') + '</span>'; }).join('');
+    return '<span class="dragimg" aria-hidden="true">' + stack + (ids.length > 1 ? '<span class="dg-n num">' + ids.length + '</span>' : '') + (badge === 'no' ? '<span class="dg-no">' + I('x', 12) + '</span>' : '') + '</span>';
   }
   function itemsHTML(ids) {
     var sel = ST.sel, selecting = sel.length ? ' selecting' : '';
     if (ST.view === 'grid') {
-      return '<div class="grid' + selecting + '" role="listbox" aria-multiselectable="true" aria-label="' + t('nav.files') + '">' + ids.map(function (id) {
+      return '<div class="grid' + selecting + '" role="listbox" aria-multiselectable="true" aria-label="' + t('nav.files') + '">' + nfPlaceholder() + ids.map(function (id) {
         var f = F[id], on = sel.indexOf(id) >= 0;
-        return '<div class="tile' + (R.q.state === 'drop' && id === 1 ? ' droptarget' : '') + '" role="option" tabindex="0" aria-selected="' + on + '" data-id="' + id + '" data-act="item"><button class="tick" tabindex="-1" data-act="tick" aria-label="' + t('a11y.select') + ' ' + esc(f.n) + '">' + I('check', 14) + '</button>' + thumb(f) + '<div class="nm" title="' + esc(f.n) + '">' + esc(f.n) + '</div><div class="mt num">' + meta(f) + '</div></div>';
+        var dm = R.q.state === 'dragmove' && id === 1;
+        return '<div class="tile' + (R.q.state === 'drop' && id === 1 ? ' droptarget' : '') + (dm ? ' drop-ok' : '') + (R.q.state === 'dragmove' && on ? ' dragging' : '') + '" draggable="true" role="option" tabindex="0" aria-selected="' + on + '" data-id="' + id + '" data-act="item"><button class="tick" tabindex="-1" data-act="tick" aria-label="' + t('a11y.select') + ' ' + esc(f.n) + '">' + I('check', 14) + '</button>' + thumb(f) + '<div class="nm" title="' + esc(f.n) + '">' + esc(f.n) + '</div><div class="mt num">' + meta(f) + '</div>' + (dm ? dragImg([6, 7], '') + '<span class="dtip" role="status">' + t('drop_move_into', { folder: esc(f.n) }) + '</span>' : '') + (R.q.state === 'dragno' && id === 1 ? dragImg([1], 'no') + '<span class="dtip no" role="status">' + t('drop_not_allowed') + '</span>' : '') + '</div>';
       }).join('') + '</div>';
     }
     var arrow = function (k) { return ST.sort.k === k ? '<span style="display:inline-flex;' + (ST.sort.dir > 0 ? '' : 'transform:rotate(180deg)') + '">' + I('chevD', 12) + '</span>' : ''; };
     var head = '<div class="lhead" role="row"><span></span><button data-act="sort" data-v="name" aria-sort="' + (ST.sort.k === 'name' ? (ST.sort.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + t('col.name') + arrow('name') + '</button><button class="c-mod" data-act="sort" data-v="mod">' + t('col.modified') + arrow('mod') + '</button><button class="c-size" data-act="sort" data-v="size">' + t('col.size') + arrow('size') + '</button><span></span></div>';
-    return head + '<div role="listbox" aria-multiselectable="true" aria-label="' + t('nav.files') + '" style="padding-bottom:120px">' + ids.map(function (id) {
+    return head + '<div role="listbox" aria-multiselectable="true" aria-label="' + t('nav.files') + '" style="padding-bottom:120px">' + nfPlaceholder() + ids.map(function (id) {
       var f = F[id], on = sel.indexOf(id) >= 0;
-      return '<div class="lrow" role="option" tabindex="0" aria-selected="' + on + '" data-id="' + id + '" data-act="item"><button class="cb" tabindex="-1" data-act="tick" aria-label="' + t('a11y.select') + ' ' + esc(f.n) + '">' + I('check', 13) + '</button><div class="nm">' + mini(f, 'ico') + '<span class="rn"><span class="trunc" style="display:block" title="' + esc(f.n) + '">' + esc(f.n) + '</span><span class="sub num">' + dfmt(f.m) + ' · ' + meta(f) + '</span></span></div><span class="meta c-mod num">' + dfmt(f.m) + '</span><span class="meta c-size num">' + meta(f) + '</span><button class="ibtn" data-act="rowmenu" data-id="' + id + '" aria-label="' + t('a11y.more') + ': ' + esc(f.n) + '" aria-haspopup="menu">' + I('more', 20) + '</button></div>';
+      return '<div class="lrow" draggable="true" role="option" tabindex="0" aria-selected="' + on + '" data-id="' + id + '" data-act="item"><button class="cb" tabindex="-1" data-act="tick" aria-label="' + t('a11y.select') + ' ' + esc(f.n) + '">' + I('check', 13) + '</button><div class="nm">' + mini(f, 'ico') + '<span class="rn"><span class="trunc" style="display:block" title="' + esc(f.n) + '">' + esc(f.n) + '</span><span class="sub num">' + dfmt(f.m) + ' · ' + meta(f) + '</span></span></div><span class="meta c-mod num">' + dfmt(f.m) + '</span><span class="meta c-size num">' + meta(f) + '</span><button class="ibtn" data-act="rowmenu" data-id="' + id + '" aria-label="' + t('a11y.more') + ': ' + esc(f.n) + '" aria-haspopup="menu">' + I('more', 20) + '</button></div>';
     }).join('') + '</div>';
   }
   function skeleton() {
@@ -254,7 +272,7 @@
       var q = ST.q.toLowerCase(), res = Object.keys(F).map(Number).filter(function (id) { return F[id].n.toLowerCase().indexOf(q) >= 0; });
       c = res.length ? '<div class="pad" style="padding-bottom:0"><h2 class="h2" style="font-size:19px">' + t('search_results_for', { q: esc(ST.q) }) + '</h2><p class="small">' + t('search_found', { n: res.length }) + '</p></div>' + itemsHTML(sorted(res)) : stateBlock('search', 'gray', t('no_results'), t('no_results_text', { q: ST.q }));
     }
-    else if (!ids.length) c = stateBlock('cloud', '', t('empty_title'), t('empty_text'), '<button class="btn primary" data-act="uploadmenu">' + I('upload', 16) + t('upload_files') + '</button>');
+    else if (!ids.length && !ST.nf) c = stateBlock('cloud', '', t('empty_title'), t('empty_text'), '<div class="state-acts"><button class="btn primary" data-act="uploadmenu">' + I('upload', 16) + t('upload_files') + '</button><button class="btn tint" data-act="newfolder">' + I('folder', 16) + t('new_folder') + '</button></div>');
     else c = itemsHTML(sorted(ids));
     var phoneSearch = '<div class="hide-wide pad" style="padding:8px 12px 0"><div class="search" role="search" style="width:100%">' + I('search', 16) + '<input type="search" data-search aria-label="' + t('search_placeholder') + '" placeholder="' + t('search_placeholder') + '" value="' + esc(ST.q) + '"></div></div>';
     var cs = (s === 'loading' || s === 'error' || s === 'drive' || s === 'offline-empty') ? '' : phoneSearch;
@@ -351,9 +369,12 @@
   /* ---------- preview ---------- */
   function previewPage() {
     var id = +R.parts[0] || 5, f = F[id] || F[5], base = shell('files', filesBar(0), itemsHTML(sorted(CH[0])));
-    var top = '<div class="pv-top"><a class="ibtn" href="' + H('files', { state: 'populated' }) + '" aria-label="' + t('close') + '">' + I('x', 20) + '</a><div class="t trunc">' + esc(f.n) + '<small class="num">' + (f.t === 'image' ? t('n_of_m', { n: GAL.indexOf(id) + 1, m: GAL.length }) : size(f.s)) + '</small></div><button class="ibtn" data-act="dlg" data-v="share" data-id="' + id + '" aria-label="' + t('share') + '">' + I('share', 20) + '</button><button class="ibtn" data-act="toast" data-v="downloading" aria-label="' + t('download') + '">' + I('download', 20) + '</button></div>';
+    var top = '<div class="pv-top"><button class="ibtn" data-act="pvclose" aria-label="' + t('close') + '">' + I('x', 20) + '</button><div class="t trunc">' + esc(f.n) + '<small class="num">' + (f.t === 'image' ? t('n_of_m', { n: GAL.indexOf(id) + 1, m: GAL.length }) : size(f.s)) + '</small></div><button class="ibtn" data-act="dlg" data-v="share" data-id="' + id + '" aria-label="' + t('share') + '">' + I('share', 20) + '</button><button class="ibtn" data-act="toast" data-v="downloading" aria-label="' + t('download') + '">' + I('download', 20) + '</button></div>';
     var body;
-    if (f.t === 'image') {
+    if (f.n.slice(-3) === '.md') {
+      top = top.replace(/<small class="num">.*?<\/small>/, '<small class="num">' + t('md_edit_hint') + (ST.mdDirty ? ' \u00b7 \u25cf' : '') + '</small>');
+      body = '<div class="pv-stage"><div class="md" contenteditable="true" spellcheck="false" data-md aria-label="' + esc(f.n) + '"><h2>Kyoto, five days</h2><p>Day 1: arrive, check in, walk Gion at dusk.</p><p>Day 2: Fushimi Inari before 7 a.m.</p></div></div>';
+    } else if (f.t === 'image') {
       var i = GAL.indexOf(id), p = GAL[(i + GAL.length - 1) % GAL.length], n = GAL[(i + 1) % GAL.length];
       body = '<div class="pv-stage" data-swipe><a class="ibtn pv-nav p" href="' + H('preview/' + p) + '" aria-label="' + t('prev') + '">' + I('chevL', 24) + '</a><div class="pv-img" role="img" aria-label="' + esc(f.n) + '">' + ART(f.a) + '</div><a class="ibtn pv-nav n" href="' + H('preview/' + n) + '" aria-label="' + t('next') + '">' + I('chevR', 24) + '</a></div><div class="strip" role="list">' + GAL.map(function (g) { return '<button role="listitem" data-act="go" data-v="' + g + '" aria-current="' + (g === id) + '" aria-label="' + esc(F[g].n) + '">' + ART(F[g].a) + '</button>'; }).join('') + '</div>';
     } else if (R.q.state === 'error') {
@@ -365,7 +386,7 @@
       if (f.t === 'audio') body = '<div class="pv-stage"><div class="audio-wrap"><div class="cover">' + ART(1) + '</div><div><h2>Spring Rain</h2><p>Mei Chen · ' + t('kind.audio') + '</p></div><div class="pv-ctl">' + scrub + '<div class="tport"><button class="ibtn" data-act="seek" data-v="-15" aria-label="−15">' + I('skipB', 22) + '</button>' + play + '<button class="ibtn" data-act="seek" data-v="15" aria-label="+15">' + I('skipF', 22) + '</button></div><div class="tport" style="gap:12px;color:#a1a1a6">' + I('volume', 18) + '<div style="width:140px" class="scrub"><div class="tr"><div class="fg" style="width:70%"></div></div><input type="range" aria-label="' + t('volume') + '" value="70"></div></div></div></div></div>';
       else body = '<div class="pv-stage"><div class="vid">' + ART(f.a) + (ST.pv.playing ? '' : '<div class="vid-big"><button class="ibtn" data-act="play" aria-label="' + t('play') + '">' + I('play', 34) + '</button></div>') + '<div class="vid-ctl">' + scrub + '<div class="row"><button class="ibtn" data-act="play" aria-label="' + (ST.pv.playing ? t('pause') : t('play')) + '">' + I(ST.pv.playing ? 'pause' : 'play', 22) + '</button><span style="flex:1"></span><button class="ibtn" aria-label="' + t('volume') + '">' + I('volume', 22) + '</button><button class="ibtn" aria-label="' + t('fullscreen') + '">' + I('expand', 22) + '</button></div></div></div></div>';
     }
-    return base.replace(/<\/main>/, '</main>') + '<div class="pv" role="dialog" aria-modal="true" aria-label="' + t('preview') + ': ' + esc(f.n) + '">' + top + body + '</div>';
+    return base + '<div class="pv-wrap" data-act="pvback"><div class="pv" role="dialog" aria-modal="true" aria-label="' + t('preview') + ': ' + esc(f.n) + '">' + top + body + '</div></div>';
   }
 
   /* ---------- overlays ---------- */
@@ -388,7 +409,7 @@
       if (d.phase === 0) return wrap(ppl ? t('share') : t('share_link'), head + aud + who + '<div class="field"><label>' + t('link_expires') + '</label><div class="seg lg" role="group" style="width:100%;flex-wrap:wrap">' + opts.map(function (o) { return '<button style="flex:1" data-act="exp" data-v="' + o[0] + '" aria-pressed="' + (d.exp === o[0]) + '">' + t(o[1]) + '</button>'; }).join('') + '</div></div><div class="cell" style="padding:0"><span class="grow"><span class="lbl" style="display:block">' + t('allow_download') + '</span><span class="sub">' + t('allow_download_hint') + '</span></span><button class="switch" role="switch" aria-checked="' + d.dl + '" data-act="dltoggle" aria-label="' + t('allow_download') + '"></button></div>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" data-act="mklink"' + (ppl && !ST.who.length ? ' disabled' : '') + '>' + I(ppl ? 'share' : 'link', 16) + (ppl ? t('share') : t('share_create')) + '</button>');
       return wrap(t('share_link'), head + '<div class="linkbox"><span class="grow trunc">home.example/s/8fK2QxLm</span><button class="btn primary" data-act="copylink" style="height:32px">' + t('copy_link') + '</button></div><p class="small">' + t('anyone_with_link') + ' · ' + (d.exp === 'never' ? t('never_expires') : t('link_expires') + ': ' + t('exp_' + d.exp)) + '</p>', '<button class="btn primary" data-act="closedlg">' + t('done') + '</button>');
     }
-    if (d.type === 'newfolder') return wrap(t('new_folder'), '<div class="field"><label for="nf">' + t('folder_name') + '</label><input class="input" id="nf" autofocus value="' + t('untitled_folder') + '"></div>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" data-act="closedlg">' + t('create') + '</button>');
+    if (d.type === 'unsaved') return wrap(t('unsaved_title', { name: esc(F[18].n) }), '<p>' + t('unsaved_text') + '</p>', '<button class="btn primary" data-act="mdsave">' + t('save') + '</button><button class="btn danger" data-act="mddiscard">' + t('discard') + '</button><button class="btn plain" data-act="closedlg">' + t('keep_editing') + '</button>', 'alert');
     if (d.type === 'emptytrash') return wrap(t('confirm_empty_title'), '<p>' + t('confirm_empty_text', { n: ST.trash.length, size: size(ST.trash.reduce(function (a, x) { return a + x.s; }, 0)) }) + '</p>', '<button class="btn danger-fill" data-act="doempty">' + t('empty_trash') + '</button><button class="btn plain" data-act="closedlg">' + t('cancel') + '</button>', 'alert');
     if (d.type === 'delforever') { var x = ST.trash.filter(function (q) { return q.id === d.id; })[0] || ST.trash[0]; return wrap(t('confirm_delete_title', { name: esc(x.n) }), '<p>' + t('confirm_delete_text') + '</p>', '<button class="btn danger-fill" data-act="dodel" data-id="' + x.id + '">' + t('delete_forever') + '</button><button class="btn plain" data-act="closedlg">' + t('cancel') + '</button>', 'alert'); }
     if (d.type === 'revoke') { var y = ST.shares.filter(function (q) { return q.id === d.id; })[0] || ST.shares[0]; return wrap(t('revoke_title', { name: esc(y.n) }), '<p>' + t('revoke_text') + '</p>', '<button class="btn danger-fill" data-act="dorevoke" data-id="' + y.id + '">' + t('revoke_link') + '</button><button class="btn plain" data-act="closedlg">' + t('cancel') + '</button>', 'alert'); }
@@ -410,6 +431,7 @@
     var it = function (ico, label, act, extra) { return '<button role="menuitem" data-act="' + act + '"' + (extra || '') + '>' + I(ico, 18) + esc(label) + '</button>'; }, items = '';
     if (m.type === 'file') { var f = F[m.id]; items = it('expand', t('open'), 'openid', ' data-id="' + m.id + '"') + it('download', t('download'), 'dlmenu') + it('share', t('share'), 'sharemenu', ' data-id="' + m.id + '"') + '<hr>' + it('edit', t('rename'), 'noop') + it('move', t('move'), 'noop') + '<hr>' + it('trash', t('delete'), 'trashid', ' data-id="' + m.id + '" class="dng"'); }
     if (m.type === 'upload') items = it('upload', t('upload_files'), 'startup') + it('folder', t('upload_folder'), 'startup') + '<hr>' + it('plus', t('new_folder'), 'newfolder');
+    if (m.type === 'area') items = it('plus', t('new_folder'), 'newfolder') + '<hr>' + it('upload', t('upload_files'), 'startup') + it('folder', t('upload_folder'), 'startup') + '<hr>' + it('check', t('select_all'), 'selall');
     if (m.type === 'sort') items = [['name', 'col.name'], ['mod', 'col.modified'], ['size', 'col.size']].map(function (s) { return '<button role="menuitemradio" aria-checked="' + (ST.sort.k === s[0]) + '" data-act="sort" data-v="' + s[0] + '">' + (ST.sort.k === s[0] ? I('check', 18) : '<span style="width:18px"></span>') + t(s[1]) + '</button>'; }).join('');
     if (m.type === 'me') items = '<div style="padding:8px 10px;display:flex;gap:10px;align-items:center"><span class="avatar">' + USER.initial + '</span><span style="font-weight:600">' + USER.name + '</span></div><hr>' + LANGS.map(function (l) { return '<button role="menuitemradio" aria-checked="' + (set.lang === l[0]) + '" data-act="lang" data-v="' + l[0] + '" lang="' + l[0] + '">' + (set.lang === l[0] ? I('check', 18) : '<span style="width:18px"></span>') + l[1] + '</button>'; }).join('') + '<hr><a role="menuitem" href="' + H('settings') + '">' + I('sliders', 18) + t('nav.settings') + '</a><button role="menuitem" data-act="signout" class="dng">' + I('x', 18) + t('sign_out') + '</button>';
     return '<div class="menu" role="menu" style="left:' + m.x + 'px;top:' + m.y + 'px" data-menu>' + items + '</div>';
@@ -452,6 +474,7 @@
     var app = AUTH.indexOf(n) < 0 && n !== 'public';
     stage.innerHTML = html + (app ? upHTML() : '') + bannerHTML() + menuHTML() + dialogHTML() + toastHTML();
     var ae = stage.querySelector('[autofocus]'); if (ae) ae.focus();
+    var nfi = stage.querySelector('[data-nf]'); if (nfi) { nfi.focus(); nfi.select(); nfi.scrollIntoView({ block: 'nearest' }); }
     document.title = t('app.name');
     if (!document.getElementById('dock').contains(document.activeElement)) paintDock();
   }
@@ -493,8 +516,35 @@
   function isTouch() { return stage.clientWidth < 700 || matchMedia('(pointer: coarse)').matches; }
   function openItem(id) { var f = F[id]; if (f.t === 'folder') location.hash = H('files/' + id, { state: 'populated' }); else if (f.t === 'image' || f.t === 'audio' || f.t === 'video') location.hash = H('preview/' + id); else toast(t('preview') + ': ' + f.n); }
 
+  var downT = null, downXY = [0, 0];
+  stage.addEventListener('mousedown', function (e) { downT = e.target.closest('[data-act]'); downXY = [e.clientX, e.clientY]; });
+  function moved(e) { return Math.abs(e.clientX - downXY[0]) > 4 || Math.abs(e.clientY - downXY[1]) > 4; }
+  function closePreview() {
+    if (ST.mdDirty) { ST.dlg = { type: 'unsaved' }; return render(); }
+    location.hash = H('files', { state: 'populated' });
+  }
+  /* R-084 inline name field: Enter or leaving the field creates (the server renames a duplicate), Esc cancels and removes the placeholder */
+  var nextId = 100;
+  function commitNF(ok) {
+    if (!ST.nf) return; var nm = (stage.querySelector('[data-nf]') || {}).value || ST.nf.name; ST.nf = null;
+    var fid = +R.parts[0] || 0;
+    if (ok) {
+      nm = nm.trim() || t('untitled_folder');
+      var taken = (CH[fid] || []).some(function (i) { return F[i].n === nm; }); if (taken) nm += ' (1)';
+      var id = nextId++; F[id] = { t: 'folder', n: nm, m: 0, s: 0, c: 0 }; CH[id] = []; PAR[id] = fid; (CH[fid] = CH[fid] || []).push(id); ST.sel = [id];
+    }
+    render(); var n = stage.querySelector('[data-id="' + id + '"]'); if (n) { n.scrollIntoView({ block: 'nearest' }); n.focus(); }
+  }
+  stage.addEventListener('focusout', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-nf') && ST.nf) commitNF(true); });
+  stage.addEventListener('input', function (e) { if (e.target.hasAttribute('data-md') && !ST.mdDirty) { ST.mdDirty = true; var sm = stage.querySelector('.pv-top small'); if (sm) sm.textContent = t('md_edit_hint') + ' \u00b7 \u25cf'; } });
   stage.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-act]'); if (!el) { if (ST.menu) { ST.menu = null; render(); } return; }
+    var el = e.target.closest('[data-act]');
+    if (!el) {
+      /* R-086: a click on empty space clears the selection and closes a menu; a drag that began elsewhere (moved > 4 px) is not a click; inputs and links are left alone */
+      var empty = e.target.closest('.content') && !e.target.closest('input, a, .menu, .dialog, [data-md]') && !moved(e);
+      if (ST.menu || (empty && ST.sel.length)) { ST.menu = null; if (empty) ST.sel = []; render(); }
+      return;
+    }
     var a = el.getAttribute('data-act'), v = el.getAttribute('data-v'), id = +el.getAttribute('data-id') || el.getAttribute('data-id');
     if (a === 'scrim') { if (e.target !== el) return; ST.dlg = null; return render(); }
     if (ST.menu && a !== 'rowmenu' && a !== 'uploadmenu' && a !== 'sortmenu' && a !== 'me') ST.menu = null;
@@ -516,7 +566,7 @@
       case 'dlmenu': toast(t('download') + '…'); break;
       case 'sharemenu': ST.dlg = { type: 'share', phase: 0, exp: '7d', dl: true, id: id }; break;
       case 'trashid': case 'trash': { var n = a === 'trash' ? ST.sel.length : 1; ST.sel = []; toast(t('moved_to_trash', { n: n }), 'undo', t('undo')); break; }
-      case 'undo': ST.toast = null; break;
+      case 'undo': if (ST.lastMove) { var lm = ST.lastMove; lm.ids.forEach(function (i) { CH[lm.to].splice(CH[lm.to].indexOf(i), 1); CH[lm.from].push(i); }); F[lm.to].c = (CH[lm.to] || []).length; ST.sel = lm.ids.slice(); ST.lastMove = null; } ST.toast = null; break;
       case 'dlg': ST.dlg = v === 'download' ? { type: 'download', fmt: 'zip', phase: 0 } : v === 'share' ? { type: 'share', phase: 0, exp: '7d', dl: true, id: id || ST.sel[0] || 5 } : { type: v, id: el.getAttribute('data-id'), phase: 0 }; break;
       case 'closedlg': ST.dlg = null; break;
       case 'savedlg': ST.dlg = null; toast(t('saved')); break;
@@ -526,7 +576,12 @@
       case 'dltoggle': ST.dlg.dl = !ST.dlg.dl; break;
       case 'mklink': ST.dlg.phase = 1; break;
       case 'copylink': toast(t('link_copied')); break;
-      case 'newfolder': ST.dlg = { type: 'newfolder' }; break;
+      case 'newfolder': ST.nf = { name: t('untitled_folder') }; ST.sel = []; ST.menu = null; break;
+      case 'selall': ST.sel = (CH[+R.parts[0] || 0] || []).slice(); ST.menu = null; break;
+      case 'pvback': if (e.target !== el || downT !== el) return; return closePreview();
+      case 'pvclose': return closePreview();
+      case 'mdsave': ST.mdDirty = false; ST.dlg = null; toast(t('saved')); render(); return (location.hash = H('files', { state: 'populated' }));
+      case 'mddiscard': ST.mdDirty = false; ST.dlg = null; return (location.hash = H('files', { state: 'populated' }));
       case 'startup': ST.up = freshUp(); break;
       case 'upmin': ST.up.min = !ST.up.min; break;
       case 'upclose': ST.up = null; break;
@@ -563,7 +618,9 @@
     render();
   });
   stage.addEventListener('dblclick', function (e) { var el = e.target.closest('[data-act=item]'); if (el && !isTouch()) openItem(+el.getAttribute('data-id')); });
-  stage.addEventListener('contextmenu', function (e) { var el = e.target.closest('[data-act=item]'); if (!el) return; e.preventDefault(); var r = stage.getBoundingClientRect(); ST.menu = { type: 'file', id: +el.getAttribute('data-id'), x: Math.min(e.clientX - r.left, stage.clientWidth - 250), y: Math.min(e.clientY - r.top, stage.clientHeight - 260) }; render(); });
+  stage.addEventListener('contextmenu', function (e) { var el = e.target.closest('[data-act=item]'); var r = stage.getBoundingClientRect();
+    if (!el) { if (R.name !== 'files' || !e.target.closest('.content') || e.target.closest('input, .state, [data-md]')) return; e.preventDefault(); ST.menu = { type: 'area', x: Math.min(e.clientX - r.left, stage.clientWidth - 250), y: Math.min(e.clientY - r.top, stage.clientHeight - 200) }; return render(); }
+    e.preventDefault(); ST.menu = { type: 'file', id: +el.getAttribute('data-id'), x: Math.min(e.clientX - r.left, stage.clientWidth - 250), y: Math.min(e.clientY - r.top, stage.clientHeight - 260) }; render(); });
   stage.addEventListener('input', function (e) {
     var el = e.target;
     if (el.hasAttribute('data-pn')) { ST.cp.n = el.value; if (ST.cp.err) { ST.cp.err = ''; var pe = document.getElementById('pe'); if (pe) pe.remove(); } }
@@ -581,7 +638,8 @@
     } else location.hash = id.indexOf('closed') >= 0 ? H('closed') : id.indexOf('busy') >= 0 ? H('busy') : H('pending');
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (ST.cp.open) ST.cp.open = false; else if (ST.dlg) ST.dlg = null; else if (ST.menu) ST.menu = null; else if (ST.sel.length) ST.sel = []; else if (R.name === 'preview') return (location.hash = H('files', { state: 'populated' })); else return; render(); return; }
+    if (e.target.hasAttribute && e.target.hasAttribute('data-nf')) { if (e.key === 'Enter') { e.preventDefault(); commitNF(true); } else if (e.key === 'Escape') { e.preventDefault(); commitNF(false); } return; }
+    if (e.key === 'Escape') { if (ST.cp.open) ST.cp.open = false; else if (ST.dlg) ST.dlg = null; else if (ST.menu) ST.menu = null; else if (R.name === 'preview') return closePreview(); else if (ST.sel.length) ST.sel = []; else return; render(); return; }
     if (R.name === 'preview') { var id = +R.parts[0], i = GAL.indexOf(id); if (i >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) location.hash = H('preview/' + GAL[(i + (e.key === 'ArrowRight' ? 1 : GAL.length - 1)) % GAL.length]); if (e.key === ' ' && F[id].t !== 'image' && e.target.tagName !== 'BUTTON') { e.preventDefault(); ST.pv.playing = !ST.pv.playing; render(); } return; }
     var el = document.activeElement;
     if (el && el.getAttribute && el.getAttribute('data-act') === 'item') {
@@ -590,14 +648,47 @@
     }
     if ((e.metaKey || e.ctrlKey) && e.key === 'a' && R.name === 'files' && e.target.tagName !== 'INPUT') { e.preventDefault(); ST.sel = (CH[+R.parts[0] || 0] || []).slice(); render(); }
   });
-  /* drag and drop: real drag events show the same overlay as ?state=drop */
-  var dc = 0;
+  /* drag and drop. Two kinds that never mix (R-085): OS files (dataTransfer type 'Files') show the dashed upload overlay; an internal drag of items (type application/x-cloudhome-items) never does. */
+  var dc = 0, IT = 'application/x-cloudhome-items';
+  function isInternal(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], IT) >= 0; }
+  function isFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0 && !isInternal(e); }
   function dropOn() { if (R.name !== 'files' || stage.querySelector('.drop')) return; var d = document.createElement('div'); d.innerHTML = '<div class="drop" aria-hidden="true"><div class="in"><span class="dz">' + I('upload', 40) + '</span><h2>' + t('drop_here') + '</h2><p>' + t('drop_into', { folder: R.parts[0] && F[R.parts[0]] ? esc(F[R.parts[0]].n) : t('nav.files') }) + '</p></div></div>'; stage.appendChild(d.firstChild); }
   function dropOff() { var d = stage.querySelector('.drop'); if (d) d.remove(); }
-  stage.addEventListener('dragenter', function (e) { e.preventDefault(); dc++; dropOn(); });
-  stage.addEventListener('dragover', function (e) { e.preventDefault(); });
-  stage.addEventListener('dragleave', function () { dc = Math.max(0, dc - 1); if (!dc) dropOff(); });
-  stage.addEventListener('drop', function (e) { e.preventDefault(); dc = 0; dropOff(); if (R.name === 'files') { ST.up = freshUp(); render(); } });
+  function isUnder(id, anc) { for (var n = id, k = 0; n !== undefined && k < 20; n = PAR[n], k++) { if (n === anc) return true; } return false; }
+  function targetOf(e) {
+    var el = e.target.closest && e.target.closest('[data-id], [data-drop]'); if (!el) return null;
+    var id = el.hasAttribute('data-drop') ? +el.getAttribute('data-drop') : +el.getAttribute('data-id');
+    if (!el.hasAttribute('data-drop') && F[id].t !== 'folder') return null;
+    return { el: el, id: id };
+  }
+  /* a folder accepts the drop unless it is one of the dragged items, lies inside one of them, or is the folder the items already sit in */
+  function accepts(id) { var cur = +R.parts[0] || 0; if (id === cur) return false; return !(ST.dragIds || []).some(function (d) { return d === id || isUnder(id, d); }); }
+  function clearTargets() { stage.querySelectorAll('.drop-ok').forEach(function (n) { n.classList.remove('drop-ok'); }); }
+  stage.addEventListener('dragstart', function (e) {
+    var el = e.target.closest && e.target.closest('[data-act=item]'); if (!el || R.name !== 'files') return;
+    var id = +el.getAttribute('data-id'); ST.dragIds = ST.sel.indexOf(id) >= 0 ? ST.sel.slice() : [id];
+    e.dataTransfer.setData(IT, JSON.stringify(ST.dragIds)); e.dataTransfer.effectAllowed = 'move';
+    var g = document.createElement('div'); g.className = 'dg-offscreen'; g.innerHTML = dragImg(ST.dragIds, ''); document.body.appendChild(g); e.dataTransfer.setDragImage(g.firstChild, 18, 18); setTimeout(function () { g.remove(); }, 0);
+    ST.dragIds.forEach(function (i) { var n = stage.querySelector('[data-id="' + i + '"]'); if (n) n.classList.add('dragging'); });
+  });
+  stage.addEventListener('dragend', function () { ST.dragIds = null; clearTargets(); stage.querySelectorAll('.dragging').forEach(function (n) { n.classList.remove('dragging'); }); });
+  stage.addEventListener('dragenter', function (e) { if (isFiles(e)) { e.preventDefault(); dc++; dropOn(); } });
+  stage.addEventListener('dragover', function (e) {
+    if (isInternal(e) || ST.dragIds) { clearTargets(); var tg = targetOf(e); if (tg && accepts(tg.id)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; tg.el.classList.add('drop-ok'); } return; } /* not accepted: no preventDefault, so the browser shows the not-allowed cursor */
+    e.preventDefault();
+  });
+  stage.addEventListener('dragleave', function (e) { if (ST.dragIds) { if (!stage.contains(e.relatedTarget)) clearTargets(); return; } if (isFiles(e)) { dc = Math.max(0, dc - 1); if (!dc) dropOff(); } });
+  stage.addEventListener('drop', function (e) {
+    e.preventDefault(); dc = 0; dropOff();
+    if (ST.dragIds) {
+      var tg = targetOf(e), ids = ST.dragIds; ST.dragIds = null; clearTargets();
+      if (!tg || !accepts(tg.id)) return render();
+      var from = +R.parts[0] || 0; CH[from] = CH[from].filter(function (i) { return ids.indexOf(i) < 0; }); CH[tg.id] = (CH[tg.id] || []).concat(ids); F[tg.id].c = CH[tg.id].length; ST.sel = [];
+      ST.lastMove = { ids: ids, from: from, to: tg.id };
+      toast(ids.length === 1 ? t('moved_one_to', { name: F[ids[0]].n, folder: F[tg.id].n }) : t('moved_n_to', { n: ids.length, folder: F[tg.id].n }), 'undo', t('undo')); return render();
+    }
+    if (R.name === 'files') { ST.up = freshUp(); render(); }
+  });
   stage.addEventListener('scroll', function (e) { var c = e.target; if (c.classList && c.classList.contains('content')) { var b = c.parentNode.querySelector('.bar'); if (b) b.classList.toggle('scrolled', c.scrollTop > 48); } }, true);
   var tx = null;
   stage.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
@@ -610,9 +701,9 @@
   /* ---------- review dock (mockup chrome, not product) ---------- */
   var DOCK = [
     ['Sign in and approval (R-006, R-062)', [['Sign in', 'signin'], ['Wrong password', 'signin?state=error'], ['Register', 'register'], ['Register with phone', 'register?mode=phone'], ['Country picker', 'register?mode=phone&picker=open'], ['Country picker, filtered', 'register?mode=phone&picker=open&search=8'], ['Request submitted', 'pending'], ['Account pending', 'account-pending'], ['Rejected', 'rejected'], ['Registration closed', 'closed'], ['Too busy', 'busy']]],
-    ['File browser (R-007)', [['Grid', 'files?state=populated'], ['List', 'files?state=populated&view=list'], ['Loading', 'files?state=loading'], ['Empty folder', 'files/4?state=populated'], ['Load error', 'files?state=error'], ['Drive missing', 'files?state=drive'], ['Offline', 'files?state=offline'], ['Offline, nothing loaded', 'files?state=offline-empty'], ['Multi-select', 'files?state=selection'], ['Search', 'files?state=search&q=kyoto'], ['No results', 'files?state=search&q=zzz'], ['Row menu', 'files?state=menu'], ['New folder', 'files?state=newfolder'], ['Nested folder', 'files/17?state=populated']]],
+    ['File browser (R-007)', [['Grid', 'files?state=populated'], ['List', 'files?state=populated&view=list'], ['Loading', 'files?state=loading'], ['Empty folder', 'files/4?state=populated'], ['Load error', 'files?state=error'], ['Drive missing', 'files?state=drive'], ['Offline', 'files?state=offline'], ['Offline, nothing loaded', 'files?state=offline-empty'], ['Multi-select', 'files?state=selection'], ['Search', 'files?state=search&q=kyoto'], ['No results', 'files?state=search&q=zzz'], ['Row menu', 'files?state=menu'], ['New folder (inline name field)', 'files?state=newfolder'], ['New folder, list', 'files?state=newfolder&view=list'], ['New folder in an empty folder', 'files/4?state=newfolder'], ['Empty-area menu (right-click)', 'files?state=areamenu'], ['Drag items onto a folder', 'files?state=dragmove'], ['Drag onto itself (refused)', 'files?state=dragno'], ['Nested folder', 'files/17?state=populated']]],
     ['Upload and download (R-008, R-010)', [['Drag over', 'files?state=drop'], ['Uploading', 'files?state=upload'], ['Minimized', 'files?state=upload-min'], ['Failed item', 'files?state=upload-fail'], ['Finished', 'files?state=upload-done'], ['Batch download', 'files?state=download']]],
-    ['Preview (R-009)', [['Image gallery', 'preview/5'], ['Audio', 'preview/8?state=playing'], ['Video', 'preview/9'], ['Video playing', 'preview/9?state=playing'], ['Cannot play', 'preview/9?state=error']]],
+    ['Preview (R-009)', [['Image gallery', 'preview/5'], ['Audio', 'preview/8?state=playing'], ['Video', 'preview/9'], ['Video playing', 'preview/9?state=playing'], ['Cannot play', 'preview/9?state=error'], ['Markdown, editing', 'preview/18?state=md'], ['Markdown, unsaved prompt', 'preview/18?state=dirty']]],
     ['Trash, sharing, storage (R-011)', [['Trash', 'trash'], ['Trash empty', 'trash?state=empty'], ['Trash loading', 'trash?state=loading'], ['Shared by you', 'shared'], ['Shared by you, empty', 'shared?state=empty'], ['Shared with you', 'shared?tab=with'], ['Shared with you, empty', 'shared?tab=with&state=empty'], ['Create link', 'files?state=share'], ['Share with people', 'files?state=share-people'], ['Public page', 'public'], ['Public: view only', 'public?state=viewonly'], ['Public: link gone', 'public?state=gone'], ['Storage', 'storage'], ['Storage low', 'storage?state=low']]],
     ['Account and admin (R-012, R-013)', [['Settings', 'settings'], ['Verify with code', 'settings?state=otp'], ['Change phone number', 'settings?state=phone'], ['Phone: country picker', 'settings?state=phone-picker'], ['Phone: wrong number', 'settings?state=phone-error'], ['Phone: already used', 'settings?state=phone-dup'], ['Phone: no country match', 'settings?state=phone-nomatch'], ['Change password', 'settings?state=password'], ['Update: current', 'admin'], ['available', 'admin?u=available'], ['checking', 'admin?u=checking'], ['downloading', 'admin?u=downloading'], ['installing', 'admin?u=installing'], ['restarting', 'admin?u=restarting'], ['failed', 'admin?u=failed'], ['transfers running', 'admin?u=busy']]],
     ['Following updates (R-027)', [['New version', 'files?state=populated&banner=newversion'], ['New version, upload running', 'files?state=upload&banner=newversion-busy'], ['Updating, reconnecting', 'files?state=populated&banner=updating'], ['Live link lost', 'files?state=populated&banner=reconnect']]]

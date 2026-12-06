@@ -67,7 +67,16 @@ window.S = {
   'done': ['Done', '完成', '完成'],
   'close': ['Close', '关闭', '關閉'],
   'save': ['Save', '保存', '儲存'],
-  'create': ['Create', '创建', '建立'],
+  /* R-084 to R-087 */
+  'moved_n_to': ['Moved {n} items to {folder}', '已将 {n} 个项目移到“{folder}”', '已將 {n} 個項目移至「{folder}」'],
+  'moved_one_to': ['Moved “{name}” to {folder}', '已将“{name}”移到“{folder}”', '已將「{name}」移至「{folder}」'],
+  'drop_move_into': ['Move into {folder}', '移到“{folder}”', '移至「{folder}」'],
+  'drop_not_allowed': ['Can’t move a folder into itself', '无法将文件夹移到它自己里面', '無法將資料夾移入它自己裡面'],
+  'discard': ['Discard', '放弃更改', '捨棄更動'],
+  'keep_editing': ['Keep Editing', '继续编辑', '繼續編輯'],
+  'unsaved_title': ['Save changes to “{name}”?', '要保存对“{name}”的更改吗？', '要儲存對「{name}」的更動嗎？'],
+  'unsaved_text': ['Your changes are lost if you don’t save them.', '如果不保存，你的更改将会丢失。', '如果不儲存，你的更動將會遺失。'],
+  'md_edit_hint': ['Editing', '编辑中', '編輯中'],
   'folder_name': ['Folder name', '文件夹名称', '資料夾名稱'],
   'untitled_folder': ['Untitled Folder', '未命名文件夹', '未命名資料夾'],
   /* upload */
