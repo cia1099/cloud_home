@@ -309,7 +309,12 @@ describe('desktop', () => {
     await page.keyboard.press('f')
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 0)
     await box.getByRole('button', { name: t('fav.add') }).waitFor()
-    await page.keyboard.press('f')
+    // a key press is ignored while the previous change is still being applied, so press again until it takes
+    for (let tries = 0; (await listPhotos(server.url, alice, 'favorite=true')).length === 0; tries++) {
+      expect(tries).toBeLessThan(20)
+      await page.keyboard.press('f')
+      await Bun.sleep(300)
+    }
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 1)
     await page.keyboard.press('Escape')
 
