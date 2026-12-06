@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **File area: New Folder everywhere, drag to move, click to let go (R-084, R-085,
+  R-086; web app only).** *New Folder* is in the toolbar of every folder (phone: the
+  Upload menu), the right-click or long-press menu of blank space and the `N` key, and
+  creates the folder through an inline name field (Esc cancels, the server's own
+  rename of a duplicate is shown). Files, folders and the whole selection can be
+  dragged onto a folder, a breadcrumb segment or the sidebar *Files*; a toast with
+  *Undo* (also Cmd/Ctrl+Z for 30 s) reports the result. There is no batch move
+  endpoint, so the moves are sent one by one, two at a time; a name that already
+  exists in the target is refused by the server (409) and the item stays. A click on
+  empty space or Esc clears the selection (My Files and Photos).
+
 - **Save text file content (R-083 backend).** `PUT /files/{id}/content`
   replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)
   so the web app can edit Markdown. Owner-only; `If-Match: "<updated_at>"` is

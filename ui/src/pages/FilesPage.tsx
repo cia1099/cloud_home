@@ -483,7 +483,7 @@ export function FilesPage() {
         label={t('files.items')}
         revealId={creating ? PLACEHOLDER_ID : (focusId ?? selectId)}
         flashId={flashId}
-        movable={online && !searching}
+        movable={online && !searching && !coarse} // touch keeps Move (a long press must open the menu, not start a drag)
         actions={actions}
         footer={
           searching && search.hasMore ? (
