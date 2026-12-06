@@ -1,13 +1,12 @@
 // R-082 (PDF preview of signed-in files and shares) and R-088 (one media element at a time, none left behind after
 // another file is opened), in real Chromium against the real server.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { launch, startServer, USER_PASSWORD, type Server } from './harness'
-import { shot } from './media'
+import { clip, shot } from './media'
 import { makePdf } from './pdf'
 
 let server: Server
@@ -71,13 +70,6 @@ describe('PDF preview (R-082)', () => {
     })
   }
 })
-
-function clip(dir: string, name: string, color: string, tone: number): Buffer {
-  const out = join(dir, name)
-  const run = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=${color}:s=320x180:d=30:r=10`, '-f', 'lavfi', '-i', `sine=f=${tone}:d=30`, '-c:v', 'libvpx', '-b:v', '100k', '-c:a', 'libopus', '-shortest', out])
-  if (run.status !== 0) throw new Error('ffmpeg failed: ' + run.stderr)
-  return readFileSync(out)
-}
 
 describe('media playback (R-088)', () => {
   test('opening another video leaves exactly one playing and no Picture-in-Picture behind', async () => {
