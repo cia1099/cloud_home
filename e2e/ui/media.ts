@@ -1,6 +1,7 @@
 // Screenshots / recordings are only written when E2E_MEDIA_DIR is set (scripts/e2e_ui.sh --media),
 // so a normal run leaves the tracked media files alone.
-import { mkdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright-core'
 
@@ -11,4 +12,12 @@ export async function shot(page: Page, name: string): Promise<void> {
   mkdirSync(MEDIA_DIR, { recursive: true })
   await page.waitForTimeout(700) // let dialog / panel transitions and thumbnails finish
   await page.screenshot({ path: join(MEDIA_DIR, `${name}.png`) })
+}
+
+/** A 30 s test video with sound, so the player has something to play. */
+export function clip(dir: string, name: string, color: string, tone: number): Buffer {
+  const out = join(dir, name)
+  const run = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=${color}:s=320x180:d=30:r=10`, '-f', 'lavfi', '-i', `sine=f=${tone}:d=30`, '-c:v', 'libvpx', '-b:v', '100k', '-c:a', 'libopus', '-shortest', out])
+  if (run.status !== 0) throw new Error('ffmpeg failed: ' + run.stderr)
+  return readFileSync(out)
 }
