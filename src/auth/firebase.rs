@@ -140,9 +140,12 @@ struct JwkSet {
     keys: Vec<Jwk>,
 }
 
+/// 一次取回的公钥与其有效期，或失败原因。
+type Fetched = Result<(Vec<Jwk>, Duration), String>;
+
 /// 取一批公钥与其有效期。生产走 HTTPS，测试用假实现。
 trait KeyFetcher: Send + Sync {
-    fn fetch(&self) -> BoxFuture<'_, Result<(Vec<Jwk>, Duration), String>>;
+    fn fetch(&self) -> BoxFuture<'_, Fetched>;
 }
 
 struct HttpKeyFetcher {
@@ -151,7 +154,7 @@ struct HttpKeyFetcher {
 }
 
 impl KeyFetcher for HttpKeyFetcher {
-    fn fetch(&self) -> BoxFuture<'_, Result<(Vec<Jwk>, Duration), String>> {
+    fn fetch(&self) -> BoxFuture<'_, Fetched> {
         Box::pin(async move {
             let resp = self
                 .http
@@ -273,13 +276,13 @@ impl KeyStore {
         Duration::from_secs(exp.saturating_sub(now))
     }
 
-    /// 取 `kid` 对应的公钥；`Err(())` = 缓存不可用，`Ok(None)` = 缓存可用但没有这把钥匙。
-    fn key(&self, kid: &str, now: u64) -> Result<Option<DecodingKey>, ()> {
+    /// 取 `kid` 对应的公钥（缓存过期或没有这把钥匙都是 `None`）。
+    fn key(&self, kid: &str, now: u64) -> Option<DecodingKey> {
         let guard = self.current.read().unwrap();
-        match guard.as_ref() {
-            Some(s) if s.expires_at > now => Ok(s.keys.get(kid).cloned()),
-            _ => Err(()),
-        }
+        guard
+            .as_ref()
+            .filter(|s| s.expires_at > now)
+            .and_then(|s| s.keys.get(kid).cloned())
     }
 }
 
@@ -341,16 +344,16 @@ struct FirebaseVerifier {
 
 impl FirebaseVerifier {
     fn verify_at(&self, token: &str, now: u64) -> AppResult<ExternalProfile> {
+        // 公钥不可用时先报 503，而不是把一个没法判断的 token 当成无效。
+        if !self.store.fresh(now) {
+            return Err(unavailable());
+        }
         let header = decode_header(token).map_err(|_| AppError::Unauthorized)?;
         if header.alg != Algorithm::RS256 {
             return Err(AppError::Unauthorized);
         }
         let kid = header.kid.ok_or(AppError::Unauthorized)?;
-        let key = match self.store.key(&kid, now) {
-            Err(()) => return Err(unavailable()),
-            Ok(None) => return Err(AppError::Unauthorized),
-            Ok(Some(k)) => k,
-        };
+        let key = self.store.key(&kid, now).ok_or(AppError::Unauthorized)?;
 
         let mut v = Validation::new(Algorithm::RS256);
         v.leeway = LEEWAY_SECS;
@@ -396,8 +399,8 @@ pub fn start(
     cache_path: PathBuf,
     shutdown: CancellationToken,
 ) -> anyhow::Result<FirebaseAuth> {
-    // reqwest 用 rustls-no-provider：这里显式装 ring。已装过则忽略。
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    // reqwest 用 rustls-no-provider：TLS 后端（ring）由 `Updater::new` 在启动时已装好，
+    // main 保证它先于本函数调用。
     let http = reqwest::Client::builder()
         .user_agent(format!("cloud_home/{}", crate::version::VERSION))
         .connect_timeout(Duration::from_secs(10))
@@ -673,11 +676,11 @@ mod tests {
     }
 
     struct FakeFetcher {
-        responses: Mutex<Vec<Result<(Vec<Jwk>, Duration), String>>>,
+        responses: Mutex<Vec<Fetched>>,
     }
 
     impl KeyFetcher for FakeFetcher {
-        fn fetch(&self) -> BoxFuture<'_, Result<(Vec<Jwk>, Duration), String>> {
+        fn fetch(&self) -> BoxFuture<'_, Fetched> {
             Box::pin(async move { self.responses.lock().unwrap().remove(0) })
         }
     }
@@ -712,7 +715,7 @@ mod tests {
         // 重启（新进程）：不联网也能从磁盘缓存恢复。
         let restarted = KeyStore::load(path);
         assert!(restarted.fresh(now_secs()));
-        assert!(matches!(restarted.key(KID, now_secs()), Ok(Some(_))));
+        assert!(restarted.key(KID, now_secs()).is_some());
     }
 
     #[tokio::test]

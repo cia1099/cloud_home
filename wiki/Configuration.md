@@ -30,7 +30,8 @@ If no drive is found and `DEV_DRIVE_PATH` is not set, the program uses a `dev_dr
 | `REGISTER_RATE_PER_IP_PER_HOUR` | `5` | In approval mode, accounts one address may request per hour. Above that the answer is "busy" (HTTP 429). |
 | `PENDING_MAX` | `20` | In approval mode, the most requests that may wait at the same time. |
 | `PENDING_EXPIRE_DAYS` | `14` | A request nobody decided in this many days is rejected automatically. |
-| `OAUTH_ENABLED` | `false` | Switch for sign-in with Google or Apple. Only the interface exists; no provider is connected yet, so leave it off. |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID` | unset | Turn on "Continue with Google". Set all four (public values from the Firebase web app config, not secrets) or none; none means the button is off. The box keeps no Google secret: it only checks the signature of the token the browser gets from Firebase, using Google's public keys. Password login never depends on this, so keep at least one admin with a password. |
+| `FIREBASE_KEYS_URL` | Google's address | Where to fetch Google's public signing keys. Only set it to use a mirror. |
 
 ## Administration
 
