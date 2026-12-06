@@ -7,7 +7,7 @@
 //!   他人邮箱、等本人用 Google 登录时被「并入」攻击者持有密码的账户；
 //! - 所有查询都落在具体 `user_id` 或 `(provider, identifier)` 上，不会跨账户读写。
 
-use crate::auth::oauth::ExternalProfile;
+use crate::auth::firebase::ExternalProfile;
 use crate::config::RegistrationPolicy;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};

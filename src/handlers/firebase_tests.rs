@@ -1,4 +1,4 @@
-//! 第三方登录端点的 HTTP 层测试（provider 用 `FakeProvider`，不碰网络）。
+//! Google 登录端点的 HTTP 层测试（校验器用 `FakeVerifier`，不碰网络）。
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -12,9 +12,10 @@ use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
-use crate::auth::oauth::{ExternalProfile, FakeProvider, OAuthRegistry};
+use crate::auth::firebase::{ExternalProfile, FakeVerifier, FirebaseAuth};
 use crate::config::{
-    ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationMode, RegistrationPolicy,
+    ChatConfig, ChatLanguage, ChatProviderKind, Config, FirebaseConfig, RegistrationMode,
+    RegistrationPolicy,
 };
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
@@ -28,8 +29,28 @@ fn profile(subject: &str, email: &str) -> ExternalProfile {
     }
 }
 
-/// `enabled` 控制总开关，`mode` 控制注册模式；FakeProvider 认三个预置授权码。
-async fn app(enabled: bool, mode: RegistrationMode) -> Router {
+#[derive(Clone, Copy, PartialEq)]
+enum Fb {
+    /// 未配置 Firebase。
+    Off,
+    /// 已配置，公钥可用。
+    Up,
+    /// 已配置，公钥取不到。
+    Down,
+}
+
+fn fb_config() -> FirebaseConfig {
+    FirebaseConfig {
+        project_id: "demo-proj".into(),
+        api_key: "api-key".into(),
+        auth_domain: "demo-proj.firebaseapp.com".into(),
+        app_id: "1:123:web:abc".into(),
+        keys_url: "http://127.0.0.1:1/unused".into(),
+    }
+}
+
+/// `fb` 控制 Firebase 状态，`mode` 控制注册模式；校验器认 `alice` / `bob` 两个预置 token。
+async fn app(fb: Fb, mode: RegistrationMode) -> Router {
     let root = std::env::temp_dir().join(format!("ch-oauth-http-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     let chat = ChatConfig {
@@ -58,7 +79,7 @@ async fn app(enabled: bool, mode: RegistrationMode) -> Router {
         log_max_size_mb: 1,
         trust_proxy_headers: false,
         admin_password: None,
-        oauth_enabled: enabled,
+        firebase: (fb != Fb::Off).then(fb_config),
         update_mode: Mode::Manual,
         update_window: "03:00-05:00".into(),
         update_channel: Channel::Stable,
@@ -101,9 +122,24 @@ async fn app(enabled: bool, mode: RegistrationMode) -> Router {
         },
     )
     .unwrap();
-    let fake = FakeProvider::new("google")
-        .code("alice", profile("g-alice", "alice@gmail.com"))
-        .code("bob", profile("g-bob", "bob@gmail.com"));
+    let firebase = match fb {
+        Fb::Off => FirebaseAuth::off(),
+        Fb::Up | Fb::Down => FirebaseAuth::new(
+            fb_config(),
+            Arc::new(
+                FakeVerifier::new(fb == Fb::Up)
+                    .token("alice", profile("g-alice", "alice@gmail.com"))
+                    .token("bob", profile("g-bob", "bob@gmail.com"))
+                    .token(
+                        "unverified",
+                        ExternalProfile {
+                            email_verified: false,
+                            ..profile("g-eve", "eve@gmail.com")
+                        },
+                    ),
+            ),
+        ),
+    };
     let state = AppState {
         db,
         config,
@@ -112,7 +148,7 @@ async fn app(enabled: bool, mode: RegistrationMode) -> Router {
         events,
         activity,
         shutdown,
-        oauth: OAuthRegistry::new(enabled).with(fake),
+        firebase,
         updater,
         media: crate::services::media_service::MediaService::for_tests(Default::default()),
         chat,
@@ -160,112 +196,96 @@ async fn call(
     )
 }
 
-fn code_body(code: &str) -> Option<Value> {
-    Some(json!({ "code": code, "redirect_uri": "http://localhost/cb" }))
+fn tok(token: &str) -> Option<Value> {
+    Some(json!({ "id_token": token }))
+}
+
+const LOGIN: &str = "/auth/firebase/login";
+const LINK: &str = "/auth/firebase/link";
+
+#[tokio::test]
+async fn providers_reports_off_available_and_unavailable() {
+    for (fb, status, list) in [
+        (Fb::Off, "off", json!([])),
+        (Fb::Up, "available", json!(["google"])),
+        (Fb::Down, "unavailable", json!([])),
+    ] {
+        let a = app(fb, RegistrationMode::Open).await;
+        let (s, b, _) = call(&a, "GET", "/auth/providers", None, None).await;
+        assert_eq!(s, 200);
+        assert_eq!(b["data"], json!({ "status": status, "providers": list }));
+    }
 }
 
 #[tokio::test]
-async fn providers_reports_switch_and_list() {
-    let on = app(true, RegistrationMode::Open).await;
-    let (s, b, _) = call(&on, "GET", "/auth/providers", None, None).await;
+async fn web_config_is_public_and_only_when_configured() {
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let (s, b, _) = call(&on, "GET", "/auth/firebase/config", None, None).await;
     assert_eq!(s, 200);
     assert_eq!(
         b["data"],
-        json!({ "enabled": true, "providers": ["google"] })
+        json!({
+            "project_id": "demo-proj",
+            "api_key": "api-key",
+            "auth_domain": "demo-proj.firebaseapp.com",
+            "app_id": "1:123:web:abc",
+        })
+    );
+    // 公钥暂时取不到时仍给出配置（SDK 初始化不依赖它）。
+    let down = app(Fb::Down, RegistrationMode::Open).await;
+    assert_eq!(
+        call(&down, "GET", "/auth/firebase/config", None, None)
+            .await
+            .0,
+        200
     );
 
-    let off = app(false, RegistrationMode::Open).await;
-    let (s, b, _) = call(&off, "GET", "/auth/providers", None, None).await;
-    assert_eq!(s, 200);
-    assert_eq!(b["data"], json!({ "enabled": false, "providers": [] }));
-}
-
-#[tokio::test]
-async fn disabled_switch_makes_every_oauth_endpoint_404() {
-    let off = app(false, RegistrationMode::Open).await;
-    let (s, b, _) = call(
-        &off,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
+    let off = app(Fb::Off, RegistrationMode::Open).await;
+    let (s, b, _) = call(&off, "GET", "/auth/firebase/config", None, None).await;
     assert_eq!((s, b["error"]["code"].as_str()), (404, Some("NOT_FOUND")));
-    let (s, _, _) = call(
-        &off,
-        "GET",
-        "/auth/oauth/google/authorize?redirect_uri=http://x&state=s",
-        None,
-        None,
-    )
-    .await;
+}
+
+#[tokio::test]
+async fn unconfigured_makes_login_404() {
+    let off = app(Fb::Off, RegistrationMode::Open).await;
+    let (s, ..) = call(&off, "POST", LOGIN, tok("alice"), None).await;
     assert_eq!(s, 404);
 }
 
 #[tokio::test]
-async fn unconfigured_provider_is_404_and_bad_code_is_401() {
-    let on = app(true, RegistrationMode::Open).await;
-    let (s, ..) = call(
-        &on,
-        "POST",
-        "/auth/oauth/apple/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
-    assert_eq!(s, 404);
-    let (s, ..) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("nope"),
-        None,
-    )
-    .await;
+async fn bad_token_is_401_and_unreachable_keys_are_503() {
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let (s, ..) = call(&on, "POST", LOGIN, tok("nope"), None).await;
     assert_eq!(s, 401);
+
+    let down = app(Fb::Down, RegistrationMode::Open).await;
+    let (s, b, cookie) = call(&down, "POST", LOGIN, tok("alice"), None).await;
+    assert_eq!(
+        (s, b["error"]["code"].as_str()),
+        (503, Some("SIGNIN_UNAVAILABLE"))
+    );
+    assert!(cookie.is_none());
 }
 
 #[tokio::test]
-async fn authorize_returns_provider_url() {
-    let on = app(true, RegistrationMode::Open).await;
-    let (s, b, _) = call(
-        &on,
-        "GET",
-        "/auth/oauth/google/authorize?redirect_uri=http://x&state=abc",
-        None,
-        None,
-    )
-    .await;
-    assert_eq!(s, 200);
-    assert!(b["data"]["url"].as_str().unwrap().contains("state=abc"));
+async fn unverified_email_cannot_create_an_account() {
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let (s, b, cookie) = call(&on, "POST", LOGIN, tok("unverified"), None).await;
+    assert_eq!((s, b["error"]["code"].as_str()), (400, Some("BAD_REQUEST")));
+    assert!(cookie.is_none());
 }
 
 #[tokio::test]
 async fn open_mode_login_issues_token_and_repeat_is_same_user() {
-    let on = app(true, RegistrationMode::Open).await;
-    let (s, b, cookie) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let (s, b, cookie) = call(&on, "POST", LOGIN, tok("alice"), None).await;
     assert_eq!(s, 200);
     assert!(cookie.unwrap().starts_with("auth_token="));
     let token = b["data"]["token"].as_str().unwrap().to_string();
     let id = b["data"]["user"]["id"].clone();
     assert_eq!(b["data"]["user"]["has_password"], false);
 
-    let (s, b, _) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
+    let (s, b, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
     assert_eq!((s, &b["data"]["user"]["id"]), (200, &id));
 
     let (s, b, _) = call(&on, "GET", "/auth/me", None, Some(&token)).await;
@@ -274,28 +294,14 @@ async fn open_mode_login_issues_token_and_repeat_is_same_user() {
 
 #[tokio::test]
 async fn approval_mode_returns_202_without_token_then_403_until_approved() {
-    let on = app(true, RegistrationMode::Approval).await;
-    let (s, b, cookie) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
+    let on = app(Fb::Up, RegistrationMode::Approval).await;
+    let (s, b, cookie) = call(&on, "POST", LOGIN, tok("alice"), None).await;
     assert_eq!(s, 202);
     assert_eq!(b["data"]["status"], "pending_approval");
     assert!(b["data"].get("token").is_none());
     assert!(cookie.is_none());
 
-    let (s, b, cookie) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
+    let (s, b, cookie) = call(&on, "POST", LOGIN, tok("alice"), None).await;
     assert_eq!(
         (s, b["error"]["code"].as_str()),
         (403, Some("ACCOUNT_PENDING"))
@@ -304,16 +310,9 @@ async fn approval_mode_returns_202_without_token_then_403_until_approved() {
 }
 
 #[tokio::test]
-async fn closed_mode_refuses_new_oauth_accounts() {
-    let on = app(true, RegistrationMode::Closed).await;
-    let (s, b, _) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
+async fn closed_mode_refuses_new_accounts() {
+    let on = app(Fb::Up, RegistrationMode::Closed).await;
+    let (s, b, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
     assert_eq!(
         (s, b["error"]["code"].as_str()),
         (403, Some("REGISTRATION_CLOSED"))
@@ -322,59 +321,23 @@ async fn closed_mode_refuses_new_oauth_accounts() {
 
 #[tokio::test]
 async fn link_requires_auth_and_cannot_steal_another_accounts_identity() {
-    let on = app(true, RegistrationMode::Open).await;
-    let (s, ..) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/link",
-        code_body("alice"),
-        None,
-    )
-    .await;
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let (s, ..) = call(&on, "POST", LINK, tok("alice"), None).await;
     assert_eq!(s, 401);
 
-    // alice 用 Google 登录；bob 先有一个 Google 账号登录。
-    let (_, a, _) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("alice"),
-        None,
-    )
-    .await;
-    let (_, b, _) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/login",
-        code_body("bob"),
-        None,
-    )
-    .await;
+    let (_, a, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    let (_, b, _) = call(&on, "POST", LOGIN, tok("bob"), None).await;
     let a_token = a["data"]["token"].as_str().unwrap();
     let b_token = b["data"]["token"].as_str().unwrap();
 
     // bob 试图把 alice 的 Google 账号绑到自己名下：专用 409。
-    let (s, e, _) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/link",
-        code_body("alice"),
-        Some(b_token),
-    )
-    .await;
+    let (s, e, _) = call(&on, "POST", LINK, tok("alice"), Some(b_token)).await;
     assert_eq!(
         (s, e["error"]["code"].as_str()),
         (409, Some("OAUTH_ACCOUNT_ALREADY_LINKED"))
     );
-    // bob 已绑了另一个 Google 账号，再绑 alice 之外的会得到另一个码；这里对自己幂等。
-    let (s, ..) = call(
-        &on,
-        "POST",
-        "/auth/oauth/google/link",
-        code_body("bob"),
-        Some(b_token),
-    )
-    .await;
+    // 对自己的绑定幂等。
+    let (s, ..) = call(&on, "POST", LINK, tok("bob"), Some(b_token)).await;
     assert_eq!(s, 200);
     // alice 的账户没变。
     let (_, me, _) = call(&on, "GET", "/auth/me", None, Some(a_token)).await;

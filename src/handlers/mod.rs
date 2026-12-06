@@ -10,12 +10,12 @@ pub mod auth;
 pub mod drives;
 pub mod events;
 pub mod files;
+pub mod firebase;
+#[cfg(test)]
+mod firebase_tests;
 pub mod folders;
 pub mod me;
 pub mod media;
-pub mod oauth;
-#[cfg(test)]
-mod oauth_tests;
 pub mod photos;
 pub mod public;
 pub mod search;
@@ -58,11 +58,11 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(auth::login))
         .routes(routes!(auth::logout))
         .routes(routes!(auth::me))
-        // 第三方登录（总开关默认关）
-        .routes(routes!(oauth::providers))
-        .routes(routes!(oauth::authorize))
-        .routes(routes!(oauth::login))
-        .routes(routes!(oauth::link))
+        // 第三方登录（Google，经 Firebase；未配置时 providers 报告 off，其余 404）
+        .routes(routes!(firebase::providers))
+        .routes(routes!(firebase::web_config))
+        .routes(routes!(firebase::login))
+        .routes(routes!(firebase::link))
         // 个人资料
         .routes(routes!(me::update_profile))
         .routes(routes!(me::change_password))

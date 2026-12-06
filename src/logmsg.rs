@@ -158,7 +158,8 @@ catalog! {
     ReauthBadPassword, "user.reauth.bad_password", "Profile change: current password wrong", "个人资料变更：当前密码错误";
 
     // 第三方登录
-    OauthExchangeFailed, "auth.oauth.exchange_failed", "Third-party sign-in failed: could not exchange the code for a profile", "第三方登录失败：授权码换取资料失败";
+    OauthExchangeFailed, "auth.oauth.exchange_failed", "Third-party sign-in failed: the ID token could not be verified", "第三方登录失败：ID token 校验未通过";
+    FirebaseKeysRefreshFailed, "auth.firebase.keys_refresh_failed", "Could not refresh Google's signing keys; Google sign-in may be unavailable until it works", "刷新 Google 签名公钥失败；恢复前 Google 登录可能不可用";
     OauthLoginSucceeded, "auth.oauth.login_succeeded", "Third-party sign-in succeeded", "第三方登录成功";
     OauthLinked, "auth.oauth.linked", "Third-party account linked", "已绑定第三方账号";
     OauthInactive, "auth.oauth.inactive", "Third-party sign-in failed: account not enabled", "第三方登录失败：账户未启用";

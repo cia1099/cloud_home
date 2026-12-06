@@ -109,7 +109,10 @@ impl From<FileEntry> for FileResponse {
 impl FileResponse {
     /// 分享收件人看到的视图：不外露所有者的资料夹颜色（`color` 恒为 null）。
     pub fn for_recipient(f: FileEntry) -> Self {
-        Self { color: None, ..Self::from(f) }
+        Self {
+            color: None,
+            ..Self::from(f)
+        }
     }
 }
 
