@@ -421,6 +421,36 @@ Longest-string checks done in the mockup: English `Annual family travel plan 202
 
 See `design/app-spec.md` "Backend gaps" for the actionable list. Summary: thumbnails for images and videos, storage by kind, a count of items in a folder, audio metadata and cover art, a share-link public URL (`/s/<token>`), SSE event types for transfers and trash, and approval counts for the admin badge are not in the API today.
 
+## 24. Intuitive-interaction rules (owner rule 2026-12-06, R-089)
+
+Design for what a person expects without being taught. Every screen and flow is checked against this list, and every design report says which rules it applied. Audit of the existing screens: `design/reviews/interaction-audit.md`. Specs that put the rules into effect: `app-spec.md` section 13, `player-spec.md` section 19.
+
+| # | Rule | An example from this app |
+|---|---|---|
+| 1 | **Direct manipulation first.** What is on screen can be acted on directly; buttons and menus are shortcuts and the keyboard, touch and screen-reader path, never the only path. | Drag a file onto a folder tile, a breadcrumb segment or the sidebar *Files* to move it; double-click opens; click a selected name to rename; click the video to play or pause. *Move...* and its folder picker stay as the other path. |
+| 2 | **Global actions never hide.** *New Folder* and *Upload* exist in every state, also when the folder has items; an empty state adds a hint but does not own the action. | Toolbar *New Folder* next to *Upload*, the phone add menu, the empty-area menu; the empty state shows them a second time. |
+| 3 | **Click away to let go.** Empty space clears the selection; a click outside a menu, popover or layer (its backdrop) closes it; Esc closes the top-most layer; layers keep a visible margin; unsaved work asks first. | Click between tiles to deselect; the preview is a layer with a 40/56 px margin on desktop and a click on the blurred backdrop closes it; a Markdown file with edits shows *Save changes to "Trip notes.md"?* instead of closing. |
+| 4 | **Show what will happen.** A drag shows a drag image and highlights valid targets; invalid targets look invalid; the result is visible at once and undoable (Undo toast) instead of a confirmation dialog. | Stacked drag image with a count, a blue ring on the folder under the cursor, not-allowed cursor over the folder's own children; *Moved 3 items to Family Photos* with **Undo**. Only irreversible actions (Delete Forever, Stop Sharing, Reject) use an alert. |
+| 5 | **Nothing runs out of sight.** No sound, playback, upload or timer continues without a visible control to stop it; leaving a screen stops what belongs to it. | Closing the preview or opening another file pauses the old video and leaves Picture in Picture; the update download has a Cancel; auto-reload shows "Reloading in 10 s" with *Later* and never happens over an open layer. |
+| 6 | **Same gesture, same meaning everywhere** (My Files, Shared with you, Trash, Photos, share pages), following platform conventions: Cmd/Ctrl-click, Shift range select, right-click menu, long-press on touch. | One selection model in all lists; right-click on an item opens its menu, on blank space the area menu; long-press opens the item menu (first row *Select*) in Files and in Photos. |
+| 7 | **Every mouse path has a keyboard and a touch equivalent**, with touch targets of at least 44 px. | Drag to move has *Move...* (picker); right-click has Shift+F10 / the menu key and the visible more button; click-to-rename has `F2`; the preview backdrop click has Esc and the close button. |
+
+### Review questions to ask of every new screen
+
+1. Can I do it by acting on the thing itself? 2. Is a global action hidden by state? 3. What closes this, by clicking away, Esc and Back, and does anything unsaved survive? 4. Does the drag, hover or press tell me what will happen, and can I undo it without a dialog? 5. What keeps running when I leave? 6. Does it behave like the same thing on the other screens? 7. Is there a keyboard path and a touch path, with 44 px targets?
+
+### Components added by R-084 to R-087 (class names are in `design/mockups/app/assets/app.css`)
+
+| Component | Spec | States |
+|---|---|---|
+| **Inline name field** `.rename` (in a tile `.nfp` or a row) | 28 px high, radius 7, `--surface`, 2 px `--accent-fill` ring + 5 px halo at 28 %, centred in tiles, start-aligned in rows, 14/500; default name fully selected | editing, busy (spinner in place of the count), error (`name_slash`, nudge 2 px) |
+| **Drag image** `.dragimg` | up to three 44 px layers, 5 / 4 px offsets, 3 deg rotation, count badge `--err` 22 px | single, multiple, refused (red 20 px badge with a cross) |
+| **Drop target** `.drop-ok` on tile, row, breadcrumb segment, sidebar item | `--accent-tint` + 2.5 px `--accent-fill` ring; folder glyph scale 1.05; label `.dtip` after 400 ms | valid; invalid = no change plus the not-allowed cursor |
+| **Area menu** (`.menu`, type `area`) | New Folder, Upload Files, Upload Folder, Select All | opened by right-click or 450 ms long-press on blank space |
+| **Preview layer** `.pv-wrap` + `.pv` | margin 40 / 56 desktop, 28 / 32 tablet, 0 phone; radius 20; backdrop `rgba(0,0,0,.42)` + blur 28 px; solid in reduced transparency | enter pop .96 to 1, exit fade; full screen removes both |
+| **Unsaved-changes alert** | `.alert` with Save (primary), Discard (destructive tint), Keep Editing (plain) | default focus Save; Esc = Keep Editing |
+| **Move picker** | dialog / sheet: path row, folder list (44 px rows), New Folder, Move Here | current folder and invalid folders disabled |
+
 ---
 
 # Part 3. Photos mode and media player (R-077, R-078 navigation, R-076)

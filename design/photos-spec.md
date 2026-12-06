@@ -128,6 +128,8 @@ Exact strings come from `Intl`; the mockup shows what Chrome produces. Count use
 
 ## 8. Lightbox (opens over the gallery)
 
+**Update 2026-12-06 (R-087, R-089).** On desktop and tablet the lightbox is the same layer as the file preview (`app-spec.md` 13.4): margin, blurred dimmed backdrop, a click on the backdrop closes it, a drag that starts inside never does; phone stays edge to edge (swipe down closes). Empty-space clicks in the gallery clear the selection (`app-spec.md` 13.3). Long-press on touch opens the photo's menu whose first row is *Select* (one meaning everywhere); this replaces the long-press-starts-selection row in section 7 pending the owner's answer (audit question 2).
+
 Route `/photos/:id` (the photo id; closing returns to `/photos` at the same scroll and focuses the tile). It is the existing preview layer (`.pv`, section 19 of system.md) with a photo stream, **not** the folder gallery: the previous/next photo is the previous/next photo of the whole Photos stream (newest first), across days, months and folders, loaded in pages as needed (preload the next and the previous two; 10 at most decoded).
 
 | Part | Desktop and tablet | Phone |

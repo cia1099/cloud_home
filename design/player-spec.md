@@ -10,7 +10,7 @@ For the frontend engineer. Read with `design/system.md` Part 2 and `design/gloss
 
 | Context | Container |
 |---|---|
-| My Files, Shared with you, Photos (never: images only) | the preview layer (`.pv`, route `/preview/:id`): full stage, always **dark** in both themes (a video stage is black; the theme changes only the chrome around it) |
+| My Files, Shared with you, Photos (never: images only) | the preview layer (`.pv`, route `/preview/:id`), **dark** in both themes (a video stage is black; the theme changes only the chrome around it). Desktop and tablet: a layer with margin and a blurred, dimmed backdrop that closes it (`app-spec.md` 13.4); phone: edge to edge |
 | Public share page `/s/:token` | embedded in the page card: 16:9 box, max width 760 px, radius 20 px (`--r-l`), `--sh-2`, centred above the title block; the page is themed, the player is dark. Same component, same controls, no close button |
 
 Always show video at its **original aspect ratio**, `object-fit: contain`, never cropped (HIG `playing-video.md`: "Always display video content at its original aspect ratio"). The mockup draws a 16:9 picture cropped with `slice` only because its artwork is an illustration.
@@ -214,3 +214,15 @@ Video playback itself is not affected by `prefers-reduced-motion`; autoplay of t
 2. Resume without asking (this design) vs asking; HIG recommends resuming silently, so the toast is informational.
 3. Subtitle font size/background options are not designed (P2). Needed in v1?
 4. Should the unsupported-format message mention that conversion may come later? It does not today.
+
+## 19. Layer, leaving and pointer behaviour (R-087, R-088, rules in `system.md` section 24)
+
+**19.1 Layer.** Size, margin, backdrop and the dismissal rules are in `app-spec.md` 13.4 and apply to the player unchanged: a click on the backdrop closes it, a click on the picture or any control never does, and a press that starts on the seek bar, a menu or the picture and ends on the backdrop never does. **Full screen** (F or the button) is real full screen of the player container: no margin, no backdrop; Esc leaves it first. On phone the layer is edge to edge and closes with the close button, the system Back or swipe down (swipe down is **images only**; on video and audio the swipe belongs to nothing, so it cannot fight with seeking; the player has the close button).
+
+**19.2 Leaving stops what belongs to the layer (rule 5).** Closing the layer by any path (button, Esc, backdrop, Back, swipe), opening another file (the old element is paused and released before the new one loads; only one media element ever plays), the file being deleted or disappearing after a refresh, sign-out, and `pagehide` all: pause, release the source, leave Picture in Picture, clear the Media Session metadata and action handlers, and write the resume position once. If Picture in Picture is open when another video is opened, the new video replaces the old one in that window, never two sounds. On the public share page there is no layer; the player stops on `pagehide` only (a tab switch does not stop audio, because the Media Session shows the control).
+
+**19.3 Pointer behaviour on the picture (rule 1).** Desktop and any fine pointer: **click** the picture = play / pause (with the same centre-glyph flash as the touch ripple, 200 ms), **double-click** = full screen on / off (the two play/pause toggles of a double-click cancel out; the first toggle is not delayed). Touch behaviour stays as in section 8 (tap shows or hides the controls). A click on the controls never reaches the picture. The audio cover does the same on click.
+
+**19.4 Popovers close on an outside click (rule 3).** The speed menu, subtitles menu, More menu (phone), volume slider and the shortcuts overlay close on a click outside them, on Esc and when another one opens; the click that closes a popover is consumed (it does not also toggle play or close the layer). Esc order: popover, shortcuts overlay, dialog, full screen, layer.
+
+**19.5 Done when (added).** Browser tests: backdrop click closes the layer and stops the media (video A to video B leaves exactly one playing element and no stale PiP); a drag that starts on the seek bar and ends on the backdrop does not close; click toggles play, double-click toggles full screen; an open menu is closed by an outside click without closing the layer.

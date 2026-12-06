@@ -546,8 +546,8 @@ select.input { appearance: none; background-image: none; }
 
 /* R-085 drag and drop of items */
 .tile.dragging, .lrow.dragging { opacity: .45; }
-.tile.drop-ok, .crumbs a.drop-ok, .lrow.drop-ok { background: var(--accent-tint); box-shadow: 0 0 0 2.5px var(--accent-fill); border-radius: var(--r-m); transition: background var(--d1), box-shadow var(--d1); }
-.crumbs a.drop-ok { border-radius: 8px; }
+.tile.drop-ok, .crumbs a.drop-ok, .navi.drop-ok, .lrow.drop-ok { background: var(--accent-tint); box-shadow: 0 0 0 2.5px var(--accent-fill); border-radius: var(--r-m); transition: background var(--d1), box-shadow var(--d1); }
+.crumbs a.drop-ok, .navi.drop-ok { border-radius: 8px; }
 .tile.drop-ok .thumb.folder { transform: scale(1.05); transition: transform var(--d2) var(--ease-spring); }
 .dragimg { position: absolute; inset-inline-start: 56%; top: 52%; width: 44px; height: 44px; z-index: 40; pointer-events: none; display: block; }
 .dg-offscreen { position: fixed; top: -200px; inset-inline-start: -200px; }
