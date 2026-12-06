@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { downloadUrl, thumbnailUrl } from '../api/files'
 import type { Photo } from '../api/photos'
 import { Icon } from '../components/Icon'
+import { useBackdropClose } from '../components/useBackdropClose'
 import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
@@ -104,6 +105,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [failed, setFailed] = useState<string | null>(null)
   const [menu, setMenu] = useState<MenuAnchor | null>(null)
+  const backdropClose = useBackdropClose(onClose)
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -229,143 +231,145 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
-    <div ref={root} className={info ? 'lb info-open' : 'lb'} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown}>
-      <div ref={backdrop} className="lb-bg" />
-      <div
-        ref={stage}
-        className="lb-stage"
-        style={{ right: info && !phone ? PANEL_W : 0 }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => (gesture.current = null)}
-      >
-        <div ref={track} className="lb-track">
-          {slides.map((side, i) =>
-            side && side !== 'pending' ? (
-              <div key={side.id} className="lb-slide" style={{ transform: `translateX(${(i - 1) * 100}%)` }}>
-                <Slide photo={side} box={box} current={i === 1} onFail={setFailed} />
-              </div>
-            ) : null,
-          )}
-        </div>
-      </div>
-
-      <div className="lb-top">
-        <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
-          <Icon name={phone ? 'chevL' : 'x'} size={22} />
-        </button>
-        <div className="meta">
-          <div className="d">{when}</div>
-          <div className="n trunc" title={photo.name}>
-            {photo.name}
+    <div ref={root} className={info ? 'lb info-open' : 'lb'} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
+      <div className="lb-layer">
+        <div ref={backdrop} className="lb-bg" />
+        <div
+          ref={stage}
+          className="lb-stage"
+          style={{ right: info && !phone ? PANEL_W : 0 }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => (gesture.current = null)}
+        >
+          <div ref={track} className="lb-track">
+            {slides.map((side, i) =>
+              side && side !== 'pending' ? (
+                <div key={side.id} className="lb-slide" style={{ transform: `translateX(${(i - 1) * 100}%)` }}>
+                  <Slide photo={side} box={box} current={i === 1} onFail={setFailed} />
+                </div>
+              ) : null,
+            )}
           </div>
         </div>
-        <button
-          type="button"
-          className="ibtn fv"
-          aria-label={t(photo.favorite ? 'fav.remove' : 'fav.add')}
-          title={t(photo.favorite ? 'fav.remove' : 'fav.add')}
-          aria-pressed={photo.favorite}
-          disabled={!online}
-          onClick={onFavorite}
-        >
-          <Icon name="heart" size={22} />
-        </button>
-        <button type="button" className="ibtn" aria-label={t('al.add_to')} title={t('al.add_to')} disabled={!online} onClick={onAddToAlbum}>
-          <Icon name="albums" size={22} />
-        </button>
-        <button type="button" className="ibtn info-btn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
-          <Icon name="info" size={22} />
-        </button>
-        <button type="button" className="ibtn lb-desk" aria-label={t('share.action')} title={t('share.action')} onClick={onShare}>
-          <Icon name="share" size={22} />
-        </button>
-        <a className="ibtn lb-desk" href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')} title={t('download.action')}>
-          <Icon name="download" size={22} />
-        </a>
-        <button type="button" className="ibtn lb-desk" aria-label={t('photos.show_in_folder')} title={t('photos.show_in_folder')} onClick={onShowInFolder}>
-          <Icon name="folder" size={22} />
-        </button>
-        <button type="button" className="ibtn lb-desk danger" aria-label={t('photos.trash')} title={t('photos.trash')} onClick={onTrash}>
-          <Icon name="trash" size={22} />
-        </button>
-        <button
-          type="button"
-          className="ibtn"
-          aria-label={t('photos.more')}
-          aria-haspopup="menu"
-          onClick={(event) => {
-            const at = event.currentTarget.getBoundingClientRect()
-            setMenu({ x: at.right - 220, y: at.bottom + 6 })
-          }}
-        >
-          <Icon name="more" size={22} />
-        </button>
-      </div>
 
-      {newer && (
-        <button type="button" className="lb-arrow prev" aria-label={t('photos.prev')} disabled={newer === 'pending'} style={{ left: 16 }} onClick={() => go(newer)}>
-          <Icon name="chevL" size={24} />
-        </button>
-      )}
-      {older && (
-        <button type="button" className="lb-arrow next" aria-label={t('photos.next')} disabled={older === 'pending'} style={{ right: info && !phone ? PANEL_W + 16 : 16 }} onClick={() => go(older)}>
-          <Icon name="chevR" size={24} />
-        </button>
-      )}
-
-      <div className="lb-bottom">
-        <button type="button" aria-label={t('share.action')} onClick={onShare}>
-          <Icon name="share" size={24} />
-        </button>
-        <a href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')}>
-          <Icon name="download" size={24} />
-        </a>
-        <button type="button" aria-label={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
-          <Icon name="info" size={24} />
-        </button>
-        <button type="button" className="danger" aria-label={t('photos.trash')} onClick={onTrash}>
-          <Icon name="trash" size={24} />
-        </button>
-      </div>
-
-      {info && (
-        <aside className="lb-info" aria-label={t('photos.info')}>
-          <div className="grab" aria-hidden="true" />
-          <dl>
-            <div>
-              <dt>{t('photos.taken')}</dt>
-              <dd>{takenText}</dd>
-              <dd className="src">{t(SOURCE_TEXT[photo.taken_source])}</dd>
+        <div className="lb-top">
+          <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
+            <Icon name={phone ? 'chevL' : 'x'} size={22} />
+          </button>
+          <div className="meta">
+            <div className="d">{when}</div>
+            <div className="n trunc" title={photo.name}>
+              {photo.name}
             </div>
-            <div>
-              <dt>{t('photos.name')}</dt>
-              <dd>{photo.name}</dd>
-            </div>
-            <div>
-              <dt>{t('photos.folder')}</dt>
-              <dd>{photo.folder_path || t('nav.files')}</dd>
-            </div>
-            {dims && (
-              <div>
-                <dt>{t('photos.dims')}</dt>
-                <dd className="num">{dims}</dd>
-              </div>
-            )}
-            <div>
-              <dt>{t('photos.size')}</dt>
-              <dd className="num">{bytes(photo.size_bytes)}</dd>
-            </div>
-          </dl>
-        </aside>
-      )}
-
-      {status && (
-        <div className="lb-status" role="status">
-          {status}
+          </div>
+          <button
+            type="button"
+            className="ibtn fv"
+            aria-label={t(photo.favorite ? 'fav.remove' : 'fav.add')}
+            title={t(photo.favorite ? 'fav.remove' : 'fav.add')}
+            aria-pressed={photo.favorite}
+            disabled={!online}
+            onClick={onFavorite}
+          >
+            <Icon name="heart" size={22} />
+          </button>
+          <button type="button" className="ibtn" aria-label={t('al.add_to')} title={t('al.add_to')} disabled={!online} onClick={onAddToAlbum}>
+            <Icon name="albums" size={22} />
+          </button>
+          <button type="button" className="ibtn info-btn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+            <Icon name="info" size={22} />
+          </button>
+          <button type="button" className="ibtn lb-desk" aria-label={t('share.action')} title={t('share.action')} onClick={onShare}>
+            <Icon name="share" size={22} />
+          </button>
+          <a className="ibtn lb-desk" href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')} title={t('download.action')}>
+            <Icon name="download" size={22} />
+          </a>
+          <button type="button" className="ibtn lb-desk" aria-label={t('photos.show_in_folder')} title={t('photos.show_in_folder')} onClick={onShowInFolder}>
+            <Icon name="folder" size={22} />
+          </button>
+          <button type="button" className="ibtn lb-desk danger" aria-label={t('photos.trash')} title={t('photos.trash')} onClick={onTrash}>
+            <Icon name="trash" size={22} />
+          </button>
+          <button
+            type="button"
+            className="ibtn"
+            aria-label={t('photos.more')}
+            aria-haspopup="menu"
+            onClick={(event) => {
+              const at = event.currentTarget.getBoundingClientRect()
+              setMenu({ x: at.right - 220, y: at.bottom + 6 })
+            }}
+          >
+            <Icon name="more" size={22} />
+          </button>
         </div>
-      )}
+
+        {newer && (
+          <button type="button" className="lb-arrow prev" aria-label={t('photos.prev')} disabled={newer === 'pending'} style={{ left: 16 }} onClick={() => go(newer)}>
+            <Icon name="chevL" size={24} />
+          </button>
+        )}
+        {older && (
+          <button type="button" className="lb-arrow next" aria-label={t('photos.next')} disabled={older === 'pending'} style={{ right: info && !phone ? PANEL_W + 16 : 16 }} onClick={() => go(older)}>
+            <Icon name="chevR" size={24} />
+          </button>
+        )}
+
+        <div className="lb-bottom">
+          <button type="button" aria-label={t('share.action')} onClick={onShare}>
+            <Icon name="share" size={24} />
+          </button>
+          <a href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')}>
+            <Icon name="download" size={24} />
+          </a>
+          <button type="button" aria-label={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+            <Icon name="info" size={24} />
+          </button>
+          <button type="button" className="danger" aria-label={t('photos.trash')} onClick={onTrash}>
+            <Icon name="trash" size={24} />
+          </button>
+        </div>
+
+        {info && (
+          <aside className="lb-info" aria-label={t('photos.info')}>
+            <div className="grab" aria-hidden="true" />
+            <dl>
+              <div>
+                <dt>{t('photos.taken')}</dt>
+                <dd>{takenText}</dd>
+                <dd className="src">{t(SOURCE_TEXT[photo.taken_source])}</dd>
+              </div>
+              <div>
+                <dt>{t('photos.name')}</dt>
+                <dd>{photo.name}</dd>
+              </div>
+              <div>
+                <dt>{t('photos.folder')}</dt>
+                <dd>{photo.folder_path || t('nav.files')}</dd>
+              </div>
+              {dims && (
+                <div>
+                  <dt>{t('photos.dims')}</dt>
+                  <dd className="num">{dims}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t('photos.size')}</dt>
+                <dd className="num">{bytes(photo.size_bytes)}</dd>
+              </div>
+            </dl>
+          </aside>
+        )}
+
+        {status && (
+          <div className="lb-status" role="status">
+            {status}
+          </div>
+        )}
+      </div>
       {menu && <Menu anchor={menu} label={t('photos.more')} onClose={() => setMenu(null)} items={menuItems} />}
     </div>
   )
