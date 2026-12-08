@@ -7,11 +7,13 @@ import type { Page } from 'playwright-core'
 
 export const MEDIA_DIR = process.env.E2E_MEDIA_DIR ?? ''
 
-export async function shot(page: Page, name: string): Promise<void> {
+/** `sub` puts the picture in a folder below the media directory (one per requirement). */
+export async function shot(page: Page, name: string, sub = ''): Promise<void> {
   if (!MEDIA_DIR) return
-  mkdirSync(MEDIA_DIR, { recursive: true })
+  const dir = join(MEDIA_DIR, sub)
+  mkdirSync(dir, { recursive: true })
   await page.waitForTimeout(700) // let dialog / panel transitions and thumbnails finish
-  await page.screenshot({ path: join(MEDIA_DIR, `${name}.png`) })
+  await page.screenshot({ path: join(dir, `${name}.png`) })
 }
 
 /** A 30 s test video with sound, so the player has something to play. */
