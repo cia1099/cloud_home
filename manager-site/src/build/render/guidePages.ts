@@ -21,7 +21,7 @@ interface Step {
   body: Block[];
 }
 interface Guide {
-  slug: 'telegram' | 'google' | 'apple';
+  slug: 'telegram' | 'firebase' | 'google' | 'apple';
   name: string;
   title: Bi2;
   lede: Bi2;
@@ -112,6 +112,90 @@ const TELEGRAM: Guide = {
     [['The box refuses to start', '设备启动失败'], ['With the provider set to telegram, a missing or empty token stops the start on purpose. Check the file has both lines, no spaces around the equals sign, and that you loaded it before starting.', '提供方设成 telegram 时，没有令牌是故意拒绝启动的。检查文件里两行都在、等号两边没有空格，并且启动前已加载这个文件。']],
     [['/pair gets no answer', '/pair 没有反应'], ['Strangers and wrong codes get silence on purpose. Ask for a fresh code (they expire after 10 minutes and work once) and send it in a private chat with the bot, not in a group.', '陌生人和错误的码是故意不回应的。重新申请一个码（10 分钟过期、只能用一次），并在和机器人的私聊里发送，不要在群里。']],
     [['No message arrives for a new sign-up', '新注册没有收到消息'], ['Messages are queued and retried, so a short outage loses nothing. If it stays quiet, check that the box can reach the internet, that the token is the current one (a revoked token stops working), and that you are paired.', '消息会排队并重试，短暂的故障不会丢失。如果一直没有，检查设备能否上网、令牌是否是现行的（已撤销的令牌会失效），以及你是否已配对。']],
+  ],
+};
+
+const FIREBASE: Guide = {
+  slug: 'firebase',
+  name: 'Firebase',
+  title: ['Firebase: “Continue with Google” on the box', 'Firebase：设备上的“使用 Google 继续”'],
+  lede: [
+    'Google sign-in goes through your own Firebase project, so the box needs no secret from Google. You add a Web app in the Firebase console, copy four public values into one file, and enable the Google sign-in method (free, no credit card, about ten minutes).',
+    'Google 登录通过你自己的 Firebase 项目完成，所以设备不需要 Google 的任何密钥。你在 Firebase 控制台里添加一个 Web 应用，把四个公开值抄进一个文件，再启用 Google 登录方式（免费，不用信用卡，大约十分钟）。',
+  ],
+  blurb: ['The four public values for the box, the Google switch and the allowed addresses. Works today.', '设备所需的四个公开值、Google 开关和允许的地址。现在就能用。'],
+  before: [
+    ['A Firebase project (console.firebase.google.com, signed in with your Google account). Use the one you already created for Cloud Home, or create a new one.', '一个 Firebase 项目（console.firebase.google.com，用你的 Google 账号登录）。用你已经为 Cloud Home 建好的那个，或新建一个。'],
+    ['No secret is needed. The four values below are public by design: they are visible in every web page that uses Firebase, so they are safe to keep in a file on the box.', '不需要任何密钥。下面四个值本来就是公开的：每个用到 Firebase 的网页里都看得到，放在设备上的文件里是安全的。'],
+    [
+      `Do NOT create or download an Admin SDK key (the “service account” file whose name contains ${k('adminsdk')}). The box neither needs nor wants it: it checks sign-ins only with Google’s public keys. If you already downloaded one, keep it off the box and out of the repository, and delete it if you do not use it elsewhere.`,
+      `不要创建或下载 Admin SDK 密钥（文件名里带 ${k('adminsdk')} 的“服务账号”文件）。设备既不需要也不想要它：设备只用 Google 公开的签名公钥来核对登录。如果你已经下载过，别放到设备上，也别放进代码仓库；别处用不到就删掉。`,
+    ],
+  ],
+  steps: [
+    {
+      title: ['Add a Web app', '添加 Web 应用'],
+      body: [
+        ['Open the project, press the gear next to Project overview, then Project settings. On the General tab scroll to “Your apps”.', '打开项目，点“项目概览”旁的齿轮，再选“项目设置”。在“常规”标签里滚动到“你的应用”。'],
+        [`Press the web icon ${c('</>')} (Add app, Web). Give it a nickname such as “Cloud Home” and register it. Leave “Firebase Hosting” unticked, and skip the “install the SDK” step: the box already contains the code.`, `点网页图标 ${c('</>')}（添加应用，Web）。取个昵称，比如“Cloud Home”，然后注册。“Firebase Hosting”不用勾选，“安装 SDK”那一步直接跳过：设备里已经带了这部分代码。`],
+      ],
+    },
+    {
+      title: ['Copy the four values', '复制四个值'],
+      body: [
+        [`Back in Project settings, under “Your apps”, pick the app and choose Config. Firebase shows a block called ${c('firebaseConfig')}. Copy these four fields into the four setting names, and ignore the rest:`, `回到“项目设置”，在“你的应用”下选中这个应用，再选“配置”。Firebase 会显示一段 ${c('firebaseConfig')}。把这四个字段抄进对应的四个设置名，其余不用管：`],
+        { code: ['projectId   ->  FIREBASE_PROJECT_ID', 'apiKey      ->  FIREBASE_API_KEY', 'authDomain  ->  FIREBASE_AUTH_DOMAIN', 'appId       ->  FIREBASE_APP_ID'] },
+        [`The apiKey starts with “AIza”; despite the name it is public, not a secret. The authDomain looks like ${c('<project-id>.firebaseapp.com')} and the appId like ${c('1:<digits>:web:<letters and digits>')}. The other fields (storageBucket, messagingSenderId, measurementId) are not used: do not add them.`, `apiKey 以“AIza”开头；虽然叫 key，但它是公开的，不是秘密。authDomain 形如 ${c('<项目 ID>.firebaseapp.com')}，appId 形如 ${c('1:<数字>:web:<字母数字>')}。其他字段（storageBucket、messagingSenderId、measurementId）用不到，不要加。`],
+      ],
+    },
+    {
+      title: ['Turn Google sign-in on', '启用 Google 登录'],
+      body: [
+        ['In the left menu choose Build, then Authentication. If you see “Get started”, press it.', '在左侧菜单选“构建”，再选 Authentication。如果看到“开始使用”，点它。'],
+        ['Open the Sign-in method tab, choose Google, switch Enable on, pick your own email as the “Project support email”, and save. Firebase creates the Google web client for you; you do not need the Google Cloud console.', '打开“登录方式”标签，选 Google，打开“启用”开关，“项目支持电子邮件”选你自己的邮箱，保存。Firebase 会替你创建 Google 的网页客户端，不需要去 Google Cloud 控制台。'],
+      ],
+    },
+    {
+      title: ['Add the authorized domains', '添加授权域名'],
+      body: [
+        ['Authentication, Settings tab, Authorized domains, Add domain. Add every address you open the box from, host name only (no https://, no port, no path):', 'Authentication，“设置”标签，“授权网域”，点“添加网域”。把你用来打开设备的每个地址都加进去，只写主机名（不要 https://，不要端口，不要路径）：'],
+        [`${c('localhost')} (the computer the box runs on), the box’s ${c('<name>.local')} name, its address on your home network (for example ${c('192.168.1.20')}), and your own domain if you have one. ${c('localhost')} and the project’s own ${c('firebaseapp.com')} domain are normally listed already.`, `${c('localhost')}（运行设备的那台电脑）、设备的 ${c('<名字>.local')}、它在家庭网络里的地址（比如 ${c('192.168.1.20')}），以及你自己的域名（如果有）。${c('localhost')} 和项目自带的 ${c('firebaseapp.com')} 域名通常已经在列表里。`],
+        ['A page opened from an address that is not on this list cannot sign in. Whether Firebase accepts a bare home-network address is exactly what the live test (decision A-015) finds out.', '从不在这个列表里的地址打开页面，就无法登录。Firebase 是否接受纯家庭网络地址，正是真机测试（决策 A-015）要弄清楚的事。'],
+      ],
+    },
+  ],
+  put: [
+    lockFile(k('~/.config/cloud_home/firebase.env')),
+    ['Put exactly these four lines in it, replacing each placeholder with the value you copied. No spaces around the equals sign, no quotes. All four or none: if some are set and others missing the box refuses to start, and if none is set Google sign-in simply stays off while password sign-in works as before.', '文件里恰好写这四行，把每个占位符换成你复制的值。等号两边不要空格，不要引号。四个要么全填、要么全不填：只填一部分，设备会拒绝启动；全不填，Google 登录就保持关闭，密码登录照常使用。'],
+    { code: ['FIREBASE_PROJECT_ID=<your-project-id>', 'FIREBASE_API_KEY=<your-web-api-key>', 'FIREBASE_AUTH_DOMAIN=<your-project-id>.firebaseapp.com', 'FIREBASE_APP_ID=<your-web-app-id>'] },
+    ['The box reads its settings from its environment when it starts, so load the file first and start the box in the same terminal. Restart it whenever you change the file.', '设备启动时从环境变量读取设置，所以先加载这个文件，再在同一个终端里启动设备。以后每次改了文件都要重启。'],
+    { code: ['set -a; . ~/.config/cloud_home/firebase.env; set +a', './cloud_home'] },
+    ['Nothing else goes on the box: no Admin SDK key, no service-account file, no password. The box fetches Google’s public signing keys itself and keeps a copy on disk.', '设备上不放任何别的东西：没有 Admin SDK 密钥，没有服务账号文件，没有口令。设备自己去取 Google 的公开签名公钥，并在磁盘上留一份副本。'],
+  ],
+  check: [
+    {
+      title: ['Ask the box', '问设备'],
+      body: [
+        [`Open ${c('http://<box-address>/api/v1/auth/providers')} in a browser, or use curl. The answer says ${c('"status":"available"')} and lists ${c('google')}. “off” means the four values were not loaded; “unavailable” means the box could not reach Google’s public keys yet.`, `在浏览器里打开 ${c('http://<设备地址>/api/v1/auth/providers')}，或用 curl。回答里是 ${c('"status":"available"')} 并列出 ${c('google')}，就对了。“off”表示四个值没有被加载；“unavailable”表示设备暂时还没取到 Google 的公开密钥。`],
+        { code: ['curl http://<box-address>/api/v1/auth/providers'] },
+      ],
+    },
+    {
+      title: ['Sign in once', '真实登录一次'],
+      body: [
+        ['Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. The email must already belong to an account on the box (or an invitation): a valid Google sign-in alone never creates access.', '从你加入授权域名的某个地址打开登录界面，会出现“使用 Google 继续”按钮。点它，选你的 Google 账号，就登录进来了。这个邮箱必须已经属于设备上的某个账号（或有邀请）：光有一次有效的 Google 登录，不会凭空获得访问权。'],
+        ['Repeat from each address you plan to use and note which ones work; that is the answer to decision A-015.', '从你打算使用的每个地址各试一次，记下哪些能用；这就是决策 A-015 的答案。'],
+      ],
+    },
+  ],
+  fails: [
+    [['The box refuses to start with “Firebase 配置不完整：缺少 FIREBASE_…”', '设备启动时报“Firebase 配置不完整：缺少 FIREBASE_…”'], ['Some of the four values are set and the named one is missing or empty (the message is in Chinese; the name at the end tells you which). Fill it in, or remove all four lines to switch Google sign-in off. Also check you loaded the file with the set -a command above, and that there is no space around the equals sign.', '四个值只设了一部分，报错里点名的那个缺失或为空（末尾的名字告诉你是哪个）。补上，或把四行全部删掉以关闭 Google 登录。同时检查是否用上面的 set -a 命令加载了文件，等号两边有没有空格。']],
+    [['No Google button, and the providers answer says “off”', '没有 Google 按钮，providers 回答是“off”'], ['The four values were not in the box’s environment when it started. Load the file and restart in the same terminal.', '设备启动时环境里没有这四个值。加载文件后在同一个终端里重新启动。']],
+    [['The providers answer says “unavailable”, or sign-in answers “Google 登录暂时不可用，请改用密码登录”', 'providers 回答是“unavailable”，或登录时提示“Google 登录暂时不可用，请改用密码登录”'], ['The box has no usable copy of Google’s public signing keys yet. Check that it can reach the internet; it retries in the background and the answer turns to “available” by itself. Password sign-in is unaffected meanwhile.', '设备手上还没有可用的 Google 公开签名密钥副本。检查它能否上网；它会在后台重试，回答会自动变成“available”。这期间密码登录不受影响。']],
+    [['Google’s popup says the domain is not authorized (auth/unauthorized-domain)', 'Google 弹窗提示域名未授权（auth/unauthorized-domain）'], ['The address in your browser’s address bar is not in Authorized domains. Add its host name (no port) under Authentication, Settings, and try again.', '浏览器地址栏里的地址不在“授权网域”里。到 Authentication 的“设置”里加上它的主机名（不带端口），再试。']],
+    [['“auth/operation-not-allowed”', '“auth/operation-not-allowed”'], ['Google is not switched on under Authentication, Sign-in method. Enable it and save.', 'Authentication 的“登录方式”里没有启用 Google。启用并保存。']],
+    [['Google sign-in succeeds but the box refuses the account', 'Google 登录成功，但设备拒绝这个账号'], ['That is on purpose: the Google email has to belong to an existing account or an invitation on the box. Create or invite the account first, then sign in again.', '这是故意的：这个 Google 邮箱必须属于设备上已有的账号或邀请。先创建账号或发出邀请，再重新登录。']],
+    [['The box rejects the sign-in after the popup closes', '弹窗关闭后设备拒绝登录'], ['The project ID in the file does not match the Firebase project the Web app belongs to, or the box clock is wrong. Compare projectId character for character and check the date and time on the box.', '文件里的项目 ID 与这个 Web 应用所属的 Firebase 项目不一致，或设备时钟不对。逐字符对比 projectId，并检查设备的日期和时间。']],
   ],
 };
 
@@ -248,7 +332,7 @@ const APPLE: Guide = {
   ],
 };
 
-export const GUIDES: Guide[] = [TELEGRAM, GOOGLE, APPLE];
+export const GUIDES: Guide[] = [TELEGRAM, FIREBASE, GOOGLE, APPLE];
 
 const block = (b: Block): string => ('code' in b ? code(b.code) : `<p>${T(b[0], b[1])}</p>`);
 const paras = (b: Bi2[]): string => b.map(([en, zh]) => `<p>${T(en, zh)}</p>`).join('');
@@ -273,7 +357,7 @@ ${sec('fails', T('If it fails', '失败了怎么办'), fails)}
 
 export function guidesIndex(): Rendered {
   const cards = GUIDES.map((g) => `<a class="card gcard" href="${g.slug}/"><h3 class="h3">${T(...g.title)}</h3><p class="sub" style="margin:6px 0 0">${T(...g.blurb)}</p></a>`).join('');
-  const lede = T('Step by step, in plain language: what to get from Telegram, Google and Apple, where to put it on the box, how to check it, and what to do if it fails. These pages hold only generic steps and placeholders; you never type a secret on this website.', '用平实的话一步步讲：从 Telegram、Google、Apple 获取什么、放到设备的哪里、怎么检查、失败了怎么办。这些页面只有通用步骤和占位符；你不会在这个网站上输入任何秘密。');
+  const lede = T('Step by step, in plain language: what to get from Telegram, Firebase, Google and Apple, where to put it on the box, how to check it, and what to do if it fails. These pages hold only generic steps and placeholders; you never type a secret on this website.', '用平实的话一步步讲：从 Telegram、Firebase、Google、Apple 获取什么、放到设备的哪里、怎么检查、失败了怎么办。这些页面只有通用步骤和占位符；你不会在这个网站上输入任何秘密。');
   const where = callout('info', { en: 'Where the secrets go', zh: '秘密放在哪里' }, { en: 'In files in ~/.config/cloud_home/ on the box, readable by you alone (mode 600). Never in a chat, an issue or the repository.', zh: '放在设备上 ~/.config/cloud_home/ 里的文件中，只有你能读（权限 600）。绝不放进聊天、议题或代码仓库。' });
   const main = `<main id="main" class="wrap">${head(T('Credential guides', '凭证指南'), lede, backLink('../', '‹ All decisions', '‹ 全部决策'))}<div style="max-width:720px">${where}</div><div class="grid g2" style="margin-top:24px">${cards}</div></main>`;
   return { page: { path: '/decisions/guides/', nav: 'decisions', title: { en: 'Credential guides', zh: '凭证指南' } }, main };
