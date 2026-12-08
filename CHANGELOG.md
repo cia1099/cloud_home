@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   audit-logged (`auth.reset`). The web app now sends `Referrer-Policy: no-referrer`.
 
 ### Fixed
+- **A Picture-in-Picture video left the preview covering the folder (R-088).** Entering Picture-in-Picture now closes the preview layer; the window keeps playing until it is closed or another player starts.
 - **Registration bypassed approval once a chat admin was paired (R-090).** The
   bootstrap rule (the first account on an empty `users` table from a
   loopback/private caller is auto-approved) ignored that the owner signs in to
@@ -68,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (`config.registration_mode`).
 
 ### Changed
+- Web app: the preview board has no padding and takes the shape of its content (a wide video fills it edge to edge, a portrait image or PDF page is hugged), over an Apple-style glass backdrop (R-087).
 - **Breaking: Google sign-in now goes through Firebase (R-073 backend).** The
   web app signs in with the Firebase web SDK and sends the ID token; the box
   verifies it offline (RS256 against Google's public signing keys, cached on
