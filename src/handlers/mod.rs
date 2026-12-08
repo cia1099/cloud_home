@@ -21,6 +21,8 @@ pub mod photos;
 pub mod public;
 #[cfg(test)]
 mod register_chat_tests;
+#[cfg(test)]
+mod reset_tests;
 pub mod search;
 pub mod shares;
 pub mod subtitles;

@@ -156,7 +156,8 @@ impl ChatService {
                 warn,
                 "auth.reset",
                 "invalid_link",
-                "{}", crate::log_text!(ResetLinkInvalid)
+                "{}",
+                crate::log_text!(ResetLinkInvalid)
             );
             invalid_link()
         })

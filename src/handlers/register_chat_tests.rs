@@ -23,16 +23,17 @@ use crate::config::{
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
 
-const PW: &str = "correct-horse-battery";
+pub(super) const PW: &str = "correct-horse-battery";
 
-struct Harness {
-    app: Router,
-    chat: ChatService,
-    fake: Arc<FakeProvider>,
-    shutdown: CancellationToken,
+pub(super) struct Harness {
+    pub(super) app: Router,
+    pub(super) chat: ChatService,
+    pub(super) fake: Arc<FakeProvider>,
+    pub(super) shutdown: CancellationToken,
+    pub(super) db: crate::db::Db,
 }
 
-async fn harness() -> Harness {
+pub(super) async fn harness() -> Harness {
     let root = std::env::temp_dir().join(format!("ch-reg-chat-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     let chat_cfg = ChatConfig {
@@ -60,7 +61,7 @@ async fn harness() -> Harness {
         log_file_enabled: false,
         log_max_size_mb: 1,
         trust_proxy_headers: false,
-        admin_password: None,
+        admin_password: Some("admin-pass".into()),
         firebase: None,
         update_mode: Mode::Manual,
         update_window: "03:00-05:00".into(),
@@ -116,6 +117,7 @@ async fn harness() -> Harness {
         },
     );
     chat.spawn(shutdown.clone());
+    let db_for_tests = db.clone();
     let state = AppState {
         db,
         config,
@@ -134,6 +136,7 @@ async fn harness() -> Harness {
         chat,
         fake,
         shutdown,
+        db: db_for_tests,
     }
 }
 
@@ -171,7 +174,7 @@ fn login(email: &str) -> Value {
     json!({ "identifier": email, "password": PW })
 }
 
-fn owner() -> Sender {
+pub(super) fn owner() -> Sender {
     Sender {
         id: "42".into(),
         label: "Owner".into(),
@@ -180,7 +183,7 @@ fn owner() -> Sender {
     }
 }
 
-async fn wait_for<F, Fut>(mut cond: F)
+pub(super) async fn wait_for<F, Fut>(mut cond: F)
 where
     F: FnMut() -> Fut,
     Fut: std::future::Future<Output = bool>,
@@ -195,7 +198,7 @@ where
 }
 
 /// 配对聊天管理员：走真实的配对码与后台轮询。
-async fn pair_owner(h: &Harness) {
+pub(super) async fn pair_owner(h: &Harness) {
     let code = h.chat.create_pairing_code().await.unwrap().code;
     h.fake.push_update(Update::Command {
         from: owner(),
