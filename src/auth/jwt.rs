@@ -6,24 +6,30 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
 
-/// JWT Claims。只有 `sub`（用户 id）是身份来源。
+/// JWT Claims。`sub`（用户 id）是身份来源，`sid` 指向服务端会话（R-094）：
+/// 会话被登出、撤销或过期后，带着它的令牌立刻失效。
 ///
 /// 刻意不带 username：显示名现在可改，token 里的副本会过时，而 `AuthUser`
 /// 提取时本就要查库确认账户仍启用，顺带取回当前用户名即可——单一事实来源。
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
-    pub iat: i64,
+    pub sid: String,
     pub exp: i64,
 }
 
-/// 签发一个有效期为 `expires_in_hours` 小时的 token，返回 (token, 过期时间 RFC3339)。
-pub fn issue(secret: &str, user_id: &str, expires_in_hours: i64) -> AppResult<(String, String)> {
+/// 为会话 `session_id` 签发一个有效期为 `expires_in_hours` 小时的 token，返回 (token, 过期时间 RFC3339)。
+pub fn issue(
+    secret: &str,
+    user_id: &str,
+    session_id: &str,
+    expires_in_hours: i64,
+) -> AppResult<(String, String)> {
     let now = Utc::now();
     let exp = now + Duration::hours(expires_in_hours);
     let claims = Claims {
         sub: user_id.to_string(),
-        iat: now.timestamp(),
+        sid: session_id.to_string(),
         exp: exp.timestamp(),
     };
 

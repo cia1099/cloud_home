@@ -24,6 +24,9 @@ mod register_chat_tests;
 #[cfg(test)]
 mod reset_tests;
 pub mod search;
+pub mod sessions;
+#[cfg(test)]
+mod sessions_tests;
 pub mod shares;
 pub mod subtitles;
 pub mod trash;
@@ -66,6 +69,10 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(auth::forgot_password))
         .routes(routes!(auth::reset_check))
         .routes(routes!(auth::reset_password))
+        // 新设备等待批准（登录方轮询 / 重发 / 取消）
+        .routes(routes!(sessions::approval_status))
+        .routes(routes!(sessions::approval_resend))
+        .routes(routes!(sessions::approval_cancel))
         // 第三方登录（Google，经 Firebase；未配置时 providers 报告 off，其余 404）
         .routes(routes!(firebase::providers))
         .routes(routes!(firebase::web_config))
@@ -80,6 +87,11 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me::verify_identifier))
         .routes(routes!(me_chat::create_link))
         .routes(routes!(me_chat::status, me_chat::disconnect))
+        // 设备与会话
+        .routes(routes!(sessions::list))
+        .routes(routes!(sessions::sign_out))
+        .routes(routes!(sessions::sign_out_others))
+        .routes(routes!(sessions::update_settings))
         // 运维（共享口令 + 内网限制保护）
         .routes(routes!(admin::list_users))
         .routes(routes!(admin::approve_user))

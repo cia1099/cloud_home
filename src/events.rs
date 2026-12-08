@@ -50,6 +50,8 @@ pub enum ChangeEvent {
     RefreshAll,
     /// 发现了新版本（载荷为版本号）。
     UpdateAvailable(String),
+    /// 某个会话被登出 / 撤销（载荷为会话 id）：该会话上的 SSE 流收到后立即断开。
+    SessionEnded(String),
 }
 
 /// 存储变更通知器，克隆开销低（内部共享一个 `broadcast::Sender`）。
@@ -101,6 +103,13 @@ impl ChangeNotifier {
         let _ = self
             .tx
             .send(ChangeEvent::UpdateAvailable(version.to_string()));
+    }
+
+    /// 通知所有连接：该会话已结束，持有它的 SSE 流应当断开。
+    pub fn notify_session_ended(&self, session_id: &str) {
+        let _ = self
+            .tx
+            .send(ChangeEvent::SessionEnded(session_id.to_string()));
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<ChangeEvent> {

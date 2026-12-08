@@ -13,16 +13,25 @@ use tokio::time::{Instant, MissedTickBehavior, interval_at};
 use crate::auth::AuthUser;
 use crate::events::{ChangeEvent, ShareNoticeKind};
 use crate::models::event::FileChangeEvent;
-use crate::services::usage_service;
+use crate::services::{session_service, usage_service};
 use crate::state::AppState;
 
-/// GET /events/stream  账户存储变更的实时流（`text/event-stream`）。
+/// 会话是否仍有效（查库出错时按仍有效处理，不因瞬时故障误断连接）。
+async fn session_live(state: &AppState, session_id: &str, user_id: &str) -> bool {
+    session_service::find_live(&state.db, session_id, user_id)
+        .await
+        .map(|row| row.is_some())
+        .unwrap_or(true)
+}
+
+/// GET /events/stream 账户存储变更的实时流（`text/event-stream`）。
 ///
 /// 浏览器 `EventSource` 无法自定义请求头，因此本端点依赖 Cookie 鉴权
 /// （`auth_token`，`Path=/; SameSite=Lax`，同源请求会自动携带）；跨域场景需
 /// `new EventSource(url, { withCredentials: true })` 并确保后端 CORS 允许该来源。
 /// 连接建立后立即推送一帧 `usage`；此后 `files` 事件逐条实时转发，`usage` 合并
 /// 防抖后推送，另有 30 秒周期性重算兜底（应对硬盘拔插等带外变化）。
+/// 所属会话被登出 / 撤销（`ChangeEvent::SessionEnded`）或过期时，流立即结束。
 #[utoipa::path(
     get,
     path = "/events/stream",
@@ -39,6 +48,7 @@ pub async fn stream(
     user: AuthUser,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     let owner_id = user.user_id;
+    let session_id = user.session_id;
 
     let stream = async_stream::stream! {
         let mut rx = state.events.subscribe();
@@ -111,8 +121,18 @@ pub async fn stream(
                             yield Ok(ev);
                         }
                     }
+                    // 本连接所属的会话被登出 / 撤销：立即断开，之后重连会因 401 被拒。
+                    Ok(ChangeEvent::SessionEnded(ended)) => {
+                        if ended == session_id {
+                            break;
+                        }
+                    }
                     Err(RecvError::Lagged(_)) => {
-                        // 落后于广播通道，范围未知，退化为一次全量刷新提示。
+                        // 落后于广播通道，可能错过了本会话的结束通知：复查一次。
+                        if !session_live(&state, &session_id, &owner_id).await {
+                            break;
+                        }
+                        // 范围未知，退化为一次全量刷新提示。
                         usage_dirty = true;
                         if let Ok(ev) = Event::default().event("files").json_data(FileChangeEvent::refresh_all()) {
                             yield Ok(ev);
@@ -132,6 +152,10 @@ pub async fn stream(
                     }
                 }
                 _ = resync.tick() => {
+                    // 兜底：会话自然过期、账户被停用也要断开。
+                    if !session_live(&state, &session_id, &owner_id).await {
+                        break;
+                    }
                     usage_dirty = true;
                 }
             }

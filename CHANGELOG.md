@@ -7,7 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Breaking
+- **Login tokens now belong to a server-side session (R-094).** The JWT carries a
+  session id (`sid`) and every request checks that session, so tokens issued by an
+  earlier version stop working and everybody signs in once more after the update.
+  The temporary `users.tokens_valid_after` column from the forgot-password work is
+  dropped (a new migration) and replaced by sessions. Cookies: besides
+  `auth_token`, sign-in now also sets a long-lived HttpOnly `device_token`.
+  `POST /auth/login` and `POST /auth/firebase/login` can answer `202
+  {status:"pending_approval", request_id, ...}` for a new device when the account
+  turned on *Approve new devices*; clients must handle it (poll
+  `GET /auth/approval/{request_id}`). `GET /auth/me` and the other user payloads
+  gain `approve_new_devices`.
+
 ### Added
+- **Devices, sessions and new-device sign-in alerts (R-094 backend).** Every
+  sign-in creates a session (device label from the user agent, IP, created, last
+  seen). `GET /me/sessions` lists them (this one marked `is_current`, recent
+  new-device ones `is_new`), `DELETE /me/sessions/{id}` signs one out,
+  `POST /me/sessions/sign-out-others` signs out the rest; signing out, revoking,
+  expiry and a password reset end the session at once, including a live
+  `/events/stream`. A device is recognised by a random device token in a
+  long-lived HttpOnly cookie, stored hashed per account (no fingerprinting).
+  Signing in from a device without one sends the linked member chat "New sign-in
+  ... Was this you?" with **Yes** and **No, sign it out** (No ends the session,
+  forgets the device and offers a reset link); alerts are limited to 5 per
+  account per 15 minutes and audit-logged. `PUT /me/settings
+  {approve_new_devices:true}` (only with a linked chat, else `409
+  CHAT_NOT_LINKED`; disconnecting the chat turns it off) makes a new device wait
+  until **Approve** is tapped in the chat: 5-minute timeout, `GET
+  /auth/approval/{request_id}` polls (`pending`/`approved`/`declined`/`expired`/
+  `cancelled`), plus `/resend` (30 s apart, 3 times) and `/cancel`.
 - **Forgot password through the linked chat (R-092 backend).** `POST /auth/forgot`
   takes an email or phone number and always answers the same (`200 {ok:true}`)
   whether the account exists, is pending/rejected or has no chat; the lookup and
@@ -19,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   consuming it; `POST /auth/reset {token, new_password}` sets the password (at
   least 8 characters, no auto sign-in), after which the old password and every
   earlier login token stop working and the chat gets a confirmation (a new
-  `users.tokens_valid_after` column; per-device sessions are R-094). Invalid,
+  per-account session revocation, see R-094). Invalid,
   expired and used tokens give `409 RESET_LINK_INVALID`. Admin path: the admin
   chat command `/reset <user>` and `POST /admin/users/{id}/reset-link` create a
   one-time link valid 1 hour (`409 ACCOUNT_NOT_ACTIVE` for pending, rejected or

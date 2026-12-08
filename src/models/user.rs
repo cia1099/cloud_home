@@ -31,6 +31,8 @@ pub struct User {
     pub approval_decided_by: Option<String>,
     pub approval_note: Option<String>,
     pub registered_ip: Option<String>,
+    /// 1 = 新设备登录需在已绑定的聊天里批准（R-094）。
+    pub approve_new_devices: i64,
 }
 
 /// 一条身份记录：凭证（password）或标识（email/phone/google/apple）。
@@ -213,6 +215,8 @@ pub struct UserResponse {
     pub has_password: bool,
     pub identities: Vec<IdentityResponse>,
     pub created_at: String,
+    /// 新设备登录是否需要在已绑定的聊天里批准。
+    pub approve_new_devices: bool,
 }
 
 impl UserResponse {
@@ -235,6 +239,7 @@ impl UserResponse {
                 .map(IdentityResponse::from)
                 .collect(),
             created_at: user.created_at.clone(),
+            approve_new_devices: user.approve_new_devices == 1,
         }
     }
 }

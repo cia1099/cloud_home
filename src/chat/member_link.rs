@@ -118,6 +118,11 @@ impl ChatService {
             .bind(user_id)
             .execute(&self.inner.db)
             .await?;
+        // 没有聊天就没法批准：「新设备需批准」随之关闭，免得把自己锁在门外。
+        sqlx::query("UPDATE users SET approve_new_devices = 0 WHERE id = ?")
+            .bind(user_id)
+            .execute(&self.inner.db)
+            .await?;
         if removed.rows_affected() > 0 {
             crate::audit!(
                 info,

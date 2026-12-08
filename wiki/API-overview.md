@@ -22,6 +22,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in) |
 | Forgot password | `POST /auth/forgot`, `GET /auth/reset/{token}/check`, `POST /auth/reset` (no sign-in needed) |
 | Chat link | `POST /me/chat/link`, `GET /me/chat`, `DELETE /me/chat` (connect your own Telegram chat) |
+| Devices | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/sign-out-others`, `PUT /me/settings` (`approve_new_devices`); a new device waiting for approval polls `GET /auth/approval/{request_id}` (also `/resend`, `/cancel`) |
 | Drive | `GET /drives`, `GET /health` |
 | Administration | `/admin/users` (list, approve, reject, delete, restore, `/{id}/reset-link`), `/admin/trash/purge`, `/admin/chat`, `/admin/update` (status, check, install, settings) |
 

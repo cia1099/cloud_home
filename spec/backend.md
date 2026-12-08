@@ -110,6 +110,7 @@ cloud_home/
     │   ├── admin.rs      # /admin/users*（共享口令 + 内网限制，AdminGuard 提取器）
     │   ├── admin_chat.rs # /admin/chat*（配对码、状态、取消配对）
     │   ├── me_chat.rs    # /me/chat*（成员聊天绑定：签发码、状态、解除）
+    │   ├── sessions.rs   # /me/sessions*、PUT /me/settings、/auth/approval/*（设备、会话、新设备审批，R-094）
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders、/folders/:id/color
     │   ├── search.rs     # /search
@@ -299,7 +300,8 @@ CREATE INDEX idx_shares_owner ON shares(owner_id);
 Base URL: `http://localhost:8080/api/v1`
 
 **认证方式（双模式，服务端同时支持）：**
-- **Cookie 模式（前端用）**：登录后服务端 `Set-Cookie: auth_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`，浏览器自动携带，重开页面保持登录状态
+- **Cookie 模式（前端用）**：登录后服务端 `Set-Cookie: auth_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`，浏览器自动携带，重开页面保持登录状态。另有长期 Cookie `device_token`（随机值，HttpOnly，约 400 天，用来认设备，见下「设备与会话」）
+- JWT 的 Claims 是 `{sub, sid, exp}`：`sid` 指向服务端会话，每个请求都要查会话仍有效（见下「设备与会话」）
 - **Bearer 模式（API 客户端用）**：`Authorization: Bearer <jwt_token>`
 
 `auth/extractor.rs` 读取优先级：先找 Cookie `auth_token`，找不到再找 `Authorization` header。
@@ -313,15 +315,18 @@ Base URL: `http://localhost:8080/api/v1`
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | POST | /auth/register | 无 | 注册账户（`email` 与 `phone` 至少给一个）。结果取决于 `REGISTRATION_MODE`，见下方「账户审批」 |
-| POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 auth_token Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED` |
+| POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 `auth_token` 与 `device_token` Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED`。新设备且账户开了「新设备需批准」→ `202 {status:"pending_approval", request_id, expires_at, chat_name, device_label, ip}`（无令牌、无 `auth_token`），之后走 `/auth/approval/*`；`409 CHAT_UNAVAILABLE`（批准请求发不出去）、`429 RATE_LIMITED`（该账户新设备请求过于频繁） |
+| GET  | /auth/approval/{request_id} | 无（凭 `request_id`） | 轮询新设备批准：`{status: pending/approved/declined/expired/cancelled, expires_at, token, user}`；`approved` 的第一次读取同时返回令牌并设置 `auth_token` Cookie，凭证随即作废，再读 `404`；未知凭证 `404` |
+| POST | /auth/approval/{request_id}/resend | 无（凭 `request_id`） | 重发批准请求：距上一条 ≥ 30 秒、最多 3 次，否则 `429 RATE_LIMITED`；请求已结束 `409 APPROVAL_NOT_PENDING`；`409 CHAT_UNAVAILABLE` |
+| POST | /auth/approval/{request_id}/cancel | 无（凭 `request_id`） | 登录方放弃等待；聊天里的请求随之失效；已结束也返回 200 |
 | POST | /auth/forgot   | 无 | 找回密码（R-092）：body `{identifier}`（邮箱或手机号）。**回答固定** `200 {"data":{"ok":true}}`，账户不存在 / 待批准 / 已拒绝 / 没绑定聊天 / 被账户限流都一样，且查库与发送在后台任务里，响应时间一致；账户已启用且绑定了聊天时，机器人向该私聊发 15 分钟、单次有效的链接。唯一会改变回答的是按来源 IP 的限流：15 分钟 10 次，超过 → `429 RATE_LIMITED`。账户限流（15 分钟 3 次）静默 |
 | GET  | /auth/reset/{token}/check | 无 | 检查重置令牌但不消费：`200 {"data":{"valid":true,"expires_at"}}`；过期 / 已用 / 不存在（含账户已被停用）同一回答 `409 RESET_LINK_INVALID` |
 | POST | /auth/reset    | 无 | body `{token, new_password}`；密码规则同注册（至少 8 个字符，否则 `400`）；成功 `200 {"data":{"ok":true}}`，令牌作废，该账户此前签发的所有 JWT 失效，聊天收到确认；**不自动登录**；令牌无效 `409 RESET_LINK_INVALID` |
-| POST | /auth/logout   | JWT | 清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
-| GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by 与 has_password） |
+| POST | /auth/logout   | JWT | 结束当前服务端会话（令牌立即作废、该会话的 SSE 流断开）并清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
+| GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by、has_password 与 `approve_new_devices`） |
 | GET  | /auth/providers | 无 | 第三方登录能力：`{"data":{"status":"off"\|"available"\|"unavailable","providers":["google"]}}`；`off` = 未配置 Firebase（隐藏按钮），`available` = 可登录，`unavailable` = 已配置但 Google 签名公钥暂时取不到（按钮显示「暂时不可用」或隐藏）；`providers` 仅 `available` 时非空 |
 | GET  | /auth/firebase/config | 无 | Firebase Web SDK 的公开配置 `{project_id, api_key, auth_domain, app_id}`；未配置 → 404 |
-| POST | /auth/firebase/login | 无 | body `{id_token}`（Web SDK 的 `user.getIdToken()`）；200，响应同 `/auth/login`（token + Cookie + user）；202 待批准；无效 token 401；公钥不可用 503 `SIGNIN_UNAVAILABLE`；未配置 404 |
+| POST | /auth/firebase/login | 无 | body `{id_token}`（Web SDK 的 `user.getIdToken()`）；200，响应同 `/auth/login`（token + Cookie + user，新设备同样提醒 / 审批，`auth_method` 为 `google`）；202 待批准（账户审批）或新设备待批准（同 `/auth/login` 的 202）；无效 token 401；公钥不可用 503 `SIGNIN_UNAVAILABLE`；未配置 404 |
 | POST | /auth/firebase/link  | JWT | body 同上；为当前账户绑定 Google 账号，返回 `UserResponse`；幂等 |
 
 #### 账户审批（`users.approval_status`，迁移 `…0008_add_user_approval.sql`）
@@ -371,10 +376,17 @@ Base URL: `http://localhost:8080/api/v1`
 取得（只取一次）。设计见 `spec/admin_chat.md` §13。
 
 找回密码（R-092，迁移 `…0019_add_password_reset.sql`，`chat/reset.rs`）：`password_reset_tokens`（令牌只存 SHA-256 哈希，
-自助 15 分钟 / 管理员代发 1 小时，单次，每账户同时只有一个有效令牌，随账户级联删除）与 `users.tokens_valid_after`
-（Unix 秒）。JWT 无状态，所以重置成功后把该时间点写进去，`AuthUser` 提取时拒绝 `iat <= tokens_valid_after` 的令牌
-（`auth.token_rejected` / `token_revoked`）；这只能「登出该账户的所有设备」，逐设备撤销要等服务端会话（R-094）。
-已建立的 SSE 流不会被切断，只是下一次重连被拒。设计见 `spec/admin_chat.md` §14。
+自助 15 分钟 / 管理员代发 1 小时，单次，每账户同时只有一个有效令牌，随账户级联删除）。重置成功后结束该账户的
+**全部服务端会话**（见下「设备与会话」），旧令牌立即 401、SSE 流断开。设计见 `spec/admin_chat.md` §14。
+
+设备与会话（R-094，迁移 `…0020_add_sessions.sql`，`services/session_service.rs`、`chat/devices.rs`、`handlers/sessions.rs`）：
+- **会话**：每次登录（密码、Google、注册）在 `sessions` 开一行（`id`、`device_label` 由 User-Agent 粗识别成「Safari on macOS」、`device_kind` computer/phone/tablet、`ip`、`auth_method`、`created_at`、`last_seen_at`、`expires_at`、`status` pending/active/ended）；JWT 带 `sid`。`AuthUser` 每个请求按 `(sid, sub)` 查会话：必须 `active`、未过期、账户仍启用，否则 `401`（`auth.token_rejected` / `session_ended`）；`last_seen_at` 至多每分钟写一次。登出 / 撤销 / 重置密码 = 把会话置 `ended`。**破坏性变更**：旧版（无 `sid`）令牌一律失效，所有人需重新登录；迁移同时删除了 R-092 临时的 `users.tokens_valid_after`。
+- **SSE 切断**：撤销会话时广播 `ChangeEvent::SessionEnded(sid)`，持有该会话的 `/events/stream` 立即结束；另外 30 秒兜底复查（自然过期、账户停用），广播落后（Lagged）时也复查。
+- **设备**：Cookie `device_token`（32 字节随机，HttpOnly，SameSite=Lax，约 400 天，HTTPS 加 Secure）只存哈希，表 `user_devices(user_id, token_hash)`，按账户记录；不做任何指纹，清除 Cookie 就是新设备。已知设备登录静默；新设备（含被「不是我」忘掉的）按下面处理；刚注册 / 刚用 Google 建账户的那台设备直接记住、不提醒。
+- **提醒**（默认，需已绑定聊天）：新设备登录照常放行，成员聊天（R-091，不是管理员聊天）收到「New sign-in … Was this you?」，按钮 **Yes** / **No, sign it out**。Yes：消息改为确认、会话不再 `is_new`。No：会话立即结束（SSE 断开），这台设备被忘掉，消息改为「已登出」并带 **Send reset link** 按钮（点它把 R-092 的重置链接发到该私聊）。按钮令牌是不透明随机串，只存哈希、单次，**只有该账户绑定的那个聊天发送者能用**，别人点得到「已失效」。提醒与审批消息按账户限流：15 分钟 5 条，超出时提醒静默跳过（审计 `rate_limited`），审批请求返回 `429`。没绑聊天的账户不发提醒，设备页的 `is_new` 标记（7 天内、来自新设备、未点「是我」）就是它的提示。
+- **审批**（`users.approve_new_devices`，默认 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准则该设备被记住、轮询得到 `approved` 与令牌；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码与 Google 登录一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat`）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
+- **账户隔离**：`/me/sessions*` 只用 `AuthUser.user_id`，每条查询都带它，只能看到、结束自己的会话（别人的会话 id 一律 `404`）；聊天按钮要求发送者就是该会话所属账户绑定的聊天；`/auth/approval/*` 只凭 256 位随机的 `request_id`。
+- 审计：`session.alert`（sent / failed / rate_limited / confirmed / denied / declined / approved / reset_sent / invalid_token）、`session.approval`（requested / resent / expired / cancelled / rate_limited / failed）、`session.signed_out`（one / others）、`session.setting`。设计见 `spec/admin_chat.md` §15。
 
 运维指令（R-064，`chat/admin_ops.rs`，无新表、无新端点）：`/users [pending|approved|rejected]`、`/status`、
 `/restore <标识> [email|phone]` 直接执行；`/delete`、`/purge` 两步走——先登记待确认并回 6 位短码（`purge`
@@ -417,7 +429,11 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | POST   | /me/identifier/verify          | JWT | 提交验证码，置 `verified_at` |
 | POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{bot_username, code, link, expires_at}`，`link` = `https://t.me/<bot>?start=<code>`；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
 | GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null` |
-| DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，幂等，返回 `{ok:true}` |
+| DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，同时关闭「新设备需批准」，幂等，返回 `{ok:true}` |
+| GET    | /me/sessions                   | JWT | 当前有效的会话，最近活跃的在前：`{items:[{id, device_label, device_kind, ip, auth_method, created_at, last_seen_at, is_current, is_new}]}` |
+| DELETE | /me/sessions/{id}              | JWT | 登出一台设备（会话立即结束、SSE 断开）；不是本账户的或已结束的 `404` |
+| POST   | /me/sessions/sign-out-others   | JWT | 登出除当前外的所有会话：`{signed_out: n}` |
+| PUT    | /me/settings                   | JWT | body `{approve_new_devices: bool}`；返回最新的 `UserResponse`；开启要求已绑定聊天，否则 `409 CHAT_NOT_LINKED` |
 
 **标识变更的两个因素，缺一不可**（这条规则不直观，容易在日后被「简化」掉，故记在此）：
 

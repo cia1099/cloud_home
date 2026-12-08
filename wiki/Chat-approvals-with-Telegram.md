@@ -54,6 +54,12 @@ On the sign-in page, **Forgot password?** asks for the email or phone number. Th
 
 Someone without a linked chat asks an administrator: `/reset <email or phone>` in the admin chat, or the admin page, creates a one-time link valid for 1 hour that you pass on to them yourself. Accounts that are waiting for approval, rejected or deleted get no link. An administrator who is locked out uses the local `ADMIN_PASSWORD` path on the box.
 
+## New devices and sign-in approval
+
+Cloud Home remembers the devices you sign in from with a random cookie (no fingerprinting; clearing cookies makes a browser a new device). When someone signs in to your account from a device it has not seen, and you have linked your own chat, the bot writes "New sign-in: Safari on macOS, 203.0.113.5, 2026-12-08 14:03 UTC. Was this you?" with **Yes** and **No, sign it out**. *No* ends that sign-in at once and offers a button that sends you a password reset link. Settings, Devices lists every signed-in device with a *Sign out* button and *Sign Out Everywhere Else*; accounts without a linked chat see new sign-ins there.
+
+For more safety turn on **Approve New Devices** in Settings, Devices (only possible while a chat is linked, so you cannot lock yourself out; disconnecting the chat turns it off). A new device then waits after the correct password until you tap **Approve** in the chat. The request expires after 5 minutes, and the person signing in can resend it (at most 3 times, 30 seconds apart) or cancel. This applies to password and Google sign-ins alike. At most 5 alert or approval messages per account every 15 minutes are sent.
+
 ## If the chat service is down
 
 Registrations still arrive and wait for approval; the messages are queued and sent when the service is back. Nobody is ever approved implicitly.

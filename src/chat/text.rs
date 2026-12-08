@@ -216,6 +216,108 @@ impl Texts {
         )
     }
 
+    pub fn session_button_invalid(self) -> String {
+        self.pick(
+            "This button is no longer valid (used, expired or not yours).".into(),
+            "这个按钮已失效（已使用、已过期或不属于你）。".into(),
+            "這個按鈕已失效（已使用、已過期或不屬於你）。".into(),
+        )
+    }
+
+    pub fn yes_button(self) -> String {
+        self.pick("Yes".into(), "是我".into(), "是我".into())
+    }
+
+    pub fn no_button(self) -> String {
+        self.pick(
+            "No, sign it out".into(),
+            "不是我，登出".into(),
+            "不是我，登出".into(),
+        )
+    }
+
+    pub fn decline_button(self) -> String {
+        self.pick("Decline".into(), "拒绝".into(), "拒絕".into())
+    }
+
+    pub fn send_reset_button(self) -> String {
+        self.pick(
+            "Send reset link".into(),
+            "发送重置链接".into(),
+            "傳送重設連結".into(),
+        )
+    }
+
+    pub fn signin_alert(self, device: &str, ip: &str, time: &str) -> String {
+        self.pick(
+            format!("New sign-in to Cloud Home: {device}, {ip}, {time}.\nWas this you?"),
+            format!("Cloud Home 新登录：{device}，{ip}，{time}。\n是你本人吗？"),
+            format!("Cloud Home 新登入：{device}，{ip}，{time}。\n是你本人嗎？"),
+        )
+    }
+
+    pub fn signin_confirmed(self) -> String {
+        self.pick(
+            "Thanks, noted. That sign-in stays active.".into(),
+            "好的，已记录。该登录保持有效。".into(),
+            "好的，已記錄。該登入保持有效。".into(),
+        )
+    }
+
+    pub fn signin_denied(self) -> String {
+        self.pick(
+            "That sign-in was signed out. If it was not you, someone may know your password: reset it now.".into(),
+            "该登录已被登出。如果不是你本人，说明可能有人知道你的密码，请立即重置。".into(),
+            "該登入已被登出。如果不是你本人，代表可能有人知道你的密碼，請立即重設。".into(),
+        )
+    }
+
+    pub fn approval_request(self, device: &str, ip: &str, time: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Someone is signing in to Cloud Home from a new device: {device}, {ip}, {time}.\nNothing happens until you tap Approve. The request expires in {minutes} minutes."
+            ),
+            format!(
+                "有人正在用新设备登录 Cloud Home：{device}，{ip}，{time}。\n点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。"
+            ),
+            format!(
+                "有人正在用新裝置登入 Cloud Home：{device}，{ip}，{time}。\n點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。"
+            ),
+        )
+    }
+
+    pub fn approval_approved(self) -> String {
+        self.pick(
+            "Approved. The new device is signed in.".into(),
+            "已批准，新设备已登录。".into(),
+            "已批准，新裝置已登入。".into(),
+        )
+    }
+
+    pub fn approval_declined(self) -> String {
+        self.pick(
+            "Declined. If it was not you, someone may know your password: reset it now.".into(),
+            "已拒绝。如果不是你本人，说明可能有人知道你的密码，请立即重置。".into(),
+            "已拒絕。如果不是你本人，代表可能有人知道你的密碼，請立即重設。".into(),
+        )
+    }
+
+    pub fn approval_expired(self) -> String {
+        self.pick(
+            "This sign-in request is no longer valid (expired or cancelled).".into(),
+            "该登录请求已失效（已过期或已取消）。".into(),
+            "該登入請求已失效（已過期或已取消）。".into(),
+        )
+    }
+
+    pub fn reset_offer_sent(self) -> String {
+        self.pick(
+            "A password reset link was sent to this chat.".into(),
+            "密码重置链接已发到此聊天。".into(),
+            "密碼重設連結已傳送到此聊天。".into(),
+        )
+    }
+
     pub fn already_paired(self) -> String {
         self.pick(
             "This chat is already paired.".into(),

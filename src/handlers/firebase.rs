@@ -15,7 +15,7 @@ use utoipa::ToSchema;
 use crate::auth::AuthUser;
 use crate::auth::firebase::{PROVIDER, Status};
 use crate::error::{ApiJson, AppResult, ErrorResponse};
-use crate::handlers::auth::issue_auth_response;
+use crate::handlers::auth::sign_in;
 use crate::models::user::{AuthResponse, RegisterPendingResponse, UserResponse};
 use crate::openapi::ApiResponse;
 use crate::services::oauth_service::{self, OAuthLogin};
@@ -93,8 +93,8 @@ pub async fn web_config(
     tag = "auth",
     request_body = IdTokenDto,
     responses(
-        (status = 200, description = "登录成功（既有账户，或按注册模式新建并启用），设置 auth_token Cookie", body = ApiResponse<AuthResponse>),
-        (status = 202, description = "新账户已创建、等待管理员批准（`REGISTRATION_MODE=approval`）；不签发 token、不设 Cookie", body = ApiResponse<RegisterPendingResponse>),
+        (status = 200, description = "登录成功（既有账户，或按注册模式新建并启用），设置 auth_token 与 device_token Cookie；新设备且账户绑定了聊天时聊天里同时收到「是你吗」提醒", body = ApiResponse<AuthResponse>),
+        (status = 202, description = "两种情形共用 202：新账户已创建、等待管理员批准（`{status:\"pending_approval\"}`，`REGISTRATION_MODE=approval`）；或新设备需在聊天里批准（`ApprovalPendingResponse`，轮询 `GET /auth/approval/{request_id}`）。都不签发 token、不设 auth_token", body = ApiResponse<RegisterPendingResponse>),
         (status = 400, description = "第三方未提供已验证的邮箱", body = ErrorResponse),
         (status = 401, description = "ID token 无效（签名 / aud / iss / 过期等），或账户已被运维删除", body = ErrorResponse),
         (status = 403, description = "REGISTRATION_CLOSED；或账户 ACCOUNT_PENDING / ACCOUNT_REJECTED", body = ErrorResponse),
@@ -159,9 +159,8 @@ pub async fn login(
         });
         return Ok((StatusCode::ACCEPTED, body).into_response());
     }
-    Ok(issue_auth_response(&state, user, StatusCode::OK)
-        .await?
-        .into_response())
+    // 刚用 Google 新建的账户：这台设备就是第一台，不提醒也不审批。
+    sign_in(&state, &parts, user, PROVIDER, StatusCode::OK, created).await
 }
 
 /// POST /auth/firebase/link
