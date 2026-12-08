@@ -36,6 +36,10 @@ pub enum AppError {
     #[error("{0}")]
     RegistrationBusy(String),
 
+    /// 429：同一来源请求过于频繁（目前用于找回密码的 IP 限流）。
+    #[error("{0}")]
+    TooManyRequests(String),
+
     #[error("资源不存在")]
     NotFound,
 
@@ -112,7 +116,8 @@ impl AppError {
             | AppError::AccountPending
             | AppError::AccountRejected
             | AppError::RegistrationClosed
-            | AppError::RegistrationBusy(_) => {
+            | AppError::RegistrationBusy(_)
+            | AppError::TooManyRequests(_) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrConflict));
             }
             AppError::NotFound
@@ -138,6 +143,7 @@ impl AppError {
             AppError::AccountRejected => (StatusCode::FORBIDDEN, "ACCOUNT_REJECTED"),
             AppError::RegistrationClosed => (StatusCode::FORBIDDEN, "REGISTRATION_CLOSED"),
             AppError::RegistrationBusy(_) => (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY"),
+            AppError::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
@@ -261,6 +267,7 @@ mod tests {
                 409,
                 "UPDATE_X",
             ),
+            (AppError::TooManyRequests("x".into()), 429, "RATE_LIMITED"),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
                 AppError::BadBody(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),

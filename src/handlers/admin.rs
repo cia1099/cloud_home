@@ -10,10 +10,11 @@
 
 use std::net::IpAddr;
 
-use axum::extract::{FromRequestParts, Query, State};
+use axum::extract::{FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
 
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
+use crate::models::chat::AdminResetLinkResponse;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, AdminActionResponse, AdminApproveDto,
     AdminDecisionResponse, AdminPurgeResponse, AdminRejectDto, AdminTargetDto, AdminUserItem,
@@ -267,6 +268,36 @@ async fn decide(
         decided_at: u.approval_decided_at,
         decided_by: u.approval_decided_by,
     }))
+}
+
+/// POST /admin/users/{id}/reset-link — 为账户创建一次性密码重置链接（1 小时，单次）。
+///
+/// 管理员既不选择也看不到密码：链接交给本人，由本人设置新密码。链接只在这次响应里出现。
+#[utoipa::path(
+    post,
+    path = "/admin/users/{id}/reset-link",
+    tag = "admin",
+    params(
+        ("id" = String, Path, description = "账户 id（来自 GET /admin/users）"),
+        ("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）"),
+    ),
+    responses(
+        (status = 200, description = "一次性链接；若本人绑定了聊天，聊天里会收到提示（不含链接）", body = ApiResponse<AdminResetLinkResponse>),
+        (status = 401, description = "口令缺失或错误", body = ErrorResponse),
+        (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
+        (status = 404, description = "账户不存在，或未配置 ADMIN_PASSWORD", body = ErrorResponse),
+        (status = 409, description = "ACCOUNT_NOT_ACTIVE（待批准 / 已拒绝 / 已删除）或 NO_PASSWORD（只用第三方登录）", body = ErrorResponse),
+    )
+)]
+pub async fn create_reset_link(
+    State(state): State<AppState>,
+    _guard: AdminGuard,
+    Path(id): Path<String>,
+) -> AppResult<ApiResponse<AdminResetLinkResponse>> {
+    let user = user_service::get(&state.db, &id).await?;
+    Ok(ApiResponse::new(
+        state.chat.issue_admin_reset(&user, ADMIN_ENDPOINT).await?,
+    ))
 }
 
 /// POST /admin/users/delete — 软删除账户：文件全部进回收站，账户停用。

@@ -170,6 +170,52 @@ impl Texts {
         )
     }
 
+    pub fn reset_link(self, url: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Password reset for your Cloud Home account.\n{url}\nThe link works once and expires in {minutes} minutes. If you did not ask for it, ignore this message."
+            ),
+            format!(
+                "Cloud Home 账户密码重置。\n{url}\n链接只能使用一次，{minutes} 分钟内有效。如果不是你本人申请，请忽略此消息。"
+            ),
+            format!(
+                "Cloud Home 帳戶密碼重設。\n{url}\n連結只能使用一次，{minutes} 分鐘內有效。如果不是你本人申請，請忽略此訊息。"
+            ),
+        )
+    }
+
+    pub fn reset_done(self) -> String {
+        self.pick(
+            "Your Cloud Home password was changed and all devices were signed out. If this was not you, ask an administrator for help.".into(),
+            "你的 Cloud Home 密码已修改，所有设备已退出登录。如果不是你本人操作，请联系管理员。".into(),
+            "你的 Cloud Home 密碼已修改，所有裝置已登出。如果不是你本人操作，請聯絡管理員。".into(),
+        )
+    }
+
+    pub fn reset_admin_notice(self) -> String {
+        self.pick(
+            "An administrator created a one-time password reset link for your account. It was given to you directly; nothing changes unless it is used.".into(),
+            "管理员为你的账户创建了一次性密码重置链接，并会直接交给你；不使用就不会有任何变化。".into(),
+            "管理員為你的帳戶建立了一次性密碼重設連結，並會直接交給你；不使用就不會有任何變化。".into(),
+        )
+    }
+
+    pub fn reset_admin_link(self, name: &str, url: &str, minutes: i64) -> String {
+        self.pick(
+            format!("One-time reset link for {name} (works once, {minutes} minutes). Pass it on privately:\n{url}"),
+            format!("{name} 的一次性重置链接（仅一次，{minutes} 分钟内有效），请私下转交：\n{url}"),
+            format!("{name} 的一次性重設連結（僅一次，{minutes} 分鐘內有效），請私下轉交：\n{url}"),
+        )
+    }
+
+    pub fn reset_not_available(self) -> String {
+        self.pick(
+            "No reset link: the account is not active (waiting for approval, rejected or deleted) or has no password.".into(),
+            "未创建重置链接：该账户未启用（待批准、已拒绝或已删除）或没有密码。".into(),
+            "未建立重設連結：該帳戶未啟用（待批准、已拒絕或已刪除）或沒有密碼。".into(),
+        )
+    }
+
     pub fn already_paired(self) -> String {
         self.pick(
             "This chat is already paired.".into(),

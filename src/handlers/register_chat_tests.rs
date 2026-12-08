@@ -111,6 +111,7 @@ async fn harness() -> Harness {
             drive_manager: drive_manager.clone(),
             events: events.clone(),
             trash_retention_days: 7,
+            public_base_url: "http://localhost".into(),
             updater: updater.clone(),
         },
     );

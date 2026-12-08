@@ -21,15 +21,29 @@ pub struct AuthUser {
 /// 账户被停用（管理端删除）后，其旧 token 在过期前仍能通过签名校验，
 /// 若不查库，被删用户可继续操作、甚至把自己的文件从回收站里还原出来。
 /// 顺带取回当前用户名，让改名立刻反映到日志里。
-async fn active_user(state: &AppState, user_id: &str) -> Result<String, AppError> {
-    let row: Option<(String, i64)> =
-        sqlx::query_as("SELECT username, is_active FROM users WHERE id = ?")
+///
+/// 重置密码后，签发时间不晚于 `tokens_valid_after`（Unix 秒）的令牌一律作废：
+/// JWT 无状态，这是不引入会话表（R-094）时能做到的最接近「登出所有设备」的办法。
+async fn active_user(state: &AppState, user_id: &str, issued_at: i64) -> Result<String, AppError> {
+    let row: Option<(String, i64, i64)> =
+        sqlx::query_as("SELECT username, is_active, tokens_valid_after FROM users WHERE id = ?")
             .bind(user_id)
             .fetch_optional(&state.db)
             .await?;
 
     match row {
-        Some((username, 1)) => Ok(username),
+        Some((username, 1, valid_after)) if issued_at > valid_after => Ok(username),
+        Some((_, 1, _)) => {
+            crate::audit!(
+                warn,
+                "auth.token_rejected",
+                "failure",
+                reason = "token_revoked",
+                user_id = %user_id,
+                "{}", crate::log_text!(AuthTokenRevoked)
+            );
+            Err(AppError::Unauthorized)
+        }
         _ => {
             crate::audit!(
                 warn,
@@ -66,7 +80,7 @@ impl FromRequestParts<AppState> for AuthUser {
             }
         };
         let claims = jwt::verify(&state.config.jwt_secret, &token)?;
-        let username = active_user(state, &claims.sub).await?;
+        let username = active_user(state, &claims.sub, claims.iat).await?;
 
         // 回填当前请求 span 的 user_id / username，使本次请求的所有日志行
         // （含 error.rs 中无上下文的那条）都带上可读身份。

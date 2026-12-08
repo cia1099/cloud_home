@@ -101,6 +101,7 @@ async fn admin_env(db: &Db, managed: bool) -> (AdminEnv, PathBuf) {
         drive_manager,
         events: ChangeNotifier::new(),
         trash_retention_days: 7,
+        public_base_url: "http://localhost".into(),
     };
     (env, mount)
 }

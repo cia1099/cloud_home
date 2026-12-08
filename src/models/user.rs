@@ -89,6 +89,26 @@ pub struct ChangePasswordDto {
     pub new_password: String,
 }
 
+/// 找回密码申请：登录用的邮箱或手机号。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ForgotPasswordDto {
+    pub identifier: String,
+}
+
+/// 用重置链接里的令牌设置新密码（规则与注册相同：至少 8 个字符）。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ResetPasswordDto {
+    pub token: String,
+    pub new_password: String,
+}
+
+/// 重置令牌仍可用（未消费）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ResetCheckResponse {
+    pub valid: bool,
+    pub expires_at: String,
+}
+
 /// 请求「旧标识」验证码，用于随后的增改删。
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ChallengeDto {
