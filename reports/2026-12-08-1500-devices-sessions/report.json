@@ -1,0 +1,135 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Devices and sessions are built; browser tests pass",
+  "zh": "设备与会话已完成；浏览器测试通过"
+ },
+ "summary": {
+  "en": "Sign-ins are now server-side sessions. Settings → Devices lists them, you can sign out one device or all others, and new devices trigger a chat alert or wait for your approval. The web app (260 tests) and server (cargo 385 tests) pass, and 22 new browser tests cover chat link, forgot password and Devices. Not yet run against the real Telegram bot, so R-091, R-092 and R-094 stay in review. Breaking: everyone signs in again once.",
+  "zh": "每次登录现在都是服务端会话。设置 → 设备列出它们，可退出单个设备或其他所有设备，新设备会触发聊天提醒或等待你批准。网页（260 项测试）与服务端（cargo 385 项测试）通过，另有 22 项新浏览器测试覆盖聊天绑定、忘记密码和设备页。尚未用真实 Telegram 机器人验证，R-091、R-092、R-094 仍为待验收。破坏性变更：所有人需重新登录一次。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-094 in review",
+   "zh": "R-094 待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screenshots",
+    "zh": "截图"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/R-094-approval-wait-zh.png",
+      "alt": {
+       "en": "R-094-approval-wait-zh.png",
+       "zh": "R-094-approval-wait-zh.png"
+      },
+      "title": {
+       "en": "R-094-approval-wait-zh",
+       "zh": "R-094-approval-wait-zh"
+      }
+     },
+     {
+      "src": "shots/R-094-e2e-devices-desktop-light-en.png",
+      "alt": {
+       "en": "R-094-e2e-devices-desktop-light-en.png",
+       "zh": "R-094-e2e-devices-desktop-light-en.png"
+      },
+      "title": {
+       "en": "R-094-e2e-devices-desktop-light-en",
+       "zh": "R-094-e2e-devices-desktop-light-en"
+      }
+     },
+     {
+      "src": "shots/R-094-e2e-devices-phone-dark-en.png",
+      "alt": {
+       "en": "R-094-e2e-devices-phone-dark-en.png",
+       "zh": "R-094-e2e-devices-phone-dark-en.png"
+      },
+      "title": {
+       "en": "R-094-e2e-devices-phone-dark-en",
+       "zh": "R-094-e2e-devices-phone-dark-en"
+      }
+     },
+     {
+      "src": "shots/R-094-e2e-signout-others-confirm-phone-light-en.png",
+      "alt": {
+       "en": "R-094-e2e-signout-others-confirm-phone-light-en.png",
+       "zh": "R-094-e2e-signout-others-confirm-phone-light-en.png"
+      },
+      "title": {
+       "en": "R-094-e2e-signout-others-confirm-phone-light-en",
+       "zh": "R-094-e2e-signout-others-confirm-phone-light-en"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified",
+    "zh": "验证"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "cargo test: 288 unit + 78 + 12 + 7 pass. Browser: 22/22 (real binary, Chromium; light/dark, phone, en/zh).",
+      "zh": "cargo 测试：288 单元 + 78 + 12 + 7 通过。浏览器：22/22（真实程序，Chromium；浅色/深色、手机、中英文）。"
+     },
+     {
+      "en": "Not verified: real bot (alert text, Yes/No buttons, approval mode are covered by fake-provider tests only); QR not scanned with a decoder.",
+      "zh": "未验证：真实机器人（提醒文字、是/否按钮、批准模式仅由模拟服务测试覆盖）；二维码未用解码器扫描。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "For you",
+    "zh": "需要你"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Live bot check",
+       "zh": "真实机器人检查"
+      },
+      "text": {
+       "en": "Run with the bot configured, link your chat, then try Forgot password and a sign-in from a new browser.",
+       "zh": "配置机器人后绑定聊天，试一次“忘记密码”和从新浏览器登录。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Waiting on you",
+       "zh": "等待你"
+      },
+      "text": {
+       "en": "A-015 (live Firebase origin test) and A-014 (icon choice).",
+       "zh": "A-015（Firebase 实机测试）与 A-014（图标选择）。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
