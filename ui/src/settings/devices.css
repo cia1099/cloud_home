@@ -6,7 +6,8 @@
 .dev-text .lbl, .dev-text .hint { overflow-wrap: anywhere; }
 .dev-new { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 6px; }
 .dev-row > .btn, .dev-row > .chip { flex: none; }
-.chip.acc { background: var(--accent-tint); color: var(--accent); }
+.btn.dng-tint { background: var(--err-bg); color: var(--err); }
+.chip.acc{ background: var(--accent-tint); color: var(--accent); }
 .dev-alerts { padding: 0 16px 8px; }
 .dev-approve { flex-wrap: nowrap; align-items: flex-start; padding-block: 14px; }
 .dev-approve .sw { flex: none; margin-top: 2px; }

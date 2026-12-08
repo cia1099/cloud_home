@@ -70,7 +70,7 @@ export function DevicesPage() {
           </section>
           {others.length > 0 && (
             <div>
-              <button type="button" className="btn tint danger-text" disabled={!online} onClick={() => setConfirming(true)}>
+              <button type="button" className="btn dng-tint" disabled={!online} onClick={() => setConfirming(true)}>
                 {t('devices.signout_others')}
               </button>
             </div>
@@ -132,7 +132,7 @@ function SessionRow({ session, disabled, onSignOut }: { session: DeviceSession; 
       {session.is_current ? (
         <span className="chip acc">{t('devices.this')}</span>
       ) : (
-        <button type="button" className="btn tint danger-text" disabled={disabled} onClick={onSignOut}>
+        <button type="button" className="btn dng-tint" disabled={disabled} onClick={onSignOut}>
           {t('devices.sign_out')}
         </button>
       )}

@@ -140,7 +140,7 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
   const left = remainingShare(now, startedAt, expiresAt)
   return (
     <>
-      <div className="ring" aria-hidden="true">
+      <div className="approval-ring" aria-hidden="true">
         <svg viewBox="0 0 120 120">
           <circle className="track" cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="6" />
           <circle
