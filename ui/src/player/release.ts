@@ -29,7 +29,7 @@ export function keepInPip(element: HTMLMediaElement, host: Pick<Node, 'appendChi
     () => {
       if (kept === element) kept = null
       element.remove()
-      releaseMedia(element)
+      releaseMedia(element, doc)
     },
     { once: true },
   )
