@@ -123,14 +123,16 @@ function Connect({ link, expired, expiresAt, onNewCode }: { link: ChatLink; expi
       )}
       {phone ? (
         <section className="chat-phone">
-          {!expired && !showQr && (
+          {!expired && (
             <>
               {open}
               <p className="hint">{t('chat.open_hint')}</p>
-              <button type="button" className="btn text" onClick={() => setShowQr(true)}>
-                {t('chat.show_qr')}
-              </button>
             </>
+          )}
+          {!expired && !showQr && (
+            <button type="button" className="btn text" onClick={() => setShowQr(true)}>
+              {t('chat.show_qr')}
+            </button>
           )}
           {(showQr || expired) && qr}
         </section>
@@ -152,6 +154,7 @@ function Connect({ link, expired, expiresAt, onNewCode }: { link: ChatLink; expi
           </div>
         </section>
       )}
+      {!expired && (
       <section>
         <h2 className="group-label">{t('chat.cant_scan')}</h2>
         <p className="hint chat-manual">{t('chat.manual')}</p>
@@ -165,6 +168,7 @@ function Connect({ link, expired, expiresAt, onNewCode }: { link: ChatLink; expi
           {t('chat.private_only')}
         </p>
       </section>
+      )}
     </>
   )
 }
