@@ -102,10 +102,11 @@ impl ChatService {
             );
             return Ok(());
         }
-        let text = self
-            .inner
-            .texts
-            .signin_alert(&device.label, &device.ip, &super::text::fmt_time(&now_rfc3339()));
+        let text = self.inner.texts.signin_alert(
+            &device.label,
+            &device.ip,
+            &super::text::fmt_time(&now_rfc3339()),
+        );
         let texts = self.inner.texts;
         let sent = self
             .send_with_actions(
@@ -482,7 +483,7 @@ impl ChatService {
                 sender_id = %from.id,
                 "{}", crate::log_text!(ChatButtonTokenInvalid)
             );
-            self.reply(&from.chat, self.inner.texts.button_invalid())
+            self.reply(&from.chat, self.inner.texts.session_button_invalid())
                 .await;
             return Ok(true);
         };

@@ -118,7 +118,8 @@ pub struct Started {
 /// 开一条 active 会话并签发带 `sid` 的 JWT。
 pub async fn start(db: &Db, cfg: &Config, s: &NewSession<'_>) -> AppResult<Started> {
     let id = uuid::Uuid::new_v4().to_string();
-    let (token, expires_at) = jwt::issue(&cfg.jwt_secret, s.user_id, &id, cfg.jwt_expires_in_hours)?;
+    let (token, expires_at) =
+        jwt::issue(&cfg.jwt_secret, s.user_id, &id, cfg.jwt_expires_in_hours)?;
     insert(db, &id, "active", s, &expires_at, None).await?;
     cleanup(db).await?;
     Ok(Started {
@@ -150,8 +151,12 @@ pub async fn claim_approved(
     session_id: &str,
     user_id: &str,
 ) -> AppResult<Option<Started>> {
-    let (token, expires_at) =
-        jwt::issue(&cfg.jwt_secret, user_id, session_id, cfg.jwt_expires_in_hours)?;
+    let (token, expires_at) = jwt::issue(
+        &cfg.jwt_secret,
+        user_id,
+        session_id,
+        cfg.jwt_expires_in_hours,
+    )?;
     let claimed = sqlx::query(
         "UPDATE sessions SET approval_hash = NULL, expires_at = ?, last_seen_at = ? \
          WHERE id = ? AND user_id = ? AND status = 'active' AND approval_hash = ?",
@@ -205,11 +210,13 @@ async fn insert(
 /// 清掉早已结束 / 过期的会话与久未使用的设备（顺带在登录时做，不需要后台任务）。
 async fn cleanup(db: &Db) -> AppResult<()> {
     let now = Utc::now();
-    sqlx::query("DELETE FROM sessions WHERE expires_at < ? OR (ended_at IS NOT NULL AND ended_at < ?)")
-        .bind((now - Duration::days(1)).to_rfc3339())
-        .bind((now - Duration::days(7)).to_rfc3339())
-        .execute(db)
-        .await?;
+    sqlx::query(
+        "DELETE FROM sessions WHERE expires_at < ? OR (ended_at IS NOT NULL AND ended_at < ?)",
+    )
+    .bind((now - Duration::days(1)).to_rfc3339())
+    .bind((now - Duration::days(7)).to_rfc3339())
+    .execute(db)
+    .await?;
     sqlx::query("DELETE FROM user_devices WHERE last_seen_at < ?")
         .bind((now - Duration::seconds(DEVICE_COOKIE_MAX_AGE)).to_rfc3339())
         .execute(db)

@@ -70,7 +70,7 @@ fn creds(email: &str) -> Value {
 }
 
 /// 注册并返回 (user_id, token)。第一个账户在本机且无聊天管理员时直接启用。
-async fn register_first(h: &Harness, email: &str) -> (String, String) {
+pub(super) async fn register_first(h: &Harness, email: &str) -> (String, String) {
     let (s, b) = post(
         &h.app,
         "/auth/register",
@@ -85,7 +85,7 @@ async fn register_first(h: &Harness, email: &str) -> (String, String) {
 }
 
 /// 注册第二个账户（待批准），返回其 id；`approve` 为真则经管理端点批准。
-async fn register_second(h: &Harness, email: &str, approve: bool) -> String {
+pub(super) async fn register_second(h: &Harness, email: &str, approve: bool) -> String {
     let (s, _) = post(
         &h.app,
         "/auth/register",
@@ -121,7 +121,7 @@ async fn register_second(h: &Harness, email: &str, approve: bool) -> String {
 }
 
 /// 经真实的绑定码流程把该账户与一个私聊绑定。
-async fn link_chat(h: &Harness, token: &str, sender_id: &str) {
+pub(super) async fn link_chat(h: &Harness, token: &str, sender_id: &str) {
     let (s, b) = send(
         &h.app,
         Method::POST,
@@ -161,7 +161,7 @@ async fn link_chat(h: &Harness, token: &str, sender_id: &str) {
 }
 
 /// 发往某个会话、且带重置链接的消息文本。
-fn reset_messages(h: &Harness, chat: &str) -> Vec<String> {
+pub(super) fn reset_messages(h: &Harness, chat: &str) -> Vec<String> {
     h.fake
         .sent()
         .into_iter()
@@ -171,12 +171,12 @@ fn reset_messages(h: &Harness, chat: &str) -> Vec<String> {
 }
 
 /// 从消息文本里取出 64 位十六进制令牌。
-fn token_in(text: &str) -> String {
+pub(super) fn token_in(text: &str) -> String {
     let i = text.find("/reset/").unwrap() + "/reset/".len();
     text[i..i + 64].to_string()
 }
 
-async fn settle() {
+pub(super) async fn settle() {
     tokio::time::sleep(Duration::from_millis(300)).await;
 }
 

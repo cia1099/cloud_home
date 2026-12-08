@@ -25,6 +25,8 @@ mod register_chat_tests;
 mod reset_tests;
 pub mod search;
 pub mod sessions;
+#[cfg(test)]
+mod sessions_tests;
 pub mod shares;
 pub mod subtitles;
 pub mod trash;

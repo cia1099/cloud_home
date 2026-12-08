@@ -216,6 +216,14 @@ impl Texts {
         )
     }
 
+    pub fn session_button_invalid(self) -> String {
+        self.pick(
+            "This button is no longer valid (used, expired or not yours).".into(),
+            "这个按钮已失效（已使用、已过期或不属于你）。".into(),
+            "這個按鈕已失效（已使用、已過期或不屬於你）。".into(),
+        )
+    }
+
     pub fn yes_button(self) -> String {
         self.pick("Yes".into(), "是我".into(), "是我".into())
     }

@@ -1,8 +1,8 @@
 //! 认证端点：注册、登录、登出、获取当前用户。
 
 use axum::extract::{Path, State};
-use axum::http::request::Parts;
 use axum::http::header::{SET_COOKIE, USER_AGENT};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 
@@ -370,10 +370,7 @@ pub(crate) async fn sign_in(
     trusted: bool,
 ) -> AppResult<Response> {
     let device = DeviceInfo::new(
-        parts
-            .headers
-            .get(USER_AGENT)
-            .and_then(|v| v.to_str().ok()),
+        parts.headers.get(USER_AGENT).and_then(|v| v.to_str().ok()),
         crate::logging::client_ip(
             &parts.headers,
             &parts.extensions,
