@@ -13,6 +13,7 @@ import { FilesPage } from './pages/FilesPage'
 import { FavoritesPage, HiddenPage, LibraryPage } from './pages/LibraryPages'
 import { PhotosPage } from './pages/PhotosPage'
 import { PublicSharePage } from './pages/PublicSharePage'
+import { ChatPage } from './pages/ChatPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
 import { StoragePage } from './pages/StoragePage'
@@ -53,6 +54,7 @@ export function App() {
                   <Route path="/trash" element={<TrashPage />} />
                   <Route path="/storage" element={<StoragePage />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/settings/chat" element={<ChatPage />} />
                   <Route path="/admin" element={<AdminPage />} />
                 </Route>
               </Route>
