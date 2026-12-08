@@ -402,11 +402,7 @@ pub(crate) async fn sign_in(
         new_device,
     };
 
-    let mut headers = HeaderMap::new();
-    headers.append(
-        SET_COOKIE,
-        build_device_cookie(state, &device_token).parse().unwrap(),
-    );
+    let device_cookie = build_device_cookie(state, &device_token).parse().unwrap();
 
     if new_device
         && user.approve_new_devices == 1
@@ -420,6 +416,8 @@ pub(crate) async fn sign_in(
             device_label: device.label,
             ip: device.ip,
         });
+        let mut headers = HeaderMap::new();
+        headers.insert(SET_COOKIE, device_cookie);
         return Ok((StatusCode::ACCEPTED, headers, body).into_response());
     }
 
@@ -430,10 +428,12 @@ pub(crate) async fn sign_in(
             .chat
             .alert_new_sign_in(user.id.clone(), started.id, device);
     }
+    let mut headers = HeaderMap::new();
     headers.append(
         SET_COOKIE,
         build_auth_cookie(state, &started.token).parse().unwrap(),
     );
+    headers.append(SET_COOKIE, device_cookie);
     let ids = user_service::identities(&state.db, &user.id).await?;
     let body = AuthResponse {
         token: started.token,

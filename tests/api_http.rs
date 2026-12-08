@@ -2729,14 +2729,19 @@ fn hostile_upload_names_stay_inside_the_account_and_odd_names_still_dedupe() {
 fn expired_foreign_keyed_none_alg_and_unknown_subject_tokens_are_rejected() {
     let (srv, alice, _bob) = two();
     let now = chrono::Utc::now().timestamp();
-    let sign = |sub: &str, exp: i64, secret: &str| {
+    let sid = srv.get(&alice, "/me/sessions").items()[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let sign_with = |sub: &str, sid: &str, exp: i64, secret: &str| {
         jsonwebtoken::encode(
             &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
-            &json!({"sub": sub, "iat": now - 10, "exp": exp}),
+            &json!({"sub": sub, "sid": sid, "exp": exp}),
             &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
         )
         .unwrap()
     };
+    let sign = |sub: &str, exp: i64, secret: &str| sign_with(sub, &sid, exp, secret);
     let as_acct = |token: String| Acct {
         id: String::new(),
         token,
@@ -2767,6 +2772,16 @@ fn expired_foreign_keyed_none_alg_and_unknown_subject_tokens_are_rejected() {
         401,
         "不存在的账户"
     );
+    assert_eq!(
+        status(sign_with(
+            &alice.id,
+            &uuid::Uuid::new_v4().to_string(),
+            now + 3600,
+            "jwt-secret-for-api-tests"
+        )),
+        401,
+        "签名有效但会话不存在"
+    );
     let b64 = |s: &str| {
         use base64::Engine;
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(s)
@@ -2774,7 +2789,7 @@ fn expired_foreign_keyed_none_alg_and_unknown_subject_tokens_are_rejected() {
     let none = format!(
         "{}.{}.",
         b64(r#"{"alg":"none","typ":"JWT"}"#),
-        b64(&json!({"sub": alice.id, "iat": now, "exp": now + 3600}).to_string())
+        b64(&json!({"sub": alice.id, "sid": sid, "exp": now + 3600}).to_string())
     );
     assert_eq!(status(none), 401, "alg=none");
     // 登录失败对「账户不存在」与「密码错误」给出同样的回答，不泄露账户是否存在。
