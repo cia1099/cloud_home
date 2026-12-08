@@ -1,0 +1,170 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Member chat link and forgot-password are built; real-bot check needed",
+  "zh": "成员聊天绑定与忘记密码已完成；需要真实机器人验证"
+ },
+ "summary": {
+  "en": "Every member can now link their own private Telegram chat (QR code in Settings), and a forgotten password can be reset through that chat or an admin-issued one-time link. Both are built on server and web app and tested with a fake chat provider only: server 274+78+12+7 tests, web 255 tests, builds pass. Nothing has run against the real bot yet, so R-091 and R-092 stay in review. Also live: the Firebase setup guide (R-095). In progress: sessions, devices and new-device alerts (R-094).",
+  "zh": "每位成员现在可以绑定自己的私人 Telegram 聊天（设置中的二维码），忘记密码可通过该聊天或管理员生成的一次性链接重置。两端均已完成，仅用模拟聊天服务测试：服务端 274+78+12+7 项测试，网页 255 项测试，构建通过。尚未用真实机器人运行，所以 R-091 与 R-092 仍为待验收。另已上线：Firebase 设置指南（R-095）。进行中：会话、设备与新设备提醒（R-094）。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-091/092 in review",
+   "zh": "R-091/092 待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-091 (review):** `/me/chat` endpoints, bot `/start <code>` in private chats only, QR in Settings → Connect Telegram.",
+      "zh": "**R-091（待验收）：** `/me/chat` 接口，机器人仅在私聊中接受 `/start <code>`，设置 → 连接 Telegram 显示二维码。"
+     },
+     {
+      "en": "**R-092 (review):** forgot password via linked chat (15 min single-use token), admin `/reset` and Create Reset Link (1 h); identical answer for every account; old sessions are rejected after a reset.",
+      "zh": "**R-092（待验收）：** 通过已绑定聊天重置密码（15 分钟一次性令牌），管理员 `/reset` 与“创建重置链接”（1 小时）；对任何账户回答一致；重置后旧登录失效。"
+     },
+     {
+      "en": "**R-095 (review):** Firebase setup guide live at /decisions/guides/firebase/.",
+      "zh": "**R-095（待验收）：** Firebase 设置指南已上线 /decisions/guides/firebase/。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screenshots",
+    "zh": "截图"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/R-091-qr-desktop.png",
+      "alt": {
+       "en": "Connect Telegram with QR code",
+       "zh": "连接 Telegram（二维码）"
+      },
+      "title": {
+       "en": "R-091: Connect Telegram",
+       "zh": "R-091：连接 Telegram"
+      }
+     },
+     {
+      "src": "shots/R-091-linked-phone.png",
+      "alt": {
+       "en": "Connected chat on phone, dark",
+       "zh": "手机深色模式下已连接"
+      },
+      "title": {
+       "en": "R-091: connected (phone)",
+       "zh": "R-091：已连接（手机）"
+      }
+     },
+     {
+      "src": "shots/R-092-01-signin-forgot-link.png",
+      "alt": {
+       "en": "01-signin-forgot-link.png",
+       "zh": "01-signin-forgot-link.png"
+      },
+      "title": {
+       "en": "R-092: 01-signin-forgot-link",
+       "zh": "R-092：01-signin-forgot-link"
+      }
+     },
+     {
+      "src": "shots/R-092-02-forgot.png",
+      "alt": {
+       "en": "02-forgot.png",
+       "zh": "02-forgot.png"
+      },
+      "title": {
+       "en": "R-092: 02-forgot",
+       "zh": "R-092：02-forgot"
+      }
+     },
+     {
+      "src": "shots/R-092-03-forgot-same-answer.png",
+      "alt": {
+       "en": "03-forgot-same-answer.png",
+       "zh": "03-forgot-same-answer.png"
+      },
+      "title": {
+       "en": "R-092: 03-forgot-same-answer",
+       "zh": "R-092：03-forgot-same-answer"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified",
+    "zh": "验证"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Manager re-ran after merging: cargo 274 + 78 + 12 + 7 pass, web 255 pass, build ok. One integration test (batch delete) failed once under load and passed on rerun.",
+      "zh": "合并后经理重新运行：cargo 274 + 78 + 12 + 7 通过，网页 255 通过，构建正常。一个集成测试（批量删除）在负载下失败一次，重跑通过。"
+     },
+     {
+      "en": "Not verified: the real Telegram bot, scanning the QR, the mockups in a browser by the designer.",
+      "zh": "未验证：真实 Telegram 机器人、扫描二维码、设计师未在浏览器中查看原型。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "For you",
+    "zh": "需要你"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Design questions (8)",
+       "zh": "设计问题（8 个）"
+      },
+      "text": {
+       "en": "Listed in design/chat-security-spec.md §11; the team used defaults (5 min approval timeout, no auto sign-in after reset, 1 h admin link).",
+       "zh": "列于 design/chat-security-spec.md §11；团队使用了默认值（批准超时 5 分钟、重置后不自动登录、管理员链接 1 小时）。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Live bot check",
+       "zh": "真实机器人检查"
+      },
+      "text": {
+       "en": "Link your chat in Settings and try Forgot password once the bot is running.",
+       "zh": "机器人运行后，请在设置中绑定聊天并试一次“忘记密码”。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
