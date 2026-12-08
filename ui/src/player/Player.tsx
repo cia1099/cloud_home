@@ -31,7 +31,7 @@ import {
   type TapRun,
   type TapZone,
 } from './model'
-import { pauseOthers, releaseMedia } from './release'
+import { keepInPip, pauseOthers, releaseKept, releaseMedia } from './release'
 import { clearPosition, loadAutoplay, loadPosition, loadSubtitleChoice, loadVolume, saveAutoplay, savePosition, saveSubtitleChoice, saveVolume } from './storage'
 import './player.css'
 
@@ -68,6 +68,13 @@ interface Props {
   autoStart: boolean
   /** Embedded in a page (public share): a 16:9 box, no stage. */
   embed: boolean
+  /** The video's width over height, once its metadata is known: the preview board takes this shape. */
+  onAspect?: (ratio: number) => void
+  /**
+   * The video went into Picture-in-Picture: the host closes its layer so the page behind is usable. The element is not released,
+   * it keeps playing in the window until the window closes or another player starts (R-088).
+   */
+  onPip?: () => void
 }
 
 type Menu = 'speed' | 'subs' | 'more' | null
@@ -112,15 +119,19 @@ function MenuPanel({ label, menu, children }: { label: string; menu: string; chi
 
 /** Video and audio player (design/player-spec.md): custom controls over a real media element streaming with Range requests. */
 export function Player(props: Props) {
-  const { kind, name, mime, sizeBytes, src: original, downloadHref, userId, fileId, media: source, previous, next, onGo, autoStart, embed } = props
+  const { kind, name, mime, sizeBytes, src: original, downloadHref, userId, fileId, media: source, previous, next, onGo, autoStart, embed, onAspect, onPip } = props
   const { t, locale, bytes } = useI18n()
   const phone = useSyncExternalStore(subscribePhone, isPhone)
   const root = useRef<HTMLDivElement>(null)
   const media = useRef<HTMLVideoElement & HTMLAudioElement>(null)
+  // Set when the host closed its layer because of Picture-in-Picture: the unmount then parks the playing element instead of releasing it.
+  const handedOff = useRef(false)
   // A detached element keeps playing (and keeps its Picture-in-Picture window), so leaving the page or retrying releases it.
   const mediaRef = useCallback((node: (HTMLVideoElement & HTMLAudioElement) | null) => {
     media.current = node
-    return node ? () => releaseMedia(node) : undefined
+    if (!node) return undefined
+    releaseKept()
+    return () => (handedOff.current && document.pictureInPictureElement === node ? keepInPip(node) : releaseMedia(node))
   }, [])
   const bar = useRef<HTMLDivElement>(null)
   const scrub = useRef<HTMLDivElement>(null)
@@ -285,15 +296,23 @@ export function Player(props: Props) {
   useEffect(() => {
     const element = media.current
     if (!element) return
-    const enter = () => setPip(true)
-    const leave = () => setPip(false)
+    const enter = () => {
+      setPip(true)
+      if (!onPip) return
+      handedOff.current = true
+      onPip()
+    }
+    const leave = () => {
+      setPip(false)
+      handedOff.current = false
+    }
     element.addEventListener('enterpictureinpicture', enter)
     element.addEventListener('leavepictureinpicture', leave)
     return () => {
       element.removeEventListener('enterpictureinpicture', enter)
       element.removeEventListener('leavepictureinpicture', leave)
     }
-  }, [attempt, unsupported])
+  }, [attempt, unsupported, onPip])
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else if (document.fullscreenEnabled) void root.current?.requestFullscreen()
@@ -527,6 +546,7 @@ export function Player(props: Props) {
     const el = element()
     if (!el) return
     setDuration(el.duration)
+    if (el.videoWidth > 0 && el.videoHeight > 0) onAspect?.(el.videoWidth / el.videoHeight)
     const entry = loadPosition(userId, fileId)
     const at = resumeAt.current ?? (entry && shouldResume(entry, kind) ? entry.t : null)
     resumeAt.current = null

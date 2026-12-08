@@ -481,19 +481,27 @@ a.cell { color: var(--text); }
 .linkish:hover { text-decoration: underline; }
 
 /* preview (design/mockups/app: .pv) */
-/* The preview is a layer over the folder (design/app-spec.md 13.4): the host is the dimmed, blurred backdrop, .pv-layer / .lb-layer the surface. */
-.pv, .lb { --layer-x: 56px; --layer-y: 40px; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(28px) saturate(1.15); backdrop-filter: blur(28px) saturate(1.15); }
-.pv-layer, .lb-layer { position: absolute; inset: var(--layer-y) var(--layer-x); max-width: 1480px; margin-inline: auto; border-radius: 20px; overflow: hidden; background: #0b0b0d; box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08); display: flex; flex-direction: column; animation: layerin var(--d2) var(--ease-spring) both; }
+/* The preview is a layer over the folder (design/app-spec.md 13.4): the host is the Apple-style glass backdrop (the folder behind, dimmed and blurred), .pv-layer / .lb-layer the board. */
+.pv, .lb { --layer-x: 56px; --layer-y: 40px; background: rgba(18,18,22,.34); -webkit-backdrop-filter: blur(40px) saturate(1.9); backdrop-filter: blur(40px) saturate(1.9); }
+.pv-layer, .lb-layer { border-radius: 20px; overflow: hidden; background: #0b0b0d; box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.1); display: flex; flex-direction: column; animation: layerin var(--d2) var(--ease-spring) both; }
+.lb-layer { position: absolute; inset: var(--layer-y) var(--layer-x); max-width: 1480px; margin-inline: auto; }
+/* The board has no padding and takes the shape of its content: the media decides the size, the backdrop is everything else. */
+.pv-layer { position: relative; width: min(1480px, calc(100% - 2 * var(--layer-x))); height: calc(100% - 2 * var(--layer-y)); }
+.pv-layer:has(.pv-stage.is-image) { width: auto; height: auto; min-width: min(360px, 100%); max-width: calc(100vw - 2 * var(--layer-x)); }
+.pv-layer:has(.pv-stage.is-image) .strip { contain: inline-size; }
+.pv-layer[data-fit=video] { width: min(calc(100vw - 2 * var(--layer-x)), calc((100dvh - 2 * var(--layer-y)) * var(--ar))); height: auto; aspect-ratio: var(--ar); min-width: min(360px, 100%); max-height: calc(100dvh - 2 * var(--layer-y)); }
+.pv-layer[data-fit=pdf] { width: min(calc(100% - 2 * var(--layer-x)), 920px); }
 @keyframes layerin { from { opacity: 0; transform: scale(.96); } }
 @keyframes layerup { from { transform: translateY(100%); } }
 .pv::backdrop { background: transparent; }
 .pv { position: fixed; inset: 0; z-index: 75; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #f5f5f7; }
-.pv[open] { display: block; animation: fadein var(--d2) var(--ease); }
+.pv[open] { display: grid; place-items: center; animation: fadein var(--d2) var(--ease); }
 @keyframes fadein { from { opacity: 0; } }
 @media (max-width: 1099px) { .pv, .lb { --layer-x: 32px; --layer-y: 28px; } }
 @media (max-width: 699px) {
   .pv, .lb { --layer-x: 0px; --layer-y: 0px; background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .pv-layer, .lb-layer { border-radius: 0; max-width: none; box-shadow: none; animation-name: layerup; animation-timing-function: var(--ease); animation-duration: .35s; }
+  .pv-layer, .pv-layer:has(.pv-stage.is-image), .pv-layer[data-fit] { width: 100%; height: 100%; aspect-ratio: auto; max-height: none; }
 }
 @media (prefers-reduced-transparency: reduce) { .pv, .lb { background: rgba(0,0,0,.78); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { .pv-layer, .lb-layer { animation-name: fadein; } }
@@ -503,8 +511,11 @@ a.cell { color: var(--text); }
 .pv .ibtn { color: #f5f5f7; background: rgba(120,120,128,.32); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .pv .ibtn:hover { background: rgba(120,120,128,.5); }
 .pv-stage { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 64px 80px 12px; position: relative; touch-action: pan-y; }
+.pv-stage.is-image { display: block; padding: 0; line-height: 0; }
 .pv-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; }
 .pv-img img { max-width: 100%; max-height: calc(100dvh - 160px - 2 * var(--layer-y)); object-fit: contain; border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: pop var(--d2) var(--ease); user-select: none; }
+.pv-stage.is-image .pv-img img { display: block; max-width: calc(100vw - 2 * var(--layer-x)); max-height: calc(100dvh - 2 * var(--layer-y)); border-radius: 0; box-shadow: none; }
+.pv-layer:has(.strip) .pv-stage.is-image .pv-img img { max-height: calc(100dvh - 2 * var(--layer-y) - 84px); }
 .pv-img.loading { width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2); border-top-color: #fff; animation: spin 1s linear infinite; }
 .pv-img.loading img { opacity: 0; position: absolute; }
 .pv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; }
@@ -519,6 +530,7 @@ a.cell { color: var(--text); }
 .pv-state .big.gray { background: rgba(255,255,255,.1); color: #a1a1a6; }
 @media (max-width: 699px) {
   .pv-stage { padding: 56px 0 8px; }
+  .pv-stage.is-image { display: grid; padding: 56px 0 8px; line-height: normal; }
   .pv-nav { display: none; }
   .pv-img img { border-radius: 0; max-height: calc(100dvh - 136px); }
   .strip { height: 72px; justify-content: flex-start; }
