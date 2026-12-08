@@ -4,7 +4,7 @@ import { byRegion, checkPhone, filterCountries, formatPhone, listCountries, regi
 import { canRemove, challengeTarget, checkName, cleanCode, isCodeComplete, isPasswordLongEnough, normalizeEmail, secondsLeft } from './model'
 
 const id = (provider: string, identifier: string, managed_by: string | null = null): Identity => ({ provider, identifier, verified: true, managed_by })
-const user = (...identities: Identity[]): User => ({ id: 'u', username: 'Ann', email: null, phone: null, has_password: true, identities })
+const user = (...identities: Identity[]): User => ({ id: 'u', username: 'Ann', email: null, phone: null, has_password: true, identities, approve_new_devices: false })
 
 describe('checkName', () => {
   it('follows the server limits after trimming, counting characters', () => {

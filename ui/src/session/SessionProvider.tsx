@@ -11,7 +11,7 @@ import {
 import { firebaseLogin } from '../api/firebase'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { forgetPositions } from '../player/storage'
-import { SessionContext, type Session } from './useSession'
+import { SessionContext, type Session, type SignInOutcome } from './useSession'
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ phase: 'loading' })
@@ -43,9 +43,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(undefined)
   }, [])
 
-  const signIn = useCallback(async (credentials: Credentials) => {
-    const user = await apiLogin(credentials)
-    setSession({ phase: 'authed', user })
+  const signIn = useCallback(async (credentials: Credentials): Promise<SignInOutcome> => {
+    const result = await apiLogin(credentials)
+    if (result.status === 'signed_in') setSession({ phase: 'authed', user: result.user })
+    return result.status === 'signed_in' ? ({ status: 'signed_in' } as const) : result
   }, [])
 
   const signUp = useCallback(async (registration: Registration) => {
@@ -54,10 +55,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return result.status
   }, [])
 
-  const signInWithGoogle = useCallback(async (idToken: string) => {
+  const signInWithGoogle = useCallback(async (idToken: string): Promise<SignInOutcome> => {
     const result = await firebaseLogin(idToken)
     if (result.status === 'signed_in') setSession({ phase: 'authed', user: result.user })
-    return result.status
+    return result.status === 'signed_in' ? ({ status: 'signed_in' } as const) : result
   }, [])
 
   const signOut = useCallback(async () => {

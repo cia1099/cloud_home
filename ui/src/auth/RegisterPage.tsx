@@ -1,11 +1,13 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useCallback, useId, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
+import type { ApprovalRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
+import { ApprovalWait } from './ApprovalWait'
 import { AuthLayout } from './AuthLayout'
 import { GoogleButton } from './GoogleButton'
 import { PasswordField } from './PasswordField'
@@ -15,7 +17,7 @@ type Method = 'email' | 'phone'
 
 export function RegisterPage() {
   const { t } = useI18n()
-  const { session, signUp } = useSession()
+  const { session, signUp, setUser } = useSession()
   const navigate = useNavigate()
   const id = useId()
   const [username, setUsername] = useState('')
@@ -25,6 +27,8 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<MessageKey | null>(null)
   const [status, setStatus] = useState<StatusKind | null>(null)
+  const [approval, setApproval] = useState<ApprovalRequest | null>(null)
+  const leaveApproval = useCallback(() => setApproval(null), [])
 
   if (session.phase === 'authed') return <Navigate to="/files" replace />
 
@@ -48,6 +52,14 @@ export function RegisterPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (approval) {
+    return (
+      <AuthLayout>
+        <ApprovalWait request={approval} onApproved={setUser} onBack={leaveApproval} />
+      </AuthLayout>
+    )
   }
 
   if (status) {
@@ -111,7 +123,7 @@ export function RegisterPage() {
           {t('auth.register')}
         </button>
       </form>
-      <GoogleButton />
+      <GoogleButton onApproval={setApproval} />
       <p className="auth-foot">
         {t('auth.have_account')} <Link to="/signin">{t('auth.sign_in')}</Link>
       </p>

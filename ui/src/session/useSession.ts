@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Credentials, Registration, User } from '../api/auth'
+import type { ApprovalRequest, Credentials, Registration, User } from '../api/auth'
 
 export type Session =
   | { phase: 'loading' }
@@ -7,13 +7,16 @@ export type Session =
   | { phase: 'anon'; expired: boolean }
   | { phase: 'authed'; user: User }
 
+/** `approval_needed`: this device must be approved in the account's chat first; no session exists yet. */
+export type SignInOutcome = { status: 'signed_in' | 'pending_approval' } | { status: 'approval_needed'; request: ApprovalRequest }
+
 export interface SessionApi {
   session: Session
-  signIn: (credentials: Credentials) => Promise<void>
+  signIn: (credentials: Credentials) => Promise<SignInOutcome>
   /** Resolves to `pending_approval` when the account waits for the administrator (no session is created). */
   signUp: (registration: Registration) => Promise<'signed_in' | 'pending_approval'>
-  /** Finishes a third-party sign-in; resolves like `signUp` (`pending_approval` creates no session). */
-  signInWithGoogle: (idToken: string) => Promise<'signed_in' | 'pending_approval'>
+  /** Finishes a third-party sign-in; `pending_approval` (administrator) creates no session. */
+  signInWithGoogle: (idToken: string) => Promise<SignInOutcome>
   signOut: () => Promise<void>
   /** Replaces the signed-in user after a profile change (the API returns the updated user). */
   setUser: (user: User) => void

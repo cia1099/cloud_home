@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { RegisterResult, User } from './auth'
+import type { ApprovalRequest, LoginResult, User } from './auth'
 
 export type ProviderStatus = 'off' | 'available' | 'unavailable'
 
@@ -18,11 +18,13 @@ export interface FirebaseConfig {
 
 export const fetchFirebaseConfig = () => api<FirebaseConfig>('/auth/firebase/config')
 
-/** `200` signs the user in; `202` means the new account waits for the administrator. */
-export async function firebaseLogin(idToken: string): Promise<RegisterResult> {
-  const result = await api<{ status: 'pending_approval' } | { user: User }>('/auth/firebase/login', {
+/** `200` signs the user in; `202` waits for the administrator (new account) or for the chat (new device, has a `request_id`). */
+export async function firebaseLogin(idToken: string): Promise<LoginResult | { status: 'pending_approval' }> {
+  const result = await api<{ user: User } | { status: 'pending_approval'; request_id?: undefined } | ({ status: 'pending_approval' } & ApprovalRequest)>('/auth/firebase/login', {
     method: 'POST',
     body: { id_token: idToken },
   })
-  return 'user' in result ? { status: 'signed_in', user: result.user } : { status: 'pending_approval' }
+  if ('user' in result) return { status: 'signed_in', user: result.user }
+  if (result.request_id === undefined) return { status: 'pending_approval' }
+  return { status: 'approval_needed', request: result }
 }

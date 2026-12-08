@@ -1,11 +1,13 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
+import type { ApprovalRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
+import { ApprovalWait } from './ApprovalWait'
 import { AuthLayout } from './AuthLayout'
 import { GoogleButton } from './GoogleButton'
 import { PasswordField } from './PasswordField'
@@ -14,14 +16,16 @@ import { StatusScreen, type StatusKind } from './StatusScreen'
 
 export function SignInPage() {
   const { t } = useI18n()
-  const { session, signIn } = useSession()
+  const { session, signIn, setUser } = useSession()
   const location = useLocation()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<'credentials' | MessageKey | null>(null)
   const [status, setStatus] = useState<StatusKind | null>(null)
+  const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const identifierRef = useRef<HTMLInputElement>(null)
+  const leaveApproval = useCallback(() => setApproval(null), [])
 
   if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
 
@@ -30,7 +34,8 @@ export function SignInPage() {
     setBusy(true)
     setFailure(null)
     try {
-      await signIn({ identifier: identifier.trim(), password })
+      const outcome = await signIn({ identifier: identifier.trim(), password })
+      if (outcome.status === 'approval_needed') setApproval(outcome.request)
     } catch (cause) {
       // The same message on both fields for 401: never hint which one was wrong.
       if (cause instanceof ApiError && cause.code === 'ACCOUNT_PENDING') setStatus('account-pending')
@@ -44,6 +49,14 @@ export function SignInPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (approval) {
+    return (
+      <AuthLayout>
+        <ApprovalWait request={approval} onApproved={setUser} onBack={leaveApproval} />
+      </AuthLayout>
+    )
   }
 
   if (status) {
@@ -102,7 +115,7 @@ export function SignInPage() {
           {t('auth.sign_in')}
         </button>
       </form>
-      <GoogleButton />
+      <GoogleButton onApproval={setApproval} />
       <p className="auth-foot">
         {t('auth.no_account')} <Link to="/register">{t('auth.register')}</Link>
       </p>

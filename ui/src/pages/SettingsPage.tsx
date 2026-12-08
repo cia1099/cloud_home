@@ -52,6 +52,14 @@ export function SettingsPage() {
             <ChatCell />
           </section>
           <section>
+            <div className="cell-list">
+              <Link className="cell" to="/settings/devices">
+                <span className="lbl">{t('devices.title')}</span>
+                <Icon name="chevR" size={16} />
+              </Link>
+            </div>
+          </section>
+          <section>
             <h2 className="group-label">{t('account.methods')}</h2>
             <SignInMethods user={user} />
           </section>

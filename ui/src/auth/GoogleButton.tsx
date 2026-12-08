@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import type { ApprovalRequest } from '../api/auth'
 import { fetchFirebaseConfig, fetchProviders } from '../api/firebase'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
@@ -10,7 +11,7 @@ import { useSession } from '../session/useSession'
 import { googleIdToken, PopupClosed } from './googleSignIn'
 
 /** "Continue with Google": hidden when the server has it off, disabled while it is temporarily unavailable. */
-export function GoogleButton() {
+export function GoogleButton({ onApproval }: { onApproval: (request: ApprovalRequest) => void }) {
   const { t } = useI18n()
   const { state } = useRemote(fetchProviders)
   const { signInWithGoogle } = useSession()
@@ -26,7 +27,9 @@ export function GoogleButton() {
     setFailure(null)
     try {
       const idToken = await googleIdToken(await fetchFirebaseConfig())
-      if ((await signInWithGoogle(idToken)) === 'pending_approval') navigate('/pending', { replace: true })
+      const outcome = await signInWithGoogle(idToken)
+      if (outcome.status === 'pending_approval') navigate('/pending', { replace: true })
+      else if (outcome.status === 'approval_needed') onApproval(outcome.request)
     } catch (cause) {
       if (!(cause instanceof PopupClosed)) setFailure(errorKey(cause))
     } finally {

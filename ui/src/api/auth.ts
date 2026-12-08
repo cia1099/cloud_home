@@ -17,7 +17,29 @@ export interface User {
   has_password: boolean
   /** Email, phone and third-party identifiers (never the password). */
   identities: Identity[]
+  /** New devices wait for approval in the connected chat. */
+  approve_new_devices: boolean
 }
+
+/** A sign-in that waits for the account's chat to approve this device (HTTP 202 with a `request_id`). */
+export interface ApprovalRequest {
+  request_id: string
+  expires_at: string
+  chat_name: string | null
+  device_label: string
+  ip: string
+}
+
+export type ApprovalStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled'
+
+/** The first read after `approved` also sets the session cookie. */
+export interface ApprovalState {
+  status: ApprovalStatus
+  user: User | null
+}
+
+/** What a sign-in answers: a session, or a request to approve in the chat. */
+export type LoginResult = { status: 'signed_in'; user: User } | { status: 'approval_needed'; request: ApprovalRequest }
 
 export interface Credentials {
   identifier: string
@@ -36,10 +58,16 @@ export type RegisterResult = { status: 'signed_in'; user: User } | { status: 'pe
 
 export const fetchMe = (signal?: AbortSignal) => api<User>('/auth/me', { signal })
 
-export async function login(credentials: Credentials): Promise<User> {
-  const result = await api<{ user: User }>('/auth/login', { method: 'POST', body: credentials })
-  return result.user
+export async function login(credentials: Credentials): Promise<LoginResult> {
+  const result = await api<{ user: User } | ({ status: 'pending_approval' } & ApprovalRequest)>('/auth/login', { method: 'POST', body: credentials })
+  return 'user' in result ? { status: 'signed_in', user: result.user } : { status: 'approval_needed', request: result }
 }
+
+export const fetchApproval = (id: string, signal?: AbortSignal) => api<ApprovalState>(`/auth/approval/${id}`, { signal })
+
+export const resendApproval = (id: string) => api<{ ok: true }>(`/auth/approval/${id}/resend`, { method: 'POST' })
+
+export const cancelApproval = (id: string) => api<{ ok: true }>(`/auth/approval/${id}/cancel`, { method: 'POST' })
 
 export async function register(registration: Registration): Promise<RegisterResult> {
   const result = await api<{ status: 'pending_approval' } | { user: User }>('/auth/register', {
