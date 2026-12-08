@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { fetchFirebaseConfig, fetchProviders, firebaseLogin } from '../api/firebase'
-import { googleIdToken, PopupClosed } from './googleSignIn'
+import { firebaseFailure, googleIdToken, PopupClosed } from './googleSignIn'
 
 const sdk = vi.hoisted(() => ({
   initializeApp: vi.fn(() => ({ name: 'app' })),
@@ -84,5 +84,22 @@ describe('googleIdToken', () => {
     const boom = new Error('boom')
     sdk.signInWithPopup.mockRejectedValueOnce(boom)
     await expect(googleIdToken(config)).rejects.toBe(boom)
+  })
+})
+
+describe('firebaseFailure', () => {
+  it('explains the console setting for each known code and names the host', () => {
+    expect(firebaseFailure({ code: 'auth/unauthorized-domain' }, '192.168.1.20')).toEqual({ key: 'oauth.err.unauthorized_domain', params: { host: '192.168.1.20', code: 'auth/unauthorized-domain' } })
+    expect(firebaseFailure({ code: 'auth/operation-not-supported-in-this-environment' }, 'h')?.key).toBe('oauth.err.unsupported')
+    expect(firebaseFailure({ code: 'auth/popup-blocked' }, 'h')?.key).toBe('oauth.err.popup_blocked')
+    expect(firebaseFailure({ code: 'auth/operation-not-allowed' }, 'h')?.key).toBe('oauth.err.not_allowed')
+    expect(firebaseFailure({ code: 'auth/invalid-api-key' }, 'h')?.key).toBe('oauth.err.bad_config')
+    expect(firebaseFailure({ code: 'auth/network-request-failed' }, 'h')?.key).toBe('oauth.err.network')
+  })
+
+  it('shows the code for an unknown Firebase error and ignores other errors', () => {
+    expect(firebaseFailure({ code: 'auth/something-new' }, 'h')).toMatchObject({ key: 'oauth.err.other', params: { code: 'auth/something-new' } })
+    expect(firebaseFailure(new ApiError(503, 'SIGNIN_UNAVAILABLE', 'x'), 'h')).toBeNull()
+    expect(firebaseFailure(new Error('x'), 'h')).toBeNull()
   })
 })

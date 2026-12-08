@@ -8,7 +8,7 @@ import { useRemote } from '../data/useRemote'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
-import { googleIdToken, PopupClosed } from './googleSignIn'
+import { firebaseFailure, googleIdToken, PopupClosed } from './googleSignIn'
 
 /** "Continue with Google": hidden when the server has it off, disabled while it is temporarily unavailable. */
 export function GoogleButton({ onApproval }: { onApproval: (request: ApprovalRequest) => void }) {
@@ -17,7 +17,7 @@ export function GoogleButton({ onApproval }: { onApproval: (request: ApprovalReq
   const { signInWithGoogle } = useSession()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<MessageKey | null>(null)
+  const [failure, setFailure] = useState<{ key: MessageKey; params?: Record<string, string> } | null>(null)
 
   if (state.status !== 'ready' || state.data === 'off') return null
   const unavailable = state.data === 'unavailable'
@@ -31,7 +31,7 @@ export function GoogleButton({ onApproval }: { onApproval: (request: ApprovalReq
       if (outcome.status === 'pending_approval') navigate('/pending', { replace: true })
       else if (outcome.status === 'approval_needed') onApproval(outcome.request)
     } catch (cause) {
-      if (!(cause instanceof PopupClosed)) setFailure(errorKey(cause))
+      if (!(cause instanceof PopupClosed)) setFailure(firebaseFailure(cause, window.location.hostname) ?? { key: errorKey(cause) })
     } finally {
       setBusy(false)
     }
@@ -50,7 +50,7 @@ export function GoogleButton({ onApproval }: { onApproval: (request: ApprovalReq
         {failure && (
           <p className="hint err">
             <Icon name="alert" size={16} />
-            {t(failure)}
+            {t(failure.key, failure.params)}
           </p>
         )}
       </div>
