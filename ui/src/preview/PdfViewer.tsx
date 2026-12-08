@@ -52,11 +52,11 @@ export default function PdfViewer({ src, name, download }: Props) {
   }, [src])
 
   const ready = load.status === 'ready'
-  // The width a page has at 100%: the scroller's width less its padding, capped for big screens.
+  // The width a page has at 100%: the scroller's whole width (the board hugs the page), capped for big screens.
   useLayoutEffect(() => {
     const element = scroller.current
     if (!element || !ready) return
-    const measure = () => setFit(Math.min(MAX_FIT_WIDTH, element.clientWidth - 24))
+    const measure = () => setFit(Math.min(MAX_FIT_WIDTH, element.clientWidth))
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)

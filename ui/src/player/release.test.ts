@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { pauseOthers, releaseMedia, type MediaDocument } from './release'
+import { keepInPip, pauseOthers, releaseKept, releaseMedia, type MediaDocument } from './release'
 
 const fake = (paused = false) => ({ paused, pause: vi.fn(), removeAttribute: vi.fn(), load: vi.fn() }) as unknown as HTMLMediaElement & { pause: ReturnType<typeof vi.fn>; removeAttribute: ReturnType<typeof vi.fn>; load: ReturnType<typeof vi.fn> }
 
@@ -37,5 +37,60 @@ describe('pauseOthers', () => {
     expect(playing.pause).toHaveBeenCalledOnce()
     expect(idle.pause).not.toHaveBeenCalled()
     expect(current.pause).not.toHaveBeenCalled()
+  })
+})
+
+describe('keepInPip', () => {
+  const none: MediaDocument = { querySelectorAll: () => [] }
+  const pipVideo = () => {
+    const listeners: Record<string, () => void> = {}
+    const video = Object.assign(fake(), {
+      remove: vi.fn(),
+      addEventListener: vi.fn((name: string, handler: () => void) => {
+        listeners[name] = handler
+      }),
+    })
+    return { video, listeners }
+  }
+
+  it('parks the element in the page and keeps it playing', () => {
+    const { video } = pipVideo()
+    const host = { appendChild: vi.fn() }
+    keepInPip(video, host, none)
+    expect(host.appendChild).toHaveBeenCalledWith(video)
+    expect(video.pause).not.toHaveBeenCalled()
+    releaseKept({ querySelectorAll: () => [] })
+  })
+
+  it('releases it when the Picture-in-Picture window closes', () => {
+    const { video, listeners } = pipVideo()
+    keepInPip(video, { appendChild: vi.fn() }, none)
+    listeners.leavepictureinpicture?.()
+    expect(video.remove).toHaveBeenCalled()
+    expect(video.pause).toHaveBeenCalled()
+    expect(video.removeAttribute).toHaveBeenCalledWith('src')
+  })
+
+  it('releases it, and leaves the window, when another player starts', () => {
+    const { video } = pipVideo()
+    const exit = vi.fn(() => Promise.resolve())
+    keepInPip(video, { appendChild: vi.fn() }, none)
+    releaseKept({ pictureInPictureElement: video, exitPictureInPicture: exit, querySelectorAll: () => [] })
+    expect(video.pause).toHaveBeenCalled()
+    expect(exit).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing when nothing is parked', () => {
+    expect(() => releaseKept({ querySelectorAll: () => [] })).not.toThrow()
+  })
+
+  it('a second parked element replaces the first', () => {
+    const first = pipVideo()
+    const second = pipVideo()
+    keepInPip(first.video, { appendChild: vi.fn() }, none)
+    keepInPip(second.video, { appendChild: vi.fn() }, none)
+    expect(first.video.pause).toHaveBeenCalled()
+    expect(second.video.pause).not.toHaveBeenCalled()
+    releaseKept({ querySelectorAll: () => [] })
   })
 })

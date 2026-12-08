@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
 import { thumbnailUrl, type FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -12,6 +12,8 @@ import { LazyPdfViewer } from './LazyPdfViewer'
 import { neighbor, ownSource, stripWindow, swipeDelta, type MediaKind, type MediaSource } from './model'
 
 const STRIP_RADIUS = 12
+/** The board of a video before its size is known. */
+const DEFAULT_RATIO = 16 / 9
 
 interface Props {
   item: FileItem
@@ -37,6 +39,8 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
   const dialog = useRef<HTMLDialogElement>(null)
   const [unsaved, setUnsaved] = useState(false)
   const [askClose, setAskClose] = useState(false)
+  // The shape of the video, once known: the board takes it (a wide video fills the board edge to edge).
+  const [aspect, setAspect] = useState<{ id: string; ratio: number } | null>(null)
   const resolveImage = useMemo(() => (source === ownSource ? folderResolver(item.parent_id) : undefined), [source, item.parent_id])
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const ids = gallery.map((g) => g.id)
@@ -90,7 +94,11 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
       onKeyDown={onKeyDown}
       {...backdrop}
     >
-      <div className="pv-layer">
+      <div
+        className="pv-layer"
+        data-fit={kind === 'video' ? 'video' : kind === 'pdf' ? 'pdf' : undefined}
+        style={kind === 'video' ? ({ '--ar': aspect?.id === item.id ? aspect.ratio : DEFAULT_RATIO } as CSSProperties) : undefined}
+      >
         <div className="pv-top">
           <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={requestClose}>
             <Icon name="x" size={20} />
@@ -151,6 +159,8 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
                 }}
                 autoStart={autoStart}
                 embed={false}
+                onAspect={(ratio) => setAspect({ id: item.id, ratio })}
+                onPip={onClose}
               />
             )
           }
@@ -242,7 +252,7 @@ function MediaStage({ item, source, player, variant, children, onTouchStart, onT
   )
 
   return (
-    <div className="pv-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className={loaded && !failed ? 'pv-stage is-image' : 'pv-stage'} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {media}
       {children}
     </div>
