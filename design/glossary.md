@@ -973,3 +973,236 @@ Used by `design/mockups/folder-colors/index.html` and `design/folder-colors-spec
 | a11y.fc.item | {kind} {name}, {c} | {kind} {name}，{c} | {kind} {name}，{c} | row/tile label when coloured; omitted when None. Reuses `folder`, “Move to Trash”, “Undo”, “Done” from table E |
 | fc.folder | Folder | 文件夹 | 資料夾 | accessible name prefix |
 | fc.done | Done | 完成 | 完成 | phone sheet button |
+
+## I. Chat link, password reset, devices, sign-in methods (R-091 to R-094)
+
+Generated from `design/mockups/chat-security/i18n.js` by `bun design/mockups/chat-security/tools/glossary.js`: edit the .js file and regenerate, do not hand-edit the tables. Placeholders `{name}`, `{date}`, `{time}`, `{n}`, `{device}`, `{ip}`, `{link}`, `{provider}` are filled by the app (dates and times through `Intl`). Words reused from other tables (Cancel, Sign In, Sign Out, Done, Copy, Password, New password, Try Again, Change Password) keep their wording from table E. `⏎` marks a line break in a bot message.
+
+Wording decisions (Traditional is native Taiwan usage, not converted):
+
+| Concept | English | 简体中文 | 繁體中文 (Taiwan) | Why |
+|---|---|---|---|---|
+| Device | device | 设备 | 裝置 | 裝置 is the Taiwan term; 設備 reads as equipment |
+| Connect (a chat) | Connect / Disconnect | 连接 / 断开连接 | 連接 / 中斷連接 | for the chat; 連結 is kept for “link” of sign-in methods and for a URL, so the two never collide |
+| Link (a sign-in method) | Link / Unlink | 关联 / 取消关联 | 連結 / 解除連結 | Taiwan account pages say 連結帳號; a URL is 連結 too, which is why the chat uses 連接 |
+| Approve (a sign-in) | Approve / Decline | 批准 / 拒绝 | 核准 / 拒絕 | same 核准 as account approval in table E |
+| Private chat | private chat | 私聊 | 私人聊天 | Telegram Taiwan uses 聊天; 私聊 is the common mainland wording |
+| Group | group | 群组 | 群組 |  |
+| Bot | bot | 机器人 | 機器人 |  |
+| Alert (new sign-in) | alert | 提醒 | 通知 | Taiwan says 通知 for a message that tells you something happened |
+| QR code | QR code | 二维码 | QR code | Taiwan keeps the Latin name; 二維條碼 is formal and rarely used |
+| Reset (password) | reset | 重设 | 重設 |  |
+| Sign out (a device) | Sign Out | 退出登录 | 登出 | reuses table E; “Sign Out Everywhere Else” = 退出其他所有设备 / 登出其他所有裝置 |
+| Sign-in methods (this page) | Sign-in Methods | 登录方法 | 登入方法 | new page of R-093. Table E’s “Ways to sign in” (email and phone list) is renamed “Email and Phone” (邮箱和手机号 / 電子郵件與手機號碼) so the two never share a name |
+| Hide My Email | Hide My Email | 隐藏邮件地址 | 隱藏我的電子郵件地址 | the names Apple itself uses in each region |
+| Owner (of the box) | owner | 所有者 | 擁有者 | the person who set up this Cloud Home |
+
+### I1. Settings page (Security group)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.st.security | Security | 安全 | 安全性 |
+| cs.st.chat_off | Get reset links and sign-in alerts in a private chat | 在私聊中接收重设链接和登录提醒 | 在私人聊天中接收重設連結與登入通知 |
+| cs.st.chat_on | Connected: {name} | 已连接：{name} | 已連接：{name} |
+| cs.st.chat_unset | Not set up on this Cloud Home | 此 Cloud Home 尚未设置 | 此 Cloud Home 尚未設定 |
+| cs.st.dev_n | Signed in on {n} devices | 已在 {n} 台设备上登录 | 已在 {n} 台裝置上登入 |
+| cs.st.mt_sub | Password and Google | 密码和 Google | 密碼與 Google |
+| cs.st.email_phone | Email and Phone | 邮箱和手机号 | 電子郵件與手機號碼 |
+
+### I2. Connect Telegram (R-091)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.chat.title | Connect Telegram | 连接 Telegram | 連接 Telegram |
+| cs.chat.lead | Get password reset links and sign-in alerts in a private chat with the Cloud Home bot. | 在与 Cloud Home 机器人的私聊中接收重设密码链接和登录提醒。 | 在與 Cloud Home 機器人的私人聊天中接收重設密碼連結與登入通知。 |
+| cs.chat.benefit1 | A reset link if you forget your password | 忘记密码时收到重设链接 | 忘記密碼時收到重設連結 |
+| cs.chat.benefit2 | An alert when a new device signs in | 新设备登录时收到提醒 | 有新裝置登入時收到通知 |
+| cs.chat.benefit3 | Optional: new devices wait for your approval | 可选：新设备需经你批准才能登录 | 可選：新裝置須經你核准才能登入 |
+| cs.chat.step1 | Scan the code with your phone camera. | 用手机相机扫描二维码。 | 用手機相機掃描 QR code。 |
+| cs.chat.step2 | Telegram opens the bot. Tap Start. | Telegram 会打开机器人，点按“开始”。 | Telegram 會開啟機器人，點一下「開始」。 |
+| cs.chat.step3 | This page updates by itself. | 此页面会自动更新。 | 此頁面會自動更新。 |
+| cs.chat.qr_alt | QR code that opens the Cloud Home bot in Telegram. The same link is behind Open Telegram. | 在 Telegram 中打开 Cloud Home 机器人的二维码，与“打开 Telegram”按钮是同一个链接。 | 在 Telegram 中開啟 Cloud Home 機器人的 QR code，與「開啟 Telegram」按鈕是同一個連結。 |
+| cs.chat.cant_scan | Can’t scan? | 无法扫描？ | 無法掃描？ |
+| cs.chat.manual | Open the bot and send it this message. | 打开机器人并发送这条消息。 | 開啟機器人並傳送這則訊息。 |
+| cs.chat.bot | Bot | 机器人 | 機器人 |
+| cs.chat.code | Code | 连接码 | 連接碼 |
+| cs.chat.msg | Message | 消息 | 訊息 |
+| cs.chat.open | Open Telegram | 打开 Telegram | 開啟 Telegram |
+| cs.chat.open_hint | Opens the bot on this phone. Tap Start there. | 在这部手机上打开机器人，然后点按“开始”。 | 在這支手機上開啟機器人，然後點一下「開始」。 |
+| cs.chat.show_qr | Show QR Code for Another Device | 为另一台设备显示二维码 | 為另一台裝置顯示 QR code |
+| cs.chat.valid | Valid for {time} | 有效时间 {time} | 有效時間 {time} |
+| cs.chat.new_code | Get New Code | 获取新连接码 | 取得新連接碼 |
+| cs.chat.waiting | Waiting for you to tap Start in Telegram… | 正在等待你在 Telegram 中点按“开始”… | 正在等待你在 Telegram 中點一下「開始」… |
+| cs.chat.private_only | Use a private chat with the bot. Groups are ignored. | 请使用与机器人的私聊，群组会被忽略。 | 請使用與機器人的私人聊天，群組會被忽略。 |
+| cs.chat.expired_t | This code has expired | 连接码已过期 | 連接碼已過期 |
+| cs.chat.expired_x | A code works for 10 minutes and only once. Get a new one to try again. | 连接码有效期 10 分钟，且只能使用一次。请获取新的连接码重试。 | 連接碼有效 10 分鐘，且只能使用一次。請取得新的連接碼再試一次。 |
+| cs.chat.refused_t | That chat is already connected to another account | 该聊天已连接到另一个账户 | 該聊天已連接到另一個帳號 |
+| cs.chat.refused_x | A Telegram chat can belong to one Cloud Home account. Use a different Telegram account, or disconnect it from the other account first. | 一个 Telegram 聊天只能属于一个 Cloud Home 账户。请换一个 Telegram 账号，或先在另一个账户中断开连接。 | 一個 Telegram 聊天只能屬於一個 Cloud Home 帳號。請換一個 Telegram 帳號，或先在另一個帳號中中斷連接。 |
+| cs.chat.linked_t | Connected | 已连接 | 已連接 |
+| cs.chat.private_chat | Private chat with {bot} | 与 {bot} 的私聊 | 與 {bot} 的私人聊天 |
+| cs.chat.since | Connected {date} | 连接于 {date} | 連接於 {date} |
+| cs.chat.masked_note | Only part of the name is shown, to protect your privacy. | 为保护隐私，仅显示部分名称。 | 為保護隱私，僅顯示部分名稱。 |
+| cs.chat.disconnect | Disconnect | 断开连接 | 中斷連接 |
+| cs.chat.disc_t | Disconnect Telegram? | 断开 Telegram 连接？ | 要中斷 Telegram 連接嗎？ |
+| cs.chat.disc_x | You will stop getting reset links and sign-in alerts. “Approve New Devices” will be turned off. | 你将不再收到重设链接和登录提醒，“批准新设备”也会一并关闭。 | 你將不再收到重設連結與登入通知，「核准新裝置」也會一併關閉。 |
+| cs.chat.connected_toast | Telegram connected | 已连接 Telegram | 已連接 Telegram |
+| cs.chat.disconnected_toast | Telegram disconnected | 已断开 Telegram 连接 | 已中斷 Telegram 連接 |
+| cs.chat.off_t | Chat is not set up | 尚未设置聊天功能 | 尚未設定聊天功能 |
+| cs.chat.off_x | The owner of this Cloud Home needs to set up the Telegram bot before accounts can connect. Ask them to do it; nothing is needed from you. | 需要由这台 Cloud Home 的所有者先设置 Telegram 机器人，账户才能连接。请告诉他们，你这边无需任何操作。 | 需要由這台 Cloud Home 的擁有者先設定 Telegram 機器人，帳號才能連接。請告訴他們，你這邊不需要做任何事。 |
+| cs.chat.off_admin | As an administrator you can set it up on the Cloud Home itself. The setup guide shows how. | 作为管理员，你可以在 Cloud Home 主机上设置。设置指南会告诉你怎么做。 | 身為管理員，你可以在 Cloud Home 主機上設定。設定指南會告訴你怎麼做。 |
+| cs.chat.guide | Setup Guide | 设置指南 | 設定指南 |
+| cs.chat.load_err | Couldn’t load the chat connection. | 无法载入聊天连接状态。 | 無法載入聊天連接狀態。 |
+
+### I3. Devices (R-094)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.dev.title | Devices | 设备 | 裝置 |
+| cs.dev.lead | Where you are signed in. Sign out any you don’t recognise. | 你登录过的位置。不认识的设备可以退出登录。 | 你已登入的位置。不認得的裝置可以登出。 |
+| cs.dev.this | This device | 本设备 | 這台裝置 |
+| cs.dev.active_now | Active now | 正在使用 | 使用中 |
+| cs.dev.last_active | Last active {when} | 最近活动 {when} | 最近使用 {when} |
+| cs.dev.signed_in | Signed in {date} | 登录于 {date} | 登入於 {date} |
+| cs.dev.new_chip | New sign-in | 新登录 | 新登入 |
+| cs.dev.not_you | Not you? Sign it out and change your password. | 不是你？请退出该设备并修改密码。 | 不是你嗎？請登出該裝置並變更密碼。 |
+| cs.dev.signout_others | Sign Out Everywhere Else | 退出其他所有设备 | 登出其他所有裝置 |
+| cs.dev.so_t | Sign out {n} other devices? | 要退出其他 {n} 台设备吗？ | 要登出其他 {n} 台裝置嗎？ |
+| cs.dev.so_x | They are signed out at once and must sign in again. This device stays signed in. | 它们会立即退出登录，需要重新登录。本设备保持登录。 | 它們會立即登出，需要重新登入。這台裝置會維持登入。 |
+| cs.dev.so_toast | Signed out {device} | 已退出 {device} | 已登出 {device} |
+| cs.dev.so_all_toast | Signed out {n} other devices | 已退出其他 {n} 台设备 | 已登出其他 {n} 台裝置 |
+| cs.dev.via | Signed in with {method} | 通过{method}登录 | 以{method}登入 |
+| cs.dev.alerts_on | New sign-ins are sent to your Telegram chat. | 新的登录会发送到你的 Telegram 聊天。 | 新的登入會傳送到你的 Telegram 聊天。 |
+| cs.dev.alerts_off | Without a connected chat, new sign-ins only appear here. | 未连接聊天时，新的登录只会显示在这里。 | 未連接聊天時，新的登入只會顯示在這裡。 |
+| cs.dev.approve | Approve New Devices | 批准新设备 | 核准新裝置 |
+| cs.dev.approve_x | A device you haven’t used before waits until you tap Approve in your chat. | 没用过的新设备要等你在聊天中点按“批准”才能登录。 | 沒用過的新裝置要等你在聊天中點一下「核准」才能登入。 |
+| cs.dev.approve_need | Connect Telegram first, so you can always approve. | 请先连接 Telegram，这样你才能随时批准。 | 請先連接 Telegram，這樣你才能隨時核准。 |
+| cs.dev.approve_toast | New devices now need your approval | 新设备现在需要你的批准 | 新裝置現在需要你的核准 |
+| cs.dev.load_err | Couldn’t load your devices. | 无法载入设备列表。 | 無法載入裝置列表。 |
+| cs.dev.offline | You are offline. Devices can’t be changed. | 当前无网络连接，无法更改设备。 | 目前沒有網路連線，無法變更裝置。 |
+
+### I4. Waiting for approval, sign-in side (R-094)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.ap.title | Approve this sign-in in your chat | 请在聊天中批准此次登录 | 請在聊天中核准這次登入 |
+| cs.ap.x | We sent a request to your Telegram chat ({name}). Open it and tap Approve. | 我们已向你的 Telegram 聊天（{name}）发送了请求。打开后点按“批准”。 | 我們已向你的 Telegram 聊天（{name}）傳送要求。開啟後點一下「核准」。 |
+| cs.ap.for | Sign-in from {device} | 来自 {device} 的登录 | 來自 {device} 的登入 |
+| cs.ap.remaining | Waiting, {time} left | 等待中，剩余 {time} | 等待中，剩下 {time} |
+| cs.ap.resend | Send Again | 重新发送 | 重新傳送 |
+| cs.ap.cancel | Cancel Sign-In | 取消登录 | 取消登入 |
+| cs.ap.ok_t | Approved | 已批准 | 已核准 |
+| cs.ap.ok_x | Signing you in… | 正在为你登录… | 正在為你登入… |
+| cs.ap.no_t | Sign-in was declined | 登录已被拒绝 | 登入已被拒絕 |
+| cs.ap.no_x | The request was declined in your chat. If this wasn’t you, reset your password. | 该请求在聊天中被拒绝。如果不是你本人，请重设密码。 | 該要求已在聊天中被拒絕。如果不是你本人，請重設密碼。 |
+| cs.ap.to_t | No answer in time | 未在时限内收到回复 | 未在時限內收到回覆 |
+| cs.ap.to_x | Nothing was approved within 5 minutes, so this sign-in was cancelled. Sign in again to send a new request. | 5 分钟内没有批准，此次登录已取消。重新登录即可发送新请求。 | 5 分鐘內沒有核准，這次登入已取消。重新登入即可傳送新要求。 |
+| cs.ap.reset | Reset Password | 重设密码 | 重設密碼 |
+| cs.back_signin | Back to Sign In | 返回登录 | 返回登入 |
+
+### I5. Forgot password (R-092)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.fg.title | Forgot password? | 忘记密码？ | 忘記密碼？ |
+| cs.fg.sub | Enter your email or phone number. If the account has a connected chat, we send a reset link there. | 输入邮箱或手机号。如果该账户已连接聊天，我们会把重设链接发送到那里。 | 輸入電子郵件或手機號碼。若該帳號已連接聊天，我們會把重設連結傳送到那裡。 |
+| cs.fg.send | Send Reset Link | 发送重设链接 | 傳送重設連結 |
+| cs.fg.sent_t | Check your chat | 请查看你的聊天 | 請查看你的聊天 |
+| cs.fg.sent_x | If this account has a connected chat, a reset link was sent. The link works for 15 minutes. | 如果该账户已连接聊天，重设链接已发送。链接 15 分钟内有效。 | 若該帳號已連接聊天，重設連結已傳送。連結 15 分鐘內有效。 |
+| cs.fg.sent_alt | No chat connected? Sign in with Google or Apple if you linked one, or ask an administrator for a one-time link. | 没有连接聊天？如果关联过 Google 或 Apple，可以用它登录；或向管理员索取一次性链接。 | 沒有連接聊天？若已連結 Google 或 Apple，可用它登入；或向管理員索取一次性連結。 |
+| cs.fg.resend_in | Send again in {s} s | {s} 秒后可再次发送 | {s} 秒後可再次傳送 |
+| cs.fg.limit | Too many attempts. Try again in a few minutes. | 尝试次数过多，请几分钟后再试。 | 嘗試次數過多，請幾分鐘後再試。 |
+
+### I6. Set a new password (R-092)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.rs.title | Set a new password | 设置新密码 | 設定新密碼 |
+| cs.rs.sub | Choose a password you don’t use anywhere else. | 请选择一个未在其他地方使用过的密码。 | 請選擇一組沒有在其他地方使用過的密碼。 |
+| cs.rs.confirm | Confirm password | 确认密码 | 確認密碼 |
+| cs.rs.mismatch | The passwords don’t match. | 两次输入的密码不一致。 | 兩次輸入的密碼不一致。 |
+| cs.rs.short | Use at least 8 characters. | 请至少使用 8 个字符。 | 請至少使用 8 個字元。 |
+| cs.rs.save | Set Password | 设置密码 | 設定密碼 |
+| cs.rs.done_t | Password changed | 密码已修改 | 密碼已變更 |
+| cs.rs.done_x | You were signed out on every other device, and your chat got a confirmation. Sign in with the new password. | 其他所有设备已退出登录，聊天中也收到了确认消息。请用新密码登录。 | 其他所有裝置都已登出，聊天中也收到了確認訊息。請用新密碼登入。 |
+| cs.rs.bad_t | This link doesn’t work | 此链接已失效 | 此連結已失效 |
+| cs.rs.bad_x | It has expired or was already used. A reset link works for 15 minutes, once. | 它已过期或已被使用。重设链接 15 分钟内有效，且只能使用一次。 | 它已過期或已使用過。重設連結 15 分鐘內有效，且只能使用一次。 |
+| cs.rs.request_new | Request a New Link | 重新申请链接 | 重新申請連結 |
+
+### I7. Administration: one-time reset link (R-092)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.ad.accounts | Accounts | 账户 | 帳號 |
+| cs.ad.active | Active | 正常 | 正常 |
+| cs.ad.waiting | Waiting for approval | 等待批准 | 等待核准 |
+| cs.ad.chat_yes | Chat connected | 已连接聊天 | 已連接聊天 |
+| cs.ad.chat_no | No chat | 未连接聊天 | 未連接聊天 |
+| cs.ad.make_menu | Create Reset Link | 创建重设链接 | 建立重設連結 |
+| cs.ad.dlg_t | Create a reset link for {name}? | 为 {name} 创建重设链接？ | 要為 {name} 建立重設連結嗎？ |
+| cs.ad.dlg_x | You get a one-time link to pass on, for example in person. You never see or choose their password. | 你会得到一个一次性链接，可以当面转交。你不会看到，也不会设置对方的密码。 | 你會得到一個一次性連結，可以當面轉交。你不會看到，也不會設定對方的密碼。 |
+| cs.ad.make | Create Link | 创建链接 | 建立連結 |
+| cs.ad.ready_t | Link ready | 链接已生成 | 連結已產生 |
+| cs.ad.ready_x | Shown only once. It works for {time}, one time. Send it to {name} yourself; Cloud Home does not. | 仅显示这一次，{time} 内有效，只能使用一次。请你自己把它发给 {name}，Cloud Home 不会代发。 | 僅顯示這一次，{time} 內有效，只能使用一次。請你自行把它傳給 {name}，Cloud Home 不會代為傳送。 |
+| cs.ad.notified | {name}’s chat was told that a reset link was created. | 已在 {name} 的聊天中通知链接已创建。 | 已在 {name} 的聊天中通知連結已建立。 |
+| cs.ad.no_pending | Not available while the account waits for approval. | 账户等待批准期间不可用。 | 帳號等待核准期間無法使用。 |
+| cs.ad.close_warn | Copy the link first. It can’t be shown again. | 请先复制链接，它不会再次显示。 | 請先複製連結，它不會再次顯示。 |
+| cs.ad.link_copied | Link copied | 已复制链接 | 已複製連結 |
+
+### I8. Sign-in methods (R-093)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.mt.title | Sign-in Methods | 登录方法 | 登入方法 |
+| cs.mt.lead | Every way you can get into this account. Keep at least one. | 进入此账户的所有方式，至少保留一种。 | 進入此帳號的所有方式，至少保留一種。 |
+| cs.mt.pw_x | Stored on this Cloud Home. Works even without internet. | 保存在这台 Cloud Home 上，没有网络也能使用。 | 儲存在這台 Cloud Home 上，沒有網路也能使用。 |
+| cs.mt.pw_none | No password yet | 尚未设置密码 | 尚未設定密碼 |
+| cs.mt.apple_x | Hide My Email addresses work too. | 也支持“隐藏邮件地址”。 | 也支援「隱藏我的電子郵件地址」。 |
+| cs.mt.link | Link | 关联 | 連結 |
+| cs.mt.unlink | Unlink | 取消关联 | 解除連結 |
+| cs.mt.linked | Linked | 已关联 | 已連結 |
+| cs.mt.not_linked | Not linked | 未关联 | 未連結 |
+| cs.mt.last_t | Your only way to sign in | 这是你唯一的登录方式 | 這是你唯一的登入方式 |
+| cs.mt.last_x | Link another method first, then you can unlink this one. | 请先关联另一种方式，才能取消这一种。 | 請先連結另一種方式，才能解除這一種。 |
+| cs.mt.unlink_t | Unlink {provider}? | 取消关联 {provider}？ | 要解除 {provider} 的連結嗎？ |
+| cs.mt.unlink_x | You can still sign in with {others}. Your files stay as they are. | 你仍可用{others}登录，文件不受影响。 | 你仍可用{others}登入，檔案不受影響。 |
+| cs.mt.unlinked_toast | {provider} unlinked | 已取消关联 {provider} | 已解除 {provider} 的連結 |
+| cs.mt.linked_toast | {provider} linked | 已关联 {provider} | 已連結 {provider} |
+| cs.mt.chat_told | Your chat is told whenever a method is added. | 添加登录方式时，会在聊天中通知你。 | 新增登入方法時，會在聊天中通知你。 |
+| cs.mt.taken | This {provider} account is already linked to another Cloud Home account. | 此 {provider} 账号已关联到另一个 Cloud Home 账户。 | 此 {provider} 帳號已連結到另一個 Cloud Home 帳號。 |
+| cs.mt.google | Google | Google | Google |
+| cs.mt.apple | Apple | Apple | Apple |
+| cs.mt.password | Password | 密码 | 密碼 |
+| cs.mt.set_pw_x | Set a password to sign in without Google or Apple. | 设置密码后，不用 Google 或 Apple 也能登录。 | 設定密碼後，不用 Google 或 Apple 也能登入。 |
+| cs.mt.pw_set_lead | Choose a password for this account. | 为此账户设置一个密码。 | 為此帳號設定一組密碼。 |
+
+### I9. Linking by password on the sign-in side (R-093)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.lc.title | Link {provider} to your account | 将 {provider} 关联到你的账户 | 將 {provider} 連結到你的帳號 |
+| cs.lc.x | An account for {email} already exists here. Enter its password once to link {provider}. After that, either way works. | 此处已有 {email} 的账户。输入一次该账户的密码即可关联 {provider}，之后两种方式都能登录。 | 這裡已有 {email} 的帳號。輸入一次該帳號的密碼即可連結 {provider}，之後兩種方式都能登入。 |
+| cs.lc.why | This confirms the account is yours. | 这样可确认该账户是你的。 | 這樣可確認該帳號是你的。 |
+| cs.lc.btn | Link and Sign In | 关联并登录 | 連結並登入 |
+| cs.lc.wrong | That password is not right. | 密码不正确。 | 密碼不正確。 |
+
+### I10. Messages the bot sends (language of the account)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| bot.linked | Connected. This chat is now linked to {name} on Cloud Home. I will send reset links and sign-in alerts here. | 已连接。此聊天已关联到 Cloud Home 上的 {name}，重设链接和登录提醒会发到这里。 | 已連接。此聊天已連結到 Cloud Home 上的 {name}，重設連結與登入通知會傳送到這裡。 |
+| bot.refused | This chat is already connected to another Cloud Home account. | 此聊天已连接到另一个 Cloud Home 账户。 | 此聊天已連接到另一個 Cloud Home 帳號。 |
+| bot.expired | This code has expired. Get a new one in Cloud Home under Settings, Connect Telegram. | 此连接码已过期。请在 Cloud Home 的“设置”>“连接 Telegram”中获取新的。 | 此連接碼已過期。請在 Cloud Home 的「設定」>「連接 Telegram」中取得新的。 |
+| bot.reset | Reset your Cloud Home password: {link} ⏎ The link works for 15 minutes, once. If you didn’t ask for it, ignore this message. | 重设你的 Cloud Home 密码：{link} ⏎ 链接 15 分钟内有效，只能使用一次。如果不是你申请的，请忽略此消息。 | 重設你的 Cloud Home 密碼：{link} ⏎ 連結 15 分鐘內有效，只能使用一次。若不是你申請的，請忽略此訊息。 |
+| bot.alert | New sign-in: {device}, {ip}, {time}. Was this you? | 新的登录：{device}，{ip}，{time}。是你本人吗？ | 新的登入：{device}，{ip}，{time}。是你本人嗎？ |
+| bot.yes | Yes | 是我 | 是我 |
+| bot.no | No, Sign It Out | 不是我，退出登录 | 不是我，登出該裝置 |
+| bot.alert_no | That session is signed out. Want to set a new password? | 该登录已退出。要设置新密码吗？ | 該登入已登出。要設定新密碼嗎？ |
+| bot.alert_yes | Thanks. Marked as yours. | 好的，已标记为你本人。 | 好的，已標示為你本人。 |
+| bot.send_reset | Send Reset Link | 发送重设链接 | 傳送重設連結 |
+| bot.approve_q | Approve this sign-in? {device}, {ip}, {time}. Nothing happens until you tap Approve. | 批准此次登录？{device}，{ip}，{time}。你点按“批准”之前不会有任何变化。 | 要核准這次登入嗎？{device}，{ip}，{time}。你點一下「核准」之前不會有任何變化。 |
+| bot.approve | Approve | 批准 | 核准 |
+| bot.decline | Decline | 拒绝 | 拒絕 |
+| bot.approved | Approved. The device is signing in. | 已批准，该设备正在登录。 | 已核准，該裝置正在登入。 |
+| bot.reset_done | Your password was changed and your other devices were signed out. If this wasn’t you, tell an administrator. | 你的密码已修改，其他设备已退出登录。如果不是你本人，请告知管理员。 | 你的密碼已變更，其他裝置已登出。若不是你本人，請告知管理員。 |
+| bot.method_added | {provider} was linked to your account. | {provider} 已关联到你的账户。 | {provider} 已連結到你的帳號。 |
+| bot.admin_reset | An administrator created a one-time reset link for your account. | 管理员为你的账户创建了一个一次性重设链接。 | 管理員為你的帳號建立了一個一次性重設連結。 |

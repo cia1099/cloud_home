@@ -465,3 +465,16 @@ Spec: `design/collections-spec.md`; code: `design/mockups/media/assets/collectio
 ## Folder colors (R-081)
 
 Palette ids, tokens `--fc-<id>-1/-2/-e`, FolderIcon, SwatchRadio and ColorPicker components, states and accessibility: see `design/folder-colors-spec.md`. Mockup: `design/mockups/folder-colors/index.html`. Strings: `design/glossary.md` section H.
+
+## 25. Chat link, password reset, devices, sign-in methods (R-091 to R-094)
+
+Spec and states: `design/chat-security-spec.md`. Mockup: `design/mockups/chat-security/index.html`. Strings: `glossary.md` table I. The mockup's CSS carries the same tokens as Part 2; new or changed:
+
+| Token / rule | Light | Dark | Use / contrast |
+|---|---|---|---|
+| `--on-tint` | #0066cc | #64b5ff | text on `--accent-tint` (tint buttons, accent chips): 4.86:1 light; 5.08 to 6.16:1 dark. Plain `--accent` on the dark tint is only 3.89:1, do not use it there |
+| `--btn-fill` (dark) | #0071e3 | #0071e3 | white label 4.70:1 in both themes (never #0a84ff) |
+| QR tile | #fff tile, #1d1d1f modules | same | always white in dark mode (scanners need dark-on-light), 16 px quiet zone, 196 px (min 160) |
+| `--bub-in` / `--bub-out` | #e9e9eb / #0071e3 | #2c2c2e / #0071e3 | bot message bubbles (mockup of the chat only, not product UI) |
+
+Components (class names in the mockup CSS): **Connected-chat card** (`.cell` with 44 px green tile, masked name, `.chip.ok`); **QR tile** `.qrbox` (+ `.dim` with overlay for expired); **Copy list** `.kv` (label, selectable mono value, 44 px copy icon button; three rows Bot / Code / Message); **Steps** `.steps` (numbered circles; a real sequence, so numbering is allowed); **Session row** (`.cell` with device tile, label, IP, This device chip, Sign Out tint-danger button, `New sign-in` warn chip); **Switch row** with disabled state plus visible reason text; **Approval ring** `.ring` (120 px, 6 px stroke, decorative, with a `role=timer` text beside it); **Auth mark** `.mark` (72 px tile: acc, warn, err, ok, gry) for status pages; **Callout** `.callout` (acc, warn, err; icon + text, `role=alert` when it reports a failure); **Account row with More menu** (admin); **One-time link dialog** (phase 2 guarded against closing before Copy); **Alert** `.dlg.al` (320 px, stacked buttons, destructive first) for Disconnect, Unlink and Sign Out Everywhere Else. Motion uses the Part 2 curves: dialogs 280 ms spring, menus 160 ms, toasts rise 280 ms and leave after 4.5 s; `prefers-reduced-motion` removes animation.
