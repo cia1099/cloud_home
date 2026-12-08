@@ -23,6 +23,8 @@ pub struct TelegramProvider {
     base: String,
     /// 下一次 getUpdates 的 offset（已确认的最大 update_id + 1）。
     offset: Mutex<i64>,
+    /// `getMe` 的结果（用户名不会变，只取一次）。
+    username: Mutex<Option<String>>,
 }
 
 impl TelegramProvider {
@@ -37,6 +39,7 @@ impl TelegramProvider {
             http,
             base: format!("{API}/bot{token}"),
             offset: Mutex::new(0),
+            username: Mutex::new(None),
         })
     }
 
@@ -125,6 +128,20 @@ impl ChatProvider for TelegramProvider {
         })
     }
 
+    fn bot_username(&self) -> BoxFut<'_, String> {
+        Box::pin(async move {
+            if let Some(name) = self.username.lock().unwrap().clone() {
+                return Ok(name);
+            }
+            let me: RawMe = self.call("getMe", json!({}), CALL_TIMEOUT).await?;
+            let name = me
+                .username
+                .ok_or_else(|| ChatError("telegram getMe: 机器人没有用户名".into()))?;
+            *self.username.lock().unwrap() = Some(name.clone());
+            Ok(name)
+        })
+    }
+
     fn next_updates(&self) -> BoxFut<'_, Vec<Update>> {
         Box::pin(async move {
             let offset = *self.offset.lock().unwrap();
@@ -149,6 +166,11 @@ struct Envelope<T> {
     ok: bool,
     result: Option<T>,
     description: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RawMe {
+    username: Option<String>,
 }
 
 #[derive(Deserialize)]

@@ -82,6 +82,8 @@ pub trait ChatProvider: Send + Sync {
     fn edit<'a>(&'a self, target: &'a MessageRef, msg: &'a Message) -> BoxFut<'a, ()>;
     /// 应答一次按钮点击（让客户端结束「加载中」状态）。
     fn ack_button<'a>(&'a self, ack: &'a str) -> BoxFut<'a, ()>;
+    /// 机器人的用户名（不含 `@`），用于拼深链。
+    fn bot_username(&self) -> BoxFut<'_, String>;
     /// 拉取新的更新（长轮询实现会阻塞到有更新或超时，超时返回空列表）。
     fn next_updates(&self) -> BoxFut<'_, Vec<Update>>;
 }
@@ -167,6 +169,10 @@ mod fake {
                 self.0.lock().unwrap().acks.push(ack.into());
                 Ok(())
             })
+        }
+
+        fn bot_username(&self) -> BoxFut<'_, String> {
+            Box::pin(async move { Ok("fake_bot".to_string()) })
         }
 
         fn next_updates(&self) -> BoxFut<'_, Vec<Update>> {

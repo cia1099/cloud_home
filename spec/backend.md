@@ -109,6 +109,7 @@ cloud_home/
     │   ├── me.rs         # /me/*（显示名、密码、标识增改删与验证）
     │   ├── admin.rs      # /admin/users*（共享口令 + 内网限制，AdminGuard 提取器）
     │   ├── admin_chat.rs # /admin/chat*（配对码、状态、取消配对）
+    │   ├── me_chat.rs    # /me/chat*（成员聊天绑定：签发码、状态、解除）
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders、/folders/:id/color
     │   ├── search.rs     # /search
@@ -120,7 +121,7 @@ cloud_home/
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
     │   └── drives.rs     # /drives
-    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、outbox、dispatch、admin_ops、text
+    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、member_link、outbox、dispatch、admin_ops、text
     ├── services/
     │   ├── file_service.rs   # 文件业务逻辑（上传/下载/移动）
     │   ├── user_service.rs   # 用户与身份（凭证/标识）、账户软删除与还原
@@ -359,6 +360,13 @@ Base URL: `http://localhost:8080/api/v1`
 `chat_outbox`（待发 / 已发消息，`state` = `queued|sent|failed|suppressed|decided`）。
 令牌与账户、管理员外键级联：取消配对或账户被物理删除（冷却期后重注册的 rejected 旧行）时随之清理。
 
+成员聊天绑定（R-091，迁移 `…0018_add_member_chat_link.sql`，`chat/member_link.rs`、`handlers/me_chat.rs`）：
+`member_chat_links`（`user_id` 主键 = 每账户一个绑定；`UNIQUE(provider, sender_id)` = 每聊天一个账户）与
+`member_link_codes`（只存哈希，10 分钟、单次，随账户级联删除）。机器人只在**私聊**里认 `/start <code>`
+（群聊一律忽略），码错 / 过期 / 已用 / 聊天已被绑定都回一句简短拒绝（错码限流与管理员配对共用同一组计数，
+超限后沉默）。绑定**不授予管理权限**：授权只查 `admin_chat_identities`。机器人用户名由 Telegram `getMe`
+取得（只取一次）。设计见 `spec/admin_chat.md` §13。
+
 运维指令（R-064，`chat/admin_ops.rs`，无新表、无新端点）：`/users [pending|approved|rejected]`、`/status`、
 `/restore <标识> [email|phone]` 直接执行；`/delete`、`/purge` 两步走——先登记待确认并回 6 位短码（`purge`
 明确写出「不可逆」），再 `/confirm <码>` 才执行，`/cancel` 放弃。待确认只存内存，绑定 发起管理员 + 目标账户 + 操作，
@@ -398,6 +406,9 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | DELETE | /me/identifier                 | JWT | 删除邮箱 / 手机号（至少须保留一个） |
 | POST   | /me/identifier/verify/request  | JWT | 向自己已登记的标识发送验证码 |
 | POST   | /me/identifier/verify          | JWT | 提交验证码，置 `verified_at` |
+| POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{bot_username, code, link, expires_at}`，`link` = `https://t.me/<bot>?start=<code>`；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
+| GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null` |
+| DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，幂等，返回 `{ok:true}` |
 
 **标识变更的两个因素，缺一不可**（这条规则不直观，容易在日后被「简化」掉，故记在此）：
 
@@ -1137,6 +1148,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `user.expire` | 同上（`tasks/pending_expirer.rs` 调用） | `target_user_id`, `target_username`, `expire_days` |
 | `chat.pair` | `chat/pairing.rs` | `result` = `code_issued` \| `paired`；`provider`、`sender_id`（配对码本身绝不记） |
 | `chat.unpair` | 同上 | `provider`, `sender_id` |
+| `chat.link` | `chat/member_link.rs` | `result` = `code_issued` \| `linked` \| `removed` \| `refused`（warn）；`user_id`（refused 无）, `provider`, `sender_id`（绑定码本身绝不记） |
 | `chat.command` | `chat/dispatch.rs` | `result` = `authorized` \| `unauthorized`（warn，按发送者限流）\| `invalid_token` \| `invalid_confirmation`（确认码错误）；`provider`, `sender_id`, `command`（仅已知指令名，未知记 `other`；**绝不记消息正文、参数、令牌**） |
 | `chat.delivery` failure | `chat/outbox.rs` | 消息重试 8 次仍未送达而放弃：`provider`, `kind`, `attempts`, `error`（不含令牌） |
 | `auth.login` failure（用户不存在） | 同上 | `reason="unknown_user"`, `identifier` |

@@ -11,13 +11,13 @@ use crate::models::chat::{ChatUnpairResponse, PairingResponse};
 use crate::util::now_rfc3339;
 
 /// 配对码有效期（分钟）。
-const CODE_TTL_MINUTES: i64 = 10;
+pub(super) const CODE_TTL_MINUTES: i64 = 10;
 /// 配对码字母表：去掉易混的 0/O/1/I，32 个字符，8 位约 40 bit。
 const ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 /// 同一发送者 10 分钟内最多试错次数。
-const MAX_FAILS_PER_SENDER: usize = 5;
+pub(super) const MAX_FAILS_PER_SENDER: usize = 5;
 /// 全部发送者合计 10 分钟内最多试错次数（防用大量账号分散猜码）。
-const MAX_FAILS_GLOBAL: usize = 20;
+pub(super) const MAX_FAILS_GLOBAL: usize = 20;
 
 /// 已配对的管理员。
 #[derive(Debug, Clone, sqlx::FromRow)]

@@ -59,6 +59,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   endpoint, so the moves are sent one by one, two at a time; a name that already
   exists in the target is refused by the server (409) and the item stays. A click on
   empty space or Esc clears the selection (My Files and Photos).
+- **Member chat link (R-091 backend).** A signed-in member can connect their own
+  Telegram chat: `POST /me/chat/link` returns a one-time code (8 characters,
+  10 minutes, single use, stored hashed) with the bot username and the deep
+  link `https://t.me/<bot>?start=<code>`; `GET /me/chat` reports
+  `{configured, linked, chat_name (masked), linked_at}`; `DELETE /me/chat`
+  disconnects. The bot accepts `/start <code>` in private chats only (groups
+  are ignored), one chat per account, and a chat linked to another account is
+  refused; wrong, expired or reused codes get a short refusal and share the
+  admin pairing rate limits. A link grants no admin rights. New migration
+  `…0018_add_member_chat_link.sql`; the bot username comes from Telegram
+  `getMe`.
 
 - **Save text file content (R-083 backend).** `PUT /files/{id}/content`
   replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)

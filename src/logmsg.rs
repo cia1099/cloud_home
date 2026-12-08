@@ -93,6 +93,10 @@ catalog! {
     ChatPairCodeIssued, "chat.pair.code_issued", "Chat pairing code issued", "已签发聊天配对码";
     ChatPaired, "chat.pair.paired", "Admin paired", "管理员已配对";
     ChatUnpaired, "chat.pair.unpaired", "Admin unpaired", "管理员已取消配对";
+    ChatLinkCodeIssued, "chat.link.code_issued", "Member chat link code issued", "已签发成员聊天绑定码";
+    ChatLinked, "chat.link.linked", "Member chat linked", "成员聊天已绑定";
+    ChatLinkRefused, "chat.link.refused", "Member chat link refused", "成员聊天绑定被拒绝";
+    ChatLinkRemoved, "chat.link.removed", "Member chat unlinked", "成员聊天已解除绑定";
 
     // 错误响应（error.rs）
     ErrInternal, "error.internal", "Internal error", "内部错误";

@@ -19,7 +19,7 @@ Goals
 - Later phases expose the existing private admin operations and system alerts in the same chat.
 
 Non-goals
-- Chat as a channel for end users (applicants are not in the chat; they see a "waiting for approval" state in the web app).
+- Chat as a channel for applicants (they are not in the chat; they see a "waiting for approval" state in the web app). Approved members may link their own chat, but that gives no admin power (section 13).
 - Roles/permissions: every paired admin is equally powerful, as the shared admin password is today.
 - Webhook-based providers (LINE etc.) in the first version — they need a public HTTPS endpoint (see R-068).
 
@@ -281,3 +281,20 @@ Switching a type off sends nothing of that type. All limits are in memory (a res
   failure count and the caller's IP. No account data, no file names, no secrets; the admin password is never logged or
   sent.
 - **Isolation.** Alerts are device-level and touch no user data; the only new table holds admin-bound update tokens.
+
+## 13. Member chat link as built (R-091)
+
+Code: `src/chat/member_link.rs`, `src/handlers/me_chat.rs`, migration `…0018_add_member_chat_link.sql` (tables `member_chat_links`, `member_link_codes`). No new crate or config; the bot username is fetched once with Telegram `getMe`.
+
+Any signed-in member (not only admins) can connect their own private chat with the bot to their account. This is **not** an admin channel: authorization of admin commands still reads only `admin_chat_identities`, so a linked member gets silence for every command except a valid `/start <code>`.
+
+| Endpoint (JWT) | Result |
+|---|---|
+| `POST /me/chat/link` | `{bot_username, code, link, expires_at}`; `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one. `409` `CHAT_NOT_CONFIGURED` / `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE` |
+| `GET /me/chat` | `{configured, linked, chat_name, linked_at}`; `chat_name` is masked (first character + `***`) |
+| `DELETE /me/chat` | `{ok:true}`; unlinks and voids unused codes; idempotent |
+
+- **Code:** 8 characters, same alphabet as pairing, stored only as a SHA-256 hash, 10 minutes, consumed by one atomic `UPDATE ... RETURNING`.
+- **Bot side:** `/start <code>` in a **private** chat only; the same message in a group is ignored silently (the code is not consumed). One chat per account (`user_id` primary key) and one account per chat (`UNIQUE(provider, sender_id)`); a refused link (chat already linked) rolls back and leaves the code usable. Wrong, expired, used or unknown codes get a short refusal. Failed attempts count against the same limits as admin pairing (5 per sender, 20 total per 10 minutes); beyond them the bot is silent.
+- **Isolation:** the endpoints take no id parameter and use only the authenticated user id; every query is scoped by `user_id`. Tables cascade when the account row is deleted.
+- **Sent to the provider:** only the short replies (linked / invalid code / chat already linked). The audit event `chat.link` (`code_issued|linked|removed|refused`) never records the code.

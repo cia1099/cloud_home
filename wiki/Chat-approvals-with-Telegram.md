@@ -43,6 +43,10 @@ Paired administrators also get alerts: a new version is available (with an **Ins
 
 Only to paired administrators: the applicant's display name, the email or phone **masked** (set `CHAT_MASK_IDENTIFIERS=false` to send it in full), the time and source address of the request, and the buttons. Never passwords, login tokens, file names or file contents. Telegram itself sees your account and your messages with the bot, which is inherent to using any chat service.
 
+## Linking a member's own chat
+
+Any signed-in member can connect their own Telegram chat to their account. The app asks the box for a one-time link code (`POST /me/chat/link`) and shows it as a `https://t.me/<bot>?start=<code>` link or QR code; opening it sends `/start <code>` to the bot. The code has 8 characters, works once and expires in 10 minutes. Only a **private chat** with the bot counts (a code posted in a group is ignored), each account links one chat, and a chat already linked to an account cannot be linked to another. A wrong, expired or used code gets a short refusal; repeated wrong codes are rate limited like pairing. Linking gives **no administrator rights**: a linked member still cannot use any of the commands above. A member can check the state (`GET /me/chat`) and disconnect (`DELETE /me/chat`) at any time.
+
 ## If the chat service is down
 
 Registrations still arrive and wait for approval; the messages are queued and sent when the service is back. Nobody is ever approved implicitly.

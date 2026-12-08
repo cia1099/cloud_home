@@ -15,6 +15,7 @@ pub mod firebase;
 mod firebase_tests;
 pub mod folders;
 pub mod me;
+pub mod me_chat;
 pub mod media;
 pub mod photos;
 pub mod public;
@@ -72,6 +73,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me::change_identifier, me::remove_identifier))
         .routes(routes!(me::verify_request))
         .routes(routes!(me::verify_identifier))
+        .routes(routes!(me_chat::create_link))
+        .routes(routes!(me_chat::status, me_chat::disconnect))
         // 运维（共享口令 + 内网限制保护）
         .routes(routes!(admin::list_users))
         .routes(routes!(admin::approve_user))

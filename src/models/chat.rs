@@ -35,3 +35,26 @@ pub struct ChatUnpairResponse {
     pub id: String,
     pub label: String,
 }
+
+/// 成员聊天绑定码（`POST /me/chat/link`）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MemberLinkResponse {
+    /// 机器人的用户名（不含 `@`）。
+    pub bot_username: String,
+    /// 8 位一次性绑定码，只显示这一次。
+    pub code: String,
+    /// 深链 `https://t.me/<bot>?start=<code>`，UI 渲染为二维码 / 按钮。
+    pub link: String,
+    pub expires_at: String,
+}
+
+/// 成员聊天绑定状态（`GET /me/chat`）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MemberChatStatus {
+    /// 服务端是否配置了聊天提供方（`CHAT_PROVIDER` 不是 `none`）。
+    pub configured: bool,
+    pub linked: bool,
+    /// 已绑定会话的脱敏名称（如 `A***`）；未绑定为 null。
+    pub chat_name: Option<String>,
+    pub linked_at: Option<String>,
+}

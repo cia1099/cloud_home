@@ -1,0 +1,73 @@
+//! 成员聊天绑定端点：签发绑定码、查看状态、解除绑定。
+//!
+//! 账户隔离：三个端点都只用 `AuthUser.user_id`，不接受任何 id 参数，
+//! 因此只能读写自己的绑定。绑定不授予管理权限。
+
+use axum::extract::State;
+
+use crate::auth::AuthUser;
+use crate::error::{AppResult, ErrorResponse};
+use crate::models::chat::{MemberChatStatus, MemberLinkResponse};
+use crate::models::common::OkResponse;
+use crate::openapi::ApiResponse;
+use crate::state::AppState;
+
+/// POST /me/chat/link — 签发一次性聊天绑定码（8 位，10 分钟，单次）与深链。
+#[utoipa::path(
+    post,
+    path = "/me/chat/link",
+    tag = "me",
+    responses(
+        (status = 200, description = "绑定码与深链 `https://t.me/<bot>?start=<code>`", body = ApiResponse<MemberLinkResponse>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 409, description = "`CHAT_NOT_CONFIGURED` 未启用聊天 / `CHAT_ALREADY_LINKED` 已绑定 / `CHAT_UNAVAILABLE` 暂时连不上聊天服务", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn create_link(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<MemberLinkResponse>> {
+    Ok(ApiResponse::new(
+        state.chat.create_member_link(&user.user_id).await?,
+    ))
+}
+
+/// GET /me/chat — 聊天是否已配置、本账户是否已绑定及脱敏的聊天名称。
+#[utoipa::path(
+    get,
+    path = "/me/chat",
+    tag = "me",
+    responses(
+        (status = 200, description = "绑定状态", body = ApiResponse<MemberChatStatus>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn status(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<MemberChatStatus>> {
+    Ok(ApiResponse::new(
+        state.chat.member_status(&user.user_id).await?,
+    ))
+}
+
+/// DELETE /me/chat — 解除绑定并作废未用的绑定码（幂等）。
+#[utoipa::path(
+    delete,
+    path = "/me/chat",
+    tag = "me",
+    responses(
+        (status = 200, description = "已解除（本来就没绑定也成功）", body = ApiResponse<OkResponse>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn disconnect(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<OkResponse>> {
+    state.chat.disconnect_member(&user.user_id).await?;
+    Ok(ApiResponse::new(OkResponse { ok: true }))
+}

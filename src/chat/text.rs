@@ -145,6 +145,31 @@ impl Texts {
         )
     }
 
+    pub fn member_linked(self) -> String {
+        self.pick(
+            "Linked. This chat is now connected to your Cloud Home account.".into(),
+            "绑定成功，此聊天已与你的 Cloud Home 账户关联。".into(),
+            "綁定成功，此聊天已與你的 Cloud Home 帳戶關聯。".into(),
+        )
+    }
+
+    pub fn member_link_invalid(self) -> String {
+        self.pick(
+            "This link code is invalid, expired or already used. Create a new one in Cloud Home."
+                .into(),
+            "绑定码无效、已过期或已使用。请在 Cloud Home 里重新生成。".into(),
+            "綁定碼無效、已過期或已使用。請在 Cloud Home 裡重新產生。".into(),
+        )
+    }
+
+    pub fn member_chat_taken(self) -> String {
+        self.pick(
+            "This chat is already linked to an account.".into(),
+            "此聊天已绑定到某个账户。".into(),
+            "此聊天已綁定到某個帳戶。".into(),
+        )
+    }
+
     pub fn already_paired(self) -> String {
         self.pick(
             "This chat is already paired.".into(),
