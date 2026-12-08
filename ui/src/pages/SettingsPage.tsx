@@ -9,6 +9,7 @@ import { APPEARANCES, type Appearance } from '../theme/theme'
 import { useTheme } from '../theme/useTheme'
 import { AdminLink } from '../update/AdminLink'
 import { useToast } from '../toast/useToast'
+import { ChatCell } from '../settings/ChatCell'
 import { MediaSection } from '../settings/MediaSection'
 import { PasswordDialog } from '../settings/PasswordDialog'
 import { ProfileSection } from '../settings/ProfileSection'
@@ -45,6 +46,10 @@ export function SettingsPage() {
           <section>
             <h2 className="group-label">{t('settings.profile')}</h2>
             <ProfileSection key={user.id} user={user} />
+          </section>
+          <section>
+            <h2 className="group-label">{t('chat.security')}</h2>
+            <ChatCell />
           </section>
           <section>
             <h2 className="group-label">{t('account.methods')}</h2>
