@@ -229,6 +229,7 @@ endpoints), texts in `src/chat/text.rs`. No migration, no new endpoint, no new c
 | `/restore <email\|phone> [email\|phone]` | restores a soft-deleted account at once (reversible, so no confirmation) |
 | `/delete <identifier> [provider]` | soft-deletes: stages a confirmation, nothing happens yet |
 | `/purge <identifier> [provider]` | empties that account's trash physically: stages a confirmation that says **IRREVERSIBLE** |
+| `/reset <identifier> [provider]` | creates a one-time password reset link (1 hour) and replies with it **in the admin chat only** (R-092, section 14) |
 | `/confirm <code>` / `/cancel` | execute / drop the staged operation |
 
 - **Same code as the endpoints.** Targets are resolved with `user_service::find_any` (an identifier matching several
@@ -298,3 +299,17 @@ Any signed-in member (not only admins) can connect their own private chat with t
 - **Bot side:** `/start <code>` in a **private** chat only; the same message in a group is ignored silently (the code is not consumed). One chat per account (`user_id` primary key) and one account per chat (`UNIQUE(provider, sender_id)`); a refused link (chat already linked) rolls back and leaves the code usable. Wrong, expired, used or unknown codes get a short refusal. Failed attempts count against the same limits as admin pairing (5 per sender, 20 total per 10 minutes); beyond them the bot is silent.
 - **Isolation:** the endpoints take no id parameter and use only the authenticated user id; every query is scoped by `user_id`. Tables cascade when the account row is deleted.
 - **Sent to the provider:** only the short replies (linked / invalid code / chat already linked). The audit event `chat.link` (`code_issued|linked|removed|refused`) never records the code.
+
+## 14. Forgot password as built (R-092)
+
+Code: `src/chat/reset.rs`, `/auth/forgot|reset` in `src/handlers/auth.rs`, `POST /admin/users/{id}/reset-link` in `src/handlers/admin.rs`, the `/reset` command in `src/chat/admin_ops.rs`, migration `…0019_add_password_reset.sql` (table `password_reset_tokens`, column `users.tokens_valid_after`). No new crate. `AdminEnv` gained `public_base_url` (`PUBLIC_BASE_URL`), used to build `<base>/reset/<token>`.
+
+**Self service.** `POST /auth/forgot {identifier}` always answers `200 {ok:true}`. The handler only checks the per-IP limit (10 per 15 minutes, `429 RATE_LIMITED`, the one visible difference because it depends on the visitor) and spawns a background task, so the response time does not depend on the account. The task: look up the account; ignore it unless it is active, approved and not deleted; per-account limit (3 per 15 minutes, silent); needs a password credential; needs a member chat link (R-091); then it issues a token and the bot sends the link to that private chat. Every outcome is an audit event `auth.reset` (`link_sent` or `ignored` with a `reason`: `unknown_account`, `not_active`, `account_rate_limited`, `no_password`, `no_chat`); the identifier is masked.
+
+**Token.** 32 random bytes (64 hex characters), stored as SHA-256, 15 minutes (admin: 1 hour), single use, consumed by one `UPDATE ... RETURNING` guarded by "account active". A new token voids the account's older unused one. `GET /auth/reset/{token}/check` reads without consuming. Expired, used, unknown and deactivated-account tokens all give `409 RESET_LINK_INVALID`.
+
+**Setting the password.** `POST /auth/reset {token, new_password}` (at least 8 characters, as registration): cheap token check first, then Argon2, then in one transaction: consume the token, write the new hash to the account's `password` identity, set `users.tokens_valid_after` to now, delete the account's other unused tokens. Afterwards every JWT issued up to that second is rejected (`AuthUser` compares `iat`), the old password stops working, there is **no auto sign-in**, and the chat gets "password changed, all devices signed out". A JWT issued in the same second as the reset is rejected too. Sessions proper (per-device list, SSE cut-off) are R-094.
+
+**Admin path.** `POST /admin/users/{id}/reset-link` (same `AdminGuard` as the other `/admin/*` endpoints) and `/reset <identifier> [provider]` from a paired admin chat call the same `issue_admin_reset`: refused with `ACCOUNT_NOT_ACTIVE` for pending, rejected or deleted accounts and `NO_PASSWORD` for accounts with only a third-party sign-in. The link appears only in that response (or in the admin chat); a member who linked a chat is told that an administrator created a link, without the link. The admin never chooses or sees a password. A linked member (not an admin) who sends `/reset` gets silence like any other command.
+
+**Isolation.** No endpoint takes a user id from the caller except the admin one (guarded by `AdminGuard`); the public ones act only on the account the token was issued to, and every query is keyed by token hash or by that `user_id`.

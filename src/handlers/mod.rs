@@ -21,6 +21,8 @@ pub mod photos;
 pub mod public;
 #[cfg(test)]
 mod register_chat_tests;
+#[cfg(test)]
+mod reset_tests;
 pub mod search;
 pub mod shares;
 pub mod subtitles;
@@ -61,6 +63,9 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(auth::login))
         .routes(routes!(auth::logout))
         .routes(routes!(auth::me))
+        .routes(routes!(auth::forgot_password))
+        .routes(routes!(auth::reset_check))
+        .routes(routes!(auth::reset_password))
         // 第三方登录（Google，经 Firebase；未配置时 providers 报告 off，其余 404）
         .routes(routes!(firebase::providers))
         .routes(routes!(firebase::web_config))
@@ -82,6 +87,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin::delete_user))
         .routes(routes!(admin::restore_user))
         .routes(routes!(admin::purge_trash))
+        .routes(routes!(admin::create_reset_link))
         .routes(routes!(admin_chat::create_pairing))
         .routes(routes!(admin_chat::status))
         .routes(routes!(admin_chat::unpair))

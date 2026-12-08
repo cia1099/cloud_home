@@ -68,6 +68,7 @@ macro_rules! catalog {
 catalog! {
     // 认证与令牌
     AuthTokenInactive, "auth.token.inactive", "Account for this token is deactivated or missing", "令牌对应的账户已停用或不存在";
+    AuthTokenRevoked, "auth.token.revoked", "Token was issued before the last password reset", "令牌签发于最近一次密码重置之前";
     AuthTokenMissing, "auth.token.missing", "Authentication token missing", "缺少认证令牌";
     AuthTokenInvalid, "auth.token.invalid", "Token verification failed", "令牌验证失败";
 
@@ -97,6 +98,12 @@ catalog! {
     ChatLinked, "chat.link.linked", "Member chat linked", "成员聊天已绑定";
     ChatLinkRefused, "chat.link.refused", "Member chat link refused", "成员聊天绑定被拒绝";
     ChatLinkRemoved, "chat.link.removed", "Member chat unlinked", "成员聊天已解除绑定";
+
+    ResetRequested, "auth.reset.requested", "Password reset requested", "已收到找回密码申请";
+    ResetRequestFailed, "auth.reset.request_failed", "Password reset request failed in the background", "找回密码申请在后台处理失败";
+    ResetLinkIssued, "auth.reset.link_issued", "Password reset link issued", "已签发密码重置链接";
+    ResetLinkInvalid, "auth.reset.link_invalid", "Password reset link refused (expired, used or unknown)", "密码重置链接被拒绝（过期、已用或不存在）";
+    ResetDone, "auth.reset.done", "Password reset completed", "密码已重置";
 
     // 错误响应（error.rs）
     ErrInternal, "error.internal", "Internal error", "内部错误";

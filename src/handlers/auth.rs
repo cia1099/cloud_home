@@ -1,6 +1,6 @@
 //! 认证端点：注册、登录、登出、获取当前用户。
 
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header::SET_COOKIE};
 use axum::response::{IntoResponse, Response};
@@ -9,8 +9,8 @@ use crate::auth::{AuthUser, jwt, password};
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::common::OkResponse;
 use crate::models::user::{
-    APPROVAL_PENDING, AuthResponse, CreateUserDto, LoginDto, RegisterPendingResponse, User,
-    UserResponse,
+    APPROVAL_PENDING, AuthResponse, CreateUserDto, ForgotPasswordDto, LoginDto,
+    RegisterPendingResponse, ResetCheckResponse, ResetPasswordDto, User, UserResponse,
 };
 use crate::openapi::ApiResponse;
 use crate::services::user_service;
@@ -212,6 +212,85 @@ fn normalize_login_identifier(raw: &str) -> String {
     } else {
         user_service::normalize_phone(raw).unwrap_or_else(|_| raw.trim().to_string())
     }
+}
+
+/// POST /auth/forgot — 申请重置密码；无论账户是否存在、是否绑定聊天，回答完全相同。
+///
+/// 账户已启用且绑定了聊天时，机器人向该私聊发一条 15 分钟、单次有效的重置链接。
+/// 回答里不含任何账户信息；唯一会改变回答的是按来源 IP 的限流（429），它只取决于访问者。
+#[utoipa::path(
+    post,
+    path = "/auth/forgot",
+    tag = "auth",
+    request_body = ForgotPasswordDto,
+    responses(
+        (status = 200, description = "固定回答：如果该账户绑定了聊天，重置链接已发送", body = ApiResponse<OkResponse>),
+        (status = 429, description = "RATE_LIMITED：同一来源 IP 申请过于频繁（15 分钟 10 次）", body = ErrorResponse),
+    )
+)]
+pub async fn forgot_password(
+    State(state): State<AppState>,
+    parts: Parts,
+    ApiJson(dto): ApiJson<ForgotPasswordDto>,
+) -> AppResult<ApiResponse<OkResponse>> {
+    let ip = crate::logging::client_ip(
+        &parts.headers,
+        &parts.extensions,
+        state.config.trust_proxy_headers,
+    )
+    .map(|i| i.to_string())
+    .unwrap_or_else(|| "unknown".into());
+    state
+        .chat
+        .request_reset(normalize_login_identifier(&dto.identifier), ip)?;
+    Ok(ApiResponse::new(OkResponse { ok: true }))
+}
+
+/// GET /auth/reset/{token}/check — 检查重置令牌是否仍可用，不消费它。
+#[utoipa::path(
+    get,
+    path = "/auth/reset/{token}/check",
+    tag = "auth",
+    params(("token" = String, Path, description = "重置链接里的令牌")),
+    responses(
+        (status = 200, description = "令牌可用", body = ApiResponse<ResetCheckResponse>),
+        (status = 409, description = "RESET_LINK_INVALID：已过期、已使用或不存在（三种情形同一回答）", body = ErrorResponse),
+    )
+)]
+pub async fn reset_check(
+    State(state): State<AppState>,
+    Path(token): Path<String>,
+) -> AppResult<ApiResponse<ResetCheckResponse>> {
+    let expires_at = state.chat.check_reset(&token).await?;
+    Ok(ApiResponse::new(ResetCheckResponse {
+        valid: true,
+        expires_at,
+    }))
+}
+
+/// POST /auth/reset — 用重置令牌设置新密码。
+///
+/// 成功后令牌作废，该账户此前签发的全部登录令牌失效，聊天收到确认；不自动登录。
+#[utoipa::path(
+    post,
+    path = "/auth/reset",
+    tag = "auth",
+    request_body = ResetPasswordDto,
+    responses(
+        (status = 200, description = "密码已修改", body = ApiResponse<OkResponse>),
+        (status = 400, description = "新密码少于 8 个字符", body = ErrorResponse),
+        (status = 409, description = "RESET_LINK_INVALID：已过期、已使用或不存在", body = ErrorResponse),
+    )
+)]
+pub async fn reset_password(
+    State(state): State<AppState>,
+    ApiJson(dto): ApiJson<ResetPasswordDto>,
+) -> AppResult<ApiResponse<OkResponse>> {
+    state
+        .chat
+        .complete_reset(&dto.token, &dto.new_password)
+        .await?;
+    Ok(ApiResponse::new(OkResponse { ok: true }))
 }
 
 /// POST /auth/logout

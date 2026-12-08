@@ -118,6 +118,7 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
             drive_manager: drive_manager.clone(),
             events: events.clone(),
             trash_retention_days: config.trash_retention_days,
+            public_base_url: config.public_base_url.clone(),
             updater: updater.clone(),
         },
     )

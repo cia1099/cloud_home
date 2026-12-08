@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Forgot password through the linked chat (R-092 backend).** `POST /auth/forgot`
+  takes an email or phone number and always answers the same (`200 {ok:true}`)
+  whether the account exists, is pending/rejected or has no chat; the lookup and
+  the send run in a background task so timing does not differ either. An active
+  account with a linked chat (R-091) gets a reset link in that private chat:
+  random token stored hashed, 15 minutes, single use, one live token per account,
+  limited to 3 per account (silent) and 10 per source address per 15 minutes
+  (`429 RATE_LIMITED`). `GET /auth/reset/{token}/check` reads a token without
+  consuming it; `POST /auth/reset {token, new_password}` sets the password (at
+  least 8 characters, no auto sign-in), after which the old password and every
+  earlier login token stop working and the chat gets a confirmation (a new
+  `users.tokens_valid_after` column; per-device sessions are R-094). Invalid,
+  expired and used tokens give `409 RESET_LINK_INVALID`. Admin path: the admin
+  chat command `/reset <user>` and `POST /admin/users/{id}/reset-link` create a
+  one-time link valid 1 hour (`409 ACCOUNT_NOT_ACTIVE` for pending, rejected or
+  deleted accounts); the admin never chooses or sees a password. Everything is
+  audit-logged (`auth.reset`). The web app now sends `Referrer-Policy: no-referrer`.
+
 ### Fixed
 - **Registration bypassed approval once a chat admin was paired (R-090).** The
   bootstrap rule (the first account on an empty `users` table from a

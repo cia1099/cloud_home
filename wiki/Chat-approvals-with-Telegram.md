@@ -33,6 +33,7 @@ Anyone else who writes to the bot gets no answer at all; the attempt is only rec
 | `/restore <email or phone>` | Brings back a removed account |
 | `/delete <email or phone>` | Removes an account; asks for a confirmation code first |
 | `/purge <email or phone>` | Empties that account's Trash for good; asks for a confirmation code first |
+| `/reset <email or phone>` | Creates a one-time password reset link (valid 1 hour) and shows it only to you, to hand to the person. You never see or choose a password |
 | `/confirm <code>`, `/cancel` | Carries out or drops the staged `/delete` or `/purge` (code valid 2 minutes) |
 
 ## Alerts
@@ -46,6 +47,12 @@ Only to paired administrators: the applicant's display name, the email or phone 
 ## Linking a member's own chat
 
 Any signed-in member can connect their own Telegram chat to their account. The app asks the box for a one-time link code (`POST /me/chat/link`) and shows it as a `https://t.me/<bot>?start=<code>` link or QR code; opening it sends `/start <code>` to the bot. The code has 8 characters, works once and expires in 10 minutes. Only a **private chat** with the bot counts (a code posted in a group is ignored), each account links one chat, and a chat already linked to an account cannot be linked to another. A wrong, expired or used code gets a short refusal; repeated wrong codes are rate limited like pairing. Linking gives **no administrator rights**: a linked member still cannot use any of the commands above. A member can check the state (`GET /me/chat`) and disconnect (`DELETE /me/chat`) at any time.
+
+## Forgot password
+
+On the sign-in page, **Forgot password?** asks for the email or phone number. The answer is always the same ("if this account has a connected chat, a reset link was sent"), so it never shows whether an account exists. If the account is active and has a linked chat, the bot sends a reset link to that private chat. The link works once and expires in 15 minutes; asking again replaces it. At most 3 links per account and 10 requests per address every 15 minutes. After the new password is set (same rules as registration, at least 8 characters), the old password stops working, every device is signed out, the chat gets a confirmation and the person signs in again with the new password.
+
+Someone without a linked chat asks an administrator: `/reset <email or phone>` in the admin chat, or the admin page, creates a one-time link valid for 1 hour that you pass on to them yourself. Accounts that are waiting for approval, rejected or deleted get no link. An administrator who is locked out uses the local `ADMIN_PASSWORD` path on the box.
 
 ## If the chat service is down
 

@@ -314,6 +314,9 @@ Base URL: `http://localhost:8080/api/v1`
 |------|------|------|------|
 | POST | /auth/register | 无 | 注册账户（`email` 与 `phone` 至少给一个）。结果取决于 `REGISTRATION_MODE`，见下方「账户审批」 |
 | POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 auth_token Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED` |
+| POST | /auth/forgot   | 无 | 找回密码（R-092）：body `{identifier}`（邮箱或手机号）。**回答固定** `200 {"data":{"ok":true}}`，账户不存在 / 待批准 / 已拒绝 / 没绑定聊天 / 被账户限流都一样，且查库与发送在后台任务里，响应时间一致；账户已启用且绑定了聊天时，机器人向该私聊发 15 分钟、单次有效的链接。唯一会改变回答的是按来源 IP 的限流：15 分钟 10 次，超过 → `429 RATE_LIMITED`。账户限流（15 分钟 3 次）静默 |
+| GET  | /auth/reset/{token}/check | 无 | 检查重置令牌但不消费：`200 {"data":{"valid":true,"expires_at"}}`；过期 / 已用 / 不存在（含账户已被停用）同一回答 `409 RESET_LINK_INVALID` |
+| POST | /auth/reset    | 无 | body `{token, new_password}`；密码规则同注册（至少 8 个字符，否则 `400`）；成功 `200 {"data":{"ok":true}}`，令牌作废，该账户此前签发的所有 JWT 失效，聊天收到确认；**不自动登录**；令牌无效 `409 RESET_LINK_INVALID` |
 | POST | /auth/logout   | JWT | 清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
 | GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by 与 has_password） |
 | GET  | /auth/providers | 无 | 第三方登录能力：`{"data":{"status":"off"\|"available"\|"unavailable","providers":["google"]}}`；`off` = 未配置 Firebase（隐藏按钮），`available` = 可登录，`unavailable` = 已配置但 Google 签名公钥暂时取不到（按钮显示「暂时不可用」或隐藏）；`providers` 仅 `available` 时非空 |
@@ -366,6 +369,12 @@ Base URL: `http://localhost:8080/api/v1`
 （群聊一律忽略），码错 / 过期 / 已用 / 聊天已被绑定都回一句简短拒绝（错码限流与管理员配对共用同一组计数，
 超限后沉默）。绑定**不授予管理权限**：授权只查 `admin_chat_identities`。机器人用户名由 Telegram `getMe`
 取得（只取一次）。设计见 `spec/admin_chat.md` §13。
+
+找回密码（R-092，迁移 `…0019_add_password_reset.sql`，`chat/reset.rs`）：`password_reset_tokens`（令牌只存 SHA-256 哈希，
+自助 15 分钟 / 管理员代发 1 小时，单次，每账户同时只有一个有效令牌，随账户级联删除）与 `users.tokens_valid_after`
+（Unix 秒）。JWT 无状态，所以重置成功后把该时间点写进去，`AuthUser` 提取时拒绝 `iat <= tokens_valid_after` 的令牌
+（`auth.token_rejected` / `token_revoked`）；这只能「登出该账户的所有设备」，逐设备撤销要等服务端会话（R-094）。
+已建立的 SSE 流不会被切断，只是下一次重连被拒。设计见 `spec/admin_chat.md` §14。
 
 运维指令（R-064，`chat/admin_ops.rs`，无新表、无新端点）：`/users [pending|approved|rejected]`、`/status`、
 `/restore <标识> [email|phone]` 直接执行；`/delete`、`/purge` 两步走——先登记待确认并回 6 位短码（`purge`
@@ -992,6 +1001,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at` |
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
+| POST | /admin/users/{id}/reset-link | 为账户创建一次性密码重置链接（R-092，1 小时、单次）：`{url, expires_at, chat_notified}`；`url` 只在这次响应里出现。管理员不选择也看不到密码。`409 ACCOUNT_NOT_ACTIVE`（待批准 / 已拒绝 / 已删除）/ `NO_PASSWORD`（只用第三方登录）；账户不存在 `404`。本人若绑定了聊天，只收到「管理员创建了链接」的提示（不含链接） |
 | POST | /admin/users/delete  | 软删除账户 |
 | POST | /admin/users/restore | 还原账户 |
 | POST | /admin/trash/purge   | 立即清空某账户的回收站（物理删除，**不可逆**） |

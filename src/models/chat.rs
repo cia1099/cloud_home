@@ -58,3 +58,13 @@ pub struct MemberChatStatus {
     pub chat_name: Option<String>,
     pub linked_at: Option<String>,
 }
+
+/// 管理员代发的一次性密码重置链接（`POST /admin/users/{id}/reset-link`）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminResetLinkResponse {
+    /// 完整链接 `<PUBLIC_BASE_URL>/reset/<token>`，只在这次响应里出现，库里只存哈希。
+    pub url: String,
+    pub expires_at: String,
+    /// 该账户已绑定聊天且「管理员创建了链接」的提示已送达（提示里不含链接）。
+    pub chat_notified: bool,
+}
