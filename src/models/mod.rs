@@ -3,6 +3,7 @@ pub mod common;
 pub mod drive;
 pub mod event;
 pub mod file;
+pub mod session;
 pub mod share;
 pub mod trash;
 pub mod update;

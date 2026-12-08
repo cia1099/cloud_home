@@ -2,17 +2,21 @@
 
 use axum::extract::{Path, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, StatusCode, header::SET_COOKIE};
+use axum::http::header::{SET_COOKIE, USER_AGENT};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 
-use crate::auth::{AuthUser, jwt, password};
+use crate::auth::extractor::cookie_value;
+use crate::auth::{AuthUser, password};
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::common::OkResponse;
+use crate::models::session::ApprovalPendingResponse;
 use crate::models::user::{
     APPROVAL_PENDING, AuthResponse, CreateUserDto, ForgotPasswordDto, LoginDto,
     RegisterPendingResponse, ResetCheckResponse, ResetPasswordDto, User, UserResponse,
 };
 use crate::openapi::ApiResponse;
+use crate::services::session_service::{self, DEVICE_COOKIE, DeviceInfo, NewSession};
 use crate::services::user_service;
 use crate::state::AppState;
 
@@ -114,9 +118,8 @@ pub async fn register(
         });
         return Ok((StatusCode::ACCEPTED, body).into_response());
     }
-    Ok(issue_auth_response(&state, user, StatusCode::CREATED)
-        .await?
-        .into_response())
+    // 刚注册的账户：这台设备就是它的第一台设备，不提醒、不审批。
+    sign_in(&state, &parts, user, "password", StatusCode::CREATED, true).await
 }
 
 /// POST /auth/login
@@ -126,15 +129,19 @@ pub async fn register(
     tag = "auth",
     request_body = LoginDto,
     responses(
-        (status = 200, description = "登录成功", body = ApiResponse<AuthResponse>),
+        (status = 200, description = "登录成功：设置 `auth_token` 与 `device_token` Cookie；从没见过的设备且账户绑定了聊天时，聊天里同时收到「是你吗」提醒", body = ApiResponse<AuthResponse>),
+        (status = 202, description = "新设备需批准（账户开了「新设备需批准」且已绑定聊天）：不签发令牌，响应里的 `request_id` 用于轮询 `GET /auth/approval/{request_id}`", body = ApiResponse<ApprovalPendingResponse>),
         (status = 401, description = "认证失败（账户不存在或密码错误）", body = ErrorResponse),
         (status = 403, description = "密码正确但账户未获批准：ACCOUNT_PENDING（等待批准）/ ACCOUNT_REJECTED（已被拒绝）", body = ErrorResponse),
+        (status = 409, description = "CHAT_UNAVAILABLE：需要批准，但批准请求暂时发不到聊天", body = ErrorResponse),
+        (status = 429, description = "RATE_LIMITED：同一账户的新设备请求过于频繁", body = ErrorResponse),
     )
 )]
 pub async fn login(
     State(state): State<AppState>,
+    parts: Parts,
     ApiJson(dto): ApiJson<LoginDto>,
-) -> AppResult<(StatusCode, HeaderMap, ApiResponse<AuthResponse>)> {
+) -> AppResult<Response> {
     // identifier 可以是邮箱或手机号；两者都规范化后再查，避免大小写/空白错配。
     let identifier = normalize_login_identifier(&dto.identifier);
 
@@ -201,7 +208,7 @@ pub async fn login(
         username = %user.username,
         "{}", crate::log_text!(LoginSucceeded)
     );
-    issue_auth_response(&state, user, StatusCode::OK).await
+    sign_in(&state, &parts, user, "password", StatusCode::OK, false).await
 }
 
 /// 登录标识既可能是邮箱也可能是手机号，按形态分别规范化；
@@ -299,13 +306,25 @@ pub async fn reset_password(
     path = "/auth/logout",
     tag = "auth",
     responses(
-        (status = 200, description = "已登出", body = ApiResponse<OkResponse>,
+        (status = 200, description = "已登出：服务端会话立即结束（令牌作废、SSE 流断开）", body = ApiResponse<OkResponse>,
          headers(("Set-Cookie" = String, description = "清除 auth_token cookie"))),
         (status = 401, description = "认证失败", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
-pub async fn logout(user: AuthUser) -> AppResult<(HeaderMap, ApiResponse<OkResponse>)> {
+pub async fn logout(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<(HeaderMap, ApiResponse<OkResponse>)> {
+    session_service::end(
+        &state.db,
+        &state.events,
+        &user.user_id,
+        Some(&user.session_id),
+        None,
+        "signed_out",
+    )
+    .await?;
     crate::audit!(info, "auth.logout", "success", user_id = %user.user_id, "{}", crate::log_text!(Logout));
     let mut headers = HeaderMap::new();
     let clear = "auth_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0";
@@ -336,40 +355,113 @@ pub async fn me(
 
 // ---- 辅助 ----
 
-/// 签发 JWT，设置 auth_token Cookie，并返回 token + expires_at + user。
-pub(crate) async fn issue_auth_response(
+/// 登录成功后的统一出口（密码、Google、注册都走这里）：识别设备、开会话、签发令牌。
+///
+/// - 设备由 Cookie `device_token` 识别（库里只存哈希，按账户记录）；已知设备静默放行；
+/// - 新设备：账户开了「新设备需批准」且绑定了聊天 → 202，会话停在 pending，等聊天里点批准；
+///   否则照常放行，并向已绑定的聊天发「是你吗」提醒（没绑聊天的账户在设备页看到）；
+/// - `trusted`：刚注册的账户，这台设备就是第一台，不提醒也不审批。
+pub(crate) async fn sign_in(
     state: &AppState,
+    parts: &Parts,
     user: User,
+    method: &str,
     status: StatusCode,
-) -> AppResult<(StatusCode, HeaderMap, ApiResponse<AuthResponse>)> {
-    let (token, expires_at) = jwt::issue(
-        &state.config.jwt_secret,
-        &user.id,
-        state.config.jwt_expires_in_hours,
-    )?;
+    trusted: bool,
+) -> AppResult<Response> {
+    let device = DeviceInfo::new(
+        parts
+            .headers
+            .get(USER_AGENT)
+            .and_then(|v| v.to_str().ok()),
+        crate::logging::client_ip(
+            &parts.headers,
+            &parts.extensions,
+            state.config.trust_proxy_headers,
+        ),
+    );
+    let presented = cookie_value(&parts.headers, DEVICE_COOKIE).map(|t| {
+        let hash = crate::chat::digest(&t);
+        (t, hash)
+    });
+    let known_device = match &presented {
+        Some((_, hash)) => session_service::device_known(&state.db, &user.id, hash).await?,
+        None => false,
+    };
+    // 已知设备沿用它的令牌；否则换一个新的（清除 Cookie 或被「不是我」忘掉的设备都从头来）。
+    let (device_token, device_hash) = match presented {
+        Some(p) if known_device => p,
+        _ => session_service::new_device_token(),
+    };
+    let new_device = !known_device && !trusted;
+    let new_session = NewSession {
+        user_id: &user.id,
+        device_hash: &device_hash,
+        device: &device,
+        auth_method: method,
+        new_device,
+    };
 
     let mut headers = HeaderMap::new();
-    headers.insert(
+    headers.append(
         SET_COOKIE,
-        build_auth_cookie(state, &token).parse().unwrap(),
+        build_device_cookie(state, &device_token).parse().unwrap(),
     );
 
+    if new_device
+        && user.approve_new_devices == 1
+        && let Some(pending) = state.chat.request_approval(&user, &new_session).await?
+    {
+        let body = ApiResponse::new(ApprovalPendingResponse {
+            status: "pending_approval",
+            request_id: pending.request_id,
+            expires_at: pending.expires_at,
+            chat_name: pending.chat_name,
+            device_label: device.label,
+            ip: device.ip,
+        });
+        return Ok((StatusCode::ACCEPTED, headers, body).into_response());
+    }
+
+    let started = session_service::start(&state.db, &state.config, &new_session).await?;
+    session_service::remember_device(&state.db, &user.id, &device_hash).await?;
+    if new_device {
+        state
+            .chat
+            .alert_new_sign_in(user.id.clone(), started.id, device);
+    }
+    headers.append(
+        SET_COOKIE,
+        build_auth_cookie(state, &started.token).parse().unwrap(),
+    );
     let ids = user_service::identities(&state.db, &user.id).await?;
     let body = AuthResponse {
-        token,
-        expires_at,
+        token: started.token,
+        expires_at: started.expires_at,
         user: UserResponse::build(&user, &ids),
     };
-    Ok((status, headers, ApiResponse::new(body)))
+    Ok((status, headers, ApiResponse::new(body)).into_response())
 }
 
-/// 构造 auth_token Set-Cookie 值。HTTPS 环境附加 Secure。
-fn build_auth_cookie(state: &AppState, token: &str) -> String {
-    let max_age = state.config.jwt_expires_in_hours * 3600;
-    let secure = if state.config.public_base_url.starts_with("https") {
+/// Cookie 的 `Secure` 后缀：HTTPS 环境才加。
+fn secure_suffix(state: &AppState) -> &'static str {
+    if state.config.public_base_url.starts_with("https") {
         "; Secure"
     } else {
         ""
-    };
+    }
+}
+
+/// 构造 auth_token Set-Cookie 值。
+pub(crate) fn build_auth_cookie(state: &AppState, token: &str) -> String {
+    let max_age = state.config.jwt_expires_in_hours * 3600;
+    let secure = secure_suffix(state);
     format!("auth_token={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}")
+}
+
+/// 构造 device_token Set-Cookie 值：长期有效，HttpOnly，只用来认设备。
+fn build_device_cookie(state: &AppState, token: &str) -> String {
+    let max_age = session_service::DEVICE_COOKIE_MAX_AGE;
+    let secure = secure_suffix(state);
+    format!("{DEVICE_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}")
 }

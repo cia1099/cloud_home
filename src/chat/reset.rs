@@ -4,8 +4,7 @@
 //!   管理员代发 1 小时，单次有效（一条 `UPDATE ... RETURNING` 原子消费）；每个账户同时只有一个有效令牌；
 //! - 申请接口对「账户不存在 / 未启用 / 没绑定聊天 / 被账户限流」给出完全相同的回答，
 //!   且真正的查库与发送放在后台任务里，响应时间不随账户状态变化；只有按来源 IP 的限流会改变回答；
-//! - 重置成功后写入 `users.tokens_valid_after`，此前签发的 JWT 全部失效（无状态 JWT 的上限，
-//!   服务端会话是 R-094）；聊天收到确认；不自动登录；
+//! - 重置成功后该账户的全部会话（R-094）立即结束，SSE 流也被切断；聊天收到确认；不自动登录；
 //! - 待批准、已拒绝、已删除的账户拿不到链接；管理员永远不选择、也看不到密码；
 //! - 查询一律按令牌或 `user_id` 限定，没有任何跨账户的读写。
 
@@ -17,7 +16,7 @@ use crate::auth::password;
 use crate::error::{AppError, AppResult};
 use crate::models::chat::AdminResetLinkResponse;
 use crate::models::user::{PROVIDER_PASSWORD, User};
-use crate::services::{otp_service, user_service};
+use crate::services::{otp_service, session_service, user_service};
 use crate::util::now_rfc3339;
 
 /// 自助申请的链接有效期（分钟）。
@@ -38,7 +37,7 @@ fn invalid_link() -> AppError {
 
 /// 申请被静默忽略的原因（只写审计，绝不进响应）。
 #[derive(Clone, Copy)]
-enum Skipped {
+pub(super) enum Skipped {
     UnknownAccount,
     NotActive,
     AccountRateLimited,
@@ -113,6 +112,12 @@ impl ChatService {
         if !is_usable(&user) {
             return Ok(Err(Skipped::NotActive));
         }
+        Ok(self.send_reset_link(&user).await?.map(|()| user.id))
+    }
+
+    /// 给一个已启用的账户发重置链接：账户限流（静默）、需有密码与已绑定聊天。
+    /// 「申请重置」与聊天里「不是我」之后的「发送重置链接」按钮共用。
+    pub(super) async fn send_reset_link(&self, user: &User) -> AppResult<Result<(), Skipped>> {
         {
             let mut rl = self.inner.reset_account.lock().unwrap();
             if !rl.allow(&user.id, MAX_REQUESTS_PER_ACCOUNT) {
@@ -137,7 +142,7 @@ impl ChatService {
             .texts
             .reset_link(&self.reset_url(&token), SELF_TTL_MINUTES);
         self.send_direct(&chat_id, text).await;
-        Ok(Ok(user.id))
+        Ok(Ok(()))
     }
 
     /// `GET /auth/reset/{token}/check`：令牌仍可用则返回到期时间，不消费。
@@ -202,17 +207,21 @@ impl ChatService {
             tx.rollback().await?;
             return Err(invalid_link());
         }
-        sqlx::query("UPDATE users SET tokens_valid_after = ?, updated_at = ? WHERE id = ?")
-            .bind(Utc::now().timestamp())
-            .bind(&now)
-            .bind(&user_id)
-            .execute(&mut *tx)
-            .await?;
         sqlx::query("DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL")
             .bind(&user_id)
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
+        // 旧密码签发的会话一律结束，已建立的 SSE 流同时被切断。
+        session_service::end(
+            &self.inner.db,
+            &self.inner.env.events,
+            &user_id,
+            None,
+            None,
+            "reset",
+        )
+        .await?;
 
         crate::audit!(
             info,

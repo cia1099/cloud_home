@@ -67,8 +67,7 @@ macro_rules! catalog {
 
 catalog! {
     // 认证与令牌
-    AuthTokenInactive, "auth.token.inactive", "Account for this token is deactivated or missing", "令牌对应的账户已停用或不存在";
-    AuthTokenRevoked, "auth.token.revoked", "Token was issued before the last password reset", "令牌签发于最近一次密码重置之前";
+    AuthSessionEnded, "auth.session.ended", "Session was signed out, expired, or its account is deactivated", "会话已登出、已过期，或对应账户已停用";
     AuthTokenMissing, "auth.token.missing", "Authentication token missing", "缺少认证令牌";
     AuthTokenInvalid, "auth.token.invalid", "Token verification failed", "令牌验证失败";
 
@@ -98,6 +97,12 @@ catalog! {
     ChatLinked, "chat.link.linked", "Member chat linked", "成员聊天已绑定";
     ChatLinkRefused, "chat.link.refused", "Member chat link refused", "成员聊天绑定被拒绝";
     ChatLinkRemoved, "chat.link.removed", "Member chat unlinked", "成员聊天已解除绑定";
+
+    SessionAlert, "session.alert", "New-device sign-in alert", "新设备登录提醒";
+    SessionAlertFailed, "session.alert_failed", "New-device sign-in alert failed in the background", "新设备登录提醒在后台发送失败";
+    SessionApproval, "session.approval", "New-device sign-in approval", "新设备登录审批";
+    SessionSettingChanged, "session.setting", "Device approval setting changed", "「新设备需批准」设置已修改";
+    SessionSignedOut, "session.signed_out", "Session signed out", "会话已登出";
 
     ResetRequested, "auth.reset.requested", "Password reset requested", "已收到找回密码申请";
     ResetRequestFailed, "auth.reset.request_failed", "Password reset request failed in the background", "找回密码申请在后台处理失败";

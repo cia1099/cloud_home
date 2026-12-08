@@ -63,6 +63,19 @@ impl ChatService {
             return self.on_member_start(from, args).await;
         }
 
+        // 会话按钮（新设备提醒 / 审批 / 重置提议）：令牌认主，发送者必须是该账户绑定的聊天。
+        if from.private
+            && let Update::ButtonPress {
+                message,
+                token,
+                ack,
+                ..
+            } = &update
+            && self.on_session_button(from, message, token, ack).await?
+        {
+            return Ok(());
+        }
+
         // 只处理与机器人的私聊；群聊里的一切都当陌生人。
         let admin = if from.private {
             self.identity_for(&from.id).await?

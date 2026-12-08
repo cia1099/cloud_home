@@ -15,7 +15,7 @@ use utoipa::ToSchema;
 use crate::auth::AuthUser;
 use crate::auth::firebase::{PROVIDER, Status};
 use crate::error::{ApiJson, AppResult, ErrorResponse};
-use crate::handlers::auth::issue_auth_response;
+use crate::handlers::auth::sign_in;
 use crate::models::user::{AuthResponse, RegisterPendingResponse, UserResponse};
 use crate::openapi::ApiResponse;
 use crate::services::oauth_service::{self, OAuthLogin};
@@ -159,9 +159,8 @@ pub async fn login(
         });
         return Ok((StatusCode::ACCEPTED, body).into_response());
     }
-    Ok(issue_auth_response(&state, user, StatusCode::OK)
-        .await?
-        .into_response())
+    // 刚用 Google 新建的账户：这台设备就是第一台，不提醒也不审批。
+    sign_in(&state, &parts, user, PROVIDER, StatusCode::OK, created).await
 }
 
 /// POST /auth/firebase/link
