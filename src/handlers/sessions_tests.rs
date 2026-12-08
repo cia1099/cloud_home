@@ -517,7 +517,7 @@ async fn approved_poll_returns_a_working_token_and_cookie() {
     }
     let p = won.expect("批准后轮询应当返回 approved");
     assert!(p.cookies[0].starts_with("auth_token="));
-    assert_eq!(p.body["data"]["user"]["id"].is_string(), true);
+    assert!(p.body["data"]["user"]["id"].is_string());
     let token = p.token();
     assert_eq!(me_status(&h, &token).await, 200);
     let list = sessions(&h, &token).await;
