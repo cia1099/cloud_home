@@ -1371,3 +1371,200 @@ async fn alerts_go_only_to_paired_admins() {
     h.svc.alert_drive(false).await;
     assert!(h.fake.sent().is_empty(), "没有配对管理员时不发给任何人");
 }
+
+// ---- 成员聊天绑定（R-091） ----
+
+fn group_cmd(id: &str, name: &str, args: &str) -> Update {
+    let mut from = sender(id);
+    from.private = false;
+    Update::Command {
+        from,
+        name: name.into(),
+        args: args.into(),
+    }
+}
+
+async fn link_code(h: &H, user: &User) -> String {
+    h.svc.create_member_link(&user.id).await.unwrap().code
+}
+
+#[tokio::test]
+async fn member_links_a_private_chat_with_the_deep_link_code() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let status = h.svc.member_status(&alice.id).await.unwrap();
+    assert!(status.configured && !status.linked && status.chat_name.is_none());
+
+    let resp = h.svc.create_member_link(&alice.id).await.unwrap();
+    assert_eq!(resp.bot_username, "fake_bot");
+    assert_eq!(
+        resp.link,
+        format!("https://t.me/fake_bot?start={}", resp.code)
+    );
+    // 库里只有哈希。
+    let stored: Vec<(String,)> = sqlx::query_as("SELECT code_hash FROM member_link_codes")
+        .fetch_all(&h.db)
+        .await
+        .unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_ne!(stored[0].0, resp.code);
+
+    h.svc.handle_update(cmd("55", "start", &resp.code)).await;
+    assert!(last_text(&h).starts_with("Linked"));
+    let status = h.svc.member_status(&alice.id).await.unwrap();
+    assert!(status.linked && status.linked_at.is_some());
+    assert_eq!(status.chat_name.as_deref(), Some("A***"), "名称脱敏");
+
+    // 已绑定时不能再签发。
+    assert!(h.svc.create_member_link(&alice.id).await.is_err());
+}
+
+#[tokio::test]
+async fn member_code_is_single_use_and_expires() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let bob = active_user(&h.db, "Bob", "bob@gmail.com").await;
+
+    let code = link_code(&h, &alice).await;
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+    // 重用：另一个聊天拿同一个码。
+    h.svc.handle_update(cmd("66", "start", &code)).await;
+    assert!(last_text(&h).contains("invalid, expired or already used"));
+    assert!(h.svc.member_status(&alice.id).await.unwrap().linked);
+
+    let code = link_code(&h, &bob).await;
+    sqlx::query("UPDATE member_link_codes SET expires_at = '2000-01-01T00:00:00+00:00'")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    h.svc.handle_update(cmd("66", "start", &code)).await;
+    assert!(last_text(&h).contains("invalid, expired or already used"));
+    assert!(!h.svc.member_status(&bob.id).await.unwrap().linked);
+
+    // 完全未知的码。
+    h.svc.handle_update(cmd("66", "start", "NOSUCHCD")).await;
+    assert!(last_text(&h).contains("invalid"));
+}
+
+#[tokio::test]
+async fn member_code_from_a_group_chat_is_ignored() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let code = link_code(&h, &alice).await;
+    let before = h.fake.sent().len();
+
+    h.svc.handle_update(group_cmd("55", "start", &code)).await;
+    assert_eq!(h.fake.sent().len(), before, "群聊里沉默");
+    assert!(!h.svc.member_status(&alice.id).await.unwrap().linked);
+
+    // 码没有被群聊消耗，之后在私聊里仍然可用。
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+    assert!(h.svc.member_status(&alice.id).await.unwrap().linked);
+}
+
+#[tokio::test]
+async fn one_chat_per_user_and_chat_cannot_link_two_users() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let bob = active_user(&h.db, "Bob", "bob@gmail.com").await;
+
+    let a = link_code(&h, &alice).await;
+    h.svc.handle_update(cmd("55", "start", &a)).await;
+
+    // 已绑定给 Alice 的聊天不能再绑 Bob。
+    let b = link_code(&h, &bob).await;
+    h.svc.handle_update(cmd("55", "start", &b)).await;
+    assert!(last_text(&h).contains("already linked"));
+    assert!(!h.svc.member_status(&bob.id).await.unwrap().linked);
+
+    // 被拒时 Bob 的码没被消耗：换一个聊天仍可绑定。
+    h.svc.handle_update(cmd("66", "start", &b)).await;
+    assert!(h.svc.member_status(&bob.id).await.unwrap().linked);
+
+    // 隔离：解除 Bob 的绑定不影响 Alice。
+    h.svc.disconnect_member(&bob.id).await.unwrap();
+    assert!(h.svc.member_status(&alice.id).await.unwrap().linked);
+    assert!(!h.svc.member_status(&bob.id).await.unwrap().linked);
+}
+
+#[tokio::test]
+async fn linked_member_has_no_admin_power() {
+    let h = harness().await;
+    pair(&h, "1").await;
+    let victim = active_user(&h.db, "Victim", "victim@gmail.com").await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let code = link_code(&h, &alice).await;
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+    let sent_before = h.fake.sent().len();
+
+    for name in [
+        "users", "status", "delete", "restore", "purge", "confirm", "cancel", "pending",
+        "whoami", "help",
+    ] {
+        h.svc
+            .handle_update(cmd("55", name, "victim@gmail.com"))
+            .await;
+    }
+    // 没有管理员码，/pair 也不会把成员变成管理员。
+    h.svc.handle_update(cmd("55", "pair", "WRONGCODE")).await;
+
+    assert_eq!(h.fake.sent().len(), sent_before, "管理指令一律沉默");
+    assert!(h.svc.inner.confirmations.lock().unwrap().is_empty());
+    assert!(is_active(&h, &victim.id).await);
+    assert!(h.svc.identity_for("55").await.unwrap().is_none());
+    // 管理员配对仍只有 1 位。
+    assert_eq!(h.svc.identities().await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn disconnect_removes_link_and_pending_codes_and_is_idempotent() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let code = link_code(&h, &alice).await;
+    h.svc.disconnect_member(&alice.id).await.unwrap();
+    // 码一并作废。
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+    assert!(!h.svc.member_status(&alice.id).await.unwrap().linked);
+
+    let code = link_code(&h, &alice).await;
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+    assert!(h.svc.member_status(&alice.id).await.unwrap().linked);
+    h.svc.disconnect_member(&alice.id).await.unwrap();
+    h.svc.disconnect_member(&alice.id).await.unwrap();
+    assert!(!h.svc.member_status(&alice.id).await.unwrap().linked);
+    // 解除后同一个聊天可以重新绑定。
+    let code = link_code(&h, &alice).await;
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+    assert!(h.svc.member_status(&alice.id).await.unwrap().linked);
+}
+
+#[tokio::test]
+async fn wrong_member_codes_are_rate_limited() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let code = link_code(&h, &alice).await;
+    for _ in 0..5 {
+        h.svc.handle_update(cmd("9", "start", "WRONGCODE")).await;
+    }
+    let before = h.fake.sent().len();
+    h.svc.handle_update(cmd("9", "start", &code)).await;
+    assert_eq!(h.fake.sent().len(), before, "超限后沉默，连正确的码也不处理");
+    assert!(!h.svc.member_status(&alice.id).await.unwrap().linked);
+}
+
+#[tokio::test]
+async fn member_link_is_unavailable_without_a_provider() {
+    let db = test_pool().await;
+    let cfg = ChatConfig {
+        provider: ChatProviderKind::None,
+        bot_token: None,
+        language: ChatLanguage::En,
+        mask_identifiers: true,
+        alerts: AlertConfig::default(),
+    };
+    let svc = ChatService::new(db.clone(), &cfg, None, admin_env(&db, false).await.0);
+    let alice = active_user(&db, "Alice", "alice@gmail.com").await;
+    assert!(svc.create_member_link(&alice.id).await.is_err());
+    let s = svc.member_status(&alice.id).await.unwrap();
+    assert!(!s.configured && !s.linked);
+}

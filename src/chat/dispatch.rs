@@ -53,6 +53,15 @@ impl ChatService {
             Update::ButtonPress { .. } => "button",
         };
 
+        // 成员绑定：`/start <code>`（深链带来），只认私聊；群聊里的绑定码一律忽略。
+        if from.private
+            && let Update::Command { name, args, .. } = &update
+            && name == "start"
+            && !args.trim().is_empty()
+        {
+            return self.on_member_start(from, args).await;
+        }
+
         // 只处理与机器人的私聊；群聊里的一切都当陌生人。
         let admin = if from.private {
             self.identity_for(&from.id).await?

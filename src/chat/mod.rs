@@ -3,6 +3,7 @@
 //!
 //! - `provider`：提供方 trait 与归一化类型；`telegram`：长轮询实现（只出站）；
 //! - `pairing`：一次性配对码与管理员身份；
+//! - `member_link`：普通成员用一次性绑定码把自己的聊天会话与账户关联（R-091，不授予管理权限）；
 //! - `outbox`：待发送队列（指数退避重试）、突发合并、每日提醒、决定后编辑原消息；
 //! - `dispatch`：处理指令与按钮点击；
 //! - `admin_ops`：运维指令（`/users /status /delete /restore /purge`）与破坏性操作的确认；
@@ -16,6 +17,7 @@ mod alerts;
 mod dispatch;
 #[cfg(test)]
 mod flow_tests;
+mod member_link;
 mod outbox;
 mod pairing;
 pub mod provider;
