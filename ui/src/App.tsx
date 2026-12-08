@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ForgotPage } from './auth/ForgotPage'
 import { PendingPage } from './auth/PendingPage'
 import { RegisterPage } from './auth/RegisterPage'
+import { ResetPage } from './auth/ResetPage'
 import { SignInPage } from './auth/SignInPage'
 import { I18nProvider } from './i18n/I18nProvider'
 import { AdminPage } from './pages/AdminPage'
@@ -35,6 +37,8 @@ export function App() {
             <Routes>
               <Route path="/signin" element={<SignInPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot" element={<ForgotPage />} />
+              <Route path="/reset/:token" element={<ResetPage />} />
               <Route path="/pending" element={<PendingPage />} />
               <Route path="/s/:token" element={<PublicSharePage />} />
               <Route element={<RequireAuth />}>

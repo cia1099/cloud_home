@@ -85,6 +85,11 @@ export function SignInPage() {
           />
         </div>
         <PasswordField value={password} onChange={setPassword} invalid={invalid} autoComplete="current-password" />
+        <p className="forgot-link">
+          <Link to="/forgot" state={{ identifier: identifier.trim() }}>
+            {t('forgot.title')}
+          </Link>
+        </p>
         <div role="alert">
           {failure && (
             <p className="hint err">
