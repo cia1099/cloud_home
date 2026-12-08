@@ -1,8 +1,8 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
-import { publicMedia } from '../api/media'
-import { getPublicShare, publicDownloadUrl } from '../api/shares'
+import { publicMedia, type MediaApi } from '../api/media'
+import { getPublicShare, publicDownloadUrl, type PublicShare } from '../api/shares'
 import { AuthLayout } from '../auth/AuthLayout'
 import { Icon } from '../components/Icon'
 import { LoadError } from '../components/StateView'
@@ -16,7 +16,7 @@ import { mediaKind } from '../preview/model'
 
 /** `/s/:token`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
 export function PublicSharePage() {
-  const { t, bytes } = useI18n()
+  const { t } = useI18n()
   const token = useParams().token ?? ''
   const load = useCallback((signal: AbortSignal) => getPublicShare(token, signal), [token])
   const { state, reload } = useRemote(load)
@@ -48,18 +48,24 @@ export function PublicSharePage() {
     )
   }
 
-  const share = state.data
+  return <PublicShareView share={state.data} token={token} media={media} />
+}
+
+/** The share itself: the preview of a previewable file (images, video, audio, PDF, Markdown), the download button and the note. */
+export function PublicShareView({ share, token, media }: { share: PublicShare; token: string; media: MediaApi }) {
+  const { t, bytes } = useI18n()
   const kind = share.file_type === 'file' && share.can_download ? mediaKind(share) : null
+  const src = publicDownloadUrl(token)
   return (
-    <AuthLayout wide={kind === 'video' || kind === 'audio' || kind === 'pdf' || kind === 'markdown'}>
+    <AuthLayout wide={kind !== null}>
       {kind === 'video' || kind === 'audio' ? (
         <Player
           kind={kind}
           name={share.name}
           mime={share.mime_type}
           sizeBytes={share.size_bytes}
-          src={publicDownloadUrl(token)}
-          downloadHref={publicDownloadUrl(token)}
+          src={src}
+          downloadHref={src}
           userId="public"
           fileId={token}
           media={media}
@@ -69,13 +75,15 @@ export function PublicSharePage() {
           autoStart={false}
           embed
         />
+      ) : kind === 'image' ? (
+        <PublicImage src={src} name={share.name} />
       ) : kind === 'pdf' ? (
         <div className="public-pdf">
-          <LazyPdfViewer src={publicDownloadUrl(token)} name={share.name} download={publicDownloadUrl(token)} />
+          <LazyPdfViewer src={src} name={share.name} download={src} />
         </div>
       ) : kind === 'markdown' ? (
         <div className="public-md">
-          <LazyMarkdownDocument id={token} name={share.name} sizeBytes={share.size_bytes} src={publicDownloadUrl(token)} download={publicDownloadUrl(token)} />
+          <LazyMarkdownDocument id={token} name={share.name} sizeBytes={share.size_bytes} src={src} download={src} />
         </div>
       ) : (
         <div className="public-file">
@@ -89,7 +97,7 @@ export function PublicSharePage() {
       </p>
       {share.file_type === 'file' &&
         (share.can_download ? (
-          <a className="btn primary lg block" href={publicDownloadUrl(token)} download>
+          <a className="btn primary lg block" href={src} download>
             <Icon name="download" size={20} />
             {t('public.download')}
           </a>
@@ -98,5 +106,22 @@ export function PublicSharePage() {
         ))}
       <p className="auth-foot">{t('public.note')}</p>
     </AuthLayout>
+  )
+}
+
+/** The picture itself; when the browser cannot show it, the file icon stands in and the download button stays. */
+function PublicImage({ src, name }: { src: string; name: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <div className="public-file">
+        <FileGlyph item={{ id: '', name, file_type: 'file', mime_type: null }} size={88} />
+      </div>
+    )
+  }
+  return (
+    <div className="public-img">
+      <img src={src} alt={name} draggable={false} onError={() => setFailed(true)} />
+    </div>
   )
 }
