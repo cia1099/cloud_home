@@ -1498,8 +1498,8 @@ async fn linked_member_has_no_admin_power() {
     let sent_before = h.fake.sent().len();
 
     for name in [
-        "users", "status", "delete", "restore", "purge", "confirm", "cancel", "pending",
-        "whoami", "help",
+        "users", "status", "delete", "restore", "purge", "confirm", "cancel", "pending", "whoami",
+        "help",
     ] {
         h.svc
             .handle_update(cmd("55", name, "victim@gmail.com"))
@@ -1548,7 +1548,11 @@ async fn wrong_member_codes_are_rate_limited() {
     }
     let before = h.fake.sent().len();
     h.svc.handle_update(cmd("9", "start", &code)).await;
-    assert_eq!(h.fake.sent().len(), before, "超限后沉默，连正确的码也不处理");
+    assert_eq!(
+        h.fake.sent().len(),
+        before,
+        "超限后沉默，连正确的码也不处理"
+    );
     assert!(!h.svc.member_status(&alice.id).await.unwrap().linked);
 }
 

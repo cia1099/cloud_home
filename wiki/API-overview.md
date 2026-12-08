@@ -20,6 +20,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Search | `GET /search?q=` |
 | Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |
 | Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in) |
+| Chat link | `POST /me/chat/link`, `GET /me/chat`, `DELETE /me/chat` (connect your own Telegram chat) |
 | Drive | `GET /drives`, `GET /health` |
 | Administration | `/admin/users` (list, approve, reject, delete, restore), `/admin/trash/purge`, `/admin/chat`, `/admin/update` (status, check, install, settings) |
 

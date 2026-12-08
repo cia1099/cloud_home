@@ -155,7 +155,8 @@ impl Texts {
 
     pub fn member_link_invalid(self) -> String {
         self.pick(
-            "This link code is invalid, expired or already used. Create a new one in Cloud Home.".into(),
+            "This link code is invalid, expired or already used. Create a new one in Cloud Home."
+                .into(),
             "绑定码无效、已过期或已使用。请在 Cloud Home 里重新生成。".into(),
             "綁定碼無效、已過期或已使用。請在 Cloud Home 裡重新產生。".into(),
         )

@@ -8,7 +8,9 @@
 
 use chrono::{Duration, Utc};
 
-use super::pairing::{CODE_TTL_MINUTES, MAX_FAILS_GLOBAL, MAX_FAILS_PER_SENDER, new_code, normalize};
+use super::pairing::{
+    CODE_TTL_MINUTES, MAX_FAILS_GLOBAL, MAX_FAILS_PER_SENDER, new_code, normalize,
+};
 use super::provider::Sender;
 use super::text::clean_name;
 use super::{ChatService, digest};
@@ -80,12 +82,14 @@ impl ChatService {
         .bind(&now)
         .execute(&mut *tx)
         .await?;
-        sqlx::query("INSERT INTO member_link_codes (code_hash, user_id, expires_at) VALUES (?, ?, ?)")
-            .bind(digest(&code))
-            .bind(user_id)
-            .bind(&expires_at)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "INSERT INTO member_link_codes (code_hash, user_id, expires_at) VALUES (?, ?, ?)",
+        )
+        .bind(digest(&code))
+        .bind(user_id)
+        .bind(&expires_at)
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         crate::audit!(
             info,

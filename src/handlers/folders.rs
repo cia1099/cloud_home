@@ -109,8 +109,7 @@ pub async fn set_color(
     ApiJson(dto): ApiJson<FolderColorDto>,
 ) -> AppResult<ApiResponse<FileResponse>> {
     let entry =
-        file_service::set_folder_color(&state.db, &user.user_id, &id, dto.color.as_deref())
-            .await?;
+        file_service::set_folder_color(&state.db, &user.user_id, &id, dto.color.as_deref()).await?;
     let response = FileResponse::from(entry);
     crate::audit!(
         info,
