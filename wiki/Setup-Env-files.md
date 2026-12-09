@@ -13,7 +13,7 @@ All files live in `~/.config/cloud_home/` on the computer where you start the bo
 - `chat.env`: the Telegram bot token and language. See [Telegram](Setup-Telegram).
 - `firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](Setup-Firebase).
 - `oauth.env` and `AuthKey_<KeyID>.p8`: Sign in with Apple, later. See [Apple](Setup-Apple).
-- `maps.env`: map keys, coming. See [Maps](Setup-Maps).
+- `maps.env`: the map keys for Photos. The box reads this one itself when it starts, so it is the one file you do not load. See [Maps](Setup-Maps).
 
 ffmpeg and the HEIC/AVIF decoder need no file here. The core settings of the box itself (port, drive, admin password) are described in [Configuration](Configuration).
 
@@ -37,7 +37,7 @@ Mode 600 means you can read and write the file and nobody else can do anything. 
 
 ### 1. Starting from a terminal
 
-The box reads its settings from its environment when it starts. Load every file you use, then start the box in the same terminal:
+The box reads its settings from its environment when it starts. Load every file you use (not `maps.env`, which the box reads itself), then start the box in the same terminal:
 
 ```sh
 set -a
@@ -51,14 +51,14 @@ Load only the files you have. `set -a` makes every line available to the program
 
 ### 2. The installed service
 
-The installed service does not read your home folder: it runs as its own user and reads `/opt/cloud_home/.env`. Add the same `NAME=value` lines there (that file is readable by the service user only), then restart:
+The installed service does not read your home folder: it runs as its own user (on Linux `cloudhome`, on macOS the user who ran the installer) and reads `/opt/cloud_home/.env`. Add the same `NAME=value` lines there (that file is readable by the service user only), then restart:
 
 ```sh
 sudo systemctl restart cloud_home                        # Linux
 sudo launchctl kickstart -k system/com.cloudhome.server   # macOS
 ```
 
-Values in the real environment win over the `.env` file. More in [Configuration](Configuration).
+Values in the real environment win over the `.env` file. More in [Configuration](Configuration). The one exception to “reads `/opt/cloud_home/.env`” is `maps.env`: the box reads it from the home folder of the user it runs as (on Linux `/opt/cloud_home/.config/cloud_home/maps.env`; see [Maps](Setup-Maps)).
 
 ## Check it works
 

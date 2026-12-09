@@ -90,6 +90,23 @@ describe('setup guides', () => {
     for (const [name, text] of wikiPages()) expect(readFileSync(join(WIKI_DIR, `${name}.md`), 'utf8'), `${name}.md is out of date`).toBe(text);
   });
 
+  test('the Maps guide names every key and log message the box really reads and writes', () => {
+    const maps = GUIDES.find((g) => g.slug === 'maps');
+    expect(maps?.availability).toBe('works');
+    const text = maps ? texts(maps).map(([en]) => en).join('\n') : '';
+    const root = join(import.meta.dir, '..', '..', '..', '..');
+    const rust = readFileSync(join(root, 'src', 'maps.rs'), 'utf8');
+    const keys = [...rust.matchAll(/"(MAPS_[A-Z_]+)" =>/g)].map((m) => m[1] ?? '');
+    expect(keys.length).toBe(4);
+    for (const key of keys) expect(text, key).toContain(key);
+    const logs = readFileSync(join(root, 'src', 'logmsg.rs'), 'utf8');
+    for (const id of ['maps.config_loaded', 'maps.config_unsafe_mode', 'maps.config_unreadable']) {
+      expect(logs, id).toContain(`"${id}"`);
+      expect(text, id).toContain(id);
+    }
+    expect(text).not.toMatch(/placeholder|to-be-fixed|coming soon|not wired/i);
+  });
+
   test('no generated wiki page carries a secret value or a local path', () => {
     for (const [name, text] of wikiPages()) {
       expect(text, name).not.toMatch(/[0-9]{8,10}:[A-Za-z0-9_-]{30,}|BEGIN ([A-Z]+ )?PRIVATE KEY|\/Users\/|eyJ[A-Za-z0-9_-]{10,}\./);

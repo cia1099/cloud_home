@@ -81,7 +81,7 @@ export const TELEGRAM: Guide = {
         {
           title: ['Use the admin commands', '使用管理员命令'],
           body: [
-            ['`/pending` lists waiting requests again, `/whoami` tells who the bot thinks you are, `/status` shows the version and the drive, `/help` lists the rest. The full list, alerts and what is sent to Telegram are in [Chat approvals with Telegram](wiki:Chat-approvals-with-Telegram).', '`/pending` 再次列出等待中的请求，`/whoami` 说出机器人认为你是谁，`/status` 显示版本和硬盘状态，`/help` 列出其余命令。完整的命令表、提醒种类、发给 Telegram 的内容见 [Chat approvals with Telegram](wiki:Chat-approvals-with-Telegram)。'],
+            ['`/pending` lists waiting requests again, `/whoami` tells who the bot thinks you are, `/status` shows the version, whether the drive is available and the account counts, `/help` lists the rest. The full list, alerts and what is sent to Telegram are in [Chat approvals with Telegram](wiki:Chat-approvals-with-Telegram).', '`/pending` 再次列出等待中的请求，`/whoami` 说出机器人认为你是谁，`/status` 显示版本、硬盘是否可用和账户数量，`/help` 列出其余命令。完整的命令表、提醒种类、发给 Telegram 的内容见 [Chat approvals with Telegram](wiki:Chat-approvals-with-Telegram)。'],
           ],
         },
         {
@@ -126,7 +126,7 @@ export const TELEGRAM: Guide = {
       faq: [
         [['The box refuses to start', '设备启动失败'], ['With the provider set to `telegram`, a missing or empty token stops the start on purpose. Check the file has both lines, no spaces around the equals sign, and that you loaded it before starting.', '提供方设成 `telegram` 时，没有令牌是故意拒绝启动的。检查文件里两行都在、等号两边没有空格，并且启动前已加载这个文件。']],
         [['`/pair` gets no answer', '`/pair` 没有反应'], ['Strangers and wrong codes get silence on purpose. Ask for a fresh code (they expire after 10 minutes and work once) and send it in a private chat with the bot, not in a group. Repeated wrong codes are rate limited, so wait a few minutes after several tries.', '陌生人和错误的码是故意不回应的。重新申请一个码（10 分钟过期、只能用一次），并在和机器人的私聊里发送，不要在群里。连续输错会被限速，试了几次之后请等几分钟。']],
-        [['The pairing request is refused', '申请配对码被拒绝'], ['Administrator calls answer only on the box itself or on the home network, and only with the right admin password. Behind a reverse proxy the box sees the proxy, which is what `TRUST_PROXY_HEADERS` is for (see [Configuration](wiki:Configuration)).', '管理员接口只在设备本机或家庭网络里应答，而且必须是正确的管理员口令。放在反向代理后面时，设备看到的是代理的地址，`TRUST_PROXY_HEADERS` 就是为此而设（见 [Configuration](wiki:Configuration)）。']],
+        [['The pairing request is refused', '申请配对码被拒绝'], ['Administrator calls answer only on the box itself or on the home network, and only with the right admin password. If `ADMIN_PASSWORD` is not set on the box they answer 404 as if they did not exist. Behind a reverse proxy the box sees the proxy, which is what `TRUST_PROXY_HEADERS` is for (see [Configuration](wiki:Configuration)).', '管理员接口只在设备本机或家庭网络里应答，而且必须是正确的管理员口令。如果设备上没有设置 `ADMIN_PASSWORD`，它们会回答 404，就像不存在一样。放在反向代理后面时，设备看到的是代理的地址，`TRUST_PROXY_HEADERS` 就是为此而设（见 [Configuration](wiki:Configuration)）。']],
         [['No message arrives for a new sign-up', '新注册没有收到消息'], ['Messages are queued and retried, so a short outage loses nothing. If it stays quiet, check that the box can reach the internet, that the token is the current one (a revoked token stops working), and that you are paired.', '消息会排队并重试，短暂的故障不会丢失。如果一直没有，检查设备能否上网、令牌是否是现行的（已撤销的令牌会失效），以及你是否已配对。']],
       ],
     },

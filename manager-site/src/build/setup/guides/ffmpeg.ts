@@ -39,7 +39,7 @@ export const FFMPEG: Guide = {
         {
           title: ['Option B: install a full ffmpeg from Settings', '方式 B：在“设置”里安装完整版'],
           body: [
-            ['Many system packages lack some codecs. The owner (the person who knows the admin password, signed in from the home network) can press Install ffmpeg in Settings, Media. The box downloads a fixed, known build for your computer, checks it against a SHA-256 value that ships with Cloud Home, runs a short self-test (including converting one second of video), and keeps it only if the test passes. It goes under the data folder; no administrator rights are needed and updates do not remove it.', '很多系统自带的 ffmpeg 缺少一些编解码器。主人（知道管理员口令、从家庭网络登录的人）可以在“设置”的“媒体”里点“安装 ffmpeg”。设备会下载为你的电脑固定好的已知构建，用随 Cloud Home 一起发布的 SHA-256 值校验，做一次简短的自检（包括转换一秒钟视频），通过才保留。它装在数据文件夹下，不需要管理员权限，更新也不会把它删掉。'],
+            ['Many system packages lack some codecs. The owner (the person who knows the admin password, signed in from the home network) can press Install ffmpeg in Settings, Media. The box downloads a fixed, known build for your computer, checks it against a SHA-256 value that ships with Cloud Home, runs a short self-test (including converting one second of video), and keeps it only if the test passes. It is kept in an `ffmpeg` folder in the box’s install folder, next to `versions` (`/opt/cloud_home/ffmpeg` on an installed box); updates do not remove it.', '很多系统自带的 ffmpeg 缺少一些编解码器。主人（知道管理员口令、从家庭网络登录的人）可以在“设置”的“媒体”里点“安装 ffmpeg”。设备会下载为你的电脑固定好的已知构建，用随 Cloud Home 一起发布的 SHA-256 值校验，做一次简短的自检（包括转换一秒钟视频），通过才保留。它放在设备安装文件夹里和 `versions` 并列的 `ffmpeg` 文件夹中（已安装的设备上是 `/opt/cloud_home/ffmpeg`），更新不会把它删掉。'],
             ['A type of computer without a trustworthy build has no Install button. Everyone else sees “ask the owner”.', '没有可信构建的电脑类型没有安装按钮。其他人看到的是“请联系主人”。'],
           ],
         },
@@ -62,7 +62,7 @@ export const FFMPEG: Guide = {
           title: ['Look in Settings, then play a video', '看“设置”，再放一个视频'],
           body: [
             ['Settings, Media shows which ffmpeg is in use and, in plain words, which formats it can read and write. Then open a folder with a video: it gets a poster and a duration the first time someone looks.', '“设置”里的“媒体”会显示正在使用哪个 ffmpeg，并用白话说明它能读写哪些格式。然后打开有视频的文件夹：第一次有人查看时，视频就会有封面和时长。'],
-            ['With conversion on, open an MKV or AVI file and press Convert for playback. The details of what plays are in [Video and audio formats](wiki:Video-and-audio-formats).', '开启转换后，打开一个 MKV 或 AVI 文件，点“转换后播放”。哪些格式能播放的细节见 [Video and audio formats](wiki:Video-and-audio-formats)。'],
+            ['With conversion on, open an MKV or AVI file and press Convert for Playback. The details of what plays are in [Video and audio formats](wiki:Video-and-audio-formats).', '开启转换后，打开一个 MKV 或 AVI 文件，点“转换后播放”。哪些格式能播放的细节见 [Video and audio formats](wiki:Video-and-audio-formats)。'],
           ],
         },
       ],

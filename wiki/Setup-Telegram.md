@@ -63,7 +63,7 @@ Open your bot in Telegram (search its username), press Start, then send `/pair <
 
 ### 2. Use the admin commands
 
-`/pending` lists waiting requests again, `/whoami` tells who the bot thinks you are, `/status` shows the version and the drive, `/help` lists the rest. The full list, alerts and what is sent to Telegram are in [Chat approvals with Telegram](Chat-approvals-with-Telegram).
+`/pending` lists waiting requests again, `/whoami` tells who the bot thinks you are, `/status` shows the version, whether the drive is available and the account counts, `/help` lists the rest. The full list, alerts and what is sent to Telegram are in [Chat approvals with Telegram](Chat-approvals-with-Telegram).
 
 ### 3. Unpair, or pair another phone
 
@@ -102,7 +102,7 @@ Strangers and wrong codes get silence on purpose. Ask for a fresh code (they exp
 
 **The pairing request is refused**
 
-Administrator calls answer only on the box itself or on the home network, and only with the right admin password. Behind a reverse proxy the box sees the proxy, which is what `TRUST_PROXY_HEADERS` is for (see [Configuration](Configuration)).
+Administrator calls answer only on the box itself or on the home network, and only with the right admin password. If `ADMIN_PASSWORD` is not set on the box they answer 404 as if they did not exist. Behind a reverse proxy the box sees the proxy, which is what `TRUST_PROXY_HEADERS` is for (see [Configuration](Configuration)).
 
 **No message arrives for a new sign-up**
 

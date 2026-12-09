@@ -12,7 +12,7 @@ Everything you set up yourself, kept after the decisions that asked for it are c
 | [Settings files and how to load them](Setup-Env-files) | Works today | Which file holds what, how to lock it, and how to load it before starting. Works today. |
 | [ffmpeg: video posters and converting videos](Setup-ffmpeg) | Works today | Optional. Posters for videos and playback of formats browsers cannot play. Works today. |
 | [HEIC and AVIF photos: nothing to install](Setup-HEIC-and-AVIF) | Works today | Built in. Nothing to set up; what to expect and how to check. |
-| [Maps: where your photos were taken (coming)](Setup-Maps) | Coming: not built yet | Map keys for Photos. Planned (R-099): placeholders only, nothing works yet. |
-| [Apple: “Sign in with Apple” (later)](Setup-Apple) | Later | Sign in with an Apple ID. Needs a paid developer membership; the box side is wired later. |
+| [Maps: where your photos were taken](Setup-Maps) | Works today | Map keys for the Photos Map view: the file, the four settings, the key restrictions and a check. Works once keys are in; real providers not tested live yet. |
+| [Apple: “Sign in with Apple” (later)](Setup-Apple) | Later | Sign in with an Apple ID. Needs a paid developer membership; the box side is built later. |
 
 The same pages are on the [report site](https://report.cia1099.cloudns.ch/setup/), generated from one source.
