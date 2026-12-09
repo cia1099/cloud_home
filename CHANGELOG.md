@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   gain `approve_new_devices`.
 
 ### Added
+- **Place card and Directions on the Photos map (R-099, UI).** A click on a pin, a
+  cluster or any empty point of the map opens a place card: the name (the provider's
+  address lookup in the browser, with the offline city and country shown first and
+  kept when the lookup fails or the browser is offline), the coordinates, the date
+  range and a strip of the photos taken there or nearby (a tap opens the lightbox).
+  The lightbox's place name opens the same card. *Directions* is a plain link to the
+  chosen provider's own route planner (Google Maps, AMap with the GCJ-02 position in
+  mainland China, or a `geo:` link on a phone without a provider) with the place as
+  the destination and no start, so the provider uses the person's location; it is
+  only requested when the person clicks it. **Changed:** a click on a cluster no
+  longer zooms in (the card has a *Zoom In* button, and double-click still zooms);
+  the Map privacy sentence now also says a clicked spot is sent to the provider.
 - **Box selection in the file icon view (R-098).** Drag from empty space to draw a
   selection rectangle; Shift or Ctrl/Cmd toggles against the current selection, the
   view scrolls near the top and bottom edge, Esc cancels. List view is unchanged.

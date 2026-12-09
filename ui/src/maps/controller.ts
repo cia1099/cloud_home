@@ -4,7 +4,7 @@ import { clusterPins, type Pin, type Placed } from './cluster'
 import { fitView, fromScreen, MIN_ZOOM, spanMeters, type MapView, type Size } from './mercator'
 import type { MapHandle, MapOptions, MapProvider } from './provider'
 
-/** Photos closer together than this cannot be told apart by zooming: the cluster opens its photos instead. */
+/** Photos closer together than this cannot be told apart by zooming: the card offers no Zoom In. */
 const SAME_PLACE_M = 25
 const FIT_PADDING = 64
 const MAX_PINS = 60

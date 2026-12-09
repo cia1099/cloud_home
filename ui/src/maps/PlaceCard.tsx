@@ -107,9 +107,14 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const offline = useOfflinePlace(source)
   const city = offline ? splitPlace(offline, tag) : null
 
+  const back = useRef<HTMLButtonElement>(null)
+  const mounted = useRef(false)
+  // Focus follows the card: the title when it opened from the keyboard, Back in the grid, the title again after Back.
   useEffect(() => {
-    if (keyboard) title.current?.focus()
-  }, [keyboard])
+    if (expanded) back.current?.focus()
+    else if (keyboard || mounted.current) title.current?.focus()
+    mounted.current = true
+  }, [keyboard, expanded])
 
   const base = nearby ? null : (city?.city ?? null)
   const fallbackLine = nearby ? (city?.city ? t('card.near', { place: city.city }) : null) : city ? [city.city, city.country].filter(Boolean).join(', ') : null
@@ -139,7 +144,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
       )}
       <div className="pc-hd">
         {expanded && (
-          <button type="button" className="pc-x" aria-label={t('files.back')} onClick={onBack}>
+          <button ref={back} type="button" className="pc-x" aria-label={t('files.back')} onClick={onBack}>
             <Icon name="chevL" size={16} />
           </button>
         )}
