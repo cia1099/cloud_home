@@ -1,0 +1,28 @@
+{
+ "kind": "weekly",
+ "cover": {"style": "c1", "icon": "heart"},
+ "title": {"en": "Photos map: place card and Directions", "zh": "照片地图：地点卡片与路线"},
+ "summary": {
+  "en": "A-016 is approved. Clicking a pin, cluster or empty point on the Photos map now opens a place card with the place name, coordinates, date range and nearby photos, and a Directions button opens Google Maps or AMap in your browser (with the China coordinate shift for AMap). Web app 340 tests pass; 26/26 browser tests pass against fake map providers, after three focus bugs found by the tester were fixed. Not yet tried with real Google/AMap keys.",
+  "zh": "A-016 已批准。在照片地图上点击图钉、聚合点或空白位置，会打开地点卡片（地名、坐标、日期范围、附近照片），“路线”按钮会在浏览器中打开 Google 地图或高德（高德使用中国坐标偏移）。网页 340 项测试通过；使用模拟地图的 26/26 浏览器测试通过（测试员发现的三个焦点问题已修复）。尚未使用真实 Google/高德密钥测试。"
+ },
+ "chip": {"tone": "accent", "icon": "check", "text": {"en": "R-099 in review", "zh": "R-099 待验收"}},
+ "sections": [
+  {"id": "shots", "title": {"en": "Screenshots", "zh": "截图"}, "component": "gallery", "data": {"shots": [
+   {"src": "shots/desktop-pin-card-light.png", "alt": {"en": "Place card on a pin", "zh": "点击图钉的地点卡片"}, "title": {"en": "Place card on a pin", "zh": "点击图钉的地点卡片"}},
+   {"src": "shots/desktop-spot-card-dark.png", "alt": {"en": "Empty point, dark", "zh": "空白位置（深色）"}, "title": {"en": "Empty point, dark", "zh": "空白位置（深色）"}},
+   {"src": "shots/phone-sheet-dark.png", "alt": {"en": "Phone bottom sheet", "zh": "手机底部面板"}, "title": {"en": "Phone bottom sheet", "zh": "手机底部面板"}},
+   {"src": "shots/desktop-lightbox-card-dark.png", "alt": {"en": "Card from the lightbox", "zh": "照片查看器中的地点卡片"}, "title": {"en": "Card from the lightbox", "zh": "照片查看器中的地点卡片"}},
+   {"src": "shots/desktop-amap-card-hans.png", "alt": {"en": "AMap card, Simplified Chinese", "zh": "高德地图卡片（简体）"}, "title": {"en": "AMap card, Simplified Chinese", "zh": "高德地图卡片（简体）"}}
+  ]}},
+  {"id": "checks", "title": {"en": "Verified", "zh": "验证"}, "component": "text", "data": {"bullets": [
+   {"en": "Web app: build ok, 340 tests pass. Browser tests r099: 26/26 (Chromium, fake providers). Bugs found and fixed: focus lost after Esc in the lightbox card, and after Zoom In.", "zh": "网页：构建成功，340 项测试通过。r099 浏览器测试 26/26（Chromium，模拟服务）。已修复：灯箱卡片按 Esc 后焦点丢失、点击放大后焦点丢失。"},
+   {"en": "Not verified: real Google/AMap address lookup and Directions (needs your keys). Known gap: map points carry no place name, so the card is slower offline.", "zh": "未验证：真实 Google/高德地址查询与路线（需要你的密钥）。已知缺口：地图点不含地名，离线时卡片较慢。"}
+  ]}},
+  {"id": "owner", "title": {"en": "For you", "zh": "需要你"}, "component": "callouts", "data": {"items": [
+   {"tone": "info", "title": {"en": "Keys", "zh": "密钥"}, "text": {"en": "Tell me when the keys are in place (see Setup > Maps) and I run the live check.", "zh": "密钥就位后告诉我（见“设置”>“地图”），我会运行实机检查。"}},
+   {"tone": "info", "title": {"en": "Design questions", "zh": "设计问题"}, "text": {"en": "Defaults used: Google's address lookup counts under A-016; a map click moves an open card; on iOS without a provider Directions does nothing; a cluster click opens the card first. Say so in an issue if you want any changed.", "zh": "已采用默认值：Google 地址查询包含在 A-016 内；点击地图会移动已打开的卡片；iOS 无地图服务时“路线”无效；点击聚合点先打开卡片。如需更改请开 issue。"}},
+   {"tone": "info", "title": {"en": "Still waiting", "zh": "仍在等待"}, "text": {"en": "Live Firebase test, real Picture-in-Picture check, A-015, A-014.", "zh": "Firebase 实机测试、真实画中画验证、A-015、A-014。"}}
+  ]}}
+ ]
+}
