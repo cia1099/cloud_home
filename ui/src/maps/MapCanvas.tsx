@@ -126,6 +126,7 @@ export function MapCanvas({ provider, points, api, focusId, noLocation, onBrowse
   const zoomIn = (pin: Pin) => {
     controller?.zoomToPin(pin)
     setOpen(null)
+    box.current?.focus({ preventScroll: true })
   }
   const openPhoto = (id: string) => {
     if (open) api.open(id, open.photos.map((p) => ({ id: p.id, day: p.taken_at.slice(0, 10) })))

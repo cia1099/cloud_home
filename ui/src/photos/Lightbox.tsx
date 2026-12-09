@@ -126,6 +126,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     }
   }, [])
 
+  // The info panel or the place card unmounting with focus inside it drops focus to BODY, where Esc and the arrows no longer reach the dialog.
+  useEffect(() => {
+    if (root.current && !root.current.contains(document.activeElement)) root.current.focus({ preventScroll: true })
+  }, [info, card])
+
   useEffect(() => {
     const element = stage.current
     if (!element) return
