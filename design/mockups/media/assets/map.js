@@ -151,7 +151,7 @@
       var pn = S.path.length ? '<button class="chip" data-up="1">' + ic('chev', 14).replace('<svg ', '<svg style="transform:scaleX(-1)" ') + esc(nm(find(S.path.slice(0, -1)).id === 'world' ? { n: [t('map'), t('map'), t('map')] } : find(S.path.slice(0, -1)))) + ' ' + '</button>' : '';
       o += pn;
       o += '<div class="ctl" style="' + (S.dev === 'phone' ? '' : 'top:14px;inset-inline-end:' + (S.leaf ? '396px' : '14px')) + '"><div class="zgrp"><button class="cbtn" data-zin="1" aria-label="' + esc(t('map.zoom_in')) + '">' + ic('plus', 18) + '</button><button class="cbtn" data-zout="1" aria-label="' + esc(t('map.zoom_out')) + '">' + ic('minus', 18) + '</button></div><button class="cbtn" data-fit="1" aria-label="' + esc(t('map.fit')) + '">' + ic('fit', 18) + '</button></div>';
-      o += '<div class="attr">' + esc(t('map.attrib', { provider: provName() })) + '</div>';
+      o += '<div class="attr' + (S.leaf && S.dev === 'phone' ? ' up' : '') + '">' + esc(t('map.attrib', { provider: provName() })) + '</div>';
       if (!S.noGps) o += '<button class="chip noloc" data-noloc="1">' + ic('pinoff', 16) + esc(p('map.noloc_chip', NOLOC)) + '</button>';
       o += '<div class="sr" role="status">' + esc(p('map.in_view', node.kids.length)) + '</div>';
     }

@@ -9,6 +9,7 @@ One source for UI wording, shared with the frontend engineer. Add a term here be
 | A. Report site | `manager-site/` (public report site, R-001) | English, 简体中文 only |
 | B, C, D | the web app in `ui/` (R-005, R-006 to R-013, R-062): the first, shorter draft | English, 简体中文, 繁體中文 |
 | **E** | **the web app: the complete string table of the R-002 screens, same keys as `design/mockups/app/assets/i18n.js`. Where E and B/C/D differ, E wins** (it was written against the real screens) | English, 简体中文, 繁體中文 |
+| **J** | Photos by place and map and the marquee selection (R-099, R-098): `design/mockups/media/assets/map-i18n.js` | English, 简体中文, 繁體中文 |
 
 Rules
 

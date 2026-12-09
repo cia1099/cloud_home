@@ -500,7 +500,7 @@ The lightbox is dark in both themes, so the small map in its info panel always t
 
 | Component | Spec | States |
 |---|---|---|
-| **View segmented control** `.seg` (By Date, By Place, Map) | radio group, 30 px segments (36 px on phone, in a 44 px touch row), min width 56 px, `--seg-track` / `--seg-thumb`; Map segment absent when no provider is configured | rest, hover, selected, focus |
+| **View segmented control** `.seg` (By Date, By Place, Map) | radio group, 30 px segments (44 px on phone), min width 56 px, `--seg-track` / `--seg-thumb`; Map segment absent when no provider is configured | rest, hover, selected, focus |
 | **Pin** `.pin` | thumbnail of the newest photo, 12 px radius, 2 px white ring, hairline, `--pin-shadow`; sizes 44 (1 photo), 48 (2 to 9), 56 (10 to 99), 64 px (100+); count badge 24 px high on the top-end corner (12/600) for more than one photo, stacked second edge behind the thumbnail; touch target at least 44 px | rest, hover (scale 1.06, name label), press (.97), focus (ring offset 6 px), open (3 px `--accent-fill` ring) |
 | **Map controls** `.cbtn`, `.zgrp` | 36 px (44 px on touch) glass buttons: zoom in, zoom out, Show All Photos; breadcrumb chip and "no location" chip 36 px pill | rest, hover, press, focus |
 | **Photos panel** `.panel` | desktop 368 px floating card, radius 20, `--glass-pop` + 28 px blur, `--sh-3`; phone bottom sheet 56 % with grabber; 3-column square grid, 3 px gaps | open (slide 24 / rise 40 px, `--d2`), closed |

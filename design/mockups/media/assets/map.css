@@ -220,7 +220,7 @@ h1, h2, h3, p { margin: 0; }
 .phbar { flex: none; padding: 54px 16px 8px; background: var(--bg); }
 .phbar h1 { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; padding-bottom: 10px; }
 .phbar .seg { display: flex; }
-.phbar .seg button { flex: 1; min-width: 0; height: 36px; font-size: 14px; }
+.phbar .seg button { flex: 1; min-width: 0; height: 44px; font-size: 14px; }
 .tabs { flex: none; height: 84px; display: flex; padding: 8px 8px 24px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); border-top: 1px solid var(--line); z-index: 6; }
 .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 500; color: var(--text-2); }
 .tabs button[aria-current=page] { color: var(--accent); }
@@ -234,6 +234,7 @@ h1, h2, h3, p { margin: 0; }
 .phone .cbtn { width: 44px; height: 44px; }
 .phone .chip.noloc { bottom: 20px; inset-inline-start: 12px; }
 .phone .attr { bottom: 4px; }
+.phone .attr.up { bottom: calc(56% + 8px); }
 .phone .chip { top: 8px; inset-inline-start: 12px; }
 @media (prefers-reduced-transparency: reduce) { .bar, .sech, .panel, .cc, .chip, .cbtn, .zoompill, .tabs, .side { backdrop-filter: none; } .bar, .sech, .tabs { background: var(--surface); } .panel, .cc, .chip, .cbtn, .zoompill { background: var(--surface); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } .mapskel::after { display: none; } }

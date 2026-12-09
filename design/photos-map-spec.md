@@ -12,7 +12,7 @@ The requirement asks for *Group by: Date | Place* and a *Map* view. They are one
 
 | | Desktop (>= 1100) | Tablet (700 to 1099) | Phone (< 700) |
 |---|---|---|---|
-| Control | trailing end of the toolbar, segmented, 30 px high, segments min 56 px, labels only; the zoom control (Days, Months, Years) sits to its left **only in By Date** | same | under the large title, full width, 36 px high segments inside a 44 px touch row; zoom pill floats above the tab bar **only in By Date** |
+| Control | trailing end of the toolbar, segmented, 30 px high, segments min 56 px, labels only; the zoom control (Days, Months, Years) sits to its left **only in By Date** | same | under the large title, full width, 44 px high segments (touch target); zoom pill floats above the tab bar **only in By Date** |
 | Persistence | By Date or By Place is remembered **per device** (`localStorage`, key `photos.view`); Date is the default. Map is **not** remembered: Photos always opens in a grid, so no map request starts without a deliberate tap | same | same |
 | No provider configured | the segmented control has two segments; **Map does not exist** | same | same |
 
@@ -29,7 +29,7 @@ Keyboard: the control is a radio group (arrow keys move and select, Tab leaves).
 
 ## 3. Map view
 
-**Anatomy (desktop).** The map fills the content area under the toolbar. Over it, all glass (`--glass-pop`, 16 px blur, `--sh-1`): top-start the breadcrumb chip (appears after the first zoom, shows the parent place, click zooms out), top-end the zoom group (+ and minus, 36 px) with *Show All Photos* under it, bottom-start the provider's attribution (provider's own element, kept visible and unmodified, never smaller than the provider's minimum, never covered), bottom-start above it the **"{n} photos have no location"** chip (opens those photos in the panel). The panel (section 4) opens at the end side and the zoom group moves left of it.
+**Anatomy (desktop).** The map fills the content area under the toolbar. Over it, all glass (`--glass-pop`, 16 px blur, `--sh-1`): top-start the breadcrumb chip (appears after the first zoom, shows the parent place, click zooms out), top-end the zoom group (+ and minus, 36 px) with *Show All Photos* under it, bottom-start the provider's attribution (provider's own element, kept visible and unmodified, never smaller than the provider's minimum, never covered); on phone, while the sheet is open, the attribution moves up to sit 8 px above the sheet (Apple HIG maps.md: keep the legal link visible, positioned by the lowest custom element), bottom-start above it the **"{n} photos have no location"** chip (opens those photos in the panel). The panel (section 4) opens at the end side and the zoom group moves left of it.
 
 **Pins.** A pin is the **newest photo of the cluster** as a rounded square (12 px radius) with a 2 px white ring, a 1 px hairline `--pin-hair`, and shadow `--pin-shadow`; the photograph is the contrast, the ring is not relied on. Sizes: 1 photo 44 px, 2 to 9 photos 48 px, 10 to 99 photos 56 px, 100 or more 64 px (44 px is also the touch target). A cluster has a 24 px count badge on its top-end corner (12/600 white on `#0071e3`, 4.70:1, ringed white) and a stacked second edge behind the thumbnail so it reads as "more than one". The pin of the open cluster has a 3 px `--accent-fill` ring. Hover scales 1.06 in `--d1`, press .97; a name label (12/600, glass) shows under a hovered or focused pin.
 
