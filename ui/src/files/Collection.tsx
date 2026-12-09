@@ -10,6 +10,7 @@ import { FileGlyph, MediaDuration } from './FileGlyph'
 import { COLOR_NAME_KEY, folderColorOf } from './folderColor'
 import { chunk, gridColumns, visibleRange, type Sort, type SortKey } from './model'
 import { RenameField } from './RenameField'
+import { useMarquee } from './useMarquee'
 import type { View } from './prefs'
 
 export type SelectMode = 'replace' | 'toggle' | 'range'
@@ -17,6 +18,8 @@ export type SelectMode = 'replace' | 'toggle' | 'range'
 export interface CollectionActions {
   select: (item: FileItem, mode: SelectMode) => void
   selectAll: () => void
+  /** Replaces the whole selection (the marquee, R-098). */
+  setSelection: (ids: ReadonlySet<string>) => void
   clearSelection: () => void
   open: (item: FileItem) => void
   /** Opens the item menu at a viewport position. */
@@ -39,7 +42,8 @@ const LONG_PRESS_SLOP = 8
 const isBlank = (target: EventTarget | null) => target instanceof Element && target.closest('.tile, .lrow, .lhead, button, a, input, .more-row') === null
 
 const LIST_ROW = 56
-const GRID_ROW = 212 // 196 px tile + 16 px gap
+const GRID_TILE = 196
+const GRID_ROW = GRID_TILE + 16 // tile + gap
 const GRID_TOP = 20
 
 /** The slot for the item's secondary line: where a search hit lives, otherwise nothing. */
@@ -64,11 +68,13 @@ interface Props {
   flashId?: string | null
   /** Items can be dragged onto folders (My Files while online). */
   movable?: boolean
+  /** Tells the page that a marquee drag is running, so it does not announce every intermediate count. */
+  onMarquee?: (active: boolean) => void
 }
 
 /** Windowed grid or list: only the rows near the viewport are in the DOM, so folders with thousands of items stay fast. */
-export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer, revealId = null, flashId = null, movable = false }: Props) {
-  const { t, bytes, date } = useI18n()
+export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer, revealId = null, flashId = null, movable = false, onMarquee }: Props) {
+  const { t, tn, bytes, date } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   const [metrics, setMetrics] = useState({ width: 0, height: 0, top: 0 })
   const [active, setActive] = useState(0)
@@ -77,6 +83,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   const drag = useDragSession()
   const [over, setOver] = useState<{ id: string; ok: boolean } | null>(null)
   const [cleared, setCleared] = useState(false)
+  const [settled, setSettled] = useState<number | null>(null)
   const press = useRef<{ x: number; y: number; blank: boolean; timer: number | null; fired: boolean } | null>(null)
 
   // A drag cancelled with Esc or dropped outside the window ends on the source (dragend); a window-level listener also covers a source that was unmounted.
@@ -90,6 +97,13 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     const timer = window.setTimeout(() => setCleared(false), 1500)
     return () => window.clearTimeout(timer)
   }, [cleared])
+
+  // The selection count is announced once, when a marquee drag ends (or is cancelled), never while it runs.
+  useEffect(() => {
+    if (settled === null) return
+    const timer = window.setTimeout(() => setSettled(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [settled])
 
   useLayoutEffect(() => {
     const element = scroller.current
@@ -108,6 +122,17 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   const header = view === 'list' ? 36 : 0
   const { first, last } = visibleRange(metrics.top - top - header, metrics.height, rowHeight, rows.length)
   const activeIndex = Math.min(active, Math.max(0, items.length - 1))
+  const marquee = useMarquee({
+    scroller,
+    enabled: view === 'grid',
+    ids: items.map((item) => item.id),
+    selection,
+    grid: { columns, top, rowHeight, tileHeight: GRID_TILE, height: top + rows.length * rowHeight },
+    isBlank,
+    onSelect: actions.setSelection,
+    onSettled: setSettled,
+  })
+  useEffect(() => onMarquee?.(marquee.active), [marquee.active, onMarquee])
 
   // Keyboard moves scroll the target row into view, then focus it once it has been rendered.
   useEffect(() => {
@@ -389,9 +414,10 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     if (press.current?.timer) window.clearTimeout(press.current.timer)
     if (press.current) press.current.timer = null
   }
-  const onPointerDown = (event: PointerEvent) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const blank = event.button === 0 && isBlank(event.target)
     press.current = { x: event.clientX, y: event.clientY, blank, timer: null, fired: false }
+    marquee.onPointerDown(event)
     if (blank && event.pointerType === 'touch' && actions.areaMenu) {
       const at = { x: event.clientX, y: event.clientY }
       press.current.timer = window.setTimeout(() => {
@@ -401,13 +427,15 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
       }, LONG_PRESS_MS)
     }
   }
-  const onPointerMove = (event: PointerEvent) => {
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    marquee.onPointerMove(event)
     if (press.current?.timer && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) stopPress()
   }
   const onBlankClick = (event: MouseEvent) => {
     const down = press.current
     press.current = null
     stopPress()
+    if (marquee.consumeClick()) return
     if (!down?.blank || down.fired || !isBlank(event.target)) return
     if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP) return
     if (event.shiftKey || event.metaKey || event.ctrlKey || selection.size === 0) return
@@ -423,7 +451,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   return (
     <div
       ref={scroller}
-      className="scroller"
+      className={marquee.active ? 'scroller marqueeing' : 'scroller'}
       onScroll={(event) => {
         const scrolled = event.currentTarget.scrollTop // read now: currentTarget is null by the time a queued state update runs
         setMetrics((m) => ({ ...m, top: scrolled }))
@@ -433,14 +461,27 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
       onDrop={onDrop}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={stopPress}
-      onPointerCancel={stopPress}
+      onPointerUp={(event) => {
+        stopPress()
+        marquee.onPointerUp(event)
+      }}
+      onPointerCancel={() => {
+        stopPress()
+        marquee.onPointerCancel()
+      }}
       onClick={onBlankClick}
       onContextMenu={onContextMenu}
     >
       <div className="sr-only" role="status">
-        {cleared ? t('files.sel_cleared') : ''}
+        {cleared ? t('files.sel_cleared') : settled === null ? '' : tn('files.selected', settled)}
       </div>
+      {marquee.box && (
+        <div
+          className={marquee.fading ? 'marquee out' : 'marquee'}
+          aria-hidden="true"
+          style={{ left: marquee.box.left, top: marquee.box.top, width: marquee.box.right - marquee.box.left, height: marquee.box.bottom - marquee.box.top }}
+        />
+      )}
       {view === 'list' && (
         <div className="lhead" role="row">
           <span />

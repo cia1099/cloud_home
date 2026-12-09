@@ -387,7 +387,7 @@ describe('R-086 click empty space to deselect', () => {
   }
 
   for (const mode of ['grid', 'list'] as const) {
-    test(`${mode}, desktop: blank click and Esc deselect; items, bars, menus and drags from blank space do not`, async () => {
+    test(`${mode}, desktop: blank click and Esc deselect; items, bars and menus do not`, async () => {
       const parent = await items(`Desel ${mode}`)
       const { page } = await open()
       await gridOf(page, parent)
@@ -411,7 +411,12 @@ describe('R-086 click empty space to deselect', () => {
       await page.mouse.down()
       await page.mouse.move(spot.x - 60, spot.y - 60, { steps: 5 })
       await page.mouse.up()
-      expect(await selected(page).count()).toBe(2)
+      // list view ignores the drag; in the grid it is a marquee (R-098) that touches no tile, so it replaces the selection with nothing
+      expect(await selected(page).count()).toBe(mode === 'grid' ? 0 : 2)
+      if (mode === 'grid') {
+        await exact(page, 'it1.txt').click()
+        await exact(page, 'it2.txt').click({ modifiers: ['Meta'] })
+      }
       await first.click({ button: 'right' })
       await page.getByRole('menu').waitFor()
       await page.mouse.click(spot.x, spot.y) // closes the menu (and, being outside it, is a normal blank click)

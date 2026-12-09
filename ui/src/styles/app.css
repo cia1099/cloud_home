@@ -6,7 +6,7 @@
   --text: #1d1d1f; --text-2: #6e6e73; --text-3: #86868b; --ph: #636366;
   --line: rgba(0,0,0,.09); --line-strong: #d2d2d7;
   --glass: rgba(251,251,253,.72); --glass-pop: rgba(255,255,255,.88); --glass-side: rgba(245,245,247,.78); --track: #e8e8ed;
-  --accent: #0066cc; --accent-fill: #0071e3; --btn-fill: #0071e3; --accent-tint: rgba(0,113,227,.10); --accent-tint-2: rgba(0,113,227,.16); --focus: #0071e3;
+  --accent: #0066cc; --accent-fill: #0071e3; --btn-fill: #0071e3; --accent-tint: rgba(0,113,227,.10); --accent-tint-2: rgba(0,113,227,.16); --focus: #0071e3; --mq-fill: rgba(0,113,227,.12); --mq-line: #0071e3;
   --ok: #1b7339; --ok-bg: #e0f3e6; --warn: #8a4b00; --warn-bg: #fff3df; --warn-dot: #e08a00; --err: #bf2f1a; --err-bg: #fce8e4; --err-fill: #d93a22;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
   --font-hant: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif;
@@ -33,7 +33,7 @@
   --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --ph: #a1a1a6;
   --line: rgba(255,255,255,.12); --line-strong: #48484a;
   --glass: rgba(28,28,30,.72); --glass-pop: rgba(44,44,46,.9); --glass-side: rgba(28,28,30,.78); --track: #2c2c2e;
-  --accent: #2997ff; --accent-fill: #0a84ff; --btn-fill: #0071e3; --accent-tint: rgba(41,151,255,.16); --accent-tint-2: rgba(41,151,255,.24); --focus: #64b5ff;
+  --accent: #2997ff; --accent-fill: #0a84ff; --btn-fill: #0071e3; --accent-tint: rgba(41,151,255,.16); --accent-tint-2: rgba(41,151,255,.24); --focus: #64b5ff; --mq-fill: rgba(10,132,255,.20); --mq-line: #0a84ff;
   --ok: #4cd77a; --ok-bg: #203d28; --warn: #ffc971; --warn-bg: #33260f; --warn-dot: #ff9f0a; --err: #ff8a7a; --err-bg: #452323; --err-fill: #ff453a;
   --folder: #4a9bff; --folder-2: #7cb8ff; --scrim: rgba(0,0,0,.55);
   --fc-red-1: #ff8f86; --fc-red-2: #ff5a4f; --fc-red-e: #ff9b93;
@@ -223,6 +223,10 @@ h1, h2, h3, p { margin: 0; }
 
 .scroller { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
 .virtual { position: relative; }
+.scroller.marqueeing { user-select: none; }
+.marquee { position: absolute; z-index: 3; pointer-events: none; box-sizing: border-box; background: var(--mq-fill); border: 1px solid var(--mq-line); border-radius: 2px; }
+.marquee.out { opacity: 0; transition: opacity var(--d1); }
+@media (forced-colors: active) { .marquee { background: transparent; border: 2px solid Highlight; } }
 .window { position: absolute; inset-inline: 0; top: 0; will-change: transform; }
 .vrow { display: block; }
 .vrow:has(.tile) { display: grid; gap: 0 16px; padding-inline: 24px; }
