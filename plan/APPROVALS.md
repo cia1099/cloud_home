@@ -163,3 +163,14 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 结果决定网页应用能否直接登录，还是需要你域名下的一个 https 登录小页面。
 - zh Risk: 低。密码登录从不依赖 Firebase。
 - zh If approved: 我记录可用的来源；如果局域网来源失败，再设计 https 登录页（新请求）。 zh If denied: Google 登录保持已构建但未测试。
+
+### A-016 [ ] Maps for Photos: OK to use Google Maps (possible billing) and AMap with your own keys? (R-099) — 2026-12-09 — requested by manager
+- What: the Photos map (R-099) loads map tiles in the viewer's browser from Google Maps and/or AMap, using browser API keys you create and put in `~/.config/cloud_home/maps.env` (mode 600). Steps will be on the Setup page (`/setup/maps/`). The server never sends coordinates to anyone; only the browser loads tiles.
+- Why: the live check with real providers needs your keys, and Google Maps may bill past its free monthly credit.
+- Risk: low to medium. Google needs a billing account; restrict the key to your domain/referrer and set a budget alert. A browser key is public by nature. Without keys, Group by place still works and the Map simply does not appear.
+- If approved: I run the real-provider browser test once you say the keys are in place. If denied: maps stay built but off; Group by place keeps working. Apple Maps stays deferred until your developer membership is active.
+- zh title: 照片地图：是否同意使用 Google Maps（可能计费）和高德，并使用你自己的密钥？（R-099）
+- zh What: 照片地图（R-099）在查看者的浏览器里从 Google Maps 和/或高德加载地图，使用你创建并放进 `~/.config/cloud_home/maps.env`（权限 600）的浏览器 API 密钥。步骤会放在设置页（`/setup/maps/`）。服务器从不把坐标发给任何第三方，只有浏览器加载地图图块。
+- zh Why: 用真实服务商做实机检查需要你的密钥，而 Google Maps 超出每月免费额度后可能计费。
+- zh Risk: 低到中。Google 需要绑定结算账户；请把密钥限制在你的域名/来源，并设置预算提醒。浏览器密钥本质上是公开的。没有密钥时，按地点分组仍可用，只是不显示地图。
+- zh If approved: 你告知密钥就位后，我运行一次真实服务商的浏览器测试。 zh If denied: 地图保持构建但关闭；按地点分组照常可用。Apple 地图继续推迟，直到你的开发者会员恢复。
