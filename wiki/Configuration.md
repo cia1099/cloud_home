@@ -77,7 +77,7 @@ The map in Photos is optional. Its browser keys live in a separate file, **not**
 
 | Key | Meaning |
 |---|---|
-| `MAPS_GOOGLE_API_KEY` | Google Maps JavaScript API key. The browser needs it, so it is public to your family: restrict it in the Google console to your site's address (HTTP referrers). A box reached by a LAN address such as `http://192.168.1.20:8080` needs that exact origin in the list, and Google may not accept a bare IP address; use a host name (for example one that your router resolves) if that is the case. |
+| `MAPS_GOOGLE_API_KEY` | Google Maps JavaScript API key. The browser needs it, so it is public to your family: restrict it in the Google console to your site's address (HTTP referrers). A box reached by a LAN address such as `http://192.168.1.20:8080` needs that exact origin in the list. |
 | `MAPS_GOOGLE_MAP_ID` | Optional Google map ID (for advanced markers). |
 | `MAPS_AMAP_KEY` | AMap (高德) JS API 2.0 key. Also visible to the browser; restrict it by domain in the AMap console. |
 | `MAPS_AMAP_SECURITY_CODE` | AMap's security code. It never reaches the browser: the program adds it to AMap requests itself (`/maps/amap/service/...`). AMap counts as configured only when both its key and this code are set. |

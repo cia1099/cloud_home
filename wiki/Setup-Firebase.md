@@ -43,9 +43,9 @@ Open the Sign-in method tab, choose Google, switch Enable on, pick your own emai
 
 Authentication, Settings tab, Authorized domains, Add domain. Add every address you open the box from, host name only (no https://, no port, no path):
 
-`localhost` (the computer the box runs on), the box’s `<name>.local` name, its address on your home network (for example `192.168.1.20`), and your own domain if you have one. `localhost` and the project’s own `firebaseapp.com` domain are normally listed already.
+`localhost` (the computer the box runs on), its address on your home network (for example `192.168.1.20`; Firebase accepts an exact IP address), its name if you use one, and your own domain if you have one. `localhost` and the project’s own `firebaseapp.com` domain are normally listed already.
 
-A page opened from an address that is not on this list cannot sign in. Firebase lists domain names, and in practice the console does not take a bare IP address such as 192.168.1.20, so a box opened by its IP address cannot use Google sign-in: open it by a name instead (its .local name, or a name of your own domain). The sign-in screen tells you which host name it was opened from when this happens.
+A page opened from a host that is not on this list cannot sign in: add the exact host you open the box with, an IP address or a name, without the port. Changes in the Firebase console can take a few minutes. A browser that tried before may keep the old settings, so retry in a private window, or clear the site data of `<project>.firebaseapp.com` and of the box’s address. The sign-in screen tells you which host it was opened from when this happens.
 
 ## Put it on the box
 
@@ -103,11 +103,11 @@ The box has no usable copy of Google’s public signing keys yet. Check that it 
 
 **Pressing “Continue with Google” opens an error page, or the sign-in screen says the address is not an authorized domain (`auth/unauthorized-domain`)**
 
-The address in your browser’s address bar is not in Authorized domains. Add its host name (no port) under Authentication, Settings. If you open the box by an IP address such as 192.168.1.20, the console will not accept it: open the box by a name instead (its .local name or a name of your own domain), add that name, and sign in from it. Password sign-in works from any address.
+The address in your browser’s address bar is not in Authorized domains. Add its host name (no port) under Authentication, Settings. This works for an IP address such as 192.168.1.20 as well as for a name. If you just added it, wait a few minutes, then retry in a private window or clear the site data of `<project>.firebaseapp.com` and of the box’s address. Password sign-in works from any address.
 
 **The sign-in screen says the address cannot open the Google window (`auth/operation-not-supported-in-this-environment`)**
 
-Firebase sign-in needs a secure page: https, or localhost. A plain http address on your home network (especially a bare IP address) may be refused by the browser or by Firebase. Open the box through a name, ideally over https, or from localhost on the box itself.
+The browser or page does not allow the Google window. Retry in a private window, or clear the site data of `<project>.firebaseapp.com` and of the box’s address.
 
 **The sign-in screen says the browser blocked the Google window (`auth/popup-blocked`)**
 

@@ -41,7 +41,7 @@ export const MAPS: Guide = {
           title: ['Google Maps: a browser key', 'Google 地图：浏览器密钥'],
           body: [
             ['A key for the Maps JavaScript API, created in the Google Cloud console. A browser key is visible to anyone who opens the page, so it must be restricted to your own addresses (HTTP referrer restriction). Google may bill for map loads, so watch the usage limits; using it will need your approval first.', '在 Google Cloud 控制台创建 Maps JavaScript API 的密钥。浏览器密钥任何打开页面的人都看得到，所以必须限制只能在你自己的地址上使用（HTTP 引荐来源限制）。Google 可能按地图加载次数收费，请留意用量上限；使用前需要先得到你的批准。'],
-            ['Restrict it to the addresses you open the box from. Like Firebase, a bare IP address on your home network is often not accepted as a referrer: open the box by a name instead.', '把它限制在你打开设备所用的地址上。和 Firebase 一样，家庭网络里的纯 IP 地址通常不被接受为来源：请改用名字打开设备。'],
+            ['Restrict it to the addresses you open the box from. List the exact origin, for example `http://192.168.1.20:8080/*`.', '把它限制在你打开设备所用的地址上。请列出确切的来源，例如 `http://192.168.1.20:8080/*`。'],
           ],
         },
         {

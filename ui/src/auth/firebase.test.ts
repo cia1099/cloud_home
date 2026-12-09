@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { fetchFirebaseConfig, fetchProviders, firebaseLogin } from '../api/firebase'
+import { en } from '../i18n/messages/en'
+import { zhHans } from '../i18n/messages/zh-Hans'
+import { zhHant } from '../i18n/messages/zh-Hant'
 import { firebaseFailure, googleIdToken, PopupClosed } from './googleSignIn'
 
 const sdk = vi.hoisted(() => ({
@@ -101,5 +104,27 @@ describe('firebaseFailure', () => {
     expect(firebaseFailure({ code: 'auth/something-new' }, 'h')).toMatchObject({ key: 'oauth.err.other', params: { code: 'auth/something-new' } })
     expect(firebaseFailure(new ApiError(503, 'SIGNIN_UNAVAILABLE', 'x'), 'h')).toBeNull()
     expect(firebaseFailure(new Error('x'), 'h')).toBeNull()
+  })
+})
+
+describe('Firebase sign-in error texts (R-101)', () => {
+  const catalogs = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant } as Record<string, Record<string, string>>
+  const refusesIp = /bare IP|does not accept|纯 IP|不接受|單純的 IP|\.local|https/i
+  for (const [locale, messages] of Object.entries(catalogs)) {
+    it(`${locale}: keeps the host, names the project domain, claims no IP refusal`, () => {
+      const unauthorized = messages['oauth.err.unauthorized_domain']
+      expect(unauthorized).toContain('{host}')
+      expect(unauthorized).toContain('<project>.firebaseapp.com')
+      expect(unauthorized).not.toMatch(refusesIp)
+      const unsupported = messages['oauth.err.unsupported']
+      expect(unsupported).toContain('<project>.firebaseapp.com')
+      expect(unsupported).not.toMatch(refusesIp)
+    })
+  }
+
+  it('states exact host without port, a few minutes, private window', () => {
+    expect(en['oauth.err.unauthorized_domain']).toMatch(/exactly the host.*without the port.*few minutes.*private window/)
+    expect(zhHans['oauth.err.unauthorized_domain']).toMatch(/不带端口.*几分钟.*隐私窗口/)
+    expect(zhHant['oauth.err.unauthorized_domain']).toMatch(/不含連接埠.*幾分鐘.*無痕視窗/)
   })
 })

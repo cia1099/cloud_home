@@ -20,7 +20,7 @@ Photos will get a map view and a grouping by place. The map needs a key from a m
 
 A key for the Maps JavaScript API, created in the Google Cloud console. A browser key is visible to anyone who opens the page, so it must be restricted to your own addresses (HTTP referrer restriction). Google may bill for map loads, so watch the usage limits; using it will need your approval first.
 
-Restrict it to the addresses you open the box from. Like Firebase, a bare IP address on your home network is often not accepted as a referrer: open the box by a name instead.
+Restrict it to the addresses you open the box from. List the exact origin, for example `http://192.168.1.20:8080/*`.
 
 ### 2. AMap (高德): a key and a security code
 
