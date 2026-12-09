@@ -16,7 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
-- 2026-12-09 (session 32) · owner CHG on R-092 (in-app browser note, no auto sign-in, new-device after reset). Delegated frontend-engineer (agent/R-092-inapp-note) and backend-engineer (agent/R-092-reset-newdevice) in parallel. Next: verify+merge, report deploy, ff main.
+- 2026-12-09 (session 32) FINAL: R-092 change MERGED (review; ui 350 tests, cargo 300+80+12+7). No workers active. Not done: real-phone check, report deploy. Owner decision: reset keeps already-known devices known (forget them on reset?). Waiting on owner: maps keys, A-015, A-014.
 - 2026-12-09 (session 31) FINAL: issue #74 processed (R-084 done). R-099 Apple Maps link MERGED (review; ui 345 tests, build ok; untested on a real iPhone; Apple URL and GCJ-02 in China from memory). No workers active. Waiting on owner: maps keys, A-015, A-014.
 - 2026-12-09 (session 30) FINAL: R-099 place card + focus fixes MERGED (review; ui 340 tests; r099 e2e 26/26 by worker, fake providers). Report 2026-12-09-1500-place-card deployed (200). No workers active. Waiting on owner: maps keys for live check, designer questions (defaults used), A-015, A-014. Gaps: /photos/map lacks place, no /places/lookup, geocoders unverified live.
 - 2026-12-09 (session 29) FINAL: tester R-099 e2e done (15/15, 8ab9975; bugs F-1/F-2 P3 in plan/bugs-R-099.md); report 2026-12-09-1220-photos-map deployed (200); stray reports/media moved to plan/media. No workers active. Waiting on owner: A-016 (maps), A-015, A-014, live Firebase test.
