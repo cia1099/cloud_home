@@ -3,6 +3,8 @@ import type { Appearance } from './theme'
 
 export interface Theme {
   appearance: Appearance
+  /** What is shown now: light or dark (Automatic follows the system). */
+  resolved: 'light' | 'dark'
   setAppearance: (appearance: Appearance) => void
 }
 

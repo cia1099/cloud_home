@@ -1,0 +1,119 @@
+/* Photos by place and the map (R-099). Ported from design/mockups/media/assets/map.css; app tokens come from styles/app.css. */
+:root {
+  --map-land: #ebece6; --map-grid: rgba(0,0,0,.05);
+  --pin-ring: #ffffff; --pin-hair: rgba(0,0,0,.22); --pin-shadow: 0 2px 8px rgba(0,0,0,.32); --pin-badge: #0071e3; --pin-badge-text: #ffffff;
+}
+[data-theme=dark] {
+  --map-land: #202225; --map-grid: rgba(255,255,255,.05);
+  --pin-shadow: 0 2px 10px rgba(0,0,0,.7); --pin-hair: rgba(255,255,255,.28);
+}
+.map-dark { /* the lightbox is dark in both themes, so its small map is too */
+  --map-land: #202225; --map-grid: rgba(255,255,255,.05); --pin-hair: rgba(255,255,255,.28); --pin-shadow: 0 2px 10px rgba(0,0,0,.7);
+}
+
+/* By Place: country bands and the No Location section */
+.ph-hdr.band .t { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.ph-hdr.band .hl { transform: none; }
+.ph-hdr.none .t { color: var(--text-2); }
+.ph-hdr.none .hl { flex-wrap: wrap; row-gap: 0; }
+.view-seg button { flex: none; }
+.view-row { display: none; }
+
+/* map view */
+.mp-view { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.mp-stat { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 20px; font-size: 13px; font-weight: 500; background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid var(--line); }
+.mp-wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--map-land); }
+.mp-host { position: absolute; inset: 0; }
+.mp-skel { position: absolute; inset: 0; background-color: var(--map-land); background-image: linear-gradient(var(--map-grid) 1px, transparent 1px), linear-gradient(90deg, var(--map-grid) 1px, transparent 1px); background-size: 48px 48px; z-index: 1; }
+.mp-skel:not(.still)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); background-size: 200% 100%; animation: mp-shim 1.4s linear infinite; }
+[data-theme=dark] .mp-skel:not(.still)::after { background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%); background-size: 200% 100%; }
+@keyframes mp-shim { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+
+/* pins are drawn by the app over the provider's tiles */
+.mp-pins { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.mp-pin { position: absolute; transform: translate(-50%, -50%); transition: transform var(--d1) var(--ease); width: var(--ps, 56px); height: var(--ps, 56px); border-radius: 12px; pointer-events: auto; }
+.mp-pin .mp-th { position: absolute; inset: 0; border-radius: 12px; background-color: var(--surface-2); background-size: cover; background-position: center; border: 2px solid var(--pin-ring); box-shadow: 0 0 0 1px var(--pin-hair), var(--pin-shadow); }
+.mp-pin .mp-th.stack { box-shadow: 0 0 0 1px var(--pin-hair), 4px -4px 0 -1px var(--pin-ring), 4px -4px 0 0 var(--pin-hair), var(--pin-shadow); }
+.mp-bdg { position: absolute; top: -9px; inset-inline-end: -9px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--pin-badge); color: var(--pin-badge-text); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--pin-ring); }
+.mp-pin:hover { transform: translate(-50%, -50%) scale(1.06); z-index: 1; }
+.mp-pin:active { transform: translate(-50%, -50%) scale(.97); }
+.mp-pin[aria-pressed=true] .mp-th { box-shadow: 0 0 0 3px var(--accent-fill), var(--pin-shadow); }
+.mp-lbl { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; white-space: nowrap; padding: 2px 8px; border-radius: 8px; background: var(--glass-pop); backdrop-filter: blur(12px); box-shadow: var(--sh-1); }
+.mp-pin:hover .mp-lbl, .mp-pin:focus-visible .mp-lbl { display: block; }
+.mp-pin:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: 14px; }
+
+/* controls over the map */
+.mp-ctl { position: absolute; top: 14px; inset-inline-end: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 3; transition: inset-inline-end var(--d2) var(--ease); }
+.mp-ctl.shift { inset-inline-end: 396px; }
+.mp-cbtn { width: 36px; height: 36px; border-radius: 10px; background: var(--glass-pop); backdrop-filter: blur(16px) saturate(1.6); box-shadow: var(--sh-1); display: flex; align-items: center; justify-content: center; color: var(--text); }
+.mp-cbtn:hover { background: var(--surface); }
+.mp-zgrp { display: flex; flex-direction: column; border-radius: 10px; background: var(--glass-pop); backdrop-filter: blur(16px); box-shadow: var(--sh-1); }
+.mp-zgrp .mp-cbtn { box-shadow: none; background: none; }
+.mp-zgrp .mp-cbtn + .mp-cbtn { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+.mp-chip { position: absolute; inset-inline-start: 14px; bottom: 36px; z-index: 3; display: inline-flex; gap: 8px; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-pop); backdrop-filter: blur(16px) saturate(1.6); box-shadow: var(--sh-1); font-size: 13px; font-weight: 500; }
+.mp-chip.loading { top: 14px; bottom: auto; }
+button.mp-chip:hover { background: var(--surface); }
+.mp-chip .ic { color: var(--accent); }
+
+/* the photos of a pin */
+.mp-panel { position: absolute; z-index: 5; display: flex; flex-direction: column; background: var(--glass-pop); backdrop-filter: blur(28px) saturate(1.8); box-shadow: var(--sh-3); overflow: hidden; }
+.mp-panel.desk { top: 14px; bottom: 14px; inset-inline-end: 14px; width: 368px; border-radius: var(--r-l); animation: slidein var(--d2) var(--ease); }
+.mp-panel.sheet { inset-inline: 0; bottom: 0; height: 56%; border-radius: 22px 22px 0 0; animation: sheetin var(--d2) var(--ease); }
+.mp-grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 8px auto 0; flex: none; }
+.mp-phd { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+.mp-phd h2 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; margin: 0; }
+.mp-x { width: 32px; height: 32px; border-radius: 50%; background: var(--seg-track); display: flex; align-items: center; justify-content: center; flex: none; color: var(--text); }
+.mp-grid { overflow: auto; padding: 0 12px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
+.mp-pt { aspect-ratio: 1; border-radius: 3px; overflow: hidden; background: var(--surface-2); padding: 0; display: block; }
+.mp-pt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mp-more { grid-column: 1 / -1; background: var(--accent-tint); color: var(--accent); margin-top: 8px; justify-self: center; }
+
+/* cards: first turn-on, empty, error */
+.mp-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 4; background: color-mix(in srgb, var(--map-land) 55%, transparent); backdrop-filter: blur(6px); }
+.mp-cc { max-width: 440px; width: 100%; text-align: center; background: var(--glass-pop); backdrop-filter: blur(28px); border-radius: 28px; box-shadow: var(--sh-3); padding: 32px 28px 24px; }
+.mp-tile { width: 64px; height: 64px; border-radius: 18px; background: var(--accent-tint-2); color: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+.mp-tile.warn { background: var(--warn-bg); color: var(--warn); }
+.mp-cc h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 8px; }
+.mp-cc p { color: var(--text-2); font-size: 15px; line-height: 1.5; margin: 0; }
+.mp-cc p.mp-pv { color: var(--text); font-size: 14px; background: var(--surface-2); border-radius: var(--r-m); padding: 12px 14px; margin: 16px 0 6px; text-align: start; }
+.mp-cc p.mp-alt { font-size: 13px; margin-top: 8px; }
+.mp-btns { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+.mp-btns .btn:not(.pri) { background: var(--accent-tint); color: var(--accent); }
+.mp-btns .btn.pri { background: var(--btn-fill); color: #fff; }
+
+/* lightbox place block */
+.lb-info .mp-place { border-top: 1px solid var(--pv-line); padding-top: 12px; }
+.mp-nm { font-size: 17px !important; font-weight: 600; letter-spacing: -.02em; margin-bottom: 10px !important; }
+.mp-nm small { display: block; font-size: 13px; font-weight: 400; color: var(--pv-text-2); letter-spacing: 0; }
+.mp-mini { position: relative; height: 160px; border-radius: var(--r-m); overflow: hidden; background: var(--map-land); display: block; width: 100%; padding: 0; }
+.mp-mini .mp-pin { left: 50%; top: 50%; width: 36px; height: 36px; border-radius: 9px; pointer-events: none; }
+.mp-mini .mp-pin .mp-th { border-radius: 9px; }
+.mp-mini.off { background: #2c2c2e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff; }
+.mp-mini.off .btn { background: var(--pv-hover); color: #fff; height: 32px; font-size: 13px; padding: 0 14px; }
+.lb-info .mp-coords { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; font-size: 13px !important; color: var(--pv-text-2); }
+.mp-link { color: var(--pv-accent); font-size: 14px; font-weight: 500; }
+
+/* settings */
+.cell.mp-none { flex-direction: column; text-align: center; padding: 24px 20px; }
+.cell.mp-none .mp-tile { width: 56px; height: 56px; border-radius: 16px; margin-bottom: 4px; }
+
+@media (max-width: 699px) {
+  .mp-ctl { top: auto; bottom: 16px; inset-inline-end: 12px; }
+  .mp-ctl.shift { inset-inline-end: 12px; }
+  .mp-cbtn { width: 44px; height: 44px; }
+  .mp-chip { bottom: 20px; inset-inline-start: 12px; }
+  .mp-chip.loading { top: 8px; bottom: auto; }
+  .mp-x { width: 44px; height: 44px; }
+  .mp-stat { padding-inline: 16px; }
+  .view-row { display: block; padding: 4px 16px 8px; }
+  .view-row .view-seg { display: flex; }
+  .view-row .view-seg button { flex: 1; min-height: 44px; }
+}
+@media (prefers-reduced-transparency: reduce) { .mp-panel, .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp, .mp-card { backdrop-filter: none; } .mp-panel, .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp { background: var(--surface); } }
+@media (prefers-reduced-motion: reduce) {
+  .mp-skel:not(.still)::after { display: none; }
+  .mp-pin, .mp-ctl { transition: none; }
+  .mp-pin:hover { transform: translate(-50%, -50%); }
+  .mp-panel.desk, .mp-panel.sheet { animation-name: fade; }
+}
+.mp-set { margin-top: 20px; }

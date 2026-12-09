@@ -13,6 +13,7 @@ import { ChatCell } from '../settings/ChatCell'
 import { MediaSection } from '../settings/MediaSection'
 import { PasswordDialog } from '../settings/PasswordDialog'
 import { ProfileSection } from '../settings/ProfileSection'
+import { MapSettings } from '../settings/MapSettings'
 import { PhotosSettings } from '../settings/PhotosSettings'
 import { SignInMethods } from '../settings/SignInMethods'
 
@@ -111,6 +112,7 @@ export function SettingsPage() {
       <section id="photos">
         <h2 className="group-label">{t('st.photos')}</h2>
         <PhotosSettings />
+        <MapSettings />
       </section>
       <section id="media">
         <h2 className="group-label">{t('md.title')}</h2>

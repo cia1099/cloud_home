@@ -1,0 +1,147 @@
+// The Map view's logic without React: the camera, the provider's map, and the pins computed from them.
+import type { MapPoint } from '../api/photos'
+import { clusterPins, type Pin, type Placed } from './cluster'
+import { fitView, MIN_ZOOM, spanMeters, type MapView, type Size } from './mercator'
+import type { MapHandle, MapOptions, MapProvider } from './provider'
+
+/** Photos closer together than this cannot be told apart by zooming: the cluster opens its photos instead. */
+const SAME_PLACE_M = 25
+const FIT_PADDING = 64
+const MAX_PINS = 60
+
+export type MapStatus = 'loading' | 'ready' | 'failed'
+
+export interface MapSnapshot {
+  status: MapStatus
+  view: MapView
+  size: Size
+  pins: readonly Pin[]
+}
+
+export type Look = Pick<MapOptions, 'theme' | 'lang'>
+
+/**
+ * Owns the camera: the provider's map follows it, and the pins are computed from it, so they also work while the
+ * provider is still loading or cannot be reached (offline). Coordinates are used here only to place pins.
+ */
+export class MapController {
+  private readonly photos: readonly Placed[]
+  private readonly provider: MapProvider
+  private readonly cell: number
+  private element: HTMLElement | null = null
+  private handle: MapHandle | null = null
+  private look: Look | null = null
+  private snapshot: MapSnapshot
+  private readonly listeners = new Set<() => void>()
+  private generation = 0
+  /** The person moved the camera: a later resize no longer re-fits all photos. */
+  private touched = false
+
+  constructor(provider: MapProvider, points: readonly MapPoint[], cell: number) {
+    this.provider = provider
+    this.cell = cell
+    this.photos = points.map((p) => ({ id: p.id, taken_at: p.taken_at, ...provider.position(p.gps) }))
+    this.snapshot = { status: 'loading', view: fitView([], { w: 1, h: 1 }, 0, provider.maxZoom), size: { w: 0, h: 0 }, pins: [] }
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => void this.listeners.delete(listener)
+  }
+
+  getSnapshot = (): MapSnapshot => this.snapshot
+
+  private publish(patch: Partial<MapSnapshot>) {
+    const next = { ...this.snapshot, ...patch }
+    this.snapshot = { ...next, pins: next.size.w > 0 ? clusterPins(this.photos, next.view, next.size, this.cell, MAX_PINS) : [] }
+    this.listeners.forEach((listener) => listener())
+  }
+
+  /** Draws the provider's map into `element`; a failed load leaves the pins on the plain background. */
+  async attach(element: HTMLElement, look: Look): Promise<void> {
+    this.element = element
+    this.look = look
+    const run = ++this.generation
+    try {
+      await this.provider.load()
+    } catch {
+      if (run === this.generation) this.publish({ status: 'failed' })
+      return
+    }
+    if (run !== this.generation) return
+    this.create()
+  }
+
+  private create() {
+    if (!this.element || !this.look) return
+    this.handle = this.provider.create(this.element, { ...this.look, view: this.snapshot.view, interactive: true })
+    this.handle.onSettled(() => {
+      if (!this.handle) return
+      const view = this.handle.getView()
+      const was = this.snapshot.view
+      if (Math.abs(view.lat - was.lat) + Math.abs(view.lng - was.lng) + Math.abs(view.zoom - was.zoom) > 1e-6) this.touched = true
+      this.publish({ view })
+    })
+    this.publish({ status: 'ready' })
+  }
+
+  /** Light or dark and the language are fixed when a map is created, so a change draws a new one at the same place. */
+  setLook(look: Look) {
+    if (this.look?.theme === look.theme && this.look.lang === look.lang) return
+    this.look = look
+    if (!this.handle) return
+    this.handle.destroy()
+    this.create()
+  }
+
+  setSize(size: Size) {
+    this.publish({ size })
+    if (!this.touched && size.w > 0 && this.photos.length > 0) this.fitAll()
+  }
+
+  setView(view: MapView) {
+    this.handle?.setView(view)
+    this.publish({ view })
+  }
+
+  zoomBy(delta: number) {
+    this.touched = true
+    const { view } = this.snapshot
+    this.setView({ ...view, zoom: Math.max(MIN_ZOOM, Math.min(this.provider.maxZoom, view.zoom + delta)) })
+  }
+
+  fitAll() {
+    this.setView(fitView(this.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1))
+  }
+
+  /** What opening a pin does: zoom in to separate its photos, or (when zooming cannot) show them. */
+  zoomTarget(pin: Pin): MapView | null {
+    if (spanMeters(pin.photos) < SAME_PLACE_M) return null
+    const fit = fitView(pin.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1)
+    return fit.zoom > this.snapshot.view.zoom ? fit : null
+  }
+
+  /** Zooms to the pin; false when its photos cannot be separated and should be listed instead. */
+  zoomToPin(pin: Pin): boolean {
+    const target = this.zoomTarget(pin)
+    this.touched = true
+    if (target) this.setView(target)
+    return target !== null
+  }
+
+  /** Centres a photo at street level; returns the pin that holds it afterwards, if any. */
+  focus(id: string): Pin | null {
+    const photo = this.photos.find((p) => p.id === id)
+    if (!photo) return null
+    this.touched = true
+    this.setView({ lat: photo.lat, lng: photo.lng, zoom: this.provider.maxZoom - 3 })
+    return this.snapshot.pins.find((pin) => pin.photos.some((p) => p.id === id)) ?? null
+  }
+
+  destroy() {
+    this.generation += 1
+    this.handle?.destroy()
+    this.handle = null
+    this.listeners.clear()
+  }
+}

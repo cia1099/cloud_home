@@ -7,6 +7,7 @@ import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { anchorAt, buildLayout, groupAt, moveFocus, PADDING, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type Layout, type Move, type Zoom } from './layout'
 import { Scrubber } from './Scrubber'
+import { sectionGroups, sectionTitle } from './sections'
 import { groupDays, groupInputs, groupLabel, localDateKey } from './timeline'
 import { useBreakpoint } from './useBreakpoint'
 import type { PhotoStream } from './usePhotoStream'
@@ -127,16 +128,20 @@ interface HeaderProps {
   height: number
   label: string
   count: number
+  /** A By Place country band (a heading without photos of its own) or the No Location section, which explains itself. */
+  kind: 'band' | 'none' | 'plain'
   state: 'none' | 'some' | 'all'
   disabled: boolean
   hidden: boolean
   onTick: () => void
 }
 
-function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick }: HeaderProps) {
+function GroupHeader({ y, height, label, count, kind, state, disabled, hidden, onTick }: HeaderProps) {
   const { t, tn } = useI18n()
+  const classes = ['ph-hdr', kind === 'band' && 'band', kind === 'none' && 'none', hidden && 'hidden-real'].filter(Boolean).join(' ')
   return (
-    <div className={hidden ? 'ph-hdr hidden-real' : 'ph-hdr'} style={y === null ? { height } : { top: y, height }}>
+    <div className={classes} style={y === null ? { height } : { top: y, height }}>
+      {kind !== 'band' && (
       <button
         type="button"
         role="checkbox"
@@ -148,9 +153,11 @@ function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick 
       >
         {state !== 'none' && <Icon name={state === 'all' ? 'check' : 'minus'} size={14} />}
       </button>
+      )}
       <div className="hl">
         <span className="t trunc">{label}</span>
         <span className="c">{tn('photos.count', count)}</span>
+        {kind === 'none' && <span className="c trunc">{t('pl.no_location_hint')}</span>}
       </div>
     </div>
   )
@@ -185,8 +192,8 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   }, [scroller])
 
   const width = Math.max(0, box.w - pad.start - pad.end)
-  const dayGroups = useMemo(() => groupDays(stream.days, zoom), [stream.days, zoom])
-  const { photoById } = stream
+  const { photoById, sections } = stream
+  const dayGroups = useMemo(() => (sections ? sectionGroups(stream.days) : groupDays(stream.days, zoom)), [sections, stream.days, zoom])
   const layout: Layout = useMemo(
     () => buildLayout(groupInputs(dayGroups, stream.byDay), { width, spec, bottom: pad.bottom }),
     [dayGroups, stream.byDay, width, spec, pad.bottom],
@@ -299,6 +306,12 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'UTC' }), [tag])
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio
   const today = localDateKey(new Date())
+
+  const headerOf = (g: number): Pick<HeaderProps, 'label' | 'count' | 'kind'> => {
+    const section = sections?.[g]
+    if (!section) return { label: groupLabel(dayGroups[g].key, zoom, tag, today), count: dayGroups[g].count, kind: 'plain' }
+    return { label: sectionTitle(section, tag, t('pl.no_location')), count: section.count, kind: section.kind === 'country' ? 'band' : section.kind === 'none' ? 'none' : 'plain' }
+  }
 
   const groupIds = useCallback(
     (g: number) => {
@@ -504,8 +517,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         key={group.key}
         y={group.y}
         height={spec.header}
-        label={groupLabel(group.key, zoom, tag, today)}
-        count={dayGroups[g].count}
+        {...headerOf(g)}
         state={tickState(ids)}
         disabled={!group.loaded}
         hidden={stuck && g === current}
@@ -541,8 +553,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
           <GroupHeader
             y={null}
             height={spec.header}
-            label={groupLabel(stuckGroup.key, zoom, tag, today)}
-            count={dayGroups[current].count}
+            {...headerOf(current)}
             state={tickState(stuckIds)}
             disabled={!stuckGroup.loaded}
             hidden={false}
@@ -551,7 +562,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         )}
       </div>
       )}
-      {scroller && !flat && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} />}
+      {scroller && !flat && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} sections={sections} />}
     </div>
   )
 }

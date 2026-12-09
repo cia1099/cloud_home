@@ -5,6 +5,9 @@ import { Icon } from '../components/Icon'
 import { useBackdropClose } from '../components/useBackdropClose'
 import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
+import { formatCoords, splitPlace } from '../maps/format'
+import { MiniMap } from '../maps/MiniMap'
+import { useMaps } from '../maps/useMaps'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
 import { fitBox } from './layout'
@@ -45,6 +48,8 @@ interface Props {
   onHide: () => void
   /** Present in a manual album: makes this photo the album's cover. */
   onMakeCover?: () => void
+  /** Present where the photos can be shown on the Map view (the library): the Place block's map opens it at this photo. */
+  onOpenInMap?: () => void
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -91,7 +96,7 @@ function Slide({ photo, box, current, onFail }: { photo: Photo; box: { w: number
 }
 
 /** Full-screen viewer over the photo stream: swipe, arrows, keyboard, info panel (design/photos-spec.md section 8). */
-export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover }: Props) {
+export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover, onOpenInMap }: Props) {
   const { t, locale, bytes } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -106,6 +111,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const [failed, setFailed] = useState<string | null>(null)
   const [menu, setMenu] = useState<MenuAnchor | null>(null)
   const backdropClose = useBackdropClose(onClose)
+  const maps = useMaps()
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -228,6 +234,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     ...(onMakeCover ? [{ label: t('al.make_cover'), icon: 'image' as const, onSelect: onMakeCover, disabled: !online }] : []),
     ...(phone ? [{ label: t('photos.show_in_folder'), icon: 'folder' as const, onSelect: onShowInFolder }] : []),
   ]
+  const where = photo.place ? splitPlace(photo.place, tag) : null
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
@@ -360,6 +367,40 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                 <dt>{t('photos.size')}</dt>
                 <dd className="num">{bytes(photo.size_bytes)}</dd>
               </div>
+              {photo.gps && (
+                <div className="mp-place">
+                  <dt>{t('lb.place')}</dt>
+                  {where && (
+                    <dd className="mp-nm">
+                      {where.city}
+                      {where.country && <small>{where.country}</small>}
+                    </dd>
+                  )}
+                  {maps.provider && onOpenInMap && (
+                    <dd>
+                      {maps.enabled ? (
+                        <MiniMap provider={maps.provider} id={photo.id} gps={photo.gps} onOpen={onOpenInMap} />
+                      ) : (
+                        <div className="mp-mini off">
+                          <Icon name="map" size={22} />
+                          <button type="button" className="btn" onClick={onOpenInMap}>
+                            {t('lb.show_on_map')}
+                          </button>
+                        </div>
+                      )}
+                    </dd>
+                  )}
+                  <dd className="mp-coords">
+                    <span className="sr-only">{t('lb.coords')}</span>
+                    <span className="num">{formatCoords(photo.gps.latitude, photo.gps.longitude, tag)}</span>
+                    {maps.provider && maps.enabled && onOpenInMap && (
+                      <button type="button" className="mp-link" onClick={onOpenInMap}>
+                        {t('lb.open_map')}
+                      </button>
+                    )}
+                  </dd>
+                </div>
+              )}
             </dl>
           </aside>
         )}
