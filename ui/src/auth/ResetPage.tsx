@@ -6,6 +6,7 @@ import { checkResetLink, resetPassword } from '../api/reset'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { AuthLayout } from './AuthLayout'
+import { InAppNote } from './InAppNote'
 import { PasswordField } from './PasswordField'
 
 const MIN_PASSWORD = 8
@@ -117,26 +118,12 @@ export function ResetPage() {
       </AuthLayout>
     )
   }
-  if (phase === 'done') {
-    return (
-      <AuthLayout>
-        <span className="statusmark ok" aria-hidden="true">
-          <Icon name="check" size={34} />
-        </span>
-        <h1>{t('reset.done_t')}</h1>
-        <p className="sub" role="status">
-          {t('reset.done_x')}
-        </p>
-        <Link className="btn primary block lg" to="/signin">
-          {t('auth.sign_in')}
-        </Link>
-      </AuthLayout>
-    )
-  }
+  if (phase === 'done') return <ResetDone />
   return (
     <AuthLayout>
       <h1>{t('reset.title')}</h1>
       <p className="sub">{t('reset.sub')}</p>
+      <InAppNote url={window.location.href} />
       <form onSubmit={submit} noValidate>
         <PasswordField
           label="reset.new"
@@ -161,6 +148,26 @@ export function ResetPage() {
           {t('reset.save')}
         </button>
       </form>
+    </AuthLayout>
+  )
+}
+
+/** The done page: no automatic sign-in. The note points at the sign-in page, since the used-up reset link is of no further use. */
+export function ResetDone() {
+  const { t } = useI18n()
+  return (
+    <AuthLayout>
+      <span className="statusmark ok" aria-hidden="true">
+        <Icon name="check" size={34} />
+      </span>
+      <h1>{t('reset.done_t')}</h1>
+      <p className="sub" role="status">
+        {t('reset.done_x')}
+      </p>
+      <InAppNote url={`${window.location.origin}/signin`} />
+      <Link className="btn primary block lg" to="/signin">
+        {t('auth.sign_in')}
+      </Link>
     </AuthLayout>
   )
 }
