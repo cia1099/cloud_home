@@ -158,7 +158,11 @@ mod tests {
     #[test]
     fn malformed_file_is_ignored() {
         let d = tmp();
-        let p = write(&d, 0o600, "MAPS_GOOGLE_API_KEY=ok\n=broken line\n\"unterminated\n");
+        let p = write(
+            &d,
+            0o600,
+            "MAPS_GOOGLE_API_KEY=ok\n=broken line\n\"unterminated\n",
+        );
         let c = MapsConfig::load_from(&p);
         assert_eq!(c.status, MapsStatus::Unreadable);
         assert!(c.google_api_key.is_none());

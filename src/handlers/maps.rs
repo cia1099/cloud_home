@@ -126,7 +126,7 @@ fn upstream_url(path: &str, query: Option<&str>, code: &str) -> String {
 /// GET /maps/amap/service/{path}
 #[utoipa::path(
     get,
-    path = "/maps/amap/service/{path}",
+    path = "/maps/amap/service/{*path}",
     tag = "maps",
     params(("path" = String, Path, description = "高德 Web 服务路径，如 v3/geocode/regeo")),
     responses(
@@ -156,7 +156,8 @@ pub async fn amap_service(
         .send()
         .await
         .map_err(|_| AppError::BadGateway)?;
-    let status = StatusCode::from_u16(upstream.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+    let status =
+        StatusCode::from_u16(upstream.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
     let content_type = upstream.headers().get(CONTENT_TYPE).cloned();
     let body = upstream.bytes().await.map_err(|_| AppError::BadGateway)?;
     if body.len() > MAX_UPSTREAM_BYTES {
@@ -181,7 +182,17 @@ mod tests {
     fn path_check_blocks_traversal_and_odd_segments() {
         assert!(safe_path("v3/geocode/regeo"));
         assert!(safe_path("v4/map/styles"));
-        for bad in ["", "../x", "v3/../x", "v3//x", "/v3", "v3/%2e%2e/x", "v3/a?b", "v3/a b", "."] {
+        for bad in [
+            "",
+            "../x",
+            "v3/../x",
+            "v3//x",
+            "/v3",
+            "v3/%2e%2e/x",
+            "v3/a?b",
+            "v3/a b",
+            ".",
+        ] {
             assert!(!safe_path(bad), "{bad:?}");
         }
     }

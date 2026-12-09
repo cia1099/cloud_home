@@ -11,12 +11,12 @@ pub mod drives;
 pub mod events;
 pub mod files;
 pub mod folders;
+pub mod maps;
 pub mod me;
 pub mod media;
 pub mod oauth;
 #[cfg(test)]
 mod oauth_tests;
-pub mod maps;
 pub mod photos;
 pub mod public;
 pub mod search;

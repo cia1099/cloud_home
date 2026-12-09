@@ -10,10 +10,10 @@ use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
 use crate::services::collection_service;
 use crate::services::explore_service::{self, Duplicates, Explore};
-use crate::services::place_service::{self, MapPoints, PlaceGroups};
 use crate::services::photo_service::{
     self, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, PhotosSettings, Timeline,
 };
+use crate::services::place_service::{self, MapPoints, PlaceGroups};
 use crate::state::AppState;
 
 /// `GET /photos` 与 `GET /photos/timeline` 共用的查询参数（时间线忽略 `cursor` 与 `limit`）。
@@ -66,7 +66,9 @@ async fn build_filter(state: &AppState, owner_id: &str, q: &PhotosQuery) -> AppR
                 if c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase()) {
                     Ok(c)
                 } else {
-                    Err(AppError::BadRequest("country 必须是两位大写国家代码".into()))
+                    Err(AppError::BadRequest(
+                        "country 必须是两位大写国家代码".into(),
+                    ))
                 }
             })
             .transpose()?,

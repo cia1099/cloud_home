@@ -5825,3 +5825,218 @@ fn save_content_enforces_the_5_mib_cap_and_failures_change_nothing() {
         5 * 1024 * 1024
     );
 }
+
+#[test]
+fn places_group_by_country_and_city_and_map_points_are_owner_only() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let jpg = |date: &str, gps: Option<(f64, f64)>| exif_jpeg("Canon", "R5", date, gps);
+    srv.upload(
+        &alice,
+        None,
+        "paris1.jpg",
+        &jpg("2019:07:01 12:00:00", Some((48.853, 2.349))),
+    );
+    let paris2 = srv.upload(
+        &alice,
+        None,
+        "paris2.jpg",
+        &jpg("2021:05:01 12:00:00", Some((48.853, 2.349))),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "lyon.jpg",
+        &jpg("2020:01:01 12:00:00", Some((45.749, 4.848))),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "tokyo.jpg",
+        &jpg("2022:01:01 12:00:00", Some((35.69, 139.69))),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "beijing.jpg",
+        &jpg("2023:01:01 12:00:00", Some((39.9087, 116.3975))),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "sea.jpg",
+        &jpg("2018:01:01 12:00:00", Some((0.0, -30.0))),
+    );
+    srv.upload(&alice, None, "nogps.jpg", &jpg("2017:01:01 12:00:00", None));
+    srv.upload(
+        &bob,
+        None,
+        "bob-rome.jpg",
+        &jpg("2024:01:01 12:00:00", Some((41.9, 12.5))),
+    );
+
+    eventually("地点读完", || {
+        srv.get(&alice, "/photos/places").data()["pending"] == 0
+            && srv.get(&bob, "/photos/places").data()["pending"] == 0
+    });
+
+    // 国家按照片数，同数按代码；城市按照片数。
+    let r = srv.get(&alice, "/photos/places");
+    assert_eq!(r.status, 200, "{}", r.body);
+    let countries = r.data()["countries"].as_array().unwrap();
+    let codes: Vec<&str> = countries
+        .iter()
+        .map(|c| c["country"].as_str().unwrap())
+        .collect();
+    assert_eq!(codes, ["FR", "CN", "JP"]);
+    assert_eq!(countries[0]["count"], 3);
+    let cities: Vec<&str> = countries[0]["cities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["place"].as_str().unwrap())
+        .collect();
+    assert_eq!(cities, ["Paris, FR", "Lyon, FR"]);
+    assert_eq!(countries[0]["cities"][0]["name"], "Paris");
+    assert_eq!(countries[0]["cities"][0]["count"], 2);
+    // 封面与 newest_taken_at 是组内最新一张。
+    assert_eq!(countries[0]["cover_file_id"], paris2);
+    assert_eq!(countries[0]["newest_taken_at"], "2021-05-01T12:00:00Z");
+    // 无 GPS 的与海上（有 GPS 但附近没有城市）都在「无地点」组。
+    assert_eq!(r.data()["no_location"]["count"], 2);
+    assert_eq!(srv.get(&alice, "/photos/places?country=XX1").status, 400);
+    assert_eq!(srv.get(&alice, "/photos/places?country=fr").status, 400);
+
+    // 组内照片：最新在前；与分组的数量一致。
+    assert_eq!(
+        photo_names(&srv.get(&alice, "/photos?country=FR")),
+        ["paris2.jpg", "lyon.jpg", "paris1.jpg"]
+    );
+    assert_eq!(
+        photo_names(&srv.get(&alice, "/photos?country=CN")),
+        ["beijing.jpg"]
+    );
+    assert_eq!(
+        photo_names(&srv.get(&alice, "/photos?no_place=true")),
+        ["sea.jpg", "nogps.jpg"]
+    );
+    assert_eq!(
+        srv.get(&alice, "/photos/count?country=FR").data()["total"],
+        3
+    );
+
+    // 地图：只有带 GPS 的（含海上那张），最新在前；大陆的点带 GCJ-02，其余为 null。
+    let m = srv.get(&alice, "/photos/map");
+    assert_eq!(m.status, 200, "{}", m.body);
+    let pts = m.data()["points"].as_array().unwrap();
+    assert_eq!(pts.len(), 6);
+    assert_eq!(m.data()["truncated"], false);
+    assert_eq!(pts[0]["taken_at"], "2023-01-01T12:00:00Z");
+    let beijing = &pts[0]["gps"];
+    assert!((beijing["latitude"].as_f64().unwrap() - 39.9087).abs() < 0.001);
+    let dlat = beijing["gcj02_latitude"].as_f64().unwrap() - 39.9087;
+    let dlon = beijing["gcj02_longitude"].as_f64().unwrap() - 116.3975;
+    assert!((0.0008..0.0020).contains(&dlat), "{dlat}");
+    assert!((0.0050..0.0070).contains(&dlon), "{dlon}");
+    let paris = pts.iter().find(|p| p["id"] == paris2).unwrap();
+    assert!(paris["gps"]["gcj02_latitude"].is_null() && paris["gps"]["gcj02_longitude"].is_null());
+    // 筛选与 /photos 一致。
+    assert_eq!(
+        srv.get(&alice, "/photos/map?country=FR").data()["points"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+
+    // 隔离：鲍勃只看得到自己的；爱丽丝的坐标不会出现在鲍勃的响应里。
+    let b = srv.get(&bob, "/photos/map");
+    assert_eq!(b.data()["points"].as_array().unwrap().len(), 1);
+    assert!(!b.body.to_string().contains("2.349") && !b.body.to_string().contains(&paris2));
+    let bp = srv.get(&bob, "/photos/places");
+    assert_eq!(bp.data()["countries"].as_array().unwrap().len(), 1);
+    assert_eq!(bp.data()["countries"][0]["country"], "IT");
+    assert!(bp.data()["no_location"].is_null());
+    assert_eq!(srv.call(None, "GET", "/photos/map", None).status, 401);
+    assert_eq!(srv.call(None, "GET", "/photos/places", None).status, 401);
+
+    // 进回收站的照片从分组与地图里消失。
+    srv.delete_file(&alice, &paris2);
+    let after = srv.get(&alice, "/photos/places");
+    assert_eq!(after.data()["countries"][0]["count"], 2);
+    assert_eq!(
+        srv.get(&alice, "/photos/map").data()["points"]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+}
+
+#[test]
+fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
+    use std::os::unix::fs::PermissionsExt;
+    let make = |mode: u32, text: Option<&str>| {
+        let dir = std::env::temp_dir().join(format!("ch-api-{}", uuid::Uuid::new_v4()));
+        let cfg = dir.join("home/.config/cloud_home");
+        std::fs::create_dir_all(&cfg).unwrap();
+        if let Some(text) = text {
+            let f = cfg.join("maps.env");
+            std::fs::write(&f, text).unwrap();
+            std::fs::set_permissions(&f, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+        let home = dir.join("home");
+        let srv = Server::start_in(dir, &[("HOME", home.to_str().unwrap())]);
+        let who = srv.signup("alice");
+        (srv, who)
+    };
+    let providers = |srv: &Server, who: &Acct| {
+        let r = srv.get(who, "/maps/config");
+        assert_eq!(r.status, 200, "{}", r.body);
+        assert!(!r.body.to_string().contains("SECRET-CODE"), "{}", r.body);
+        r.data()["providers"].as_array().unwrap().clone()
+    };
+
+    // 没有文件：正常启动，没有服务商，代理 404。
+    let (srv, who) = make(0o600, None);
+    assert!(providers(&srv, &who).is_empty());
+    assert_eq!(
+        srv.get(&who, "/maps/amap/service/v3/geocode/regeo").status,
+        404
+    );
+    assert_eq!(srv.call(None, "GET", "/maps/config", None).status, 401);
+
+    // 600 的文件：两家都配置好。
+    let text = "MAPS_GOOGLE_API_KEY=g-key\nMAPS_GOOGLE_MAP_ID=g-map\nMAPS_AMAP_KEY=a-key\nMAPS_AMAP_SECURITY_CODE=SECRET-CODE\n";
+    let (srv, who) = make(0o600, Some(text));
+    let p = providers(&srv, &who);
+    assert_eq!(p.len(), 2);
+    assert_eq!(p[0]["id"], "google");
+    assert_eq!(p[0]["api_key"], "g-key");
+    assert_eq!(p[0]["map_id"], "g-map");
+    assert_eq!(p[1]["id"], "amap");
+    assert_eq!(p[1]["api_key"], "a-key");
+    assert_eq!(p[1]["service_path"], "/maps/amap/service");
+    // 代理：未登录 401；路径不安全 400（在发出任何上游请求之前）。
+    assert_eq!(
+        srv.call(None, "GET", "/maps/amap/service/v3/x", None)
+            .status,
+        401
+    );
+    assert_eq!(srv.get(&who, "/maps/amap/service/v3/a%20b").status, 400);
+
+    // 没有安全密钥的高德 Key 不算配置好；只剩谷歌。
+    let (srv, who) = make(
+        0o600,
+        Some("MAPS_GOOGLE_API_KEY=g-key\nMAPS_AMAP_KEY=a-key\n"),
+    );
+    let p = providers(&srv, &who);
+    assert_eq!(p.len(), 1);
+    assert_eq!(p[0]["id"], "google");
+    assert!(p[0]["map_id"].is_null());
+
+    // 别人读得到的文件整份忽略，服务照常启动。
+    let (srv, who) = make(0o644, Some(text));
+    assert!(providers(&srv, &who).is_empty());
+}
