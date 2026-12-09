@@ -478,3 +478,33 @@ Spec and states: `design/chat-security-spec.md`. Mockup: `design/mockups/chat-se
 | `--bub-in` / `--bub-out` | #e9e9eb / #0071e3 | #2c2c2e / #0071e3 | bot message bubbles (mockup of the chat only, not product UI) |
 
 Components (class names in the mockup CSS): **Connected-chat card** (`.cell` with 44 px green tile, masked name, `.chip.ok`); **QR tile** `.qrbox` (+ `.dim` with overlay for expired); **Copy list** `.kv` (label, selectable mono value, 44 px copy icon button; three rows Bot / Code / Message); **Steps** `.steps` (numbered circles; a real sequence, so numbering is allowed); **Session row** (`.cell` with device tile, label, IP, This device chip, Sign Out tint-danger button, `New sign-in` warn chip); **Switch row** with disabled state plus visible reason text; **Approval ring** `.ring` (120 px, 6 px stroke, decorative, with a `role=timer` text beside it); **Auth mark** `.mark` (72 px tile: acc, warn, err, ok, gry) for status pages; **Callout** `.callout` (acc, warn, err; icon + text, `role=alert` when it reports a failure); **Account row with More menu** (admin); **One-time link dialog** (phase 2 guarded against closing before Copy); **Alert** `.dlg.al` (320 px, stacked buttons, destructive first) for Disconnect, Unlink and Sign Out Everywhere Else. Motion uses the Part 2 curves: dialogs 280 ms spring, menus 160 ms, toasts rise 280 ms and leave after 4.5 s; `prefers-reduced-motion` removes animation.
+
+## R-099 and R-098 additions: map, pins, marquee
+
+Specs: `design/photos-map-spec.md` (Photos by place, Map, small map in the lightbox, Settings, states), `design/marquee-spec.md` (box selection). Mockups: `design/mockups/media/photos-map.html`, `design/mockups/app/marquee.html`. Tokens live in `design/mockups/media/assets/map.css` (light and dark).
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--map-land` | #ebece6 | #202225 | placeholder and loading map background (the real map is the provider's; Google `colorScheme` and AMap `mapStyle` follow the theme) |
+| `--map-water` | #c9dff0 | #14283a | placeholder art |
+| `--map-park` | #d9e7d2 | #1d2e23 | placeholder art |
+| `--map-road`, `--map-road-line` | #ffffff, #d3d3cc | #3a3d42, #2b2d31 | placeholder art |
+| `--map-grid` | rgba(0,0,0,.05) | rgba(255,255,255,.05) | loading skeleton grid (48 px) |
+| `--pin-ring` | #ffffff | #ffffff | 2 px ring of a pin thumbnail |
+| `--pin-hair` | rgba(0,0,0,.22) | rgba(255,255,255,.28) | 1 px hairline outside the ring, keeps the pin readable on any map |
+| `--pin-shadow` | 0 2px 8px rgba(0,0,0,.32) | 0 2px 10px rgba(0,0,0,.7) | pin elevation |
+| `--pin-badge`, `--pin-badge-text` | #0071e3, #ffffff | #0071e3, #ffffff | cluster count badge, 4.70:1 (white never sits on `#0a84ff`) |
+| `--mq-fill`, `--mq-line` | rgba(0,113,227,.12), #0071e3 | rgba(10,132,255,.20), #0a84ff | marquee rectangle: fill and 1 px border, radius 2 px, 4.70:1 and 6.0:1 against the page |
+
+The lightbox is dark in both themes, so the small map in its info panel always takes the dark `--map-*` values (class `.map-dark` in the mockup).
+
+| Component | Spec | States |
+|---|---|---|
+| **View segmented control** `.seg` (By Date, By Place, Map) | radio group, 30 px segments (36 px on phone, in a 44 px touch row), min width 56 px, `--seg-track` / `--seg-thumb`; Map segment absent when no provider is configured | rest, hover, selected, focus |
+| **Pin** `.pin` | thumbnail of the newest photo, 12 px radius, 2 px white ring, hairline, `--pin-shadow`; sizes 44 (1 photo), 48 (2 to 9), 56 (10 to 99), 64 px (100+); count badge 24 px high on the top-end corner (12/600) for more than one photo, stacked second edge behind the thumbnail; touch target at least 44 px | rest, hover (scale 1.06, name label), press (.97), focus (ring offset 6 px), open (3 px `--accent-fill` ring) |
+| **Map controls** `.cbtn`, `.zgrp` | 36 px (44 px on touch) glass buttons: zoom in, zoom out, Show All Photos; breadcrumb chip and "no location" chip 36 px pill | rest, hover, press, focus |
+| **Photos panel** `.panel` | desktop 368 px floating card, radius 20, `--glass-pop` + 28 px blur, `--sh-3`; phone bottom sheet 56 % with grabber; 3-column square grid, 3 px gaps | open (slide 24 / rise 40 px, `--d2`), closed |
+| **Map card** `.cc` | centred glass card, max 440 px, radius 28, 64 px glyph tile, title 22/700, text 15/400 `--text-2`, optional inset note (14/400, `--surface-2`), buttons pill 36 px (44 touch) | first turn-on, empty, error |
+| **Small map** `.mini` | 160 px high, 12 px radius, one 36 px thumbnail pin, not interactive, one button | map, off (card with *Show on Map*), absent |
+| **Switch** `.sw` | 51 x 31 px, 27 px knob, on = `#34c759`, knob moves 20 px (`--ease-spring`, `--d1`) | off, on, focus |
+| **Marquee** `#mq` | see `marquee-spec.md` section 3 | dragging, fading out |
