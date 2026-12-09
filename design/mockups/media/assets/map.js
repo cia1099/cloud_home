@@ -7,7 +7,7 @@
   var S = {
     lang: /^(en|zh-Hans|zh-Hant)$/.test(q.get('lang')) ? q.get('lang') : (localStorage.getItem('lang') || 'en'),
     theme: q.get('theme') || 'auto', dev: q.get('dev') || 'desktop', state: q.get('state') || 'map', rm: q.get('rm') === '1',
-    view: 'date', providers: 2, mapOn: true, admin: false, path: [], leaf: null, lb: false, info: true, net: 'on', map: 'ok', noGps: false, page: 'photos', prov: 'google', pick: null
+    view: 'date', providers: 2, mapOn: true, admin: false, path: [], leaf: null, lb: false, info: true, net: 'on', map: 'ok', noGps: false, page: 'photos', prov: 'google', pick: null, spot: null, expand: false, lookup: 'ok', lbcard: false, toast: null
   };
   if (!/^(en|zh-Hans|zh-Hant)$/.test(S.lang)) S.lang = 'en';
   var t = function (k, v) { return MI.t(S.lang, k, v); };
@@ -35,7 +35,7 @@
     trash: '<path d="M4.500 7h15M9 7V4.500h6V7M6.500 7l.8 12.500h9.400L17.500 7"/>',
     wifi: '<path d="M3 3l18 18M2.500 9a14 14 0 0 1 4.500-2.700M21.500 9a14 14 0 0 0-8-3.900M6 12.500a9 9 0 0 1 3-1.900M18 12.500a9 9 0 0 0-3.500-2M9.500 16a4.500 4.500 0 0 1 5 0M12 19.500v.1"/>',
     warn: '<path d="M12 4l9 15.500H3z"/><path d="M12 10v4.500M12 17.200v.1"/>',
-    chev: '<path d="M9 5l7 7-7 7"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+    chev: '<path d="M9 5l7 7-7 7"/>', route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h5.800"/>', cal: '<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v3M15.500 3.500v3"/>', ext: '<path d="M9 5.500H6.500A2 2 0 0 0 4.500 7.500v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V15M13 4.500h6.500V11M19.500 4.500L11 13"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
   };
   var ic = function (n, s) { s = s || 20; return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>'; };
 
@@ -136,6 +136,32 @@
   }
   var provName = function () { return t(S.prov === 'google' ? 'set.google' : 'set.amap'); };
 
+  /* ---- place card data (mockup only): offline place (server data, UI language) and what the provider's address lookup would return ---- */
+  var CITY = { alf: 'lis', bel: 'lis', chi: 'lis', pdn: 'lis', lis: 'lis', por: 'por', ptx: 'pt', tok: 'tok', kyo: 'kyo', tpe: 'tpe', rey: 'rey' };
+  var CTRY = { lis: 'pt', por: 'pt', pt: 'pt', tok: 'jp', kyo: 'jp', tpe: 'tw', rey: 'is' };
+  var CN = { pt: ['Portugal', '葡萄牙', '葡萄牙'], jp: ['Japan', '日本', '日本'], tw: ['Taiwan', '台湾', '臺灣'], is: ['Iceland', '冰岛', '冰島'] };
+  var ADDR = { alf: ['Rua de São Tomé 12, 1100-001 Lisbon, Portugal', '葡萄牙里斯本 Rua de São Tomé 12 号，1100-001', '葡萄牙里斯本 Rua de São Tomé 12 號，1100-001'] };
+  var SPOT_ADDR = ['Rua dos Remédios 31, Lisbon, Portugal', '葡萄牙里斯本 Rua dos Remédios 31 号', '葡萄牙里斯本 Rua dos Remédios 31 號'];
+  var SPOT_NAME = ['Rua dos Remédios', 'Rua dos Remédios', 'Rua dos Remédios'];
+  function cityCountry(id) { var c = CITY[id] && findAny(CITY[id]) || null, k = CTRY[CITY[id]] || CTRY[id]; var cn = k && CN[k] ? CN[k][LI[S.lang]] : ''; return { city: c ? nm(c) : '', country: cn }; }
+  function coordsOf(x, y, id) { var lat = 38.7139 + (50 - y) * 0.0006, lng = -9.1394 + (x - 58) * 0.0008; if (id && id !== 'spot') { var n = findAny(id); lat = 38.7139 + (50 - n.y) * 0.0006; lng = -9.1394 + (n.x - 58) * 0.0008; } return { lat: lat, lng: lng }; }
+  function fmtCoord(c) { var f = function (v, p, m) { return Math.abs(v).toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + '° ' + (v >= 0 ? p : m); }; return f(c.lat, 'N', 'S') + ', ' + f(c.lng, 'E', 'W'); }
+  function dates(seed, n) { var end = new Date(2026, 9, 12 - (seed % 5)), span = n < 2 ? 0 : Math.min(40, n) * 3; var st = new Date(end.getTime() - span * 86400000); var F = new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }); return span ? F.formatRange(st, end) : F.format(end); }
+  /* what the Directions link would be (the real one is built by the provider adapter from WGS-84 through toProviderCoords) */
+  function dirUrl(c, name) {
+    var ll = c.lat.toFixed(5) + ',' + c.lng.toFixed(5);
+    if (S.providers === 0) return 'geo:' + ll + '?q=' + ll + '(' + encodeURIComponent(name) + ')';
+    if (S.prov === 'amap') return 'https://uri.amap.com/navigation?to=' + c.lng.toFixed(5) + ',' + c.lat.toFixed(5) + ',' + encodeURIComponent(name) + '&coordinate=gaode&callnative=1';
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + ll;
+  }
+  function canDirect() { return S.providers > 0 || S.dev === 'phone'; }
+  function dirBlock(c, name, cls) {
+    if (!canDirect()) return '';
+    var geo = S.providers === 0;
+    return '<a class="btn pri dir ' + (cls || '') + '" role="link" tabindex="0" href="' + esc(dirUrl(c, name)) + '" target="_blank" rel="noopener noreferrer" data-dir="1" aria-describedby="dnote">' + ic('route', 18) + esc(t('card.directions')) + ic('ext', 14) + '</a>';
+  }
+  function dirNote(cls) { if (!canDirect()) return ''; return '<p class="dirnote ' + (cls || '') + '" id="dnote">' + esc(S.providers === 0 ? t('card.dir_geo') : t('card.dir_provider', { provider: provName() })) + '</p>'; }
+
   function pins(node) {
     return '<div class="pins" role="group" aria-label="' + esc(t('map.region')) + '">' + node.kids.map(function (k) {
       var s = k.c < 10 ? 48 : k.c < 100 ? 56 : 64, name = nm(k);
@@ -150,20 +176,59 @@
       if (!S.noGps) o += pins(node);
       var pn = S.path.length ? '<button class="chip" data-up="1">' + ic('chev', 14).replace('<svg ', '<svg style="transform:scaleX(-1)" ') + esc(nm(find(S.path.slice(0, -1)).id === 'world' ? { n: [t('map'), t('map'), t('map')] } : find(S.path.slice(0, -1)))) + ' ' + '</button>' : '';
       o += pn;
-      o += '<div class="ctl" style="' + (S.dev === 'phone' ? '' : 'top:14px;inset-inline-end:' + (S.leaf ? '396px' : '14px')) + '"><div class="zgrp"><button class="cbtn" data-zin="1" aria-label="' + esc(t('map.zoom_in')) + '">' + ic('plus', 18) + '</button><button class="cbtn" data-zout="1" aria-label="' + esc(t('map.zoom_out')) + '">' + ic('minus', 18) + '</button></div><button class="cbtn" data-fit="1" aria-label="' + esc(t('map.fit')) + '">' + ic('fit', 18) + '</button></div>';
-      o += '<div class="attr' + (S.leaf && S.dev === 'phone' ? ' up' : '') + '">' + esc(t('map.attrib', { provider: provName() })) + '</div>';
+      o += '<div class="ctl" style="' + (S.dev === 'phone' ? '' : 'top:14px;inset-inline-end:' + (S.leaf || S.spot ? '396px' : '14px')) + '"><div class="zgrp"><button class="cbtn" data-zin="1" aria-label="' + esc(t('map.zoom_in')) + '">' + ic('plus', 18) + '</button><button class="cbtn" data-zout="1" aria-label="' + esc(t('map.zoom_out')) + '">' + ic('minus', 18) + '</button></div><button class="cbtn" data-fit="1" aria-label="' + esc(t('map.fit')) + '">' + ic('fit', 18) + '</button></div>';
+      o += '<div class="attr' + ((S.leaf || S.spot) && S.dev === 'phone' ? ' up' : '') + '">' + esc(t('map.attrib', { provider: provName() })) + '</div>';
       if (!S.noGps) o += '<button class="chip noloc" data-noloc="1">' + ic('pinoff', 16) + esc(p('map.noloc_chip', NOLOC)) + '</button>';
       o += '<div class="sr" role="status">' + esc(p('map.in_view', node.kids.length)) + '</div>';
     }
     if (S.map === 'error') o += '<div class="card-c"><div class="cc" role="alert"><div class="tile warn">' + ic('warn', 30) + '</div><h2>' + esc(t('map.err_title')) + '</h2><p>' + esc(t('map.err_text')) + '</p><div class="btns"><button class="btn" data-view="place">' + esc(t('map.err_place')) + '</button><button class="btn pri" data-retry="1">' + esc(t('map.retry')) + '</button></div></div></div>';
     if (S.noGps) o += '<div class="card-c"><div class="cc"><div class="tile">' + ic('pin', 30) + '</div><h2>' + esc(t('map.empty_title')) + '</h2><p>' + esc(t('map.empty_text')) + '</p></div></div>';
-    if (S.leaf) o += panel(findAny(S.leaf));
+    if (S.spot) o += '<span class="spot" style="left:' + S.spot.x + '%;top:' + S.spot.y + '%" role="img" aria-label="' + esc(t('card.spot_aria')) + '"></span>';
+    if (S.leaf && S.expand) o += panel(findAny(S.leaf)); else if (S.leaf) o += card({ kind: 'pin', id: S.leaf }); else if (S.spot) o += card({ kind: 'spot' });
     return o + '</div>';
+  }
+
+  /* the place card: opened by a pin, a cluster, an empty point (spot) or the lightbox place block */
+  function card(opt) {
+    var phone = S.dev === 'phone', lbMode = opt.lb, spot = opt.kind === 'spot';
+    var node = spot ? null : findAny(opt.id);
+    var c = spot ? coordsOf(S.spot.x, S.spot.y, 'spot') : coordsOf(0, 0, opt.id);
+    var near = spot ? (S.spot.n || 0) : node.c, seed = spot ? 5 : node.seed;
+    var cc = spot ? cityCountry('alf') : cityCountry(opt.id);
+    var offlineName = spot ? '' : nm(node);
+    var lookupOn = S.providers > 0 && S.mapOn && !lbMode || (lbMode && S.providers > 0 && S.mapOn);
+    var title, addr = '';
+    var lk = lookupOn ? S.lookup : 'none';
+    if (spot) {
+      if (lk === 'ok') { title = SPOT_NAME[LI[S.lang]]; addr = '<p class="addr">' + esc(SPOT_ADDR[LI[S.lang]]) + '</p>'; }
+      else { title = t('card.spot'); }
+    } else {
+      title = offlineName;
+      if (lk === 'ok') addr = '<p class="addr">' + esc(ADDR[opt.id] ? ADDR[opt.id][LI[S.lang]] : [cc.city && cc.city !== offlineName ? cc.city : '', cc.country].filter(Boolean).join(', ')) + '</p>';
+    }
+    if (lk === 'loading') addr = '<p class="addr"><span class="addr skel" role="status" aria-label="' + esc(t('card.looking_up')) + '"></span></p>';
+    if (lk === 'fail' || lk === 'offline') {
+      var fb = spot ? t('card.near', { place: cc.city }) : [cc.city && cc.city !== offlineName ? cc.city : '', cc.country].filter(Boolean).join(', ');
+      addr = (fb ? '<p class="addr">' + esc(fb) + '</p>' : '') + '<p class="addr note" role="status">' + (lk === 'offline' ? ic('wifi', 14) + esc(t('card.lookup_offline')) : esc(t('card.lookup_failed')) + ' <button data-lookup="1">' + esc(t('map.retry')) + '</button>') + '</p>';
+    }
+    if (lk === 'none') { var fb2 = [cc.city && cc.city !== offlineName ? cc.city : '', cc.country].filter(Boolean).join(', '); if (spot) title = t('card.spot'); addr = fb2 ? '<p class="addr">' + esc(fb2) + '</p>' : ''; }
+    var meta = '<div class="meta"><div>' + ic('pin', 14) + '<span class="num" aria-label="' + esc(t('lb.coords')) + '">' + esc(fmtCoord(c)) + '</span></div>' + (near ? '<div>' + ic('cal', 14) + '<span>' + esc(dates(seed, near)) + '</span></div>' : '') + '</div>';
+    var zin = !spot && node.kids && !lbMode ? '<button class="zbtn" data-cardzoom="' + node.id + '" aria-label="' + esc(t('map.zoom_in')) + '">' + ic('plus', 18) + '</button>' : '';
+    var acts = (canDirect() || zin) ? '<div class="acts">' + dirBlock(c, title) + zin + '</div>' + dirNote() : '';
+    var body;
+    if (near === 0) body = '<div class="none"><b>' + esc(t('card.empty_title')) + '</b>' + esc(t('card.empty_text')) + '</div>';
+    else {
+      var n = Math.min(near, 12), th = '';
+      for (var i = 0; i < n; i++) th += (lk === 'loading' && i > 3) ? '<span class="sp sk"></span>' : '<button class="sp" data-open="1" aria-label="' + esc(t('card.photo_of', { i: i + 1, n: near })) + '" style="background-image:' + art(seed * 3 + i) + '"></button>';
+      if (near > 12) th += '<button class="sp more" data-expand="' + (spot ? 'spot' : opt.id) + '" aria-label="' + esc(t('card.see_all')) + '">+' + (near - 12) + '</button>';
+      body = '<div class="sh"><span>' + esc(p(spot ? 'card.nearby' : 'card.here', near)) + '</span>' + (near > 12 ? '<button data-expand="' + (spot ? 'spot' : opt.id) + '">' + esc(t('card.see_all')) + '</button>' : '') + '</div><div class="strip" role="list" aria-label="' + esc(p(spot ? 'card.nearby' : 'card.here', near)) + '">' + th + '</div>';
+    }
+    return '<div class="pcard ' + (phone ? 'sheet' : 'desk') + (lbMode ? ' lbcard' : '') + '" role="dialog" aria-labelledby="ctitle" aria-label="' + esc(t('card.label')) + '"><div class="hd">' + (phone ? '' : '') + '<div class="grow" style="min-width:0;flex:1">' + (phone ? '<div class="grab" style="margin-bottom:8px"></div>' : '') + '<h2 id="ctitle" tabindex="-1">' + esc(title) + '</h2>' + addr + '</div><button class="xbtn" data-closecard="1" aria-label="' + esc(t('close')) + '">' + ic('close', 16) + '</button></div>' + meta + acts + body + '</div>';
   }
   function panel(leaf) {
     var n = Math.min(leaf.c, 24), phone = S.dev === 'phone', g = '';
     for (var i = 0; i < n; i++) g += '<button class="ph" data-open="1" aria-label="' + esc(t('photos')) + ' ' + (i + 1) + '" style="background-image:' + art(leaf.seed * 3 + i) + '"><span class="tick"></span></button>';
-    return '<div class="panel ' + (phone ? 'sheet' : 'desk') + '" role="dialog" aria-label="' + esc(nm(leaf)) + '">' + (phone ? '<div class="grab"></div>' : '') + '<div class="phd"><div class="grow" style="min-width:0"><h2 class="trunc">' + esc(nm(leaf)) + '</h2><span class="small num">' + p('photos', leaf.c) + '</span></div><button class="xbtn" data-closepanel="1" aria-label="' + esc(t('close')) + '">' + ic('close', 16) + '</button></div><div class="pgrid">' + g + '</div></div>';
+    return '<div class="panel ' + (phone ? 'sheet' : 'desk') + '" role="dialog" aria-label="' + esc(nm(leaf)) + '">' + (phone ? '<div class="grab"></div>' : '') + '<div class="phd"><button class="xbtn" data-collapse="1" aria-label="' + esc(t('back')) + '">' + ic('chev', 16).replace('<svg ', '<svg style="transform:scaleX(-1)" ') + '</button><div class="grow" style="min-width:0"><h2 class="trunc">' + esc(nm(leaf)) + '</h2><span class="small num">' + p('photos', leaf.c) + '</span></div><button class="xbtn" data-closepanel="1" aria-label="' + esc(t('close')) + '">' + ic('close', 16) + '</button></div><div class="pgrid">' + g + '</div></div>';
   }
   function intro() {
     return '<div class="mapwrap"><div class="mapart">' + mapSVG(4, true) + '</div><div class="card-c"><div class="cc"><div class="tile">' + ic('map', 30) + '</div><h2>' + esc(t('map.intro_title')) + '</h2><p class="pv">' + esc(t('map.privacy', { provider: provName() })) + '</p><p class="alt">' + esc(t('map.intro_alt')) + '</p><div class="btns"><button class="btn" data-view="date">' + esc(t('map.not_now')) + '</button><button class="btn pri" data-mapon="1">' + esc(t('map.turn_on')) + '</button></div></div></div></div>';
@@ -196,9 +261,9 @@
     var info = '<aside class="lbinfo" aria-label="' + esc(t('info')) + '">' + (phone ? '<div class="grab" style="background:rgba(255,255,255,.3)"></div><div style="height:12px"></div>' : '') + '<h3>IMG_2041.jpg</h3>' +
       '<div class="irow"><span>' + esc(S.lang === 'en' ? 'Date' : '日期') + '</span><span>' + esc(new Intl.DateTimeFormat(loc, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(2026, 9, 12, 17, 42))) + '</span></div>' +
       '<div class="irow"><span>' + esc(t('lb.camera')) + '</span><span>24 mm f/1.8</span></div><div class="irow"><span>' + esc(t('lb.size')) + '</span><span class="num">4032 × 3024 · 3.1 MB</span></div>' +
-      '<div class="iplace"><div class="lab">' + esc(t('lb.place')) + '</div><div class="nm">' + esc(nm(place)) + '<small>' + esc(C.pt.cities[0].n[LI[S.lang]] + ', ' + C.pt.n[LI[S.lang]]) + '</small></div>' + mini +
-      '<div class="coords"><span class="num" aria-label="' + esc(t('lb.coords')) + '">38.7139° N, 9.1394° W</span>' + (mapOK && S.mapOn ? '<a role="button" tabindex="0" data-view="map" data-closelb="1" data-leaf="alf">' + esc(t('lb.open_map')) + '</a>' : '') + '</div></div></aside>';
-    return '<div class="lbw" data-backdrop="1"><div class="lb" role="dialog" aria-modal="true" aria-label="IMG_2041.jpg"><div class="lbtop"><button class="gb" data-closelb="1" aria-label="' + esc(t('close')) + '">' + ic('close', 18) + '</button><div class="t trunc"><b class="trunc">IMG_2041.jpg</b><span>' + esc(new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(new Date(2026, 9, 12))) + '</span></div><button class="gb" aria-label="' + esc(t('share')) + '">' + ic('share', 18) + '</button><button class="gb" aria-label="' + esc(t('download')) + '">' + ic('download', 18) + '</button><button class="gb" data-info="1" aria-pressed="' + S.info + '" aria-label="' + esc(t('info')) + '">' + ic('info', 18) + '</button><button class="gb" aria-label="' + esc(t('trash')) + '">' + ic('trash', 18) + '</button></div><div class="lbstage"><div class="lbimg" style="background-image:' + art(66) + '"></div></div>' + (S.info ? info : '') + '</div></div>';
+      '<div class="iplace"><div class="lab">' + esc(t('lb.place')) + '</div><button class="nm nmb" data-lbcard="1" aria-haspopup="dialog" aria-expanded="' + S.lbcard + '">' + esc(nm(place)) + '<small>' + esc(C.pt.cities[0].n[LI[S.lang]] + ', ' + C.pt.n[LI[S.lang]]) + '</small></button>' + mini +
+      '<div class="coords"><span class="num" aria-label="' + esc(t('lb.coords')) + '">38.7139° N, 9.1394° W</span>' + (mapOK && S.mapOn ? '<a role="button" tabindex="0" data-view="map" data-closelb="1" data-leaf="alf">' + esc(t('lb.open_map')) + '</a>' : '') + '</div>' + dirBlock(coordsOf(0, 0, 'alf'), nm(place), 'dirbtn') + dirNote('') + '</div></aside>';
+    return '<div class="lbw" data-backdrop="1"><div class="lb" role="dialog" aria-modal="true" aria-label="IMG_2041.jpg"><div class="lbtop"><button class="gb" data-closelb="1" aria-label="' + esc(t('close')) + '">' + ic('close', 18) + '</button><div class="t trunc"><b class="trunc">IMG_2041.jpg</b><span>' + esc(new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(new Date(2026, 9, 12))) + '</span></div><button class="gb" aria-label="' + esc(t('share')) + '">' + ic('share', 18) + '</button><button class="gb" aria-label="' + esc(t('download')) + '">' + ic('download', 18) + '</button><button class="gb" data-info="1" aria-pressed="' + S.info + '" aria-label="' + esc(t('info')) + '">' + ic('info', 18) + '</button><button class="gb" aria-label="' + esc(t('trash')) + '">' + ic('trash', 18) + '</button></div><div class="lbstage"><div class="lbimg" style="background-image:' + art(66) + '"></div></div>' + (S.info ? info : '') + (S.lbcard ? card({ kind: 'pin', id: 'alf', lb: true }) : '') + '</div></div>';
   }
 
   function shell() {
@@ -218,13 +283,16 @@
   /* ---- states (dock) ---- */
   var STATES = {
     date: { view: 'date' }, place: { view: 'place' }, 'place-end': { view: 'place', end: 1 },
-    map: { view: 'map' }, 'map-zoom': { view: 'map', path: ['eu'] }, 'map-panel': { view: 'map', path: ['eu', 'lis'], leaf: 'alf' }, 'map-leaf': { view: 'map', path: ['eu'], leaf: 'por' },
+    map: { view: 'map' }, 'map-zoom': { view: 'map', path: ['eu'] }, 'map-panel': { view: 'map', path: ['eu', 'lis'], leaf: 'alf', expand: true }, 'map-leaf': { view: 'map', path: ['eu'], leaf: 'por', expand: true },
     'map-intro': { view: 'map', mapOn: false }, 'map-loading': { view: 'map', map: 'loading' }, 'map-error': { view: 'map', map: 'error' }, 'map-offline': { view: 'map', map: 'offline', net: 'off' }, 'map-empty': { view: 'map', noGps: true },
+    'card-pin': { view: 'map', path: ['eu', 'lis'], leaf: 'alf' }, 'card-cluster': { view: 'map', path: ['eu'], leaf: 'lis' }, 'card-spot': { view: 'map', path: ['eu', 'lis'], spot: { x: 40, y: 47, n: 7 } }, 'card-spot-empty': { view: 'map', path: ['eu', 'lis'], spot: { x: 9, y: 84, n: 0 } },
+    'card-loading': { view: 'map', path: ['eu', 'lis'], leaf: 'alf', lookup: 'loading' }, 'card-fail': { view: 'map', path: ['eu', 'lis'], leaf: 'alf', lookup: 'fail' }, 'card-offline': { view: 'map', path: ['eu', 'lis'], leaf: 'alf', lookup: 'offline', map: 'offline', net: 'off' }, 'card-grid': { view: 'map', path: ['eu', 'lis'], leaf: 'alf', expand: true },
+    'card-lightbox': { view: 'place', lb: true, lbcard: true }, 'card-lightbox-map-off': { view: 'place', lb: true, lbcard: true, mapOn: false }, 'card-lightbox-no-provider': { view: 'place', lb: true, lbcard: true, providers: 0 },
     lightbox: { view: 'place', lb: true }, 'lightbox-map-off': { view: 'place', lb: true, mapOn: false }, 'lightbox-no-provider': { view: 'place', lb: true, providers: 0 },
     'no-provider': { view: 'date', providers: 0 },
     settings: { page: 'settings' }, 'settings-one': { page: 'settings', providers: 1 }, 'settings-off': { page: 'settings', mapOn: false }, 'settings-none-admin': { page: 'settings', providers: 0, admin: true }, 'settings-none-member': { page: 'settings', providers: 0 }
   };
-  function apply(st) { var d = { view: 'date', providers: 2, mapOn: true, admin: false, path: [], leaf: null, lb: false, info: true, net: 'on', map: 'ok', noGps: false, page: 'photos', end: 0 }; var s = STATES[st] || {}; Object.keys(d).forEach(function (k) { S[k] = s[k] !== undefined ? s[k] : d[k]; }); S.state = st; }
+  function apply(st) { var d = { view: 'date', providers: 2, mapOn: true, admin: false, path: [], leaf: null, lb: false, info: true, net: 'on', map: 'ok', noGps: false, page: 'photos', end: 0, spot: null, expand: false, lookup: 'ok', lbcard: false }; var s = STATES[st] || {}; Object.keys(d).forEach(function (k) { S[k] = s[k] !== undefined ? s[k] : d[k]; }); S.state = st; }
 
   function dock() {
     var o = function (id, label, opts, cur) { return '<label>' + label + '<select id="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'; };
@@ -246,13 +314,29 @@
     if (el && pin && kids && !S.rm) { el.style.transformOrigin = pin.style.left + ' ' + pin.style.top; el.classList.add('zin'); $('.pins').classList.add('fade-out'); setTimeout(go, 300); } else go();
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-view],[data-pin],[data-open],[data-closelb],[data-closepanel],[data-info],[data-mapon],[data-sw],[data-prov],[data-up],[data-zin],[data-zout],[data-fit],[data-noloc],[data-retry],[data-settings],[data-backdrop]');
-    if (!b) { if (S.leaf && S.view === 'map' && !e.target.closest('.panel,.ctl,.chip')) { S.leaf = null; render(); } return; }
+    var b = e.target.closest('[data-view],[data-pin],[data-open],[data-closelb],[data-closepanel],[data-info],[data-mapon],[data-sw],[data-prov],[data-up],[data-zin],[data-zout],[data-fit],[data-noloc],[data-retry],[data-settings],[data-backdrop],[data-lbcard],[data-closecard],[data-cardzoom],[data-expand],[data-collapse],[data-lookup],[data-dir]');
+    if (!b) {
+      /* click on empty map: the card moves to that point (the card is a non-modal side card, not a layer with a backdrop) */
+      var w = e.target.closest('.mapwrap');
+      if (w && S.view === 'map' && S.mapOn && S.map === 'ok' && !e.target.closest('.pcard,.panel,.ctl,.chip,.card-c')) {
+        var r = w.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * 100), y = Math.round((e.clientY - r.top) / r.height * 100);
+        var nr = find(S.path).kids.some(function (k) { return Math.hypot((k.x - x) * r.width / 100, (k.y - y) * r.height / 100) < 110; });
+        S.spot = { x: x, y: y, n: nr ? 7 : 0 }; S.leaf = null; S.expand = false; lookupLater(); render();
+      } else if (S.lbcard && !e.target.closest('.lbcard')) { S.lbcard = false; render(); }
+      return;
+    }
+    if (b.dataset.dir) { e.preventDefault(); showLink(b.getAttribute('href')); return; }
+    if (b.dataset.lbcard) { S.lbcard = !S.lbcard; if (S.lbcard) lookupLater(); render(); return; }
+    if (b.dataset.closecard) { if (S.lbcard) S.lbcard = false; else { S.leaf = null; S.spot = null; } render(); return; }
+    if (b.dataset.cardzoom) { S.path = S.path.concat(b.dataset.cardzoom); S.leaf = null; render(); return; }
+    if (b.dataset.expand) { S.expand = true; if (b.dataset.expand === 'spot') { S.leaf = 'alf'; S.spot = null; } render(); return; }
+    if (b.dataset.collapse) { S.expand = false; render(); return; }
+    if (b.dataset.lookup) { lookupLater(); render(); return; }
     if (b.dataset.backdrop && e.target !== b) return;
     var d = b.dataset;
     if (d.closelb || d.backdrop) S.lb = false;
     if (d.view) { S.view = d.view; S.page = 'photos'; S.leaf = d.leaf || (d.view === 'map' && d.closelb ? S.leaf : null); if (d.leaf) { S.path = ['eu', 'lis']; } if (d.view !== 'map') { S.path = []; } S.map = 'ok'; }
-    else if (d.pin) { var k = findAny(d.pin); zoomTo(d.pin, !!k.kids); return; }
+    else if (d.pin) { S.leaf = S.leaf === d.pin && !S.expand ? null : d.pin; S.spot = null; S.expand = false; if (S.leaf) lookupLater(); }
     else if (d.open) { S.lb = true; }
     else if (d.closepanel) S.leaf = null;
     else if (d.info) S.info = !S.info;
@@ -263,13 +347,17 @@
     else if (d.zin) { var f = find(S.path).kids[0]; if (f && f.kids) { S.path = S.path.concat(f.id); } }
     else if (d.zout) { S.path = S.path.slice(0, -1); S.leaf = null; }
     else if (d.fit) { S.path = []; S.leaf = null; }
-    else if (d.noloc) S.leaf = 'noloc-x';
+    else if (d.noloc) { S.leaf = 'noloc-x'; S.expand = true; S.spot = null; }
     else if (d.retry) S.map = 'loading';
     else if (d.settings) S.page = 'settings';
     if (S.leaf === 'noloc-x') { TREE.kids.push({ id: 'noloc-x', n: [t('no_location'), t('no_location'), t('no_location')], c: NOLOC, seed: 17, x: 0, y: 0 }); }
     render();
   });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (S.lb) S.lb = false; else if (S.leaf) S.leaf = null; else return; render(); });
+  var lkT; function lookupLater() { S.lookup = S.net === 'off' ? 'offline' : 'loading'; clearTimeout(lkT); if (S.net !== 'off') lkT = setTimeout(function () { S.lookup = 'ok'; render(); }, 900); }
+  function showLink(u) { var old = $('.toastlink'); if (old) old.remove(); var el = document.createElement('div'); el.className = 'toastlink'; el.setAttribute('role', 'status'); el.innerHTML = esc(t('card.dir_url')) + ': <code>' + esc(u) + '</code>'; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 6000); }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-dir]')) { e.preventDefault(); showLink(e.target.getAttribute('href')); return; }
+    if (e.key !== 'Escape') return; if (S.lbcard) S.lbcard = false; else if (S.lb) S.lb = false; else if (S.expand) S.expand = false; else if (S.leaf || S.spot) { S.leaf = null; S.spot = null; } else return; render(); });
   document.addEventListener('change', function (e) {
     var id = e.target.id; if (!id) return;
     if (id === 'd-dev') S.dev = e.target.value; if (id === 'd-lang') { S.lang = e.target.value; localStorage.setItem('lang', S.lang); }
