@@ -1,0 +1,90 @@
+<!-- Generated from manager-site/src/build/setup/ by `bun run build:wiki`. Edit the source, not this file. -->
+
+# Settings files and how to load them
+
+*Works today.* Approved by [A-005](https://report.cia1099.cloudns.ch/decisions/#A-005).
+
+Every integration on these pages ends the same way: a few lines in a small file that only you can read, loaded before the box starts. This page is that last step, once, for all of them. Keep secrets only in these files.
+
+## Which file holds what
+
+All files live in `~/.config/cloud_home/` on the computer where you start the box. One file per integration, so you can change or delete one without touching the others.
+
+- `chat.env`: the Telegram bot token and language. See [Telegram](Setup-Telegram).
+- `firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](Setup-Firebase).
+- `oauth.env` and `AuthKey_<KeyID>.p8`: Sign in with Apple, later. See [Apple](Setup-Apple).
+- `maps.env`: map keys, coming. See [Maps](Setup-Maps).
+
+ffmpeg and the HEIC/AVIF decoder need no file here. The core settings of the box itself (port, drive, admin password) are described in [Configuration](Configuration).
+
+## Create and lock a file
+
+### 1. Create the folder and the file
+
+One line per setting, written `NAME=value`: no spaces around the equals sign, no quotes. Lines starting with `#` are comments.
+
+```sh
+mkdir -p ~/.config/cloud_home
+touch ~/.config/cloud_home/<file>.env
+chmod 600 ~/.config/cloud_home/<file>.env
+```
+
+Mode 600 means you can read and write the file and nobody else can do anything. Do it before you put a value in, then edit the file with any text editor.
+
+> **Keep it secret.** Never paste a token, secret or key into a chat, a GitHub issue, a report or the repository. Those places are public or kept forever. The only place for it is the file on the box, readable by you alone.
+
+## Load it before the box starts
+
+### 1. Starting from a terminal
+
+The box reads its settings from its environment when it starts. Load every file you use, then start the box in the same terminal:
+
+```sh
+set -a
+. ~/.config/cloud_home/chat.env
+. ~/.config/cloud_home/firebase.env
+set +a
+./cloud_home
+```
+
+Load only the files you have. `set -a` makes every line available to the program that starts afterwards. Restart the box whenever you change a file, and load again.
+
+### 2. The installed service
+
+The installed service does not read your home folder: it runs as its own user and reads `/opt/cloud_home/.env`. Add the same `NAME=value` lines there (that file is readable by the service user only), then restart:
+
+```sh
+sudo systemctl restart cloud_home                        # Linux
+sudo launchctl kickstart -k system/com.cloudhome.server   # macOS
+```
+
+Values in the real environment win over the `.env` file. More in [Configuration](Configuration).
+
+## Check it works
+
+Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows the provider and the paired admins.
+
+```sh
+curl http://<box-address>/api/v1/auth/providers
+curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat
+```
+
+## If it fails
+
+**Nothing changed after I edited the file**
+
+The box reads settings only at start. Load the file again and restart in the same terminal (or restart the service).
+
+**The setting is ignored or the box refuses to start**
+
+Look for a space around the equals sign, a quote, or a misspelled name. Names are case sensitive.
+
+**“Permission denied” when loading**
+
+Run `chmod 600` on the file as the same user who starts the box, and check the folder belongs to that user.
+
+**I put a secret somewhere public by mistake**
+
+Treat it as leaked: revoke it at the provider, create a new one, put the new value in the file and restart.
+
+Back to [Setup](Setup).

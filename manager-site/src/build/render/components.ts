@@ -195,13 +195,13 @@ export function reqRow(r: Requirement): string {
   const ch = esc(changeRequirementUrl(r.id, r.title.en));
   const de = esc(removeRequirementUrl(r.id, r.title.en));
   const ok = r.status === 'review' ? `<a class="btn btn-ghost acc" href="${esc(acceptRequirementUrl(r.id, r.title.en))}" target="_blank" rel="noopener">${ic('check')}${t('action.accept')}</a>` : '';
-  return `<li class="req" data-s="${r.status}" data-q="${esc(q)}"><span class="id">${r.id}</span><span class="t">${plainBi(r.title)}${r.blocked ? `<span class="why">${plainBi(r.blocked)}</span>` : ''}</span><span class="pri" data-p="${r.pri}" title="${esc(S[`priority.${r.pri}` as const][0])}">${r.pri}</span><span class="ch">${chip(r.status)}</span><span class="own">${ownerLabel(r.owner)}</span><span class="acts">${ok}<a class="btn btn-ghost" href="${ch}" target="_blank" rel="noopener">${ic('pencil')}${t('action.change')}</a><a class="btn btn-ghost del" href="${de}" target="_blank" rel="noopener">${ic('xmark')}${t('action.remove')}</a></span></li>`;
+  return `<li class="req" id="${r.id}" data-s="${r.status}" data-q="${esc(q)}"><span class="id">${r.id}</span><span class="t">${plainBi(r.title)}${r.blocked ? `<span class="why">${plainBi(r.blocked)}</span>` : ''}</span><span class="pri" data-p="${r.pri}" title="${esc(S[`priority.${r.pri}` as const][0])}">${r.pri}</span><span class="ch">${chip(r.status)}</span><span class="own">${ownerLabel(r.owner)}</span><span class="acts">${ok}<a class="btn btn-ghost" href="${ch}" target="_blank" rel="noopener">${ic('pencil')}${t('action.change')}</a><a class="btn btn-ghost del" href="${de}" target="_blank" rel="noopener">${ic('xmark')}${t('action.remove')}</a></span></li>`;
 }
 
 // ---------- decisions ----------
 
-/** Decisions that have a page of their own (relative to decisions/): the explanation the owner reads before answering. */
-export const DETAIL_PAGE: Record<string, string> = { 'A-014': 'brand/', 'A-002': 'admins/', 'A-005': 'guides/', 'A-015': 'guides/firebase/' };
+/** Decisions that have a page of their own (relative to the site root): the explanation the owner reads before answering. */
+export const DETAIL_PAGE: Record<string, string> = { 'A-014': 'decisions/brand/', 'A-002': 'decisions/admins/', 'A-005': 'setup/', 'A-007': 'setup/ffmpeg/', 'A-008': 'setup/photos/', 'A-015': 'setup/firebase/' };
 
 /** `root` is the relative prefix from the rendered page to the site root ("../", "../../"). `detail: false` hides the link on the detail page itself. */
 export function decisionCard(a: Approval, root: string, detail = true): string {
@@ -215,7 +215,7 @@ export function decisionCard(a: Approval, root: string, detail = true): string {
   ];
   const dl = rows.filter((r): r is [string, Bi] => r[1] !== undefined).map(([k, v]) => `<dt>${k}</dt><dd>${plainBi(v)}</dd>`).join('');
   const page = detail ? DETAIL_PAGE[a.id] : undefined;
-  const more = page ? `<p style="margin:18px 0 0"><a href="${root}decisions/${page}">${T('Read the full explanation ›', '阅读完整说明 ›')}</a></p>` : '';
+  const more = page ? `<p style="margin:18px 0 0"><a href="${root}${page}">${T('Read the full explanation ›', '阅读完整说明 ›')}</a></p>` : '';
   return `<article class="card dcard rv" id="${a.id}"><div class="dh"><span class="hash" style="height:24px">${a.id}</span>${a.requested ? `<span class="small">${T('Requested by the manager,', '经理提出于')} ${D(a.requested)}</span>` : ''}</div><h3>${plainBi(a.title)}</h3>${dl ? `<dl class="dl">${dl}</dl>` : ''}${more}<div class="dact">${answerButtons(a)}<p class="note">${T('Opens a pre-filled issue on GitHub. Nothing is sent until you press Submit there.', '在 GitHub 上打开预填好的议题。你按下提交之前不会发送任何内容。')}</p></div></article>`;
 }
 
@@ -225,10 +225,13 @@ function answerButtons(a: Approval): string {
   return link('btn-pri', 'approve', 'check', t('action.approve')) + link('btn-neutral', 'deny', 'xmark', t('action.deny'));
 }
 
-export function historyItem(a: Approval): string {
+/** `root` (relative prefix to the site root) adds the link to the decision's own page, when it has one. */
+export function historyItem(a: Approval, root?: string): string {
   const ok = a.state === 'approved';
   const note = a.fields.note ? ` · ${plainBi(a.fields.note)}` : '';
-  return `<li><span class="hash">${a.id}</span><div><b>${plainBi(a.title)}</b><div class="small">${a.requested ? D(a.requested) : ''}${note}</div></div><span class="chip ${ok ? 'ok' : ''}" ${ok ? '' : 'data-s="blocked"'}>${ic(ok ? 'check' : 'xmark')}${ok ? T('Approved', '已批准') : T('Denied', '已拒绝')}</span></li>`;
+  const page = root !== undefined ? DETAIL_PAGE[a.id] : undefined;
+  const more = page ? ` · <a href="${root}${page}">${T('Read the full explanation ›', '阅读完整说明 ›')}</a>` : '';
+  return `<li id="${a.id}"><span class="hash">${a.id}</span><div><b>${plainBi(a.title)}</b><div class="small">${a.requested ? D(a.requested) : ''}${note}${more}</div></div><span class="chip ${ok ? 'ok' : ''}" ${ok ? '' : 'data-s="blocked"'}>${ic(ok ? 'check' : 'xmark')}${ok ? T('Approved', '已批准') : T('Denied', '已拒绝')}</span></li>`;
 }
 
 // ---------- media: gallery, compare, walkthrough ----------
