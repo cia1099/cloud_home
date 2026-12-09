@@ -55,18 +55,6 @@
 button.mp-chip:hover { background: var(--surface); }
 .mp-chip .ic { color: var(--accent); }
 
-/* the photos of a pin */
-.mp-panel { position: absolute; z-index: 5; display: flex; flex-direction: column; background: var(--glass-pop); backdrop-filter: blur(28px) saturate(1.8); box-shadow: var(--sh-3); overflow: hidden; }
-.mp-panel.desk { top: 14px; bottom: 14px; inset-inline-end: 14px; width: 368px; border-radius: var(--r-l); animation: slidein var(--d2) var(--ease); }
-.mp-panel.sheet { inset-inline: 0; bottom: 0; height: 56%; border-radius: 22px 22px 0 0; animation: sheetin var(--d2) var(--ease); }
-.mp-grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 8px auto 0; flex: none; }
-.mp-phd { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
-.mp-phd h2 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; margin: 0; }
-.mp-x { width: 32px; height: 32px; border-radius: 50%; background: var(--seg-track); display: flex; align-items: center; justify-content: center; flex: none; color: var(--text); }
-.mp-grid { overflow: auto; padding: 0 12px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
-.mp-pt { aspect-ratio: 1; border-radius: 3px; overflow: hidden; background: var(--surface-2); padding: 0; display: block; }
-.mp-pt img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mp-more { grid-column: 1 / -1; background: var(--accent-tint); color: var(--accent); margin-top: 8px; justify-self: center; }
 
 /* cards: first turn-on, empty, error */
 .mp-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 4; background: color-mix(in srgb, var(--map-land) 55%, transparent); backdrop-filter: blur(6px); }
@@ -83,8 +71,6 @@ button.mp-chip:hover { background: var(--surface); }
 
 /* lightbox place block */
 .lb-info .mp-place { border-top: 1px solid var(--pv-line); padding-top: 12px; }
-.mp-nm { font-size: 17px !important; font-weight: 600; letter-spacing: -.02em; margin-bottom: 10px !important; }
-.mp-nm small { display: block; font-size: 13px; font-weight: 400; color: var(--pv-text-2); letter-spacing: 0; }
 .mp-mini { position: relative; height: 160px; border-radius: var(--r-m); overflow: hidden; background: var(--map-land); display: block; width: 100%; padding: 0; }
 .mp-mini .mp-pin { left: 50%; top: 50%; width: 36px; height: 36px; border-radius: 9px; pointer-events: none; }
 .mp-mini .mp-pin .mp-th { border-radius: 9px; }
@@ -103,17 +89,15 @@ button.mp-chip:hover { background: var(--surface); }
   .mp-cbtn { width: 44px; height: 44px; }
   .mp-chip { bottom: 20px; inset-inline-start: 12px; }
   .mp-chip.loading { top: 8px; bottom: auto; }
-  .mp-x { width: 44px; height: 44px; }
   .mp-stat { padding-inline: 16px; }
   .view-row { display: block; padding: 4px 16px 8px; }
   .view-row .view-seg { display: flex; }
   .view-row .view-seg button { flex: 1; min-height: 44px; }
 }
-@media (prefers-reduced-transparency: reduce) { .mp-panel, .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp, .mp-card { backdrop-filter: none; } .mp-panel, .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp { background: var(--surface); } }
+@media (prefers-reduced-transparency: reduce) { .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp, .mp-card { backdrop-filter: none; } .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp { background: var(--surface); } }
 @media (prefers-reduced-motion: reduce) {
   .mp-skel:not(.still)::after { display: none; }
   .mp-pin, .mp-ctl { transition: none; }
   .mp-pin:hover { transform: translate(-50%, -50%); }
-  .mp-panel.desk, .mp-panel.sheet { animation-name: fade; }
 }
 .mp-set { margin-top: 20px; }

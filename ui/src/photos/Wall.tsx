@@ -212,6 +212,13 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
     },
     [navigate, photoSearch],
   )
+  const jumpTo = useCallback(
+    (id: string, day: string) => {
+      setClusterScope(null)
+      void navigate({ search: `?p=${encodeURIComponent(id)}&d=${day}` }, { replace: true, state: { lightbox: true } })
+    },
+    [navigate],
+  )
   const mapApi = useMemo<MapApi>(
     () => ({
       open: (id, scoped) => {
@@ -566,6 +573,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                 }
               : undefined
           }
+          onJump={onOpenMap ? jumpTo : undefined}
         />
       )}
       {moreMenu && (

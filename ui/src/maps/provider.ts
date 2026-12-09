@@ -30,6 +30,16 @@ export interface MapProvider {
   /** Loads the provider's SDK; nothing is requested from the provider before this is called. */
   load: () => Promise<void>
   create: (element: HTMLElement, options: MapOptions) => MapHandle
+  /** The provider's name for a WGS-84 point (a street, a landmark) and its formatted address; rejects when it cannot tell. Needs `load()` first. */
+  reverseGeocode: (wgs: LatLng, lang: Locale) => Promise<Geocoded>
+  /** The provider's own route planner with `wgs` as the destination and no start, so the provider uses the person's location. Pure: no request. */
+  directionsUrl: (wgs: LatLng, name: string) => string
+}
+
+export interface Geocoded {
+  /** The most specific named area, or null when the result has only an address. */
+  title: string | null
+  address: string
 }
 
 /**

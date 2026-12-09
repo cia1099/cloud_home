@@ -1,7 +1,7 @@
 // The Map view's logic without React: the camera, the provider's map, and the pins computed from them.
 import type { MapPoint } from '../api/photos'
 import { clusterPins, type Pin, type Placed } from './cluster'
-import { fitView, MIN_ZOOM, spanMeters, type MapView, type Size } from './mercator'
+import { fitView, fromScreen, MIN_ZOOM, spanMeters, type MapView, type Size } from './mercator'
 import type { MapHandle, MapOptions, MapProvider } from './provider'
 
 /** Photos closer together than this cannot be told apart by zooming: the cluster opens its photos instead. */
@@ -25,7 +25,8 @@ export type Look = Pick<MapOptions, 'theme' | 'lang'>
  * provider is still loading or cannot be reached (offline). Coordinates are used here only to place pins.
  */
 export class MapController {
-  private readonly photos: readonly Placed[]
+  /** Every geotagged photo, newest first, at its position on this provider's map. */
+  readonly photos: readonly Placed[]
   private readonly provider: MapProvider
   private readonly cell: number
   private element: HTMLElement | null = null
@@ -114,19 +115,24 @@ export class MapController {
     this.setView(fitView(this.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1))
   }
 
-  /** What opening a pin does: zoom in to separate its photos, or (when zooming cannot) show them. */
+  /** Moves the camera by a screen distance (arrow keys, and lifting a point above a phone's sheet). */
+  panBy(dx: number, dy: number) {
+    const { view, size } = this.snapshot
+    this.touched = true
+    this.setView({ ...fromScreen({ x: size.w / 2 + dx, y: size.h / 2 + dy }, view, size), zoom: view.zoom })
+  }
+
+  /** The view that separates a pin's photos, or null when zooming cannot (they are within about 25 m, or already apart). */
   zoomTarget(pin: Pin): MapView | null {
     if (spanMeters(pin.photos) < SAME_PLACE_M) return null
     const fit = fitView(pin.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1)
     return fit.zoom > this.snapshot.view.zoom ? fit : null
   }
 
-  /** Zooms to the pin; false when its photos cannot be separated and should be listed instead. */
-  zoomToPin(pin: Pin): boolean {
+  zoomToPin(pin: Pin) {
     const target = this.zoomTarget(pin)
     this.touched = true
     if (target) this.setView(target)
-    return target !== null
   }
 
   /** Centres a photo at street level; returns the pin that holds it afterwards, if any. */

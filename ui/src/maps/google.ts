@@ -1,6 +1,7 @@
 import type { ProviderConfig } from '../api/maps'
 import type { Locale } from '../i18n/locale'
 import { loadScript } from './loadScript'
+import { toRoad } from './gcj02'
 import { roadPosition, type MapProvider } from './provider'
 
 // The few members of the Google Maps JavaScript API used here (the SDK ships no npm types we depend on).
@@ -11,9 +12,22 @@ interface GoogleMap {
   addListener: (event: 'idle', listener: () => void) => void
 }
 
-interface GoogleNamespace {
-  maps: { importLibrary: (name: 'maps') => Promise<{ Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap }> }
+interface GoogleGeocoderResult {
+  formatted_address: string
+  address_components: { long_name: string; types: string[] }[]
 }
+
+interface GoogleNamespace {
+  maps: {
+    importLibrary: {
+      (name: 'maps'): Promise<{ Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap }>
+      (name: 'geocoding'): Promise<{ Geocoder: new () => { geocode: (request: Record<string, unknown>) => Promise<{ results: GoogleGeocoderResult[] }> } }>
+    }
+  }
+}
+
+/** The most specific named part of a Google address, best first. */
+const TITLE_TYPES = ['point_of_interest', 'premise', 'neighborhood', 'sublocality', 'route', 'locality']
 
 const LANGUAGE: Record<Locale, string> = { en: 'en', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }
 const MAX_ZOOM = 19
@@ -40,6 +54,20 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
     position: roadPosition,
     load: async () => {
       namespace = await loadSdk(config.api_key, lang)
+    },
+    reverseGeocode: async (wgs, lang) => {
+      const road = toRoad(wgs)
+      const { Geocoder } = (await namespace?.maps.importLibrary('geocoding')) ?? { Geocoder: null }
+      if (!Geocoder) throw new Error('Google Maps is not loaded')
+      const { results } = await new Geocoder().geocode({ location: { lat: road.lat, lng: road.lng }, language: LANGUAGE[lang] })
+      const best = results[0]
+      if (!best) throw new Error('no result')
+      const title = TITLE_TYPES.map((type) => best.address_components.find((c) => c.types.includes(type))?.long_name).find(Boolean) ?? null
+      return { title, address: best.formatted_address }
+    },
+    directionsUrl: (wgs) => {
+      const { lat, lng } = toRoad(wgs)
+      return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lng.toFixed(6)}`
     },
     create: (element, { theme, view, interactive }) => {
       let ready: GoogleMap | null = null

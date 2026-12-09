@@ -39,6 +39,17 @@ export function toScreen(point: LatLng, view: MapView, size: Size): { x: number;
   return { x: p.x - c.x + size.w / 2, y: p.y - c.y + size.h / 2 }
 }
 
+/** The point under screen position `at` in a map of `size` px showing `view` (the inverse of `toScreen`). */
+export function fromScreen(at: { x: number; y: number }, view: MapView, size: Size): LatLng {
+  const c = toWorld(view, view.zoom)
+  return fromWorld(at.x - size.w / 2 + c.x, at.y - size.h / 2 + c.y, view.zoom)
+}
+
+/** Metres one screen pixel covers at `lat` and `zoom`. */
+export function metersPerPixel(lat: number, zoom: number): number {
+  return (2 * Math.PI * EARTH_RADIUS_M * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** zoom)
+}
+
 /** The view that shows all `points` inside `padding` px at the highest whole zoom (at most `maxZoom`); a single place gets `maxZoom`. */
 export function fitView(points: readonly LatLng[], size: Size, padding: number, maxZoom: number): MapView {
   if (points.length === 0) return { lat: 20, lng: 0, zoom: MIN_ZOOM }

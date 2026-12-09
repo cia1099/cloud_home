@@ -6,6 +6,8 @@ import { useBackdropClose } from '../components/useBackdropClose'
 import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
 import { formatCoords, splitPlace } from '../maps/format'
+import { Directions } from '../maps/Directions'
+import { LightboxCard } from '../maps/LightboxCard'
 import { MiniMap } from '../maps/MiniMap'
 import { useMaps } from '../maps/useMaps'
 import type { MessageKey } from '../i18n/messages/en'
@@ -50,6 +52,8 @@ interface Props {
   onMakeCover?: () => void
   /** Present where the photos can be shown on the Map view (the library): the Place block's map opens it at this photo. */
   onOpenInMap?: () => void
+  /** Present where the card's other photos belong to this view (the library): a tap in the place card moves the lightbox there. */
+  onJump?: (id: string, day: string) => void
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -96,7 +100,7 @@ function Slide({ photo, box, current, onFail }: { photo: Photo; box: { w: number
 }
 
 /** Full-screen viewer over the photo stream: swipe, arrows, keyboard, info panel (design/photos-spec.md section 8). */
-export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover, onOpenInMap }: Props) {
+export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover, onOpenInMap, onJump }: Props) {
   const { t, locale, bytes } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -110,7 +114,8 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [failed, setFailed] = useState<string | null>(null)
   const [menu, setMenu] = useState<MenuAnchor | null>(null)
-  const backdropClose = useBackdropClose(onClose)
+  const [card, setCard] = useState<{ keyboard: boolean } | null>(null)
+  const backdropClose = useBackdropClose(() => (card ? setCard(null) : onClose()))
   const maps = useMaps()
 
   useEffect(() => {
@@ -152,7 +157,8 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     if (event.key === 'ArrowLeft') go(newer)
     else if (event.key === 'ArrowRight') go(older)
     else if (event.key === 'Escape') {
-      if (info) setInfo(false)
+      if (card) setCard(null)
+      else if (info) setInfo(false)
       else onClose()
     } else if (event.key.toLowerCase() === 'i') setInfo((open) => !open)
     else if (event.key.toLowerCase() === 'f') {
@@ -370,12 +376,12 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
               {photo.gps && (
                 <div className="mp-place">
                   <dt>{t('lb.place')}</dt>
-                  {where && (
-                    <dd className="mp-nm">
-                      {where.city}
-                      {where.country && <small>{where.country}</small>}
-                    </dd>
-                  )}
+                  <dd className="mp-nm">
+                    <button type="button" className="mp-nmb" aria-haspopup="dialog" aria-expanded={card !== null} onClick={(event) => setCard({ keyboard: event.detail === 0 })}>
+                      {where?.city ?? t('card.spot')}
+                      {where?.country && <small>{where.country}</small>}
+                    </button>
+                  </dd>
                   {maps.provider && onOpenInMap && (
                     <dd>
                       {maps.enabled ? (
@@ -399,11 +405,15 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                       </button>
                     )}
                   </dd>
+                  <dd>
+                    <Directions provider={maps.provider} wgs={{ lat: photo.gps.latitude, lng: photo.gps.longitude }} name={where?.city ?? t('card.spot')} />
+                  </dd>
                 </div>
               )}
             </dl>
           </aside>
         )}
+        {info && card && photo.gps && <LightboxCard photo={photo} gps={photo.gps} provider={maps.provider} lookup={maps.enabled ? maps.provider : null} keyboard={card.keyboard} onJump={onJump} onClose={() => setCard(null)} />}
 
         {status && (
           <div className="lb-status" role="status">
