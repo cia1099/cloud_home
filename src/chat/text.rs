@@ -173,13 +173,13 @@ impl Texts {
     pub fn reset_link(self, url: &str, minutes: i64) -> String {
         self.pick(
             format!(
-                "Password reset for your Cloud Home account.\n{url}\nThe link works once and expires in {minutes} minutes. If you did not ask for it, ignore this message."
+                "Password reset for your Cloud Home account.\n{url}\nThe link works once and expires in {minutes} minutes. If you did not ask for it, ignore this message.\nTip: long-press the link and open it in your phone's normal browser (Safari or Chrome), not the chat app's built-in browser."
             ),
             format!(
-                "Cloud Home 账户密码重置。\n{url}\n链接只能使用一次，{minutes} 分钟内有效。如果不是你本人申请，请忽略此消息。"
+                "Cloud Home 账户密码重置。\n{url}\n链接只能使用一次，{minutes} 分钟内有效。如果不是你本人申请，请忽略此消息。\n提示：请长按链接，用手机自带的浏览器（Safari 或 Chrome）打开，不要用聊天软件内置的浏览器。"
             ),
             format!(
-                "Cloud Home 帳戶密碼重設。\n{url}\n連結只能使用一次，{minutes} 分鐘內有效。如果不是你本人申請，請忽略此訊息。"
+                "Cloud Home 帳戶密碼重設。\n{url}\n連結只能使用一次，{minutes} 分鐘內有效。如果不是你本人申請，請忽略此訊息。\n提示：請長按連結，用手機內建的瀏覽器（Safari 或 Chrome）開啟，不要用聊天軟體內建的瀏覽器。"
             ),
         )
     }
@@ -202,9 +202,9 @@ impl Texts {
 
     pub fn reset_admin_link(self, name: &str, url: &str, minutes: i64) -> String {
         self.pick(
-            format!("One-time reset link for {name} (works once, {minutes} minutes). Pass it on privately:\n{url}"),
-            format!("{name} 的一次性重置链接（仅一次，{minutes} 分钟内有效），请私下转交：\n{url}"),
-            format!("{name} 的一次性重設連結（僅一次，{minutes} 分鐘內有效），請私下轉交：\n{url}"),
+            format!("One-time reset link for {name} (works once, {minutes} minutes). Pass it on privately:\n{url}\nTell them to open it in the phone's normal browser (Safari or Chrome), not the chat app's built-in browser."),
+            format!("{name} 的一次性重置链接（仅一次，{minutes} 分钟内有效），请私下转交：\n{url}\n请提醒对方用手机自带的浏览器（Safari 或 Chrome）打开，不要用聊天软件内置的浏览器。"),
+            format!("{name} 的一次性重設連結（僅一次，{minutes} 分鐘內有效），請私下轉交：\n{url}\n請提醒對方用手機內建的瀏覽器（Safari 或 Chrome）開啟，不要用聊天軟體內建的瀏覽器。"),
         )
     }
 

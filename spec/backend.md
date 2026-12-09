@@ -323,7 +323,7 @@ Base URL: `http://localhost:8080/api/v1`
 | POST | /auth/approval/{request_id}/cancel | 无（凭 `request_id`） | 登录方放弃等待；聊天里的请求随之失效；已结束也返回 200 |
 | POST | /auth/forgot   | 无 | 找回密码（R-092）：body `{identifier}`（邮箱或手机号）。**回答固定** `200 {"data":{"ok":true}}`，账户不存在 / 待批准 / 已拒绝 / 没绑定聊天 / 被账户限流都一样，且查库与发送在后台任务里，响应时间一致；账户已启用且绑定了聊天时，机器人向该私聊发 15 分钟、单次有效的链接。唯一会改变回答的是按来源 IP 的限流：15 分钟 10 次，超过 → `429 RATE_LIMITED`。账户限流（15 分钟 3 次）静默 |
 | GET  | /auth/reset/{token}/check | 无 | 检查重置令牌但不消费：`200 {"data":{"valid":true,"expires_at"}}`；过期 / 已用 / 不存在（含账户已被停用）同一回答 `409 RESET_LINK_INVALID` |
-| POST | /auth/reset    | 无 | body `{token, new_password}`；密码规则同注册（至少 8 个字符，否则 `400`）；成功 `200 {"data":{"ok":true}}`，令牌作废，该账户此前签发的所有 JWT 失效，聊天收到确认；**不自动登录**；令牌无效 `409 RESET_LINK_INVALID` |
+| POST | /auth/reset    | 无 | body `{token, new_password}`；密码规则同注册（至少 8 个字符，否则 `400`）；成功 `200 {"data":{"ok":true}}`，令牌作废，该账户此前签发的所有 JWT 失效，聊天收到确认；**不自动登录**（响应不带令牌、不设任何 Cookie、不新建会话、不把任何设备记为已知，所以重置后的首次登录一定按新设备处理：提醒或等待批准）；令牌无效 `409 RESET_LINK_INVALID`。聊天里的重置链接消息会提示用手机自带的浏览器（Safari / Chrome）打开，而不是聊天软件内置浏览器 |
 | POST | /auth/logout   | JWT | 结束当前服务端会话（令牌立即作废、该会话的 SSE 流断开）并清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
 | GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by、has_password 与 `approve_new_devices`） |
 | GET  | /auth/providers | 无 | 第三方登录能力：`{"data":{"status":"off"\|"available"\|"unavailable","providers":["google"]}}`；`off` = 未配置 Firebase（隐藏按钮），`available` = 可登录，`unavailable` = 已配置但 Google 签名公钥暂时取不到（按钮显示「暂时不可用」或隐藏）；`providers` 仅 `available` 时非空 |
