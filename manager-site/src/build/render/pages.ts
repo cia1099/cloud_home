@@ -6,6 +6,7 @@ import { STATUSES, ROLES, type Role } from '../../shared/i18n.ts';
 import type { Assets } from '../assets.ts';
 import { burndown, chip, areaBars, checks, DETAIL_PAGE, decisionCard, emptyFrame, gallery, historyItem, kpiGrid, player, reqRow, reportCard, ring, timelineList, waffle } from './components.ts';
 import { al, D, esc, plainBi, t, T } from './html.ts';
+import { questionsBanner, questionsSection } from './questions.ts';
 import type { Page } from './layout.ts';
 import { bespokeCtx, renderCompare, renderStandard, shotsOf, stepsOf, type Ctx } from './report.ts';
 import { testTotals, type Site } from '../site.ts';
@@ -71,6 +72,7 @@ export function overview(site: Site): Rendered {
   const last = site.latest;
   const main = `<main id="main">
 ${pendingBanner(site)}
+${questionsBanner(site)}
 <section class="wrap hero"><div>${st.chip ? `<span class="chip ${st.chip.tone}">${ic('check')}${plainBi(st.chip.text)}</span>` : ''}<h1 class="display" style="margin:10px 0 16px">${headline}</h1>${st.lede ? `<p class="lede">${plainBi(st.lede)}</p>` : ''}<div class="meta">${st.updated ? `<span>${T('Updated', '更新于')} ${D(st.updated)}</span>` : ''}${last ? `<a href="latest/">${t('action.latest')}</a>` : ''}</div></div>${ring(c)}</section>
 <section class="wrap" ${al('ui.key_numbers')}>${kpis}</section>
 <section class="wrap sec"><div class="sec-h"><h2 class="title">${T('Where things stand', '进度一览')}</h2><a href="requirements/">${t('action.all_reqs')}</a></div>
@@ -160,7 +162,7 @@ export function decisions(site: Site): Rendered {
   const hist = history.length
     ? `<div class="card" style="padding:8px 24px"><ul class="hist">${history.map(historyItem).join('')}</ul></div>`
     : `<div class="card allclear"><p class="sub" style="margin:0">${T('No decisions have been made yet.', '还没有做过决策。')}</p></div>`;
-  const main = `<main id="main" class="wrap">${head(t('nav.decisions'), T('Things the team needs your yes or no on before going further. Answering takes two taps, from a phone too.', '团队需要你点头之后才能继续的事。回答只需两步，手机上也能完成。'))}${steps}<section>${pend}</section><section><div class="sec-h" style="margin-top:64px"><h2 class="title">${T('History', '历史')}</h2></div>${hist}</section></main>`;
+  const main = `<main id="main" class="wrap">${head(t('nav.decisions'), T('Things the team needs your yes or no on before going further. Answering takes two taps, from a phone too.', '团队需要你点头之后才能继续的事。回答只需两步，手机上也能完成。'))}${steps}<section>${pend}</section>${questionsSection(site)}<section><div class="sec-h" style="margin-top:64px"><h2 class="title">${T('History', '历史')}</h2></div>${hist}</section></main>`;
   return { page: { path: '/decisions/', nav: 'decisions', title: { en: 'Decisions', zh: '决策' } }, main };
 }
 
