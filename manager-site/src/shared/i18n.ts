@@ -9,6 +9,7 @@ export const S = {
   'nav.requirements': ['Requirements', '需求'],
   'nav.product': ['Product', '产品'],
   'nav.decisions': ['Decisions', '决策'],
+  'nav.setup': ['Setup', '设置'],
   'nav.more': ['More', '更多'],
   'nav.main': ['Main', '主导航'],
   'nav.on_page': ['On this page', '本页内容'],

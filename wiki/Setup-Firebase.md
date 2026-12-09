@@ -1,0 +1,132 @@
+<!-- Generated from manager-site/src/build/setup/ by `bun run build:wiki`. Edit the source, not this file. -->
+
+# Firebase: “Continue with Google” on the box
+
+*Works today.* Approved by [A-015](https://report.cia1099.cloudns.ch/decisions/#A-015), [A-005](https://report.cia1099.cloudns.ch/decisions/#A-005).
+
+Google sign-in goes through your own Firebase project, so the box needs no secret from Google. You add a Web app in the Firebase console, copy four public values into one file, and enable the Google sign-in method (free, no credit card, about ten minutes).
+
+## Before you start
+
+- A Firebase project (console.firebase.google.com, signed in with your Google account). Use the one you already created for Cloud Home, or create a new one.
+- No secret is needed. The four values below are public by design: they are visible in every web page that uses Firebase, so they are safe to keep in a file on the box.
+- Do NOT create or download an Admin SDK key (the “service account” file whose name contains `adminsdk`). The box neither needs nor wants it: it checks sign-ins only with Google’s public keys. If you already downloaded one, keep it off the box and out of the repository, and delete it if you do not use it elsewhere.
+
+## Get it from Firebase
+
+### 1. Add a Web app
+
+Open the project, press the gear next to Project overview, then Project settings. On the General tab scroll to “Your apps”.
+
+Press the web icon `</>` (Add app, Web). Give it a nickname such as “Cloud Home” and register it. Leave “Firebase Hosting” unticked, and skip the “install the SDK” step: the box already contains the code.
+
+### 2. Copy the four values
+
+Back in Project settings, under “Your apps”, pick the app and choose Config. Firebase shows a block called `firebaseConfig`. Copy these four fields into the four setting names, and ignore the rest:
+
+```sh
+projectId   ->  FIREBASE_PROJECT_ID
+apiKey      ->  FIREBASE_API_KEY
+authDomain  ->  FIREBASE_AUTH_DOMAIN
+appId       ->  FIREBASE_APP_ID
+```
+
+The apiKey starts with “AIza”; despite the name it is public, not a secret. The authDomain looks like `<project-id>.firebaseapp.com` and the appId like `1:<digits>:web:<letters and digits>`. The other fields (storageBucket, messagingSenderId, measurementId) are not used: do not add them.
+
+### 3. Turn Google sign-in on
+
+In the left menu choose Build, then Authentication. If you see “Get started”, press it.
+
+Open the Sign-in method tab, choose Google, switch Enable on, pick your own email as the “Project support email”, and save. Firebase creates the Google web client for you; you do not need the Google Cloud console.
+
+### 4. Add the authorized domains
+
+Authentication, Settings tab, Authorized domains, Add domain. Add every address you open the box from, host name only (no https://, no port, no path):
+
+`localhost` (the computer the box runs on), the box’s `<name>.local` name, its address on your home network (for example `192.168.1.20`), and your own domain if you have one. `localhost` and the project’s own `firebaseapp.com` domain are normally listed already.
+
+A page opened from an address that is not on this list cannot sign in. Firebase lists domain names, and in practice the console does not take a bare IP address such as 192.168.1.20, so a box opened by its IP address cannot use Google sign-in: open it by a name instead (its .local name, or a name of your own domain). The sign-in screen tells you which host name it was opened from when this happens.
+
+## Put it on the box
+
+Save it in a file only you can read: `~/.config/cloud_home/firebase.env`. Create the folder and lock the file with `mkdir -p ~/.config/cloud_home` then `chmod 600 ~/.config/cloud_home/firebase.env` (mode 600 means “you can read and write it, nobody else can do anything”).
+
+Put exactly these four lines in it, replacing each placeholder with the value you copied. No spaces around the equals sign, no quotes. All four or none: if some are set and others missing the box refuses to start, and if none is set Google sign-in simply stays off while password sign-in works as before.
+
+```sh
+FIREBASE_PROJECT_ID=<your-project-id>
+FIREBASE_API_KEY=<your-web-api-key>
+FIREBASE_AUTH_DOMAIN=<your-project-id>.firebaseapp.com
+FIREBASE_APP_ID=<your-web-app-id>
+```
+
+The box reads its settings from its environment when it starts, so load the file first and start the box in the same terminal. Restart it whenever you change the file. (An installed service reads `/opt/cloud_home/.env` instead: see [Settings files and how to load them](Setup-Env-files).)
+
+```sh
+set -a; . ~/.config/cloud_home/firebase.env; set +a
+./cloud_home
+```
+
+Nothing else goes on the box: no Admin SDK key, no service-account file, no password. The box fetches Google’s public signing keys itself and keeps a copy on disk.
+
+> **Keep it secret.** Never paste a token, secret or key into a chat, a GitHub issue, a report or the repository. Those places are public or kept forever. The only place for it is the file on the box, readable by you alone.
+
+## Check it works
+
+### 1. Ask the box
+
+Open `http://<box-address>/api/v1/auth/providers` in a browser, or use curl. The answer says `"status":"available"` and lists `google`. “off” means the four values were not loaded; “unavailable” means the box could not reach Google’s public keys yet.
+
+```sh
+curl http://<box-address>/api/v1/auth/providers
+```
+
+### 2. Sign in once
+
+Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. The email must already belong to an account on the box (or an invitation): a valid Google sign-in alone never creates access.
+
+Repeat from each address you plan to use and note which ones work; that is the answer to [decision A-015](https://report.cia1099.cloudns.ch/decisions/#A-015).
+
+## If it fails
+
+**The box refuses to start with “Firebase 配置不完整：缺少 FIREBASE_…”**
+
+Some of the four values are set and the named one is missing or empty (the message is in Chinese; the name at the end tells you which). Fill it in, or remove all four lines to switch Google sign-in off. Also check you loaded the file with the `set -a` command above, and that there is no space around the equals sign.
+
+**No Google button, and the providers answer says “off”**
+
+The four values were not in the box’s environment when it started. Load the file and restart in the same terminal.
+
+**The providers answer says “unavailable”, or sign-in answers “Google 登录暂时不可用，请改用密码登录”**
+
+The box has no usable copy of Google’s public signing keys yet. Check that it can reach the internet; it retries in the background and the answer turns to “available” by itself. Password sign-in is unaffected meanwhile.
+
+**Pressing “Continue with Google” opens an error page, or the sign-in screen says the address is not an authorized domain (`auth/unauthorized-domain`)**
+
+The address in your browser’s address bar is not in Authorized domains. Add its host name (no port) under Authentication, Settings. If you open the box by an IP address such as 192.168.1.20, the console will not accept it: open the box by a name instead (its .local name or a name of your own domain), add that name, and sign in from it. Password sign-in works from any address.
+
+**The sign-in screen says the address cannot open the Google window (`auth/operation-not-supported-in-this-environment`)**
+
+Firebase sign-in needs a secure page: https, or localhost. A plain http address on your home network (especially a bare IP address) may be refused by the browser or by Firebase. Open the box through a name, ideally over https, or from localhost on the box itself.
+
+**The sign-in screen says the browser blocked the Google window (`auth/popup-blocked`)**
+
+Allow pop-ups for the box’s address in the browser and press the button again.
+
+**The sign-in screen says Firebase rejected the settings (`auth/invalid-api-key`, `auth/configuration-not-found`, `auth/internal-error`)**
+
+One of `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` and `FIREBASE_APP_ID` does not match the Web app, or the API key is restricted (Google Cloud console, Credentials) to websites that do not include the address you opened the box from. Copy the values again and loosen or correct the restriction, then restart the box.
+
+**The sign-in screen says Google is not switched on (`auth/operation-not-allowed`)**
+
+Google is not switched on under Authentication, Sign-in method. Enable it and save.
+
+**Google sign-in succeeds but the box refuses the account**
+
+That is on purpose: the Google email has to belong to an existing account or an invitation on the box. Create or invite the account first, then sign in again.
+
+**The box rejects the sign-in after the popup closes**
+
+The project ID in the file does not match the Firebase project the Web app belongs to, or the box clock is wrong. Compare projectId character for character and check the date and time on the box.
+
+Back to [Setup](Setup).

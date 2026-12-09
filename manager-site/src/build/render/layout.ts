@@ -3,7 +3,7 @@ import { askUrl } from '../../shared/issue.ts';
 import type { Site } from '../site.ts';
 import { al, esc, fmtDateTime, t, T } from './html.ts';
 
-export type NavKey = 'overview' | 'reports' | 'timeline' | 'requirements' | 'product' | 'decisions';
+export type NavKey = 'overview' | 'reports' | 'timeline' | 'requirements' | 'product' | 'decisions' | 'setup';
 
 export interface Page {
   /** URL path with leading and trailing slash, e.g. /reports/ */
@@ -29,6 +29,7 @@ const NAV: [NavKey, string][] = [
   ['requirements', 'requirements/'],
   ['product', 'product/'],
   ['decisions', 'decisions/'],
+  ['setup', 'setup/'],
 ];
 const TABS: NavKey[] = ['overview', 'reports', 'requirements', 'decisions'];
 
@@ -83,6 +84,7 @@ ${main}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" ${al('nav.more')}><div class="sheet-p"><div class="grab"></div>
   <a class="item" href="${href('timeline/')}">${ic('timeline')}${label('timeline')}</a>
   <a class="item" href="${href('product/')}">${ic('product')}${label('product')}</a>
+  <a class="item" href="${href('setup/')}">${ic('setup')}${label('setup')}</a>
   <a class="item" href="${ask}" target="_blank" rel="noopener">${ic('ask')}${t('action.ask')}</a>
   <div class="setrow"><span>${t('ui.language')}</span>${seg}</div>
   <div class="setrow"><span>${t('ui.appearance')}</span><div class="seg"><button data-sett="auto" type="button">${t('ui.auto')}</button><button data-sett="light" type="button">${t('ui.light')}</button><button data-sett="dark" type="button">${t('ui.dark')}</button></div></div>

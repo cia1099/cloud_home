@@ -1,0 +1,98 @@
+import { describe, expect, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { GUIDES } from './guides/index.ts';
+import { markdown } from './inline.ts';
+import { wikiPages } from './markdown.ts';
+import { setupIndex, setupPage } from './render.ts';
+import type { Bi2, Block, Guide } from './types.ts';
+
+const WIKI_DIR = join(import.meta.dir, '..', '..', '..', '..', 'wiki');
+
+/** Every Bi2 of a guide, in reading order. */
+function texts(g: Guide): Bi2[] {
+  const out: Bi2[] = [g.title, g.lede, g.blurb];
+  if (g.status) out.push(g.status.title, g.status.text);
+  if (g.shortcut) out.push(g.shortcut.label);
+  const blocks = (list: Block[]): void => {
+    for (const b of list) {
+      if ('code' in b) continue;
+      if ('list' in b) out.push(...b.list);
+      else out.push(b);
+    }
+  };
+  for (const s of g.sections) {
+    out.push(s.title);
+    blocks(s.blocks ?? []);
+    for (const st of s.steps ?? []) {
+      out.push(st.title);
+      blocks(st.body);
+    }
+    for (const [q, a] of s.faq ?? []) out.push(q, a);
+  }
+  return out;
+}
+
+describe('setup guides', () => {
+  test('slugs and wiki names are unique', () => {
+    expect(new Set(GUIDES.map((g) => g.slug)).size).toBe(GUIDES.length);
+    expect(new Set(GUIDES.map((g) => g.wiki)).size).toBe(GUIDES.length);
+  });
+
+  test('every text exists in English and Chinese, with the same links', () => {
+    const marks = (s: string): string => (s.match(/\]\([^)]+\)/g) ?? []).join('|');
+    for (const g of GUIDES)
+      for (const [en, zh] of texts(g)) {
+        expect(en.trim().length, `${g.slug}: empty English text`).toBeGreaterThan(0);
+        expect(zh.trim().length, `${g.slug}: empty Chinese text for "${en.slice(0, 40)}"`).toBeGreaterThan(0);
+        expect(marks(zh), `${g.slug}: links differ in "${en.slice(0, 40)}"`).toBe(marks(en));
+      }
+  });
+
+  test('every setup: link names a guide, every shortcut names a step', () => {
+    const slugs = new Set(GUIDES.map((g) => g.slug));
+    for (const g of GUIDES) {
+      for (const [en, zh] of texts(g)) for (const m of `${en} ${zh}`.matchAll(/\]\(setup:([^)]+)\)/g)) expect(slugs.has(m[1] ?? ''), `${g.slug} links to unknown guide ${m[1]}`).toBe(true);
+      if (g.shortcut) expect(g.sections.flatMap((s) => s.steps ?? []).some((s) => s.id === g.shortcut?.step)).toBe(true);
+    }
+  });
+
+  test('the page of every guide renders and the Telegram pairing step has its anchor', () => {
+    for (const g of GUIDES) expect(setupPage(g).main).toContain('<h1');
+    const telegram = GUIDES.find((g) => g.slug === 'telegram');
+    expect(telegram && setupPage(telegram).main).toContain('id="pair"');
+    expect(setupIndex().main).toContain('telegram/#pair');
+  });
+
+  test('secret setting names reach the page only as entities', () => {
+    const telegram = GUIDES.find((g) => g.slug === 'telegram');
+    const html = telegram ? setupPage(telegram).main : '';
+    expect(html).not.toContain('CHAT_BOT_TOKEN');
+    expect(html).toContain('CHAT&#95;BOT&#95;TOKEN');
+  });
+
+  test('wiki links in the generated pages point at pages that exist', () => {
+    const generated = wikiPages();
+    for (const [name, text] of generated)
+      for (const m of text.matchAll(/\]\(([A-Za-z0-9-]+)\)/g)) {
+        const page = m[1] ?? '';
+        expect(generated.has(page) || existsSync(join(WIKI_DIR, `${page}.md`)), `${name} links to missing wiki page ${page}`).toBe(true);
+      }
+  });
+
+  test('inline links become wiki links and report site links in Markdown', () => {
+    const name = (slug: string): string => `Setup-${slug}`;
+    expect(markdown('see [Telegram](setup:telegram) and [Config](wiki:Configuration) and `x`', name)).toBe('see [Telegram](Setup-telegram) and [Config](Configuration) and `x`');
+    expect(markdown('[A-015](id:A-015) [R-099](id:R-099)', name)).toBe('[A-015](https://report.cia1099.cloudns.ch/decisions/#A-015) [R-099](https://report.cia1099.cloudns.ch/requirements/#R-099)');
+  });
+
+  test('the committed wiki pages are exactly what the sources generate (run: bun run build:wiki)', () => {
+    for (const [name, text] of wikiPages()) expect(readFileSync(join(WIKI_DIR, `${name}.md`), 'utf8'), `${name}.md is out of date`).toBe(text);
+  });
+
+  test('no generated wiki page carries a secret value or a local path', () => {
+    for (const [name, text] of wikiPages()) {
+      expect(text, name).not.toMatch(/[0-9]{8,10}:[A-Za-z0-9_-]{30,}|BEGIN ([A-Z]+ )?PRIVATE KEY|\/Users\/|eyJ[A-Za-z0-9_-]{10,}\./);
+    }
+  });
+});

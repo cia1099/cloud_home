@@ -21,6 +21,10 @@ bun run build:examples # builds examples/ (sample reports of every component) in
 - The build fails if any output contains what `scripts/deploy_report.sh` refuses, `/Users/`, or an e-mail address.
 - Request buttons are plain links to pre-filled GitHub issues (`src/shared/issue.ts`, tested): `[ADD] `, `[CHG R-012] <title>`, `[DEL R-012] <title>`, `[OK R-012] <title>` (Accept, only on requirements in `review`), `[Q] `, `[DECISION A-003] approve|deny`.
 
+## Setup pages (R-100)
+
+`/setup/` and one page per integration are written once, in `src/build/setup/guides/*.ts` (each text is `[English, 简体中文]`; inline markup is `` `code` `` and `[label](setup:slug | wiki:Page | id:A-005 | https://…)`). The same source generates the site pages (`src/build/setup/render.ts`) and the English wiki pages (`src/build/setup/markdown.ts`). After changing a guide run `bun run build:wiki`, which rewrites `wiki/Setup*.md`; a test fails when the committed wiki pages differ from what the sources generate. Placeholders only: never a real value.
+
 ## Data the manager maintains
 
 Nothing is invented: missing data renders an honest empty state.

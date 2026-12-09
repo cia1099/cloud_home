@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun scripts/serve.ts --watch",
     "build": "vite build && bun src/build/generate.ts",
+    "build:wiki": "bun src/build/setup/wiki.ts",
     "build:examples": "REPORTS_DIR=examples OUT_DIR=report_web_examples bun run build",
     "preview": "bun scripts/serve.ts",
     "preview:examples": "OUT_DIR=report_web_examples PORT=4174 bun scripts/serve.ts",

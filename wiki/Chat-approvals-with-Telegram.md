@@ -4,21 +4,7 @@ Instead of running commands, you can approve new accounts from Telegram. The bot
 
 ## Set it up
 
-1. In Telegram, talk to **@BotFather**, send `/newbot`, and copy the bot token it gives you. The token is a secret.
-2. In `.env` set:
-   ```
-   CHAT_PROVIDER=telegram
-   CHAT_BOT_TOKEN=<the token>
-   CHAT_LANGUAGE=en            # or zh-Hans, zh-Hant
-   ADMIN_PASSWORD=<a strong password>
-   ```
-   Restart the service. With `telegram` and no token, the program refuses to start.
-3. **Pair yourself as an administrator.** Ask the box for a one-time code (from the box or your home network):
-   ```sh
-   curl -X POST http://127.0.0.1:8080/api/v1/admin/chat/pairing -H "X-Admin-Password: $ADMIN_PASSWORD"
-   ```
-   The code has 8 characters, works once, and expires in 10 minutes. In Telegram open a **private chat** with your bot and send `/pair <code>`.
-4. Register a test account. You receive a message with **Approve** and **Deny** buttons.
+Creating the bot, putting its token on the box and pairing yourself as an administrator with `/pair <code>` are step by step on [Setup: Telegram](Setup-Telegram). Once you are paired, register a test account: you receive a message with **Approve** and **Deny** buttons.
 
 Anyone else who writes to the bot gets no answer at all; the attempt is only recorded in the audit log. Group chats are ignored.
 
