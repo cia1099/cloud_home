@@ -84,6 +84,7 @@ cloud_home/
 └── src/
     ├── main.rs           # 入口：组装 AppState、启动服务和 trash_cleaner 任务
     ├── config.rs         # 从 .env 加载的配置结构体
+    ├── maps.rs           # ~/.config/cloud_home/maps.env 里的地图服务商配置（R-099，可选）
     ├── error.rs          # AppError 枚举，实现 IntoResponse
     ├── logging.rs        # 日志初始化（双路输出）、audit! 宏、git 风格改名记法
     ├── state.rs          # AppState { db, config, drive_manager }
@@ -115,6 +116,7 @@ cloud_home/
     │   ├── folders.rs    # /folders、/folders/:id/color
     │   ├── search.rs     # /search
     │   ├── photos.rs     # /photos（照片流、时间线、探索、重复、最大）
+    │   ├── maps.rs       # /maps/config、/maps/amap/service/*（地图配置与高德安全代理，R-099）
     │   ├── albums.rs     # /photos/albums*、/photos/favorites、/photos/hidden、/folders/:id/hide-from-photos
     │   ├── subtitles.rs  # /files/:id/subtitles*（字幕；收件人与公开分享的同名端点复用其响应函数）
     │   ├── media.rs      # /media/capabilities、/files/:id/media、/files/:id/poster（封面、标签、能力报告）、/files/:id/transcode*、/admin/media/ffmpeg/install
@@ -681,6 +683,64 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
   "places":     [ { "name": "Paris, FR", "count": 58, "cover_file_id": "…" } ],
   "folders":    [ { "folder_id": null, "path": "", "count": 9, "cover_file_id": "…" } ] } }
 ```
+
+### 地点分组与地图（R-099）
+
+| 方法 | 路径 | 认证 | 说明 |
+|------|------|------|------|
+| GET | /photos/places | JWT | 按国家 → 城市分组的照片数与封面；筛选参数与 `GET /photos` 相同 |
+| GET | /photos/map | JWT | 有 GPS 的照片坐标（最多 20000 个，最新在前）；筛选参数与 `GET /photos` 相同，忽略 `cursor`/`limit` |
+| GET | /maps/config | JWT | 已配置的地图服务商与其浏览器 Key（绝不含安全密钥） |
+| GET | /maps/amap/service/{*path} | JWT | 高德安全代理：转发到 `https://restapi.amap.com/{path}` 并附加服务端的 `jscode` |
+
+`GET /photos`（及 `/photos/timeline`、`/photos/count`、`/photos/places`、`/photos/map`）新增筛选：`country`
+（两位大写国家代码，匹配该国所有城市，格式不对 400）与 `no_place=true`（只看没有地点的照片）。
+
+**`GET /photos/places`** 响应（国家与城市都按照片数从多到少，同数按代码 / 名称；组内照片用
+`GET /photos?country=FR`、`?place=Paris%2C%20FR`、`?no_place=true` 取，最新在前）：
+
+```json
+{ "data": {
+  "countries": [ { "country": "FR", "count": 3, "cover_file_id": "…", "newest_taken_at": "2021-05-01T12:00:00Z",
+                   "cities": [ { "name": "Paris", "place": "Paris, FR", "count": 2, "cover_file_id": "…", "newest_taken_at": "…" } ] } ],
+  "no_location": { "count": 2, "cover_file_id": "…", "newest_taken_at": "…" },
+  "pending": 0 } }
+```
+
+国家只有代码（GeoNames 数据集没有各语言国名），本地化名称由前端用 `Intl.DisplayNames` 生成。
+「无地点」= `place` 为空：没有 GPS、GPS 附近 80 km 内没有城市（海上、荒野），或扩展元数据还没读到（`pending > 0`）；
+没有这样的照片时 `no_location` 为 null。
+
+**`GET /photos/map`** 响应：`{"data": {"points": [{"id", "gps": Gps, "taken_at"}], "truncated": false}}`。
+只含本人、未进回收站、可见（不在隐藏资料夹、未个别隐藏）的图片，与时间线共用 `photo_service::photo_query`。
+
+**坐标系（WGS-84 与 GCJ-02）：** EXIF 是 WGS-84，存库与 `latitude`/`longitude` 都是 WGS-84。中国大陆的高德地图与谷歌地图的
+**道路**底图使用 GCJ-02（偏移约 300–700 米），直接打点会错位；谷歌**卫星**图与大陆以外的地图不偏移。所以每个 `gps`
+（`PhotoItem.gps` 与地图点）还带 `gcj02_latitude` / `gcj02_longitude`：只有大陆境内的点才有值，为 null 表示 GCJ-02 与
+WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84`，谷歌卫星图用 WGS-84。转换在 `places/gcj02.rs`
+（公开的标准近似公式，纯计算）；粗矩形还盖住日本西部、台湾、港澳，所以再用离线地点排除：已知附近城市不属于 `CN` 就不偏移。
+测试：北京天安门偏移约 +0.0013° 纬度、+0.0061° 经度，巴黎 / 东京 / 大阪 / 台北 / 香港不偏移。
+
+**地图配置（可选）：** 浏览器 Key 读自 `~/.config/cloud_home/maps.env`（`$HOME/.config/cloud_home/maps.env`，权限必须是 600，
+否则整份忽略并记一条 warn 日志；文件不存在则什么都不发生，服务照常启动）：
+
+| 键 | 含义 |
+|----|------|
+| `MAPS_GOOGLE_API_KEY` | Google Maps JavaScript API 浏览器 Key（交给浏览器，须在 Google 控制台限制 HTTP 引荐来源） |
+| `MAPS_GOOGLE_MAP_ID` | 可选，Google 地图 ID（高级标记） |
+| `MAPS_AMAP_KEY` | 高德 JS API 2.0 浏览器 Key（交给浏览器） |
+| `MAPS_AMAP_SECURITY_CODE` | 高德安全密钥（jscode）。**只在服务端**，不出现在任何响应与日志里 |
+
+`GET /maps/config` → `{"data": {"providers": [{"id": "google", "api_key", "map_id"}, {"id": "amap", "api_key", "service_path": "/api/v1/maps/amap/service"}]}}`；
+没配置的服务商不出现，数组为空时前端不显示地图。高德需要 Key 与安全密钥**都有**才算配置好。
+前端加载高德前设置 `window._AMapSecurityConfig = { serviceHost: location.origin + service_path }`，
+高德的 Web 服务请求（地理编码、搜索等）就走本服务的代理，由代理附加 `jscode`（浏览器自带的 `jscode` 会被丢弃）。
+代理只访问固定上游 `restapi.amap.com`，路径各段只允许 `[A-Za-z0-9._-]`（`..`、编码、空段 → 400），需要登录，
+未配置高德 → 404，上游不可用 → 502，响应不缓存。
+
+**隐私（所有者决定，2026-12-09，是 R-078「坐标不出本机」的有意例外）：** 服务端从不把坐标发给任何第三方——本服务的出站请求里
+只有代理转发的、浏览器自己带来的高德 Web 服务请求；底图瓦片由查看者的浏览器直接向所选服务商加载，图钉由浏览器本地摆放。
+坐标只返回给照片的主人（隔离测试：另一账户的 `/photos/map`、`/photos/places` 里没有它们）。
 
 `GET /photos/duplicates` 响应：`{"data": {"groups": [ {"size_bytes", "wasted_bytes", "items": [PhotoItem…]} ]}}`（最多 200 组）。
 
@@ -1281,6 +1341,8 @@ CHAT_MASK_IDENTIFIERS=true
 # 同时转码的任务数上限（1-4）
 # TRANSCODE_MAX_JOBS=1
 ```
+
+地图服务商的 Key **不在 `.env`**，而在 `~/.config/cloud_home/maps.env`（权限 600，见「地点分组与地图（R-099）」）。
 
 > `DATABASE_URL` 由程序在运行时根据侦测到的硬盘路径自动构造，无需在 .env 中写死。
 

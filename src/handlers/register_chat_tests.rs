@@ -63,6 +63,7 @@ pub(super) async fn harness() -> Harness {
         trust_proxy_headers: false,
         admin_password: Some("admin-pass".into()),
         firebase: None,
+        maps: Default::default(),
         update_mode: Mode::Manual,
         update_window: "03:00-05:00".into(),
         update_channel: Channel::Stable,

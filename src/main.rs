@@ -9,6 +9,7 @@ mod handlers;
 mod lifecycle;
 mod logging;
 mod logmsg;
+mod maps;
 mod models;
 mod openapi;
 mod places;
@@ -58,6 +59,16 @@ async fn main() -> anyhow::Result<()> {
     let config = Arc::new(Config::from_env().context("加载配置失败")?);
     // 必须持有 guard 到进程结束，否则文件日志的非阻塞写线程会停止刷新。
     let _log_guards = logging::init(&config);
+    match config.maps.status {
+        maps::MapsStatus::Missing => {}
+        maps::MapsStatus::Loaded => tracing::info!("{}", crate::log_text!(MapsConfigLoaded)),
+        maps::MapsStatus::UnsafeMode => {
+            tracing::warn!("{}", crate::log_text!(MapsConfigUnsafeMode))
+        }
+        maps::MapsStatus::Unreadable => {
+            tracing::warn!("{}", crate::log_text!(MapsConfigUnreadable))
+        }
+    }
 
     let drive_manager = DriveManager::new(config.drive_data_dir.clone());
 

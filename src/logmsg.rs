@@ -139,6 +139,9 @@ catalog! {
     PhotoMarkChanged, "photo.mark_changed", "Photo mark changed", "照片标记变更";
     FolderPhotosVisibility, "folder.photos_visibility", "Folder visibility in Photos changed", "资料夹在照片中的可见性变更";
     PhotosSettingsChanged, "photos.settings_changed", "Photos upload setting changed", "Photos 上传设置变更";
+    MapsConfigLoaded, "maps.config_loaded", "Map providers loaded from the maps.env file", "已从 maps.env 读取地图服务商配置";
+    MapsConfigUnsafeMode, "maps.config_unsafe_mode", "maps.env ignored: it must be readable by its owner only (chmod 600)", "已忽略 maps.env：它必须只有所有者可读写（chmod 600）";
+    MapsConfigUnreadable, "maps.config_unreadable", "maps.env ignored: it could not be read or parsed", "已忽略 maps.env：读取或解析失败";
 
     // 登录注册
     RegisterDuplicate, "user.register.duplicate", "Registration failed: email or phone already in use", "注册失败：邮箱或手机号已被使用";

@@ -83,11 +83,29 @@ pub struct PhotoItem {
     pub animated: bool,
 }
 
-/// EXIF GPS 坐标，十进制度，南纬西经为负。
+/// EXIF GPS 坐标，十进制度，南纬西经为负（WGS-84）。
 #[derive(Debug, Clone, Copy, Serialize, ToSchema)]
 pub struct Gps {
     pub latitude: f64,
     pub longitude: f64,
+    /// GCJ-02 纬度：只有中国大陆境内的点才有，此时高德 / 谷歌的**道路**底图要用它与
+    /// `gcj02_longitude` 打点；为 null 表示 GCJ-02 与 WGS-84 相同，直接用 `latitude`。
+    /// 卫星图始终用 WGS-84。
+    pub gcj02_latitude: Option<f64>,
+    pub gcj02_longitude: Option<f64>,
+}
+
+impl Gps {
+    /// `place` 是该点的离线地点（用来排除大陆以外落在粗矩形里的地区）。
+    pub fn new(latitude: f64, longitude: f64, place: Option<&str>) -> Self {
+        let gcj = crate::places::gcj02::from_wgs84(latitude, longitude, place);
+        Self {
+            latitude,
+            longitude,
+            gcj02_latitude: gcj.map(|g| g.0),
+            gcj02_longitude: gcj.map(|g| g.1),
+        }
+    }
 }
 
 /// `GET /photos/timeline` 的一个日期桶。
@@ -180,6 +198,10 @@ pub struct PhotoFilter {
     pub camera: Option<String>,
     /// 地点，`城市, 国家代码`。
     pub place: Option<String>,
+    /// 国家代码（两位大写字母），匹配该国所有城市。
+    pub country: Option<String>,
+    /// 只看没有地点的照片（无 GPS，或附近没有城市，或尚未读取）。
+    pub no_place: bool,
     pub category: Option<Category>,
     /// 只看收藏。
     pub favorite: bool,
@@ -583,6 +605,10 @@ pub(crate) async fn into_items(
             let p = file_service::parent_path(db, owner_id, r.parent_id.as_deref()).await?;
             paths.insert(r.parent_id.clone(), p);
         }
+        let gps = r
+            .gps_lat
+            .zip(r.gps_lon)
+            .map(|(lat, lon)| Gps::new(lat, lon, r.place.as_deref()));
         items.push(PhotoItem {
             id: r.id,
             name: r.name,
@@ -598,10 +624,7 @@ pub(crate) async fn into_items(
             hidden: r.hidden,
             camera: r.camera,
             place: r.place,
-            gps: r.gps_lat.zip(r.gps_lon).map(|(latitude, longitude)| Gps {
-                latitude,
-                longitude,
-            }),
+            gps,
             animated: r.is_animated,
         });
     }
@@ -733,6 +756,13 @@ pub(crate) async fn photo_query(
     if let Some(place) = &filter.place {
         q.push(" AND place = ");
         q.push_bind(place.clone());
+    }
+    if let Some(country) = &filter.country {
+        q.push(" AND place LIKE ");
+        q.push_bind(format!("%, {country}"));
+    }
+    if filter.no_place {
+        q.push(" AND place IS NULL");
     }
     if let Some(category) = filter.category {
         push_category(
