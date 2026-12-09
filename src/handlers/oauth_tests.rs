@@ -68,6 +68,7 @@ async fn app(enabled: bool, mode: RegistrationMode) -> Router {
         ffmpeg_path: None,
         transcode_enabled: false,
         transcode_max_jobs: 1,
+        maps: Default::default(),
         registration: RegistrationPolicy {
             mode,
             rate_per_ip_per_hour: 100,

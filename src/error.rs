@@ -75,6 +75,10 @@ pub enum AppError {
     #[error("外接硬盘不可用")]
     DriveUnavailable,
 
+    /// 502：代理的上游服务（如高德）不可用。
+    #[error("上游服务不可用")]
+    BadGateway,
+
     #[error(transparent)]
     Database(#[from] sqlx::Error),
 
@@ -121,6 +125,7 @@ impl AppError {
             | AppError::PreconditionFailed
             | AppError::PreconditionRequired
             | AppError::InsufficientStorage
+            | AppError::BadGateway
             | AppError::BadBody(..) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
             }
@@ -154,6 +159,7 @@ impl AppError {
             AppError::Conflict(_) => (StatusCode::CONFLICT, "CONFLICT"),
             AppError::CodedConflict(code, _) => (StatusCode::CONFLICT, code),
             AppError::Gone => (StatusCode::GONE, "GONE"),
+            AppError::BadGateway => (StatusCode::BAD_GATEWAY, "BAD_GATEWAY"),
             AppError::DriveUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "DRIVE_UNAVAILABLE"),
             AppError::Database(_) | AppError::Io(_) | AppError::Other(_) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR")

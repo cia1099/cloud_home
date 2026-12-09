@@ -16,6 +16,7 @@ pub mod media;
 pub mod oauth;
 #[cfg(test)]
 mod oauth_tests;
+pub mod maps;
 pub mod photos;
 pub mod public;
 pub mod search;
@@ -120,6 +121,10 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(photos::explore))
         .routes(routes!(photos::duplicates))
         .routes(routes!(photos::largest))
+        .routes(routes!(photos::places))
+        .routes(routes!(photos::map))
+        .routes(routes!(maps::config))
+        .routes(routes!(maps::amap_service))
         .routes(routes!(albums::list, albums::create))
         .routes(routes!(albums::get, albums::update, albums::delete))
         .routes(routes!(albums::add_items, albums::remove_items))

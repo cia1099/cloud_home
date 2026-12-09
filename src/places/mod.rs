@@ -3,6 +3,8 @@
 //! 城市表 `cities.tsv` 编译进程序（GeoNames `cities15000`，CC BY 4.0，署名见 `NOTICE.md`）。
 //! 坐标只在这里与内存里的表比较，本模块不依赖任何网络库，也永远不会把坐标发出去。
 
+pub mod gcj02;
+
 use std::sync::LazyLock;
 
 /// 超过这个距离（公里）就认为附近没有城市（海上、荒野），不给出地点。

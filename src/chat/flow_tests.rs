@@ -66,6 +66,7 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
         ffmpeg_path: None,
         transcode_enabled: false,
         transcode_max_jobs: 1,
+        maps: Default::default(),
         registration: RegistrationPolicy {
             mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 5,
