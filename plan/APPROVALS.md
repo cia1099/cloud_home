@@ -153,7 +153,8 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：S 和 Q 仍能读成云上的房子，R 和 T 会丢失窗户。T 在模糊与镂空交界处有细小的瑕疵。
 - zh If approved: 设计师删除其余方案（A 到 P 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
 
-### A-015 [ ] Firebase live test: please run the Google sign-in origin test (R-073) — 2026-12-07 — requested by manager
+### A-015 [x] Firebase live test: please run the Google sign-in origin test (R-073) — 2026-12-07 — requested by manager
+- **Owner answer (2026-12-09, #75): approved.** Works in Edge InPrivate at http://127.0.0.1:8080; the normal Edge window kept old Firebase settings. Firebase accepts an exact IP (see R-101).
 - What: the backend verifier and the "Continue with Google" button are merged and unit-tested, but no real Google sign-in has run yet (nothing unattended can sign in as you). Please: (1) put `~/.config/cloud_home/firebase.env` in place (already there), (2) start Cloud Home with those variables loaded (`set -a; . ~/.config/cloud_home/firebase.env; set +a; cargo run`), (3) in the Firebase console enable Google under Authentication → Sign-in method and add `localhost`, your `<name>.local`, and your LAN IP as Authorized domains, (4) open the app from each origin (`http://localhost:<port>`, `http://<name>.local:<port>`, `http://<LAN IP>:<port>`) and click Continue with Google with an email that already has an account. Answer in the issue note which origins worked. You do NOT need the Admin SDK key (the repo-root `*-adminsdk-*.json`); the device only uses the four public values. Apple stays deferred.
 - Why: the result decides whether the web app signs in directly or needs a small https sign-in page on your domain.
 - Risk: low. Password login never depends on Firebase.
