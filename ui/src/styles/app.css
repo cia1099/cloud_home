@@ -627,6 +627,9 @@ a.cell { color: var(--text); }
 .statusmark.ok { background: var(--ok-bg); color: var(--ok); }
 .centered-text { text-align: center; }
 .forgot-link { margin: 0; font-size: 14px; text-align: end; }
+.inapp-note { padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+.inapp-note p { margin: 0 0 8px; }
+.inapp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .reset-url { display: block; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
 .acct-list { list-style: none; margin: 0; padding: 0; }
 .acct-text { display: grid; justify-items: start; gap: 4px; min-width: 0; flex: 1 1 200px; }
