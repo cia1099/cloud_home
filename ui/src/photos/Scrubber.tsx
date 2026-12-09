@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { groupAt, type Layout, type Zoom } from './layout'
-import { fractionAt, markPosition, scrubMarks } from './scrub'
+import { fractionAt, markPosition, placeMarks, scrubMarks } from './scrub'
+import { countryName, type Section } from './sections'
 import { monthYear, groupLabel } from './timeline'
 
 const SHOW_MS = 1400
@@ -14,10 +15,12 @@ interface Props {
   scroller: HTMLDivElement
   viewport: number
   tag: string
+  /** By Place: the section behind each group of the layout; the rail then has one stop per country. */
+  sections: readonly Section[] | null
 }
 
 /** Timeline rail at the end edge: year labels, month dots, a thumb that follows the scroll position and a bubble while dragging. */
-export function Scrubber({ layout, zoom, scroller, viewport, tag }: Props) {
+export function Scrubber({ layout, zoom, scroller, viewport, tag, sections }: Props) {
   const { t } = useI18n()
   const rail = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
@@ -42,14 +45,24 @@ export function Scrubber({ layout, zoom, scroller, viewport, tag }: Props) {
     return () => observer.disconnect()
   }, [])
 
-  const marks = useMemo(() => scrubMarks(layout.groups, total, viewport, railH, zoom), [layout.groups, total, viewport, railH, zoom])
+  const marks = useMemo(() => {
+    if (!sections) return scrubMarks(layout.groups, total, viewport, railH, zoom)
+    const bands = layout.groups.flatMap((group, i) => {
+      const section = sections[i]
+      return section?.kind === 'country' ? [{ code: section.country, y: group.y }] : []
+    })
+    return placeMarks(bands, total, viewport, railH)
+  }, [layout.groups, sections, total, viewport, railH, zoom])
   const textAt = useCallback(
     (top: number) => {
-      const group = layout.groups[groupAt(layout, top)]
+      const at = groupAt(layout, top)
+      const group = layout.groups[at]
       if (!group) return ''
+      const section = sections?.[at]
+      if (section) return section.kind === 'none' ? t('pl.no_location') : countryName(section.country, tag)
       return zoom === 'years' ? groupLabel(group.date.slice(0, 4), 'years', tag, '') : monthYear(group.date, tag)
     },
-    [layout, zoom, tag],
+    [layout, zoom, tag, sections, t],
   )
 
   // The thumb follows the scroll position without re-rendering; the rail shows for a moment after any scroll.

@@ -22,6 +22,16 @@ export interface Marks {
   dots: number[]
 }
 
+/** By Place: one stop per country at its band, labelled with the region code; the last stop has no label (design/photos-map-spec.md section 2). */
+export function placeMarks(bands: readonly { code: string; y: number }[], total: number, viewport: number, rail: number): Marks {
+  const labels: Marks['labels'] = []
+  bands.forEach((band, i) => {
+    const pos = markPosition(band.y, total, viewport, rail)
+    if (i < bands.length - 1 && (labels.length === 0 || pos - labels[labels.length - 1].pos >= MIN_LABEL_GAP)) labels.push({ text: band.code, pos })
+  })
+  return { labels, dots: bands.map((band) => markPosition(band.y, total, viewport, rail)) }
+}
+
 /** Year labels and month dots for the groups (newest first); marks that would sit too close to the previous one are left out. */
 export function scrubMarks(groups: readonly { date: string; y: number }[], total: number, viewport: number, rail: number, zoom: Zoom): Marks {
   const labels: Marks['labels'] = []

@@ -20,8 +20,16 @@ export interface Photo {
   /** Read in the background after the upload: null until then. */
   camera: string | null
   place: string | null
-  gps: { latitude: number; longitude: number } | null
+  gps: Gps | null
   animated: boolean
+}
+
+/** EXIF coordinates, WGS-84. The GCJ-02 pair is set only for mainland China: road maps there (AMap, Google) need it, satellite imagery does not. */
+export interface Gps {
+  latitude: number
+  longitude: number
+  gcj02_latitude: number | null
+  gcj02_longitude: number | null
 }
 
 /** Photos per day over the whole library, newest day first; lets the client size the scroll area without loading pages. */
@@ -40,12 +48,16 @@ export interface PhotoFilter {
   to?: string
   camera?: string
   place?: string
+  /** Two-letter country code: every city of it. */
+  country?: string
   category?: Category
   /** A folder id; includes its subfolders. */
   folder?: string
   favorite?: boolean
   hidden?: 'only'
   album?: string
+  /** Only photos without a place (no GPS, nothing near, or not read yet). */
+  no_place?: boolean
 }
 
 interface PhotoPage {
@@ -58,9 +70,10 @@ export const PHOTO_PAGE_SIZE = 500
 /** The query string of a filter, in a stable order (it doubles as a cache key). */
 export function filterParams(filter: PhotoFilter): URLSearchParams {
   const params = new URLSearchParams()
-  const { favorite, ...text } = filter
+  const { favorite, no_place, ...text } = filter
   for (const [key, value] of Object.entries(text).sort(([a], [b]) => a.localeCompare(b))) if (value) params.set(key, value)
   if (favorite) params.set('favorite', 'true')
+  if (no_place) params.set('no_place', 'true')
   return params
 }
 
@@ -77,17 +90,52 @@ export async function fetchPhotoPage(filter: PhotoFilter, cursor: string | null,
   return { items: page.items, next: page.next_cursor }
 }
 
-/** Every photo of the filter from `from` to `to` (inclusive `YYYY-MM-DD`, UTC days), following the cursor pages. */
-export async function fetchPhotoRange(filter: PhotoFilter, from: string, to: string, signal?: AbortSignal): Promise<Photo[]> {
+/** Every photo of the filter, following the cursor pages. */
+export async function fetchAllPhotos(filter: PhotoFilter, signal?: AbortSignal): Promise<Photo[]> {
   const photos: Photo[] = []
   let cursor: string | null = null
   do {
-    const page: { items: Photo[]; next: string | null } = await fetchPhotoPage({ ...filter, from, to }, cursor, PHOTO_PAGE_SIZE, signal)
+    const page: { items: Photo[]; next: string | null } = await fetchPhotoPage(filter, cursor, PHOTO_PAGE_SIZE, signal)
     photos.push(...page.items)
     cursor = page.next
   } while (cursor)
   return photos
 }
 
+/** Every photo of the filter from `from` to `to` (inclusive `YYYY-MM-DD`, UTC days). */
+export const fetchPhotoRange = (filter: PhotoFilter, from: string, to: string, signal?: AbortSignal): Promise<Photo[]> => fetchAllPhotos({ ...filter, from, to }, signal)
+
 /** The calendar day (UTC) a photo belongs to, the same bucket the timeline counts. */
 export const dayOf = (photo: Pick<Photo, 'taken_at'>): string => photo.taken_at.slice(0, 10)
+
+export interface PlaceCity {
+  name: string
+  /** `Paris, FR`: the value of the `place` filter. */
+  place: string
+  count: number
+}
+
+export interface PlaceCountry {
+  /** Two-letter code, the value of the `country` filter. */
+  country: string
+  count: number
+  cities: PlaceCity[]
+}
+
+/** `GET /photos/places`: countries and their cities by photo count, and the photos without a place. */
+export interface Places {
+  countries: PlaceCountry[]
+  no_location: { count: number } | null
+}
+
+export const fetchPlaces = (filter: PhotoFilter, signal?: AbortSignal) => api<Places>(`/photos/places?${filterParams(filter)}`, { signal })
+
+/** One geotagged photo of `GET /photos/map`. */
+export interface MapPoint {
+  id: string
+  gps: Gps
+  taken_at: string
+}
+
+/** The coordinates of up to 20,000 geotagged photos, newest first. */
+export const fetchMapPoints = (filter: PhotoFilter, signal?: AbortSignal) => api<{ points: MapPoint[] }>(`/photos/map?${filterParams(filter)}`, { signal }).then((r) => r.points)

@@ -77,9 +77,8 @@ export function loadedPhotos(days: readonly TimelineDay[], byDay: ReadonlyMap<st
 
 export type Neighbor = { photo: Photo } | { pending: string } | null
 
-/** The photo `delta` (1 older, -1 newer) steps from `photo` in the whole stream: loaded, or the day that has to be loaded first, or null at the ends. */
-export function neighborOf(days: readonly TimelineDay[], byDay: ReadonlyMap<string, readonly Photo[]>, photo: Photo, delta: 1 | -1): Neighbor {
-  const date = photo.taken_at.slice(0, 10)
+/** The photo `delta` (1 next in display order, -1 previous) steps from `photo` in the whole stream: loaded, or the bucket (day or place section) that has to be loaded first, or null at the ends. `date` is the photo's own bucket. */
+export function neighborOf(days: readonly TimelineDay[], byDay: ReadonlyMap<string, readonly Photo[]>, photo: Photo, delta: 1 | -1, date: string): Neighbor {
   const own = byDay.get(date)
   const at = own ? own.findIndex((p) => p.id === photo.id) : -1
   const next = own?.[at + delta]
