@@ -28,7 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   range and a strip of the photos taken there or nearby (a tap opens the lightbox).
   The lightbox's place name opens the same card. *Directions* is a plain link to the
   chosen provider's own route planner (Google Maps, AMap with the GCJ-02 position in
-  mainland China, or a `geo:` link on a phone without a provider) with the place as
+  mainland China, or a `geo:` link on a non-Apple phone without a provider; on iPhone,
+  iPad and Mac a second *Apple Maps* button, the only one when no provider is set up,
+  with GCJ-02 in mainland China) with the place as
   the destination and no start, so the provider uses the person's location; it is
   only requested when the person clicks it. **Changed:** a click on a cluster no
   longer zooms in (the card has a *Zoom In* button, and double-click still zooms);

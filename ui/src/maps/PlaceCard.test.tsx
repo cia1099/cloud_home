@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pluralKey, translate, type Locale } from '../i18n/locale'
 import { I18nContext, type I18n } from '../i18n/useI18n'
 import { amapProvider } from './amap'
@@ -155,6 +155,28 @@ describe('Directions per provider', () => {
     expect(render(base({ provider: amap, lookup: amap }), 'en')).toContain('Opens AMap with your location as the start.')
     expect(render(base(), 'zh-Hans')).toContain('在 Google 地图 中打开，以你的当前位置为起点。')
     expect(render(base(), 'zh-Hant')).toContain('路線')
+  })
+
+  describe('on an iPhone', () => {
+    afterEach(() => vi.unstubAllGlobals())
+    const iphone = () => vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' })
+    const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]?.replaceAll('&amp;', '&'))
+
+    it('no provider: Apple Maps is the Directions button, with the GCJ-02 point in mainland China', () => {
+      iphone()
+      const html = render(base({ subject: beijing, provider: null, lookup: null }))
+      expect(links(html)).toHaveLength(1)
+      expect(href(html)).toMatch(/^https:\/\/maps\.apple\.com\/\?daddr=39\.91\d+,116\.40\d+&dirflg=d$/)
+      expect(html).toContain('Opens Apple Maps with your location as the start.')
+    })
+
+    it('a provider is first, Apple Maps a second button; Taipei stays WGS-84', () => {
+      iphone()
+      const html = render(base({ subject: taipei }))
+      expect(links(html)).toEqual(['https://www.google.com/maps/dir/?api=1&destination=25.033000,121.565400', 'https://maps.apple.com/?daddr=25.033000,121.565400&dirflg=d'])
+      expect(html).toContain('Opens Google Maps with your location')
+      expect(render(base({ subject: taipei }), 'zh-Hant')).toContain('Apple 地圖')
+    })
   })
 
   it('no provider on a desktop: no Directions button at all', () => {

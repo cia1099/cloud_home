@@ -974,6 +974,7 @@ export const zhHans: Messages = {
   'mapset.provider_fixed': '此 Cloud Home 使用 {provider}。',
   'mapset.google': 'Google 地图',
   'mapset.amap': '高德地图',
+  'mapset.apple': 'Apple 地图',
   'mapset.group_note': '“按地点”无需地图。',
   'mapset.none_title': '尚未设置地图提供方',
   'mapset.none_text': '请管理员添加一个。照片仍可按地点分组。',

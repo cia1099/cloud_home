@@ -975,6 +975,7 @@ export const en = {
   'mapset.provider_fixed': 'This Cloud Home uses {provider}.',
   'mapset.google': 'Google Maps',
   'mapset.amap': 'AMap',
+  'mapset.apple': 'Apple Maps',
   'mapset.group_note': 'By Place works without maps.',
   'mapset.none_title': 'No map provider is set up',
   'mapset.none_text': 'Ask an administrator to add one. Your photos can still be grouped by place.',
