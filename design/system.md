@@ -505,6 +505,8 @@ The lightbox is dark in both themes, so the small map in its info panel always t
 | **Map controls** `.cbtn`, `.zgrp` | 36 px (44 px on touch) glass buttons: zoom in, zoom out, Show All Photos; breadcrumb chip and "no location" chip 36 px pill | rest, hover, press, focus |
 | **Photos panel** `.panel` | desktop 368 px floating card, radius 20, `--glass-pop` + 28 px blur, `--sh-3`; phone bottom sheet 56 % with grabber; 3-column square grid, 3 px gaps | open (slide 24 / rise 40 px, `--d2`), closed |
 | **Map card** `.cc` | centred glass card, max 440 px, radius 28, 64 px glyph tile, title 22/700, text 15/400 `--text-2`, optional inset note (14/400, `--surface-2`), buttons pill 36 px (44 touch) | first turn-on, empty, error |
+| **Place card** `.pcard` (CHG 2026-12-09) | desktop side card 368 px, radius 20, `--glass-pop` + 28 px blur, `--sh-3`; phone sheet max 62 %; title 20/700, address 13/400 `--text-2`, meta rows 13, Directions pill (`--btn-fill`, 36 / 44 px, external-link glyph), caption 12/400, strip of 72 px (84 touch) thumbnails with 8 px radius and 6 px gap, empty inset box; in the lightbox always dark | compact, expanded (grid), loading (shimmer address line), lookup failed, offline, empty point, no provider, maps off |
+| **Spot marker** `.spot` | 16 px `--accent-fill` dot, 3 px white ring, one 1.2 s ping | placed, moved, none |
 | **Small map** `.mini` | 160 px high, 12 px radius, one 36 px thumbnail pin, not interactive, one button | map, off (card with *Show on Map*), absent |
 | **Switch** `.sw` | 51 x 31 px, 27 px knob, on = `#34c759`, knob moves 20 px (`--ease-spring`, `--d1`) | off, on, focus |
 | **Marquee** `#mq` | see `marquee-spec.md` section 3 | dragging, fading out |

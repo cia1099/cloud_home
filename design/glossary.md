@@ -1212,7 +1212,7 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 
 ## J. Photos by place and map, and marquee selection (R-099, R-098)
 
-Same keys as `design/mockups/media/assets/map-i18n.js`. Plural keys end in `_one` and `_other` (both Chinese columns use the same text; use `Intl.PluralRules`). `{n}`, `{place}`, `{provider}`, `{country}` are placeholders; place names come from the server in the UI language and are never translated by the app. Traditional Chinese uses Taiwan wording and is written, not converted: 地圖 (map), 地點 (place), 供應商 (provider), 金鑰 (key), 瀏覽器 (browser), 網路 (network), 資訊 (info), 選取 (select), 開啟 (turn on, open). Simplified uses 地图, 地点, 提供方, 密钥, 浏览器, 网络, 信息, 选择, 开启. Provider names: Google Maps is Google 地图 / Google 地圖, AMap is 高德地图 / 高德地圖. The selection count of the marquee reuses the existing "{n} selected" string of table E (no new string). "View" here is the name of the By Date / By Place / Map control, not the Grid / List switch of the file browser.
+Same keys as `design/mockups/media/assets/map-i18n.js`. Plural keys end in `_one` and `_other` (both Chinese columns use the same text; use `Intl.PluralRules`). `{n}`, `{place}`, `{provider}`, `{country}` are placeholders; place names come from the server in the UI language and are never translated by the app. Traditional Chinese uses Taiwan wording and is written, not converted: 地圖 (map), 地點 (place), 供應商 (provider), 金鑰 (key), 瀏覽器 (browser), 網路 (network), 資訊 (info), 選取 (select), 開啟 (turn on, open). Simplified uses 地图, 地点, 提供方, 密钥, 浏览器, 网络, 信息, 选择, 开启. Provider names: Google Maps is Google 地图 / Google 地圖, AMap is 高德地图 / 高德地圖. Keys `card.*` (place card and Directions, CHG 2026-12-09): 路線 is Taiwan wording for Directions (as in Apple Maps Taiwan), 查詢 for look up, 取得 for get, 網路連線 for connection. `map.privacy` was extended to mention a clicked spot. The selection count of the marquee reuses the existing "{n} selected" string of table E (no new string). "View" here is the name of the By Date / By Place / Map control, not the Grid / List switch of the file browser.
 
 | Key | English | 简体中文 | 繁體中文 |
 |---|---|---|---|
@@ -1233,7 +1233,7 @@ Same keys as `design/mockups/media/assets/map-i18n.js`. Plural keys end in `_one
 | info | Info | 信息 | 資訊 |
 | trash | Move to Trash | 移到回收站 | 移至垃圾桶 |
 | map.intro_title | See where your photos were taken | 查看照片的拍摄地点 | 查看照片的拍攝地點 |
-| map.privacy | Your browser loads the map from {provider}, which can see the area you look at; Cloud Home never sends the locations of your photos to anyone. | 地图由你的浏览器从 {provider} 载入，{provider} 能看到你查看的区域；Cloud Home 绝不会把照片的位置发送给任何人。 | 地圖由你的瀏覽器從 {provider} 載入，{provider} 能看到你查看的區域；Cloud Home 絕不會把照片的位置傳送給任何人。 |
+| map.privacy | Your browser loads the map from {provider}, which can see the area you look at and any spot you click for its name or directions; Cloud Home never sends the locations of your photos to anyone. | 地图由你的浏览器从 {provider} 载入，{provider} 能看到你查看的区域，以及你点按以获取名称或路线的位置；Cloud Home 绝不会把照片的位置发送给任何人。 | 地圖由你的瀏覽器從 {provider} 載入，{provider} 能看到你查看的區域，以及你點按以取得名稱或路線的位置；Cloud Home 絕不會把照片的位置傳送給任何人。 |
 | map.turn_on | Turn On Map | 开启地图 | 開啟地圖 |
 | map.not_now | Not Now | 暂不 | 暫時不要 |
 | map.intro_alt | By Place keeps working without the map. | 没有地图时，“按地点”仍可使用。 | 沒有地圖時，「依地點」仍可使用。 |
@@ -1261,6 +1261,26 @@ Same keys as `design/mockups/media/assets/map-i18n.js`. Plural keys end in `_one
 | lb.place | Place | 地点 | 地點 |
 | lb.coords | Coordinates | 坐标 | 座標 |
 | lb.open_map | Open in Map | 在地图中打开 | 在地圖中開啟 |
+| card.label | Place details | 地点详情 | 地點詳細資料 |
+| card.here_one | {n} photo here | 此处有 {n} 张照片 | 此處有 {n} 張照片 |
+| card.here_other | {n} photos here | 此处有 {n} 张照片 | 此處有 {n} 張照片 |
+| card.nearby_one | {n} photo nearby | 附近有 {n} 张照片 | 附近有 {n} 張照片 |
+| card.nearby_other | {n} photos nearby | 附近有 {n} 张照片 | 附近有 {n} 張照片 |
+| card.see_all | See All | 查看全部 | 查看全部 |
+| card.directions | Directions | 路线 | 路線 |
+| card.dir_provider | Opens {provider} with your location as the start. | 在 {provider} 中打开，以你的当前位置为起点。 | 在 {provider} 中開啟，以你的目前位置為起點。 |
+| card.dir_geo | Opens your maps app. | 打开你的地图 App。 | 開啟你的地圖 App。 |
+| card.empty_title | No photos here | 这里没有照片 | 這裡沒有照片 |
+| card.empty_text | None of your photos were taken near this spot. | 附近没有你拍摄的照片。 | 附近沒有你拍攝的照片。 |
+| card.looking_up | Looking up the address… | 正在查找地址… | 正在查詢地址… |
+| card.lookup_failed | The address couldn’t be found. | 无法获取地址。 | 無法取得地址。 |
+| card.lookup_offline | The address needs a connection. | 查看地址需要网络连接。 | 查看地址需要網路連線。 |
+| card.near | Near {place} | {place}附近 | {place}附近 |
+| card.spot | Selected Spot | 所选位置 | 所選位置 |
+| card.spot_aria | Selected spot on the map | 地图上所选的位置 | 地圖上所選的位置 |
+| card.photo_of | Photo {i} of {n} | 第 {i} 张，共 {n} 张 | 第 {i} 張，共 {n} 張 |
+| card.crosshair | Press Enter to see details for the centre of the map. | 按 Enter 键查看地图中心的详情。 | 按下 Return 鍵查看地圖中央的詳細資料。 |
+| card.opened | Place details for {place} | {place}的地点详情 | {place}的地點詳細資料 |
 | lb.show_on_map | Show on Map | 在地图上显示 | 在地圖上顯示 |
 | lb.map_aria | Map of where this photo was taken | 此照片拍摄位置的地图 | 此照片拍攝位置的地圖 |
 | lb.camera | Camera | 相机 | 相機 |

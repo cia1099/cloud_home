@@ -87,7 +87,6 @@
     'card.nearby_one': ['{n} photo nearby', '附近有 {n} 张照片', '附近有 {n} 張照片'],
     'card.nearby_other': ['{n} photos nearby', '附近有 {n} 张照片', '附近有 {n} 張照片'],
     'card.see_all': ['See All', '查看全部', '查看全部'],
-    'card.back_strip': ['Back', '返回', '返回'],
     'card.directions': ['Directions', '路线', '路線'],
     'card.dir_provider': ['Opens {provider} with your location as the start.', '在 {provider} 中打开，以你的当前位置为起点。', '在 {provider} 中開啟，以你的目前位置為起點。'],
     'card.dir_geo': ['Opens your maps app.', '打开你的地图 App。', '開啟你的地圖 App。'],
@@ -102,6 +101,7 @@
     'card.photo_of': ['Photo {i} of {n}', '第 {i} 张，共 {n} 张', '第 {i} 張，共 {n} 張'],
     'card.crosshair': ['Press Enter to see details for the centre of the map.', '按 Enter 键查看地图中心的详情。', '按下 Return 鍵查看地圖中央的詳細資料。'],
     'card.opened': ['Place details for {place}', '{place}的地点详情', '{place}的地點詳細資料'],
+    /* mockup only (the link readout), not in the glossary */
     'card.dir_url': ['Would open', '将打开', '將開啟'],
     'nav.albums': ['Albums', '相簿', '相簿'],
     'nav.explore': ['Explore', '探索', '探索'],
