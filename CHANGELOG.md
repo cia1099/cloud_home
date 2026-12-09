@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Photos by place and photo map (R-099 backend).** `GET /photos/places`
+  groups the account's photos country, then city (offline place data), both
+  sorted by number of photos, with a cover and the newest date per group and a
+  `no_location` group for photos without a place; `GET /photos` and its
+  siblings gain `country` and `no_place` filters. `GET /photos/map` returns
+  the coordinates of the caller's own photos with GPS (at most 20,000, newest
+  first). Every `gps` object now also carries `gcj02_latitude` and
+  `gcj02_longitude`, set only for points in mainland China, where the AMap and
+  Google road maps are offset (GCJ-02) and WGS-84 pins would be misplaced.
+  Browser map keys are read from `~/.config/cloud_home/maps.env` (mode 600,
+  optional; the server starts without it): `GET /maps/config` lists the
+  configured providers (Google, AMap) and their browser keys, and AMap's
+  security code stays on the server behind the
+  `GET /maps/amap/service/{path}` proxy. The server never sends photo
+  coordinates to a third party.
 - **Save text file content (R-083 backend).** `PUT /files/{id}/content`
   replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)
   so the web app can edit Markdown. Owner-only; `If-Match: "<updated_at>"` is

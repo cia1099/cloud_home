@@ -70,6 +70,19 @@ Videos get posters and durations, and videos a browser cannot play can be conver
 | `TRANSCODE_ENABLED` | `false` | Allow converting videos the browser cannot play to H.264/AAC on request. Costs CPU and drive space, so it is off until you turn it on. |
 | `TRANSCODE_MAX_JOBS` | `1` | How many conversions run at once, from 1 to 4. |
 
+## Maps
+
+The map in Photos is optional. Its browser keys live in a separate file, **not** in `.env`: `~/.config/cloud_home/maps.env` of the user that runs the service (mode `600`, readable by that user only; a file that others can read is ignored whole and the log says so). Without the file the program starts normally and Photos simply has no map; grouping photos by place still works.
+
+| Key | Meaning |
+|---|---|
+| `MAPS_GOOGLE_API_KEY` | Google Maps JavaScript API key. The browser needs it, so it is public to your family: restrict it in the Google console to your site's address (HTTP referrers). A box reached by a LAN address such as `http://192.168.1.20:8080` needs that exact origin in the list, and Google may not accept a bare IP address; use a host name (for example one that your router resolves) if that is the case. |
+| `MAPS_GOOGLE_MAP_ID` | Optional Google map ID (for advanced markers). |
+| `MAPS_AMAP_KEY` | AMap (高德) JS API 2.0 key. Also visible to the browser; restrict it by domain in the AMap console. |
+| `MAPS_AMAP_SECURITY_CODE` | AMap's security code. It never reaches the browser: the program adds it to AMap requests itself (`/maps/amap/service/...`). AMap counts as configured only when both its key and this code are set. |
+
+Photo coordinates are never sent to any map provider by the program; the viewer's browser loads the map tiles and places the pins itself.
+
 ## Chat approvals
 
 See [Chat approvals with Telegram](Chat-approvals-with-Telegram) for the full setup.

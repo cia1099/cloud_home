@@ -6017,7 +6017,7 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     assert_eq!(p[0]["map_id"], "g-map");
     assert_eq!(p[1]["id"], "amap");
     assert_eq!(p[1]["api_key"], "a-key");
-    assert_eq!(p[1]["service_path"], "/maps/amap/service");
+    assert_eq!(p[1]["service_path"], "/api/v1/maps/amap/service");
     // 代理：未登录 401；路径不安全 400（在发出任何上游请求之前）。
     assert_eq!(
         srv.call(None, "GET", "/maps/amap/service/v3/x", None)

@@ -22,7 +22,7 @@ use crate::state::AppState;
 /// 高德 Web 服务的固定上游；代理只会访问它。
 const AMAP_UPSTREAM: &str = "https://restapi.amap.com";
 /// 前端把高德 `serviceHost` 设成此路径（再加 `/`）。
-const AMAP_SERVICE_PATH: &str = "/maps/amap/service";
+const AMAP_SERVICE_PATH: &str = "/api/v1/maps/amap/service";
 /// 上游响应体上限（定位 / 搜索等 JSON 很小）。
 const MAX_UPSTREAM_BYTES: usize = 2 * 1024 * 1024;
 
@@ -36,7 +36,7 @@ pub struct MapProvider {
     pub api_key: String,
     /// 仅 `google`：地图 ID（可能为 null）。
     pub map_id: Option<String>,
-    /// 仅 `amap`：把高德 `_AMapSecurityConfig.serviceHost` 设为「站点来源 + 此路径」，
+    /// 仅 `amap`：把高德 `_AMapSecurityConfig.serviceHost` 设为「站点来源 + 此路径」（路径已含 `/api/v1`），
     /// 安全密钥由服务端在代理时附加。
     pub service_path: Option<&'static str>,
 }
