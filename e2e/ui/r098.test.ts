@@ -1,5 +1,5 @@
 // R-098 marquee box selection in the icon view, in a real browser against the real server.
-// Chromium only (the harness has no WebKit launcher). Drags that start on a tile (R-085), the click on empty space (R-086) and the OS file drop
+// Chromium only: WebKit launches but its synthesized mouse is not usable on this machine. Drags that start on a tile (R-085), the click on empty space (R-086) and the OS file drop
 // keep their tests in files_area.test.ts, which must stay green next to this file.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
@@ -28,10 +28,10 @@ afterAll(async () => {
 })
 
 /** A folder with `count` files named file-00, file-01, ... shown as an icon grid at desktop width (5 columns, 800 px high). */
-async function scene(count: number): Promise<Page> {
+async function scene(count: number, touch = false): Promise<Page> {
   const parent = await folder(server.url, alice, `Marquee ${++seq}`)
   for (let i = 0; i < count; i++) await upload(server.url, alice, `file-${String(i).padStart(2, '0')}.txt`, Buffer.from('x'), 'text/plain', parent)
-  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
+  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 }, hasTouch: touch })
   ctx.setDefaultTimeout(10_000)
   opened.push(ctx)
   expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
@@ -154,5 +154,37 @@ describe('R-098 marquee selection', () => {
     await page.mouse.move(row.x + 50, row.y + 5, { steps: 6 })
     expect(await page.locator('.marquee').count()).toBe(0)
     await page.mouse.up()
+  })
+
+  test('a pen drag from empty space draws the marquee like a mouse', async () => {
+    const page = await scene(30)
+    const cdp = await page.context().newCDPSession(page)
+    const from = await gap(page)
+    const to = await centre(page, 7)
+    const pen = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) =>
+      cdp.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'pen' })
+    await pen('mousePressed', from.x, from.y)
+    for (let i = 1; i <= 8; i++) await pen('mouseMoved', from.x + ((to.x - from.x) * i) / 8, from.y + ((to.y - from.y) * i) / 8)
+    expect(await page.locator('.marquee').count()).toBe(1)
+    expect((await selectedNames(page)).sort()).toEqual(names(1, 2, 6, 7))
+    await pen('mouseReleased', to.x, to.y)
+    expect((await selectedNames(page)).sort()).toEqual(names(1, 2, 6, 7))
+  })
+
+  test('touch: a swipe from empty space scrolls the view and draws no marquee', async () => {
+    const page = await scene(60, true)
+    const cdp = await page.context().newCDPSession(page)
+    const from = await gap(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: from.x, y }] })
+    await touch('touchStart', from.y + 400)
+    for (let i = 1; i <= 10; i++) {
+      await touch('touchMove', from.y + 400 - i * 35)
+      expect(await page.locator('.marquee').count()).toBe(0)
+    }
+    await touch('touchEnd', 0)
+    await page.waitForTimeout(300)
+    expect(await page.locator('.scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+    expect(await selectedNames(page)).toEqual([])
   })
 })
