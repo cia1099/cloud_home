@@ -391,7 +391,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                     </dd>
                   )}
                   <dd className="mp-coords">
-                    <span className="sr">{t('lb.coords')}</span>
+                    <span className="sr-only">{t('lb.coords')}</span>
                     <span className="num">{formatCoords(photo.gps.latitude, photo.gps.longitude, tag)}</span>
                     {maps.provider && maps.enabled && onOpenInMap && (
                       <button type="button" className="mp-link" onClick={onOpenInMap}>

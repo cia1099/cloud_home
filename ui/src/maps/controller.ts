@@ -1,7 +1,7 @@
 // The Map view's logic without React: the camera, the provider's map, and the pins computed from them.
 import type { MapPoint } from '../api/photos'
 import { clusterPins, type Pin, type Placed } from './cluster'
-import { fitView, spanMeters, type MapView, type Size } from './mercator'
+import { fitView, MIN_ZOOM, spanMeters, type MapView, type Size } from './mercator'
 import type { MapHandle, MapOptions, MapProvider } from './provider'
 
 /** Photos closer together than this cannot be told apart by zooming: the cluster opens its photos instead. */
@@ -34,6 +34,8 @@ export class MapController {
   private snapshot: MapSnapshot
   private readonly listeners = new Set<() => void>()
   private generation = 0
+  /** The person moved the camera: a later resize no longer re-fits all photos. */
+  private touched = false
 
   constructor(provider: MapProvider, points: readonly MapPoint[], cell: number) {
     this.provider = provider
@@ -74,7 +76,11 @@ export class MapController {
     if (!this.element || !this.look) return
     this.handle = this.provider.create(this.element, { ...this.look, view: this.snapshot.view, interactive: true })
     this.handle.onSettled(() => {
-      if (this.handle) this.publish({ view: this.handle.getView() })
+      if (!this.handle) return
+      const view = this.handle.getView()
+      const was = this.snapshot.view
+      if (Math.abs(view.lat - was.lat) + Math.abs(view.lng - was.lng) + Math.abs(view.zoom - was.zoom) > 1e-6) this.touched = true
+      this.publish({ view })
     })
     this.publish({ status: 'ready' })
   }
@@ -89,9 +95,8 @@ export class MapController {
   }
 
   setSize(size: Size) {
-    const first = this.snapshot.size.w === 0
     this.publish({ size })
-    if (first && size.w > 0 && this.photos.length > 0) this.fitAll()
+    if (!this.touched && size.w > 0 && this.photos.length > 0) this.fitAll()
   }
 
   setView(view: MapView) {
@@ -100,8 +105,9 @@ export class MapController {
   }
 
   zoomBy(delta: number) {
+    this.touched = true
     const { view } = this.snapshot
-    this.setView({ ...view, zoom: Math.max(2, Math.min(this.provider.maxZoom, view.zoom + delta)) })
+    this.setView({ ...view, zoom: Math.max(MIN_ZOOM, Math.min(this.provider.maxZoom, view.zoom + delta)) })
   }
 
   fitAll() {
@@ -118,6 +124,7 @@ export class MapController {
   /** Zooms to the pin; false when its photos cannot be separated and should be listed instead. */
   zoomToPin(pin: Pin): boolean {
     const target = this.zoomTarget(pin)
+    this.touched = true
     if (target) this.setView(target)
     return target !== null
   }
@@ -126,6 +133,7 @@ export class MapController {
   focus(id: string): Pin | null {
     const photo = this.photos.find((p) => p.id === id)
     if (!photo) return null
+    this.touched = true
     this.setView({ lat: photo.lat, lng: photo.lng, zoom: this.provider.maxZoom - 3 })
     return this.snapshot.pins.find((pin) => pin.photos.some((p) => p.id === id)) ?? null
   }

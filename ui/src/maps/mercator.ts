@@ -16,7 +16,7 @@ export interface Size {
 /** Pixels of the whole world at zoom 0. */
 const TILE = 256
 const MAX_LAT = 85.0511287798
-export const MIN_ZOOM = 2
+export const MIN_ZOOM = 1
 
 const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat))
 

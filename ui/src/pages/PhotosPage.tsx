@@ -12,13 +12,15 @@ type Grid = Exclude<PhotosView, 'map'>
 /** One layout of the library: its stream is read when it mounts, so By Place is a mount of its own. */
 function Library({ view, onView, mapAvailable, focusId, onOpenMap }: { view: PhotosView; onView: (view: PhotosView) => void; mapAvailable: boolean; focusId: string | null; onOpenMap: (id: string) => void }) {
   const { t } = useI18n()
+  const control = <ViewControl view={view} map={mapAvailable} onChange={onView} />
   const stream = usePhotoStream({}, view === 'place' ? 'place' : 'date')
   return (
     <Wall
       stream={stream}
       scope="library"
       lead={<h1>{t('photos.title')}</h1>}
-      extra={<ViewControl view={view} map={mapAvailable} onChange={onView} />}
+      extra={control}
+      header={<div className="view-row">{control}</div>}
       empty={{ icon: 'image', title: t('photos.empty.title'), text: t('photos.empty.text') }}
       upload
       onOpenMap={(photo) => onOpenMap(photo.id)}

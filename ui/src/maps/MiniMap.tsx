@@ -26,7 +26,7 @@ export function MiniMap({ provider, id, gps, onOpen }: { provider: MapProvider; 
       alive = false
       handle?.destroy()
     }
-  }, [provider, id, locale]) // the coordinates belong to the photo `id`
+  }, [provider, id, gps, locale])
 
   return (
     <button type="button" className="mp-mini map-dark" aria-label={t('lb.map_aria')} title={t('lb.open_map')} onClick={onOpen}>

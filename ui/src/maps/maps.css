@@ -17,6 +17,7 @@
 .ph-hdr.none .t { color: var(--text-2); }
 .ph-hdr.none .hl { flex-wrap: wrap; row-gap: 0; }
 .view-seg button { flex: none; }
+.view-row { display: none; }
 
 /* map view */
 .mp-view { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
@@ -104,8 +105,9 @@ button.mp-chip:hover { background: var(--surface); }
   .mp-chip.loading { top: 8px; bottom: auto; }
   .mp-x { width: 44px; height: 44px; }
   .mp-stat { padding-inline: 16px; }
-  .view-seg { display: flex; }
-  .view-seg button { min-height: 44px; }
+  .view-row { display: block; padding: 4px 16px 8px; }
+  .view-row .view-seg { display: flex; }
+  .view-row .view-seg button { flex: 1; min-height: 44px; }
 }
 @media (prefers-reduced-transparency: reduce) { .mp-panel, .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp, .mp-card { backdrop-filter: none; } .mp-panel, .mp-cc, .mp-chip, .mp-cbtn, .mp-zgrp { background: var(--surface); } }
 @media (prefers-reduced-motion: reduce) {
@@ -114,3 +116,4 @@ button.mp-chip:hover { background: var(--surface); }
   .mp-pin:hover { transform: translate(-50%, -50%); }
   .mp-panel.desk, .mp-panel.sheet { animation-name: fade; }
 }
+.mp-set { margin-top: 20px; }

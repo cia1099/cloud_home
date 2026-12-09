@@ -89,7 +89,9 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
   const [panel, setPanel] = useState<readonly Placed[] | null>(null)
   const [menu, setMenu] = useState<{ anchor: MenuAnchor; pin: Pin } | null>(null)
   const look = useRef({ theme: resolved, lang: locale })
-  look.current = { theme: resolved, lang: locale }
+  useEffect(() => {
+    look.current = { theme: resolved, lang: locale }
+  })
   const cell = phone ? CELL_PX.phone : CELL_PX.other
 
   useEffect(() => {
@@ -175,7 +177,7 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
             })}
           </div>
         )}
-        <div className="sr" role="status">
+        <div className="sr-only" role="status">
           {tn('map.in_view', pins.length)}
         </div>
         {status === 'loading' && (

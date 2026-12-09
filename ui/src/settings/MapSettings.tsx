@@ -15,7 +15,7 @@ export function MapSettings() {
   if (!maps.ready) return null
   if (!maps.provider) {
     return (
-      <div className="cell-list">
+      <div className="cell-list mp-set">
         <div className="cell mp-none">
           <span className="mp-tile" aria-hidden="true">
             <Icon name="map" size={26} />
@@ -28,8 +28,8 @@ export function MapSettings() {
   }
   const name = t(PROVIDER_LABEL[maps.provider.id])
   return (
-    <div className="sp-wrap">
-      <div className="cell-list">
+    <div className="sp-wrap mp-set">
+      <div className="cell-list mp-set">
         <div className="cell">
           <div id={switchId} className="lbl grow-text">
             {t('mapset.toggle')}

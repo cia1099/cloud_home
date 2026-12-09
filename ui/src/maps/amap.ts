@@ -37,7 +37,7 @@ export function amapProvider(config: ProviderConfig): MapProvider {
         mapStyle: theme === 'dark' ? 'amap://styles/dark' : 'amap://styles/normal',
         // AMap has no Traditional Chinese labels: they show in Simplified.
         lang: lang === 'en' ? 'en' : 'zh_cn',
-        zooms: [3, MAX_ZOOM],
+        zooms: [2, MAX_ZOOM],
         dragEnable: interactive,
         zoomEnable: interactive,
         doubleClickZoom: interactive,
