@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cloud Home: marquee selection in icon view (mockup, R-098)</title>
+<style>
+:root { --bg:#fbfbfd; --bg-alt:#f5f5f7; --surface:#fff; --surface-2:#f5f5f7; --text:#1d1d1f; --text-2:#6e6e73; --line:rgba(0,0,0,.09);
+  --accent-fill:#0071e3; --accent-tint-2:rgba(0,113,227,.16); --folder:#3d8ff0; --folder-2:#6fb1ff;
+  --mq-fill:rgba(0,113,227,.12); --mq-line:#0071e3; --glass:rgba(251,251,253,.72);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif; --r-m:12px; --d1:.18s; }
+[data-theme=dark] { --bg:#000; --bg-alt:#0b0b0d; --surface:#1c1c1e; --surface-2:#2c2c2e; --text:#f5f5f7; --text-2:#a1a1a6; --line:rgba(255,255,255,.12);
+  --accent-fill:#0a84ff; --accent-tint-2:rgba(41,151,255,.24); --mq-fill:rgba(10,132,255,.20); --mq-line:#0a84ff; --glass:rgba(28,28,30,.72); color-scheme:dark; }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg-alt); color:var(--text); font:15px/1.4 var(--font); }
+:lang(zh-Hans) { font-family: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif; } :lang(zh-Hant) { font-family: "PingFang TC","Microsoft JhengHei",system-ui,sans-serif; }
+#dock { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:8px 14px; background:var(--surface); border-bottom:1px solid var(--line); font-size:13px; color:var(--text-2); }
+#dock select { height:30px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--text); }
+.win { max-width:980px; margin:20px auto; background:var(--bg); border-radius:20px; box-shadow:0 0 0 1px var(--line),0 10px 40px rgba(0,0,0,.1); overflow:hidden; }
+.bar { height:56px; display:flex; align-items:center; gap:14px; padding:0 20px; border-bottom:1px solid var(--line); font-weight:600; font-size:17px; }
+.bar.sel { background:var(--accent-tint-2); } .bar .cnt { font-variant-numeric:tabular-nums; }
+.hint { font-weight:400; font-size:13px; color:var(--text-2); margin-inline-start:auto; }
+#grid { position:relative; height:520px; overflow:auto; padding:16px 20px 40px; display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:14px; align-content:start; user-select:none; -webkit-user-select:none; }
+.tile { border-radius:var(--r-m); padding:8px; text-align:center; font-size:13px; position:relative; }
+.tile .th { aspect-ratio:4/3; border-radius:10px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; margin-bottom:6px; }
+.tile .th.f { background:none; } .tile .th.f::after { content:""; width:64px; height:48px; border-radius:8px; background:linear-gradient(var(--folder-2),var(--folder)); }
+.tile .nm { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.tile[aria-selected=true] { background:var(--accent-tint-2); box-shadow:0 0 0 3px var(--accent-fill) inset; }
+#mq { position:absolute; display:none; pointer-events:none; z-index:5; background:var(--mq-fill); border:1px solid var(--mq-line); border-radius:2px; }
+#mq.out { transition:opacity var(--d1); opacity:0; }
+#sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { #mq.out { transition:none; } }
+@media (forced-colors: active) { #mq { background:transparent; border:2px solid Highlight; } .tile[aria-selected=true] { outline:3px solid Highlight; } }
+:focus-visible { outline:3px solid var(--accent-fill); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div id="dock"><b>R-098 Marquee selection</b>
+ <label>Language <select id="lang"><option value="en">English</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select></label>
+ <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+<div class="win"><div class="bar" id="bar"><span id="ttl"></span><span class="cnt" id="cnt"></span><span class="hint" id="hint"></span></div>
+<div id="grid" tabindex="-1" role="listbox" aria-multiselectable="true"><div id="mq"></div></div></div>
+<div id="sr" role="status" aria-live="polite"></div>
+<script>
+(function(){
+var T={en:{ttl:'My Files',sel:'{n} selected',hint:'Drag on empty space to select. Shift or Cmd/Ctrl adds. Esc cancels.',f:'Folder'},
+'zh-Hans':{ttl:'我的文件',sel:'已选择 {n} 项',hint:'在空白处拖动即可框选。按住 Shift 或 Cmd/Ctrl 可追加，按 Esc 取消。',f:'文件夹'},
+'zh-Hant':{ttl:'我的檔案',sel:'已選取 {n} 個項目',hint:'在空白處拖曳即可框選。按住 Shift 或 Cmd/Ctrl 可加選，按 Esc 取消。',f:'資料夾'}};
+var q=new URLSearchParams(location.search),lang=T[q.get('lang')]?q.get('lang'):'en',theme=q.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.documentElement.lang=lang;document.documentElement.setAttribute('data-theme',theme);
+$=function(s){return document.querySelector(s)};var grid=$('#grid'),mq=$('#mq'),sr=$('#sr');$('#lang').value=lang;$('#theme').value=theme;
+$('#lang').onchange=function(){q.set('lang',this.value);location.search=q};$('#theme').onchange=function(){q.set('theme',this.value);location.search=q};
+var names=['Trip notes.md','Photos 2026','Invoices','Receipts','Autumn walk with a very long descriptive file name.jpg','Backups','Music','Report Q3.pdf'];
+var zh=['旅行笔记.md','2026 年照片','发票','收据','秋日漫步，一个很长很长的描述性文件名称.jpg','备份','音乐','第三季度报告.pdf'];
+var zt=['旅行筆記.md','2026 年照片','發票','收據','秋日漫步，一個很長很長的描述性檔案名稱.jpg','備份','音樂','第三季報告.pdf'];
+var nm=lang==='en'?names:lang==='zh-Hans'?zh:zt;
+for(var i=0;i<72;i++){var e=document.createElement('div');e.className='tile';e.setAttribute('role','option');e.setAttribute('aria-selected','false');e.tabIndex=-1;
+ var f=i%3===1;e.innerHTML='<div class="th'+(f?' f':'')+'"></div><div class="nm"></div>';e.querySelector('.nm').textContent=nm[i%8]+(i>7?' '+(Math.floor(i/8)+1):'');grid.appendChild(e);}
+var tiles=[].slice.call(grid.querySelectorAll('.tile')),sel=new Set(),base=null,drag=null,raf=0,n0=0;
+function paintBar(){var n=sel.size;$('#bar').classList.toggle('sel',n>0);$('#ttl').textContent=n?'':T[lang].ttl;$('#cnt').textContent=n?T[lang].sel.replace('{n}',n):'';$('#hint').textContent=n?'':T[lang].hint;tiles.forEach(function(t){t.setAttribute('aria-selected',sel.has(t))})}
+paintBar();
+function cpos(e){var r=grid.getBoundingClientRect();return{x:e.clientX-r.left+grid.scrollLeft,y:e.clientY-r.top+grid.scrollTop}}
+function update(){var c=drag.cur,x=Math.min(drag.sx,c.x),y=Math.min(drag.sy,c.y),w=Math.abs(c.x-drag.sx),h=Math.abs(c.y-drag.sy);
+ var r=grid.getBoundingClientRect(),X=Math.max(0,x),Y=Math.max(0,y),W=Math.min(grid.scrollWidth,x+w)-X,H=Math.min(grid.scrollHeight,y+h)-Y;
+ mq.style.cssText='display:block;left:'+X+'px;top:'+Y+'px;width:'+W+'px;height:'+H+'px';
+ var next=new Set(drag.add?base:[]);tiles.forEach(function(t){var l=t.offsetLeft,tp=t.offsetTop,hit=l<X+W&&l+t.offsetWidth>X&&tp<Y+H&&tp+t.offsetHeight>Y;
+  if(hit){if(drag.add&&base.has(t))next.delete(t);else next.add(t)}});sel=next;paintBar()}
+function tick(){if(!drag)return;var r=grid.getBoundingClientRect(),zone=Math.min(48,r.height*.2),py=drag.ev.clientY,v=0;
+ if(py<r.top+zone)v=-Math.min(1,(r.top+zone-py)/(zone+48));else if(py>r.bottom-zone)v=Math.min(1,(py-(r.bottom-zone))/(zone+48));
+ if(v){grid.scrollTop+=v*20;drag.cur=cpos(drag.ev);update()}raf=requestAnimationFrame(tick)}
+grid.addEventListener('pointerdown',function(e){if(e.button!==0||e.pointerType==='touch'||e.target.closest('.tile,input,[contenteditable]'))return;
+ if(e.offsetX>grid.clientWidth)return; /* scrollbar */ e.preventDefault();
+ var p=cpos(e);base=new Set(sel);drag={sx:p.x,sy:p.y,cur:p,ev:e,on:false,add:e.shiftKey||e.metaKey||e.ctrlKey,id:e.pointerId,px:e.clientX,py:e.clientY};grid.setPointerCapture(e.pointerId)});
+grid.addEventListener('pointermove',function(e){if(!drag)return;drag.ev=e;if(!drag.on){if(Math.hypot(e.clientX-drag.px,e.clientY-drag.py)<4)return;drag.on=true;mq.classList.remove('out');raf=requestAnimationFrame(tick)}drag.cur=cpos(e);update()});
+function end(cancel){if(!drag)return;var was=drag.on;cancelAnimationFrame(raf);if(cancel&&was){sel=base}
+ if(was){mq.classList.add('out');setTimeout(function(){mq.style.display='none';mq.classList.remove('out')},180);suppress=true;setTimeout(function(){suppress=false},0);
+  paintBar();sr.textContent='';setTimeout(function(){sr.textContent=T[lang].sel.replace('{n}',sel.size)},60)}
+ else if(!cancel&&!drag.add){sel=new Set();paintBar()} /* R-086: click on empty space clears */
+ try{grid.releasePointerCapture(drag.id)}catch(_){}drag=null}
+var suppress=false;
+grid.addEventListener('pointerup',function(){end(false)});grid.addEventListener('pointercancel',function(){end(true)});window.addEventListener('blur',function(){end(true)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(drag&&drag.on){e.stopPropagation();end(true)}else if(sel.size){sel=new Set();paintBar()}}});
+grid.addEventListener('click',function(e){var t=e.target.closest('.tile');if(!t||suppress)return;
+ if(e.shiftKey||e.metaKey||e.ctrlKey){sel.has(t)?sel.delete(t):sel.add(t)}else{sel=new Set([t])}paintBar()});
+})();
+</script>
+</body>
+</html>
