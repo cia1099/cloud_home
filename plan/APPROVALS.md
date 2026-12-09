@@ -164,7 +164,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。密码登录从不依赖 Firebase。
 - zh If approved: 我记录可用的来源；如果局域网来源失败，再设计 https 登录页（新请求）。 zh If denied: Google 登录保持已构建但未测试。
 
-### A-016 [ ] Maps for Photos: OK to use Google Maps (possible billing) and AMap with your own keys? (R-099) — 2026-12-09 — requested by manager
+### A-016 [x] Maps for Photos: OK to use Google Maps (possible billing) and AMap with your own keys? (R-099) — 2026-12-09 — requested by manager
 - What: the Photos map (R-099) loads map tiles in the viewer's browser from Google Maps and/or AMap, using browser API keys you create and put in `~/.config/cloud_home/maps.env` (mode 600). Steps will be on the Setup page (`/setup/maps/`). The server never sends coordinates to anyone; only the browser loads tiles.
 - Why: the live check with real providers needs your keys, and Google Maps may bill past its free monthly credit.
 - Risk: low to medium. Google needs a billing account; restrict the key to your domain/referrer and set a budget alert. A browser key is public by nature. Without keys, Group by place still works and the Map simply does not appear.
