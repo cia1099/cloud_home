@@ -96,6 +96,7 @@ export function ViewToggle({ view, onChange }: { view: View; onChange: (view: Vi
 export function SelectionBar({
   count,
   single,
+  quiet,
   onDownload,
   onShare,
   onRename,
@@ -105,6 +106,8 @@ export function SelectionBar({
 }: {
   count: number
   single: boolean
+  /** Not a live region while a marquee drag runs: the count is announced once at its end. */
+  quiet: boolean
   onDownload: () => void
   onShare: () => void
   onRename: () => void
@@ -115,7 +118,7 @@ export function SelectionBar({
   const { t, tn } = useI18n()
   return (
     <div className="selbar">
-      <span className="count" role="status">
+      <span className="count" role={quiet ? undefined : 'status'}>
         {tn('files.selected', count)}
       </span>
       <div className="acts">

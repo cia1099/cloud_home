@@ -98,6 +98,7 @@ export function FilesPage() {
   // The folder just created stays in the list until the next listing arrives, so there is no flash of an empty folder.
   const [made, setMade] = useState<{ base: readonly FileItem[]; item: FileItem } | null>(null)
   const [announce, setAnnounce] = useState('')
+  const [marqueeing, setMarqueeing] = useState(false)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [flashId, setFlashId] = useState<string | null>(null)
 
@@ -340,6 +341,7 @@ export function FilesPage() {
 
   const actions: CollectionActions = {
     select,
+    setSelection: updateSelection,
     selectAll: () => updateSelection(new Set(items.map((item) => item.id))),
     clearSelection: () => updateSelection(NO_SELECTION),
     open,
@@ -485,6 +487,7 @@ export function FilesPage() {
         flashId={flashId}
         movable={online && !searching && !coarse} // touch keeps Move (a long press must open the menu, not start a drag)
         actions={actions}
+        onMarquee={setMarqueeing}
         footer={
           searching && search.hasMore ? (
             <div className="more-row">
@@ -510,6 +513,7 @@ export function FilesPage() {
           <SelectionBar
             count={selectedItems.length}
             single={selectedItems.length === 1}
+            quiet={marqueeing}
             onDownload={() => startDownload(selectedItems)}
             onShare={() => setDialog('share')}
             onRename={() => setRenaming({ id: selectedItems[0].id, error: null })}
