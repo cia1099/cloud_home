@@ -4,7 +4,7 @@
 import type { LatLng } from './mercator'
 
 const A = 6378245
-const EE = 0.00669342162296594323
+const EE = 0.006693421622965943
 
 /** A rough outline of mainland China as [lng, lat], clockwise from the far west; Hainan is a box of its own. */
 const MAINLAND: readonly (readonly [number, number])[] = [

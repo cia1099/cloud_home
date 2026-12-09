@@ -10,5 +10,5 @@ function subscribe(callback: () => void): () => void {
 
 /** Touch behaviour (tap opens, tick selects) on coarse pointers and on phone-width screens. */
 export function useCoarse(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches)
+  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false)
 }

@@ -26,7 +26,7 @@ export const subjectOfPhotos = (photos: readonly Placed[]): PlaceSubject =>
   subjectFromRoad({ lat: photos.reduce((sum, p) => sum + p.lat, 0) / photos.length, lng: photos.reduce((sum, p) => sum + p.lng, 0) / photos.length })
 
 /** Great-circle distance in metres. */
-export function distanceM(a: LatLng, b: LatLng): number {
+function distanceM(a: LatLng, b: LatLng): number {
   const rad = Math.PI / 180
   const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h))

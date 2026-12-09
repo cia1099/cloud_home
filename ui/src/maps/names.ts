@@ -6,7 +6,7 @@ import type { Locale } from '../i18n/locale'
 import type { LatLng } from './mercator'
 import type { Geocoded, MapProvider } from './provider'
 
-export type Address = { status: 'none' } | { status: 'loading' } | { status: 'ok'; found: Geocoded } | { status: 'failed' } | { status: 'offline' }
+type Address = { status: 'none' } | { status: 'loading' } | { status: 'ok'; found: Geocoded } | { status: 'failed' } | { status: 'offline' }
 
 const LOOKUP_DELAY_MS = 250
 /** One lookup per place and language for the session. */

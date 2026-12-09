@@ -107,6 +107,8 @@ function fakeProvider(options: { failLoad?: boolean } = {}) {
     id: 'google',
     maxZoom: 18,
     position: roadPosition,
+    reverseGeocode: () => Promise.resolve({ title: 'Fake Square', address: '1 Fake Street' }),
+    directionsUrl: () => 'https://fake.test/dir',
     load: () => {
       log.push('load')
       return options.failLoad ? Promise.reject(new Error('blocked')) : Promise.resolve()
@@ -165,7 +167,7 @@ describe('MapController with a fake provider', () => {
     expect(pin.x).not.toBeCloseTo(toScreen({ lat: 39.9087, lng: 116.3975 }, view, size).x, 0)
   })
 
-  it('zooms into a cluster that can be separated, and opens the list when it cannot', () => {
+  it('offers to zoom into a cluster that can be separated, and not one that cannot', () => {
     const near = [point('a', 48.85, 2.35), point('b', 48.86, 2.36), point('c', 48.85, 2.35)]
     const controller = new MapController(fakeProvider().provider, near, 80)
     controller.setSize(size)
@@ -173,12 +175,13 @@ describe('MapController with a fake provider', () => {
     const pin = controller.getSnapshot().pins[0]
     expect(pin.photos).toHaveLength(3)
     const before = controller.getSnapshot().view.zoom
-    expect(controller.zoomToPin(pin)).toBe(true)
+    expect(controller.zoomTarget(pin)).not.toBeNull()
+    controller.zoomToPin(pin)
     expect(controller.getSnapshot().view.zoom).toBeGreaterThan(before)
 
     const same = new MapController(fakeProvider().provider, [point('x', 48.85, 2.35), point('y', 48.85, 2.35)], 80)
     same.setSize(size)
-    expect(same.zoomToPin(same.getSnapshot().pins[0])).toBe(false)
+    expect(same.zoomTarget(same.getSnapshot().pins[0])).toBeNull()
   })
 
   it('follows the provider camera after a pan, and recreates the map for dark mode at the same place', async () => {
@@ -208,6 +211,17 @@ describe('MapController with a fake provider', () => {
     const pin = controller.focus('b')
     expect(pin?.photos.map((p) => p.id)).toContain('b')
     expect(controller.getSnapshot().view.zoom).toBe(15)
+  })
+
+  it('pans by a screen distance (arrow keys), keeping the zoom', () => {
+    const controller = new MapController(fakeProvider().provider, points, 80)
+    controller.setSize(size)
+    controller.setView({ lat: 48.85, lng: 2.35, zoom: 10 })
+    controller.panBy(100, 0)
+    const { view } = controller.getSnapshot()
+    expect(view.zoom).toBe(10)
+    expect(view.lng).toBeGreaterThan(2.35)
+    expect(view.lat).toBeCloseTo(48.85, 6)
   })
 
   it('stops listening after destroy', async () => {
