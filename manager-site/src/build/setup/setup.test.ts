@@ -58,15 +58,15 @@ describe('setup guides', () => {
   });
 
   test('the page of every guide renders and the Telegram pairing step has its anchor', () => {
-    for (const g of GUIDES) expect(setupPage(g, []).main).toContain('<h1');
+    for (const g of GUIDES) expect(setupPage(g).main).toContain('<h1');
     const telegram = GUIDES.find((g) => g.slug === 'telegram');
-    expect(telegram && setupPage(telegram, []).main).toContain('id="pair"');
+    expect(telegram && setupPage(telegram).main).toContain('id="pair"');
     expect(setupIndex().main).toContain('telegram/#pair');
   });
 
   test('secret setting names reach the page only as entities', () => {
     const telegram = GUIDES.find((g) => g.slug === 'telegram');
-    const html = telegram ? setupPage(telegram, []).main : '';
+    const html = telegram ? setupPage(telegram).main : '';
     expect(html).not.toContain('CHAT_BOT_TOKEN');
     expect(html).toContain('CHAT&#95;BOT&#95;TOKEN');
   });

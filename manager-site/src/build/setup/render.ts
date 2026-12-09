@@ -1,6 +1,5 @@
-import type { Approval } from '../approvals.ts';
 import { callout } from '../render/components.ts';
-import { esc, plainBi, T } from '../render/html.ts';
+import { esc, T } from '../render/html.ts';
 import type { Rendered } from '../render/pages.ts';
 import { NEVER } from './guides/common.ts';
 import { entities, html, type Ctx } from './inline.ts';
@@ -43,21 +42,17 @@ const head = (title: string, lede: string, back: string): string =>
   `<header style="padding-block:40px 28px;max-width:720px">${back}<h1 class="display" style="margin-top:16px">${title}</h1><p class="lede" style="margin-top:12px">${lede}</p></header>`;
 
 /** The decisions and requirements that approved a setup, linked even when they are closed. */
-function approvedBy(g: Guide, approvals: Approval[], cx: Ctx): string {
+function approvedBy(g: Guide, cx: Ctx): string {
   if (!g.approvedBy.length) return '';
-  const links = g.approvedBy.map((id) => {
-    const a = approvals.find((x) => x.id === id);
-    const to = `${cx.root}${id.startsWith('R-') ? 'requirements/' : 'decisions/'}#${id}`;
-    return `<a href="${to}"><span class="mono">${esc(id)}</span>${a ? ` · ${plainBi(a.title)}` : ''}</a>`;
-  });
+  const links = g.approvedBy.map((id) => `<a class="mono" href="${cx.root}${id.startsWith('R-') ? 'requirements/' : 'decisions/'}#${id}">${esc(id)}</a>`);
   return `<p class="small" style="margin:-12px 0 20px;max-width:720px">${T('Approved by', '批准依据')}: ${links.join(' · ')}</p>`;
 }
 
-export function setupPage(g: Guide, approvals: Approval[]): Rendered {
+export function setupPage(g: Guide): Rendered {
   const cx: Ctx = { root: '../../', setup: '../' };
   const status = g.status ? `<div style="max-width:720px">${callout('risk', { en: g.status.title[0], zh: g.status.title[1] }, { en: g.status.text[0], zh: g.status.text[1] })}</div>` : '';
   const back = `<p class="small" style="margin:0"><a href="../">${T('‹ All setup guides', '‹ 全部设置指南')}</a> ${chip(g.availability)}</p>`;
-  const main = `<main id="main" class="wrap guide">${head(tx(g.title, cx), tx(g.lede, cx), back)}${approvedBy(g, approvals, cx)}${status}
+  const main = `<main id="main" class="wrap guide">${head(tx(g.title, cx), tx(g.lede, cx), back)}${approvedBy(g, cx)}${status}
 ${g.sections.map((s) => section(s, cx)).join('\n')}
 <p class="small" style="margin-top:24px"><a href="../">${T('‹ All setup guides', '‹ 全部设置指南')}</a></p></main>`;
   return { page: { path: `/setup/${g.slug}/`, nav: 'setup', title: { en: g.title[0], zh: g.title[1] } }, main };
