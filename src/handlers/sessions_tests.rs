@@ -847,3 +847,145 @@ async fn password_reset_ends_every_session() {
     assert_eq!(me_status(&h, &other).await, 401);
     h.shutdown.cancel();
 }
+
+const NEW_PW: &str = "a-brand-new-password";
+
+/// 走完一次真实的找回密码流程（申请与重置都由同一台设备发出），返回 `/auth/reset` 的响应。
+async fn reset_password(h: &Harness, ua: &str, device: Option<&str>) -> Resp {
+    let before = reset_messages(h, CHAT).len();
+    call(
+        h,
+        Method::POST,
+        "/auth/forgot",
+        Some(json!({ "identifier": ALICE })),
+        None,
+        Some(ua),
+        device,
+    )
+    .await;
+    wait_for(|| async { reset_messages(h, CHAT).len() == before + 1 }).await;
+    let token = super::reset_tests::token_in(&reset_messages(h, CHAT)[before]);
+    call(
+        h,
+        Method::POST,
+        "/auth/reset",
+        Some(json!({ "token": token, "new_password": NEW_PW })),
+        None,
+        Some(ua),
+        device,
+    )
+    .await
+}
+
+async fn login_new_pw(h: &Harness, ua: &str, device: Option<&str>) -> Resp {
+    call(
+        h,
+        Method::POST,
+        "/auth/login",
+        Some(json!({ "identifier": ALICE, "password": NEW_PW })),
+        None,
+        Some(ua),
+        device,
+    )
+    .await
+}
+
+async fn known_devices(h: &Harness) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM user_devices")
+        .fetch_one(&h.db)
+        .await
+        .unwrap()
+}
+
+async fn open_sessions(h: &Harness) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM sessions WHERE status IN ('active', 'pending')")
+        .fetch_one(&h.db)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn reset_message_suggests_the_normal_browser() {
+    let h = harness().await;
+    alice_with_chat(&h).await;
+    call(
+        &h,
+        Method::POST,
+        "/auth/forgot",
+        Some(json!({ "identifier": ALICE })),
+        None,
+        None,
+        None,
+    )
+    .await;
+    wait_for(|| async { reset_messages(&h, CHAT).len() == 1 }).await;
+    let text = &reset_messages(&h, CHAT)[0];
+    assert!(text.contains("normal browser (Safari or Chrome)"), "{text}");
+    assert!(text.contains("built-in browser"), "{text}");
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn reset_signs_nobody_in_and_never_marks_a_device_as_known() {
+    let h = harness().await;
+    let (_, _alice, mac) = alice_with_chat(&h).await;
+    settle().await;
+    assert_eq!(known_devices(&h).await, 1, "只有注册时的那台 Mac");
+
+    // 重置由一台没来过的设备（Windows，无设备 Cookie）发起并完成。
+    let r = reset_password(&h, WIN, None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(
+        r.cookies.is_empty(),
+        "重置不得设任何 Cookie: {:?}",
+        r.cookies
+    );
+    assert!(r.body["data"]["token"].is_null());
+    settle().await;
+    assert_eq!(alerts(&h), 0, "重置本身不触发新设备提醒");
+    assert_eq!(open_sessions(&h).await, 0, "重置不创建会话");
+    assert_eq!(known_devices(&h).await, 1, "重置不把任何设备记为已知");
+
+    // 发起重置的那台 Windows 首次登录：仍是新设备，聊天收到提醒，登录照常成功。
+    let r = login_new_pw(&h, WIN, None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    wait_alert(&h, 1).await;
+    assert_eq!(known_devices(&h).await, 2);
+
+    // 重置前就已知的 Mac 不受影响（重置只结束会话，不改设备）：静默放行。
+    assert_eq!(login_new_pw(&h, MAC, Some(&mac)).await.status, 200);
+    settle().await;
+    assert_eq!(alerts(&h), 1);
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn after_a_reset_the_first_new_device_sign_in_waits_for_approval_when_it_is_on() {
+    let h = harness().await;
+    let (_alice, _mac) = alice_with_approval(&h).await;
+
+    // 重置由未知设备发起；批准开着也不会让重置本身登录或放行任何设备。
+    let r = reset_password(&h, WIN, None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(r.cookies.is_empty());
+    assert_eq!(open_sessions(&h).await, 0);
+    assert_eq!(known_devices(&h).await, 1);
+
+    let r = login_new_pw(&h, WIN, None).await;
+    assert_eq!(r.status, 202, "{}", r.body);
+    assert_eq!(r.body["data"]["status"], "pending_approval");
+    assert!(r.body["data"]["token"].is_null());
+    assert!(r.cookie("auth_token").is_none());
+    let rid = request_id(&r);
+    let win_device = r.cookie("device_token").unwrap();
+    assert_eq!(known_devices(&h).await, 1, "批准前不记为已知");
+
+    // 批准之前一直 pending；点 Approve 之后才放行，这台设备才成为已知设备。
+    wait_for(|| async { latest_with_button(&h, CHAT, "Approve").is_some() }).await;
+    assert_eq!(poll(&h, &rid).await.body["data"]["status"], "pending");
+    let (msg, approve) = latest_with_button(&h, CHAT, "Approve").unwrap();
+    press_as(&h, CHAT, msg, &approve);
+    wait_for(|| async { poll(&h, &rid).await.body["data"]["status"] == "approved" }).await;
+    assert_eq!(login_new_pw(&h, WIN, Some(&win_device)).await.status, 200);
+    h.shutdown.cancel();
+}
