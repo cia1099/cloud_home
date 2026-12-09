@@ -1,0 +1,17 @@
+{
+ "kind": "weekly",
+ "cover": {"style": "c1", "icon": "check"},
+ "title": {"en": "Maps setup page finished; every team question is now on the Decisions page", "zh": "地图设置页已完成；团队所有问题现在都显示在决策页"},
+ "summary": {"en": "The Setup page for maps is now complete and matches the code: the four settings in maps.env (MAPS_GOOGLE_API_KEY, MAPS_GOOGLE_MAP_ID, MAPS_AMAP_KEY, MAPS_AMAP_SECURITY_CODE), what each is for, how to restrict the browser keys (a .local name or a reserved address, not a changing DHCP address), how to check it works and a table of errors. I also checked every other Setup page against the code: the Apple page wrongly said an interface and a setting existed (fixed), the Firebase page described sign-up wrongly (fixed), and Telegram, ffmpeg, install and settings-file pages got smaller fixes. R-102 is done: the 22 open designer questions (19 more were already settled by your earlier decisions and were dropped, each listed with the reason) now show on the Decisions page and the Overview, each with an Answer button.", "zh": "地图的设置页已完成，并与代码一致：maps.env 里的四个设置（MAPS_GOOGLE_API_KEY、MAPS_GOOGLE_MAP_ID、MAPS_AMAP_KEY、MAPS_AMAP_SECURITY_CODE）、各自用途、如何限制浏览器密钥（用 .local 名称或保留地址，不要用会变的 DHCP 地址）、如何检查是否正常，以及错误表。我还对照代码检查了其他所有设置页：Apple 页错误地说存在界面和设置（已修正），Firebase 页对注册方式的描述有误（已修正），Telegram、ffmpeg、安装和设置文件页也有小修正。R-102 已完成：22 个未回答的设计师问题（另有 19 个已被你之前的决定解决而删除，并逐条列出原因）现在显示在决策页和概览页，每个都有“回答”按钮。"},
+ "chip": {"tone": "accent", "icon": "check", "text": {"en": "R-102 in review, Setup pages current", "zh": "R-102 待验收，设置页已更新"}},
+ "sections": [
+  {"id": "checks", "title": {"en": "Verified and not verified", "zh": "验证情况"}, "component": "text", "data": {"bullets": [
+   {"en": "Report site: build (46 pages), 26 tests and type check pass; 1557 internal links resolve. A new test fails the build if the Maps page stops naming the settings and log keys the code reads. The Decisions page shows the 22 question cards; I did not look at it in a browser, and an Answer link was not clicked.", "zh": "报告站：构建（46 页）、26 项测试和类型检查通过；1557 个内部链接全部有效。新测试在地图页不再列出代码所读的设置名和日志键时会让构建失败。决策页显示 22 张问题卡；我没有在浏览器中查看，也没有点击“回答”链接。"},
+   {"en": "Maps page: written from the code and the UI strings. Not verified with real keys: Google and AMap behaviour, the AMap whitelist format, and the installed-service path of maps.env.", "zh": "地图页：依据代码和界面文字编写。未用真实密钥验证：Google 和高德的实际表现、高德白名单格式，以及安装后服务中 maps.env 的路径。"},
+   {"en": "Designer backlog: the designer read the design files by hand (no shell); some long files were only read in their question sections. Backlog notes are in plan/questions/README-backlog.md.", "zh": "设计师积压问题：设计师手工阅读了设计文件（没有 shell）；部分长文件只读了问题部分。清单见 plan/questions/README-backlog.md。"}
+  ]}},
+  {"id": "owner", "title": {"en": "For you", "zh": "需要你"}, "component": "callouts", "data": {"items": [
+   {"tone": "info", "title": {"en": "Answer the team questions", "zh": "回答团队的问题"}, "text": {"en": "Open Decisions, section Questions from the team. Defaults are in use until you answer. Also still waiting: A-017, A-014, and your maps keys for a live check.", "zh": "打开“决策”页的“团队的问题”。在你回答之前一直使用默认值。仍在等待：A-017、A-014，以及用于实机检查的地图密钥。"}}
+  ]}}
+ ]
+}
