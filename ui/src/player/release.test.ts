@@ -46,6 +46,10 @@ describe('keepInPip', () => {
     const listeners: Record<string, () => void> = {}
     const video = Object.assign(fake(), {
       remove: vi.fn(),
+      controls: false,
+      tabIndex: 0,
+      style: { cssText: '' },
+      setAttribute: vi.fn(),
       addEventListener: vi.fn((name: string, handler: () => void) => {
         listeners[name] = handler
       }),
@@ -60,6 +64,29 @@ describe('keepInPip', () => {
     expect(host.appendChild).toHaveBeenCalledWith(video)
     expect(video.pause).not.toHaveBeenCalled()
     releaseKept({ querySelectorAll: () => [] })
+  })
+
+  it('strips the player classes and makes the parked element invisible and inert, but still rendered', () => {
+    const attrs = new Map<string, string>([['class', 'pl-video']])
+    const video = Object.assign(fake(), {
+      remove: vi.fn(),
+      addEventListener: vi.fn(),
+      controls: true,
+      tabIndex: 0,
+      style: { cssText: '' },
+      removeAttribute: vi.fn((name: string) => attrs.delete(name)),
+      setAttribute: vi.fn((name: string, value: string) => attrs.set(name, value)),
+    })
+    const host = { appendChild: vi.fn() }
+    keepInPip(video, host, none)
+    expect(attrs.has('class')).toBe(false)
+    expect(attrs.get('aria-hidden')).toBe('true')
+    expect(video.tabIndex).toBe(-1)
+    expect(video.controls).toBe(false)
+    for (const part of ['position:fixed', 'width:1px', 'height:1px', 'opacity:0', 'pointer-events:none']) expect(video.style.cssText).toContain(part)
+    expect(video.style.cssText).not.toContain('display')
+    expect(host.appendChild).toHaveBeenCalledWith(video)
+    releaseKept(none)
   })
 
   it('releases it when the Picture-in-Picture window closes', () => {

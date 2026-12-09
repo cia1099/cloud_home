@@ -17,12 +17,25 @@ export function releaseMedia(element: HTMLMediaElement, doc: MediaDocument = doc
 let kept: HTMLMediaElement | null = null
 
 /**
+ * Makes a parked element invisible and inert. It must not keep the player's classes (`.pl-video` is absolute and full size and would cover the app),
+ * and it is neither `display: none` nor detached, because browsers may end Picture-in-Picture for that.
+ */
+function park(element: HTMLMediaElement): void {
+  element.removeAttribute('class')
+  element.controls = false
+  element.setAttribute('aria-hidden', 'true')
+  element.tabIndex = -1
+  element.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none'
+}
+
+/**
  * Parks a video that is in Picture-in-Picture so the preview around it can close and the folder behind stays usable:
  * it keeps playing in the window and is released as soon as the window closes or another player starts.
  */
 export function keepInPip(element: HTMLMediaElement, host: Pick<Node, 'appendChild'> = document.body, doc: MediaDocument = document): void {
   releaseKept(doc)
   kept = element
+  park(element)
   host.appendChild(element)
   element.addEventListener(
     'leavepictureinpicture',
