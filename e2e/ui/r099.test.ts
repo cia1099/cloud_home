@@ -33,6 +33,13 @@ const ALICE: Shot[] = [
   { name: 'nogps-1.jpg', date: '2024:09:01 10:00:00', gps: null },
   { name: 'nogps-2.jpg', date: '2020:01:01 10:00:00', gps: null },
 ]
+// Thirteen photos within 20 m in London: more than the strip of a place card holds, so the card offers See All.
+const CAROL: Shot[] = Array.from({ length: 13 }, (_, i) => ({ name: `london-${i + 1}.jpg`, date: `2024:08:${String(i + 1).padStart(2, '0')} 10:00:00`, gps: [51.5007 + i * 0.00001, -0.1246] }))
+// What the AMap site holds: one photo in Beijing (inside mainland China) and one in Taipei (not converted).
+const ASIA: Shot[] = [
+  { name: 'beijing-a.jpg', date: '2024:05:01 10:00:00', gps: [39.9042, 116.4074] },
+  { name: 'taipei-a.jpg', date: '2024:05:02 10:00:00', gps: [25.033, 121.5654] },
+]
 const BOB: Shot[] = [{ name: 'sydney-bob.jpg', date: '2024:06:01 10:00:00', gps: [-33.8688, 151.2093] }]
 // What By Place must show, newest first inside each section: France (4), Japan (2), China (1), then No Location.
 const PLACE_ORDER = ['paris-2.jpg', 'paris-3.jpg', 'paris-1.jpg', 'paris-4.jpg', 'tokyo-1.jpg', 'tokyo-2.jpg', 'beijing-1.jpg', 'nogps-1.jpg', 'nogps-2.jpg']
@@ -53,25 +60,48 @@ const FAKE_SDK = `(() => {
     moveCamera(c) { this.c = c.center; this.z = c.zoom; log.cameras.push(c.zoom); setTimeout(() => this.l.idle && this.l.idle(), 0) }
     addListener(e, f) { this.l[e] = f }
   }
-  window.google = { maps: { importLibrary: async () => ({ Map }) } }
+  class Geocoder {
+    async geocode() { return { results: [{ formatted_address: '1 Fake Street, Faketown', address_components: [{ long_name: 'Fake Square', types: ['point_of_interest'] }] }] } }
+  }
+  window.google = { maps: { importLibrary: async (name) => (name === 'geocoding' ? { Geocoder } : { Map }) } }
+})()`
+
+/** Stand-in for AMap JS API 2.0: a flat colour, a geocoder with a fixed answer; no network. */
+const FAKE_AMAP = `(() => {
+  class Map {
+    constructor(el, o) { this.c = o.center; this.z = o.zoom; this.l = {}; el.style.background = '#cde' }
+    getZoom() { return this.z }
+    getCenter() { return { lng: this.c[0], lat: this.c[1] } }
+    setZoomAndCenter(z, c) { this.z = z; this.c = c; setTimeout(() => this.l.moveend && this.l.moveend(), 0) }
+    on(e, f) { this.l[e] = f }
+    destroy() {}
+  }
+  class Geocoder {
+    getAddress(at, done) { done('complete', { regeocode: { formattedAddress: '1 Fake Lane, Fakeville', addressComponent: { neighborhood: 'Fake Hutong' } } }) }
+  }
+  window.AMap = { Map, Geocoder, plugin: (names, ready) => ready() }
 })()`
 
 interface Site {
   server: Server
   alice: Account
   bob: Account | null
+  carol: Account | null
   ids: Map<string, string>
 }
 
 let browser: Browser
 let bases: Buffer[]
 let home: string
+let amapHome: string
 let withMaps: Site
 let noMaps: Site
+let amap: Site
 
-async function seed(server: Server, withBob: boolean): Promise<Site> {
+async function seed(server: Server, people: { alice: Shot[]; bob?: Shot[]; carol?: Shot[] }): Promise<Site> {
   const alice = await register(server.url, 'alice', USER_PASSWORD)
-  const bob = withBob ? await register(server.url, 'bob', USER_PASSWORD) : null
+  const bob = people.bob ? await register(server.url, 'bob', USER_PASSWORD) : null
+  const carol = people.carol ? await register(server.url, 'carol', USER_PASSWORD) : null
   const ids = new Map<string, string>()
   const put = async (who: Account, shots: Shot[]) => {
     for (const [i, s] of shots.entries()) {
@@ -80,10 +110,11 @@ async function seed(server: Server, withBob: boolean): Promise<Site> {
       ids.set(s.name, await upload(server.url, who, s.name, bytes, 'image/jpeg'))
     }
   }
-  await put(alice, ALICE)
-  if (bob) await put(bob, BOB)
+  const everyone: [Account, Shot[]][] = [[alice, people.alice], ...(bob ? ([[bob, people.bob!]] as [Account, Shot[]][]) : []), ...(carol ? ([[carol, people.carol!]] as [Account, Shot[]][]) : [])]
+  for (const [who, shots] of everyone) await put(who, shots)
   // The place and GPS are read in the background after the upload.
-  for (const [who, count] of [[alice, ALICE.filter((s) => s.gps).length], ...(bob ? ([[bob, BOB.length]] as const) : [])] as const) {
+  for (const [who, shots] of everyone) {
+    const count = shots.filter((s) => s.gps).length
     for (let tries = 0; ; tries++) {
       const points = await mapPoints(server, who)
       if (points.length === count) break
@@ -91,7 +122,7 @@ async function seed(server: Server, withBob: boolean): Promise<Site> {
       await Bun.sleep(100)
     }
   }
-  return { server, alice, bob, ids }
+  return { server, alice, bob, carol, ids }
 }
 
 interface Point {
@@ -112,8 +143,14 @@ beforeAll(async () => {
   const env = join(home, '.config', 'cloud_home', 'maps.env')
   writeFileSync(env, 'MAPS_GOOGLE_API_KEY=FAKE_BROWSER_KEY\n')
   chmodSync(env, 0o600)
-  withMaps = await seed(await startServer({ HOME: home }), true)
-  noMaps = await seed(await startServer(), false)
+  withMaps = await seed(await startServer({ HOME: home }), { alice: ALICE, bob: BOB, carol: CAROL })
+  noMaps = await seed(await startServer(), { alice: ALICE })
+  amapHome = mkdtempSync(join(tmpdir(), 'ch-amap-home-'))
+  mkdirSync(join(amapHome, '.config', 'cloud_home'), { recursive: true })
+  const amapEnv = join(amapHome, '.config', 'cloud_home', 'maps.env')
+  writeFileSync(amapEnv, 'MAPS_AMAP_KEY=FAKE_AMAP_KEY\nMAPS_AMAP_SECURITY_CODE=FAKE_CODE\n')
+  chmodSync(amapEnv, 0o600)
+  amap = await seed(await startServer({ HOME: amapHome }), { alice: ASIA })
 }, 120_000)
 
 const opened: BrowserContext[] = []
@@ -124,15 +161,18 @@ afterAll(async () => {
   await browser?.close()
   withMaps?.server.stop()
   noMaps?.server.stop()
-  if (home) rmSync(home, { recursive: true, force: true })
+  amap?.server.stop()
+  for (const dir of [home, amapHome]) if (dir) rmSync(dir, { recursive: true, force: true })
 })
 
 interface Opts {
   locale?: Locale
   scheme?: 'light' | 'dark'
-  who?: 'alice' | 'bob'
+  who?: 'alice' | 'bob' | 'carol'
   /** Tall enough that every section of the sample library is on screen (the wall draws only what is visible). */
   tall?: boolean
+  /** A phone-sized window (the place card is a bottom sheet there). */
+  phone?: boolean
 }
 interface Opened {
   page: Page
@@ -145,7 +185,7 @@ async function open(site: Site, o: Opts = {}): Promise<Opened> {
   const ctx = await browser.newContext({
     locale: BROWSER_LANG[o.locale ?? 'en'],
     colorScheme: o.scheme ?? 'light',
-    viewport: { width: 1280, height: o.tall ? 2600 : 800 },
+    viewport: o.phone ? { width: 390, height: 844 } : { width: 1280, height: o.tall ? 2600 : 800 },
   })
   ctx.setDefaultTimeout(15_000)
   opened.push(ctx)
@@ -154,10 +194,11 @@ async function open(site: Site, o: Opts = {}): Promise<Opened> {
     (url) => !url.href.startsWith(site.server.url),
     (route) => {
       external.push(route.request().url())
-      return route.request().url().startsWith('https://maps.googleapis.com/') ? route.fulfill({ contentType: 'application/javascript', body: FAKE_SDK }) : route.abort()
+      const sdk = route.request().url().startsWith('https://maps.googleapis.com/') ? FAKE_SDK : route.request().url().startsWith('https://webapi.amap.com/') ? FAKE_AMAP : null
+      return sdk ? route.fulfill({ contentType: 'application/javascript', body: sdk }) : route.abort()
     },
   )
-  const who = o.who === 'bob' ? site.bob! : site.alice
+  const who = o.who === 'bob' ? site.bob! : o.who === 'carol' ? site.carol! : site.alice
   expect((await ctx.request.post(site.server.url + '/api/v1/auth/login', { data: { identifier: who.email, password: USER_PASSWORD } })).status()).toBe(200)
   return { ctx, page: await ctx.newPage(), external }
 }
@@ -330,39 +371,6 @@ describe('Map', () => {
     await shot(page, 'r099-map-dark-hant', 'R-099')
   })
 
-  test('clicking a cluster zooms in; a cluster at one spot opens its photos; a photo opens the lightbox; Esc closes', async () => {
-    const { page } = await open(withMaps)
-    await openMap(page, withMaps)
-    const fitted = await lastZoom(page)
-    const before = await pinCounts(page)
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
-    await page.waitForFunction((z) => (window as unknown as { __fakeMaps: { cameras: number[] } }).__fakeMaps.cameras.at(-1)! > z, fitted)
-    expect(await page.locator('aside.mp-panel').count()).toBe(0) // the four are 200 m apart: zooming separates them
-    await pins(page).first().waitFor()
-    expect(await pinCounts(page)).not.toEqual(before)
-    await page.keyboard.press('Home') // show all photos again
-    await page.waitForFunction((z) => (window as unknown as { __fakeMaps: { cameras: number[] } }).__fakeMaps.cameras.at(-1)! <= z + 0.01, fitted)
-
-    // The two Tokyo photos share one spot, so zooming never separates them: keep clicking the two-photo pin until the panel opens.
-    for (let i = 0; i < 12 && (await page.locator('aside.mp-panel').count()) === 0; i++) {
-      await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^[23]$/ }) }).first().click()
-      await page.waitForTimeout(250)
-    }
-    const panel = page.locator('aside.mp-panel')
-    await panel.waitFor()
-    expect(await panel.locator('.small').textContent()).toBe(t('photos.count.other', { n: 2 }))
-    await shot(page, 'r099-map-panel-light', 'R-099')
-    await page.keyboard.press('Escape')
-    await panel.waitFor({ state: 'detached' })
-
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^2$/ }) }).click()
-    await panel.waitFor()
-    await panel.locator('.mp-pt').first().click()
-    await page.getByRole('dialog').waitFor()
-    await page.keyboard.press('Escape')
-    await page.getByRole('dialog').waitFor({ state: 'detached' })
-  })
-
   test('the lightbox info panel shows a small map for a geotagged photo only', async () => {
     const { page } = await open(withMaps, { tall: true })
     await page.goto(withMaps.server.url + '/photos')
@@ -395,10 +403,242 @@ describe('Map', () => {
   })
 })
 
+const card = (page: Page, locale: Locale = 'en') => page.getByRole('dialog', { name: t('card.label', undefined, locale) })
+const pinOfPhoto = (page: Page, site: Site, name: string) => pins(page).filter({ has: page.locator(`.mp-th[style*="${site.ids.get(name)}"]`) })
+const directionsOf = (page: Page, locale: Locale = 'en') => card(page, locale).getByRole('link', { name: t('card.directions', undefined, locale) })
+const query = (href: string) => new URL(href).searchParams
+
+describe('place card', () => {
+  test('a pin opens the card: one photo, its coordinates, a strip, Directions; the map does not move; a photo opens the lightbox; Esc closes', async () => {
+    const { page } = await open(withMaps)
+    await openMap(page, withMaps)
+    const zoom = await lastZoom(page)
+    await pinOfPhoto(page, withMaps, 'beijing-1.jpg').click()
+    await card(page).waitFor()
+    expect(await lastZoom(page)).toBe(zoom)
+    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.one', { n: 1 }))
+    expect(await card(page).locator('.pc-meta .num').textContent()).toMatch(/39\.9\d+.*N.*116\.4\d+.*E/)
+    expect(await card(page).getByRole('button', { name: t('map.zoom_in') }).count()).toBe(0) // one photo: nothing to separate
+    await card(page).getByRole('heading', { name: 'Fake Square' }).waitFor() // the provider's name replaces the offline one
+    await card(page).getByText('1 Fake Street, Faketown').waitFor()
+    await shot(page, 'desktop-pin-card-light', 'R-099-card')
+    await card(page).getByRole('listitem').first().click()
+    await page.getByRole('dialog').first().waitFor()
+    expect(new URL(page.url()).searchParams.get('p')).toBe(withMaps.ids.get('beijing-1.jpg')!)
+  })
+
+  test('a cluster opens the card with its photos; Zoom In in the card zooms and closes it; a pin at one spot has no Zoom In', async () => {
+    const { page } = await open(withMaps)
+    await openMap(page, withMaps)
+    const fitted = await lastZoom(page)
+    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
+    expect(await lastZoom(page)).toBe(fitted) // opening the card does not zoom
+    await card(page).waitFor()
+    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.other', { n: 4 }))
+    expect(await card(page).getByRole('listitem').count()).toBe(4)
+    await card(page).getByRole('button', { name: t('map.zoom_in') }).click()
+    await page.waitForFunction((z) => (window as unknown as { __fakeMaps: { cameras: number[] } }).__fakeMaps.cameras.at(-1)! > z, fitted)
+    await card(page).waitFor({ state: 'detached' })
+
+    await page.getByRole('button', { name: t('map.fit') }).click()
+    await page.waitForFunction((z) => (window as unknown as { __fakeMaps: { cameras: number[] } }).__fakeMaps.cameras.at(-1)! <= z + 0.01, fitted)
+    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^2$/ }) }).click() // the two Tokyo photos share one spot
+    await card(page).waitFor()
+    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.other', { n: 2 }))
+    expect(await card(page).getByRole('button', { name: t('map.zoom_in') }).count()).toBe(0)
+    await page.keyboard.press('Escape')
+    await card(page).waitFor({ state: 'detached' })
+  })
+
+  test('Zoom In in the card leaves focus on the map, so the keyboard keeps working (BUG-3 in plan/bugs-R-099.md)', async () => {
+    const { page } = await open(withMaps)
+    await openMap(page, withMaps)
+    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
+    await card(page).getByRole('button', { name: t('map.zoom_in') }).click()
+    await card(page).waitFor({ state: 'detached' })
+    expect(await page.evaluate(() => document.activeElement?.closest('.mp-view') !== null)).toBe(true) // BUG-3 in plan/bugs-R-099.md: focus falls to the page
+  })
+
+  test('a click on an empty point of the map opens "nearby" for that point; a drag does not', async () => {
+    const { page } = await open(withMaps, { scheme: 'dark' })
+    await openMap(page, withMaps)
+    const wrap = page.locator('.mp-wrap')
+    const box = (await wrap.boundingBox())!
+    // Dragging from one empty point to another asks nothing.
+    await page.mouse.move(box.x + 30, box.y + 120)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 140, box.y + 160, { steps: 5 })
+    await page.mouse.up()
+    expect(await card(page).count()).toBe(0)
+    await wrap.click({ position: { x: 30, y: 120 } })
+    await card(page).waitFor()
+    expect(await card(page).getByRole('heading').first().textContent()).not.toBe('')
+    await page.locator('.mp-spot').waitFor()
+    expect(await card(page).locator('.pc-sh span, .pc-none').first().textContent()).toMatch(/photo|No photos here/i)
+    expect(await card(page).locator('.pc-meta .num').textContent()).toMatch(/\d+\.\d+/)
+    await shot(page, 'desktop-spot-card-dark', 'R-099-card')
+    await page.keyboard.press('Escape')
+    await card(page).waitFor({ state: 'detached' })
+  })
+
+  test('Directions: Google has the destination and no origin parameter; nothing is requested before the click', async () => {
+    const { page, external } = await open(withMaps)
+    await openMap(page, withMaps)
+    const before = external.length
+    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
+    const link = directionsOf(page)
+    await link.waitFor()
+    const href = (await link.getAttribute('href'))!
+    const url = new URL(href)
+    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/dir/')
+    expect(url.searchParams.get('api')).toBe('1')
+    expect(url.searchParams.get('destination')).toMatch(/^48\.85\d+,2\.35\d+$/) // Paris is outside China: the WGS-84 position
+    expect([...url.searchParams.keys()].sort()).toEqual(['api', 'destination']) // no origin: the provider uses where the person is
+    expect(await link.getAttribute('target')).toBe('_blank')
+    expect(await link.getAttribute('rel')).toContain('noopener')
+    expect(await card(page).getByText(t('card.dir_provider', { provider: t('mapset.google') })).count()).toBe(1)
+    expect(external.slice(before).every((u) => !u.includes('google.com/maps/dir'))).toBe(true)
+  })
+
+  test('Directions: Google also uses the shifted position inside mainland China', async () => {
+    const { page } = await open(withMaps)
+    await openMap(page, withMaps)
+    await pinOfPhoto(page, withMaps, 'beijing-1.jpg').click()
+    const to = query((await directionsOf(page).getAttribute('href'))!).get('destination')!.split(',').map(Number)
+    const gps = (await mapPoints(withMaps.server, withMaps.alice)).find((p) => p.id === withMaps.ids.get('beijing-1.jpg'))!.gps
+    expect(Math.abs(to[0] - gps.latitude)).toBeGreaterThan(0.0005)
+    expect(Math.abs(to[0] - gps.gcj02_latitude!)).toBeLessThan(0.0005)
+    expect(Math.abs(to[1] - gps.gcj02_longitude!)).toBeLessThan(0.0005)
+  })
+
+  test('Directions: AMap shifts a Beijing photo to GCJ-02 and leaves a Taipei photo alone', async () => {
+    const { page } = await open(amap, { locale: 'zh-Hans' })
+    await page.goto(amap.server.url + '/photos')
+    await radio(page, 'map', 'zh-Hans').click()
+    await page.getByRole('button', { name: t('map.turn_on', undefined, 'zh-Hans') }).click()
+    await pins(page).first().waitFor()
+    const points = await mapPoints(amap.server, amap.alice)
+    const gpsOf = (name: string) => points.find((p) => p.id === amap.ids.get(name))!.gps
+
+    await pinOfPhoto(page, amap, 'beijing-a.jpg').click()
+    const beijing = (await directionsOf(page, 'zh-Hans').getAttribute('href'))!
+    expect(beijing).toMatch(/^https:\/\/uri\.amap\.com\/navigation\?to=/)
+    const [lng, lat] = beijing.split('to=')[1].split('&')[0].split(',').map(Number)
+    const b = gpsOf('beijing-a.jpg')
+    expect(Math.abs(lat - b.latitude)).toBeGreaterThan(0.0005) // shifted
+    expect(Math.abs(lat - b.gcj02_latitude!)).toBeLessThan(0.0005)
+    expect(Math.abs(lng - b.gcj02_longitude!)).toBeLessThan(0.0005)
+    expect(query(beijing).get('coordinate')).toBe('gaode')
+    expect(beijing).not.toMatch(/[?&]from=/) // no start: AMap uses where the person is
+    await card(page, 'zh-Hans').getByText(t('card.dir_provider', { provider: t('mapset.amap', undefined, 'zh-Hans') }, 'zh-Hans')).waitFor()
+    await shot(page, 'desktop-amap-card-hans', 'R-099-card')
+
+    await page.keyboard.press('Escape')
+    await card(page, 'zh-Hans').waitFor({ state: 'detached' })
+    await pinOfPhoto(page, amap, 'taipei-a.jpg').click()
+    const taipei = (await directionsOf(page, 'zh-Hans').getAttribute('href'))!
+    const [tlng, tlat] = taipei.split('to=')[1].split('&')[0].split(',').map(Number)
+    const tp = gpsOf('taipei-a.jpg')
+    expect(tp.gcj02_latitude).toBeNull()
+    expect(tlat).toBeCloseTo(tp.latitude, 5)
+    expect(tlng).toBeCloseTo(tp.longitude, 5)
+  })
+
+  test('on a phone the card is a bottom sheet and lifts the tapped point above it', async () => {
+    const { page } = await open(withMaps, { phone: true, scheme: 'dark' })
+    await openMap(page, withMaps)
+    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
+    const sheet = card(page)
+    await sheet.waitFor()
+    expect(await sheet.getAttribute('class')).toContain('sheet')
+    expect(await sheet.locator('.mp-grab').count()).toBe(1)
+    const vp = page.viewportSize()!
+    const rect = (await sheet.boundingBox())!
+    expect(rect.width).toBeGreaterThan(vp.width - 24)
+    expect(rect.y + rect.height).toBeGreaterThan(vp.height - 24) // anchored to the bottom edge
+    expect(rect.y).toBeGreaterThan(vp.height * 0.3) // but not covering the whole map
+    const pin = (await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).boundingBox())!
+    expect(pin.y + pin.height).toBeLessThan(rect.y) // the pin is still visible above the sheet
+    await shot(page, 'phone-sheet-dark', 'R-099-card')
+  })
+
+  test('Esc closes one layer at a time: the photo grid, then the card, in the Map view', async () => {
+    const { page } = await open(withMaps)
+    await openMap(page, withMaps)
+    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: t('map.show_n.other', { n: 4 }) }).click()
+    await card(page).locator('.mp-grid').waitFor()
+    await page.keyboard.press('Escape')
+    await card(page).locator('.mp-grid').waitFor({ state: 'detached' })
+    await card(page).waitFor() // the card is still there
+    await page.keyboard.press('Escape')
+    await card(page).waitFor({ state: 'detached' })
+    expect(await page.locator('.mp-view').count()).toBe(1) // and Esc did not leave the Map view
+  })
+
+  test('lightbox place block opens the card; Esc closes its photo grid first, then the card', async () => {
+    const { page } = await open(withMaps, { who: 'carol', tall: true, scheme: 'dark' })
+    await page.goto(withMaps.server.url + '/photos')
+    await waitTiles(page, 13)
+    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).click()
+    const viewer = page.getByRole('dialog').first()
+    await viewer.waitFor()
+    await page.keyboard.press('i')
+    await page.locator('.mp-nmb').click()
+    await card(page).waitFor()
+    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.other', { n: 13 }))
+    expect(await card(page).getByRole('link', { name: t('card.directions') }).getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=51\.500\d+,-0\.124\d+$/)
+    await shot(page, 'desktop-lightbox-card-dark', 'R-099-card')
+    await card(page).getByRole('button', { name: t('card.see_all') }).first().click()
+    await card(page).locator('.mp-grid').waitFor()
+    expect(await card(page).locator('.mp-grid .mp-pt').count()).toBe(13)
+
+    await page.keyboard.press('Escape')
+    await card(page).locator('.mp-grid').waitFor({ state: 'detached' })
+    expect(await card(page).count()).toBe(1)
+    await page.keyboard.press('Escape')
+    await card(page).waitFor({ state: 'detached' })
+    expect(await viewer.evaluate((el) => el.contains(document.activeElement))).toBe(true) // BUG-1 in plan/bugs-R-099.md: focus falls to the page
+  })
+
+  test('Esc keeps working down the lightbox layers: card, then info panel, then the lightbox (BUG-2 in plan/bugs-R-099.md)', async () => {
+    const { page } = await open(withMaps, { who: 'carol', tall: true })
+    await page.goto(withMaps.server.url + '/photos')
+    await waitTiles(page, 13)
+    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).click()
+    const viewer = page.getByRole('dialog').first()
+    await viewer.waitFor()
+    await page.keyboard.press('i')
+    await page.locator('.mp-nmb').click()
+    await card(page).waitFor()
+    await page.keyboard.press('Escape')
+    await card(page).waitFor({ state: 'detached' })
+    await page.keyboard.press('Escape')
+    await page.locator('.lb-info').waitFor({ state: 'detached' })
+    await page.keyboard.press('Escape')
+    await viewer.waitFor({ state: 'detached' })
+  })
+
+  test('a photo in the lightbox card moves the lightbox to that photo', async () => {
+    const { page } = await open(withMaps, { who: 'carol', tall: true })
+    await page.goto(withMaps.server.url + '/photos')
+    await waitTiles(page, 13)
+    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).click()
+    await page.getByRole('dialog').first().waitFor()
+    await page.keyboard.press('i')
+    await page.locator('.mp-nmb').click()
+    await card(page).waitFor()
+    await card(page).getByRole('listitem').nth(3).click()
+    await card(page).waitFor({ state: 'detached' })
+    await page.waitForFunction((id) => new URLSearchParams(location.search).get('p') !== id, withMaps.ids.get('london-13.jpg')!)
+    await page.getByRole('dialog').first().waitFor()
+  })
+})
+
 describe('isolation', () => {
   test("another account's photos never appear in the map points, the places, the filters or the browser", async () => {
     const bobId = withMaps.ids.get('sydney-bob.jpg')!
-    const aliceIds = new Set([...withMaps.ids].filter(([name]) => name !== 'sydney-bob.jpg').map(([, id]) => id))
+    const aliceIds = new Set([...withMaps.ids].filter(([name]) => !name.startsWith('sydney-') && !name.startsWith('london-')).map(([, id]) => id))
     const asAlice = await mapPoints(withMaps.server, withMaps.alice)
     expect(asAlice.map((p) => p.id).sort()).toEqual([...aliceIds].filter((id) => ![withMaps.ids.get('nogps-1.jpg'), withMaps.ids.get('nogps-2.jpg')].includes(id)).sort())
     expect((await mapPoints(withMaps.server, withMaps.bob!)).map((p) => p.id)).toEqual([bobId])

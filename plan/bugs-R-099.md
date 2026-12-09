@@ -1,15 +1,32 @@
-# R-099 findings from the e2e run (tester)
+# Bugs found in R-099 (place card)
 
-Tests: `e2e/ui/r099.test.ts` (15 tests, fake Google SDK, no network). All pass.
+Tests: `e2e/ui/r099.test.ts` (run `cd e2e/ui && bun test r099.test.ts --timeout 120000`; needs `cargo build` and `bun run build` in `ui/` first, `scripts/e2e_ui.sh` does both). Each bug has a red test that goes green when it is fixed.
 
-## F-1 (P3, UI) Lightbox ignores an arrow key pressed during the slide animation
-Steps: Photos > By Place (or any view), open a photo, press ArrowRight, and press ArrowRight again within about 0.5 s.
-Expected: the second press moves to the next photo. Actual: it is dropped; the URL keeps the first photo (`?p=...`).
-Seen between Beijing and the first No Location photo in By Place. The test waits 600 ms between presses. Likely not specific to R-099; not checked in By Date.
+## BUG-1 (medium, keyboard/a11y): focus falls to the page when Esc leaves the lightbox card's photo grid and then closes the card
 
-## F-2 (P3, data) Nearby points get different city sections
-Two points about 50 m apart in central Paris resolve to "Paris" and "Paris 04 Hôtel-de-Ville" from the offline place data, so one neighbourhood becomes two city sections under France (48.8561,2.3515 vs 48.8566,2.3522).
-Not a code error; the offline gazetteer is fine-grained. Owner may want nearby arrondissement-like names merged. The test uses points that resolve to one name.
+Test: "lightbox place block opens the card; Esc closes its photo grid first, then the card" (last assertion).
 
-## B-012 still open
-`e2e/ui/photos.test.ts` "Escape clears the selection after the day tick was clicked (B-012)" fails (known, failing on purpose).
+Steps: Photos (By Date) with at least 13 photos within 100 m, open one, press `i`, activate the place name (Place block), click "See All", press Esc (grid closes, card stays), press Esc (card closes).
+Expected: focus is inside the lightbox (`div.lb[role=dialog]`).
+Actual: `document.activeElement` is `BODY`. The lightbox's `onKeyDown` is on the dialog element, so every key after this goes nowhere until the person clicks.
+
+## BUG-2 (medium, keyboard/a11y): Esc stops working in the lightbox after the info panel closes with focus inside it
+
+Test: "Esc keeps working down the lightbox layers: card, then info panel, then the lightbox".
+
+Steps: open a photo with GPS in the lightbox, press `i`, click the place name in the Place block (card opens), Esc (card closes, ok), Esc (info panel closes, ok), Esc.
+Expected: the lightbox closes.
+Actual: the lightbox stays open; the Esc keydown no longer reaches the dialog. The info panel held the focused place-name button (`.mp-nmb`, new in R-099); when the panel unmounts focus goes to `BODY`.
+
+## BUG-3 (low, keyboard/a11y): Zoom In inside the map's place card loses focus
+
+Test: "Zoom In in the card leaves focus on the map, so the keyboard keeps working".
+
+Steps: Photos, Map, click a cluster pin (card opens), click (or Enter on) the card's Zoom In button.
+Expected: focus returns to the map region or a pin (as `closeCard` does for Close/Esc), so `+`, `-`, `Home` and arrow keys keep working.
+Actual: the card unmounts, `document.activeElement` is `BODY`, map keyboard shortcuts do nothing until the map is clicked. (`zoomIn` in `MapCanvas.tsx` does not restore focus; `closeCard` does.)
+
+## Covered and passing
+
+Card on pin, cluster (4 photos; Zoom In zooms and closes; no Zoom In for a pin at one spot), empty point (drag does not open it); Google Directions href (no origin; Paris WGS-84, Beijing shifted); AMap href (Beijing GCJ-02 shifted, Taipei not); phone bottom sheet (full width, bottom-anchored, pin lifted above it); Esc order grid then card in the Map view; lightbox card with 13 photos, Directions, See All, jump to another photo.
+Not covered: real provider SDKs and real geocoding (fake SDKs only, by design); the `geo:` link on touch devices without a provider (needs a no-provider touch context; the unit test `PlaceCard.test.tsx` covers the href).
