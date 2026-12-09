@@ -3,7 +3,7 @@ import type { ProviderConfig } from '../api/maps'
 import type { Gps } from '../api/photos'
 import { amapProvider } from './amap'
 import type { Placed } from './cluster'
-import { directionsHref } from './directions'
+import { directionsLinks, isApple } from './directions'
 import { dateRange } from './format'
 import { fromRoad, toRoad } from './gcj02'
 import { googleProvider } from './google'
@@ -110,19 +110,44 @@ describe('Directions links', () => {
     expect(query(amap.directionsUrl(TAIPEI, 'Taipei')).get('to')).toBe('121.565400,25.033000,Taipei')
   })
 
-  it('without a provider: a geo: link on a touch device (WGS-84, as the scheme says), nothing on a desktop', () => {
-    expect(directionsHref(null, BEIJING, 'Tiananmen Sq.', true)).toBe('geo:39.908700,116.397500?q=39.908700,116.397500(Tiananmen%20Sq.)')
-    expect(directionsHref(null, BEIJING, 'Beijing', false)).toBeNull()
-    expect(directionsHref(google, BEIJING, 'Beijing', false)).toBe(google.directionsUrl(BEIJING, 'Beijing'))
+  it('without a provider: a geo: link on a non-Apple touch device (WGS-84, as the scheme says), nothing on a desktop', () => {
+    expect(directionsLinks(null, BEIJING, 'Tiananmen Sq.', true, false)).toEqual([
+      { kind: 'geo', href: 'geo:39.908700,116.397500?q=39.908700,116.397500(Tiananmen%20Sq.)' },
+    ])
+    expect(directionsLinks(null, BEIJING, 'Beijing', false, false)).toEqual([])
+    expect(directionsLinks(google, BEIJING, 'Beijing', false, false)).toEqual([{ kind: 'provider', href: google.directionsUrl(BEIJING, 'Beijing') }])
+  })
+
+  it('on Apple devices Apple Maps is always offered: alone without a provider, after the provider with one', () => {
+    expect(directionsLinks(null, TAIPEI, 'x', true, true)).toEqual([{ kind: 'apple', href: 'https://maps.apple.com/?daddr=25.033000,121.565400&dirflg=d' }])
+    expect(directionsLinks(null, TAIPEI, 'x', false, true).map((l) => l.kind)).toEqual(['apple'])
+    expect(directionsLinks(google, TAIPEI, 'x', true, true).map((l) => l.kind)).toEqual(['provider', 'apple'])
+    expect(directionsLinks(amap, TAIPEI, 'x', false, true).map((l) => l.kind)).toEqual(['provider', 'apple'])
+  })
+
+  it('Apple Maps gets GCJ-02 for a mainland China point and WGS-84 elsewhere', () => {
+    const road = toRoad(BEIJING)
+    expect(directionsLinks(null, BEIJING, 'x', true, true)[0]?.href).toBe(
+      `https://maps.apple.com/?daddr=${road.lat.toFixed(6)},${road.lng.toFixed(6)}&dirflg=d`,
+    )
+    expect(road.lat).not.toBeCloseTo(BEIJING.lat, 4)
+    expect(directionsLinks(google, TAIPEI, 'x', false, true)[1]?.href).toContain('daddr=25.033000,121.565400')
+  })
+
+  it('recognises iPhone, iPad (also as a Mac user agent) and Mac, not Android or Windows', () => {
+    expect(isApple('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')).toBe(true)
+    expect(isApple('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15')).toBe(true)
+    expect(isApple('Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36')).toBe(false)
+    expect(isApple('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130')).toBe(false)
   })
 
   it('building a link makes no request and opens nothing', () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
     vi.stubGlobal('open', fetch)
-    directionsHref(google, BEIJING, 'x', true)
-    directionsHref(amap, TAIPEI, 'x', true)
-    directionsHref(null, TAIPEI, 'x', true)
+    directionsLinks(google, BEIJING, 'x', true, true)
+    directionsLinks(amap, TAIPEI, 'x', true, true)
+    directionsLinks(null, TAIPEI, 'x', true, false)
     expect(fetch).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
   })

@@ -24,6 +24,7 @@
 .pc-meta .ic { flex: none; }
 .pc-acts { display: flex; gap: 8px; padding: 14px 18px 0; }
 .pc-dir { flex: 1; text-decoration: none; background: var(--btn-fill); color: #fff; gap: 8px; }
+.pc-dir2 { background: var(--accent-tint); color: var(--accent); }
 .pc-zin { width: 36px; min-height: 36px; border-radius: 50%; background: var(--accent-tint); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
 .pc-note { padding: 6px 18px 0; font-size: 12px; color: var(--text-2); margin: 0; }
 .pc-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 16px 18px 8px; font-size: 13px; font-weight: 600; }
@@ -60,7 +61,7 @@
 .mp-nmb:hover { background: var(--pv-hover); }
 .mp-nmb:focus-visible { outline: 3px solid var(--pv-accent); outline-offset: 0; }
 .mp-nmb small { display: block; font-size: 13px; font-weight: 400; color: var(--pv-text-2); letter-spacing: 0; }
-.lb-info .pc-acts { padding: 10px 0 0; }
+.lb-info .pc-acts { padding: 10px 0 0; flex-wrap: wrap; }
 .lb-info .pc-dir { width: 100%; min-height: 44px; }
 .lb-info .pc-note { padding: 6px 0 0; color: var(--pv-text-2); }
 
