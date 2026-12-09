@@ -1,0 +1,280 @@
+/* Photos by place and map (R-099): throw-away mockup renderer. Port the numbers in design/photos-map-spec.md, the tokens in map.css and the strings in map-i18n.js. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var LI = { 'en': 0, 'zh-Hans': 1, 'zh-Hant': 2 };
+  var S = {
+    lang: /^(en|zh-Hans|zh-Hant)$/.test(q.get('lang')) ? q.get('lang') : (localStorage.getItem('lang') || 'en'),
+    theme: q.get('theme') || 'auto', dev: q.get('dev') || 'desktop', state: q.get('state') || 'map', rm: q.get('rm') === '1',
+    view: 'date', providers: 2, mapOn: true, admin: false, path: [], leaf: null, lb: false, info: true, net: 'on', map: 'ok', noGps: false, page: 'photos', prov: 'google', pick: null
+  };
+  if (!/^(en|zh-Hans|zh-Hant)$/.test(S.lang)) S.lang = 'en';
+  var t = function (k, v) { return MI.t(S.lang, k, v); };
+  var p = function (k, n, v) { return MI.plural(S.lang, k, n, v); };
+  var loc = S.lang === 'en' ? 'en' : S.lang === 'zh-Hans' ? 'zh-Hans-CN' : 'zh-Hant-TW';
+  var nm = function (o) { return o.n[LI[S.lang]]; };
+
+  /* ---- icons (original 24 px line glyphs, 1.75 stroke) ---- */
+  var P = {
+    photo: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17.5l5-4.8 3.5 3.3 3-2.8 4.5 4.3"/>',
+    albums: '<rect x="3" y="8.5" width="18" height="11.5" rx="3"/><path d="M6.5 5.5h11"/>',
+    explore: '<circle cx="12" cy="12" r="9"/><path d="M15.7 8.3l-2.1 5.3-5.3 2.1 2.1-5.3z"/>',
+    library: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M9 4v5.5"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    map: '<path d="M9 5L3.5 7v12L9 17l6 2 5.5-2V5L15 7z"/><path d="M9 5v12M15 7v12"/>',
+    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    pinoff: '<path d="M3 3l18 18M9.2 4.3A6.5 6.5 0 0 1 18.5 10c0 2.2-1.2 4.4-2.7 6.2M12 21s-6.5-5.6-6.5-11c0-1 .2-1.900.6-2.700"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+    fit: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/><circle cx="12" cy="12" r="2.2"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.2"/>',
+    share: '<path d="M12 15V4.5M8 8.2l4-3.7 4 3.7M5 12v6.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V12"/>',
+    download: '<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>',
+    trash: '<path d="M4.500 7h15M9 7V4.500h6V7M6.500 7l.8 12.500h9.400L17.500 7"/>',
+    wifi: '<path d="M3 3l18 18M2.500 9a14 14 0 0 1 4.500-2.700M21.500 9a14 14 0 0 0-8-3.900M6 12.500a9 9 0 0 1 3-1.900M18 12.500a9 9 0 0 0-3.500-2M9.500 16a4.500 4.500 0 0 1 5 0M12 19.500v.1"/>',
+    warn: '<path d="M12 4l9 15.500H3z"/><path d="M12 10v4.500M12 17.200v.1"/>',
+    chev: '<path d="M9 5l7 7-7 7"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+  };
+  var ic = function (n, s) { s = s || 20; return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>'; };
+
+  /* ---- original artwork: photo = deterministic landscape ---- */
+  var artCache = {};
+  function art(seed) {
+    if (artCache[seed]) return artCache[seed];
+    var h = (seed * 47) % 360, x = 30 + (seed * 29) % 100;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(' + h + ',70%,70%)"/><stop offset="1" stop-color="hsl(' + (h + 30) + ',80%,88%)"/></linearGradient></defs><rect width="160" height="120" fill="url(#g)"/><circle cx="' + x + '" cy="34" r="12" fill="hsl(' + (h + 60) + ',95%,93%)"/><path d="M0 120V84Q40 ' + (58 + (seed % 4) * 6) + ' 80 84T160 78V120z" fill="hsl(' + (h + 200) + ',35%,40%)"/><path d="M0 120V102Q50 84 100 102T160 96V120z" fill="hsl(' + (h + 210) + ',40%,27%)"/></svg>';
+    return artCache[seed] = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
+  }
+  var ASP = [1.5, 1, 1.33, .75, 1.78, 1.5, 1.2, 1.5, .8, 1.33, 1.6, 1];
+  function tiles(n, seed, h, pre) {
+    var o = '';
+    for (var i = 0; i < n; i++) { var a = ASP[(seed + i) % ASP.length]; o += '<button class="ph" data-open="1" aria-label="' + esc(t('photos')) + ' ' + (i + 1) + '" style="--rh:' + h + 'px;flex-basis:' + Math.round(a * h) + 'px;flex-grow:' + Math.round(a * 100) + ';background-image:' + art(seed + i * 3) + '"><span class="tick"></span></button>'; }
+    return '<div class="rows">' + o + '</div>';
+  }
+
+  /* ---- data: places (server gives country/city from its offline data, names in the UI language) ---- */
+  var C = {
+    pt: { n: ['Portugal', '葡萄牙', '葡萄牙'], cities: [{ n: ['Lisbon', '里斯本', '里斯本'], c: 120, s: 3 }, { n: ['Porto', '波尔图', '波爾圖'], c: 38, s: 9 }, { n: null, c: 6, s: 14 }] },
+    jp: { n: ['Japan', '日本', '日本'], cities: [{ n: ['Tokyo', '东京', '東京'], c: 96, s: 5 }, { n: ['Kyoto', '京都', '京都'], c: 54, s: 11 }] },
+    tw: { n: ['Taiwan', '台湾', '臺灣'], cities: [{ n: ['Taipei', '台北', '臺北'], c: 64, s: 7 }] },
+    is: { n: ['Iceland', '冰岛', '冰島'], cities: [{ n: ['Reykjavik', '雷克雅未克', '雷克雅維克'], c: 22, s: 2 }] }
+  };
+  var NOLOC = 18, TOTAL_GPS = 186 + 214;
+  /* map tree: nodes with children zoom in, leaves open the photo panel */
+  var TREE = { id: 'world', seed: 1, kids: [
+    { id: 'eu', n: ['Europe', '欧洲', '歐洲'], c: 186, x: 47, y: 34, seed: 2, kids: [
+      { id: 'lis', n: ['Lisbon', '里斯本', '里斯本'], c: 120, x: 30, y: 62, seed: 3, kids: [
+        { id: 'alf', n: ['Alfama', '阿尔法玛', '阿爾法瑪'], c: 44, x: 58, y: 56, seed: 21 },
+        { id: 'bel', n: ['Belém', '贝伦', '貝倫'], c: 31, x: 27, y: 66, seed: 22 },
+        { id: 'chi', n: ['Chiado', '希亚多', '希亞多'], c: 29, x: 44, y: 38, seed: 23 },
+        { id: 'pdn', n: ['Parque das Nações', 'Parque das Nações', 'Parque das Nações'], c: 16, x: 78, y: 28, seed: 24 }] },
+      { id: 'por', n: ['Porto', '波尔图', '波爾圖'], c: 38, x: 27, y: 38, seed: 9 },
+      { id: 'ptx', n: ['Elsewhere in Portugal', '葡萄牙的其他地点', '葡萄牙的其他地點'], c: 6, x: 44, y: 78, seed: 14 },
+      { id: 'rey', n: ['Reykjavik', '雷克雅未克', '雷克雅維克'], c: 22, x: 22, y: 10, seed: 2 }] },
+    { id: 'as', n: ['Asia', '亚洲', '亞洲'], c: 214, x: 80, y: 42, seed: 4, kids: [
+      { id: 'jp', n: ['Japan', '日本', '日本'], c: 150, x: 66, y: 28, seed: 5, kids: [
+        { id: 'tok', n: ['Tokyo', '东京', '東京'], c: 96, x: 62, y: 56, seed: 5 },
+        { id: 'kyo', n: ['Kyoto', '京都', '京都'], c: 54, x: 32, y: 66, seed: 11 }] },
+      { id: 'tpe', n: ['Taipei', '台北', '臺北'], c: 64, x: 40, y: 74, seed: 7 }] }
+  ] };
+  function find(path) { var n = TREE; path.forEach(function (id) { n = n.kids.filter(function (k) { return k.id === id; })[0]; }); return n; }
+  function findAny(id, n) { n = n || TREE; if (n.id === id) return n; for (var i = 0; n.kids && i < n.kids.length; i++) { var r = findAny(id, n.kids[i]); if (r) return r; } return null; }
+
+  /* ---- abstract map art (stand-in for provider tiles) ---- */
+  function rng(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; var x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+  function blob(r, cx, cy, rx, ry, k) {
+    var pts = [], n = 9; for (var i = 0; i < n; i++) { var a = i / n * 6.283, m = 1 + (r() - .5) * k; pts.push([cx + Math.cos(a) * rx * m, cy + Math.sin(a) * ry * m]); }
+    var d = ''; for (i = 0; i < n; i++) { var a1 = pts[i], b = pts[(i + 1) % n], mx = (a1[0] + b[0]) / 2, my = (a1[1] + b[1]) / 2; d += (i ? 'Q' : 'M' + mx + ' ' + my + 'Q') + a1[0].toFixed(1) + ' ' + a1[1].toFixed(1) + ' ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' '; }
+    return d.replace(/^M[\d. ]+Q[\d. ]+Q/, function (m) { return m.replace(/Q[\d. ]+$/, ''); }) + 'Z';
+  }
+  function mapSVG(seed, world) {
+    var r = rng(seed * 977 + 13), o = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
+    if (world) {
+      o += '<rect width="100" height="100" class="m-water"/>';
+      [[30, 38, 22, 20], [56, 30, 16, 14], [78, 44, 20, 22], [40, 72, 14, 12], [86, 78, 9, 8]].forEach(function (b) { o += '<path class="m-land" d="' + blob(r, b[0], b[1], b[2], b[3], .5) + '"/>'; });
+    } else {
+      o += '<rect width="100" height="100" class="m-land"/>';
+      o += '<path class="m-water" d="' + blob(r, 8 + r() * 10, 90 - r() * 8, 38, 24, .35) + '"/>';
+      for (var i = 0; i < 3; i++) o += '<path class="m-park" d="' + blob(r, 20 + r() * 60, 15 + r() * 60, 8 + r() * 6, 6 + r() * 5, .4) + '"/>';
+      for (i = 0; i < 11; i++) { var x1 = r() * 100, y1 = r() * 100, x2 = r() * 100, y2 = r() * 100, c = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'Q' + (r() * 100).toFixed(1) + ' ' + (r() * 100).toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1); o += '<path class="m-case" vector-effect="non-scaling-stroke" stroke-width="' + (i % 4 ? 5 : 8) + '" d="' + c + '"/><path class="m-road" vector-effect="non-scaling-stroke" stroke-width="' + (i % 4 ? 3 : 6) + '" d="' + c + '"/>'; }
+    }
+    return o + '</svg>';
+  }
+
+  /* ---- view fragments ---- */
+  function seg(label, items, cur, attr) {
+    return '<div class="seg" role="radiogroup" aria-label="' + esc(label) + '">' + items.map(function (i) { return '<button role="radio" aria-checked="' + (i[0] === cur) + '" data-' + attr + '="' + i[0] + '">' + (i[2] ? ic(i[2], 16) : '') + esc(i[1]) + '</button>'; }).join('') + '</div>';
+  }
+  function viewSeg() {
+    var it = [['date', t('by_date')], ['place', t('by_place')]];
+    if (S.providers > 0) it.push(['map', t('map'), null]);
+    return seg(t('view'), it, S.view, 'view');
+  }
+  function sections(kind) {
+    var h = S.dev === 'phone' ? 118 : 150, o = '';
+    if (kind === 'date') {
+      var d = new Date(2026, 10, 28);
+      [[8, 3], [11, 8], [6, 15]].forEach(function (g, i) {
+        var dt = new Date(d.getTime() - i * 86400000 * 3);
+        o += '<div class="sech"><h3>' + esc(new Intl.DateTimeFormat(loc, { weekday: 'short', month: 'long', day: 'numeric' }).format(dt)) + '</h3><span class="small num">' + p('photos', g[0] * 3) + '</span></div>' + tiles(g[0], g[1], h);
+      });
+      return o;
+    }
+    var keys = Object.keys(C).sort(function (a, b) { var f = function (k) { return C[k].cities.reduce(function (s, c) { return s + c.c; }, 0); }; return f(b) - f(a); });
+    keys.forEach(function (k) {
+      var ct = C[k], tot = ct.cities.reduce(function (s, c) { return s + c.c; }, 0);
+      o += '<div class="country"><h2>' + esc(ct.n[LI[S.lang]]) + '</h2><span class="small num">' + p('photos', tot) + '</span></div>';
+      ct.cities.slice().sort(function (a, b) { return b.c - a.c; }).forEach(function (c) {
+        var title = c.n ? c.n[LI[S.lang]] : t('elsewhere', { country: ct.n[LI[S.lang]] });
+        o += '<div class="sech"><h3>' + esc(title) + '</h3><span class="small num">' + p('photos', c.c) + '</span></div>' + tiles(Math.min(c.c, 9), c.s, h);
+      });
+    });
+    o += '<div class="nl"><div class="country"><h2>&nbsp;</h2></div><div class="sech"><h3>' + esc(t('no_location')) + '</h3><span class="small num">' + p('photos', NOLOC) + '</span></div><p class="nlhint">' + esc(t('no_location_hint')) + '</p>' + tiles(7, 17, h) + '</div>';
+    return o;
+  }
+  var provName = function () { return t(S.prov === 'google' ? 'set.google' : 'set.amap'); };
+
+  function pins(node) {
+    return '<div class="pins" role="group" aria-label="' + esc(t('map.region')) + '">' + node.kids.map(function (k) {
+      var s = k.c < 10 ? 48 : k.c < 100 ? 56 : 64, name = nm(k);
+      return '<button class="pin" data-pin="' + k.id + '" style="left:' + k.x + '%;top:' + k.y + '%;--ps:' + s + 'px" aria-label="' + esc(p('map.pin', k.c, { place: name })) + '" aria-pressed="' + (S.leaf === k.id) + '"><span class="th' + (k.c > 1 ? ' stack' : '') + '" style="background-image:' + art(k.seed * 5) + '"></span><span class="bdg num">' + k.c + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function mapView() {
+    var node = find(S.path), world = S.path.length === 0, o = '<div class="mapwrap" role="region" aria-label="' + esc(t('map.region')) + '">';
+    if (S.map === 'loading') o += '<div class="mapskel"></div><div class="chip" role="status"><span class="small">' + esc(t('map.loading')) + '</span></div>';
+    else {
+      o += S.map === 'offline' ? '<div class="mapskel" style="animation:none"></div>' : '<div class="mapart" id="mapart">' + mapSVG(node.seed + S.path.length * 7, world) + '</div>';
+      if (!S.noGps) o += pins(node);
+      var pn = S.path.length ? '<button class="chip" data-up="1">' + ic('chev', 14).replace('<svg ', '<svg style="transform:scaleX(-1)" ') + esc(nm(find(S.path.slice(0, -1)).id === 'world' ? { n: [t('map'), t('map'), t('map')] } : find(S.path.slice(0, -1)))) + ' ' + '</button>' : '';
+      o += pn;
+      o += '<div class="ctl" style="' + (S.dev === 'phone' ? '' : 'top:14px;inset-inline-end:' + (S.leaf ? '396px' : '14px')) + '"><div class="zgrp"><button class="cbtn" data-zin="1" aria-label="' + esc(t('map.zoom_in')) + '">' + ic('plus', 18) + '</button><button class="cbtn" data-zout="1" aria-label="' + esc(t('map.zoom_out')) + '">' + ic('minus', 18) + '</button></div><button class="cbtn" data-fit="1" aria-label="' + esc(t('map.fit')) + '">' + ic('fit', 18) + '</button></div>';
+      o += '<div class="attr">' + esc(t('map.attrib', { provider: provName() })) + '</div>';
+      if (!S.noGps) o += '<button class="chip noloc" data-noloc="1">' + ic('pinoff', 16) + esc(p('map.noloc_chip', NOLOC)) + '</button>';
+      o += '<div class="sr" role="status">' + esc(p('map.in_view', node.kids.length)) + '</div>';
+    }
+    if (S.map === 'error') o += '<div class="card-c"><div class="cc" role="alert"><div class="tile warn">' + ic('warn', 30) + '</div><h2>' + esc(t('map.err_title')) + '</h2><p>' + esc(t('map.err_text')) + '</p><div class="btns"><button class="btn" data-view="place">' + esc(t('map.err_place')) + '</button><button class="btn pri" data-retry="1">' + esc(t('map.retry')) + '</button></div></div></div>';
+    if (S.noGps) o += '<div class="card-c"><div class="cc"><div class="tile">' + ic('pin', 30) + '</div><h2>' + esc(t('map.empty_title')) + '</h2><p>' + esc(t('map.empty_text')) + '</p></div></div>';
+    if (S.leaf) o += panel(findAny(S.leaf));
+    return o + '</div>';
+  }
+  function panel(leaf) {
+    var n = Math.min(leaf.c, 24), phone = S.dev === 'phone', g = '';
+    for (var i = 0; i < n; i++) g += '<button class="ph" data-open="1" aria-label="' + esc(t('photos')) + ' ' + (i + 1) + '" style="background-image:' + art(leaf.seed * 3 + i) + '"><span class="tick"></span></button>';
+    return '<div class="panel ' + (phone ? 'sheet' : 'desk') + '" role="dialog" aria-label="' + esc(nm(leaf)) + '">' + (phone ? '<div class="grab"></div>' : '') + '<div class="phd"><div class="grow" style="min-width:0"><h2 class="trunc">' + esc(nm(leaf)) + '</h2><span class="small num">' + p('photos', leaf.c) + '</span></div><button class="xbtn" data-closepanel="1" aria-label="' + esc(t('close')) + '">' + ic('close', 16) + '</button></div><div class="pgrid">' + g + '</div></div>';
+  }
+  function intro() {
+    return '<div class="mapwrap"><div class="mapart">' + mapSVG(4, true) + '</div><div class="card-c"><div class="cc"><div class="tile">' + ic('map', 30) + '</div><h2>' + esc(t('map.intro_title')) + '</h2><p class="pv">' + esc(t('map.privacy', { provider: provName() })) + '</p><p class="alt">' + esc(t('map.intro_alt')) + '</p><div class="btns"><button class="btn" data-view="date">' + esc(t('map.not_now')) + '</button><button class="btn pri" data-mapon="1">' + esc(t('map.turn_on')) + '</button></div></div></div></div>';
+  }
+  function content() {
+    if (S.page === 'settings') return settings();
+    if (S.view === 'map') return S.mapOn ? mapView() : intro();
+    var sc = '<div class="scroll" id="sc">' + sections(S.view) + '</div><div class="scrub" aria-hidden="true">' + (S.view === 'place' ? '<b>PT</b><i></i><b>JP</b><i></i><b>TW</b><i></i><b>IS</b>' : '<b>2026</b><i></i><i></i><b>2025</b><i></i><b>2024</b>') + '</div>';
+    return sc;
+  }
+
+  function settings() {
+    var o = '<div class="scroll"><div class="set"><h1>' + esc(t('set.title')) + '</h1><h2>' + esc(t('set.photos')) + '</h2>';
+    if (S.providers === 0) {
+      o += '<div class="sc none"><div class="tile">' + ic('map', 28) + '</div><h3>' + esc(t('set.none_title')) + '</h3><p>' + esc(t(S.admin ? 'set.none_admin' : 'set.none_member')) + '</p>' + (S.admin ? '<button class="btn pri">' + esc(t('set.guide')) + '</button>' : '') + '</div><p class="foot">' + esc(t('set.group_note')) + '</p>';
+    } else {
+      o += '<div class="sc"><div class="sr2"><span class="l">' + esc(t('set.map_toggle')) + '</span><button class="sw" role="switch" aria-checked="' + S.mapOn + '" data-sw="1" aria-label="' + esc(t('set.map_toggle')) + '"></button></div>';
+      o += '<div class="sr2"><span class="l">' + esc(t('set.provider')) + '</span>' + (S.providers === 2 ? seg(t('set.provider'), [['google', t('set.google')], ['amap', t('set.amap')]], S.prov, 'prov') : '<span class="small">' + esc(t('set.provider_fixed', { provider: provName() })) + '</span>') + '</div></div>';
+      o += '<p class="foot">' + esc(t('map.privacy', { provider: provName() })) + ' ' + esc(t('set.group_note')) + '</p>';
+    }
+    return o + '</div></div>';
+  }
+
+  function lightbox() {
+    var phone = S.dev === 'phone', place = findAny('alf');
+    var mapOK = S.providers > 0, mini;
+    if (!mapOK) mini = '';
+    else if (!S.mapOn) mini = '<div class="mini off"><span style="font-size:13px;color:rgba(255,255,255,.72)">' + esc(t('map.intro_title')) + '</span><button class="btn" data-view="map" data-closelb="1">' + esc(t('lb.show_on_map')) + '</button></div>';
+    else mini = '<button class="mini map-dark" data-view="map" data-closelb="1" data-leaf="alf" aria-label="' + esc(t('lb.map_aria') + ': ' + nm(place) + '. ' + t('lb.open_map')) + '"><div class="mapart" style="position:absolute;inset:0">' + mapSVG(31, false) + '</div><span class="pin"><span class="th" style="background-image:' + art(21 * 5) + '"></span></span></button>';
+    var info = '<aside class="lbinfo" aria-label="' + esc(t('info')) + '">' + (phone ? '<div class="grab" style="background:rgba(255,255,255,.3)"></div><div style="height:12px"></div>' : '') + '<h3>IMG_2041.jpg</h3>' +
+      '<div class="irow"><span>' + esc(S.lang === 'en' ? 'Date' : '日期') + '</span><span>' + esc(new Intl.DateTimeFormat(loc, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(2026, 9, 12, 17, 42))) + '</span></div>' +
+      '<div class="irow"><span>' + esc(t('lb.camera')) + '</span><span>24 mm f/1.8</span></div><div class="irow"><span>' + esc(t('lb.size')) + '</span><span class="num">4032 × 3024 · 3.1 MB</span></div>' +
+      '<div class="iplace"><div class="lab">' + esc(t('lb.place')) + '</div><div class="nm">' + esc(nm(place)) + '<small>' + esc(C.pt.cities[0].n[LI[S.lang]] + ', ' + C.pt.n[LI[S.lang]]) + '</small></div>' + mini +
+      '<div class="coords"><span class="num" aria-label="' + esc(t('lb.coords')) + '">38.7139° N, 9.1394° W</span>' + (mapOK && S.mapOn ? '<a role="button" tabindex="0" data-view="map" data-closelb="1" data-leaf="alf">' + esc(t('lb.open_map')) + '</a>' : '') + '</div></div></aside>';
+    return '<div class="lbw" data-backdrop="1"><div class="lb" role="dialog" aria-modal="true" aria-label="IMG_2041.jpg"><div class="lbtop"><button class="gb" data-closelb="1" aria-label="' + esc(t('close')) + '">' + ic('close', 18) + '</button><div class="t trunc"><b class="trunc">IMG_2041.jpg</b><span>' + esc(new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(new Date(2026, 9, 12))) + '</span></div><button class="gb" aria-label="' + esc(t('share')) + '">' + ic('share', 18) + '</button><button class="gb" aria-label="' + esc(t('download')) + '">' + ic('download', 18) + '</button><button class="gb" data-info="1" aria-pressed="' + S.info + '" aria-label="' + esc(t('info')) + '">' + ic('info', 18) + '</button><button class="gb" aria-label="' + esc(t('trash')) + '">' + ic('trash', 18) + '</button></div><div class="lbstage"><div class="lbimg" style="background-image:' + art(66) + '"></div></div>' + (S.info ? info : '') + '</div></div>';
+  }
+
+  function shell() {
+    var phone = S.dev === 'phone', title = S.page === 'settings' ? t('set.title') : t('photos');
+    var toolbar = S.page === 'settings' ? '' : (phone ? '' : '<div class="bar"><h1 class="grow">' + esc(t('photos')) + '</h1>' + (S.view === 'date' ? seg(t('zoom'), [['d', t('days')], ['m', t('months')], ['y', t('years')]], 'd', 'zoomx') : '') + viewSeg() + '</div>');
+    var off = S.net === 'off' ? '<div class="stat" role="status">' + ic('wifi', 16) + esc(t('map.offline')) + '</div>' : '';
+    var main = '<div class="main">' + toolbar + off + '<div style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column">' + content() + '</div></div>';
+    if (!phone) {
+      var nv = function (k, i, cur) { return '<a class="nav"' + (cur ? ' aria-current="page"' : '') + '>' + ic(i, 20) + esc(t(k)) + '</a>'; };
+      return '<div class="app desk"><nav class="side"><div class="mode"><button aria-pressed="false">' + (S.lang === 'en' ? 'Drive' : S.lang === 'zh-Hans' ? '云盘' : '雲端硬碟') + '</button><button aria-pressed="true">' + esc(t('photos')) + '</button></div>' + nv('photos', 'photo', S.page === 'photos') + nv('nav.albums', 'albums') + nv('nav.explore', 'explore') + nv('nav.library', 'library') + '<div class="grow"></div>' + '<a class="nav" data-settings="1"' + (S.page === 'settings' ? ' aria-current="page"' : '') + '>' + ic('settings', 20) + esc(t('nav.settings')) + '</a></nav>' + main + (S.lb ? lightbox() : '') + '</div>';
+    }
+    var head = '<div class="phbar"><h1>' + esc(title) + '</h1>' + (S.page === 'photos' ? viewSeg() : '') + '</div>';
+    var tab = function (k, i, cur) { return '<button' + (cur ? ' aria-current="page"' : '') + '>' + ic(i, 24) + esc(t(k)) + '</button>'; };
+    return '<div class="app phone coarse">' + head + main + (S.view === 'date' && S.page === 'photos' && !S.lb ? '<div class="zoompill" role="radiogroup" aria-label="' + esc(t('zoom')) + '"><button role="radio" aria-checked="true">' + esc(t('days')) + '</button><button role="radio" aria-checked="false">' + esc(t('months')) + '</button><button role="radio" aria-checked="false">' + esc(t('years')) + '</button></div>' : '') + '<nav class="tabs">' + tab('photos', 'photo', S.page === 'photos') + tab('nav.albums', 'albums') + tab('nav.explore', 'explore') + '<button data-settings="1"' + (S.page === 'settings' ? ' aria-current="page"' : '') + '>' + ic('settings', 24) + esc(t('nav.settings')) + '</button></nav>' + (S.lb ? lightbox() : '') + '</div>';
+  }
+
+  /* ---- states (dock) ---- */
+  var STATES = {
+    date: { view: 'date' }, place: { view: 'place' }, 'place-end': { view: 'place', end: 1 },
+    map: { view: 'map' }, 'map-zoom': { view: 'map', path: ['eu'] }, 'map-panel': { view: 'map', path: ['eu', 'lis'], leaf: 'alf' }, 'map-leaf': { view: 'map', path: ['eu'], leaf: 'por' },
+    'map-intro': { view: 'map', mapOn: false }, 'map-loading': { view: 'map', map: 'loading' }, 'map-error': { view: 'map', map: 'error' }, 'map-offline': { view: 'map', map: 'offline', net: 'off' }, 'map-empty': { view: 'map', noGps: true },
+    lightbox: { view: 'place', lb: true }, 'lightbox-map-off': { view: 'place', lb: true, mapOn: false }, 'lightbox-no-provider': { view: 'place', lb: true, providers: 0 },
+    'no-provider': { view: 'date', providers: 0 },
+    settings: { page: 'settings' }, 'settings-one': { page: 'settings', providers: 1 }, 'settings-off': { page: 'settings', mapOn: false }, 'settings-none-admin': { page: 'settings', providers: 0, admin: true }, 'settings-none-member': { page: 'settings', providers: 0 }
+  };
+  function apply(st) { var d = { view: 'date', providers: 2, mapOn: true, admin: false, path: [], leaf: null, lb: false, info: true, net: 'on', map: 'ok', noGps: false, page: 'photos', end: 0 }; var s = STATES[st] || {}; Object.keys(d).forEach(function (k) { S[k] = s[k] !== undefined ? s[k] : d[k]; }); S.state = st; }
+
+  function dock() {
+    var o = function (id, label, opts, cur) { return '<label>' + label + '<select id="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'; };
+    return '<b>R-099 Photos by place and map</b>' + o('d-dev', 'Device', [['desktop', 'Desktop'], ['phone', 'Phone 390']], S.dev) + o('d-theme', 'Theme', [['light', 'Light'], ['dark', 'Dark']], document.documentElement.getAttribute('data-theme')) + o('d-lang', 'Language', [['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文']], S.lang) + o('d-state', 'State', Object.keys(STATES).map(function (k) { return [k, k]; }), S.state) + '<label><input type="checkbox" id="d-rm"' + (S.rm ? ' checked' : '') + '> Reduced motion</label>';
+  }
+
+  function render() {
+    var h = document.documentElement; h.lang = S.lang;
+    var dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); h.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.body.classList.toggle('rm', S.rm);
+    loc = S.lang === 'en' ? 'en' : S.lang === 'zh-Hans' ? 'zh-Hans-CN' : 'zh-Hant-TW';
+    $('#dock').innerHTML = dock(); $('#stage').className = S.dev === 'phone' ? 'phone' : ''; $('#stage').innerHTML = shell();
+    var sc = $('#sc'); if (sc && S.end) sc.scrollTop = sc.scrollHeight;
+    var u = new URLSearchParams({ state: S.state, lang: S.lang, theme: S.theme === 'auto' ? (dark ? 'dark' : 'light') : S.theme, dev: S.dev }); if (S.rm) u.set('rm', '1'); history.replaceState(null, '', '?' + u);
+  }
+  function zoomTo(id, kids) {
+    var n = find(S.path), el = $('#mapart'), pin = $('[data-pin="' + id + '"]');
+    var go = function () { if (kids) S.path = S.path.concat(id); else S.leaf = id; render(); };
+    if (el && pin && kids && !S.rm) { el.style.transformOrigin = pin.style.left + ' ' + pin.style.top; el.classList.add('zin'); $('.pins').classList.add('fade-out'); setTimeout(go, 300); } else go();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view],[data-pin],[data-open],[data-closelb],[data-closepanel],[data-info],[data-mapon],[data-sw],[data-prov],[data-up],[data-zin],[data-zout],[data-fit],[data-noloc],[data-retry],[data-settings],[data-backdrop]');
+    if (!b) { if (S.leaf && S.view === 'map' && !e.target.closest('.panel,.ctl,.chip')) { S.leaf = null; render(); } return; }
+    if (b.dataset.backdrop && e.target !== b) return;
+    var d = b.dataset;
+    if (d.closelb || d.backdrop) S.lb = false;
+    if (d.view) { S.view = d.view; S.page = 'photos'; S.leaf = d.leaf || (d.view === 'map' && d.closelb ? S.leaf : null); if (d.leaf) { S.path = ['eu', 'lis']; } if (d.view !== 'map') { S.path = []; } S.map = 'ok'; }
+    else if (d.pin) { var k = findAny(d.pin); zoomTo(d.pin, !!k.kids); return; }
+    else if (d.open) { S.lb = true; }
+    else if (d.closepanel) S.leaf = null;
+    else if (d.info) S.info = !S.info;
+    else if (d.mapon) S.mapOn = true;
+    else if (d.sw) S.mapOn = !S.mapOn;
+    else if (d.prov) S.prov = d.prov;
+    else if (d.up) { S.path = S.path.slice(0, -1); S.leaf = null; }
+    else if (d.zin) { var f = find(S.path).kids[0]; if (f && f.kids) { S.path = S.path.concat(f.id); } }
+    else if (d.zout) { S.path = S.path.slice(0, -1); S.leaf = null; }
+    else if (d.fit) { S.path = []; S.leaf = null; }
+    else if (d.noloc) S.leaf = 'noloc-x';
+    else if (d.retry) S.map = 'loading';
+    else if (d.settings) S.page = 'settings';
+    if (S.leaf === 'noloc-x') { TREE.kids.push({ id: 'noloc-x', n: [t('no_location'), t('no_location'), t('no_location')], c: NOLOC, seed: 17, x: 0, y: 0 }); }
+    render();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (S.lb) S.lb = false; else if (S.leaf) S.leaf = null; else return; render(); });
+  document.addEventListener('change', function (e) {
+    var id = e.target.id; if (!id) return;
+    if (id === 'd-dev') S.dev = e.target.value; if (id === 'd-lang') { S.lang = e.target.value; localStorage.setItem('lang', S.lang); }
+    if (id === 'd-theme') S.theme = e.target.value; if (id === 'd-state') apply(e.target.value); if (id === 'd-rm') S.rm = e.target.checked;
+    render();
+  });
+  apply(STATES[S.state] ? S.state : 'map'); render();
+})();
