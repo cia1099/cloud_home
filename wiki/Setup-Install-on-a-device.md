@@ -11,6 +11,7 @@ Putting Cloud Home on the small computer at home is described once, in full, in 
 - A small always-on computer at home: Linux (x86-64 or ARM64, systemd) or a Mac with Apple silicon.
 - An external drive you plug into it. Your files and the database live on the drive.
 - Administrator rights for the install.
+- A stable way to reach the box from your other devices: reserve a fixed address for it in your router (or use its `.local` name). An address handed out automatically can change, and then bookmarks and Google or map key restrictions that name it stop working.
 
 ## Steps
 
@@ -30,7 +31,7 @@ Updates and going back to the previous version: [Updates and rollback](Updates-a
 
 ## Check it works
 
-Open `http://<box-address>:8080/` in a browser from another device on the home network. The sign-in page appears.
+Open `http://<box-address>:8080/` in a browser. The sign-in page appears. From another device on the home network this works once `SERVER_HOST=0.0.0.0` is set in `/opt/cloud_home/.env` (the default `127.0.0.1` serves only the computer itself); restart the service after changing it.
 
 ## If it fails
 

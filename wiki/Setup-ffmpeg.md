@@ -24,7 +24,7 @@ FFMPEG_PATH=<path-to-ffmpeg>
 
 ### 2. Option B: install a full ffmpeg from Settings
 
-Many system packages lack some codecs. The owner (the person who knows the admin password, signed in from the home network) can press Install ffmpeg in Settings, Media. The box downloads a fixed, known build for your computer, checks it against a SHA-256 value that ships with Cloud Home, runs a short self-test (including converting one second of video), and keeps it only if the test passes. It goes under the data folder; no administrator rights are needed and updates do not remove it.
+Many system packages lack some codecs. The owner (the person who knows the admin password, signed in from the home network) can press Install ffmpeg in Settings, Media. The box downloads a fixed, known build for your computer, checks it against a SHA-256 value that ships with Cloud Home, runs a short self-test (including converting one second of video), and keeps it only if the test passes. It is kept in an `ffmpeg` folder in the box’s install folder, next to `versions` (`/opt/cloud_home/ffmpeg` on an installed box); updates do not remove it.
 
 A type of computer without a trustworthy build has no Install button. Everyone else sees “ask the owner”.
 
@@ -45,7 +45,7 @@ TRANSCODE_MAX_JOBS=1
 
 Settings, Media shows which ffmpeg is in use and, in plain words, which formats it can read and write. Then open a folder with a video: it gets a poster and a duration the first time someone looks.
 
-With conversion on, open an MKV or AVI file and press Convert for playback. The details of what plays are in [Video and audio formats](Video-and-audio-formats).
+With conversion on, open an MKV or AVI file and press Convert for Playback. The details of what plays are in [Video and audio formats](Video-and-audio-formats).
 
 ## If it fails
 

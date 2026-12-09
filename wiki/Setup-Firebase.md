@@ -43,7 +43,7 @@ Open the Sign-in method tab, choose Google, switch Enable on, pick your own emai
 
 Authentication, Settings tab, Authorized domains, Add domain. Add every address you open the box from, host name only (no https://, no port, no path):
 
-`localhost` (the computer the box runs on), its address on your home network (for example `192.168.1.20`; Firebase accepts an exact IP address), its name if you use one, and your own domain if you have one. `localhost` and the project’s own `firebaseapp.com` domain are normally listed already.
+`localhost` (the computer the box runs on), its address on your home network (for example `192.168.1.20`; Firebase accepts an exact IP address, but an address the router hands out automatically can change, so reserve a fixed address for the box in the router or prefer its `.local` name), its name if you use one, and your own domain if you have one. `localhost` and the project’s own `firebaseapp.com` domain are normally listed already.
 
 A page opened from a host that is not on this list cannot sign in: add the exact host you open the box with, an IP address or a name, without the port. Changes in the Firebase console can take a few minutes. A browser that tried before may keep the old settings, so retry in a private window, or clear the site data of `<project>.firebaseapp.com` and of the box’s address. The sign-in screen tells you which host it was opened from when this happens.
 
@@ -83,9 +83,9 @@ curl http://<box-address>/api/v1/auth/providers
 
 ### 2. Sign in once
 
-Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. The email must already belong to an account on the box (or an invitation): a valid Google sign-in alone never creates access.
+Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (`REGISTRATION_MODE`, default `approval`: it waits for you to approve it; `open`: active at once; `closed`: refused). See [Configuration](Configuration).
 
-Repeat from each address you plan to use and note which ones work; that is the answer to [decision A-015](https://report.cia1099.cloudns.ch/decisions/#A-015).
+Repeat from each address you plan to use, and note which ones work. A real Google sign-in has worked from `http://127.0.0.1:8080` in a private window (owner test, [A-015](https://report.cia1099.cloudns.ch/decisions/#A-015)); other addresses depend on the authorized domains above.
 
 ## If it fails
 
@@ -113,7 +113,7 @@ The browser or page does not allow the Google window. Retry in a private window,
 
 Allow pop-ups for the box’s address in the browser and press the button again.
 
-**The sign-in screen says Firebase rejected the settings (`auth/invalid-api-key`, `auth/configuration-not-found`, `auth/internal-error`)**
+**The sign-in screen says Firebase rejected the settings (`auth/invalid-api-key`, `auth/invalid-app-credential`, `auth/configuration-not-found`, `auth/internal-error`)**
 
 One of `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` and `FIREBASE_APP_ID` does not match the Web app, or the API key is restricted (Google Cloud console, Credentials) to websites that do not include the address you opened the box from. Copy the values again and loosen or correct the restriction, then restart the box.
 
@@ -121,9 +121,9 @@ One of `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` and `FIREBASE_APP_ID` does not
 
 Google is not switched on under Authentication, Sign-in method. Enable it and save.
 
-**Google sign-in succeeds but the box refuses the account**
+**Google sign-in succeeds but the box does not let you in**
 
-That is on purpose: the Google email has to belong to an existing account or an invitation on the box. Create or invite the account first, then sign in again.
+The box applies its registration rule to a new Google account: in `approval` mode it waits until you approve it (“The administrator has not approved this account yet”), in `closed` mode it is refused (“This Cloud Home is not accepting new accounts”). If the email already belongs to an account whose address is not verified yet, the box refuses to merge them: sign in with the password and verify the email first.
 
 **The box rejects the sign-in after the popup closes**
 

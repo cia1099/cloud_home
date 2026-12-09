@@ -21,6 +21,7 @@ export const INSTALL: Guide = {
             ['A small always-on computer at home: Linux (x86-64 or ARM64, systemd) or a Mac with Apple silicon.', '家里一台常开的小电脑：Linux（x86-64 或 ARM64，带 systemd）或 Apple 芯片的 Mac。'],
             ['An external drive you plug into it. Your files and the database live on the drive.', '一块插在它上面的外接硬盘。你的文件和数据库都放在这块硬盘上。'],
             ['Administrator rights for the install.', '安装需要管理员权限。'],
+            ['A stable way to reach the box from your other devices: reserve a fixed address for it in your router (or use its `.local` name). An address handed out automatically can change, and then bookmarks and Google or map key restrictions that name it stop working.', '一个能从其他设备稳定访问设备的办法：在路由器里为它保留一个固定地址（或使用它的 `.local` 名称）。自动分配的地址可能会变，一变，书签以及按该地址设置的 Google、地图密钥限制就会失效。'],
           ],
         },
       ],
@@ -49,7 +50,7 @@ export const INSTALL: Guide = {
     {
       id: 'check',
       title: ['Check it works', '检查是否正常'],
-      blocks: [['Open `http://<box-address>:8080/` in a browser from another device on the home network. The sign-in page appears.', '在家庭网络里的另一台设备上用浏览器打开 `http://<设备地址>:8080/`，会出现登录页面。']],
+      blocks: [['Open `http://<box-address>:8080/` in a browser. The sign-in page appears. From another device on the home network this works once `SERVER_HOST=0.0.0.0` is set in `/opt/cloud_home/.env` (the default `127.0.0.1` serves only the computer itself); restart the service after changing it.', '用浏览器打开 `http://<设备地址>:8080/`，会出现登录页面。要从家庭网络里的另一台设备打开，需要先在 `/opt/cloud_home/.env` 里设置 `SERVER_HOST=0.0.0.0`（默认的 `127.0.0.1` 只服务这台电脑本身），改完后重启服务。']],
     },
     {
       id: 'fails',
