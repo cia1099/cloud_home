@@ -941,7 +941,7 @@ export const zhHant: Messages = {
   'map.noloc.one': '{n} 張照片沒有位置資訊',
   'map.noloc.other': '{n} 張照片沒有位置資訊',
   'map.intro_title': '查看照片的拍攝地點',
-  'map.privacy': '地圖由你的瀏覽器從 {provider} 載入，{provider} 能看到你查看的區域；Cloud Home 絕不會把照片的位置傳送給任何人。',
+  'map.privacy': '地圖由你的瀏覽器從 {provider} 載入，該供應商能看到你查看的區域；Cloud Home 絕不會把照片的位置傳送給任何人。',
   'map.turn_on': '開啟地圖',
   'map.not_now': '暫時不要',
   'map.intro_alt': '沒有地圖時，「依地點」仍可使用。',

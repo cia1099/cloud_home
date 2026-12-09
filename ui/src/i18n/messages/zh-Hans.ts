@@ -940,7 +940,7 @@ export const zhHans: Messages = {
   'map.noloc.one': '{n} 张照片没有位置信息',
   'map.noloc.other': '{n} 张照片没有位置信息',
   'map.intro_title': '查看照片的拍摄地点',
-  'map.privacy': '地图由你的浏览器从 {provider} 载入，{provider} 能看到你查看的区域；Cloud Home 绝不会把照片的位置发送给任何人。',
+  'map.privacy': '地图由你的浏览器从 {provider} 载入，该提供方能看到你查看的区域；Cloud Home 绝不会把照片的位置发送给任何人。',
   'map.turn_on': '开启地图',
   'map.not_now': '暂不',
   'map.intro_alt': '没有地图时，“按地点”仍可使用。',

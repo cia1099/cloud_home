@@ -368,10 +368,10 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                 <dd className="num">{bytes(photo.size_bytes)}</dd>
               </div>
               {photo.gps && (
-                <div className="iplace">
+                <div className="mp-place">
                   <dt>{t('lb.place')}</dt>
                   {where && (
-                    <dd className="nm">
+                    <dd className="mp-nm">
                       {where.city}
                       {where.country && <small>{where.country}</small>}
                     </dd>
@@ -381,7 +381,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                       {maps.enabled ? (
                         <MiniMap provider={maps.provider} id={photo.id} gps={photo.gps} onOpen={onOpenInMap} />
                       ) : (
-                        <div className="mini off">
+                        <div className="mp-mini off">
                           <Icon name="map" size={22} />
                           <button type="button" className="btn" onClick={onOpenInMap}>
                             {t('lb.show_on_map')}
@@ -390,11 +390,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                       )}
                     </dd>
                   )}
-                  <dd className="coords">
+                  <dd className="mp-coords">
                     <span className="sr">{t('lb.coords')}</span>
                     <span className="num">{formatCoords(photo.gps.latitude, photo.gps.longitude, tag)}</span>
                     {maps.provider && maps.enabled && onOpenInMap && (
-                      <button type="button" className="link" onClick={onOpenInMap}>
+                      <button type="button" className="mp-link" onClick={onOpenInMap}>
                         {t('lb.open_map')}
                       </button>
                     )}

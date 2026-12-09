@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { thumbnailUrl } from '../api/files'
 import type { Gps } from '../api/photos'
 import { useI18n } from '../i18n/useI18n'
+import './maps.css'
 import type { MapProvider } from './provider'
 
 const ZOOM = 14
@@ -28,11 +29,11 @@ export function MiniMap({ provider, id, gps, onOpen }: { provider: MapProvider; 
   }, [provider, id, locale]) // the coordinates belong to the photo `id`
 
   return (
-    <button type="button" className="mini map-dark" aria-label={t('lb.map_aria')} title={t('lb.open_map')} onClick={onOpen}>
-      <div ref={host} className="maphost" />
-      {failed && <div className="mapskel still" />}
-      <span className="pin" aria-hidden="true">
-        <span className="th" style={{ backgroundImage: `url(${thumbnailUrl(id, 256)})` }} />
+    <button type="button" className="mp-mini map-dark" aria-label={t('lb.map_aria')} title={t('lb.open_map')} onClick={onOpen}>
+      <div ref={host} className="mp-host" />
+      {failed && <div className="mp-skel still" />}
+      <span className="mp-pin" aria-hidden="true">
+        <span className="mp-th" style={{ backgroundImage: `url(${thumbnailUrl(id, 256)})` }} />
       </span>
     </button>
   )

@@ -13,6 +13,7 @@ import { useOnline } from '../shell/useOnline'
 import { useTheme } from '../theme/useTheme'
 import { PROVIDER_LABEL } from './choice'
 import { pinSize, type Pin, type Placed } from './cluster'
+import './maps.css'
 import { MapController, type MapSnapshot } from './controller'
 import type { MapProvider } from './provider'
 import { useMaps } from './useMaps'
@@ -24,9 +25,9 @@ const noSubscribe = () => () => undefined
 
 function MapCard({ icon, tone, title, children }: { icon: IconName; tone?: 'warn'; title: string; children: ReactNode }) {
   return (
-    <div className="card-c">
-      <div className="cc">
-        <span className={tone ? `tile ${tone}` : 'tile'} aria-hidden="true">
+    <div className="mp-card">
+      <div className="mp-cc">
+        <span className={tone ? `mp-tile ${tone}` : 'mp-tile'} aria-hidden="true">
           <Icon name={icon} size={30} />
         </span>
         <h2>{title}</h2>
@@ -42,23 +43,23 @@ function PhotosPanel({ photos, sheet, onClose, onOpen }: { photos: readonly Plac
   const [shown, setShown] = useState(PANEL_PAGE)
   const title = new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'long', timeZone: 'UTC' }).format(Date.parse(photos[0].taken_at))
   return (
-    <aside className={sheet ? 'panel sheet' : 'panel desk'} aria-label={title}>
-      {sheet && <div className="grab" aria-hidden="true" />}
-      <div className="phd">
+    <aside className={sheet ? 'mp-panel sheet' : 'mp-panel desk'} aria-label={title}>
+      {sheet && <div className="mp-grab" aria-hidden="true" />}
+      <div className="mp-phd">
         <h2 className="grow trunc">{title}</h2>
         <span className="small">{tn('photos.count', photos.length)}</span>
-        <button type="button" className="xbtn" aria-label={t('preview.close')} onClick={onClose}>
+        <button type="button" className="mp-x" aria-label={t('preview.close')} onClick={onClose}>
           <Icon name="x" size={16} />
         </button>
       </div>
-      <div className="pgrid">
+      <div className="mp-grid">
         {photos.slice(0, shown).map((photo) => (
-          <button key={photo.id} type="button" className="ph" aria-label={new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'full', timeStyle: 'short', timeZone: 'UTC' }).format(Date.parse(photo.taken_at))} onClick={() => onOpen(photo.id)}>
+          <button key={photo.id} type="button" className="mp-pt" aria-label={new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'full', timeStyle: 'short', timeZone: 'UTC' }).format(Date.parse(photo.taken_at))} onClick={() => onOpen(photo.id)}>
             <img src={thumbnailUrl(photo.id, 256)} alt="" loading="lazy" draggable={false} />
           </button>
         ))}
         {shown < photos.length && (
-          <button type="button" className="btn more" onClick={() => setShown(shown + PANEL_PAGE)}>
+          <button type="button" className="btn mp-more" onClick={() => setShown(shown + PANEL_PAGE)}>
             {t('files.search.more')}
           </button>
         )}
@@ -136,18 +137,18 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
 
   const down = status === 'failed' && online
   return (
-    <div className="mapview" onKeyDown={onKeyDown}>
+    <div className="mp-view" onKeyDown={onKeyDown}>
       {!online && (
-        <div className="stat" role="status">
+        <div className="mp-stat" role="status">
           <Icon name="wifioff" size={16} />
           {t('map.offline')}
         </div>
       )}
-      <div ref={box} className="mapwrap" role="region" aria-label={t('map.region')} onClick={(event) => event.target === event.currentTarget && setPanel(null)}>
-        <div ref={host} className="maphost" />
-        {status !== 'ready' && <div className="mapskel" />}
+      <div ref={box} className="mp-wrap" role="region" aria-label={t('map.region')} onClick={(event) => event.target === event.currentTarget && setPanel(null)}>
+        <div ref={host} className="mp-host" />
+        {status !== 'ready' && <div className="mp-skel" />}
         {!down && (
-          <div className="pins" role="group" aria-label={t('map.region')}>
+          <div className="mp-pins" role="group" aria-label={t('map.region')}>
             {pins.map((pin) => {
               const count = pin.photos.length
               const size = pinSize(count)
@@ -156,7 +157,7 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
                 <button
                   key={pin.key}
                   type="button"
-                  className="pin"
+                  className="mp-pin"
                   style={{ left: pin.x, top: pin.y, '--ps': `${size}px` } as CSSProperties}
                   aria-label={label}
                   aria-pressed={panel?.[0].id === pin.key}
@@ -166,9 +167,9 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
                     setMenu({ anchor: { x: event.clientX, y: event.clientY }, pin })
                   }}
                 >
-                  <span className={count > 1 ? 'th stack' : 'th'} style={{ backgroundImage: `url(${thumbnailUrl(pin.photos[0].id, 256)})` }} />
-                  {count > 1 && <span className="bdg">{count}</span>}
-                  <span className="lbl">{label}</span>
+                  <span className={count > 1 ? 'mp-th stack' : 'mp-th'} style={{ backgroundImage: `url(${thumbnailUrl(pin.photos[0].id, 256)})` }} />
+                  {count > 1 && <span className="mp-bdg">{count}</span>}
+                  <span className="mp-lbl">{label}</span>
                 </button>
               )
             })}
@@ -178,27 +179,27 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
           {tn('map.in_view', pins.length)}
         </div>
         {status === 'loading' && (
-          <div className="chip loading" role="status">
+          <div className="mp-chip loading" role="status">
             <Icon name="spinner" size={16} className="spin" />
             {t('map.loading')}
           </div>
         )}
         {!panel && noLocation > 0 && (
-          <button type="button" className="chip noloc" onClick={onBrowsePlace}>
+          <button type="button" className="mp-chip noloc" onClick={onBrowsePlace}>
             <Icon name="pin" size={16} />
             {tn('map.noloc', noLocation)}
           </button>
         )}
-        <div className={panel && !phone ? 'ctl shift' : 'ctl'}>
-          <div className="zgrp">
-            <button type="button" className="cbtn" aria-label={t('map.zoom_in')} title={t('map.zoom_in')} onClick={() => controller?.zoomBy(1)}>
+        <div className={panel && !phone ? 'mp-ctl shift' : 'mp-ctl'}>
+          <div className="mp-zgrp">
+            <button type="button" className="mp-cbtn" aria-label={t('map.zoom_in')} title={t('map.zoom_in')} onClick={() => controller?.zoomBy(1)}>
               <Icon name="plus" size={18} />
             </button>
-            <button type="button" className="cbtn" aria-label={t('map.zoom_out')} title={t('map.zoom_out')} onClick={() => controller?.zoomBy(-1)}>
+            <button type="button" className="mp-cbtn" aria-label={t('map.zoom_out')} title={t('map.zoom_out')} onClick={() => controller?.zoomBy(-1)}>
               <Icon name="minus" size={18} />
             </button>
           </div>
-          <button type="button" className="cbtn" aria-label={t('map.fit')} title={t('map.fit')} onClick={() => controller?.fitAll()}>
+          <button type="button" className="mp-cbtn" aria-label={t('map.fit')} title={t('map.fit')} onClick={() => controller?.fitAll()}>
             <Icon name="map" size={18} />
           </button>
         </div>
@@ -206,7 +207,7 @@ function MapCanvas({ provider, points, api, focusId, noLocation, onBrowsePlace }
         {down && (
           <MapCard icon="alert" tone="warn" title={t('map.err_title')}>
             <p>{t('map.err_text')}</p>
-            <div className="btns">
+            <div className="mp-btns">
               <button type="button" className="btn" onClick={onBrowsePlace}>
                 {t('map.err_place')}
               </button>
@@ -243,13 +244,13 @@ export function MapScreen({ api, focusId, onLeave, onBrowsePlace }: { api: MapAp
   if (!maps.provider) return null
   if (!maps.enabled) {
     return (
-      <div className="mapview">
-        <div className="mapwrap">
-          <div className="mapskel still" />
+      <div className="mp-view">
+        <div className="mp-wrap">
+          <div className="mp-skel still" />
           <MapCard icon="map" title={t('map.intro_title')}>
-            <p className="pv">{t('map.privacy', { provider: t(PROVIDER_LABEL[maps.provider.id]) })}</p>
-            <p className="alt">{t('map.intro_alt')}</p>
-            <div className="btns">
+            <p className="mp-pv">{t('map.privacy', { provider: t(PROVIDER_LABEL[maps.provider.id]) })}</p>
+            <p className="mp-alt">{t('map.intro_alt')}</p>
+            <div className="mp-btns">
               <button type="button" className="btn" onClick={onLeave}>
                 {t('map.not_now')}
               </button>
@@ -262,13 +263,13 @@ export function MapScreen({ api, focusId, onLeave, onBrowsePlace }: { api: MapAp
       </div>
     )
   }
-  if (state.status === 'loading') return <div className="mapview"><div className="mapwrap"><div className="mapskel" role="status" aria-label={t('map.loading')} /></div></div>
+  if (state.status === 'loading') return <div className="mp-view"><div className="mp-wrap"><div className="mp-skel" role="status" aria-label={t('map.loading')} /></div></div>
   if (state.status === 'error') return <LoadError error={state.error} onRetry={reload} />
   if (state.data.length === 0) {
     return (
-      <div className="mapview">
-        <div className="mapwrap">
-          <div className="mapskel still" />
+      <div className="mp-view">
+        <div className="mp-wrap">
+          <div className="mp-skel still" />
           <MapCard icon="pin" title={t('map.empty_title')}>
             <p>{t('map.empty_text')}</p>
           </MapCard>

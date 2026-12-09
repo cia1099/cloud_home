@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import '../maps/maps.css'
 import { Icon } from '../components/Icon'
 import { Switch } from '../components/Switch'
 import { useI18n } from '../i18n/useI18n'
@@ -15,8 +16,8 @@ export function MapSettings() {
   if (!maps.provider) {
     return (
       <div className="cell-list">
-        <div className="cell none">
-          <span className="tile" aria-hidden="true">
+        <div className="cell mp-none">
+          <span className="mp-tile" aria-hidden="true">
             <Icon name="map" size={26} />
           </span>
           <div className="lbl">{t('mapset.none_title')}</div>
