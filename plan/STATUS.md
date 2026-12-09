@@ -16,6 +16,7 @@ The report site (R-001) has its first edition built and published; it is in revi
 | Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
 
 ## Active tasks
+- 2026-12-09 (session 33): A-017 (forget known devices after reset?) added to APPROVALS; report 2026-12-09-1700-r092-decision deployed. Waiting on owner: A-017.
 - 2026-12-09 (session 32) FINAL: R-092 change MERGED (review; ui 350 tests, cargo 300+80+12+7). No workers active. Not done: real-phone check, report deploy. Owner decision: reset keeps already-known devices known (forget them on reset?). Waiting on owner: maps keys, A-015, A-014.
 - 2026-12-09 (session 31) FINAL: issue #74 processed (R-084 done). R-099 Apple Maps link MERGED (review; ui 345 tests, build ok; untested on a real iPhone; Apple URL and GCJ-02 in China from memory). No workers active. Waiting on owner: maps keys, A-015, A-014.
 - 2026-12-09 (session 30) FINAL: R-099 place card + focus fixes MERGED (review; ui 340 tests; r099 e2e 26/26 by worker, fake providers). Report 2026-12-09-1500-place-card deployed (200). No workers active. Waiting on owner: maps keys for live check, designer questions (defaults used), A-015, A-014. Gaps: /photos/map lacks place, no /places/lookup, geocoders unverified live.

@@ -174,3 +174,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 用真实服务商做实机检查需要你的密钥，而 Google Maps 超出每月免费额度后可能计费。
 - zh Risk: 低到中。Google 需要绑定结算账户；请把密钥限制在你的域名/来源，并设置预算提醒。浏览器密钥本质上是公开的。没有密钥时，按地点分组仍可用，只是不显示地图。
 - zh If approved: 你告知密钥就位后，我运行一次真实服务商的浏览器测试。 zh If denied: 地图保持构建但关闭；按地点分组照常可用。Apple 地图继续推迟，直到你的开发者会员恢复。
+
+### A-017 [ ] After a password reset, should every already-known device count as new again? (R-092) — 2026-12-09 — requested by manager
+- What: after a password reset, should every already-known device count as new again, so the next sign-in on each one sends the new-device alert (or needs approval when *Approve new devices* is on)? Approve = a reset forgets known devices (small change in `src/chat/reset.rs`, with a test). Deny = keep known devices known (today's behaviour).
+- Why: today a reset signs out all sessions but leaves device tokens known, so a thief's device that was already known would sign in again without any alert.
+- Risk: low. Cost of approving is one alert (or one approval tap) per own device after a reset.
+- Manager recommendation: approve. A reset usually follows a suspected leak, and one extra alert per own device is a small price.
+- If approved: backend-engineer makes the reset forget the user's known devices, with a test; I report it. If denied: no code change; the R-092 tests already prove the current behaviour.
+- zh title: 重置密码后，所有已知设备是否重新视为新设备？（R-092）
+- zh What: 重置密码后，是否让每台已知设备重新算作“新设备”，使每台设备的下次登录都会发送新设备提醒（开启“批准新设备”时则需要批准）？同意 = 重置会清除已知设备（改动 `src/chat/reset.rs`，并加测试）。拒绝 = 已知设备保持已知（现状）。
+- zh Why: 目前重置会登出所有会话，但设备标记仍然有效，所以已被识别的盗用设备再次登录不会有任何提醒。
+- zh Risk: 低。代价是重置后你自己的每台设备会各收到一次提醒（或需点一次批准）。
+- zh 经理建议: 同意。重置通常发生在怀疑泄露之后，多一次提醒代价很小。
+- zh If approved: 后端工程师让重置清除该用户的已知设备并加测试，我再汇报。 zh If denied: 不改代码；R-092 的测试已证明现有行为。
