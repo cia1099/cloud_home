@@ -1,5 +1,6 @@
 import type { Bi } from '../shared/i18n.ts';
 import { loadApprovals, type Approval } from './approvals.ts';
+import { loadQuestions, type Question } from './questions.ts';
 import { loadBurndown, type Burndown } from './burndown.ts';
 import { loadGit, type GitCommit } from './git.ts';
 import { loadReports, type Report, type Tests } from './reports.ts';
@@ -24,6 +25,7 @@ export interface Site {
   status: SiteStatus;
   approvals: Approval[];
   pending: Approval[];
+  questions: Question[];
   burndown: Burndown;
   commits: GitCommit[];
   head: string | null;
@@ -64,6 +66,7 @@ export function loadSite(): Site {
     status: loadStatus(),
     approvals,
     pending: approvals.filter((a) => a.state === 'pending'),
+    questions: loadQuestions(),
     burndown: loadBurndown(),
     commits,
     head,

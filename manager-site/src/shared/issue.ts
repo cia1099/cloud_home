@@ -29,3 +29,6 @@ export const acceptRequirementUrl = (id: string, title: string): string =>
 /** `answer` is `approve` or `deny`. */
 export const decisionUrl = (id: string, title: string, answer: 'approve' | 'deny'): string =>
   issue(`[DECISION ${id}] ${answer}`, `**Decision ${id}: ${clip(title)}** — ${answer}\n\nNote (optional):\n`);
+
+export const answerQuestionUrl = (id: string, question: string): string =>
+  issue(`[ANSWER ${id}] ${clip(question)}`, `**Answer to ${id}: ${clip(question)}**\n\nYour answer:\n\n`);
