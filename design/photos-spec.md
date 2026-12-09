@@ -246,7 +246,4 @@ Table G of `design/glossary.md`. Rules: plural with `Intl.PluralRules` (English 
 
 ## 17. Open questions for the owner
 
-1. Names of the mode switch: **Drive** (云盘 / 雲端硬碟) and **Photos** (照片). Drive mode's sidebar item is "Files"; is "Drive" acceptable as the mode name or should it be "Files" | "Photos"?
-2. On a phone the mode switch is a tab, which swaps the whole tab bar. Is that acceptable, or should Photos be a fifth tab permanently with Albums/Explore/Library nested inside it (fewer swaps, deeper navigation)?
-3. Tapping a photo opens it (Google Photos style) and the tick selects; Drive's click-to-select model differs on purpose. Confirm.
-4. Is the "Select all N" for the whole stream wanted (needs a count and an ids endpoint)?
+Open questions moved to `plan/questions/R077-designer.md` (Q-R077-designer-1, 2). Settled: the mode names "Drive | Photos" and the phone tab (R-077, R-078).

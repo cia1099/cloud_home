@@ -150,10 +150,10 @@ Name sources, in order: (1) the **provider's address lookup** in the browser (`r
 |---|---|---|
 | Google Maps | `https://www.google.com/maps/dir/?api=1&destination={lat},{lng}` | website on desktop; on a phone the universal link opens the Google Maps app when installed. No `origin`, no `travelmode`. |
 | AMap (高德) | `https://uri.amap.com/navigation?to={lng},{lat},{name}&coordinate=gaode&callnative=1` | `{name}` = the card title, URL-encoded; `callnative=1` asks AMap's app to open on phones, the website otherwise. Longitude first. |
-| None, on a phone | `geo:{lat},{lng}?q={lat},{lng}({name})` | the OS offers its installed maps apps; caption "Opens your maps app." Android handles it; iOS does not (open question 14). Not shown on desktop. |
+| None, on a phone | `geo:{lat},{lng}?q={lat},{lng}({name})` | the OS offers its installed maps apps; caption "Opens your maps app." Android handles it; iOS uses the Apple Maps link instead (R-099 CHG). Not shown on desktop. |
 
 - **Coordinates.** `directionsUrl` takes WGS-84 and applies `toProviderCoords` inside the adapter, exactly as the pins do, so a destination in mainland China is not offset (`coordinate=gaode` tells AMap the values are already GCJ-02). The `geo:` link is WGS-84 as the scheme requires. Test: one point in Beijing and one in Taipei per provider (Taiwan is never converted).
-- **Which provider.** The one chosen in Settings (default rules: open question 4 of section 11). One button, no per-click chooser.
+- **Which provider.** The one chosen in Settings (default rules: Q-R099-designer-4). One button, no per-click chooser.
 - **Only from the user's own click (owner condition).** The link has an `href` and nothing else: no prefetch, no `window.open` on card open, no automatic redirect, no geolocation call, no analytics ping. Opening the card never contacts the route planner; the first request happens in the new tab after the user clicks or presses Enter. A test must assert that building the link makes no network request and that nothing opens before the click.
 - **No paid API, no route in our page** (A-016): Directions never draws a line on our map.
 - Unavailable: no coordinates (a photo without GPS has no card at all); no provider and not a touch device (button absent, nothing greyed out).
@@ -206,7 +206,7 @@ The card uses the glass tokens of the map overlays: `--glass-pop` (white 88 % / 
 
 ### 12.10 Owner rules checked for this change
 
-1 direct manipulation: pins, empty points and the place name act where they are; 2 global actions never hide: Upload and New folder stay in the toolbar while a card is open; 3 click away: Esc and the close button close, the lightbox card closes on a click outside it, the map side card moves rather than closes (open question 10); 4 show what will happen: the caption names the provider before the click, the spot marker shows the chosen point, the lookup shows its progress; 5 nothing runs out of sight: the lookup is one request per click and is cancelled when the card moves or closes, no timers, the link opens only on click; 6 same gesture and same label in map, lightbox and (later) shared pages; 7 keyboard and touch equivalents (12.9).
+1 direct manipulation: pins, empty points and the place name act where they are; 2 global actions never hide: Upload and New folder stay in the toolbar while a card is open; 3 click away: Esc and the close button close, the lightbox card closes on a click outside it, the map side card moves rather than closes (Q-R099-designer-7); 4 show what will happen: the caption names the provider before the click, the spot marker shows the chosen point, the lookup shows its progress; 5 nothing runs out of sight: the lookup is one request per click and is cancelled when the card moves or closes, no timers, the link opens only on click; 6 same gesture and same label in map, lightbox and (later) shared pages; 7 keyboard and touch equivalents (12.9).
 
 ## 10. Backend gaps (the current `/docs` does not give this)
 
@@ -221,17 +221,4 @@ The card uses the glass tokens of the map overlays: `--glass-pop` (white 88 % / 
 
 ## 11. Open questions for the owner (defaults used)
 
-1. **One control or two?** Default: one "View" control (By Date, By Place, Map) instead of a Group-by switch plus a map switch. Say if you want them separate.
-2. **Is Map remembered?** Default: no. Only By Date or By Place is remembered per device; Photos always opens as a grid so no provider is contacted unasked.
-3. **Where is the maps choice stored?** Default: per account (follows you to other devices), which needs backend gap 4; per device would not.
-4. **Provider choice when both exist and nothing is chosen:** default Google Maps, except when the interface language is 简体中文, where AMap is the default.
-5. **The first-time card:** default is a card inside the Map view (no dialog), repeating the Settings sentence. The sentence is the same everywhere.
-6. **Traditional Chinese on AMap** shows Simplified labels (provider limit). Default: accept and mention it in the setup page.
-8. **Coordinates in the info panel:** default shown as decimal degrees (no copy button) to the owner of the photo only. Say if you would rather hide them.
-9. **Cluster click: card or zoom?** Default (CHG): the card opens, zoom is one step further (Zoom In button, double-click). Say if a cluster click should zoom first as before.
-10. **Moving the card.** Default: a click on the map while the card is open moves it to the new place (like other maps); close with the button or Esc. The strict reading of "click away closes" would make exploring a second click per point.
-11. **Geocoding cost and consent.** Reverse lookup is a separate Google API (Geocoding) that must be enabled on the key and is billed separately from map loads; AMap's geocoder needs its own service enabled. Default: used, because the owner asked for the provider's address; A-016 should be read as covering it, otherwise the card shows only the offline name. Needs the owner's answer before the live check.
-12. **Privacy sentence changed.** It now also says the provider sees a spot you click (the lookup and the Directions link send that point to the provider by the user's own click). Same sentence in the first-time card and Settings.
-13. **Directions travel mode and origin.** Default: no mode is forced (provider chooses; AMap defaults to driving) and no origin is sent, so the provider uses the user's current location; the page never asks for geolocation itself.
-14. **iPhone and `geo:`.** Safari on iOS does not handle `geo:`. Default: with no provider the button appears on touch devices as asked, and on iOS it will do nothing useful. Say if you want a plain `https://maps.apple.com/?daddr=` link there (no key, no billing, not MapKit JS) or to hide the button on iOS.
-15. **Directions on desktop without a provider:** default hidden (no `geo:` handler on desktop); the coordinates stay selectable.
+Open questions moved to `plan/questions/R099-designer.md` (Q-R099-designer-1 to 7). Settled by the owner (R-099 CHG, A-016): the first-time card and privacy sentence, cluster click opens the card, geocoding, Directions origin and mode, Apple Maps on Apple devices, Directions on desktop. The `geo:` fallback of section 12.4 now applies to non-Apple phones only; Apple devices use the Apple Maps link.

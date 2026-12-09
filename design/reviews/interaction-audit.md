@@ -116,10 +116,7 @@ Severity: **High** = a person expects it and it is missing or wrong; **Medium** 
 
 ## Open owner questions from the audit
 
-1. F4: is "click the selected name to rename" wanted? It is what Finder and Explorer do, but it can start a rename when someone only meant to select; the 500 ms delay and the double-click guard reduce that.
-2. F6/P3: long-press opens the menu (iOS Files, Photos) versus starts selection (Android, current Photos spec). Proposal: menu.
-3. T1/S1: confirm that Trash and Shared rows get the full selection model.
-4. R-085: when a move hits a name that already exists, should the server rename (like upload) or refuse (today, 409)? The design shows the refusal and keeps the file in place; "Keep both" would need the backend.
+Open question moved to `plan/questions/R089-designer.md` (Q-R089-designer-1, long-press meaning). Settled: click-to-rename (owner rule 1), selection in Trash and Shared (R-086, rule 6), name conflict on move (R-085).
 
 ## apple-design review of this change set (R-084 to R-089)
 

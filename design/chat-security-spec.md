@@ -121,11 +121,4 @@ Lenses and references read: `toggles.md`, `alerts.md`, `managing-accounts.md`, `
 
 ## 11. Open questions for the owner
 
-1. **Approval timeout and approval for every sign-in method.** The mockup uses 5 minutes and also asks approval for Google/Apple sign-ins on an unknown device. OK?
-2. **Locked-out case.** A person with approval mode on whose Telegram account is deleted cannot approve. Proposal: the admin chat gets `/approval-off <user>` and the admin page gets the same toggle (the admin never sees a password). Do you want it?
-3. **Auto sign-in after reset?** I chose no (they sign in with the new password). Say if you prefer automatic sign-in.
-4. **Admin link lifetime.** I assumed the same 15 minutes as chat links; an admin who hands it over in person may want 1 hour.
-5. **Rename of "Ways to sign in" to "Email and Phone"** (to free *Sign-in Methods*): acceptable?
-6. **Telegram wording.** The UI names Telegram because the owner chose it; with another provider the page title would show that name. Fine, or keep a neutral "Chat" label?
-7. **New-sign-in "Not you?" flag for members without a chat** relies on `is_new`; confirm the time window (until viewed once, or 7 days).
-8. **Password re-check when linking from Settings.** I did not ask for the current password because the session is the proof; stricter option: re-ask the password before Link/Unlink. Choose.
+Open questions moved to `plan/questions/R094-designer.md` (Q-R094-designer-1 to 5). Settled: no auto sign-in after reset (R-092), *Sign-in methods* naming (R-093), Telegram wording (R-091).

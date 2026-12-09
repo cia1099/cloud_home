@@ -150,7 +150,4 @@ Saves on toggle: a green "Saved" check next to the buttons for 3 s (`role=status
 8. **Place names** come as English `City, CC` from the dataset; localized names (北京 / 臺北) would need a name column.
 
 ## 14. Open questions for the owner
-1. Should Hidden ever get a lock (PIN)? The design says plainly it does not.
-2. Duplicates: keep "oldest" as default, or prefer the copy in the Photos folder?
-3. Place names in Chinese for the two Chinese languages (needs the dataset's alternate names)?
-4. Should a smart album be allowed to include hidden photos (today: never)?
+Open questions moved to `plan/questions/R078-designer.md` (Q-R078-designer-1 to 4).

@@ -63,5 +63,4 @@ Marquee with and without Shift and Ctrl/Cmd; across an auto-scroll (start at the
 
 ## 7. Open questions for the owner (defaults used)
 
-1. Should Photos get the same box selection? **Default: no**, it is outside R-098; Photos has little empty space and its tick circles are the selection path. Rule 6 argues for it later.
-2. Should the modifier be re-read during the drag, as Finder does? **Default: no**, read once at press, which is simpler and predictable.
+Open question moved to `plan/questions/R098-designer.md` (Q-R098-designer-1, box selection in Photos). Settled by the designer: the modifier is read once at press.

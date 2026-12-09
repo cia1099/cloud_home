@@ -210,10 +210,7 @@ Video playback itself is not affected by `prefers-reduced-motion`; autoplay of t
 
 ## 18. Open questions for the owner
 
-1. Autoplay Next default: on for audio, off for video. Confirm.
-2. Resume without asking (this design) vs asking; HIG recommends resuming silently, so the toast is informational.
-3. Subtitle font size/background options are not designed (P2). Needed in v1?
-4. Should the unsupported-format message mention that conversion may come later? It does not today.
+Open question moved to `plan/questions/R076-designer.md` (Q-R076-designer-1, Autoplay Next default). Settled: resume silently (R-076 a), no subtitle styling in v1, no "conversion may come" text (A-007 approved).
 
 ## 19. Layer, leaving and pointer behaviour (R-087, R-088, rules in `system.md` section 24)
 

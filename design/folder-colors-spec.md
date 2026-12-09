@@ -24,7 +24,7 @@ CSS names: `--fc-<id>-1` (top), `--fc-<id>-2` (bottom), `--fc-<id>-e` (edge); `n
 Contrast of the bottom colour (computed from hex): on #ffffff (light surface) red 3.94, orange 3.28, yellow 3.01, green 3.76, blue 5.91, purple 5.00, gray 3.77, none 3.29, all at least 3:1. On #1c1c1e (dark surface): red 5.53, orange 8.02, yellow 10.21, green 7.66, blue 4.52, purple 4.64, gray 5.65, none 6.01. Light yellow only just passes at 3.01:1 because the bottom is a deep gold; do not lighten it.
 
 Notes
-- "Blue" (hue about 230, deeper and more saturated) sits next to the default blue (hue about 210). They are distinguishable side by side but not at a glance, which is why colour is never the only carrier (section 5). Open question for the owner: should the default look neutral (grey-blue) so that Blue is unmistakable? Changing it alters every existing folder, so it is not done here.
+- "Blue" (hue about 230, deeper and more saturated) sits next to the default blue (hue about 210). They are distinguishable side by side but not at a glance, which is why colour is never the only carrier (section 5). Open question: `plan/questions/R081-designer.md` (Q-R081-designer-1).
 - Selection stays blue (`--accent-tint-2` behind the tile, accent ring on the tick); a coloured folder in a selected tile keeps its own colour.
 - Do not use red for anything but the folder colour in this feature. Destructive actions keep their own red text.
 
