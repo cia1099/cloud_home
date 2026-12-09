@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   gain `approve_new_devices`.
 
 ### Added
+- **Box selection in the file icon view (R-098).** Drag from empty space to draw a
+  selection rectangle; Shift or Ctrl/Cmd toggles against the current selection, the
+  view scrolls near the top and bottom edge, Esc cancels. List view is unchanged.
 - **Devices, sessions and new-device sign-in alerts (R-094 backend).** Every
   sign-in creates a session (device label from the user agent, IP, created, last
   seen). `GET /me/sessions` lists them (this one marked `is_current`, recent
