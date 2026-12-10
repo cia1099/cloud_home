@@ -7,7 +7,7 @@ import { downloadFile } from '../api/download'
 import type { Photo } from '../api/photos'
 import { restoreTrashItem } from '../api/trash'
 import { Crumb, CollectionFrame, Heading } from '../collections/CollectionFrame'
-import { defaultKeep, discards, groupKey, othersOf } from '../collections/duplicates'
+import { allChosen, discards, groupKey, othersOf } from '../collections/duplicates'
 import { useLoad } from '../collections/useLoad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
@@ -45,10 +45,10 @@ const pageLead = (title: string, parent: string) => (
 
 type Pending = { groups: DuplicateGroup[]; photos: Photo[]; keepName: string | null }
 
-function DuplicateCard({ group, keep, onKeep, onClean, disabled }: { group: DuplicateGroup; keep: string; onKeep: (id: string) => void; onClean: () => void; disabled: boolean }) {
+function DuplicateCard({ group, keep, onKeep, onClean, disabled }: { group: DuplicateGroup; keep: string | undefined; onKeep: (id: string) => void; onClean: () => void; disabled: boolean }) {
   const { t, tn, bytes, locale } = useI18n()
   const date = new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium', timeZone: 'UTC' })
-  const others = othersOf(group, keep).length
+  const others = group.items.length - 1
   const labelId = `dg-${groupKey(group)}`
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -64,7 +64,7 @@ function DuplicateCard({ group, keep, onKeep, onClean, disabled }: { group: Dupl
     <section className="dgroup" aria-labelledby={labelId}>
       <div className="gh">
         <b id={labelId}>{t('du.group', { n: group.items.length, size: bytes(group.size_bytes) })}</b>
-        <button type="button" className="btn plain" disabled={disabled} onClick={onClean}>
+        <button type="button" className="btn plain" disabled={disabled || keep === undefined} onClick={onClean}>
           {tn('du.clean_group', others)}
         </button>
       </div>
@@ -78,7 +78,7 @@ function DuplicateCard({ group, keep, onKeep, onClean, disabled }: { group: Dupl
               role="radio"
               aria-checked={on}
               aria-label={t('du.keep_pick', { name: photo.name })}
-              tabIndex={on ? 0 : -1}
+              tabIndex={on || (keep === undefined && index === 0) ? 0 : -1}
               className="dopt"
               onClick={() => onKeep(photo.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
@@ -110,7 +110,7 @@ export function DuplicatesPage() {
   const [keep, setKeep] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<Pending | null>(null)
   const groups = state.status === 'ready' ? state.data : []
-  const keepOf = (group: DuplicateGroup) => keep[groupKey(group)] ?? defaultKeep(group)
+  const ready = allChosen(groups, keep)
   const wasted = groups.reduce((sum, g) => sum + g.wasted_bytes, 0)
 
   const clean = async () => {
@@ -138,19 +138,20 @@ export function DuplicatesPage() {
         <p className="note">{t('du.intro')}</p>
         <p className="dsum" aria-live="polite">
           {tn('du.summary', groups.length, { size: bytes(wasted) })}
-          <button type="button" className="btn tint" disabled={!online} onClick={() => setPending({ groups, photos: discards(groups, keep), keepName: null })}>
+          <button type="button" className="btn tint" disabled={!online || !ready} onClick={() => setPending({ groups, photos: discards(groups, keep), keepName: null })}>
             {t('du.clean_all')}
           </button>
         </p>
+        {!ready && <p className="note">{t('du.choose')}</p>}
         {groups.length >= DUPLICATE_GROUP_CAP && <p className="note">{t('du.cap')}</p>}
         {groups.map((group) => (
           <DuplicateCard
             key={groupKey(group)}
             group={group}
-            keep={keepOf(group)}
+            keep={keep[groupKey(group)]}
             disabled={!online}
             onKeep={(id) => setKeep((prev) => ({ ...prev, [groupKey(group)]: id }))}
-            onClean={() => setPending({ groups: [group], photos: othersOf(group, keepOf(group)), keepName: group.items.find((p) => p.id === keepOf(group))?.name ?? '' })}
+            onClean={() => setPending({ groups: [group], photos: othersOf(group, keep[groupKey(group)]), keepName: group.items.find((p) => p.id === keep[groupKey(group)])?.name ?? '' })}
           />
         ))}
       </>

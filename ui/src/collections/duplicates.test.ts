@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DuplicateGroup } from '../api/collections'
 import { testPhoto } from '../photos/testPhoto'
-import { defaultKeep, discards, groupKey, inPhotosFolder, othersOf } from './duplicates'
+import { allChosen, discards, groupKey, othersOf } from './duplicates'
 
 const group = (...folders: string[]): DuplicateGroup => ({
   size_bytes: 10,
@@ -10,18 +10,12 @@ const group = (...folders: string[]): DuplicateGroup => ({
 })
 
 describe('duplicate groups', () => {
-  it('keeps the oldest copy unless one is in the Photos folder', () => {
-    const plain = group('Trips', 'Backup')
-    expect(defaultKeep(plain)).toBe(plain.items[0].id)
-    const photos = group('Trips', 'Photos/2026/11')
-    expect(defaultKeep(photos)).toBe(photos.items[1].id)
-  })
-
-  it('recognizes the Photos folder and its subfolders but not look-alikes', () => {
-    expect(inPhotosFolder({ folder_path: 'Photos' })).toBe(true)
-    expect(inPhotosFolder({ folder_path: 'Photos/2026' })).toBe(true)
-    expect(inPhotosFolder({ folder_path: 'PhotosOld' })).toBe(false)
-    expect(inPhotosFolder({ folder_path: '' })).toBe(false)
+  it('has no default keeper: every group needs a choice', () => {
+    const a = group('A', 'B')
+    const b = group('C', 'D')
+    expect(allChosen([a, b], {})).toBe(false)
+    expect(allChosen([a, b], { [groupKey(a)]: a.items[0].id })).toBe(false)
+    expect(allChosen([a, b], { [groupKey(a)]: a.items[0].id, [groupKey(b)]: b.items[1].id })).toBe(true)
   })
 
   it('moves every copy but the chosen one, group by group', () => {
