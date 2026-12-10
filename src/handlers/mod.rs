@@ -14,6 +14,7 @@ pub mod firebase;
 #[cfg(test)]
 mod firebase_tests;
 pub mod folders;
+mod lang;
 pub mod maps;
 pub mod me;
 pub mod me_chat;

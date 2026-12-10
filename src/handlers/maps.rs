@@ -17,6 +17,8 @@ use utoipa::ToSchema;
 use crate::auth::AuthUser;
 use crate::error::{AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
+use crate::places::Lang;
+use crate::services::photo_service::{self, MapsChoice};
 use crate::state::AppState;
 
 /// 高德 Web 服务的固定上游；代理只会访问它。
@@ -46,6 +48,29 @@ pub struct MapProvider {
 pub struct MapsConfigResponse {
     /// 已配置的服务商（google 在前）；空数组表示没有配置，UI 不应显示地图。
     pub providers: Vec<MapProvider>,
+    /// 账户自己选的服务商（`PATCH /me/photos-settings` 的 `maps_provider`）：`google` / `amap` / `unset`。
+    pub choice: MapsChoice,
+    /// UI 实际该用的服务商 id：账户的选择（须已配置）优先；否则两家都配置时默认谷歌，
+    /// 但请求的 `Accept-Language` 是简体中文时默认高德；只配置一家就是那一家；都没配置为 null。
+    pub effective_provider: Option<&'static str>,
+}
+
+/// 见 [`MapsConfigResponse::effective_provider`]。`providers` 里 google 在前。
+fn effective_provider(
+    providers: &[MapProvider],
+    choice: MapsChoice,
+    lang: Lang,
+) -> Option<&'static str> {
+    let has = |id: &str| providers.iter().any(|p| p.id == id);
+    match choice {
+        MapsChoice::Google | MapsChoice::Amap if has(choice.as_str()) => Some(choice.as_str()),
+        _ if has("google") && has("amap") => Some(if lang == Lang::ZhHans {
+            "amap"
+        } else {
+            "google"
+        }),
+        _ => providers.first().map(|p| p.id),
+    }
 }
 
 /// GET /maps/config
@@ -61,7 +86,8 @@ pub struct MapsConfigResponse {
 )]
 pub async fn config(
     State(state): State<AppState>,
-    _user: AuthUser,
+    user: AuthUser,
+    lang: Lang,
 ) -> AppResult<ApiResponse<MapsConfigResponse>> {
     let maps = &state.config.maps;
     let mut providers = Vec::new();
@@ -82,7 +108,12 @@ pub async fn config(
             service_path: Some(AMAP_SERVICE_PATH),
         });
     }
-    Ok(ApiResponse::new(MapsConfigResponse { providers }))
+    let choice = photo_service::get_maps_choice(&state.db, &user.user_id).await?;
+    Ok(ApiResponse::new(MapsConfigResponse {
+        effective_provider: effective_provider(&providers, choice, lang),
+        providers,
+        choice,
+    }))
 }
 
 static HTTP: LazyLock<reqwest::Client> = LazyLock::new(|| {
@@ -177,6 +208,41 @@ pub async fn amap_service(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn provider(id: &'static str) -> MapProvider {
+        MapProvider {
+            id,
+            api_key: String::new(),
+            map_id: None,
+            service_path: None,
+        }
+    }
+
+    #[test]
+    fn effective_provider_follows_choice_then_language_then_what_is_configured() {
+        let both = [provider("google"), provider("amap")];
+        let only_google = [provider("google")];
+        let only_amap = [provider("amap")];
+        let eff = effective_provider;
+        // 没选过：谷歌，简体中文界面是高德（繁體与英文仍是谷歌）。
+        assert_eq!(eff(&both, MapsChoice::Unset, Lang::En), Some("google"));
+        assert_eq!(eff(&both, MapsChoice::Unset, Lang::ZhHant), Some("google"));
+        assert_eq!(eff(&both, MapsChoice::Unset, Lang::ZhHans), Some("amap"));
+        // 选了就按选的，不看语言。
+        assert_eq!(eff(&both, MapsChoice::Google, Lang::ZhHans), Some("google"));
+        assert_eq!(eff(&both, MapsChoice::Amap, Lang::En), Some("amap"));
+        // 只配置一家：就是那一家，选了没配置的那家也忽略。
+        assert_eq!(
+            eff(&only_google, MapsChoice::Unset, Lang::ZhHans),
+            Some("google")
+        );
+        assert_eq!(
+            eff(&only_google, MapsChoice::Amap, Lang::En),
+            Some("google")
+        );
+        assert_eq!(eff(&only_amap, MapsChoice::Google, Lang::En), Some("amap"));
+        assert_eq!(eff(&[], MapsChoice::Amap, Lang::ZhHans), None);
+    }
 
     #[test]
     fn path_check_blocks_traversal_and_odd_segments() {
