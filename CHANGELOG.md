@@ -20,7 +20,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `GET /auth/approval/{request_id}`). `GET /auth/me` and the other user payloads
   gain `approve_new_devices`.
 
+- **New-device approval now needs a code (R-103).** After *Approve* in the chat the
+  bot shows a 4-digit code and the new device must send it to the new
+  `POST /auth/approval/{request_id}/code` before it is signed in. `GET
+  /auth/approval/{request_id}` no longer returns `approved`, a token or a user: it
+  answers `code_required` (with `attempts_left`) and the token comes only from the code
+  endpoint. Three wrong codes end the request. Applies to password and Google
+  sign-in alike.
+- **Admin reset links last 15 minutes (R-103),** the same as self-service links
+  (they were 1 hour). `GET /admin/users` items gain `chat_linked`; `GET /auth/me` and
+  the other user payloads gain `chat_unlinked_by_admin`.
+
 ### Added
+- **Security follow-ups (R-103).** *Approval code:* see Breaking. *Admin can remove a
+  member's chat link:* `DELETE /admin/users/{id}/chat` and the admin chat command
+  `/unlink <user>` run the member's own disconnect (*Approve new devices* turns off),
+  are audit-logged, and the member sees `chat_unlinked_by_admin` at the next sign-in
+  (`POST /me/chat/unlinked-notice/dismiss` clears it). *Sign-in methods:* linking one
+  (Google link, or Google sign-in joining an existing account) sends the member's chat
+  a notice with *Not me, remove it* (unlinks it and signs out the session that added
+  it). New `DELETE /me/identities/{provider}` unlinks a method: with a linked chat it
+  must be approved there (`202`, poll `GET /me/identities/unlink-requests/{id}`),
+  without a chat the session must have signed in or re-authenticated within 10
+  minutes (`POST /me/reauth` with the password or a linked Google ID token, else `403
+  REAUTH_REQUIRED`); the last method can never be removed (`409
+  LAST_SIGN_IN_METHOD`). `POST /me/sessions/seen` clears the *Not you?* flag of other
+  sessions once the Devices page was viewed (it still expires after 7 days). Migration
+  `…0021_add_security_followups.sql`.
 - **Place card and Directions on the Photos map (R-099, UI).** A click on a pin, a
   cluster or any empty point of the map opens a place card: the name (the provider's
   address lookup in the browser, with the offline city and country shown first and
