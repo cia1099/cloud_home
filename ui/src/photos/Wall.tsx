@@ -74,8 +74,8 @@ export function WallSkeleton({ zoom, label }: { zoom: Zoom; label: string }) {
   )
 }
 
-/** The photo `delta` steps from `photo` inside the photos of a map cluster (newest first); one that is not loaded yet is asked for by its day. */
-const clusterNeighbor = (scope: readonly { id: string; day: string }[], loaded: ReadonlyMap<string, Photo>, photo: Photo, delta: 1 | -1): Neighbor => {
+/** The photo `delta` steps from `photo` inside the photos of the map's grid (newest first); one that is not loaded yet is asked for by its day. */
+const scopedNeighbor = (scope: readonly { id: string; day: string }[], loaded: ReadonlyMap<string, Photo>, photo: Photo, delta: 1 | -1): Neighbor => {
   const at = scope.findIndex((entry) => entry.id === photo.id)
   const next = scope[at + delta]
   if (at < 0 || !next) return null
@@ -114,10 +114,8 @@ export interface WallProps {
 
 /** What the Map view asks of the wall around it. */
 export interface MapApi {
-  /** Opens the lightbox on a photo of the cluster; previous and next stay inside `scope` (newest first). */
+  /** Opens the lightbox on a photo of the map's grid; previous and next stay inside `scope` (the grid's order, newest first). */
   open: (id: string, scope: readonly { id: string; day: string }[]) => void
-  /** The photos of the stream loaded so far. */
-  photoById: ReadonlyMap<string, Photo>
 }
 
 /**
@@ -139,8 +137,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const { days, byDay, photoById, reload, bucketOf } = stream
   const [zoomPref, setZoom] = usePreference<Zoom>('ch.photos.zoom', 'days', (raw) => ZOOMS.find((z) => z === raw) ?? undefined)
   const zoom = flat || byPlace ? 'days' : zoomPref
-  const [clusterScope, setClusterScope] = useState<readonly { id: string; day: string }[] | null>(null)
-  const clusterOnly = map ? clusterScope : null
+  const [mapScope, setClusterScope] = useState<readonly { id: string; day: string }[] | null>(null)
+  const scopedOnly = map ? mapScope : null
   const gallery = useRef<GalleryHandle>(null)
   const picker = useRef<HTMLInputElement>(null)
 
@@ -227,9 +225,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         const day = scoped.find((entry) => entry.id === id)?.day ?? ''
         void navigate({ search: `?p=${encodeURIComponent(id)}&d=${day}` }, { state: { lightbox: true } })
       },
-      photoById,
     }),
-    [navigate, photoById],
+    [navigate],
   )
 
   const step = useCallback(
@@ -279,10 +276,10 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const openPhoto = openId ? photoById.get(openId) : undefined
   const neighbor = useCallback(
     (photo: Photo, delta: 1 | -1): Neighbor => {
-      if (clusterOnly) return clusterNeighbor(clusterOnly, photoById, photo, delta)
+      if (scopedOnly) return scopedNeighbor(scopedOnly, photoById, photo, delta)
       return flat ? flatNeighbor(order, photo, delta) : neighborOf(days, byDay, photo, delta, bucketOf(photo))
     },
-    [flat, order, days, byDay, bucketOf, clusterOnly, photoById],
+    [flat, order, days, byDay, bucketOf, scopedOnly, photoById],
   )
   const newer = useMemo(() => (openPhoto ? neighbor(openPhoto, -1) : null), [neighbor, openPhoto])
   const older = useMemo(() => (openPhoto ? neighbor(openPhoto, 1) : null), [neighbor, openPhoto])

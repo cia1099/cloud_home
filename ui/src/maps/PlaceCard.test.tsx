@@ -31,11 +31,7 @@ const base = (over: Partial<PlaceCardProps> = {}): PlaceCardProps => ({
   provider: google,
   lookup: google,
   online: true,
-  sheet: false,
-  expanded: false,
   keyboard: false,
-  onExpand: () => undefined,
-  onBack: () => undefined,
   onClose: () => undefined,
   onOpenPhoto: () => undefined,
   ...over,
@@ -74,20 +70,31 @@ describe('place card of a pin', () => {
 })
 
 describe('place card of a cluster', () => {
-  it('offers Zoom In, and See All plus a "+n" tile past twelve photos', () => {
-    const html = render(base({ photos: many, onZoomIn: () => undefined }))
+  it('offers Zoom In, and Open in Map plus a "+n" tile past twelve photos in the lightbox', () => {
+    const html = render(base({ photos: many, onZoomIn: () => undefined, onOpenInMap: () => undefined }))
     expect(html).toContain('aria-label="Zoom In"')
     expect(html).toContain('15 photos here')
     expect(html.match(/pc-sp/g)?.length).toBe(13) // 12 thumbnails and the "+3" tile
     expect(html).toContain('>+3<')
-    expect(html).toContain('>See All<')
+    expect(html).toContain('>Open in Map<')
+    expect(html).toContain('aria-label="Open in Map"')
   })
 
-  it('turns into the grid of all its photos, with Back, when expanded', () => {
-    const html = render(base({ photos: many, expanded: true }))
-    expect(html).toContain('aria-label="Back"')
-    expect(html.match(/mp-pt/g)?.length).toBe(15)
-    expect(html).not.toContain('Directions')
+  it('docked in the split view: no strip and no See All, the grid next to it is the list', () => {
+    const html = render(base({ photos: many, docked: true, onZoomIn: () => undefined }))
+    expect(html).toContain('class="pc docked"')
+    expect(html).not.toContain('pc-sp')
+    expect(html).not.toContain('Open in Map')
+    expect(html).toContain('Directions')
+    expect(html).toContain('aria-label="Zoom In"')
+  })
+
+  it('docked on a phone below the full snap: one compact row with Directions, no coordinates and a caption only for screen readers', () => {
+    const html = render(base({ docked: true, compact: true }))
+    expect(html).toContain('pc docked compact')
+    expect(html).not.toContain('48.8566')
+    expect(html).toContain('Directions')
+    expect(html).toContain('class="pc-note sr-only"')
   })
 })
 

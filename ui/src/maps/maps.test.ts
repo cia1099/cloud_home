@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Gps, MapPoint } from '../api/photos'
+import { roadBounds } from './area'
 import { clusterPins, pinSize, type Placed } from './cluster'
 import { MapController } from './controller'
 import { formatCoords, placeParts } from './format'
@@ -88,6 +89,7 @@ function fakeProvider(options: { failLoad?: boolean } = {}) {
     id: 'google',
     maxZoom: 18,
     position: roadPosition,
+    bounds: roadBounds,
     reverseGeocode: () => Promise.resolve({ title: 'Fake Square', address: '1 Fake Street' }),
     directionsUrl: () => 'https://fake.test/dir',
     load: () => {

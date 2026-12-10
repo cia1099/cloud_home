@@ -2,14 +2,10 @@
 .pc { position: absolute; z-index: 5; display: flex; flex-direction: column; background: var(--glass-pop); backdrop-filter: blur(28px) saturate(1.8); box-shadow: var(--sh-3); overflow: hidden; color: var(--text); }
 .pc.desk { top: 14px; inset-inline-end: 14px; width: 368px; max-height: calc(100% - 28px); border-radius: var(--r-l); animation: slidein var(--d2) var(--ease); }
 .pc.sheet { inset-inline: 0; bottom: 0; max-height: 62%; border-radius: 22px 22px 0 0; animation: sheetin var(--d2) var(--ease); }
-.pc.expanded.desk { bottom: 14px; }
-.pc.expanded.sheet { height: 90%; max-height: none; }
 .mp-grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 0 auto 8px; flex: none; }
 .pc-hd { display: flex; align-items: flex-start; gap: 10px; padding: 16px 12px 4px 18px; flex: none; }
-.pc.expanded .pc-hd { align-items: center; padding-bottom: 10px; }
 .pc-ttl { flex: 1; min-width: 0; }
 .pc-ttl h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
-.pc.expanded .pc-ttl h2 { font-size: 17px; font-weight: 600; }
 .pc-ttl h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 .pc-fade { display: inline; animation: fade 120ms linear; }
 .pc-x { width: 32px; height: 32px; border-radius: 50%; background: var(--seg-track); display: flex; align-items: center; justify-content: center; flex: none; color: var(--text); }
@@ -35,13 +31,9 @@
 .pc-sp img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pc-sp.more { color: var(--accent); font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; }
 .pc-sp.sk { background: linear-gradient(90deg, var(--surface-3), var(--surface-2), var(--surface-3)); background-size: 200% 100%; animation: pc-shim 1.4s linear infinite; }
-.pc-sp:focus-visible, .pc-sh button:focus-visible, .pc-fail button:focus-visible, .pc-x:focus-visible, .pc-dir:focus-visible, .pc-zin:focus-visible, .mp-pt:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pc-sp:focus-visible, .pc-sh button:focus-visible, .pc-fail button:focus-visible, .pc-x:focus-visible, .pc-dir:focus-visible, .pc-zin:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pc-none { margin: 14px 18px 18px; padding: 14px; border-radius: var(--r-m); background: var(--surface-2); font-size: 13px; color: var(--text-2); }
 .pc-none b { display: block; color: var(--text); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
-.pc .mp-grid { overflow: auto; padding: 4px 12px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
-.mp-pt { aspect-ratio: 1; border-radius: 3px; overflow: hidden; background: var(--surface-2); padding: 0; display: block; }
-.mp-pt img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mp-more { grid-column: 1 / -1; background: var(--accent-tint); color: var(--accent); margin-top: 8px; justify-self: center; }
 
 /* over the lightbox the card is dark in both themes */
 .lb .pc.lbcard { z-index: 30; background: rgba(40,40,43,.94); color: #fff; --text: #fff; --text-2: rgba(255,255,255,.72); --surface-2: rgba(255,255,255,.12); --surface-3: rgba(255,255,255,.2); --accent: #64b5ff; --accent-tint: rgba(100,181,255,.18); --seg-track: rgba(255,255,255,.14); --pin-hair: rgba(255,255,255,.28); --focus: #64b5ff; }

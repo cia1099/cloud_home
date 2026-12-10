@@ -1,5 +1,6 @@
 import type { ProviderConfig } from '../api/maps'
 import type { Locale } from '../i18n/locale'
+import { roadBounds } from './area'
 import { loadScript } from './loadScript'
 import { toRoad } from './gcj02'
 import { roadPosition, type MapProvider } from './provider'
@@ -52,6 +53,7 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
     id: 'google',
     maxZoom: MAX_ZOOM,
     position: roadPosition,
+    bounds: roadBounds,
     load: async () => {
       namespace = await loadSdk(config.api_key, lang)
     },

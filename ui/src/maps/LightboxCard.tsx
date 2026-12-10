@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { fetchMapPoints, type Gps, type Photo } from '../api/photos'
 import { useLoad } from '../collections/useLoad'
 import { useBreakpoint } from '../photos/useBreakpoint'
@@ -19,14 +19,15 @@ interface Props {
   keyboard: boolean
   /** Moves the lightbox to another photo of the card; absent where that photo may not be part of the view. */
   onJump?: (id: string, day: string) => void
+  /** Closes the lightbox and shows this place in the Map view. */
+  onOpenInMap?: () => void
   onClose: () => void
 }
 
 /** The place card over the lightbox (design/photos-map-spec.md section 12.6): this photo's place and the photos taken within 100 m of it. */
-export function LightboxCard({ photo, gps, provider, lookup, keyboard, onJump, onClose }: Props) {
+export function LightboxCard({ photo, gps, provider, lookup, keyboard, onJump, onOpenInMap, onClose }: Props) {
   const online = useOnline()
   const sheet = useBreakpoint() === 'phone'
-  const [expanded, setExpanded] = useState(false)
   const { state } = useLoad((signal) => fetchMapPoints({}, signal))
   const subject = useMemo(() => subjectFromGps(gps), [gps])
   const photos = useMemo<readonly Placed[] | null>(() => {
@@ -55,12 +56,10 @@ export function LightboxCard({ photo, gps, provider, lookup, keyboard, onJump, o
       online={online}
       sheet={sheet}
       dark
-      expanded={expanded}
       keyboard={keyboard}
-      onExpand={() => setExpanded(true)}
-      onBack={() => setExpanded(false)}
       onClose={onClose}
       onOpenPhoto={open}
+      onOpenInMap={onOpenInMap}
     />
   )
 }

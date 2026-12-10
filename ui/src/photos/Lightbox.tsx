@@ -430,7 +430,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
             </dl>
           </aside>
         )}
-        {info && card && photo.gps && <LightboxCard photo={photo} gps={photo.gps} provider={maps.provider} lookup={maps.enabled ? maps.provider : null} keyboard={card.keyboard} onJump={onJump} onClose={() => setCard(null)} />}
+        {info && card && photo.gps && <LightboxCard photo={photo} gps={photo.gps} provider={maps.provider} lookup={maps.enabled ? maps.provider : null} keyboard={card.keyboard} onJump={onJump} onOpenInMap={onOpenInMap} onClose={() => setCard(null)} />}
 
         {status && (
           <div className="lb-status" role="status">
