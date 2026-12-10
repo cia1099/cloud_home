@@ -294,7 +294,7 @@ All actions are also in the right-click menu on a selected tile and in the Photo
 The place card of section 12 is **docked**, one component with the same anatomy minus the photo strip (the grid is the strip):
 
 - **Desktop:** at the top of the grid pane, under the header, full pane width, `--bg-alt` with a bottom hairline, no shadow, no blur, title 17/600, at most 44 % of the pane height (it scrolls inside beyond that, the grid keeps the rest). It never floats over the map, so the map stays clear and pins are never hidden under it.
-- **Phone:** inside the sheet, under the header, at most 40 % of the sheet. Tapping a pin when the sheet is collapsed raises it to the half snap so the card and the grid are both visible. In the collapsed state the card is below the fold: only the count header is shown, the highlight stays.
+- **Phone:** inside the sheet, under the header. At the **collapsed and half** snaps the card is one compact row (about 108 px): title and address at the start, the *Directions* pill (44 px) and, for clusters, *Zoom In* at the end; the coordinate and date rows and the provider caption appear from the **full** snap on, because at half the grid needs the room (the pill's external-link glyph and its accessible description still name the provider; accepted trade-off against rule 4, see the review notes). Tapping a pin when the sheet is collapsed raises it to the half snap so the card and the grid are both visible. In the collapsed state the card is below the fold: only the count header is shown, the highlight stays.
 - Content in order: title (the place name, wraps), address line (provider lookup, states of 12.3), coordinates and date range, **Directions** (primary pill 36 px / 44 px touch) with *Zoom In* for clusters, the provider caption. **Empty point with no photos nearby:** the "No photos here / None of your photos were taken near this spot." box replaces the highlight note, the card keeps Directions. Opening, lookup, failure, offline and no-provider behaviour are unchanged (12.3, 12.4: the link opens only on the user's click).
 - Close: the x button (32 px, 44 px touch), Esc, or clicking the open pin again. Closing removes the highlight.
 - The **lightbox** keeps the floating card with its strip (12.6).
@@ -311,6 +311,7 @@ The place card of section 12 is **docked**, one component with the same anatomy 
 - **Without dragging (rule 7):** the grabber is a `role=slider` named "Photos sheet" (`aria-valuemin=0`, `max=2`, `aria-valuetext` "Collapsed", "Half open", "Fully open"); Up/Down arrows change the snap; Enter, Space or a tap cycles Collapsed, Half, Full; a tap on the count header toggles Half and Full. Hit area: the full-width grabber row (36 px high) plus the header, so at least 44 px of touch target.
 - Look: 22 px top radius, `--glass-pop` with 28 px blur, shadow `0 -8px 40px rgba(0,0,0,.14)`, 1 px top hairline, grabber 36 x 5 px. Full snap: no radius.
 - **Map controls stay above the sheet:** zoom group and Show All Photos at the bottom end, the "{n} photos have no location" chip at the bottom start (32 px above the map's bottom edge), the provider attribution at the very bottom of the map pane (never covered because the map pane ends where the sheet begins). When the sheet changes height the map keeps its centre and zoom; the visible area changes (13.1).
+- On the Map view the phone's large title shrinks to 20/600 (inline, 6 px below) so the map keeps about 40 px more height; the View control stays at 44 px.
 - Landscape phones and tablets at 720 px or more use the wide layout.
 
 ### 13.8 States
@@ -365,7 +366,7 @@ Focus returns after Esc to the pin or tile that opened the layer. Focus ring 3 p
 | `AreaTile` | square thumbnail, tick, pin glyph chip | rest, hover/hot, highlighted, selected, selected+highlighted, focus |
 | `AreaHeader` | count + *Select All in This Area* | normal, loading |
 | `SelectionBar` | count, outside note, actions, *Select All in This Area* | desktop row, phone two rows |
-| `PlaceCard` docked (section 12, no strip) | title, address, meta, Directions, Zoom In, caption | opening, loading, populated, failed, offline, empty point, no provider |
+| `PlaceCard` docked (section 12, no strip) | title, address, meta, Directions, Zoom In, caption; phone collapsed and half: one compact row, meta and caption hidden | opening, loading, populated, failed, offline, empty point, no provider; compact (sheet below full) |
 | `PhotoSheet` (narrow) | grabber slider, header, content, snap logic | collapsed, collapsed+selection, half, full, dragging |
 | `UndoToast` | text, Undo button | shown 4.5 s |
 

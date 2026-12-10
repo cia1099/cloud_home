@@ -365,3 +365,11 @@ h1, h2, h3, p { margin: 0; }
 .xbtn { width: 32px; height: 32px; border-radius: 50%; background: var(--seg-track); display: flex; align-items: center; justify-content: center; flex: none; }
 .coarse .xbtn { width: 44px; height: 44px; }
 .gh.sel .small { color: var(--hdr-text-2); }
+/* phone: map view uses a small title; at the half snap the docked card is one compact row, full detail from the full snap */
+.phbar.compact h1 { font-size: 20px; line-height: 1.2; padding-bottom: 6px; }
+.gpane.sheet:not(.full) .pcard.dock { flex-direction: row; flex-wrap: wrap; align-items: flex-start; max-height: none; padding-bottom: 10px; }
+.gpane.sheet:not(.full) .pcard.dock .hd { flex: 1 1 0; min-width: 0; padding-bottom: 0; }
+.gpane.sheet:not(.full) .pcard.dock .acts { padding: 12px 12px 0 0; }
+.gpane.sheet:not(.full) .pcard.dock .acts .dir { flex: none; padding-inline: 14px; }
+.gpane.sheet:not(.full) .pcard.dock .meta, .gpane.sheet:not(.full) .pcard.dock .dirnote { display: none; }
+.gpane.sheet:not(.full) .pcard.dock .none { flex-basis: 100%; }

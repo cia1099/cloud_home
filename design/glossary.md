@@ -1301,3 +1301,37 @@ Same keys as `design/mockups/media/assets/map-i18n.js`. Plural keys end in `_one
 | nav.explore | Explore | 探索 | 探索 |
 | nav.library | Library | 资料库 | 資料庫 |
 | nav.settings | Settings | 设置 | 設定 |
+
+### J2. Split view of the Map (CHG 2026-12-10)
+
+Keys `split.*` of `map-i18n.js`. Taiwan wording is written, not converted: 選取 (select), 取消選取 (deselect), 加入相簿 (add to album), 復原 (undo), 移至垃圾桶, 照片面板 (sheet, shown as a panel), 展開 (open), 醒目標示 (highlight), 此區域 (this area), 含位置資訊 (with location information). 简体 uses 选择, 取消选择, 添加到相簿, 撤销, 突出显示, 此区域, 带位置. Reused unchanged: `map.fit` (Show All Photos), `map.noloc_chip_*`, `select`, `download`, `share`, `trash`.
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| split.in_area_one | {n} photo in this area | 此区域有 {n} 张照片 | 此區域有 {n} 張照片 |
+| split.in_area_other | {n} photos in this area | 此区域有 {n} 张照片 | 此區域有 {n} 張照片 |
+| split.grid_label | Photos in this area | 此区域的照片 | 此區域的照片 |
+| split.select_area | Select All in This Area | 选择此区域的全部照片 | 選取此區域的所有照片 |
+| split.select_all | Select All | 全选 | 全選 |
+| split.selected | {n} selected | 已选择 {n} 项 | 已選取 {n} 個項目 |
+| split.outside_one | {n} selected photo is outside this area | 有 {n} 张已选照片在此区域之外 | 有 {n} 張已選取的照片在此區域之外 |
+| split.outside_other | {n} selected photos are outside this area | 有 {n} 张已选照片在此区域之外 | 有 {n} 張已選取的照片在此區域之外 |
+| split.deselect | Deselect | 取消选择 | 取消選取 |
+| split.add_album | Add to Album | 添加到相簿 | 加入相簿 |
+| split.more | More | 更多 | 更多 |
+| split.empty_title | No photos in this area | 此区域没有照片 | 此區域沒有照片 |
+| split.empty_text | Move the map or zoom out to find photos. | 移动或缩小地图以查找照片。 | 移動或縮小地圖以尋找照片。 |
+| split.loading | Loading photos… | 正在载入照片… | 正在載入照片… |
+| split.err_banner | The map can't be shown. Showing all photos with a location. | 无法显示地图。正在显示所有带位置的照片。 | 無法顯示地圖。正在顯示所有含位置資訊的照片。 |
+| split.hl_live | {n} photos at {place} are highlighted in the photo grid. | {place}的 {n} 张照片已在照片区中突出显示。 | {place}的 {n} 張照片已在照片區中醒目標示。 |
+| split.pin_sel | {place}, {n} photos, {k} selected | {place}，{n} 张照片，已选择 {k} 张 | {place}，{n} 張照片，已選取 {k} 張 |
+| split.select_these | Select These Photos | 选择这些照片 | 選取這些照片 |
+| split.grabber | Photos sheet | 照片面板 | 照片面板 |
+| split.snap_collapsed | Collapsed | 已收起 | 已收合 |
+| split.snap_half | Half open | 展开一半 | 展開一半 |
+| split.snap_full | Fully open | 完全展开 | 完全展開 |
+| split.divider | Resize map and photos | 调整地图与照片的宽度 | 調整地圖與照片的寬度 |
+| split.trashed_one | {n} photo moved to Trash | 已将 {n} 张照片移到回收站 | 已將 {n} 張照片移至垃圾桶 |
+| split.trashed_other | {n} photos moved to Trash | 已将 {n} 张照片移到回收站 | 已將 {n} 張照片移至垃圾桶 |
+| split.undo | Undo | 撤销 | 復原 |
+| split.photo_n | Photo {i} | 第 {i} 张照片 | 第 {i} 張照片 |
