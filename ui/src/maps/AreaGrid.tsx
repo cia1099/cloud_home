@@ -122,7 +122,7 @@ export function AreaGrid({ entries, items, selection, selecting, highlight, hot,
   const order = useMemo(() => entries.map((e) => e.id), [entries])
   const indexOf = useMemo(() => new Map(order.map((id, i) => [id, i])), [order])
   const tag = INTL_TAGS[locale]
-  const today = localDateKey(new Date())
+  const [today] = useState(() => localDateKey(new Date()))
   const anchorId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -181,8 +181,8 @@ export function AreaGrid({ entries, items, selection, selecting, highlight, hot,
   const sticky = useMemo(() => {
     let current: (typeof layout.rows)[number] | null = null
     for (const row of layout.rows) {
-      if (row.kind === 'header' && row.y <= view.top) current = row
-      else if (row.y > view.top) break
+      if (row.kind === 'header' && row.y < view.top) current = row
+      else if (row.y >= view.top) break
     }
     return current?.kind === 'header' ? current : null
   }, [layout, view.top])

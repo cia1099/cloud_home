@@ -5,7 +5,7 @@ import { WORLD, inBounds, photosInArea, roadBounds } from './area'
 import { buildAreaLayout, locate, rowWindow, stepFrom, tilesTouching, type AreaEntry } from './areaLayout'
 import { MapController } from './controller'
 import { firstOf, markPins, outsideCount, pinHolding } from './link'
-import { nearestSnap, snapHeight } from './PhotoSheet'
+import { nearestSnap, snapHeight } from './sheetSnap'
 import { clampGrid, gridLimit } from './splitWidth'
 import { fakeProvider } from './testProvider'
 

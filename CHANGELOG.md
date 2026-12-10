@@ -32,6 +32,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the other user payloads gain `chat_unlinked_by_admin`.
 
 ### Added
+- **Map split view (R-099, UI).** The *Map* choice of Photos is now a split view: the
+  map and a grid of the photos in its visible area (newest first, under day headers),
+  side by side on a wide window and as a draggable three-position sheet on a phone. The
+  grid follows the map once it stops moving. A click on a pin or cluster scrolls the grid
+  to its photos and highlights them (ring and pin glyph); hovering or focusing a photo or
+  a pin lights the other side. Selection happens in the grid (click, Shift and Cmd/Ctrl
+  click, drag box, *Select All in This Area*), is by photo id and survives panning and
+  zooming (the bar says how many selected photos are outside the area), and acts through
+  the existing calls: add to album, download, share (one photo), move to Trash with Undo.
+  A click on the map moves the place card and keeps the selection. The place card is docked
+  above the grid (a compact row on a phone). The grid's photo details come from
+  `GET /photos?bbox=west,south,east,north` (WGS-84, `west > east` crosses the
+  antimeridian); the provider adapter reports its visible area in WGS-84 (converted from
+  GCJ-02 for AMap and Google in mainland China). **Breaking (UI only):** the floating
+  place card and its *See All* grid on the map are gone; in the lightbox the card's strip
+  now ends with *Open in Map*.
 - **Place names in Simplified and Traditional Chinese (R-104 d).** The offline city
   table gains a Simplified and a Traditional Chinese name per city (GeoNames
   alternate names, CC BY 4.0; missing Traditional names are converted from the

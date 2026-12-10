@@ -1335,3 +1335,4 @@ Keys `split.*` of `map-i18n.js`. Taiwan wording is written, not converted: 選�
 | split.trashed_other | {n} photos moved to Trash | 已将 {n} 张照片移到回收站 | 已將 {n} 張照片移至垃圾桶 |
 | split.undo | Undo | 撤销 | 復原 |
 | split.photo_n | Photo {i} | 第 {i} 张照片 | 第 {i} 張照片 |
+| split.at_place | Photo at the open place | 已打开地点的照片 | 已開啟地點的照片 |

@@ -30,7 +30,8 @@ import { firstOf, markPins, outsideCount, pinHolding } from './link'
 import { MapPane, type MapPaneHandle } from './MapPane'
 import type { LatLng } from './mercator'
 import type { PlaceSource } from './names'
-import { PhotoSheet, type Snap } from './PhotoSheet'
+import { PhotoSheet } from './PhotoSheet'
+import type { Snap } from './sheetSnap'
 import { PlaceCard } from './PlaceCard'
 import { clickRadiusM, NEAR_CITY_M, nearestPhoto, photosWithin, subjectFromRoad, subjectOfPhotos, type PlaceSubject } from './place'
 import type { MapProvider } from './provider'
@@ -255,17 +256,32 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   }
   const singlePhoto = single ? items.get(single) : undefined
 
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
+  /** Esc peels one layer (the selection, then the open place); Cmd/Ctrl+A selects the area. Returns whether the key was used. */
+  const handleKey = (event: { key: string; metaKey: boolean; ctrlKey: boolean; target: EventTarget | null; preventDefault: () => void }): boolean => {
+    if (event.key === 'Escape' && (selecting || open)) {
       if (selecting) clear()
-      else if (open) closeCard()
-      else return
-      event.stopPropagation()
-    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a' && !(event.target as Element).closest('input, textarea')) {
+      else closeCard()
+      return true
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a' && !(event.target as Element).closest('input, textarea')) {
       event.preventDefault()
       selectArea()
+      return true
     }
+    return false
   }
+  // Focus can be nowhere (the button that was pressed went away): the keys still work then.
+  const latest = useRef(handleKey)
+  useEffect(() => {
+    latest.current = handleKey
+  })
+  useEffect(() => {
+    const onWindowKey = (event: globalThis.KeyboardEvent) => {
+      if (event.target === document.body) latest.current(event)
+    }
+    window.addEventListener('keydown', onWindowKey)
+    return () => window.removeEventListener('keydown', onWindowKey)
+  }, [])
 
   const known = bounds !== null
   const header = (
@@ -381,7 +397,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   )
 
   return (
-    <div ref={rootRef} className={wide ? 'sp wide' : 'sp narrow'} onKeyDown={onKeyDown}>
+    <div ref={rootRef} className={wide ? 'sp wide' : 'sp narrow'} onKeyDown={(event) => handleKey(event) && event.stopPropagation()}>
       <div className="sr-only" role="status">
         {open && open.ids.size > 0 ? t('split.hl_live', { n: open.ids.size, place: placeName }) : ''}
       </div>

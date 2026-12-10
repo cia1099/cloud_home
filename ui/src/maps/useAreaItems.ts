@@ -24,7 +24,7 @@ export function useAreaItems(bounds: Bounds | null): { items: ReadonlyMap<string
   const need = useRef(0)
   const run = useRef<Run | null>(null)
 
-  const pump = useCallback(async () => {
+  const pump = useCallback(async function step(): Promise<void> {
     const current = run.current
     if (!current || current.busy || current.done || current.loaded >= need.current + AHEAD) return
     current.busy = true
@@ -44,7 +44,7 @@ export function useAreaItems(bounds: Bounds | null): { items: ReadonlyMap<string
     } finally {
       current.busy = false
     }
-    if (run.current === current) void pump()
+    if (run.current === current) void step()
   }, [])
 
   const start = useCallback(
