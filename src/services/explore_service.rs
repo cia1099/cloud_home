@@ -10,6 +10,7 @@ use utoipa::ToSchema;
 use crate::db::Db;
 use crate::error::AppResult;
 use crate::models::file::{FILE_TYPE_FILE, IMAGE_MIME_PREFIX};
+use crate::places::Lang;
 use crate::services::file_service;
 use crate::services::photo_service::{
     self, Category, PHOTO_COLUMNS, PhotoFilter, PhotoItem, PhotoRow, camera_expr,
@@ -171,7 +172,7 @@ pub async fn explore(db: &Db, owner_id: &str) -> AppResult<Explore> {
 }
 
 /// 内容哈希相同的照片分组（已有哈希的才参与；哈希由后台惰性补全）。
-pub async fn duplicates(db: &Db, owner_id: &str) -> AppResult<Duplicates> {
+pub async fn duplicates(db: &Db, owner_id: &str, lang: Lang) -> AppResult<Duplicates> {
     let mut q = photo_service::photo_query(
         db,
         owner_id,
@@ -202,14 +203,19 @@ pub async fn duplicates(db: &Db, owner_id: &str) -> AppResult<Duplicates> {
         groups.push(DuplicateGroup {
             size_bytes,
             wasted_bytes: size_bytes * (count - 1),
-            items: photo_service::into_items(db, owner_id, rows).await?,
+            items: photo_service::into_items(db, owner_id, rows, lang).await?,
         });
     }
     Ok(Duplicates { groups })
 }
 
 /// 占空间最大的照片，大的在前。
-pub async fn largest(db: &Db, owner_id: &str, limit: i64) -> AppResult<Vec<PhotoItem>> {
+pub async fn largest(
+    db: &Db,
+    owner_id: &str,
+    limit: i64,
+    lang: Lang,
+) -> AppResult<Vec<PhotoItem>> {
     let mut q = photo_service::photo_query(
         db,
         owner_id,
@@ -220,5 +226,5 @@ pub async fn largest(db: &Db, owner_id: &str, limit: i64) -> AppResult<Vec<Photo
     q.push(" ORDER BY size_bytes DESC, id DESC LIMIT ");
     q.push_bind(limit.clamp(1, MAX_LARGEST));
     let rows: Vec<PhotoRow> = q.build_query_as().fetch_all(db).await?;
-    photo_service::into_items(db, owner_id, rows).await
+    photo_service::into_items(db, owner_id, rows, lang).await
 }

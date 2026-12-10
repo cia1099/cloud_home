@@ -19,6 +19,7 @@ use crate::db::Db;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FILE, FILE_TYPE_FOLDER, IMAGE_MIME_PREFIX};
+use crate::places::Lang;
 use crate::services::{file_service, heif_image, thumbnail_service};
 
 /// 「大图」分类的下限：10 MiB。
@@ -77,6 +78,9 @@ pub struct PhotoItem {
     pub camera: Option<String>,
     /// 离线城市数据集推出的地点，如 `Paris, FR`；无 GPS 或附近无城市为 null。
     pub place: Option<String>,
+    /// `place` 里的城市名，按请求的 `Accept-Language` 本地化（简体 / 繁體中文），没有对应名称时是英文名；
+    /// 无地点为 null。国家只有代码，由前端本地化。
+    pub place_name: Option<String>,
     /// EXIF GPS 坐标（十进制度）；只返回给照片的主人。
     pub gps: Option<Gps>,
     /// 动图（多帧 GIF、动画 WebP）。
@@ -597,6 +601,7 @@ pub(crate) async fn into_items(
     db: &Db,
     owner_id: &str,
     rows: Vec<PhotoRow>,
+    lang: Lang,
 ) -> AppResult<Vec<PhotoItem>> {
     let mut paths: HashMap<Option<String>, String> = HashMap::new();
     let mut items = Vec::with_capacity(rows.len());
@@ -623,6 +628,7 @@ pub(crate) async fn into_items(
             favorite: r.favorite,
             hidden: r.hidden,
             camera: r.camera,
+            place_name: r.place.as_deref().map(|p| crate::places::city_name(p, lang)),
             place: r.place,
             gps,
             animated: r.is_animated,
@@ -791,6 +797,7 @@ pub async fn list(
     filter: &PhotoFilter,
     cursor: Option<&str>,
     limit: i64,
+    lang: Lang,
 ) -> AppResult<PhotoPage> {
     let limit = limit.clamp(1, MAX_LIMIT);
 
@@ -842,7 +849,13 @@ pub async fn list(
     } else {
         None
     };
-    let items = into_items(db, owner_id, rows.into_iter().map(|(r, _)| r).collect()).await?;
+    let items = into_items(
+        db,
+        owner_id,
+        rows.into_iter().map(|(r, _)| r).collect(),
+        lang,
+    )
+    .await?;
     Ok(PhotoPage { items, next_cursor })
 }
 

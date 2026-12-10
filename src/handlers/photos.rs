@@ -8,6 +8,7 @@ use utoipa::{IntoParams, ToSchema};
 use crate::auth::AuthUser;
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
+use crate::places::Lang;
 use crate::services::collection_service;
 use crate::services::explore_service::{self, Duplicates, Explore};
 use crate::services::photo_service::{
@@ -115,6 +116,7 @@ pub async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     Query(q): Query<PhotosQuery>,
+    lang: Lang,
 ) -> AppResult<ApiResponse<PhotoPage>> {
     let filter = build_filter(&state, &user.user_id, &q).await?;
     let page = photo_service::list(
@@ -123,6 +125,7 @@ pub async fn list(
         &filter,
         q.cursor.as_deref(),
         q.limit.unwrap_or(photo_service::DEFAULT_LIMIT),
+        lang,
     )
     .await?;
     Ok(ApiResponse::new(page))
@@ -280,9 +283,10 @@ pub async fn explore(
 pub async fn duplicates(
     State(state): State<AppState>,
     user: AuthUser,
+    lang: Lang,
 ) -> AppResult<ApiResponse<Duplicates>> {
     Ok(ApiResponse::new(
-        explore_service::duplicates(&state.db, &user.user_id).await?,
+        explore_service::duplicates(&state.db, &user.user_id, lang).await?,
     ))
 }
 
@@ -309,12 +313,14 @@ pub async fn largest(
     State(state): State<AppState>,
     user: AuthUser,
     Query(q): Query<LargestQuery>,
+    lang: Lang,
 ) -> AppResult<ApiResponse<Vec<PhotoItem>>> {
     Ok(ApiResponse::new(
         explore_service::largest(
             &state.db,
             &user.user_id,
             q.limit.unwrap_or(explore_service::DEFAULT_LARGEST),
+            lang,
         )
         .await?,
     ))
@@ -338,10 +344,11 @@ pub async fn places(
     State(state): State<AppState>,
     user: AuthUser,
     Query(q): Query<PhotosQuery>,
+    lang: Lang,
 ) -> AppResult<ApiResponse<PlaceGroups>> {
     let filter = build_filter(&state, &user.user_id, &q).await?;
     Ok(ApiResponse::new(
-        place_service::groups(&state.db, &user.user_id, &filter).await?,
+        place_service::groups(&state.db, &user.user_id, &filter, lang).await?,
     ))
 }
 

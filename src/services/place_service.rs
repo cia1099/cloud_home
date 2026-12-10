@@ -9,6 +9,7 @@ use utoipa::ToSchema;
 use crate::db::Db;
 use crate::error::AppResult;
 use crate::models::file::{FILE_TYPE_FILE, IMAGE_MIME_PREFIX};
+use crate::places::{self, Lang};
 use crate::services::photo_service::{self, Gps, PhotoFilter};
 
 /// 地图一次最多返回的点数（最新的在前）；超出时 `truncated` 为 true。
@@ -27,7 +28,7 @@ pub struct PlaceSummary {
 /// 一个城市。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PlaceCity {
-    /// 城市名，如 `Paris`。
+    /// 城市名，按请求的 `Accept-Language` 本地化（如 `巴黎`），没有对应名称时是英文名 `Paris`。
     pub name: String,
     /// 直接用作 `GET /photos?place=` 的值，如 `Paris, FR`。
     pub place: String,
@@ -74,7 +75,12 @@ pub struct MapPoints {
     pub truncated: bool,
 }
 
-pub async fn groups(db: &Db, owner_id: &str, filter: &PhotoFilter) -> AppResult<PlaceGroups> {
+pub async fn groups(
+    db: &Db,
+    owner_id: &str,
+    filter: &PhotoFilter,
+    lang: Lang,
+) -> AppResult<PlaceGroups> {
     let mut q = photo_service::photo_query(
         db,
         owner_id,
@@ -98,8 +104,8 @@ pub async fn groups(db: &Db, owner_id: &str, filter: &PhotoFilter) -> AppResult<
             continue;
         };
         // `城市, 国家代码`：城市名里本身可能有逗号，所以从最后一个 ", " 拆。
-        let (name, country) = place.rsplit_once(", ").unwrap_or((&place, ""));
-        let (name, country) = (name.to_string(), country.to_string());
+        let country = place.rsplit_once(", ").map_or("", |(_, c)| c).to_string();
+        let name = places::city_name(&place, lang);
         match countries.iter_mut().find(|c| c.country == country) {
             Some(c) => {
                 c.summary.count += summary.count;
