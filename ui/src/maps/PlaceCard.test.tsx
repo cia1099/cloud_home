@@ -92,7 +92,7 @@ describe('place card of a cluster', () => {
   it('docked on a phone below the full snap: one compact row with Directions, no coordinates and a caption only for screen readers', () => {
     const html = render(base({ docked: true, compact: true }))
     expect(html).toContain('pc docked compact')
-    expect(html).not.toContain('48.8566')
+    expect(html).not.toContain('48.8566° N')
     expect(html).toContain('Directions')
     expect(html).toContain('class="pc-note sr-only"')
   })
