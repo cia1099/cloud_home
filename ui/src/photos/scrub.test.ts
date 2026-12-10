@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fractionAt, markPosition, scrubMarks } from './scrub'
+import { fractionAt, markPosition, placeMarks, scrubMarks } from './scrub'
 
 describe('markPosition', () => {
   it('maps the stream onto the rail with a 4 px inset at both ends', () => {
@@ -43,5 +43,13 @@ describe('scrubMarks', () => {
   it('skips a year label that would sit within 22 px of the previous one', () => {
     const tight = [{ date: '2026-01-02', y: 0 }, { date: '2025-12-31', y: 50 }, { date: '2024-01-01', y: 5000 }]
     expect(scrubMarks(tight, 6000, 800, 500, 'days').labels.map((l) => l.text)).toEqual(['2026', '2024'])
+  })
+})
+
+describe('placeMarks', () => {
+  it('puts one stop at each country band and leaves the last one without a label', () => {
+    const marks = placeMarks([{ code: 'FR', y: 0 }, { code: 'JP', y: 3000 }, { code: 'US', y: 6000 }], 8000, 800, 500)
+    expect(marks.labels.map((l) => l.text)).toEqual(['FR', 'JP'])
+    expect(marks.dots).toHaveLength(3)
   })
 })

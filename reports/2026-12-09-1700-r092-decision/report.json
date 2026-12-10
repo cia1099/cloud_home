@@ -1,0 +1,72 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Forgot password: in-app browser note, and one decision for you",
+  "zh": "忘记密码：应用内浏览器提示，以及一个需要你决定的问题"
+ },
+ "summary": {
+  "en": "R-092 changed as you asked: the reset form and done page now show an Open in browser / Copy link note when the link is opened inside Telegram's built-in browser, the bot's reset message suggests opening the link in your normal browser, and tests prove that the first sign-in after a reset is treated like any new device (alert, or approval when Approve new devices is on). Tests: web app 350, backend 300 + 80 + 12 + 7, all pass. Not yet checked on a real iPhone or Android phone. One question is open: A-017, whether a reset should make every known device new again. I recommend yes.",
+  "zh": "R-092 已按你的要求修改：当链接在 Telegram 内置浏览器中打开时，重置表单和完成页会显示“在浏览器中打开 / 复制链接”提示；机器人的重置消息建议用常用浏览器打开；测试证明重置后的首次登录与任何新设备一样处理（提醒，或开启“批准新设备”时需批准）。测试：网页 350 项，后端 300 + 80 + 12 + 7，全部通过。尚未在真实 iPhone 或安卓手机上检查。有一个待决问题：A-017，重置后是否让所有已知设备重新变成新设备。我建议同意。"
+ },
+ "chip": {
+  "tone": "warn",
+  "icon": "check",
+  "text": {
+   "en": "R-092 in review · A-017 open",
+   "zh": "R-092 待验收 · A-017 待决"
+  }
+ },
+ "sections": [
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified and not verified",
+    "zh": "验证情况"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Web app: 350 tests pass, including the in-app note on both pages (detected and not detected).",
+      "zh": "网页：350 项测试通过，包括两个页面的应用内提示（检测到与未检测到）。"
+     },
+     {
+      "en": "Backend: 300 + 80 + 12 + 7 tests pass, including reset then sign-in from a new device in alert mode and in approval mode.",
+      "zh": "后端：300 + 80 + 12 + 7 项测试通过，包括重置后在新设备上以提醒模式和批准模式登录。"
+     },
+     {
+      "en": "Not verified: opening the link from the real bot on an iPhone and an Android phone. No screenshots in this report.",
+      "zh": "未验证：在 iPhone 和安卓手机上从真实机器人打开链接。本报告没有截图。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你的决定"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {
+       "en": "A-017: forget known devices after a reset?",
+       "zh": "A-017：重置后是否忘记已知设备？"
+      },
+      "text": {
+       "en": "Approve: a reset forgets known devices (small change in src/chat/reset.rs, with a test). Deny: known devices stay known, as today. My recommendation: approve. A reset usually follows a suspected leak; the cost is one alert per own device. Answer on the Decisions page.",
+       "zh": "同意：重置会清除已知设备（改动 src/chat/reset.rs 并加测试）。拒绝：已知设备保持已知（现状）。我的建议：同意。重置通常发生在怀疑泄露之后，代价是自己每台设备一次提醒。请在“决定”页回答。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

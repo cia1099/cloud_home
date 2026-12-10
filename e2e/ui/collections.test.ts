@@ -216,7 +216,7 @@ describe('desktop', () => {
     await poll(() => albumNames(id), [order[2], order[0], order[1]])
     await page.getByRole('button', { name: t('photos.done') }).click()
     await waitWall(page)
-    expect(await tileNames(page, 3)).toEqual([order[2], order[0], order[1]])
+    await poll(() => tileNames(page, 3), [order[2], order[0], order[1]]) // the wall reloads the album after Done
 
     // Rename from the toolbar menu.
     await page.getByRole('button', { name: t('photos.more') }).click()
@@ -264,7 +264,7 @@ describe('desktop', () => {
     await page.goto(server.url + '/photos')
     await waitWall(page)
     const third = (await tileNames(page, 3))[2]
-    await tiles(page).nth(2).click()
+    await tiles(page).nth(2).dblclick()
     await page.getByRole('dialog', { name: third }).getByRole('button', { name: t('al.add_to') }).click()
     await page.getByRole('button', { name: 'Picks' }).or(page.getByRole('option', { name: /Picks/ })).first().click()
     await page.getByText(t('al.added.one', { n: 1, name: 'Picks' })).waitFor()
@@ -301,7 +301,7 @@ describe('desktop', () => {
     await page.goto(server.url + '/photos')
     await waitWall(page)
     const name = (await tileNames(page, 1))[0]
-    await tiles(page).nth(0).click()
+    await tiles(page).nth(0).dblclick()
     const box = page.getByRole('dialog', { name })
     await box.getByRole('button', { name: t('fav.add') }).click()
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).map((p) => p.name), [name])
@@ -309,7 +309,12 @@ describe('desktop', () => {
     await page.keyboard.press('f')
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 0)
     await box.getByRole('button', { name: t('fav.add') }).waitFor()
-    await page.keyboard.press('f')
+    // a key press is ignored while the previous change is still being applied, so press again until it takes
+    for (let tries = 0; (await listPhotos(server.url, alice, 'favorite=true')).length === 0; tries++) {
+      expect(tries).toBeLessThan(20)
+      await page.keyboard.press('f')
+      await Bun.sleep(300)
+    }
     await poll(async () => (await listPhotos(server.url, alice, 'favorite=true')).length, 1)
     await page.keyboard.press('Escape')
 
@@ -469,7 +474,13 @@ describe('desktop', () => {
     expect(await groups.filter({ hasText: 'pair_1.jpg' }).getByRole('radio').count()).toBe(2)
     expect(await groups.filter({ hasText: 'BOB_SECRET' }).count()).toBe(0)
 
+    // No copy is chosen for the person: cleaning up stays disabled until every group has one.
+    expect(await three.getByRole('radio', { checked: true }).count()).toBe(0)
+    expect(await three.getByRole('button', { name: t('du.clean_group.other', { n: 2 }) }).isDisabled()).toBe(true)
+    expect(await page.getByRole('button', { name: t('du.clean_all') }).isDisabled()).toBe(true)
+
     // Cancel at the confirmation: nothing moves.
+    await three.getByRole('radio', { name: t('du.keep_pick', { name: 'dup_a.jpg' }) }).click()
     await three.getByRole('button', { name: t('du.clean_group.other', { n: 2 }) }).click()
     await page.getByRole('alertdialog').getByText(t('du.confirm_title.other', { n: 2 })).waitFor()
     await shot(page, 'duplicates-confirm')

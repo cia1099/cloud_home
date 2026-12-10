@@ -41,6 +41,8 @@ The installer does nothing when `/opt/cloud_home/current` already exists. Upgrad
 
 > **Pre-release note.** The installer downloads `releases/latest`. GitHub's "latest" link ignores pre-releases, so until a stable release exists the download can fail with a "not found" error. In that case build from source below, or pick a pre-release package from the [Releases](https://github.com/cia1099/cloud_home/releases) page.
 
+After the install, set up what you want on top (Telegram approvals, Google sign-in, ffmpeg): see [Setup](Setup).
+
 ## Reaching it from other devices and from outside
 
 - By default the program listens on `127.0.0.1` only. Set `SERVER_HOST=0.0.0.0` to serve your home network.

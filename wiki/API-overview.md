@@ -20,8 +20,12 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Search | `GET /search?q=` |
 | Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |
 | Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in) |
+| Forgot password | `POST /auth/forgot`, `GET /auth/reset/{token}/check`, `POST /auth/reset` (no sign-in needed) |
+| Chat link | `POST /me/chat/link`, `GET /me/chat`, `DELETE /me/chat` (connect your own Telegram chat) |
+| Devices | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/sign-out-others`, `PUT /me/settings` (`approve_new_devices`); a new device waiting for approval polls `GET /auth/approval/{request_id}` (also `/resend`, `/cancel`), and after *Approve* in the chat submits the 4-digit code shown there to `POST /auth/approval/{request_id}/code`; `POST /me/sessions/seen` |
+| Sign-in methods | `DELETE /me/identities/{provider}` (approved in the linked chat, or a recent sign-in / `POST /me/reauth` without a chat; the last method is never removed), `GET /me/identities/unlink-requests/{id}`; `DELETE /admin/users/{id}/chat` (admin) |
 | Drive | `GET /drives`, `GET /health` |
-| Administration | `/admin/users` (list, approve, reject, delete, restore), `/admin/trash/purge`, `/admin/chat`, `/admin/update` (status, check, install, settings) |
+| Administration | `/admin/users` (list, approve, reject, delete, restore, `/{id}/reset-link`), `/admin/trash/purge`, `/admin/chat`, `/admin/update` (status, check, install, settings) |
 
 ## A first call
 

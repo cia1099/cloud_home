@@ -74,17 +74,26 @@ describe('neighborOf', () => {
 
   it('steps inside a day and across days', () => {
     const byDay = new Map([['2026-11-28', [a, b]], ['2026-11-24', [c]]])
-    expect(neighborOf(days, byDay, a, 1)).toEqual({ photo: b })
-    expect(neighborOf(days, byDay, b, 1)).toEqual({ photo: c })
-    expect(neighborOf(days, byDay, c, -1)).toEqual({ photo: b })
-    expect(neighborOf(days, byDay, a, -1)).toBeNull()
+    expect(neighborOf(days, byDay, a, 1, '2026-11-28')).toEqual({ photo: b })
+    expect(neighborOf(days, byDay, b, 1, '2026-11-28')).toEqual({ photo: c })
+    expect(neighborOf(days, byDay, c, -1, '2026-11-24')).toEqual({ photo: b })
+    expect(neighborOf(days, byDay, a, -1, '2026-11-28')).toBeNull()
   })
 
   it('asks for the next day when it is not loaded, and stops at the oldest photo', () => {
     const byDay = new Map([['2026-11-28', [a, b]]])
-    expect(neighborOf(days, byDay, b, 1)).toEqual({ pending: '2026-11-24' })
+    expect(neighborOf(days, byDay, b, 1, '2026-11-28')).toEqual({ pending: '2026-11-24' })
     const all = new Map(days.map((d) => [d.date, [photo(`x${d.date}`, d.date)]]))
-    expect(neighborOf(days, all, photo('x2025-12-02', '2025-12-02'), 1)).toBeNull()
+    expect(neighborOf(days, all, photo('x2025-12-02', '2025-12-02'), 1, '2025-12-02')).toBeNull()
+  })
+
+  it('walks By Place buckets in display order, skipping a country band that holds no photos, whatever day a photo was taken', () => {
+    const sections = [{ date: 'c:FR', count: 0 }, { date: 'p:Paris, FR', count: 2 }, { date: 'p:Lyon, FR', count: 1 }, { date: 'none', count: 1 }]
+    const paris = [photo('p1', '2020-01-01'), photo('p2', '2024-01-01')]
+    const byBucket = new Map([['p:Paris, FR', paris], ['p:Lyon, FR', [photo('l1', '2021-01-01')]]])
+    expect(neighborOf(sections, byBucket, paris[1], 1, 'p:Paris, FR')).toEqual({ photo: photo('l1', '2021-01-01') })
+    expect(neighborOf(sections, byBucket, byBucket.get('p:Lyon, FR')![0], 1, 'p:Lyon, FR')).toEqual({ pending: 'none' })
+    expect(neighborOf(sections, byBucket, paris[0], -1, 'p:Paris, FR')).toBeNull()
   })
 })
 

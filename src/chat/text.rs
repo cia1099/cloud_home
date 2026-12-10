@@ -49,6 +49,15 @@ pub fn clean_name(name: &str) -> String {
     name.chars().filter(|c| !c.is_control()).take(40).collect()
 }
 
+/// 登录方式的显示名：`google` → `Google`；没见过的 provider 原样显示。
+pub fn provider_label(provider: &str) -> String {
+    match provider {
+        "google" => "Google".into(),
+        "apple" => "Apple".into(),
+        other => other.into(),
+    }
+}
+
 /// 当前时间的展示格式（UTC，精确到分钟）。
 pub fn fmt_time(rfc3339: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(rfc3339)
@@ -145,6 +154,272 @@ impl Texts {
         )
     }
 
+    pub fn member_linked(self) -> String {
+        self.pick(
+            "Linked. This chat is now connected to your Cloud Home account.".into(),
+            "绑定成功，此聊天已与你的 Cloud Home 账户关联。".into(),
+            "綁定成功，此聊天已與你的 Cloud Home 帳戶關聯。".into(),
+        )
+    }
+
+    pub fn member_link_invalid(self) -> String {
+        self.pick(
+            "This link code is invalid, expired or already used. Create a new one in Cloud Home."
+                .into(),
+            "绑定码无效、已过期或已使用。请在 Cloud Home 里重新生成。".into(),
+            "綁定碼無效、已過期或已使用。請在 Cloud Home 裡重新產生。".into(),
+        )
+    }
+
+    pub fn member_chat_taken(self) -> String {
+        self.pick(
+            "This chat is already linked to an account.".into(),
+            "此聊天已绑定到某个账户。".into(),
+            "此聊天已綁定到某個帳戶。".into(),
+        )
+    }
+
+    pub fn reset_link(self, url: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Password reset for your Cloud Home account.\n{url}\nThe link works once and expires in {minutes} minutes. If you did not ask for it, ignore this message.\nTip: long-press the link and open it in your phone's normal browser (Safari or Chrome), not the chat app's built-in browser."
+            ),
+            format!(
+                "Cloud Home 账户密码重置。\n{url}\n链接只能使用一次，{minutes} 分钟内有效。如果不是你本人申请，请忽略此消息。\n提示：请长按链接，用手机自带的浏览器（Safari 或 Chrome）打开，不要用聊天软件内置的浏览器。"
+            ),
+            format!(
+                "Cloud Home 帳戶密碼重設。\n{url}\n連結只能使用一次，{minutes} 分鐘內有效。如果不是你本人申請，請忽略此訊息。\n提示：請長按連結，用手機內建的瀏覽器（Safari 或 Chrome）開啟，不要用聊天軟體內建的瀏覽器。"
+            ),
+        )
+    }
+
+    pub fn reset_done(self) -> String {
+        self.pick(
+            "Your Cloud Home password was changed and all devices were signed out. If this was not you, ask an administrator for help.".into(),
+            "你的 Cloud Home 密码已修改，所有设备已退出登录。如果不是你本人操作，请联系管理员。".into(),
+            "你的 Cloud Home 密碼已修改，所有裝置已登出。如果不是你本人操作，請聯絡管理員。".into(),
+        )
+    }
+
+    pub fn reset_admin_notice(self) -> String {
+        self.pick(
+            "An administrator created a one-time password reset link for your account. It was given to you directly; nothing changes unless it is used.".into(),
+            "管理员为你的账户创建了一次性密码重置链接，并会直接交给你；不使用就不会有任何变化。".into(),
+            "管理員為你的帳戶建立了一次性密碼重設連結，並會直接交給你；不使用就不會有任何變化。".into(),
+        )
+    }
+
+    pub fn reset_admin_link(self, name: &str, url: &str, minutes: i64) -> String {
+        self.pick(
+            format!("One-time reset link for {name} (works once, {minutes} minutes). Pass it on privately:\n{url}\nTell them to open it in the phone's normal browser (Safari or Chrome), not the chat app's built-in browser."),
+            format!("{name} 的一次性重置链接（仅一次，{minutes} 分钟内有效），请私下转交：\n{url}\n请提醒对方用手机自带的浏览器（Safari 或 Chrome）打开，不要用聊天软件内置的浏览器。"),
+            format!("{name} 的一次性重設連結（僅一次，{minutes} 分鐘內有效），請私下轉交：\n{url}\n請提醒對方用手機內建的瀏覽器（Safari 或 Chrome）開啟，不要用聊天軟體內建的瀏覽器。"),
+        )
+    }
+
+    pub fn reset_not_available(self) -> String {
+        self.pick(
+            "No reset link: the account is not active (waiting for approval, rejected or deleted) or has no password.".into(),
+            "未创建重置链接：该账户未启用（待批准、已拒绝或已删除）或没有密码。".into(),
+            "未建立重設連結：該帳戶未啟用（待批准、已拒絕或已刪除）或沒有密碼。".into(),
+        )
+    }
+
+    pub fn session_button_invalid(self) -> String {
+        self.pick(
+            "This button is no longer valid (used, expired or not yours).".into(),
+            "这个按钮已失效（已使用、已过期或不属于你）。".into(),
+            "這個按鈕已失效（已使用、已過期或不屬於你）。".into(),
+        )
+    }
+
+    pub fn yes_button(self) -> String {
+        self.pick("Yes".into(), "是我".into(), "是我".into())
+    }
+
+    pub fn no_button(self) -> String {
+        self.pick(
+            "No, sign it out".into(),
+            "不是我，登出".into(),
+            "不是我，登出".into(),
+        )
+    }
+
+    pub fn decline_button(self) -> String {
+        self.pick("Decline".into(), "拒绝".into(), "拒絕".into())
+    }
+
+    pub fn send_reset_button(self) -> String {
+        self.pick(
+            "Send reset link".into(),
+            "发送重置链接".into(),
+            "傳送重設連結".into(),
+        )
+    }
+
+    pub fn signin_alert(self, device: &str, ip: &str, time: &str) -> String {
+        self.pick(
+            format!("New sign-in to Cloud Home: {device}, {ip}, {time}.\nWas this you?"),
+            format!("Cloud Home 新登录：{device}，{ip}，{time}。\n是你本人吗？"),
+            format!("Cloud Home 新登入：{device}，{ip}，{time}。\n是你本人嗎？"),
+        )
+    }
+
+    pub fn signin_confirmed(self) -> String {
+        self.pick(
+            "Thanks, noted. That sign-in stays active.".into(),
+            "好的，已记录。该登录保持有效。".into(),
+            "好的，已記錄。該登入保持有效。".into(),
+        )
+    }
+
+    pub fn signin_denied(self) -> String {
+        self.pick(
+            "That sign-in was signed out. If it was not you, someone may know your password: reset it now.".into(),
+            "该登录已被登出。如果不是你本人，说明可能有人知道你的密码，请立即重置。".into(),
+            "該登入已被登出。如果不是你本人，代表可能有人知道你的密碼，請立即重設。".into(),
+        )
+    }
+
+    pub fn approval_request(self, device: &str, ip: &str, time: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Someone is signing in to Cloud Home from a new device: {device}, {ip}, {time}.\nNothing happens until you tap Approve. The request expires in {minutes} minutes."
+            ),
+            format!(
+                "有人正在用新设备登录 Cloud Home：{device}，{ip}，{time}。\n点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。"
+            ),
+            format!(
+                "有人正在用新裝置登入 Cloud Home：{device}，{ip}，{time}。\n點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。"
+            ),
+        )
+    }
+
+    /// 批准后聊天里显示的数字码；新设备输入它才算登录完成。
+    pub fn approval_code(self, code: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Approved. Type this code on the new device to finish signing in:\n\n{code}\n\nIt works for {minutes} minutes. Never share it with anyone."
+            ),
+            format!(
+                "已批准。请在新设备上输入这个数字码完成登录：\n\n{code}\n\n{minutes} 分钟内有效，不要告诉任何人。"
+            ),
+            format!(
+                "已批准。請在新裝置上輸入這個數字碼完成登入：\n\n{code}\n\n{minutes} 分鐘內有效，不要告訴任何人。"
+            ),
+        )
+    }
+
+    /// 新设备输入了正确数字码、登录完成后，聊天里的请求改成这句（数字码随之抹掉）。
+    pub fn approval_approved(self) -> String {
+        self.pick(
+            "Approved. The new device is signed in.".into(),
+            "已批准，新设备已登录。".into(),
+            "已批准，新裝置已登入。".into(),
+        )
+    }
+
+    pub fn approval_code_failed(self) -> String {
+        self.pick(
+            "Too many wrong codes. The sign-in request was cancelled. If it was not you, reset your password.".into(),
+            "数字码错误次数过多，登录请求已取消。如果不是你本人，请重置密码。".into(),
+            "數字碼錯誤次數過多，登入請求已取消。如果不是你本人，請重設密碼。".into(),
+        )
+    }
+
+    pub fn approval_declined(self) -> String {
+        self.pick(
+            "Declined. If it was not you, someone may know your password: reset it now.".into(),
+            "已拒绝。如果不是你本人，说明可能有人知道你的密码，请立即重置。".into(),
+            "已拒絕。如果不是你本人，代表可能有人知道你的密碼，請立即重設。".into(),
+        )
+    }
+
+    pub fn approval_expired(self) -> String {
+        self.pick(
+            "This sign-in request is no longer valid (expired or cancelled).".into(),
+            "该登录请求已失效（已过期或已取消）。".into(),
+            "該登入請求已失效（已過期或已取消）。".into(),
+        )
+    }
+
+    pub fn remove_method_button(self) -> String {
+        self.pick(
+            "Not me, remove it".into(),
+            "不是我，移除".into(),
+            "不是我，移除".into(),
+        )
+    }
+
+    pub fn method_added(self, method: &str, device: &str, ip: &str, time: &str) -> String {
+        self.pick(
+            format!(
+                "{method} sign-in was added to your Cloud Home account: {device}, {ip}, {time}.\nIf this was you, nothing to do. If not, tap the button: it removes {method} and signs that session out."
+            ),
+            format!(
+                "你的 Cloud Home 账户新增了 {method} 登录方式：{device}，{ip}，{time}。\n如果是你本人，无需操作；如果不是，请点下面的按钮：会移除 {method} 并登出那条会话。"
+            ),
+            format!(
+                "你的 Cloud Home 帳戶新增了 {method} 登入方式：{device}，{ip}，{time}。\n如果是你本人，無需操作；如果不是，請點下面的按鈕：會移除 {method} 並登出那條工作階段。"
+            ),
+        )
+    }
+
+    pub fn method_removed(self, method: &str) -> String {
+        self.pick(
+            format!("{method} sign-in was removed and the session that added it was signed out. Reset your password now: someone may know it."),
+            format!("已移除 {method} 登录方式，并登出了添加它的会话。请立即重置密码：可能有人知道你的密码。"),
+            format!("已移除 {method} 登入方式，並登出了新增它的工作階段。請立即重設密碼：可能有人知道你的密碼。"),
+        )
+    }
+
+    pub fn method_kept_last(self, method: &str) -> String {
+        self.pick(
+            format!("The session that added {method} was signed out. {method} could not be removed because it is now the only way to sign in to this account: reset your password to regain control."),
+            format!("添加 {method} 的会话已被登出。但 {method} 现在是该账户仅剩的登录方式，无法移除：请重置密码以夺回控制权。"),
+            format!("新增 {method} 的工作階段已被登出。但 {method} 現在是該帳戶僅剩的登入方式，無法移除：請重設密碼以奪回控制權。"),
+        )
+    }
+
+    pub fn unlink_request(
+        self,
+        method: &str,
+        device: &str,
+        ip: &str,
+        time: &str,
+        minutes: i64,
+    ) -> String {
+        self.pick(
+            format!("Someone asked to remove {method} sign-in from your Cloud Home account: {device}, {ip}, {time}.\nNothing changes until you tap Approve. The request expires in {minutes} minutes."),
+            format!("有人请求移除你 Cloud Home 账户的 {method} 登录方式：{device}，{ip}，{time}。\n点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。"),
+            format!("有人請求移除你 Cloud Home 帳戶的 {method} 登入方式：{device}，{ip}，{time}。\n點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。"),
+        )
+    }
+
+    pub fn unlink_done(self, method: &str) -> String {
+        self.pick(
+            format!("Approved. {method} sign-in was removed."),
+            format!("已批准，{method} 登录方式已移除。"),
+            format!("已批准，{method} 登入方式已移除。"),
+        )
+    }
+
+    pub fn unlink_failed(self, method: &str) -> String {
+        self.pick(
+            format!("{method} could not be removed: it is no longer linked, or it is the only way to sign in."),
+            format!("无法移除 {method}：它已经不在了，或者它是仅剩的登录方式。"),
+            format!("無法移除 {method}：它已經不在了，或者它是僅剩的登入方式。"),
+        )
+    }
+
+    pub fn reset_offer_sent(self) -> String {
+        self.pick(
+            "A password reset link was sent to this chat.".into(),
+            "密码重置链接已发到此聊天。".into(),
+            "密碼重設連結已傳送到此聊天。".into(),
+        )
+    }
+
     pub fn already_paired(self) -> String {
         self.pick(
             "This chat is already paired.".into(),
@@ -155,9 +430,9 @@ impl Texts {
 
     pub fn help(self) -> String {
         self.pick(
-            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
-            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
-            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
+            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/reset <account> - create a one-time password reset link\n/unlink <account> - disconnect the account's own chat\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
+            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/reset <账户> - 创建一次性密码重置链接\n/unlink <账户> - 解除该账户自己的聊天绑定\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
+            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/reset <帳戶> - 建立一次性密碼重設連結\n/unlink <帳戶> - 解除該帳戶自己的聊天綁定\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
         )
     }
 
@@ -214,6 +489,22 @@ impl Texts {
             format!("Cloud Home v{version}\nDrive: {drive}\nAccounts: {active} active, {pending} pending, {rejected} rejected, {deleted} deleted"),
             format!("Cloud Home v{version}\n硬盘：{drive}\n账户：{active} 个可用，{pending} 个待批准，{rejected} 个已拒绝，{deleted} 个已删除"),
             format!("Cloud Home v{version}\n硬碟：{drive}\n帳戶：{active} 個可用，{pending} 個待批准，{rejected} 個已拒絕，{deleted} 個已刪除"),
+        )
+    }
+
+    pub fn chat_unlinked(self, name: &str) -> String {
+        self.pick(
+            format!("Disconnected the chat of \"{name}\". \"Approve new devices\" is now off for that account."),
+            format!("已解除「{name}」的聊天绑定，该账户的「新设备需批准」已关闭。"),
+            format!("已解除「{name}」的聊天綁定，該帳戶的「新裝置需批准」已關閉。"),
+        )
+    }
+
+    pub fn no_chat_to_unlink(self, name: &str) -> String {
+        self.pick(
+            format!("\"{name}\" has no chat connected. Nothing changed."),
+            format!("「{name}」没有绑定聊天，没有做任何改动。"),
+            format!("「{name}」沒有綁定聊天，沒有做任何變更。"),
         )
     }
 

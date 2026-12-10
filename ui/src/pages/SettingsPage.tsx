@@ -9,9 +9,11 @@ import { APPEARANCES, type Appearance } from '../theme/theme'
 import { useTheme } from '../theme/useTheme'
 import { AdminLink } from '../update/AdminLink'
 import { useToast } from '../toast/useToast'
+import { ChatCell } from '../settings/ChatCell'
 import { MediaSection } from '../settings/MediaSection'
 import { PasswordDialog } from '../settings/PasswordDialog'
 import { ProfileSection } from '../settings/ProfileSection'
+import { MapSettings } from '../settings/MapSettings'
 import { PhotosSettings } from '../settings/PhotosSettings'
 import { SignInMethods } from '../settings/SignInMethods'
 
@@ -45,6 +47,18 @@ export function SettingsPage() {
           <section>
             <h2 className="group-label">{t('settings.profile')}</h2>
             <ProfileSection key={user.id} user={user} />
+          </section>
+          <section>
+            <h2 className="group-label">{t('chat.security')}</h2>
+            <ChatCell />
+          </section>
+          <section>
+            <div className="cell-list">
+              <Link className="cell" to="/settings/devices">
+                <span className="lbl">{t('devices.title')}</span>
+                <Icon name="chevR" size={16} />
+              </Link>
+            </div>
           </section>
           <section>
             <h2 className="group-label">{t('account.methods')}</h2>
@@ -98,6 +112,7 @@ export function SettingsPage() {
       <section id="photos">
         <h2 className="group-label">{t('st.photos')}</h2>
         <PhotosSettings />
+        <MapSettings />
       </section>
       <section id="media">
         <h2 className="group-label">{t('md.title')}</h2>

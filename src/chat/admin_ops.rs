@@ -170,6 +170,61 @@ impl ChatService {
         Ok(())
     }
 
+    /// `/reset <账户>`：为账户创建一次性重置链接，只回给发起的管理员。
+    /// 管理员既不选择也看不到密码；待批准、已拒绝、已删除的账户不会得到链接。
+    pub(super) async fn on_reset(
+        &self,
+        admin: &Identity,
+        from: &Sender,
+        args: &str,
+    ) -> AppResult<()> {
+        let Some(target) = self.find_target(admin, args, "reset").await? else {
+            return Ok(());
+        };
+        let texts = self.inner.texts;
+        match self.issue_admin_reset(&target, &self.actor(from)).await {
+            Ok(link) => {
+                let name = clean_name(&target.username);
+                self.reply(
+                    &admin.chat_id,
+                    texts.reset_admin_link(&name, &link.url, super::reset::TTL_MINUTES),
+                )
+                .await;
+            }
+            Err(AppError::CodedConflict(..)) => {
+                self.reply(&admin.chat_id, texts.reset_not_available())
+                    .await
+            }
+            Err(e) => return Err(e),
+        }
+        Ok(())
+    }
+
+    /// `/unlink <账户>`：解除该成员的聊天绑定，与成员自己点「断开」是同一个断开
+    /// （「新设备需批准」随之关闭），写审计；该成员下次登录时会看到提示。
+    pub(super) async fn on_unlink(
+        &self,
+        admin: &Identity,
+        from: &Sender,
+        args: &str,
+    ) -> AppResult<()> {
+        let Some(target) = self.find_target(admin, args, "unlink").await? else {
+            return Ok(());
+        };
+        let texts = self.inner.texts;
+        let name = clean_name(&target.username);
+        let removed = self
+            .admin_disconnect_member(&target.id, &self.actor(from))
+            .await?;
+        let text = if removed {
+            texts.chat_unlinked(&name)
+        } else {
+            texts.no_chat_to_unlink(&name)
+        };
+        self.reply(&admin.chat_id, text).await;
+        Ok(())
+    }
+
     /// `/delete`、`/purge` 的第一步：只登记待确认并回一个短码，什么都不执行。
     pub(super) async fn on_request_destructive(
         &self,

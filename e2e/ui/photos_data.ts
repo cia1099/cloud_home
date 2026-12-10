@@ -55,6 +55,46 @@ export function withExifDate(jpeg: Buffer, date: string): Buffer {
   return Buffer.concat([jpeg.subarray(0, 2), head, app1, jpeg.subarray(2)])
 }
 
+/** The JPEG with EXIF DateTimeOriginal and a GPS position (WGS-84 decimal degrees, converted to degrees/minutes/seconds rationals). */
+export function withExifGps(jpeg: Buffer, date: string, lat: number, lng: number): Buffer {
+  const u32 = (...v: number[]) => {
+    const b = Buffer.alloc(v.length * 4)
+    v.forEach((n, i) => b.writeUInt32BE(n, i * 4))
+    return b
+  }
+  const entry = (tag: number, type: number, count: number, value: Buffer) => {
+    const b = Buffer.alloc(12)
+    b.writeUInt16BE(tag, 0)
+    b.writeUInt16BE(type, 2)
+    b.writeUInt32BE(count, 4)
+    value.copy(b, 8)
+    return b
+  }
+  const dms = (deg: number) => {
+    const a = Math.abs(deg)
+    const d = Math.floor(a)
+    const m = Math.floor((a - d) * 60)
+    const s = Math.round(((a - d) * 60 - m) * 60 * 10000)
+    return u32(d, 1, m, 1, s, 10000)
+  }
+  const ref = (c: string) => Buffer.from(c + '\0\0\0', 'latin1')
+  // Layout: header 8, IFD0 at 8 (2 entries, 30 bytes), Exif IFD at 38 (1 entry, 18), date at 56 (20), GPS IFD at 76 (4 entries, 54), lat at 130, lng at 154.
+  const tiff = Buffer.concat([
+    Buffer.from('MM\0*\0\0\0\x08', 'latin1'),
+    Buffer.from([0, 2]), entry(0x8769, 4, 1, u32(38)), entry(0x8825, 4, 1, u32(76)), u32(0),
+    Buffer.from([0, 1]), entry(0x9003, 2, 20, u32(56)), u32(0),
+    Buffer.from(date + '\0', 'latin1'),
+    Buffer.from([0, 4]), entry(1, 2, 2, ref(lat < 0 ? 'S' : 'N')), entry(2, 5, 3, u32(130)), entry(3, 2, 2, ref(lng < 0 ? 'W' : 'E')), entry(4, 5, 3, u32(154)), u32(0),
+    dms(lat),
+    dms(lng),
+  ])
+  const app1 = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff])
+  const head = Buffer.alloc(4)
+  head.set([0xff, 0xe1])
+  head.writeUInt16BE(app1.length + 2, 2)
+  return Buffer.concat([jpeg.subarray(0, 2), head, app1, jpeg.subarray(2)])
+}
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Deterministic dates: about 400 event days over 2019-2025, newest `index` last. */

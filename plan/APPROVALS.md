@@ -48,13 +48,13 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - Risk: low. Nothing is applied to the product until you answer.
 - If approved: approve means "I choose the variant named in my note". I produce the final SVG set (app icon, maskable, favicon, light/dark, one-colour), usage rules, and apply it to the mockup, sign-in, share page and report-site header.   If denied: the note says what to change and the designer does another round.
 
-### A-005 [ ] Credentials ready? — 2026-11-28 — requested by manager
-- What: tell the manager you have put the credentials from the guides on the box, in files readable only by you: the Telegram bot token, the Google OAuth client, and the Apple key with its ids. Step-by-step guides: report site /decisions/guides/.
+### A-005 [x] APPROVED 2026-12-06 — Credentials ready? — 2026-11-28 — requested by manager
+- What: tell the manager you have put the credentials from the guides on the box, in files readable only by you: the Telegram bot token, the Google OAuth client, and the Apple key with its ids. Step-by-step guides: report site /setup/.
 - Why: the Telegram approval bot can be checked live as soon as its token is in place; the real Google and Apple sign-in is wired only after you confirm.
 - Risk: low. You never send a secret to the team; the files stay on your machine (mode 600). Until you approve, nothing is wired and the box ships only the sign-in interface.
 - If approved: the backend engineer wires the real providers, runs the live checks (a real approval message on your phone, a real Google and Apple sign-in) and reports the result.   If denied: say in the note what is missing or unclear; the guides are updated.
 - zh title: 凭证准备好了吗？
-- zh What: 告诉经理：你已把指南里的凭证放到设备上，文件只有你能读。包括 Telegram 机器人令牌、Google OAuth 客户端、Apple 密钥及其标识。分步指南见报告网站 /decisions/guides/。
+- zh What: 告诉经理：你已把指南里的凭证放到设备上，文件只有你能读。包括 Telegram 机器人令牌、Google OAuth 客户端、Apple 密钥及其标识。分步指南见报告网站 /setup/。
 - zh Why: Telegram 审批机器人的令牌一就位就能现场验证；真正的 Google、Apple 登录要等你确认之后才接入。
 - zh Risk: 低。你无需把任何秘密发给团队，文件留在你自己的机器上（权限 600）。你批准之前不会接入任何东西，设备只带登录接口。
 - zh If approved: 后端工程师接入真实登录提供方，做现场验证（手机上收到真实的审批消息、真实的 Google 和 Apple 登录），并汇报结果。   zh If denied: 在备注里写明缺什么或哪里不清楚，指南会更新。
@@ -107,7 +107,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 设计师删除其余方案并微调，前端应用。 zh If denied: 按你的备注再改。
 - Owner note (2026-12-03, issue #18): deny. H is not bad, keep the cloud's transparency. The house is a little big and too central. Try individually: (1) move the cloud to the centre and offset the house slightly right; relative cloud/house placement like Apple's Weather icon (cloud and sun), whole view feels symmetric; (2) smaller house put inside the cloud, cloud centred (back to C's structure) but keep the cloud transparent.
 
-### A-011 [ ] Use your Firebase project for Google/Apple sign-in; start with a Google-only origin test (R-073) — 2026-12-02 — requested by manager
+### A-011 [x] APPROVED 2026-12-06 — Use your Firebase project for Google/Apple sign-in; start with a Google-only origin test (R-073) — 2026-12-02 — requested by manager
 - What: sign in with Google and Apple through your Firebase Authentication instead of direct Google/Apple OAuth (which needs an https public domain a home box does not have). The device holds no provider secret; it only verifies Firebase ID tokens. Step 1 reuses your existing Firebase project for a Google-only origin test; if it works you create a fresh project for Cloud Home. I need from you: the project ID and web app config (public values, in `~/.config/cloud_home/firebase.env`, mode 600), Google enabled, the test origins added as authorized domains, and a Google account to test with. Apple waits until your Apple Developer membership is renewed (Services ID and .p8 key go only into the Firebase console).
 - Why: much simpler for owners than the Google Cloud and Apple setups, and the only way the buttons can work for people who open Cloud Home at a LAN address.
 - Risk: medium. You become the identity provider for every install: if the Firebase project is shut down or unreachable, Google/Apple sign-in stops, so password login is built to work without it (tests prove it). Your Firebase project's users, quotas and consent-screen name are shared with whatever else is in it until you create a fresh project.
@@ -152,3 +152,39 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 你要求用 J 的布局，配 M 或 O 的更写实的房子，并保留半透明云朵。
 - zh Risk: 低；所选标志之后会用于 favicon、登录页和报告站。仅在无头浏览器里检查，未在真机或系统自带的 Liquid Glass 遮罩下检查。16 px 的 favicon 是平面的：S 和 Q 仍能读成云上的房子，R 和 T 会丢失窗户。T 在模糊与镂空交界处有细小的瑕疵。
 - zh If approved: 设计师删除其余方案（A 到 P 及落选者）并微调，前端应用。 zh If denied: 按你的备注再改。
+
+### A-015 [x] Firebase live test: please run the Google sign-in origin test (R-073) — 2026-12-07 — requested by manager
+- **Owner answer (2026-12-09, #75): approved.** Works in Edge InPrivate at http://127.0.0.1:8080; the normal Edge window kept old Firebase settings. Firebase accepts an exact IP (see R-101).
+- What: the backend verifier and the "Continue with Google" button are merged and unit-tested, but no real Google sign-in has run yet (nothing unattended can sign in as you). Please: (1) put `~/.config/cloud_home/firebase.env` in place (already there), (2) start Cloud Home with those variables loaded (`set -a; . ~/.config/cloud_home/firebase.env; set +a; cargo run`), (3) in the Firebase console enable Google under Authentication → Sign-in method and add `localhost`, your `<name>.local`, and your LAN IP as Authorized domains, (4) open the app from each origin (`http://localhost:<port>`, `http://<name>.local:<port>`, `http://<LAN IP>:<port>`) and click Continue with Google with an email that already has an account. Answer in the issue note which origins worked. You do NOT need the Admin SDK key (the repo-root `*-adminsdk-*.json`); the device only uses the four public values. Apple stays deferred.
+- Why: the result decides whether the web app signs in directly or needs a small https sign-in page on your domain.
+- Risk: low. Password login never depends on Firebase.
+- If approved: I record the accepted origins and, if LAN origins fail, design the https sign-in page (new request). If denied: Google sign-in stays built but untested.
+- zh title: Firebase 实机测试：请运行 Google 登录来源测试（R-073）
+- zh What: 后端验证器和“使用 Google 继续”按钮已合并并通过单元测试，但还没有真实的 Google 登录（无人值守时无法以你的身份登录）。请：(1) 确认 `~/.config/cloud_home/firebase.env` 就位；(2) 加载这些变量后启动 Cloud Home；(3) 在 Firebase 控制台启用 Google 登录，并把 `localhost`、`<name>.local` 和局域网 IP 加入授权域名；(4) 分别从这三个来源打开应用，用已有账户的邮箱点击“使用 Google 继续”。在 issue 备注里写下哪些来源可用。不需要 Admin SDK 密钥；设备只用四个公开值。Apple 仍然推迟。
+- zh Why: 结果决定网页应用能否直接登录，还是需要你域名下的一个 https 登录小页面。
+- zh Risk: 低。密码登录从不依赖 Firebase。
+- zh If approved: 我记录可用的来源；如果局域网来源失败，再设计 https 登录页（新请求）。 zh If denied: Google 登录保持已构建但未测试。
+
+### A-016 [x] Maps for Photos: OK to use Google Maps (possible billing) and AMap with your own keys? (R-099) — 2026-12-09 — requested by manager
+- What: the Photos map (R-099) loads map tiles in the viewer's browser from Google Maps and/or AMap, using browser API keys you create and put in `~/.config/cloud_home/maps.env` (mode 600). Steps will be on the Setup page (`/setup/maps/`). The server never sends coordinates to anyone; only the browser loads tiles.
+- Why: the live check with real providers needs your keys, and Google Maps may bill past its free monthly credit.
+- Risk: low to medium. Google needs a billing account; restrict the key to your domain/referrer and set a budget alert. A browser key is public by nature. Without keys, Group by place still works and the Map simply does not appear.
+- If approved: I run the real-provider browser test once you say the keys are in place. If denied: maps stay built but off; Group by place keeps working. Apple Maps stays deferred until your developer membership is active.
+- zh title: 照片地图：是否同意使用 Google Maps（可能计费）和高德，并使用你自己的密钥？（R-099）
+- zh What: 照片地图（R-099）在查看者的浏览器里从 Google Maps 和/或高德加载地图，使用你创建并放进 `~/.config/cloud_home/maps.env`（权限 600）的浏览器 API 密钥。步骤会放在设置页（`/setup/maps/`）。服务器从不把坐标发给任何第三方，只有浏览器加载地图图块。
+- zh Why: 用真实服务商做实机检查需要你的密钥，而 Google Maps 超出每月免费额度后可能计费。
+- zh Risk: 低到中。Google 需要绑定结算账户；请把密钥限制在你的域名/来源，并设置预算提醒。浏览器密钥本质上是公开的。没有密钥时，按地点分组仍可用，只是不显示地图。
+- zh If approved: 你告知密钥就位后，我运行一次真实服务商的浏览器测试。 zh If denied: 地图保持构建但关闭；按地点分组照常可用。Apple 地图继续推迟，直到你的开发者会员恢复。
+
+### A-017 [denied 2026-12-10, owner #83: known devices stay known; no code change] After a password reset, should every already-known device count as new again? (R-092) — 2026-12-09 — requested by manager
+- What: after a password reset, should every already-known device count as new again, so the next sign-in on each one sends the new-device alert (or needs approval when *Approve new devices* is on)? Approve = a reset forgets known devices (small change in `src/chat/reset.rs`, with a test). Deny = keep known devices known (today's behaviour).
+- Why: today a reset signs out all sessions but leaves device tokens known, so a thief's device that was already known would sign in again without any alert.
+- Risk: low. Cost of approving is one alert (or one approval tap) per own device after a reset.
+- Manager recommendation: approve. A reset usually follows a suspected leak, and one extra alert per own device is a small price.
+- If approved: backend-engineer makes the reset forget the user's known devices, with a test; I report it. If denied: no code change; the R-092 tests already prove the current behaviour.
+- zh title: 重置密码后，所有已知设备是否重新视为新设备？（R-092）
+- zh What: 重置密码后，是否让每台已知设备重新算作“新设备”，使每台设备的下次登录都会发送新设备提醒（开启“批准新设备”时则需要批准）？同意 = 重置会清除已知设备（改动 `src/chat/reset.rs`，并加测试）。拒绝 = 已知设备保持已知（现状）。
+- zh Why: 目前重置会登出所有会话，但设备标记仍然有效，所以已被识别的盗用设备再次登录不会有任何提醒。
+- zh Risk: 低。代价是重置后你自己的每台设备会各收到一次提醒（或需点一次批准）。
+- zh 经理建议: 同意。重置通常发生在怀疑泄露之后，多一次提醒代价很小。
+- zh If approved: 后端工程师让重置清除该用户的已知设备并加测试，我再汇报。 zh If denied: 不改代码；R-092 的测试已证明现有行为。

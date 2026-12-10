@@ -24,3 +24,6 @@ Close every service and process you started before you finish: dev servers (`vit
 
 # Checkpointing (you can be cut off at any moment)
 A usage limit or crash ends your session instantly. Work that is not committed is unverified and may be lost or mistrusted. Commit early and often on your task branch — after every meaningful chunk (a working component, a finished screen, a passing group of tests) and never leave more than about 20 minutes of work uncommitted. `wip: …` commits are fine on task branches; nobody needs them squashed. Keep scratch files out of the repo (use the scratchpad or a git-ignored folder). End your report with: what is committed (branch and last commit), what is not, and the exact next step, so the next session can continue without guessing.
+
+# Questions
+Ask the manager, not the owner: put any open question (an unclear requirement, a choice you could not settle) in your report to the manager, with the options and what you built meanwhile. The manager answers implementation questions itself and takes only real product decisions to the owner.

@@ -56,10 +56,7 @@ export function saveVolume(volume: number, muted: boolean): void {
 export const loadSubtitleChoice = (): string | null => localStorage.getItem(SUBS)
 export const saveSubtitleChoice = (choice: string): void => localStorage.setItem(SUBS, choice)
 
-/** Autoplay Next defaults to on for audio and off for video. */
-export function loadAutoplay(kind: 'audio' | 'video'): boolean {
-  const stored = localStorage.getItem(AUTOPLAY + kind)
-  return stored === null ? kind === 'audio' : stored === 'true'
-}
+/** Autoplay Next is off until the person turns it on (separately for audio and video). */
+export const loadAutoplay = (kind: 'audio' | 'video'): boolean => localStorage.getItem(AUTOPLAY + kind) === 'true'
 
 export const saveAutoplay = (kind: 'audio' | 'video', on: boolean): void => localStorage.setItem(AUTOPLAY + kind, String(on))

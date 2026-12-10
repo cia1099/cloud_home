@@ -7,6 +7,7 @@ import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { anchorAt, buildLayout, groupAt, moveFocus, PADDING, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type Layout, type Move, type Zoom } from './layout'
 import { Scrubber } from './Scrubber'
+import { sectionGroups, sectionTitle } from './sections'
 import { groupDays, groupInputs, groupLabel, localDateKey } from './timeline'
 import { useBreakpoint } from './useBreakpoint'
 import type { PhotoStream } from './usePhotoStream'
@@ -22,6 +23,9 @@ const FAST_SETTLE_MS = 150
 const PINCH_STEP = 0.25
 const WHEEL_STEP = 120
 const WHEEL_DEBOUNCE_MS = 250
+
+/** How a click changes the selection: replace it, toggle one photo, or extend to a range. */
+export type PickMode = 'replace' | 'toggle' | 'range'
 
 export interface GalleryHandle {
   scrollToTop: () => void
@@ -43,13 +47,15 @@ export interface GalleryProps {
   /** Photos that just arrived and get a highlight ring. */
   fresh: ReadonlySet<string>
   onOpen: (photo: Photo) => void
-  onPick: (photo: Photo, mode: 'toggle' | 'range') => void
+  onPick: (photo: Photo, mode: PickMode) => void
   /** Touch-and-hold: start selecting with this photo. */
   onBegin: (photo: Photo) => void
   onToggleGroup: (ids: readonly string[]) => void
   /** +1 = closer (towards Days), -1 = further (towards Years). */
   onZoomStep: (step: 1 | -1) => void
   onClear: () => void
+  /** A click or tap on empty space (between rows, below the last): clears the selection, the selection mode stays. */
+  onEmptyClick: () => void
   onSelectLoaded: () => void
   onScrollTop: (top: number) => void
   /** The newest day of the group at the top edge, for the toolbar's range text. */
@@ -125,16 +131,20 @@ interface HeaderProps {
   height: number
   label: string
   count: number
+  /** A By Place country band (a heading without photos of its own) or the No Location section, which explains itself. */
+  kind: 'band' | 'none' | 'plain'
   state: 'none' | 'some' | 'all'
   disabled: boolean
   hidden: boolean
   onTick: () => void
 }
 
-function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick }: HeaderProps) {
+function GroupHeader({ y, height, label, count, kind, state, disabled, hidden, onTick }: HeaderProps) {
   const { t, tn } = useI18n()
+  const classes = ['ph-hdr', kind === 'band' && 'band', kind === 'none' && 'none', hidden && 'hidden-real'].filter(Boolean).join(' ')
   return (
-    <div className={hidden ? 'ph-hdr hidden-real' : 'ph-hdr'} style={y === null ? { height } : { top: y, height }}>
+    <div className={classes} style={y === null ? { height } : { top: y, height }}>
+      {kind !== 'band' && (
       <button
         type="button"
         role="checkbox"
@@ -146,16 +156,18 @@ function GroupHeader({ y, height, label, count, state, disabled, hidden, onTick 
       >
         {state !== 'none' && <Icon name={state === 'all' ? 'check' : 'minus'} size={14} />}
       </button>
+      )}
       <div className="hl">
         <span className="t trunc">{label}</span>
         <span className="c">{tn('photos.count', count)}</span>
+        {kind === 'none' && <span className="c trunc">{t('pl.no_location_hint')}</span>}
       </div>
     </div>
   )
 }
 
 /** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
-export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
+export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onEmptyClick, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
   const { t, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -183,8 +195,8 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   }, [scroller])
 
   const width = Math.max(0, box.w - pad.start - pad.end)
-  const dayGroups = useMemo(() => groupDays(stream.days, zoom), [stream.days, zoom])
-  const { photoById } = stream
+  const { photoById, sections } = stream
+  const dayGroups = useMemo(() => (sections ? sectionGroups(stream.days) : groupDays(stream.days, zoom)), [sections, stream.days, zoom])
   const layout: Layout = useMemo(
     () => buildLayout(groupInputs(dayGroups, stream.byDay), { width, spec, bottom: pad.bottom }),
     [dayGroups, stream.byDay, width, spec, pad.bottom],
@@ -298,6 +310,12 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio
   const today = localDateKey(new Date())
 
+  const headerOf = (g: number): Pick<HeaderProps, 'label' | 'count' | 'kind'> => {
+    const section = sections?.[g]
+    if (!section) return { label: groupLabel(dayGroups[g].key, zoom, tag, today), count: dayGroups[g].count, kind: 'plain' }
+    return { label: sectionTitle(section, tag, t('pl.no_location')), count: section.count, kind: section.kind === 'country' ? 'band' : section.kind === 'none' ? 'none' : 'plain' }
+  }
+
   const groupIds = useCallback(
     (g: number) => {
       const group = layout.groups[g]
@@ -355,7 +373,18 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     press.current = null
   }
 
+  // Empty space is anything but a photo, a group header or a control. A press that moves is not a click (R-086).
+  const emptyPress = useRef<{ x: number; y: number } | null>(null)
+  const isEmpty = (target: EventTarget | null) => target instanceof Element && target.closest('[data-id], .ph-hdr, button') === null
+  const onEmptyUp = (event: MouseEvent) => {
+    const down = emptyPress.current
+    emptyPress.current = null
+    if (!down || !isEmpty(event.target) || event.shiftKey || event.metaKey || event.ctrlKey || selection.size === 0) return
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 4) onEmptyClick()
+  }
+
   const onPointerDown = (event: PointerEvent) => {
+    emptyPress.current = event.button === 0 && isEmpty(event.target) ? { x: event.clientX, y: event.clientY } : null
     suppressClick.current = false
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (pointers.current.size === 2) {
@@ -408,9 +437,21 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     const photo = photoById.get(id)
     if (!photo) return
     setFocusId(id)
+    // Like My Files: a click selects (Shift extends, Cmd/Ctrl toggles, the round tick toggles) and a double-click opens; on touch a tap opens, or toggles while selecting.
+    if (coarse) {
+      if (selecting) onPick(photo, 'toggle')
+      else onOpen(photo)
+      return
+    }
     const onTick = (event.target as Element).closest('.tk') !== null
-    if (selecting || (onTick && !coarse)) onPick(photo, event.shiftKey ? 'range' : 'toggle')
-    else onOpen(photo)
+    if (event.shiftKey) onPick(photo, 'range')
+    else if (onTick || event.metaKey || event.ctrlKey) onPick(photo, 'toggle')
+    else onPick(photo, 'replace')
+  }
+
+  const onDoubleClick = (event: MouseEvent) => {
+    const photo = photoById.get(idOf(event) ?? '')
+    if (photo && !coarse) onOpen(photo)
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -491,8 +532,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         key={group.key}
         y={group.y}
         height={spec.header}
-        label={groupLabel(group.key, zoom, tag, today)}
-        count={dayGroups[g].count}
+        {...headerOf(g)}
         state={tickState(ids)}
         disabled={!group.loaded}
         hidden={stuck && g === current}
@@ -512,10 +552,11 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
+        onClick={onEmptyUp}
         onContextMenu={(event) => idOf(event) && coarse && event.preventDefault()}
       >
         <div className="pcanvas" style={{ height: layout.height }}>
-          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onClick={onClick} onKeyDown={onKeyDown}>
+          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onClick={onClick} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
             {rows}
           </div>
           <div className="phdrs">{headers}</div>
@@ -527,8 +568,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
           <GroupHeader
             y={null}
             height={spec.header}
-            label={groupLabel(stuckGroup.key, zoom, tag, today)}
-            count={dayGroups[current].count}
+            {...headerOf(current)}
             state={tickState(stuckIds)}
             disabled={!stuckGroup.loaded}
             hidden={false}
@@ -537,7 +577,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         )}
       </div>
       )}
-      {scroller && !flat && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} />}
+      {scroller && !flat && <Scrubber layout={layout} zoom={zoom} scroller={scroller} viewport={box.h} tag={tag} sections={sections} />}
     </div>
   )
 }

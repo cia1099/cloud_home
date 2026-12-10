@@ -4,10 +4,26 @@ import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { FolderIcon } from './FolderIcon'
 import { folderColorOf } from './folderColor'
+import { DropTip } from './DropTip'
+import { useDropTarget } from './useDropTarget'
 import type { Crumb } from './model'
 import type { View } from './prefs'
 
 const folderPath = (id: string | null) => (id ? `/files/${encodeURIComponent(id)}` : '/files')
+
+/** An ancestor in the path: a link, and a place dragged items can be dropped. */
+function CrumbLink({ id, name, onNavigate }: { id: string | null; name: string; onNavigate: () => void }) {
+  const drop = useDropTarget({ id, name })
+  return (
+    <span className="crumb-part">
+      <Link to={folderPath(id)} draggable={false} className={drop.over === 'ok' ? 'drop-ok' : undefined} onClick={onNavigate} {...drop.props}>
+        {name}
+      </Link>
+      <DropTip over={drop.over} name={name} at={drop.at} />
+      <Icon name="chevR" size={14} />
+    </span>
+  )
+}
 
 /** Every ancestor is a link. On a phone only a back chevron and the current folder remain (CSS). */
 export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate: () => void }) {
@@ -23,12 +39,7 @@ export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate:
         </Link>
       )}
       {all.slice(0, -1).map((crumb) => (
-        <span key={crumb.id ?? 'root'} className="crumb-part">
-          <Link to={folderPath(crumb.id)} onClick={onNavigate}>
-            {crumb.name}
-          </Link>
-          <Icon name="chevR" size={14} />
-        </span>
+        <CrumbLink key={crumb.id ?? 'root'} id={crumb.id} name={crumb.name} onNavigate={onNavigate} />
       ))}
       <span className="cur" aria-current="page">
         {current.id && <FolderIcon color={folderColorOf(current.color)} size={22} />}
@@ -85,6 +96,7 @@ export function ViewToggle({ view, onChange }: { view: View; onChange: (view: Vi
 export function SelectionBar({
   count,
   single,
+  quiet,
   onDownload,
   onShare,
   onRename,
@@ -94,6 +106,8 @@ export function SelectionBar({
 }: {
   count: number
   single: boolean
+  /** Not a live region while a marquee drag runs: the count is announced once at its end. */
+  quiet: boolean
   onDownload: () => void
   onShare: () => void
   onRename: () => void
@@ -104,7 +118,7 @@ export function SelectionBar({
   const { t, tn } = useI18n()
   return (
     <div className="selbar">
-      <span className="count" role="status">
+      <span className="count" role={quiet ? undefined : 'status'}>
         {tn('files.selected', count)}
       </span>
       <div className="acts">

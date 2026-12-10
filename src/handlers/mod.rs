@@ -10,15 +10,28 @@ pub mod auth;
 pub mod drives;
 pub mod events;
 pub mod files;
-pub mod folders;
-pub mod me;
-pub mod media;
-pub mod oauth;
+pub mod firebase;
 #[cfg(test)]
-mod oauth_tests;
+mod firebase_tests;
+pub mod folders;
+mod lang;
+pub mod maps;
+pub mod me;
+pub mod me_chat;
+pub mod media;
+pub mod methods;
 pub mod photos;
 pub mod public;
+#[cfg(test)]
+mod register_chat_tests;
+#[cfg(test)]
+mod reset_tests;
 pub mod search;
+#[cfg(test)]
+mod security_tests;
+pub mod sessions;
+#[cfg(test)]
+mod sessions_tests;
 pub mod shares;
 pub mod subtitles;
 pub mod trash;
@@ -58,11 +71,19 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(auth::login))
         .routes(routes!(auth::logout))
         .routes(routes!(auth::me))
-        // 第三方登录（总开关默认关）
-        .routes(routes!(oauth::providers))
-        .routes(routes!(oauth::authorize))
-        .routes(routes!(oauth::login))
-        .routes(routes!(oauth::link))
+        .routes(routes!(auth::forgot_password))
+        .routes(routes!(auth::reset_check))
+        .routes(routes!(auth::reset_password))
+        // 新设备等待批准（登录方轮询 / 重发 / 取消）
+        .routes(routes!(sessions::approval_status))
+        .routes(routes!(sessions::approval_code))
+        .routes(routes!(sessions::approval_resend))
+        .routes(routes!(sessions::approval_cancel))
+        // 第三方登录（Google，经 Firebase；未配置时 providers 报告 off，其余 404）
+        .routes(routes!(firebase::providers))
+        .routes(routes!(firebase::web_config))
+        .routes(routes!(firebase::login))
+        .routes(routes!(firebase::link))
         // 个人资料
         .routes(routes!(me::update_profile))
         .routes(routes!(me::change_password))
@@ -70,6 +91,19 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me::change_identifier, me::remove_identifier))
         .routes(routes!(me::verify_request))
         .routes(routes!(me::verify_identifier))
+        .routes(routes!(me_chat::create_link))
+        .routes(routes!(me_chat::status, me_chat::disconnect))
+        .routes(routes!(me_chat::dismiss_unlinked_notice))
+        // 登录方式：解除（聊天批准 / 重新验证）与重新验证
+        .routes(routes!(methods::unlink))
+        .routes(routes!(methods::unlink_status))
+        .routes(routes!(methods::reauth))
+        // 设备与会话
+        .routes(routes!(sessions::list))
+        .routes(routes!(sessions::mark_seen))
+        .routes(routes!(sessions::sign_out))
+        .routes(routes!(sessions::sign_out_others))
+        .routes(routes!(sessions::update_settings))
         // 运维（共享口令 + 内网限制保护）
         .routes(routes!(admin::list_users))
         .routes(routes!(admin::approve_user))
@@ -77,6 +111,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin::delete_user))
         .routes(routes!(admin::restore_user))
         .routes(routes!(admin::purge_trash))
+        .routes(routes!(admin::create_reset_link))
+        .routes(routes!(admin::unlink_chat))
         .routes(routes!(admin_chat::create_pairing))
         .routes(routes!(admin_chat::status))
         .routes(routes!(admin_chat::unpair))
@@ -120,6 +156,10 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(photos::explore))
         .routes(routes!(photos::duplicates))
         .routes(routes!(photos::largest))
+        .routes(routes!(photos::places))
+        .routes(routes!(photos::map))
+        .routes(routes!(maps::config))
+        .routes(routes!(maps::amap_service))
         .routes(routes!(albums::list, albums::create))
         .routes(routes!(albums::get, albums::update, albums::delete))
         .routes(routes!(albums::add_items, albums::remove_items))

@@ -1,6 +1,6 @@
 pub mod extractor;
+pub mod firebase;
 pub mod jwt;
-pub mod oauth;
 pub mod password;
 
 pub use extractor::AuthUser;

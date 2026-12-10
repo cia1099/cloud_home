@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+// The legacy build carries its own polyfills (Promise.try, Map.getOrInsertComputed, ...): the standard one fails on browsers a year or so old.
+import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { currentPage, stepZoom, ZOOM_MAX, ZOOM_MIN } from './model'
@@ -51,11 +52,11 @@ export default function PdfViewer({ src, name, download }: Props) {
   }, [src])
 
   const ready = load.status === 'ready'
-  // The width a page has at 100%: the scroller's width less its padding, capped for big screens.
+  // The width a page has at 100%: the scroller's whole width (the board hugs the page), capped for big screens.
   useLayoutEffect(() => {
     const element = scroller.current
     if (!element || !ready) return
-    const measure = () => setFit(Math.min(MAX_FIT_WIDTH, element.clientWidth - 24))
+    const measure = () => setFit(Math.min(MAX_FIT_WIDTH, element.clientWidth))
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)

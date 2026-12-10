@@ -276,10 +276,13 @@ pub(super) async fn insert_user(
     };
     if !open && source.is_local {
         // 刚插入的这一行是表里唯一一行 ⇒ 之前（含软删除行）完全为空。
+        // 已有配对的聊天管理员 ⇒ 所有者已有批准渠道（管理员口令登录不占 users 行），不再引导：
+        // 否则 users 表为空时任何本机 / 反代回环来的注册都会绕过审批（R-090）。
         let promoted = sqlx::query(
             "UPDATE users SET approval_status = 'approved', is_active = 1, \
              approval_decided_at = ?, approval_decided_by = 'bootstrap' \
-             WHERE id = ? AND (SELECT COUNT(*) FROM users) = 1",
+             WHERE id = ? AND (SELECT COUNT(*) FROM users) = 1 \
+             AND NOT EXISTS (SELECT 1 FROM admin_chat_identities)",
         )
         .bind(now)
         .bind(id)

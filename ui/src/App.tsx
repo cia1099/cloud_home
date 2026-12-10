@@ -1,7 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { OAuthCallbackPage } from './auth/OAuthCallbackPage'
+import { ForgotPage } from './auth/ForgotPage'
 import { PendingPage } from './auth/PendingPage'
 import { RegisterPage } from './auth/RegisterPage'
+import { ResetPage } from './auth/ResetPage'
 import { SignInPage } from './auth/SignInPage'
 import { I18nProvider } from './i18n/I18nProvider'
 import { AdminPage } from './pages/AdminPage'
@@ -14,6 +15,8 @@ import { FilesPage } from './pages/FilesPage'
 import { FavoritesPage, HiddenPage, LibraryPage } from './pages/LibraryPages'
 import { PhotosPage } from './pages/PhotosPage'
 import { PublicSharePage } from './pages/PublicSharePage'
+import { ChatPage } from './pages/ChatPage'
+import { DevicesPage } from './pages/DevicesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
 import { StoragePage } from './pages/StoragePage'
@@ -35,7 +38,8 @@ export function App() {
             <Routes>
               <Route path="/signin" element={<SignInPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/auth/callback/:provider" element={<OAuthCallbackPage />} />
+              <Route path="/forgot" element={<ForgotPage />} />
+              <Route path="/reset/:token" element={<ResetPage />} />
               <Route path="/pending" element={<PendingPage />} />
               <Route path="/s/:token" element={<PublicSharePage />} />
               <Route element={<RequireAuth />}>
@@ -55,6 +59,8 @@ export function App() {
                   <Route path="/trash" element={<TrashPage />} />
                   <Route path="/storage" element={<StoragePage />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/settings/chat" element={<ChatPage />} />
+                  <Route path="/settings/devices" element={<DevicesPage />} />
                   <Route path="/admin" element={<AdminPage />} />
                 </Route>
               </Route>

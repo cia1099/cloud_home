@@ -10,10 +10,11 @@
 
 use std::net::IpAddr;
 
-use axum::extract::{FromRequestParts, Query, State};
+use axum::extract::{FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
 
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
+use crate::models::chat::{AdminChatUnlinkResponse, AdminResetLinkResponse};
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, AdminActionResponse, AdminApproveDto,
     AdminDecisionResponse, AdminPurgeResponse, AdminRejectDto, AdminTargetDto, AdminUserItem,
@@ -159,9 +160,11 @@ pub async fn list_users(
         }
     };
     let rows = user_service::list_all(&state.db, status).await?;
+    let linked = state.chat.linked_user_ids().await?;
     let items = rows
         .into_iter()
         .map(|(u, ids)| AdminUserItem {
+            chat_linked: linked.contains(&u.id),
             id: u.id,
             username: u.username,
             is_active: u.is_active != 0,
@@ -266,6 +269,71 @@ async fn decide(
         changed: decided.changed,
         decided_at: u.approval_decided_at,
         decided_by: u.approval_decided_by,
+    }))
+}
+
+/// POST /admin/users/{id}/reset-link — 为账户创建一次性密码重置链接（15 分钟，单次）。
+///
+/// 管理员既不选择也看不到密码：链接交给本人，由本人设置新密码。链接只在这次响应里出现。
+#[utoipa::path(
+    post,
+    path = "/admin/users/{id}/reset-link",
+    tag = "admin",
+    params(
+        ("id" = String, Path, description = "账户 id（来自 GET /admin/users）"),
+        ("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）"),
+    ),
+    responses(
+        (status = 200, description = "一次性链接；若本人绑定了聊天，聊天里会收到提示（不含链接）", body = ApiResponse<AdminResetLinkResponse>),
+        (status = 401, description = "口令缺失或错误", body = ErrorResponse),
+        (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
+        (status = 404, description = "账户不存在，或未配置 ADMIN_PASSWORD", body = ErrorResponse),
+        (status = 409, description = "ACCOUNT_NOT_ACTIVE（待批准 / 已拒绝 / 已删除）或 NO_PASSWORD（只用第三方登录）", body = ErrorResponse),
+    )
+)]
+pub async fn create_reset_link(
+    State(state): State<AppState>,
+    _guard: AdminGuard,
+    Path(id): Path<String>,
+) -> AppResult<ApiResponse<AdminResetLinkResponse>> {
+    let user = user_service::get(&state.db, &id).await?;
+    Ok(ApiResponse::new(
+        state.chat.issue_admin_reset(&user, ADMIN_ENDPOINT).await?,
+    ))
+}
+
+/// DELETE /admin/users/{id}/chat — 解除某成员的聊天绑定（与成员自己的「断开」是同一个断开）。
+///
+/// 该账户的「新设备需批准」随之关闭（没有聊天就没法批准）；写审计；成员下次登录时
+/// 在 `UserResponse.chat_unlinked_by_admin` 里看到提示。幂等：本来就没有绑定也成功。
+#[utoipa::path(
+    delete,
+    path = "/admin/users/{id}/chat",
+    tag = "admin",
+    params(
+        ("id" = String, Path, description = "账户 id（来自 GET /admin/users）"),
+        ("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）"),
+    ),
+    responses(
+        (status = 200, description = "已解除（`was_linked` 说明这次是否真的有绑定）", body = ApiResponse<AdminChatUnlinkResponse>),
+        (status = 401, description = "口令缺失或错误", body = ErrorResponse),
+        (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
+        (status = 404, description = "账户不存在，或未配置 ADMIN_PASSWORD", body = ErrorResponse),
+    )
+)]
+pub async fn unlink_chat(
+    State(state): State<AppState>,
+    _guard: AdminGuard,
+    Path(id): Path<String>,
+) -> AppResult<ApiResponse<AdminChatUnlinkResponse>> {
+    let user = user_service::get(&state.db, &id).await?;
+    let was_linked = state
+        .chat
+        .admin_disconnect_member(&user.id, ADMIN_ENDPOINT)
+        .await?;
+    Ok(ApiResponse::new(AdminChatUnlinkResponse {
+        user_id: user.id,
+        was_linked,
     }))
 }
 

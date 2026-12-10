@@ -19,6 +19,7 @@ use crate::db::Db;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FILE, FILE_TYPE_FOLDER, IMAGE_MIME_PREFIX};
+use crate::places::Lang;
 use crate::services::{file_service, heif_image, thumbnail_service};
 
 /// 「大图」分类的下限：10 MiB。
@@ -77,17 +78,38 @@ pub struct PhotoItem {
     pub camera: Option<String>,
     /// 离线城市数据集推出的地点，如 `Paris, FR`；无 GPS 或附近无城市为 null。
     pub place: Option<String>,
+    /// `place` 里的城市名，按请求的 `Accept-Language` 本地化（简体 / 繁體中文），没有对应名称时是英文名；
+    /// 无地点为 null。国家只有代码，由前端本地化。
+    pub place_name: Option<String>,
     /// EXIF GPS 坐标（十进制度）；只返回给照片的主人。
     pub gps: Option<Gps>,
     /// 动图（多帧 GIF、动画 WebP）。
     pub animated: bool,
 }
 
-/// EXIF GPS 坐标，十进制度，南纬西经为负。
+/// EXIF GPS 坐标，十进制度，南纬西经为负（WGS-84）。
 #[derive(Debug, Clone, Copy, Serialize, ToSchema)]
 pub struct Gps {
     pub latitude: f64,
     pub longitude: f64,
+    /// GCJ-02 纬度：只有中国大陆境内的点才有，此时高德 / 谷歌的**道路**底图要用它与
+    /// `gcj02_longitude` 打点；为 null 表示 GCJ-02 与 WGS-84 相同，直接用 `latitude`。
+    /// 卫星图始终用 WGS-84。
+    pub gcj02_latitude: Option<f64>,
+    pub gcj02_longitude: Option<f64>,
+}
+
+impl Gps {
+    /// `place` 是该点的离线地点（用来排除大陆以外落在粗矩形里的地区）。
+    pub fn new(latitude: f64, longitude: f64, place: Option<&str>) -> Self {
+        let gcj = crate::places::gcj02::from_wgs84(latitude, longitude, place);
+        Self {
+            latitude,
+            longitude,
+            gcj02_latitude: gcj.map(|g| g.0),
+            gcj02_longitude: gcj.map(|g| g.1),
+        }
+    }
 }
 
 /// `GET /photos/timeline` 的一个日期桶。
@@ -180,6 +202,10 @@ pub struct PhotoFilter {
     pub camera: Option<String>,
     /// 地点，`城市, 国家代码`。
     pub place: Option<String>,
+    /// 国家代码（两位大写字母），匹配该国所有城市。
+    pub country: Option<String>,
+    /// 只看没有地点的照片（无 GPS，或附近没有城市，或尚未读取）。
+    pub no_place: bool,
     pub category: Option<Category>,
     /// 只看收藏。
     pub favorite: bool,
@@ -612,6 +638,7 @@ pub(crate) async fn into_items(
     db: &Db,
     owner_id: &str,
     rows: Vec<PhotoRow>,
+    lang: Lang,
 ) -> AppResult<Vec<PhotoItem>> {
     let mut paths: HashMap<Option<String>, String> = HashMap::new();
     let mut items = Vec::with_capacity(rows.len());
@@ -620,6 +647,10 @@ pub(crate) async fn into_items(
             let p = file_service::parent_path(db, owner_id, r.parent_id.as_deref()).await?;
             paths.insert(r.parent_id.clone(), p);
         }
+        let gps = r
+            .gps_lat
+            .zip(r.gps_lon)
+            .map(|(lat, lon)| Gps::new(lat, lon, r.place.as_deref()));
         items.push(PhotoItem {
             id: r.id,
             name: r.name,
@@ -634,11 +665,12 @@ pub(crate) async fn into_items(
             favorite: r.favorite,
             hidden: r.hidden,
             camera: r.camera,
+            place_name: r
+                .place
+                .as_deref()
+                .map(|p| crate::places::city_name(p, lang)),
             place: r.place,
-            gps: r.gps_lat.zip(r.gps_lon).map(|(latitude, longitude)| Gps {
-                latitude,
-                longitude,
-            }),
+            gps,
             animated: r.is_animated,
         });
     }
@@ -790,6 +822,13 @@ pub(crate) async fn photo_query(
             q.push(")");
         }
     }
+    if let Some(country) = &filter.country {
+        q.push(" AND place LIKE ");
+        q.push_bind(format!("%, {country}"));
+    }
+    if filter.no_place {
+        q.push(" AND place IS NULL");
+    }
     if let Some(category) = filter.category {
         push_category(
             &mut q,
@@ -817,6 +856,7 @@ pub async fn list(
     filter: &PhotoFilter,
     cursor: Option<&str>,
     limit: i64,
+    lang: Lang,
 ) -> AppResult<PhotoPage> {
     let limit = limit.clamp(1, MAX_LIMIT);
 
@@ -868,7 +908,13 @@ pub async fn list(
     } else {
         None
     };
-    let items = into_items(db, owner_id, rows.into_iter().map(|(r, _)| r).collect()).await?;
+    let items = into_items(
+        db,
+        owner_id,
+        rows.into_iter().map(|(r, _)| r).collect(),
+        lang,
+    )
+    .await?;
     Ok(PhotoPage { items, next_cursor })
 }
 
@@ -879,16 +925,74 @@ pub async fn count(db: &Db, owner_id: &str, filter: &PhotoFilter) -> AppResult<i
     Ok(total)
 }
 
-/// Photos 上传设置。
+/// 账户选的地图服务商（R-104 e）；`unset` = 没选过，由 `GET /maps/config` 按语言给默认值。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum MapsChoice {
+    Google,
+    Amap,
+    Unset,
+}
+
+impl MapsChoice {
+    /// 与 JSON 里的写法一致。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            MapsChoice::Google => "google",
+            MapsChoice::Amap => "amap",
+            MapsChoice::Unset => "unset",
+        }
+    }
+
+    /// 库里的值：`unset` 存 NULL。
+    fn to_db(self) -> Option<&'static str> {
+        (self != MapsChoice::Unset).then(|| self.as_str())
+    }
+
+    fn from_db(v: Option<&str>) -> Self {
+        match v {
+            Some("google") => MapsChoice::Google,
+            Some("amap") => MapsChoice::Amap,
+            _ => MapsChoice::Unset,
+        }
+    }
+}
+
+/// Photos 设置。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PhotosSettings {
     /// 新上传是否放进 `Photos/YYYY/MM` 子资料夹。
     pub organize_by_month: bool,
     /// 云盘根目录下 `Photos` 资料夹的 id；还没创建（第一次上传时才建）为 null。
     pub folder_id: Option<String>,
+    /// 账户选的地图服务商：`google` / `amap` / `unset`（没选过）。
+    pub maps_provider: MapsChoice,
 }
 
-/// 读取当前账户的 Photos 上传设置；`Photos` 资料夹按名字在根目录里找（只看本人、未删除）。
+/// 读取账户选的地图服务商（只看本人这一行）。
+pub async fn get_maps_choice(db: &Db, owner_id: &str) -> AppResult<MapsChoice> {
+    let (v,): (Option<String>,) = sqlx::query_as("SELECT maps_provider FROM users WHERE id = ?")
+        .bind(owner_id)
+        .fetch_one(db)
+        .await?;
+    Ok(MapsChoice::from_db(v.as_deref()))
+}
+
+/// 保存地图服务商选择，返回最新设置。
+pub async fn set_maps_choice(
+    db: &Db,
+    owner_id: &str,
+    choice: MapsChoice,
+) -> AppResult<PhotosSettings> {
+    sqlx::query("UPDATE users SET maps_provider = ? WHERE id = ?")
+        .bind(choice.to_db())
+        .bind(owner_id)
+        .execute(db)
+        .await?;
+    get_settings(db, owner_id).await
+}
+
+/// 读取当前账户的 Photos 设置；`Photos` 资料夹按名字在根目录里找（只看本人、未删除）。
 pub async fn get_settings(db: &Db, owner_id: &str) -> AppResult<PhotosSettings> {
     let (organize_by_month,): (bool,) =
         sqlx::query_as("SELECT photos_organize_by_month FROM users WHERE id = ?")
@@ -907,6 +1011,7 @@ pub async fn get_settings(db: &Db, owner_id: &str) -> AppResult<PhotosSettings> 
     Ok(PhotosSettings {
         organize_by_month,
         folder_id: folder.map(|f| f.0),
+        maps_provider: get_maps_choice(db, owner_id).await?,
     })
 }
 

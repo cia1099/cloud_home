@@ -10,7 +10,8 @@ import { useSession } from '../session/useSession'
 import { useToast } from '../toast/useToast'
 import { formatPhone } from './countries'
 import { IdentifierDialog, type IdentifierAction } from './IdentifierDialog'
-import { canRemove, identityOf, type Provider } from './model'
+import { canRemove, canUnlinkThirdParty, identityOf, thirdPartyIdentities, type Provider } from './model'
+import { UnlinkDialog } from './UnlinkDialog'
 import { VerifyDialog } from './VerifyDialog'
 
 const PROVIDERS: readonly Provider[] = ['email', 'phone']
@@ -18,10 +19,11 @@ const PROVIDERS: readonly Provider[] = ['email', 'phone']
 type Open =
   | { kind: 'identifier'; provider: Provider; action: IdentifierAction }
   | { kind: 'verify'; provider: Provider; identifier: string; sentAt: number }
+  | { kind: 'unlink'; provider: string }
 
 const providerName = (provider: string) => provider.charAt(0).toUpperCase() + provider.slice(1)
 
-/** Email and phone: verified state, and add / change / remove / verify through the one-time-code dialogs. */
+/** Email and phone: verified state, and add / change / remove / verify through the one-time-code dialogs; then Google and Apple, which can be unlinked (R-103). */
 export function SignInMethods({ user }: { user: User }) {
   const { t } = useI18n()
   const { setUser } = useSession()
@@ -54,6 +56,8 @@ export function SignInMethods({ user }: { user: User }) {
 
   const unverifiedAfterChange = (updated: User, provider: Provider) => identityOf(updated, provider)?.verified === false
 
+  const thirdParty = thirdPartyIdentities(user)
+  const unlinkable = canUnlinkThirdParty(user)
   const lastOne = user.identities.filter((i) => i.provider === 'email' || i.provider === 'phone').length <= 1
 
   return (
@@ -115,6 +119,35 @@ export function SignInMethods({ user }: { user: User }) {
         })}
       </div>
       {lastOne && <p className="hint pad-s">{t('account.keep_one')}</p>}
+      {thirdParty.length > 0 && (
+        <div className="cell-list">
+          {thirdParty.map(({ provider }) => (
+            <div className="cell method" key={provider}>
+              <Icon name="link" size={20} />
+              <div className="method-text">
+                <span className="lbl">{providerName(provider)}</span>
+                <span className="dim method-value">{t('methods.linked')}</span>
+                {!unlinkable && (
+                  <span id={`unlink-${provider}-why`} className="hint">
+                    {t('methods.last_only')}
+                  </span>
+                )}
+              </div>
+              <div className="method-actions">
+                <button
+                  type="button"
+                  className="btn plain danger-text"
+                  disabled={!unlinkable}
+                  aria-describedby={unlinkable ? undefined : `unlink-${provider}-why`}
+                  onClick={() => setOpen({ kind: 'unlink', provider })}
+                >
+                  {t('methods.unlink')}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {open?.kind === 'identifier' && (
         <IdentifierDialog
@@ -123,6 +156,14 @@ export function SignInMethods({ user }: { user: User }) {
           action={open.action}
           onClose={() => setOpen(null)}
           onDone={(updated) => done(updated, open.action !== 'remove' && unverifiedAfterChange(updated, open.provider) ? 'account.saved_verify' : 'account.saved')}
+        />
+      )}
+      {open?.kind === 'unlink' && (
+        <UnlinkDialog
+          user={user}
+          provider={open.provider}
+          onDone={(updated) => done(updated, 'methods.unlinked_toast')}
+          onClose={() => setOpen(null)}
         />
       )}
       {open?.kind === 'verify' && (

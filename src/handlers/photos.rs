@@ -8,11 +8,14 @@ use utoipa::{IntoParams, ToSchema};
 use crate::auth::AuthUser;
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::openapi::ApiResponse;
+use crate::places::Lang;
 use crate::services::collection_service;
 use crate::services::explore_service::{self, Duplicates, Explore};
 use crate::services::photo_service::{
-    self, Bbox, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, PhotosSettings, Timeline,
+    self, Bbox, Category, HiddenMode, MapsChoice, PhotoFilter, PhotoItem, PhotoPage,
+    PhotosSettings, Timeline,
 };
+use crate::services::place_service::{self, MapPoints, PlaceGroups};
 use crate::state::AppState;
 
 /// `GET /photos` 与 `GET /photos/timeline` 共用的查询参数（时间线忽略 `cursor` 与 `limit`）。
@@ -32,6 +35,10 @@ pub struct PhotosQuery {
     pub camera: Option<String>,
     /// 地点，取 `GET /photos/explore` 里 `places` 的名称。
     pub place: Option<String>,
+    /// 国家代码（两位大写字母，取 `GET /photos/places` 里的 `country`），匹配该国所有城市。
+    pub country: Option<String>,
+    /// 为 true 时只看没有地点的照片（`GET /photos/places` 里的 `no_location` 分组）。
+    pub no_place: Option<bool>,
     /// 自动分类：`on_this_day`、`screenshots`、`panoramas`、`animated`、`large`。
     pub category: Option<String>,
     /// 为 true 时只看收藏。
@@ -56,6 +63,21 @@ async fn build_filter(state: &AppState, owner_id: &str, q: &PhotosQuery) -> AppR
         folder: q.folder.clone().filter(|f| !f.is_empty()),
         camera: q.camera.clone().filter(|c| !c.is_empty()),
         place: q.place.clone().filter(|p| !p.is_empty()),
+        country: q
+            .country
+            .clone()
+            .filter(|c| !c.is_empty())
+            .map(|c| {
+                if c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase()) {
+                    Ok(c)
+                } else {
+                    Err(AppError::BadRequest(
+                        "country 必须是两位大写国家代码".into(),
+                    ))
+                }
+            })
+            .transpose()?,
+        no_place: q.no_place.unwrap_or(false),
         category: q
             .category
             .as_deref()
@@ -104,6 +126,7 @@ pub async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     Query(q): Query<PhotosQuery>,
+    lang: Lang,
 ) -> AppResult<ApiResponse<PhotoPage>> {
     let filter = build_filter(&state, &user.user_id, &q).await?;
     let page = photo_service::list(
@@ -112,6 +135,7 @@ pub async fn list(
         &filter,
         q.cursor.as_deref(),
         q.limit.unwrap_or(photo_service::DEFAULT_LIMIT),
+        lang,
     )
     .await?;
     Ok(ApiResponse::new(page))
@@ -178,6 +202,9 @@ pub async fn count(
 pub struct UpdatePhotosSettingsDto {
     /// 新上传是否按 `YYYY/MM` 归档到 Photos 文件夹的子资料夹；缺省不改。
     pub organize_by_month: Option<bool>,
+    /// 地图服务商：`google`、`amap` 或 `unset`（清除选择，回到按语言的默认值）；缺省不改。
+    /// 选了一个当前没配置的服务商也会存下，`GET /maps/config` 的 `effective_provider` 会忽略它。
+    pub maps_provider: Option<MapsChoice>,
 }
 
 /// GET /me/photos-settings
@@ -217,19 +244,31 @@ pub async fn update_settings(
     user: AuthUser,
     ApiJson(dto): ApiJson<UpdatePhotosSettingsDto>,
 ) -> AppResult<ApiResponse<PhotosSettings>> {
-    let settings = match dto.organize_by_month {
-        Some(on) => {
-            let s = photo_service::set_organize_by_month(&state.db, &user.user_id, on).await?;
-            crate::audit!(
-                info,
-                "photos.settings",
-                "success",
-                organize_by_month = on,
-                "{}",
-                crate::log_text!(PhotosSettingsChanged)
-            );
-            s
-        }
+    let mut settings = None;
+    if let Some(on) = dto.organize_by_month {
+        settings = Some(photo_service::set_organize_by_month(&state.db, &user.user_id, on).await?);
+        crate::audit!(
+            info,
+            "photos.settings",
+            "success",
+            organize_by_month = on,
+            "{}",
+            crate::log_text!(PhotosSettingsChanged)
+        );
+    }
+    if let Some(choice) = dto.maps_provider {
+        settings = Some(photo_service::set_maps_choice(&state.db, &user.user_id, choice).await?);
+        crate::audit!(
+            info,
+            "photos.settings",
+            "success",
+            maps_provider = choice.as_str(),
+            "{}",
+            crate::log_text!(PhotosSettingsChanged)
+        );
+    }
+    let settings = match settings {
+        Some(s) => s,
         None => photo_service::get_settings(&state.db, &user.user_id).await?,
     };
     Ok(ApiResponse::new(settings))
@@ -269,9 +308,10 @@ pub async fn explore(
 pub async fn duplicates(
     State(state): State<AppState>,
     user: AuthUser,
+    lang: Lang,
 ) -> AppResult<ApiResponse<Duplicates>> {
     Ok(ApiResponse::new(
-        explore_service::duplicates(&state.db, &user.user_id).await?,
+        explore_service::duplicates(&state.db, &user.user_id, lang).await?,
     ))
 }
 
@@ -298,13 +338,66 @@ pub async fn largest(
     State(state): State<AppState>,
     user: AuthUser,
     Query(q): Query<LargestQuery>,
+    lang: Lang,
 ) -> AppResult<ApiResponse<Vec<PhotoItem>>> {
     Ok(ApiResponse::new(
         explore_service::largest(
             &state.db,
             &user.user_id,
             q.limit.unwrap_or(explore_service::DEFAULT_LARGEST),
+            lang,
         )
         .await?,
+    ))
+}
+
+/// GET /photos/places
+#[utoipa::path(
+    get,
+    path = "/photos/places",
+    tag = "photos",
+    params(PhotosQuery),
+    responses(
+        (status = 200, description = "按国家 → 城市分组的照片数与封面：国家与城市都按照片数从多到少；没有地点的照片在 `no_location`。组内照片用 `GET /photos?country=` / `?place=` / `?no_place=true` 取（最新在前）", body = ApiResponse<PlaceGroups>),
+        (status = 400, description = "参数无效（日期、category、hidden、country、folder 不是资料夹）", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn places(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<PhotosQuery>,
+    lang: Lang,
+) -> AppResult<ApiResponse<PlaceGroups>> {
+    let filter = build_filter(&state, &user.user_id, &q).await?;
+    Ok(ApiResponse::new(
+        place_service::groups(&state.db, &user.user_id, &filter, lang).await?,
+    ))
+}
+
+/// GET /photos/map
+#[utoipa::path(
+    get,
+    path = "/photos/map",
+    tag = "photos",
+    params(PhotosQuery),
+    responses(
+        (status = 200, description = "有 GPS 的照片坐标（最新在前，最多 20000 个，超出 `truncated` 为 true）。只返回当前账户自己的照片；忽略 cursor 与 limit", body = ApiResponse<MapPoints>),
+        (status = 400, description = "参数无效（日期、category、hidden、country、folder 不是资料夹）", body = ErrorResponse),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn map(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<PhotosQuery>,
+) -> AppResult<ApiResponse<MapPoints>> {
+    let filter = build_filter(&state, &user.user_id, &q).await?;
+    Ok(ApiResponse::new(
+        place_service::map_points(&state.db, &user.user_id, &filter).await?,
     ))
 }

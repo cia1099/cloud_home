@@ -152,6 +152,56 @@ impl AlertConfig {
     }
 }
 
+/// Firebase 项目的公开配置（都不是密钥；设备上不存放任何 provider 密钥）。
+#[derive(Clone, Debug)]
+pub struct FirebaseConfig {
+    pub project_id: String,
+    pub api_key: String,
+    pub auth_domain: String,
+    pub app_id: String,
+    /// Google 签名公钥（JWK）的地址；默认是 Google 官方地址，可指向镜像。
+    pub keys_url: String,
+}
+
+const DEFAULT_FIREBASE_KEYS_URL: &str =
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+
+impl FirebaseConfig {
+    /// 四个值都没设 → `None`；只设了一部分 → 启动报错（避免静默地没开启）。
+    fn from_env() -> anyhow::Result<Option<Self>> {
+        const KEYS: [&str; 4] = [
+            "FIREBASE_PROJECT_ID",
+            "FIREBASE_API_KEY",
+            "FIREBASE_AUTH_DOMAIN",
+            "FIREBASE_APP_ID",
+        ];
+        let get = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+        };
+        let vals: Vec<Option<String>> = KEYS.iter().map(|k| get(k)).collect();
+        if vals.iter().all(Option::is_none) {
+            return Ok(None);
+        }
+        if let Some(i) = vals.iter().position(Option::is_none) {
+            anyhow::bail!(
+                "Firebase 配置不完整：缺少 {}（四个 FIREBASE_* 要么全设、要么全不设）",
+                KEYS[i]
+            );
+        }
+        let mut it = vals.into_iter().flatten();
+        Ok(Some(Self {
+            project_id: it.next().unwrap(),
+            api_key: it.next().unwrap(),
+            auth_domain: it.next().unwrap(),
+            app_id: it.next().unwrap(),
+            keys_url: get("FIREBASE_KEYS_URL").unwrap_or_else(|| DEFAULT_FIREBASE_KEYS_URL.into()),
+        }))
+    }
+}
+
 /// 聊天集成配置。机器人令牌是密钥：`Debug` 脱敏，且绝不写日志。
 #[derive(Clone)]
 pub struct ChatConfig {
@@ -230,8 +280,8 @@ pub struct Config {
     pub trust_proxy_headers: bool,
     /// 运维端点（删除 / 还原账户）的共享口令。未设置即关闭这些端点。
     pub admin_password: Option<String>,
-    /// 第三方登录总开关（默认关）。开启后仍只有已装配的 provider 可用。
-    pub oauth_enabled: bool,
+    /// Google 登录（Firebase）。四个公开值都设置才启用；`None` 即功能关闭。
+    pub firebase: Option<FirebaseConfig>,
     /// 在线更新：manual（人点安装）| auto（时间窗内空闲时自动装）。
     pub update_mode: crate::update::settings::Mode,
     /// 自动安装的时间窗（本地时间）`HH:MM-HH:MM`。
@@ -253,6 +303,8 @@ pub struct Config {
     pub registration: RegistrationPolicy,
     /// 管理员聊天集成。
     pub chat: ChatConfig,
+    /// 地图服务商（来自 `~/.config/cloud_home/maps.env`，可选）。
+    pub maps: crate::maps::MapsConfig,
 }
 
 impl std::fmt::Debug for Config {
@@ -282,7 +334,10 @@ impl std::fmt::Debug for Config {
                 "admin_password",
                 &self.admin_password.as_ref().map(|_| "<redacted>"),
             )
-            .field("oauth_enabled", &self.oauth_enabled)
+            .field(
+                "firebase_project",
+                &self.firebase.as_ref().map(|f| &f.project_id),
+            )
             .field("update_mode", &self.update_mode)
             .field("update_window", &self.update_window)
             .field("update_channel", &self.update_channel)
@@ -333,7 +388,7 @@ impl Config {
             admin_password: std::env::var("ADMIN_PASSWORD")
                 .ok()
                 .filter(|s| !s.trim().is_empty()),
-            oauth_enabled: env_parse("OAUTH_ENABLED", false)?,
+            firebase: FirebaseConfig::from_env()?,
             update_mode: env_or("UPDATE_MODE", "manual").parse()?,
             update_window: {
                 let w = env_or("UPDATE_WINDOW", "03:00-05:00");
@@ -359,6 +414,7 @@ impl Config {
                 pending_expire_days: env_parse("PENDING_EXPIRE_DAYS", 14)?,
             },
             chat: ChatConfig::from_env()?,
+            maps: crate::maps::MapsConfig::load(),
         })
     }
 

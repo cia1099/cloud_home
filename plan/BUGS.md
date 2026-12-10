@@ -183,3 +183,21 @@ Observed, not verified as the cause: the parent `.bar` has `backdrop-filter`, an
 **Status: fixed (merged in session 13).** Repro with a fresh account: create the folder `Hideme` and the file `HIDE_1.jpg`; `GET /api/v1/search?q=HIDE_` returns both
 (`HIDE_1.jpg` and the folder `Hideme`; `_` matched `m`); `q=HIDE%25` (a literal `%`) also returns both. `q=HIDE_1` returns only the file.
 **Expected:** a literal substring match, so `HIDE_` finds only names containing `HIDE_`. Only the user's own files are returned, so this is not an isolation issue.
+
+## B-012 (P3, UI) Photos: Escape does not clear the selection while the day tick has the focus
+
+**Status: open.** Found by the browser run of session 14; `e2e/ui/photos.test.ts` test "Escape clears the selection after the day tick was clicked (B-012)" fails on purpose until fixed.
+**Repro:** register, upload a JPEG with an EXIF date, open `/photos` in a 1280x800 browser, hover the day header, click its round tick ("Select all photos from ..."); the selection bar appears with "1 selected". Press Escape.
+**Expected:** the selection is cleared (Escape does this when a tile has the focus). **Actual:** the selection bar stays. `document.activeElement` is the `button.dtick`; in `ui/src/photos/Gallery.tsx` the Escape handler is `onKeyDown` on the `.ptiles` listbox, and the day tick lives in the sibling `.phdrs`, so it never sees the key (read from the source, not otherwise verified).
+
+## B-013 (P4, UI, phone) Photos viewer closes when a swipe starts in the first instant after the tap that opened it
+
+**Status: open, low.** Seen with synthetic touch only (CDP `Input.dispatchTouchEvent`), cause not verified.
+**Repro:** 390x844 touch browser, `/photos` with 300+ photos, tap the first tile, wait for the dialog and its `.lb-slide` elements (2), then immediately send a left swipe (touchStart x=330, moves to x=40, touchEnd). **Actual:** the URL goes back to `/photos` (viewer closed, 2 of 2 tries). With 200 ms, 500 ms or 1000 ms between the tap and the swipe the viewer steps to the next photo (`?p=` changes). **Expected:** the swipe steps to the next photo at any time.
+Also seen: a keyboard ArrowRight pressed while the neighbour photo is still loading (`older === 'pending'`) is ignored, not queued, so holding the key down skips presses.
+
+## B-014 (P2, UI, phone and tablet) Library list: the count and the chevron overlap the row labels
+
+**Status: open.** `e2e/ui/collections.test.ts` test "phone width > tab bar, albums grid, ..." fails at the Library step (`getByText('Favorites').visible()` never becomes visible, because the label box has zero width).
+**Repro:** register, open `/photos/library` in a 390x844 browser (or press the Library tab). **Expected:** each row is icon, label, count, chevron, with the count and the chevron at the right edge (`ui/src/collections/collections.css` `.lrow { display: flex }` ... `.lrow .nm { flex: 1 }`). **Actual:** "Favorites" and "Hidden" have the count "0" drawn on top of their letters, the chevron sits right after "Duplicates", "Largest Photos" and "Photos Settings" wrap to two lines. Evidence: `plan/media/ui-session-14/B-014-library-phone-overlap.png`.
+Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also defines for the Files list view (`.lhead, .lrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 130px 170px 100px 36px }`, `.lrow .nm { grid-column: 2 }`); both rules apply to the Library rows.

@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Breaking
+- **Login tokens now belong to a server-side session (R-094).** The JWT carries a
+  session id (`sid`) and every request checks that session, so tokens issued by an
+  earlier version stop working and everybody signs in once more after the update.
+  The temporary `users.tokens_valid_after` column from the forgot-password work is
+  dropped (a new migration) and replaced by sessions. Cookies: besides
+  `auth_token`, sign-in now also sets a long-lived HttpOnly `device_token`.
+  `POST /auth/login` and `POST /auth/firebase/login` can answer `202
+  {status:"pending_approval", request_id, ...}` for a new device when the account
+  turned on *Approve new devices*; clients must handle it (poll
+  `GET /auth/approval/{request_id}`). `GET /auth/me` and the other user payloads
+  gain `approve_new_devices`.
+
+- **New-device approval now needs a code (R-103).** After *Approve* in the chat the
+  bot shows a 4-digit code and the new device must send it to the new
+  `POST /auth/approval/{request_id}/code` before it is signed in. `GET
+  /auth/approval/{request_id}` no longer returns `approved`, a token or a user: it
+  answers `code_required` (with `attempts_left`) and the token comes only from the code
+  endpoint. Three wrong codes end the request. Applies to password and Google
+  sign-in alike.
+- **Admin reset links last 15 minutes (R-103),** the same as self-service links
+  (they were 1 hour). `GET /admin/users` items gain `chat_linked`; `GET /auth/me` and
+  the other user payloads gain `chat_unlinked_by_admin`.
+
 ### Added
 - **Photos map viewport filter (R-099).** `GET /photos` (and `/photos/timeline`,
   `/photos/count`) accept `bbox=west,south,east,north` in WGS-84 degrees and
@@ -15,6 +39,176 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   antimeridian. Sort order and cursor paging are unchanged. An invalid box is
   400.
 
+- **Place names in Simplified and Traditional Chinese (R-104 d).** The offline city
+  table gains a Simplified and a Traditional Chinese name per city (GeoNames
+  alternate names, CC BY 4.0; missing Traditional names are converted from the
+  Simplified ones with OpenCC, Apache-2.0, in the one-off `scripts/build_cities.py`,
+  not in the program). The language comes from the request's `Accept-Language`
+  header (the UI sends its own language there); cities without a Chinese name, and
+  every other language, keep the English name. `GET /photos/places` city `name` is
+  now localized (`place` stays the English filter key) and photo items gain
+  `place_name`.
+- **Maps provider per account (R-104 e).** `GET` and `PATCH /me/photos-settings` gain
+  `maps_provider` (`google`, `amap` or `unset`; new migration, stored on the user).
+  `GET /maps/config` gains `choice` and `effective_provider`: the account's choice if
+  that provider is set up, otherwise Google, except AMap when `Accept-Language` is
+  Simplified Chinese and both are set up; one configured provider is always the
+  effective one, none gives `null`.
+- **Security follow-ups (R-103).** *Approval code:* see Breaking. *Admin can remove a
+  member's chat link:* `DELETE /admin/users/{id}/chat` and the admin chat command
+  `/unlink <user>` run the member's own disconnect (*Approve new devices* turns off),
+  are audit-logged, and the member sees `chat_unlinked_by_admin` at the next sign-in
+  (`POST /me/chat/unlinked-notice/dismiss` clears it). *Sign-in methods:* linking one
+  (Google link, or Google sign-in joining an existing account) sends the member's chat
+  a notice with *Not me, remove it* (unlinks it and signs out the session that added
+  it). New `DELETE /me/identities/{provider}` unlinks a method: with a linked chat it
+  must be approved there (`202`, poll `GET /me/identities/unlink-requests/{id}`),
+  without a chat the session must have signed in or re-authenticated within 10
+  minutes (`POST /me/reauth` with the password or a linked Google ID token, else `403
+  REAUTH_REQUIRED`); the last method can never be removed (`409
+  LAST_SIGN_IN_METHOD`). `POST /me/sessions/seen` clears the *Not you?* flag of other
+  sessions once the Devices page was viewed (it still expires after 7 days). Migration
+  `…0021_add_security_followups.sql`.
+- **Security follow-ups (R-103, UI).** The new-device wait asks for the 4-digit code
+  after Approve (tries left shown, locked after three wrong codes); Settings lists
+  linked Google/Apple methods with *Unlink* (chat approval wait, or a password/Google
+  re-confirmation when no chat is connected); the admin Accounts list has *Remove Chat
+  Link*; a dismissible bar tells a member an administrator disconnected their chat; the
+  Devices page marks sessions as seen.
+- **Place card and Directions on the Photos map (R-099, UI).** A click on a pin, a
+  cluster or any empty point of the map opens a place card: the name (the provider's
+  address lookup in the browser, with the offline city and country shown first and
+  kept when the lookup fails or the browser is offline), the coordinates, the date
+  range and a strip of the photos taken there or nearby (a tap opens the lightbox).
+  The lightbox's place name opens the same card. *Directions* is a plain link to the
+  chosen provider's own route planner (Google Maps, AMap with the GCJ-02 position in
+  mainland China, or a `geo:` link on a non-Apple phone without a provider; on iPhone,
+  iPad and Mac a second *Apple Maps* button, the only one when no provider is set up,
+  with GCJ-02 in mainland China) with the place as
+  the destination and no start, so the provider uses the person's location; it is
+  only requested when the person clicks it. **Changed:** a click on a cluster no
+  longer zooms in (the card has a *Zoom In* button, and double-click still zooms);
+  the Map privacy sentence now also says a clicked spot is sent to the provider.
+- **Box selection in the file icon view (R-098).** Drag from empty space to draw a
+  selection rectangle; Shift or Ctrl/Cmd toggles against the current selection, the
+  view scrolls near the top and bottom edge, Esc cancels. List view is unchanged.
+- **Devices, sessions and new-device sign-in alerts (R-094 backend).** Every
+  sign-in creates a session (device label from the user agent, IP, created, last
+  seen). `GET /me/sessions` lists them (this one marked `is_current`, recent
+  new-device ones `is_new`), `DELETE /me/sessions/{id}` signs one out,
+  `POST /me/sessions/sign-out-others` signs out the rest; signing out, revoking,
+  expiry and a password reset end the session at once, including a live
+  `/events/stream`. A device is recognised by a random device token in a
+  long-lived HttpOnly cookie, stored hashed per account (no fingerprinting).
+  Signing in from a device without one sends the linked member chat "New sign-in
+  ... Was this you?" with **Yes** and **No, sign it out** (No ends the session,
+  forgets the device and offers a reset link); alerts are limited to 5 per
+  account per 15 minutes and audit-logged. `PUT /me/settings
+  {approve_new_devices:true}` (only with a linked chat, else `409
+  CHAT_NOT_LINKED`; disconnecting the chat turns it off) makes a new device wait
+  until **Approve** is tapped in the chat: 5-minute timeout, `GET
+  /auth/approval/{request_id}` polls (`pending`/`approved`/`declined`/`expired`/
+  `cancelled`), plus `/resend` (30 s apart, 3 times) and `/cancel`.
+- **Forgot password through the linked chat (R-092 backend).** `POST /auth/forgot`
+  takes an email or phone number and always answers the same (`200 {ok:true}`)
+  whether the account exists, is pending/rejected or has no chat; the lookup and
+  the send run in a background task so timing does not differ either. An active
+  account with a linked chat (R-091) gets a reset link in that private chat:
+  random token stored hashed, 15 minutes, single use, one live token per account,
+  limited to 3 per account (silent) and 10 per source address per 15 minutes
+  (`429 RATE_LIMITED`). `GET /auth/reset/{token}/check` reads a token without
+  consuming it; `POST /auth/reset {token, new_password}` sets the password (at
+  least 8 characters, no auto sign-in), after which the old password and every
+  earlier login token stop working and the chat gets a confirmation (a new
+  per-account session revocation, see R-094). Invalid,
+  expired and used tokens give `409 RESET_LINK_INVALID`. Admin path: the admin
+  chat command `/reset <user>` and `POST /admin/users/{id}/reset-link` create a
+  one-time link valid 1 hour (`409 ACCOUNT_NOT_ACTIVE` for pending, rejected or
+  deleted accounts); the admin never chooses or sees a password. Everything is
+  audit-logged (`auth.reset`). The web app now sends `Referrer-Policy: no-referrer`.
+
+### Fixed
+- **A Picture-in-Picture video left the preview covering the folder (R-088).** Entering Picture-in-Picture now closes the preview layer; the window keeps playing until it is closed or another player starts.
+- **Registration bypassed approval once a chat admin was paired (R-090).** The
+  bootstrap rule (the first account on an empty `users` table from a
+  loopback/private caller is auto-approved) ignored that the owner signs in to
+  `/admin/*` with `ADMIN_PASSWORD` and so owns no `users` row: with a paired
+  Telegram admin and an empty table, the first local (or reverse-proxy
+  loopback) registration still got a token and no approval message was sent.
+  Bootstrap now applies only while no chat admin is paired. The effective
+  `REGISTRATION_MODE` and chat provider are logged at startup
+  (`config.registration_mode`).
+
+### Changed
+- The password-reset chat messages (self-service and admin-issued link) now suggest opening the link in the phone's normal browser (Safari or Chrome) instead of the chat app's built-in browser. Tests confirm a reset never signs in or marks a device as known, so the first sign-in afterwards triggers the new-device alert or waits for approval.
+- Web app: the preview board has no padding and takes the shape of its content (a wide video fills it edge to edge, a portrait image or PDF page is hugged), over an Apple-style glass backdrop (R-087).
+- **Breaking: Google sign-in now goes through Firebase (R-073 backend).** The
+  web app signs in with the Firebase web SDK and sends the ID token; the box
+  verifies it offline (RS256 against Google's public signing keys, cached on
+  disk and refreshed in the background; checks `aud`, `iss`, `exp`, `sub` and
+  that the provider is Google) and holds no provider secret. A valid token
+  alone gives no access: the account lookup and registration rules are the
+  same as before. Removed: `OAUTH_ENABLED`, `GET /auth/oauth/{provider}/authorize`
+  and `POST /auth/oauth/{provider}/login|link` (the authorization-code flow).
+  New: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
+  `FIREBASE_APP_ID` (all four or none; optional `FIREBASE_KEYS_URL`),
+  `GET /auth/firebase/config` (public web config, 404 when not configured),
+  `POST /auth/firebase/login` and `POST /auth/firebase/link` with body
+  `{"id_token"}`, and `GET /auth/providers` now returns
+  `{"status": "off" | "available" | "unavailable", "providers": [...]}`
+  (`unavailable` = configured but Google's keys cannot be reached; login then
+  answers 503 `SIGNIN_UNAVAILABLE`). Password login, uploads and shares never
+  depend on Firebase, and the server starts without network.
+
+### Changed
+- **Breaking: the web app signs in with Google through Firebase.** "Continue with
+  Google" on sign-in and registration loads the Firebase web SDK on demand
+  (auth modules only, so password sign-in does not download it), opens the
+  Google popup with the config from `GET /auth/firebase/config`, and posts the
+  ID token to `POST /auth/firebase/login`. `GET /auth/providers` `status`
+  drives the button: `off` hides it, `unavailable` shows it disabled with a
+  note. Password sign-in works in every state. The redirect-based OAuth flow
+  (`/auth/callback/:provider` page, Apple button) is removed. New dependency:
+  `firebase` (Apache-2.0).
+
+### Added
+- **File area: New Folder everywhere, drag to move, click to let go (R-084, R-085,
+  R-086; web app only).** *New Folder* is in the toolbar of every folder (phone: the
+  Upload menu), the right-click or long-press menu of blank space and the `N` key, and
+  creates the folder through an inline name field (Esc cancels, the server's own
+  rename of a duplicate is shown). Files, folders and the whole selection can be
+  dragged onto a folder, a breadcrumb segment or the sidebar *Files*; a toast with
+  *Undo* (also Cmd/Ctrl+Z for 30 s) reports the result. There is no batch move
+  endpoint, so the moves are sent one by one, two at a time; a name that already
+  exists in the target is refused by the server (409) and the item stays. A click on
+  empty space or Esc clears the selection (My Files and Photos).
+- **Member chat link (R-091 backend).** A signed-in member can connect their own
+  Telegram chat: `POST /me/chat/link` returns a one-time code (8 characters,
+  10 minutes, single use, stored hashed) with the bot username and the deep
+  link `https://t.me/<bot>?start=<code>`; `GET /me/chat` reports
+  `{configured, linked, chat_name (masked), linked_at}`; `DELETE /me/chat`
+  disconnects. The bot accepts `/start <code>` in private chats only (groups
+  are ignored), one chat per account, and a chat linked to another account is
+  refused; wrong, expired or reused codes get a short refusal and share the
+  admin pairing rate limits. A link grants no admin rights. New migration
+  `…0018_add_member_chat_link.sql`; the bot username comes from Telegram
+  `getMe`.
+
+- **Photos by place and photo map (R-099 backend).** `GET /photos/places`
+  groups the account's photos country, then city (offline place data), both
+  sorted by number of photos, with a cover and the newest date per group and a
+  `no_location` group for photos without a place; `GET /photos` and its
+  siblings gain `country` and `no_place` filters. `GET /photos/map` returns
+  the coordinates of the caller's own photos with GPS (at most 20,000, newest
+  first). Every `gps` object now also carries `gcj02_latitude` and
+  `gcj02_longitude`, set only for points in mainland China, where the AMap and
+  Google road maps are offset (GCJ-02) and WGS-84 pins would be misplaced.
+  Browser map keys are read from `~/.config/cloud_home/maps.env` (mode 600,
+  optional; the server starts without it): `GET /maps/config` lists the
+  configured providers (Google, AMap) and their browser keys, and AMap's
+  security code stays on the server behind the
+  `GET /maps/amap/service/{path}` proxy. The server never sends photo
+  coordinates to a third party.
 - **Save text file content (R-083 backend).** `PUT /files/{id}/content`
   replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)
   so the web app can edit Markdown. Owner-only; `If-Match: "<updated_at>"` is
@@ -103,6 +297,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   one on the computer or the installed one) can write H.264, AAC and MP4. Before
   it only described what ffmpeg could do. The response also gained `install` and
   `transcode_enabled`.
+- Web app: Sign Out is now at the foot of the sidebar and the tablet icon rail
+  (R-006); on phones it stays in Settings.
+
+### Fixed
+- **Picture-in-Picture video kept playing after another file was opened
+  (R-088).** Leaving a player now pauses it, closes its Picture-in-Picture
+  window and frees the stream, and starting one player pauses any other.
+- **PDF preview showed "damaged or protected" on browsers a year or so old
+  (R-082).** The preview now uses the pdf.js build with its own polyfills.
 
 ## [0.3.1] - 2026-11-30
 

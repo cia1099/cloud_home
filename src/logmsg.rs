@@ -67,7 +67,7 @@ macro_rules! catalog {
 
 catalog! {
     // 认证与令牌
-    AuthTokenInactive, "auth.token.inactive", "Account for this token is deactivated or missing", "令牌对应的账户已停用或不存在";
+    AuthSessionEnded, "auth.session.ended", "Session was signed out, expired, or its account is deactivated", "会话已登出、已过期，或对应账户已停用";
     AuthTokenMissing, "auth.token.missing", "Authentication token missing", "缺少认证令牌";
     AuthTokenInvalid, "auth.token.invalid", "Token verification failed", "令牌验证失败";
 
@@ -93,6 +93,27 @@ catalog! {
     ChatPairCodeIssued, "chat.pair.code_issued", "Chat pairing code issued", "已签发聊天配对码";
     ChatPaired, "chat.pair.paired", "Admin paired", "管理员已配对";
     ChatUnpaired, "chat.pair.unpaired", "Admin unpaired", "管理员已取消配对";
+    ChatLinkCodeIssued, "chat.link.code_issued", "Member chat link code issued", "已签发成员聊天绑定码";
+    ChatLinked, "chat.link.linked", "Member chat linked", "成员聊天已绑定";
+    ChatLinkRefused, "chat.link.refused", "Member chat link refused", "成员聊天绑定被拒绝";
+    ChatLinkRemoved, "chat.link.removed", "Member chat unlinked", "成员聊天已解除绑定";
+    ChatLinkRemovedByAdmin, "chat.link.removed_by_admin", "Member chat unlinked by an administrator", "管理员已解除成员的聊天绑定";
+
+    SessionAlert, "session.alert", "New-device sign-in alert", "新设备登录提醒";
+    SessionAlertFailed, "session.alert_failed", "New-device sign-in alert failed in the background", "新设备登录提醒在后台发送失败";
+    SessionApproval, "session.approval", "New-device sign-in approval", "新设备登录审批";
+    MethodNotice, "method.notice", "Sign-in method change notice or request in the chat", "登录方式变更的聊天通知 / 请求";
+    MethodNoticeFailed, "method.notice_failed", "Sign-in method notice failed in the background", "登录方式通知在后台发送失败";
+    MethodUnlinked, "method.unlinked", "Sign-in method unlinked", "已解除登录方式";
+    MethodReauth, "auth.reauth", "Re-authentication for a sensitive action", "为敏感操作重新验证身份";
+    SessionSettingChanged, "session.setting", "Device approval setting changed", "「新设备需批准」设置已修改";
+    SessionSignedOut, "session.signed_out", "Session signed out", "会话已登出";
+
+    ResetRequested, "auth.reset.requested", "Password reset requested", "已收到找回密码申请";
+    ResetRequestFailed, "auth.reset.request_failed", "Password reset request failed in the background", "找回密码申请在后台处理失败";
+    ResetLinkIssued, "auth.reset.link_issued", "Password reset link issued", "已签发密码重置链接";
+    ResetLinkInvalid, "auth.reset.link_invalid", "Password reset link refused (expired, used or unknown)", "密码重置链接被拒绝（过期、已用或不存在）";
+    ResetDone, "auth.reset.done", "Password reset completed", "密码已重置";
 
     // 错误响应（error.rs）
     ErrInternal, "error.internal", "Internal error", "内部错误";
@@ -123,6 +144,9 @@ catalog! {
     PhotoMarkChanged, "photo.mark_changed", "Photo mark changed", "照片标记变更";
     FolderPhotosVisibility, "folder.photos_visibility", "Folder visibility in Photos changed", "资料夹在照片中的可见性变更";
     PhotosSettingsChanged, "photos.settings_changed", "Photos upload setting changed", "Photos 上传设置变更";
+    MapsConfigLoaded, "maps.config_loaded", "Map providers loaded from the maps.env file", "已从 maps.env 读取地图服务商配置";
+    MapsConfigUnsafeMode, "maps.config_unsafe_mode", "maps.env ignored: it must be readable by its owner only (chmod 600)", "已忽略 maps.env：它必须只有所有者可读写（chmod 600）";
+    MapsConfigUnreadable, "maps.config_unreadable", "maps.env ignored: it could not be read or parsed", "已忽略 maps.env：读取或解析失败";
 
     // 登录注册
     RegisterDuplicate, "user.register.duplicate", "Registration failed: email or phone already in use", "注册失败：邮箱或手机号已被使用";
@@ -158,7 +182,8 @@ catalog! {
     ReauthBadPassword, "user.reauth.bad_password", "Profile change: current password wrong", "个人资料变更：当前密码错误";
 
     // 第三方登录
-    OauthExchangeFailed, "auth.oauth.exchange_failed", "Third-party sign-in failed: could not exchange the code for a profile", "第三方登录失败：授权码换取资料失败";
+    OauthExchangeFailed, "auth.oauth.exchange_failed", "Third-party sign-in failed: the ID token could not be verified", "第三方登录失败：ID token 校验未通过";
+    FirebaseKeysRefreshFailed, "auth.firebase.keys_refresh_failed", "Could not refresh Google's signing keys; Google sign-in may be unavailable until it works", "刷新 Google 签名公钥失败；恢复前 Google 登录可能不可用";
     OauthLoginSucceeded, "auth.oauth.login_succeeded", "Third-party sign-in succeeded", "第三方登录成功";
     OauthLinked, "auth.oauth.linked", "Third-party account linked", "已绑定第三方账号";
     OauthInactive, "auth.oauth.inactive", "Third-party sign-in failed: account not enabled", "第三方登录失败：账户未启用";
@@ -241,6 +266,7 @@ catalog! {
     UpdateInstallFailed, "update.install.failed", "Update install failed", "安装更新失败";
     UpdateDisabled, "update.disabled", "Online update disabled (not running from an install directory)", "在线更新未启用（非安装目录运行）";
     UpdateSettingsUnparsable, "update.settings_unparsable", "update/settings.json cannot be parsed, using the .env defaults", "update/settings.json 无法解析，改用 .env 默认值";
+    RegistrationModeEffective, "config.registration_mode", "Registration mode in effect", "当前生效的注册模式";
     FfmpegFound, "media.ffmpeg.found", "ffmpeg found, video posters available", "已找到 ffmpeg，视频封面可用";
     FfmpegMissing, "media.ffmpeg.missing", "ffmpeg not found, video posters and transcoding are off (everything else works)", "未找到 ffmpeg，视频封面与转码关闭（其余功能不受影响）";
     FfmpegSpawnFailed, "media.ffmpeg.spawn_failed", "Could not start ffmpeg", "启动 ffmpeg 失败";

@@ -19,7 +19,7 @@ Goals
 - Later phases expose the existing private admin operations and system alerts in the same chat.
 
 Non-goals
-- Chat as a channel for end users (applicants are not in the chat; they see a "waiting for approval" state in the web app).
+- Chat as a channel for applicants (they are not in the chat; they see a "waiting for approval" state in the web app). Approved members may link their own chat, but that gives no admin power (section 13).
 - Roles/permissions: every paired admin is equally powerful, as the shared admin password is today.
 - Webhook-based providers (LINE etc.) in the first version — they need a public HTTPS endpoint (see R-068).
 
@@ -47,7 +47,7 @@ Registration mode `REGISTRATION_MODE` (default `approval`):
 **Bootstrap rule (owner decision):** in `approval` mode the first account is auto-approved
 (`approved_by = bootstrap`) so the owner can get in — but **only if** the `users` table is completely empty
 (soft-deleted rows count) **and** the caller's IP is loopback/private (same test as `AdminGuard`). Decided inside one
-transaction so two simultaneous first registrations cannot both win. A remote first registrant is `pending`.
+transaction so two simultaneous first registrations cannot both win. Once a chat admin is paired the bootstrap no longer applies (the owner already has an approval channel; R-090). A remote first registrant is `pending`.
 
 Login behaviour: wrong credentials → `401` exactly as today (no state leaks). **Correct** password on a
 `pending` account → `403 ACCOUNT_PENDING`; on a `rejected` account → `403 ACCOUNT_REJECTED`.
@@ -229,6 +229,8 @@ endpoints), texts in `src/chat/text.rs`. No migration, no new endpoint, no new c
 | `/restore <email\|phone> [email\|phone]` | restores a soft-deleted account at once (reversible, so no confirmation) |
 | `/delete <identifier> [provider]` | soft-deletes: stages a confirmation, nothing happens yet |
 | `/purge <identifier> [provider]` | empties that account's trash physically: stages a confirmation that says **IRREVERSIBLE** |
+| `/reset <identifier> [provider]` | creates a one-time password reset link (15 minutes) and replies with it **in the admin chat only** (R-092, section 14) |
+| `/unlink <identifier> [provider]` | disconnects that member's own chat (same disconnect as the member's *Disconnect*: *Approve new devices* turns off), audit-logged; the member is told at the next sign-in (R-103, section 16) |
 | `/confirm <code>` / `/cancel` | execute / drop the staged operation |
 
 - **Same code as the endpoints.** Targets are resolved with `user_service::find_any` (an identifier matching several
@@ -281,3 +283,62 @@ Switching a type off sends nothing of that type. All limits are in memory (a res
   failure count and the caller's IP. No account data, no file names, no secrets; the admin password is never logged or
   sent.
 - **Isolation.** Alerts are device-level and touch no user data; the only new table holds admin-bound update tokens.
+
+## 13. Member chat link as built (R-091)
+
+Code: `src/chat/member_link.rs`, `src/handlers/me_chat.rs`, migration `…0018_add_member_chat_link.sql` (tables `member_chat_links`, `member_link_codes`). No new crate or config; the bot username is fetched once with Telegram `getMe`.
+
+Any signed-in member (not only admins) can connect their own private chat with the bot to their account. This is **not** an admin channel: authorization of admin commands still reads only `admin_chat_identities`, so a linked member gets silence for every command except a valid `/start <code>`.
+
+| Endpoint (JWT) | Result |
+|---|---|
+| `POST /me/chat/link` | `{bot_username, code, link, expires_at}`; `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one. `409` `CHAT_NOT_CONFIGURED` / `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE` |
+| `GET /me/chat` | `{configured, linked, chat_name, linked_at}`; `chat_name` is masked (first character + `***`) |
+| `DELETE /me/chat` | `{ok:true}`; unlinks and voids unused codes; idempotent |
+
+- **Code:** 8 characters, same alphabet as pairing, stored only as a SHA-256 hash, 10 minutes, consumed by one atomic `UPDATE ... RETURNING`.
+- **Bot side:** `/start <code>` in a **private** chat only; the same message in a group is ignored silently (the code is not consumed). One chat per account (`user_id` primary key) and one account per chat (`UNIQUE(provider, sender_id)`); a refused link (chat already linked) rolls back and leaves the code usable. Wrong, expired, used or unknown codes get a short refusal. Failed attempts count against the same limits as admin pairing (5 per sender, 20 total per 10 minutes); beyond them the bot is silent.
+- **Isolation:** the endpoints take no id parameter and use only the authenticated user id; every query is scoped by `user_id`. Tables cascade when the account row is deleted.
+- **Sent to the provider:** only the short replies (linked / invalid code / chat already linked). The audit event `chat.link` (`code_issued|linked|removed|refused`) never records the code.
+
+## 14. Forgot password as built (R-092)
+
+Code: `src/chat/reset.rs`, `/auth/forgot|reset` in `src/handlers/auth.rs`, `POST /admin/users/{id}/reset-link` in `src/handlers/admin.rs`, the `/reset` command in `src/chat/admin_ops.rs`, migration `…0019_add_password_reset.sql` (table `password_reset_tokens`). No new crate. `AdminEnv` gained `public_base_url` (`PUBLIC_BASE_URL`), used to build `<base>/reset/<token>`.
+
+**Self service.** `POST /auth/forgot {identifier}` always answers `200 {ok:true}`. The handler only checks the per-IP limit (10 per 15 minutes, `429 RATE_LIMITED`, the one visible difference because it depends on the visitor) and spawns a background task, so the response time does not depend on the account. The task: look up the account; ignore it unless it is active, approved and not deleted; per-account limit (3 per 15 minutes, silent); needs a password credential; needs a member chat link (R-091); then it issues a token and the bot sends the link to that private chat. Every outcome is an audit event `auth.reset` (`link_sent` or `ignored` with a `reason`: `unknown_account`, `not_active`, `account_rate_limited`, `no_password`, `no_chat`); the identifier is masked.
+
+**Token.** 32 random bytes (64 hex characters), stored as SHA-256, 15 minutes (admin links too, since R-103), single use, consumed by one `UPDATE ... RETURNING` guarded by "account active". A new token voids the account's older unused one. `GET /auth/reset/{token}/check` reads without consuming. Expired, used, unknown and deactivated-account tokens all give `409 RESET_LINK_INVALID`.
+
+**Setting the password.** `POST /auth/reset {token, new_password}` (at least 8 characters, as registration): cheap token check first, then Argon2, then in one transaction: consume the token, write the new hash to the account's `password` identity, delete the account's other unused tokens. Afterwards every server-side session of the account is ended (R-094, `session_service::end`), so every earlier login token is rejected on its next request and live event streams are cut; the old password stops working, there is **no auto sign-in**, and the chat gets "password changed, all devices signed out".
+
+**Admin path.** `POST /admin/users/{id}/reset-link` (same `AdminGuard` as the other `/admin/*` endpoints) and `/reset <identifier> [provider]` from a paired admin chat call the same `issue_admin_reset`: refused with `ACCOUNT_NOT_ACTIVE` for pending, rejected or deleted accounts and `NO_PASSWORD` for accounts with only a third-party sign-in. The link appears only in that response (or in the admin chat); a member who linked a chat is told that an administrator created a link, without the link. The admin never chooses or sees a password. A linked member (not an admin) who sends `/reset` gets silence like any other command.
+
+**Isolation.** No endpoint takes a user id from the caller except the admin one (guarded by `AdminGuard`); the public ones act only on the account the token was issued to, and every query is keyed by token hash or by that `user_id`.
+
+## 15. Devices, sessions and new-device alerts as built (R-094)
+
+Code: `src/services/session_service.rs` (sessions, devices, user-agent label), `src/chat/devices.rs` (alerts, approval, button answers), `src/handlers/sessions.rs`, `sign_in` in `src/handlers/auth.rs`, migration `…0020_add_sessions.sql` (tables `sessions`, `user_devices`, `session_chat_tokens`; column `users.approve_new_devices`; drops `users.tokens_valid_after`). No new crate. Defaults chosen as the design asked: approval timeout 5 minutes, applies to password and Google sign-ins alike.
+
+**Sessions.** The JWT is `{sub, sid, exp}`; `AuthUser` checks the session on every request (active, not expired, account active), so a signed-out, revoked or expired session gets `401` on its next request. Ending a session (`session_service::end`) broadcasts `ChangeEvent::SessionEnded`, which closes that session's `/events/stream` at once; a 30-second recheck and a recheck after a lagged broadcast are the backstop. Password reset ends every session of the account.
+
+**Devices.** Random 32-byte `device_token` in a long-lived HttpOnly cookie, stored as SHA-256 per user (`user_devices(user_id, token_hash)`); no fingerprinting. Known device: silent. New device (no cookie, cookie unknown to that user, or forgotten by "No, sign it out"): alert or approval. An account's first device (registration, first Google sign-in) is remembered without alert.
+
+**Alert (default).** The sign-in goes through; the member's linked private chat gets "New sign-in to Cloud Home: <browser> on <OS>, <IP>, <time>. Was this you?" with **Yes** and **No, sign it out**. Yes acknowledges (clears `is_new`). No ends the session, forgets the device, edits the message to "signed out" and adds **Send reset link**, whose button sends the R-092 reset link to the same private chat (subject to the reset account limit). Alerts are sent from a background task, limited to 5 messages per account per 15 minutes (silent skip, audit `rate_limited`), and audit-logged as `session.alert`.
+
+**Approval mode.** `PUT /me/settings {approve_new_devices:true}` needs a linked chat (`409 CHAT_NOT_LINKED`); disconnecting the chat turns it off. With it on, a correct password from a new device returns `202 {status:"pending_approval", request_id, expires_at, chat_name, device_label, ip}` and the chat gets **Approve** / **Decline**. The sign-in page polls `GET /auth/approval/{request_id}`: `pending`, then `code_required` after **Approve** (the chat shows a 4-digit code; section 16 — the token comes only from `POST .../code`), `declined`, `expired` (5 minutes, or three wrong codes; set lazily on poll and the chat message is edited), or `cancelled` (`POST .../cancel`, which also voids the chat request). `POST .../resend` needs 30 seconds since the last message, allows 3 resends and counts toward the 5-per-15-minutes account limit (`429 RATE_LIMITED`); old buttons die when a new message is sent. If the message cannot be sent the pending session is removed and login answers `409 CHAT_UNAVAILABLE`. If the chat provider is switched off the account signs in like any new device (no lock-out). Entering the right code remembers the device, so the next sign-in from it is silent.
+
+**Who may press.** Button tokens are random 16-byte values, stored hashed, single use, bound to the session. The update must come from a private chat whose sender id is the one linked to the session's account (`member_chat_links`); anyone else, or a used/expired token, gets "no longer valid" and nothing changes. These buttons never reach the admin handler and carry no admin power.
+
+**Isolation.** `/me/sessions*` and `/me/settings` use only the authenticated user id (another account's session id is `404`); approval endpoints are keyed by the secret `request_id`.
+
+## 16. Security follow-ups as built (R-103)
+
+Code: `src/chat/devices.rs` (approval code), `src/chat/methods.rs` (method notices and unlink approval), `src/chat/member_link.rs` (`admin_disconnect_member`), `src/handlers/methods.rs`, `src/services/oauth_service.rs` (`unlink`, `method_count`), migration `…0021_add_security_followups.sql`. No new crate.
+
+**Approval code.** After **Approve** the chat message becomes "Approved. Type this code on the new device ...: 1234" (4 digits, valid 5 minutes from the tap, never share). The new device must `POST /auth/approval/{request_id}/code {code}`; only then is the session activated, the device remembered and the token issued. The code is stored as a per-session salted SHA-256, wrong guesses are counted atomically before comparing, three wrong ends the request (`APPROVAL_CODE_LOCKED`; the chat message says so), and a correct code removes the code from the chat message. The poll shows `code_required` with `attempts_left` in between. **Resend** (`POST /auth/approval/{id}/resend`) re-sends the Approve/Decline prompt (30 s apart, at most 3) and is refused once approved. Applies to every sign-in method because they share `sign_in`.
+
+**Admin unlink.** `/unlink <identifier> [provider]` from a paired admin chat, or `DELETE /admin/users/{id}/chat`, runs the member's own disconnect, sets `users.chat_unlinked_by_admin_at` (shown as `UserResponse.chat_unlinked_by_admin` until dismissed or the member links again) and audits `chat.link removed_by_admin`. A linked member who sends `/unlink` gets silence like any other admin command.
+
+**Method added.** Linking a sign-in method needs no extra check, but the member's chat gets a notice with **Not me, remove it** (24 h): it unlinks that method, signs out the session that added it and forgets its device. If the method is the only one left it is kept (the message says so) and the session is still signed out.
+
+**Unlinking a method.** `DELETE /me/identities/{provider}`: with a linked chat the chat must **Approve** (5 min, one open request per account); a chat that cannot be reached is an error, never a fallback. Without a chat the session must have signed in or re-authenticated (`POST /me/reauth` with the password or a linked Google ID token) within 10 minutes. The last sign-in method can never be removed.

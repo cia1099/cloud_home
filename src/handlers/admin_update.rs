@@ -242,7 +242,7 @@ mod tests {
             log_max_size_mb: 1,
             trust_proxy_headers: false,
             admin_password: Some(PW.into()),
-            oauth_enabled: false,
+            firebase: None,
             update_mode: Mode::Manual,
             update_window: "03:00-05:00".into(),
             update_channel: Channel::Stable,
@@ -252,6 +252,7 @@ mod tests {
             ffmpeg_path: None,
             transcode_enabled: false,
             transcode_max_jobs: 1,
+            maps: Default::default(),
             registration: RegistrationPolicy {
                 mode: RegistrationMode::Approval,
                 rate_per_ip_per_hour: 5,
@@ -287,6 +288,7 @@ mod tests {
                 drive_manager: drive_manager.clone(),
                 events: events.clone(),
                 trash_retention_days: config.trash_retention_days,
+                public_base_url: config.public_base_url.clone(),
                 updater: updater.clone(),
             },
         )
@@ -299,7 +301,7 @@ mod tests {
             events,
             activity,
             shutdown,
-            oauth: crate::auth::oauth::OAuthRegistry::new(false),
+            firebase: crate::auth::firebase::FirebaseAuth::off(),
             updater,
             media: crate::services::media_service::MediaService::for_tests(Default::default()),
             chat,

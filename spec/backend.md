@@ -84,6 +84,7 @@ cloud_home/
 └── src/
     ├── main.rs           # 入口：组装 AppState、启动服务和 trash_cleaner 任务
     ├── config.rs         # 从 .env 加载的配置结构体
+    ├── maps.rs           # ~/.config/cloud_home/maps.env 里的地图服务商配置（R-099，可选）
     ├── error.rs          # AppError 枚举，实现 IntoResponse
     ├── logging.rs        # 日志初始化（双路输出）、audit! 宏、git 风格改名记法
     ├── state.rs          # AppState { db, config, drive_manager }
@@ -109,10 +110,14 @@ cloud_home/
     │   ├── me.rs         # /me/*（显示名、密码、标识增改删与验证）
     │   ├── admin.rs      # /admin/users*（共享口令 + 内网限制，AdminGuard 提取器）
     │   ├── admin_chat.rs # /admin/chat*（配对码、状态、取消配对）
+    │   ├── me_chat.rs    # /me/chat*（成员聊天绑定：签发码、状态、解除）
+    │   ├── sessions.rs   # /me/sessions*、PUT /me/settings、/auth/approval/*（设备、会话、新设备审批与数字码，R-094 / R-103）
+│   ├── methods.rs    # DELETE /me/identities/{provider}、unlink-requests、/me/reauth（登录方式解除，R-103）
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders、/folders/:id/color
     │   ├── search.rs     # /search
     │   ├── photos.rs     # /photos（照片流、时间线、探索、重复、最大）
+    │   ├── maps.rs       # /maps/config、/maps/amap/service/*（地图配置与高德安全代理，R-099）
     │   ├── albums.rs     # /photos/albums*、/photos/favorites、/photos/hidden、/folders/:id/hide-from-photos
     │   ├── subtitles.rs  # /files/:id/subtitles*（字幕；收件人与公开分享的同名端点复用其响应函数）
     │   ├── media.rs      # /media/capabilities、/files/:id/media、/files/:id/poster（封面、标签、能力报告）、/files/:id/transcode*、/admin/media/ffmpeg/install
@@ -120,7 +125,7 @@ cloud_home/
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
     │   └── drives.rs     # /drives
-    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、outbox、dispatch、admin_ops、text
+    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、member_link、devices、methods、reset、outbox、dispatch、admin_ops、text
     ├── services/
     │   ├── file_service.rs   # 文件业务逻辑（上传/下载/移动）
     │   ├── user_service.rs   # 用户与身份（凭证/标识）、账户软删除与还原
@@ -298,7 +303,8 @@ CREATE INDEX idx_shares_owner ON shares(owner_id);
 Base URL: `http://localhost:8080/api/v1`
 
 **认证方式（双模式，服务端同时支持）：**
-- **Cookie 模式（前端用）**：登录后服务端 `Set-Cookie: auth_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`，浏览器自动携带，重开页面保持登录状态
+- **Cookie 模式（前端用）**：登录后服务端 `Set-Cookie: auth_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`，浏览器自动携带，重开页面保持登录状态。另有长期 Cookie `device_token`（随机值，HttpOnly，约 400 天，用来认设备，见下「设备与会话」）
+- JWT 的 Claims 是 `{sub, sid, exp}`：`sid` 指向服务端会话，每个请求都要查会话仍有效（见下「设备与会话」）
 - **Bearer 模式（API 客户端用）**：`Authorization: Bearer <jwt_token>`
 
 `auth/extractor.rs` 读取优先级：先找 Cookie `auth_token`，找不到再找 `Authorization` header。
@@ -312,13 +318,20 @@ Base URL: `http://localhost:8080/api/v1`
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | POST | /auth/register | 无 | 注册账户（`email` 与 `phone` 至少给一个）。结果取决于 `REGISTRATION_MODE`，见下方「账户审批」 |
-| POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 auth_token Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED` |
-| POST | /auth/logout   | JWT | 清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
-| GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by 与 has_password） |
-| GET  | /auth/providers | 无 | 报告第三方登录是否开启与已配置的 provider：`{"data":{"enabled":bool,"providers":["google"]}}`；前端据此显隐「用 Google / Apple 继续」按钮 |
-| GET  | /auth/oauth/{provider}/authorize?redirect_uri=&state= | 无 | 返回 `{"data":{"url":"..."}}`，前端把浏览器导向该地址；`state` 由前端生成并在回调时自行核对 |
-| POST | /auth/oauth/{provider}/login | 无 | body `{code, redirect_uri}`；200，响应同 `/auth/login`（token + Cookie + user） |
-| POST | /auth/oauth/{provider}/link  | JWT | body 同上；为当前账户绑定第三方账号，返回 `UserResponse`；幂等 |
+| POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 `auth_token` 与 `device_token` Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED`。新设备且账户开了「新设备需批准」→ `202 {status:"pending_approval", request_id, expires_at, chat_name, device_label, ip}`（无令牌、无 `auth_token`），之后走 `/auth/approval/*`；`409 CHAT_UNAVAILABLE`（批准请求发不出去）、`429 RATE_LIMITED`（该账户新设备请求过于频繁） |
+| GET  | /auth/approval/{request_id} | 无（凭 `request_id`） | 轮询新设备批准：`{status: pending/code_required/declined/expired/cancelled, expires_at, attempts_left}`；`code_required` = 已在聊天里批准、等数字码（`attempts_left` 还能试几次）；**这里从不给令牌**；未知凭证 `404` |
+| POST | /auth/approval/{request_id}/code | 无（凭 `request_id`） | body `{code}`（聊天里显示的 4 位数字码）：对 → `200 {token, expires_at, user}` 并设置 `auth_token` Cookie（只能领一次，凭证随即作废，再用 `404`）；错 → `400 APPROVAL_CODE_WRONG`（消息写剩余次数），第 3 次错 → `409 APPROVAL_CODE_LOCKED` 且请求作废；`409 APPROVAL_NOT_APPROVED`（还没在聊天里批准）、`409 APPROVAL_NOT_PENDING`（已结束 / 过期） |
+| POST | /auth/approval/{request_id}/resend | 无（凭 `request_id`） | 重发批准请求：距上一条 ≥ 30 秒、最多 3 次，否则 `429 RATE_LIMITED`；请求已结束或已批准（等数字码）`409 APPROVAL_NOT_PENDING`；`409 CHAT_UNAVAILABLE` |
+| POST | /auth/approval/{request_id}/cancel | 无（凭 `request_id`） | 登录方放弃等待；聊天里的请求随之失效；已结束也返回 200 |
+| POST | /auth/forgot   | 无 | 找回密码（R-092）：body `{identifier}`（邮箱或手机号）。**回答固定** `200 {"data":{"ok":true}}`，账户不存在 / 待批准 / 已拒绝 / 没绑定聊天 / 被账户限流都一样，且查库与发送在后台任务里，响应时间一致；账户已启用且绑定了聊天时，机器人向该私聊发 15 分钟、单次有效的链接。唯一会改变回答的是按来源 IP 的限流：15 分钟 10 次，超过 → `429 RATE_LIMITED`。账户限流（15 分钟 3 次）静默 |
+| GET  | /auth/reset/{token}/check | 无 | 检查重置令牌但不消费：`200 {"data":{"valid":true,"expires_at"}}`；过期 / 已用 / 不存在（含账户已被停用）同一回答 `409 RESET_LINK_INVALID` |
+| POST | /auth/reset    | 无 | body `{token, new_password}`；密码规则同注册（至少 8 个字符，否则 `400`）；成功 `200 {"data":{"ok":true}}`，令牌作废，该账户此前签发的所有 JWT 失效，聊天收到确认；**不自动登录**（响应不带令牌、不设任何 Cookie、不新建会话、不把任何设备记为已知，所以重置后的首次登录一定按新设备处理：提醒或等待批准）；令牌无效 `409 RESET_LINK_INVALID`。聊天里的重置链接消息会提示用手机自带的浏览器（Safari / Chrome）打开，而不是聊天软件内置浏览器 |
+| POST | /auth/logout   | JWT | 结束当前服务端会话（令牌立即作废、该会话的 SSE 流断开）并清除 auth_token Cookie（`Set-Cookie: auth_token=; Max-Age=0`） |
+| GET  | /auth/me       | JWT | 获取当前用户信息（含各标识的 verified / managed_by、has_password 与 `approve_new_devices`） |
+| GET  | /auth/providers | 无 | 第三方登录能力：`{"data":{"status":"off"\|"available"\|"unavailable","providers":["google"]}}`；`off` = 未配置 Firebase（隐藏按钮），`available` = 可登录，`unavailable` = 已配置但 Google 签名公钥暂时取不到（按钮显示「暂时不可用」或隐藏）；`providers` 仅 `available` 时非空 |
+| GET  | /auth/firebase/config | 无 | Firebase Web SDK 的公开配置 `{project_id, api_key, auth_domain, app_id}`；未配置 → 404 |
+| POST | /auth/firebase/login | 无 | body `{id_token}`（Web SDK 的 `user.getIdToken()`）；200，响应同 `/auth/login`（token + Cookie + user，新设备同样提醒 / 审批，`auth_method` 为 `google`）；202 待批准（账户审批）或新设备待批准（同 `/auth/login` 的 202）；无效 token 401；公钥不可用 503 `SIGNIN_UNAVAILABLE`；未配置 404 |
+| POST | /auth/firebase/link  | JWT | body 同上；为当前账户绑定 Google 账号，返回 `UserResponse`；幂等 |
 
 #### 账户审批（`users.approval_status`，迁移 `…0008_add_user_approval.sql`）
 
@@ -337,7 +350,8 @@ Base URL: `http://localhost:8080/api/v1`
 - **引导规则**（approval 模式）：仅当 `users` 表**完全为空**（软删除行也算）且调用方为回环 / 内网
   （与 `AdminGuard` 同一判定 `is_local`）时，首个账户自动批准（`approval_decided_by = bootstrap`），
   响应同 `open`（`201` + token）。判定与插入在同一事务内：事务首条语句即 INSERT（取得写锁），
-  随后 `UPDATE … WHERE (SELECT COUNT(*) FROM users) = 1`，并发的两个首次注册不会都胜出。
+  随后 `UPDATE … WHERE (SELECT COUNT(*) FROM users) = 1 AND NOT EXISTS (SELECT 1 FROM admin_chat_identities)`，
+  并发的两个首次注册不会都胜出；已配对聊天管理员时不再引导（所有者已有批准渠道，R-090）。
   远程调用方首注册 → `pending`。
 - **登录**：错误凭证一律 `401`，不泄露状态；**密码正确**时 `pending` → `403 ACCOUNT_PENDING`，
   `rejected` → `403 ACCOUNT_REJECTED`。已软删除的账户仍是 `401`。
@@ -357,6 +371,35 @@ Base URL: `http://localhost:8080/api/v1`
 （只存哈希）、`chat_action_tokens`（按钮令牌：只存哈希，绑定 管理员 + 账户 + 动作，24 小时、单次）、
 `chat_outbox`（待发 / 已发消息，`state` = `queued|sent|failed|suppressed|decided`）。
 令牌与账户、管理员外键级联：取消配对或账户被物理删除（冷却期后重注册的 rejected 旧行）时随之清理。
+
+成员聊天绑定（R-091，迁移 `…0018_add_member_chat_link.sql`，`chat/member_link.rs`、`handlers/me_chat.rs`）：
+`member_chat_links`（`user_id` 主键 = 每账户一个绑定；`UNIQUE(provider, sender_id)` = 每聊天一个账户）与
+`member_link_codes`（只存哈希，10 分钟、单次，随账户级联删除）。机器人只在**私聊**里认 `/start <code>`
+（群聊一律忽略），码错 / 过期 / 已用 / 聊天已被绑定都回一句简短拒绝（错码限流与管理员配对共用同一组计数，
+超限后沉默）。绑定**不授予管理权限**：授权只查 `admin_chat_identities`。机器人用户名由 Telegram `getMe`
+取得（只取一次）。设计见 `spec/admin_chat.md` §13。
+
+找回密码（R-092，迁移 `…0019_add_password_reset.sql`，`chat/reset.rs`）：`password_reset_tokens`（令牌只存 SHA-256 哈希，
+自助与管理员代发都是 15 分钟（R-103），单次，每账户同时只有一个有效令牌，随账户级联删除）。重置成功后结束该账户的
+**全部服务端会话**（见下「设备与会话」），旧令牌立即 401、SSE 流断开。设计见 `spec/admin_chat.md` §14。
+
+设备与会话（R-094，迁移 `…0020_add_sessions.sql`，`services/session_service.rs`、`chat/devices.rs`、`handlers/sessions.rs`）：
+- **会话**：每次登录（密码、Google、注册）在 `sessions` 开一行（`id`、`device_label` 由 User-Agent 粗识别成「Safari on macOS」、`device_kind` computer/phone/tablet、`ip`、`auth_method`、`created_at`、`last_seen_at`、`expires_at`、`status` pending/active/ended）；JWT 带 `sid`。`AuthUser` 每个请求按 `(sid, sub)` 查会话：必须 `active`、未过期、账户仍启用，否则 `401`（`auth.token_rejected` / `session_ended`）；`last_seen_at` 至多每分钟写一次。登出 / 撤销 / 重置密码 = 把会话置 `ended`。**破坏性变更**：旧版（无 `sid`）令牌一律失效，所有人需重新登录；迁移同时删除了 R-092 临时的 `users.tokens_valid_after`。
+- **SSE 切断**：撤销会话时广播 `ChangeEvent::SessionEnded(sid)`，持有该会话的 `/events/stream` 立即结束；另外 30 秒兜底复查（自然过期、账户停用），广播落后（Lagged）时也复查。
+- **设备**：Cookie `device_token`（32 字节随机，HttpOnly，SameSite=Lax，约 400 天，HTTPS 加 Secure）只存哈希，表 `user_devices(user_id, token_hash)`，按账户记录；不做任何指纹，清除 Cookie 就是新设备。已知设备登录静默；新设备（含被「不是我」忘掉的）按下面处理；刚注册 / 刚用 Google 建账户的那台设备直接记住、不提醒。
+- **提醒**（默认，需已绑定聊天）：新设备登录照常放行，成员聊天（R-091，不是管理员聊天）收到「New sign-in … Was this you?」，按钮 **Yes** / **No, sign it out**。Yes：消息改为确认、会话不再 `is_new`。No：会话立即结束（SSE 断开），这台设备被忘掉，消息改为「已登出」并带 **Send reset link** 按钮（点它把 R-092 的重置链接发到该私聊）。按钮令牌是不透明随机串，只存哈希、单次，**只有该账户绑定的那个聊天发送者能用**，别人点得到「已失效」。提醒与审批消息按账户限流：15 分钟 5 条，超出时提醒静默跳过（审计 `rate_limited`），审批请求返回 `429`。没绑聊天的账户不发提醒，设备页的 `is_new` 标记（7 天内、来自新设备、未点「是我」）就是它的提示。
+- **审批**（`users.approve_new_devices`，默认 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准后**聊天里显示一个 4 位数字码**（R-103，像 Apple），新设备必须把它提交到 `POST /auth/approval/{request_id}/code` 才算登录完成（轮询在此之间得到 `code_required` 与剩余次数；码对了才签发令牌、记住设备、并把聊天里的码抹掉）；码只存按会话加盐的哈希，错 3 次请求作废（`APPROVAL_CODE_LOCKED`，轮询得到 `expired`），批准起算 5 分钟内要输入；批准后不能再「重发」；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码、Google（以及将来的 Apple）一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat`）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
+- **账户隔离**：`/me/sessions*` 只用 `AuthUser.user_id`，每条查询都带它，只能看到、结束自己的会话（别人的会话 id 一律 `404`）；聊天按钮要求发送者就是该会话所属账户绑定的聊天；`/auth/approval/*` 只凭 256 位随机的 `request_id`。
+- 审计：`session.alert`（sent / failed / rate_limited / confirmed / denied / declined / approved / reset_sent / invalid_token）、`session.approval`（requested / resent / expired / cancelled / rate_limited / failed / code_wrong / code_accepted / code_failed）、`session.signed_out`（one / others）、`session.setting`。设计见 `spec/admin_chat.md` §15。
+
+安全跟进（R-103，迁移 `…0021_add_security_followups.sql`，`chat/methods.rs`、`handlers/methods.rs`、`services/oauth_service.rs`）：
+- **新设备批准码**：见上「审批」。新列 `sessions.approval_code_hash`、`sessions.code_attempts`；4 位数字码，错 3 次作废；一视同仁适用于密码、Google、（将来的）Apple 登录，因为它们都经 `handlers/auth.rs::sign_in`。批准等待仍是 5 分钟，「重发」`POST /auth/approval/{id}/resend`（30 秒后、最多 3 次）只在还没批准时可用。
+- **管理员解除成员聊天**：`DELETE /admin/users/{id}/chat` 与管理员聊天指令 `/unlink <标识>` 调同一个 `ChatService::admin_disconnect_member`，内部就是成员自己断开的 `disconnect_member`（删绑定与未用绑定码、关闭 `approve_new_devices`），再写 `users.chat_unlinked_by_admin_at` 并审计 `chat.link removed_by_admin`（`actor` 为 `admin-endpoint` 或 `chat:<provider>:<sender-id>`）。成员下次登录 / `GET /auth/me` 的 `chat_unlinked_by_admin` 为 true，界面据此提示；`POST /me/chat/unlinked-notice/dismiss` 或重新绑定聊天清除。`GET /admin/users` 每项带 `chat_linked`。
+- **绑定登录方式的通知**：`POST /auth/firebase/link`（以及 Google 登录经已验证邮箱并入既有账户）真的新增一种方式时，成员聊天收到「新增了 Google 登录方式 … 设备、IP、时间」与按钮 **Not me, remove it**（24 小时有效，表 `method_changes` kind=`added` + `method_change_tokens`，令牌只存哈希、单次、只有该账户绑定的聊天发送者能用）。点了：该方式被解除（`oauth_service::unlink`，仍遵守「最后一种不可解除」；若是最后一种则不移除，消息说明并建议重置密码）、**执行绑定的那条会话被登出**（SSE 断开）、那台设备被忘掉；无论如何会话都会被登出。绑定本身不要额外验证。
+- **解除登录方式**：`DELETE /me/identities/{provider}`（见端点表）。有聊天 → 聊天里批准（`method_changes` kind=`unlink`，5 分钟，同一账户同时只留一个待批准请求）；没有聊天 → 本会话须刚登录或 10 分钟内用 `POST /me/reauth`（密码，或已绑定的 Google 的 ID token）重新验证过（`sessions.reauth_at`，批准码流程完成的那一刻也算登录）。**最后一种登录方式永远不能解除**：计数 = 密码 + 每种 `managed_by = provider` 的第三方行，且「至少保留一种」写在同一条 `DELETE ... WHERE (SELECT COUNT(*) ...) > 1` 里，并发解除也留得下一种。
+- **账户隔离**：解除请求与方式变更记录的每条查询都带 `user_id`，别人的请求 id 一律 `404`；聊天按钮令牌只对该账户绑定的聊天发送者有效；`/me/reauth` 只认本账户自己的 Google 身份。
+- **「不是你？」标记**：`is_new` 保留到用户在聊天里点「是我」、看过设备页（`POST /me/sessions/seen`，只清其它会话的标记）或 7 天，先到者为准。
+- 审计：`method.notice`（added_sent / added_failed / unlink_requested / removed / kept_last / approved / failed / declined / invalid_token）、`method.unlinked`（not_me / approved / reauth / reauth_required）、`auth.reauth`（success）、`chat.link removed_by_admin`。
 
 运维指令（R-064，`chat/admin_ops.rs`，无新表、无新端点）：`/users [pending|approved|rejected]`、`/status`、
 `/restore <标识> [email|phone]` 直接执行；`/delete`、`/purge` 两步走——先登记待确认并回 6 位短码（`purge`
@@ -397,6 +440,18 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | DELETE | /me/identifier                 | JWT | 删除邮箱 / 手机号（至少须保留一个） |
 | POST   | /me/identifier/verify/request  | JWT | 向自己已登记的标识发送验证码 |
 | POST   | /me/identifier/verify          | JWT | 提交验证码，置 `verified_at` |
+| POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{bot_username, code, link, expires_at}`，`link` = `https://t.me/<bot>?start=<code>`；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
+| GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null` |
+| DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，同时关闭「新设备需批准」，幂等，返回 `{ok:true}` |
+| POST   | /me/chat/unlinked-notice/dismiss | JWT | 关掉「管理员解除了你的聊天绑定」提示（`UserResponse.chat_unlinked_by_admin` 变 false，幂等）；重新绑定聊天也会清除（R-103） |
+| GET    | /me/sessions                   | JWT | 当前有效的会话，最近活跃的在前：`{items:[{id, device_label, device_kind, ip, auth_method, created_at, last_seen_at, is_current, is_new}]}` |
+| DELETE | /me/sessions/{id}              | JWT | 登出一台设备（会话立即结束、SSE 断开）；不是本账户的或已结束的 `404` |
+| POST   | /me/sessions/sign-out-others   | JWT | 登出除当前外的所有会话：`{signed_out: n}` |
+| POST   | /me/sessions/seen              | JWT | 用户看过设备页：清除**其它**会话的 `is_new`（「不是你？」）标记，当前会话自己的不清；标记最长 7 天，聊天里点「是我」也会清除（R-103） |
+| DELETE | /me/identities/{provider}      | JWT | 解除一种第三方登录方式（`google` 等，须是 `managed_by = provider` 的那行）。**最后一种方式永远不能解除**（`409 LAST_SIGN_IN_METHOD`；密码也算一种方式）。账户绑定了聊天：`202 {status:"pending_approval", request_id, expires_at, chat_name}`，聊天里收到 **Approve / Decline**（5 分钟），批准才真正解除；聊天发不出去 `409 CHAT_UNAVAILABLE`（不退回别的验证）。没有聊天：本会话须刚登录或 10 分钟内 `POST /me/reauth` 过，否则 `403 REAUTH_REQUIRED`，满足则直接 `200 UserResponse`。没绑这种方式 `404` |
+| GET    | /me/identities/unlink-requests/{request_id} | JWT | 解除请求状态 `{status: pending/done/declined/expired/failed, expires_at}`，只能查自己的（别人的 `404`）；`failed` = 批准了但这时已解除不了 |
+| POST   | /me/reauth                     | JWT | 用现有登录方式再确认身份：body `{password}` 或 `{id_token}`（Google，须是本账户已绑定的身份），恰好一个（否则 `400`）；错 `401`；成功后本会话 10 分钟内算「刚验证过」 |
+| PUT    | /me/settings                   | JWT | body `{approve_new_devices: bool}`；返回最新的 `UserResponse`；开启要求已绑定聊天，否则 `409 CHAT_NOT_LINKED` |
 
 **标识变更的两个因素，缺一不可**（这条规则不直观，容易在日后被「简化」掉，故记在此）：
 
@@ -416,19 +471,30 @@ OTP 限制：6 位数字、5 分钟有效、单码最多 5 次尝试、同一目
 **投递目前是开发期占位**：没有 SMTP / SMS 通道，验证码直接写进审计日志
 （`otp.issued`），接入真实发送方时只需替换 `otp_service::deliver` 一个函数。
 
-### 第三方登录（Google / Apple）的约定
+### 第三方登录（Google，经 Firebase）的约定
 
-接口层已实现（`auth/oauth.rs` 的 `OAuthProvider` trait 与 `OAuthRegistry`、`services/oauth_service.rs`、
-`handlers/oauth.rs`），但 **Google / Apple 的真实客户端（凭证、令牌交换）尚未接入**，
-生产注册表为空，`GET /auth/providers` 恒返回 `providers: []`；自动化测试用 `cfg(test)` 的
-`FakeProvider`，不联网。总开关 `OAUTH_ENABLED`（默认 `false`）关闭时，除 `/auth/providers`
-外的 oauth 端点一律 404；provider 未配置同样 404。错误码：
+设备上**不存放任何 provider 密钥**：所有者的 Firebase 项目负责 Google 登录，网页端用 Firebase Web SDK
+登录后把 ID token 交给 `POST /auth/firebase/login`。服务端（`auth/firebase.rs`）**离线**校验：
+取 Google 公开的 securetoken 签名公钥（JWK，地址可用 `FIREBASE_KEYS_URL` 指向镜像），
+缓存在内存与 `$UPDATE_ROOT/firebase_keys.json`，按响应的 `Cache-Control: max-age`
+（夹在 1 分钟～24 小时之间）在后台刷新，失败按 1→10 分钟退避重试；校验 RS256 签名、
+`aud == FIREBASE_PROJECT_ID`、`iss == https://securetoken.google.com/<project>`、`exp`、非空 `sub`、
+`iat` 不在未来、`firebase.sign_in_provider == google.com`（邮箱密码 / 匿名等一律拒绝）。
+`FIREBASE_PROJECT_ID` / `FIREBASE_API_KEY` / `FIREBASE_AUTH_DOMAIN` / `FIREBASE_APP_ID` 四个公开值要么全设、
+要么全不设（只设一部分启动即报错）；全不设 = 功能关闭，`/auth/providers` 报告 `off`，
+firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 / 绑定 503；**密码登录、上传、分享完全不依赖它**，
+且服务器无网络也能启动。因此至少要有一个管理员保留密码。
+
+**一个有效 token 本身不带来访问权限**：校验通过后仍由 `oauth_service` 按 `user_identities`
+查账户 / 并入既有账户 / 按注册模式新建，规则同下。`user_identities.identifier` 存 token 的 `sub`
+（Firebase uid；换 Firebase 项目会变，已验证邮箱的账户可重新并入）。错误码：
 
 | 状态 | code | 场景 |
 |---|---|---|
 | 200 / 202 | — | login：既有账户或 open 模式新建 → 200（token + Cookie）；approval 模式新建 → 202 `{"status":"pending_approval"}`，**无 token、无 Cookie** |
 | 400 | `BAD_REQUEST` | 第三方未给已验证邮箱 |
-| 401 | `UNAUTHORIZED` | 授权码无效，或账户已被运维删除 |
+| 401 | `UNAUTHORIZED` | ID token 无效（验签 / aud / iss / 过期 / 登录方式不对），或账户已被运维删除 |
+| 503 | `SIGNIN_UNAVAILABLE` | Google 签名公钥暂时不可用 |
 | 403 | `ACCOUNT_PENDING` / `ACCOUNT_REJECTED` | 既有账户未获批准（与密码登录一致） |
 | 403 | `REGISTRATION_CLOSED` | `REGISTRATION_MODE=closed` 时新建账户被拒（既有账户仍可登录） |
 | 409 | `OAUTH_EMAIL_UNVERIFIED_LINK` | login：邮箱已属于一个「本地邮箱尚未验证」的账户，不能并入 |
@@ -585,7 +651,7 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
 | GET | /photos/duplicates | 内容完全相同的照片分组（只读） |
 | GET | /photos/largest | 占空间最大的照片（`limit` 默认 50，最大 200） |
 | GET | /photos/count | 与 `GET /photos` 同样的筛选参数（忽略 `cursor`/`limit`），返回 `{total}`：满足条件的照片总数 |
-| GET / PATCH | /me/photos-settings | Photos 上传设置：`{organize_by_month, folder_id}`；PATCH body `{organize_by_month?}` |
+| GET / PATCH | /me/photos-settings | Photos 设置：`{organize_by_month, folder_id, maps_provider}`；PATCH body `{organize_by_month?, maps_provider?}`（`maps_provider` 为 `google` / `amap` / `unset`，其它值 4xx 且不改） |
 | POST | /files/batch-delete | body `{ids}`（1–1000）：批量移入回收站，返回 `{items:[{id, parent_id, trash_id}]}` |
 
 **`GET /photos`（与 `/photos/timeline`）新增参数：** `camera`（机型名，如 `Canon EOS R5`）、`place`（如 `Paris, FR`）、
@@ -638,6 +704,80 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
   "folders":    [ { "folder_id": null, "path": "", "count": 9, "cover_file_id": "…" } ] } }
 ```
 
+### 地点分组与地图（R-099）
+
+| 方法 | 路径 | 认证 | 说明 |
+|------|------|------|------|
+| GET | /photos/places | JWT | 按国家 → 城市分组的照片数与封面；筛选参数与 `GET /photos` 相同 |
+| GET | /photos/map | JWT | 有 GPS 的照片坐标（最多 20000 个，最新在前）；筛选参数与 `GET /photos` 相同，忽略 `cursor`/`limit` |
+| GET | /maps/config | JWT | 已配置的地图服务商与其浏览器 Key（绝不含安全密钥） |
+| GET | /maps/amap/service/{*path} | JWT | 高德安全代理：转发到 `https://restapi.amap.com/{path}` 并附加服务端的 `jscode` |
+
+`GET /photos`（及 `/photos/timeline`、`/photos/count`、`/photos/places`、`/photos/map`）新增筛选：`country`
+（两位大写国家代码，匹配该国所有城市，格式不对 400）与 `no_place=true`（只看没有地点的照片）。
+
+**`GET /photos/places`** 响应（国家与城市都按照片数从多到少，同数按代码 / 名称；组内照片用
+`GET /photos?country=FR`、`?place=Paris%2C%20FR`、`?no_place=true` 取，最新在前）：
+
+```json
+{ "data": {
+  "countries": [ { "country": "FR", "count": 3, "cover_file_id": "…", "newest_taken_at": "2021-05-01T12:00:00Z",
+                   "cities": [ { "name": "Paris", "place": "Paris, FR", "count": 2, "cover_file_id": "…", "newest_taken_at": "…" } ] } ],
+  "no_location": { "count": 2, "cover_file_id": "…", "newest_taken_at": "…" },
+  "pending": 0 } }
+```
+
+国家只有代码（GeoNames 数据集没有各语言国名），本地化名称由前端用 `Intl.DisplayNames` 生成。
+
+**城市名的语言（R-104 d）：** 服务端没有「界面语言」设置（语言只存在浏览器里），所以 UI 在请求上带 `Accept-Language`
+（它当前用的语言：`en`、`zh-Hans`、`zh-Hant`；按 q 值取第一个认识的标签，`zh-TW/HK/MO/Hant` 为繁體，其余 `zh` 为简体，
+没有头或不认识为英文，与 UI 的 `detectLocale` 同一规则）。`GET /photos/places` 的城市 `name` 与照片条目的 `place_name`
+（`GET /photos`、`/photos/duplicates`、`/photos/largest`）按它给出城市名；`place`（`Paris, FR`）永远是英文键，用来筛选
+（`?place=`）。数据里没有该语言名称的城市退回英文名。数据：`src/places/cities.tsv` 第 5、6 列为简体 / 繁體名，来自 GeoNames
+`alternateNamesV2`（CC BY 4.0，与城市表同一许可，署名见 `NOTICE.md`）；缺繁體名时由简体名经 OpenCC（Apache-2.0）转换，
+全部由一次性脚本 `scripts/build_cities.py` 生成，OpenCC 不进程序也不是依赖。`GET /photos/explore` 的 `places[].name`
+是筛选值，不本地化。
+
+**地图服务商的选择（R-104 e）：** 每个账户一个选择，存在 `users.maps_provider`（迁移 `…022_add_maps_provider.sql`，
+只追加；NULL = `unset`），换设备、换语言都一样。读写走 `GET / PATCH /me/photos-settings` 的 `maps_provider`
+（`google` / `amap` / `unset`）。`GET /maps/config` 另给 `choice`（同一个值）与 `effective_provider`（UI 实际该用的 id）：
+选择的服务商已配置就用它；否则两家都配置时默认 `google`，请求的 `Accept-Language` 为简体中文时默认 `amap`（繁體仍是 `google`，
+高德的标注在繁體界面里保持简体）；只配置一家则是那一家（选了没配置的那家被忽略）；都没配置为 `null`。
+读写都按调用者本人的 `users` 行，不接受别人的 id，所以账户之间互不影响。
+「无地点」= `place` 为空：没有 GPS、GPS 附近 80 km 内没有城市（海上、荒野），或扩展元数据还没读到（`pending > 0`）；
+没有这样的照片时 `no_location` 为 null。
+
+**`GET /photos/map`** 响应：`{"data": {"points": [{"id", "gps": Gps, "taken_at"}], "truncated": false}}`。
+只含本人、未进回收站、可见（不在隐藏资料夹、未个别隐藏）的图片，与时间线共用 `photo_service::photo_query`。
+
+**坐标系（WGS-84 与 GCJ-02）：** EXIF 是 WGS-84，存库与 `latitude`/`longitude` 都是 WGS-84。中国大陆的高德地图与谷歌地图的
+**道路**底图使用 GCJ-02（偏移约 300–700 米），直接打点会错位；谷歌**卫星**图与大陆以外的地图不偏移。所以每个 `gps`
+（`PhotoItem.gps` 与地图点）还带 `gcj02_latitude` / `gcj02_longitude`：只有大陆境内的点才有值，为 null 表示 GCJ-02 与
+WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84`，谷歌卫星图用 WGS-84。转换在 `places/gcj02.rs`
+（公开的标准近似公式，纯计算）；粗矩形还盖住日本西部、台湾、港澳，所以再用离线地点排除：已知附近城市不属于 `CN` 就不偏移。
+测试：北京天安门偏移约 +0.0013° 纬度、+0.0061° 经度，巴黎 / 东京 / 大阪 / 台北 / 香港不偏移。
+
+**地图配置（可选）：** 浏览器 Key 读自 `~/.config/cloud_home/maps.env`（`$HOME/.config/cloud_home/maps.env`，权限必须是 600，
+否则整份忽略并记一条 warn 日志；文件不存在则什么都不发生，服务照常启动）：
+
+| 键 | 含义 |
+|----|------|
+| `MAPS_GOOGLE_API_KEY` | Google Maps JavaScript API 浏览器 Key（交给浏览器，须在 Google 控制台限制 HTTP 引荐来源） |
+| `MAPS_GOOGLE_MAP_ID` | 可选，Google 地图 ID（高级标记） |
+| `MAPS_AMAP_KEY` | 高德 JS API 2.0 浏览器 Key（交给浏览器） |
+| `MAPS_AMAP_SECURITY_CODE` | 高德安全密钥（jscode）。**只在服务端**，不出现在任何响应与日志里 |
+
+`GET /maps/config` → `{"data": {"providers": [{"id": "google", "api_key", "map_id"}, {"id": "amap", "api_key", "service_path": "/api/v1/maps/amap/service"}], "choice": "unset", "effective_provider": "google"}}`；
+没配置的服务商不出现，数组为空时前端不显示地图。高德需要 Key 与安全密钥**都有**才算配置好。
+前端加载高德前设置 `window._AMapSecurityConfig = { serviceHost: location.origin + service_path }`，
+高德的 Web 服务请求（地理编码、搜索等）就走本服务的代理，由代理附加 `jscode`（浏览器自带的 `jscode` 会被丢弃）。
+代理只访问固定上游 `restapi.amap.com`，路径各段只允许 `[A-Za-z0-9._-]`（`..`、编码、空段 → 400），需要登录，
+未配置高德 → 404，上游不可用 → 502，响应不缓存。
+
+**隐私（所有者决定，2026-12-09，是 R-078「坐标不出本机」的有意例外）：** 服务端从不把坐标发给任何第三方——本服务的出站请求里
+只有代理转发的、浏览器自己带来的高德 Web 服务请求；底图瓦片由查看者的浏览器直接向所选服务商加载，图钉由浏览器本地摆放。
+坐标只返回给照片的主人（隔离测试：另一账户的 `/photos/map`、`/photos/places` 里没有它们）。
+
 `GET /photos/duplicates` 响应：`{"data": {"groups": [ {"size_bytes", "wasted_bytes", "items": [PhotoItem…]} ]}}`（最多 200 组）。
 
 **补充（R-078 缺口，设计稿 `design/collections-spec.md` 第 13 节）：**
@@ -649,7 +789,8 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
   （共用 `photo_service::photo_query`），所以智能相册预览与分类页的总数与列表同源。
 - **探索页扫描标志**：`GET /photos/explore` 新增 `pending`：本人还没读扩展元数据的图片张数（含回收站里的，
   后台回填也读它们）；大于 0 时机型与地点仍在陆续补全，归零后不再变。
-- **Photos 上传设置**：`GET /me/photos-settings` → `{organize_by_month: bool（默认 false）, folder_id: string|null}`；
+- **Photos 设置**：`GET /me/photos-settings` → `{organize_by_month: bool（默认 false）, folder_id: string|null, maps_provider}`
+  （`maps_provider` 见「地图服务商的选择」）；
   `folder_id` 是该账户云盘**根目录**下名为 `Photos` 的未删除资料夹（别人的、子目录里的不算），还没有则为 `null`
   （第一次在 Photos 上传时由前端创建）。`PATCH` 保存开关并返回最新设置，body 为空对象则不改。
   开关存在 `users.photos_organize_by_month`（迁移 `…015_add_photos_upload_settings.sql`，只追加）；
@@ -970,9 +1111,11 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at` |
+| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）|
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
+| DELETE | /admin/users/{id}/chat | 解除该账户的聊天绑定（R-103），与成员自己的 `DELETE /me/chat` 是同一个断开（「新设备需批准」随之关闭），审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
+| POST | /admin/users/{id}/reset-link | 为账户创建一次性密码重置链接（R-092，15 分钟、单次）：`{url, expires_at, chat_notified}`；`url` 只在这次响应里出现。管理员不选择也看不到密码。`409 ACCOUNT_NOT_ACTIVE`（待批准 / 已拒绝 / 已删除）/ `NO_PASSWORD`（只用第三方登录）；账户不存在 `404`。本人若绑定了聊天，只收到「管理员创建了链接」的提示（不含链接） |
 | POST | /admin/users/delete  | 软删除账户 |
 | POST | /admin/users/restore | 还原账户 |
 | POST | /admin/trash/purge   | 立即清空某账户的回收站（物理删除，**不可逆**） |
@@ -1129,6 +1272,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `user.expire` | 同上（`tasks/pending_expirer.rs` 调用） | `target_user_id`, `target_username`, `expire_days` |
 | `chat.pair` | `chat/pairing.rs` | `result` = `code_issued` \| `paired`；`provider`、`sender_id`（配对码本身绝不记） |
 | `chat.unpair` | 同上 | `provider`, `sender_id` |
+| `chat.link` | `chat/member_link.rs` | `result` = `code_issued` \| `linked` \| `removed` \| `refused`（warn）；`user_id`（refused 无）, `provider`, `sender_id`（绑定码本身绝不记） |
 | `chat.command` | `chat/dispatch.rs` | `result` = `authorized` \| `unauthorized`（warn，按发送者限流）\| `invalid_token` \| `invalid_confirmation`（确认码错误）；`provider`, `sender_id`, `command`（仅已知指令名，未知记 `other`；**绝不记消息正文、参数、令牌**） |
 | `chat.delivery` failure | `chat/outbox.rs` | 消息重试 8 次仍未送达而放弃：`provider`, `kind`, `attempts`, `error`（不含令牌） |
 | `auth.login` failure（用户不存在） | 同上 | `reason="unknown_user"`, `identifier` |
@@ -1136,8 +1280,9 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `auth.login` failure（未获批准） | 同上 | `reason="pending_approval"` \| `"rejected"`, `user_id` |
 | `auth.login` success | 同上 | `user_id`, `username` |
 | `auth.logout` | 同上 | `user_id` |
-| `auth.oauth_login` | `handlers/oauth.rs`、`services/oauth_service.rs` | success：`provider`, `user_id`, `username`；failure：`reason`（`exchange_failed` / `user_inactive`） |
-| `auth.oauth_link` | `handlers/oauth.rs` | `provider`, `user_id` |
+| `auth.oauth_login` | `handlers/firebase.rs`、`services/oauth_service.rs` | success：`provider`, `user_id`, `username`；failure：`reason`（`verify_failed` / `user_inactive`） |
+| `auth.oauth_link` | `handlers/firebase.rs` | `provider`, `user_id` |
+| `auth.firebase_keys` failure | `auth/firebase.rs` | warn，`reason`：刷新 Google 签名公钥失败 |
 | `auth.oauth_sync` skipped | `services/oauth_service.rs` | warn，`reason="email_taken"`，同步邮箱撞名被跳过 |
 | `auth.token_rejected` | `auth/extractor.rs`（`token_missing`）、`auth/jwt.rs`（`token_invalid`） | warn, `reason` |
 | `file.upload` | `handlers/files.rs` | `file_id`, `file_name`, `file_path`, `size_bytes` |
@@ -1200,8 +1345,14 @@ TRUST_PROXY_HEADERS=false
 # 运维端点（/admin/users）的共享口令；留空 = 这些端点一律 404（功能关闭）。
 # 另有一层「调用方须来自回环或内网」的限制，注意其在反向代理之后会失效。
 ADMIN_PASSWORD=
-# 第三方登录总开关，默认关闭（目前只有接口层，真实 provider 未接入）。
-OAUTH_ENABLED=false
+# Google 登录（经 Firebase）：四个公开值（不是密钥）要么全填、要么全空（= 关闭）。
+# 值来自 Firebase 控制台的 Web app 配置；设备上不存放任何 provider 密钥。
+FIREBASE_PROJECT_ID=
+FIREBASE_API_KEY=
+FIREBASE_AUTH_DOMAIN=
+FIREBASE_APP_ID=
+# Google 签名公钥（JWK）的地址，默认是官方地址；只在需要镜像时设置。
+# FIREBASE_KEYS_URL=
 
 # 注册模式：open（注册即启用）| approval（默认，须管理员批准）| closed（关闭注册）
 REGISTRATION_MODE=approval
@@ -1228,6 +1379,8 @@ CHAT_MASK_IDENTIFIERS=true
 # 同时转码的任务数上限（1-4）
 # TRANSCODE_MAX_JOBS=1
 ```
+
+地图服务商的 Key **不在 `.env`**，而在 `~/.config/cloud_home/maps.env`（权限 600，见「地点分组与地图（R-099）」）。
 
 > `DATABASE_URL` 由程序在运行时根据侦测到的硬盘路径自动构造，无需在 .env 中写死。
 

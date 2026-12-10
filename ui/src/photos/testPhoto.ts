@@ -16,6 +16,7 @@ export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
   hidden: false,
   camera: null,
   place: null,
+  place_name: null,
   gps: null,
   animated: false,
   ...overrides,

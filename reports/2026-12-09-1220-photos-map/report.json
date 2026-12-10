@@ -1,0 +1,168 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Photos map, drag-select, setup pages",
+  "zh": "照片地图、拖拽框选、设置页面"
+ },
+ "summary": {
+  "en": "R-099: Photos can be grouped by place and shown on a map (works with a Google or AMap key; tested only against a stub map, not live). R-098: drag a selection box in icon view (mouse, touch and pen tested in Chromium). R-100: the report site now has a Setup page that stays after decisions close. Web app 309 tests pass; 15 R-099 end-to-end tests pass. Two minor findings (P3) are logged.",
+  "zh": "R-099：照片可按地点分组并显示在地图上（支持 Google 或高德密钥；仅用模拟地图测试，未接入真实服务）。R-098：图标视图支持拖拽框选（Chromium 中测试了鼠标、触摸与手写笔）。R-100：报告站新增“设置”页，决策关闭后仍保留。网页 309 项测试通过，R-099 的 15 项端到端测试通过。记录了两个次要问题（P3）。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "3 items in review",
+   "zh": "3 项待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screenshots",
+    "zh": "截图"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/r099-by-place-light.png",
+      "alt": {
+       "en": "By Place view",
+       "zh": "按地点分组"
+      },
+      "title": {
+       "en": "By Place view",
+       "zh": "按地点分组"
+      }
+     },
+     {
+      "src": "shots/r099-map-light.png",
+      "alt": {
+       "en": "Photos map",
+       "zh": "照片地图"
+      },
+      "title": {
+       "en": "Photos map",
+       "zh": "照片地图"
+      }
+     },
+     {
+      "src": "shots/r099-map-panel-light.png",
+      "alt": {
+       "en": "Cluster panel",
+       "zh": "聚合面板"
+      },
+      "title": {
+       "en": "Cluster panel",
+       "zh": "聚合面板"
+      }
+     },
+     {
+      "src": "shots/r099-map-dark-hant.png",
+      "alt": {
+       "en": "Dark, Traditional Chinese",
+       "zh": "深色、繁体中文"
+      },
+      "title": {
+       "en": "Dark, Traditional Chinese",
+       "zh": "深色、繁体中文"
+      }
+     },
+     {
+      "src": "shots/16-map-phone-hant.png",
+      "alt": {
+       "en": "Phone",
+       "zh": "手机"
+      },
+      "title": {
+       "en": "Phone",
+       "zh": "手机"
+      }
+     },
+     {
+      "src": "shots/index-en.png",
+      "alt": {
+       "en": "Setup page (report site)",
+       "zh": "设置页（报告站）"
+      },
+      "title": {
+       "en": "Setup page (report site)",
+       "zh": "设置页（报告站）"
+      }
+     },
+     {
+      "src": "shots/telegram-phone.png",
+      "alt": {
+       "en": "Setup on phone",
+       "zh": "手机上的设置页"
+      },
+      "title": {
+       "en": "Setup on phone",
+       "zh": "手机上的设置页"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified",
+    "zh": "验证"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Web app: build ok, 309 tests pass. R-099 e2e: 15/15 (Chromium, stub map). R-098 touch and pen pass; WebKit not tested. Known failing: B-012 (Escape after day tick, in BUGS.md).",
+      "zh": "网页：构建成功，309 项测试通过。R-099 端到端 15/15（Chromium，模拟地图）。R-098 触摸与手写笔通过；未测 WebKit。已知失败：B-012。"
+     },
+     {
+      "en": "Not verified: real Google/AMap tiles (adapters written without a live test).",
+      "zh": "未验证：真实 Google/高德地图（适配器未实机测试）。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "For you",
+    "zh": "需要你"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Decision A-016",
+       "zh": "决策 A-016"
+      },
+      "text": {
+       "en": "OK to use Google Maps (possible billing) and AMap with your own keys? See Decisions.",
+       "zh": "是否同意使用 Google 地图（可能产生费用）与高德地图（你自己的密钥）？见“决策”页。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Still waiting",
+       "zh": "仍在等待"
+      },
+      "text": {
+       "en": "Live Firebase test (R-097), real Picture-in-Picture check (R-088), A-015, A-014.",
+       "zh": "Firebase 实机测试（R-097）、真实画中画验证（R-088）、A-015、A-014。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

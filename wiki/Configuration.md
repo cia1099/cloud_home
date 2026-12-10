@@ -30,7 +30,8 @@ If no drive is found and `DEV_DRIVE_PATH` is not set, the program uses a `dev_dr
 | `REGISTER_RATE_PER_IP_PER_HOUR` | `5` | In approval mode, accounts one address may request per hour. Above that the answer is "busy" (HTTP 429). |
 | `PENDING_MAX` | `20` | In approval mode, the most requests that may wait at the same time. |
 | `PENDING_EXPIRE_DAYS` | `14` | A request nobody decided in this many days is rejected automatically. |
-| `OAUTH_ENABLED` | `false` | Switch for sign-in with Google or Apple. Only the interface exists; no provider is connected yet, so leave it off. |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID` | unset | Turn on "Continue with Google". Set all four (public values from the Firebase web app config, not secrets) or none; none means the button is off. The box keeps no Google secret: it only checks the signature of the token the browser gets from Firebase, using Google's public keys. Password login never depends on this, so keep at least one admin with a password. |
+| `FIREBASE_KEYS_URL` | Google's address | Where to fetch Google's public signing keys. Only set it to use a mirror. |
 
 ## Administration
 
@@ -69,6 +70,19 @@ Videos get posters and durations, and videos a browser cannot play can be conver
 | `FFMPEG_PATH` | unset | Use this ffmpeg. Unset: look in `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, then the copy installed from Settings (`$UPDATE_ROOT/ffmpeg/`). Having no ffmpeg is fine. |
 | `TRANSCODE_ENABLED` | `false` | Allow converting videos the browser cannot play to H.264/AAC on request. Costs CPU and drive space, so it is off until you turn it on. |
 | `TRANSCODE_MAX_JOBS` | `1` | How many conversions run at once, from 1 to 4. |
+
+## Maps
+
+The map in Photos is optional. Its browser keys live in a separate file, **not** in `.env`: `~/.config/cloud_home/maps.env` of the user that runs the service (mode `600`, readable by that user only; a file that others can read is ignored whole and the log says so). Without the file the program starts normally and Photos simply has no map; grouping photos by place still works.
+
+| Key | Meaning |
+|---|---|
+| `MAPS_GOOGLE_API_KEY` | Google Maps JavaScript API key. The browser needs it, so it is public to your family: restrict it in the Google console to your site's address (HTTP referrers). A box reached by a LAN address such as `http://192.168.1.20:8080` needs that exact origin in the list. |
+| `MAPS_GOOGLE_MAP_ID` | Optional Google map ID (for advanced markers). |
+| `MAPS_AMAP_KEY` | AMap (高德) JS API 2.0 key. Also visible to the browser; restrict it by domain in the AMap console. |
+| `MAPS_AMAP_SECURITY_CODE` | AMap's security code. It never reaches the browser: the program adds it to AMap requests itself (`/maps/amap/service/...`). AMap counts as configured only when both its key and this code are set. |
+
+Photo coordinates are never sent to any map provider by the program; the viewer's browser loads the map tiles and places the pins itself.
 
 ## Chat approvals
 

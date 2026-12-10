@@ -1,4 +1,4 @@
-import { API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
+import { acceptLanguage, API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
 import type { FileItem } from './files'
 
 /**
@@ -20,6 +20,7 @@ export function uploadFile(file: File, parentId: string | null, onProgress: (loa
     form.append('file', file, file.name)
 
     xhr.open('POST', `${API_BASE}/files/upload`)
+    xhr.setRequestHeader('Accept-Language', acceptLanguage())
     xhr.responseType = 'json'
     xhr.upload.onprogress = (event) => onProgress(event.loaded)
     xhr.onerror = () => reject(new ApiError(0, 'NETWORK', 'network error'))

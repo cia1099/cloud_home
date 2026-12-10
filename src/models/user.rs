@@ -31,6 +31,10 @@ pub struct User {
     pub approval_decided_by: Option<String>,
     pub approval_note: Option<String>,
     pub registered_ip: Option<String>,
+    /// 1 = 新设备登录需在已绑定的聊天里批准（R-094）。
+    pub approve_new_devices: i64,
+    /// 管理员解除了该成员聊天绑定的时间；成员下次登录时据此提示，重新绑定或点「知道了」后清除。
+    pub chat_unlinked_by_admin_at: Option<String>,
 }
 
 /// 一条身份记录：凭证（password）或标识（email/phone/google/apple）。
@@ -87,6 +91,26 @@ pub struct UpdateProfileDto {
 pub struct ChangePasswordDto {
     pub current_password: String,
     pub new_password: String,
+}
+
+/// 找回密码申请：登录用的邮箱或手机号。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ForgotPasswordDto {
+    pub identifier: String,
+}
+
+/// 用重置链接里的令牌设置新密码（规则与注册相同：至少 8 个字符）。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ResetPasswordDto {
+    pub token: String,
+    pub new_password: String,
+}
+
+/// 重置令牌仍可用（未消费）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ResetCheckResponse {
+    pub valid: bool,
+    pub expires_at: String,
 }
 
 /// 请求「旧标识」验证码，用于随后的增改删。
@@ -193,6 +217,11 @@ pub struct UserResponse {
     pub has_password: bool,
     pub identities: Vec<IdentityResponse>,
     pub created_at: String,
+    /// 新设备登录是否需要在已绑定的聊天里批准。
+    pub approve_new_devices: bool,
+    /// 管理员解除了你的聊天绑定（「新设备需批准」随之关闭）：界面在登录后据此提示，
+    /// 用 `POST /me/chat/unlinked-notice/dismiss` 关掉；重新绑定聊天也会清除。
+    pub chat_unlinked_by_admin: bool,
 }
 
 impl UserResponse {
@@ -215,6 +244,8 @@ impl UserResponse {
                 .map(IdentityResponse::from)
                 .collect(),
             created_at: user.created_at.clone(),
+            approve_new_devices: user.approve_new_devices == 1,
+            chat_unlinked_by_admin: user.chat_unlinked_by_admin_at.is_some(),
         }
     }
 }
@@ -241,6 +272,8 @@ pub struct AdminUserItem {
     pub approval_decided_by: Option<String>,
     pub approval_note: Option<String>,
     pub registered_ip: Option<String>,
+    /// 该账户绑定了聊天（管理页据此显示「已绑定聊天」与「解除聊天」按钮）。
+    pub chat_linked: bool,
     pub identities: Vec<IdentityResponse>,
 }
 

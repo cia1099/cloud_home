@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { ArchiveFormat } from '../api/download'
 import { listFolder, type FileItem } from '../api/files'
 import { errorKey } from '../api/errors'
@@ -17,79 +17,25 @@ function ErrorLine({ message }: { message: string | null }) {
   ) : null
 }
 
-/** Asks for a folder name. The server renames on a clash (`Name(1)`), so the only failures are real errors. */
-export function NewFolderDialog({ onCreate, onClose }: { onCreate: (name: string) => Promise<void>; onClose: () => void }) {
-  const { t } = useI18n()
-  const input = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => input.current?.select(), [])
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    const name = input.current?.value.trim() ?? ''
-    if (!name) return
-    setBusy(true)
-    try {
-      await onCreate(name)
-      onClose()
-    } catch (cause) {
-      setError(t(errorKey(cause)))
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog title={t('files.new_folder')} onClose={onClose}>
-      <form onSubmit={(event) => void submit(event)} className="dialog-form">
-        <div className="field">
-          <label htmlFor="new-folder-name">{t('files.folder_name')}</label>
-          <input
-            id="new-folder-name"
-            ref={input}
-            className="input"
-            defaultValue={t('files.untitled_folder')}
-            spellCheck={false}
-            autoComplete="off"
-            aria-invalid={error !== null}
-          />
-        </div>
-        <ErrorLine message={error} />
-        <div className="row-end">
-          <button type="button" className="btn plain" onClick={onClose}>
-            {t('files.cancel')}
-          </button>
-          <button type="submit" className="btn primary" disabled={busy}>
-            {t('files.create')}
-          </button>
-        </div>
-      </form>
-    </Dialog>
-  )
-}
-
 interface Level {
   id: string | null
   name: string
 }
 
-/** Folder picker for Move. Folders being moved are not listed, so an item can never be moved into itself. */
+/** Folder picker for Move: the keyboard, touch and screen-reader way to what dragging does. Folders being moved are not listed, so an item can never be moved into itself. */
 export function MoveDialog({
   moving,
   onMove,
   onClose,
 }: {
   moving: readonly FileItem[]
-  onMove: (targetId: string | null) => Promise<void>
+  onMove: (target: { id: string | null; name: string }) => void
   onClose: () => void
 }) {
   const { t } = useI18n()
   const [path, setPath] = useState<Level[]>([{ id: null, name: t('nav.files') }])
   const [folders, setFolders] = useState<{ key: string; items?: FileItem[]; error?: unknown }>({ key: '' })
   const [tick, setTick] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const here = path[path.length - 1]
   const key = here.id ?? 'root'
@@ -108,20 +54,13 @@ export function MoveDialog({
   }, [here.id, key, tick])
 
   const loaded = folders.key === key
-  const submit = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      await onMove(here.id)
-      onClose()
-    } catch (cause) {
-      setError(t(errorKey(cause)))
-      setBusy(false)
-    }
+  const submit = () => {
+    onMove(here)
+    onClose()
   }
 
   return (
-    <Dialog title={t('files.move.title')} onClose={onClose}>
+    <Dialog title={moving.length === 1 ? t('files.move.title_one', { name: moving[0].name }) : t('files.move.title_n', { n: moving.length })} onClose={onClose}>
       <div className="picker-head">
         <button
           type="button"
@@ -156,12 +95,11 @@ export function MoveDialog({
               </button>
             ))}
       </div>
-      <ErrorLine message={error} />
       <div className="row-end">
         <button type="button" className="btn plain" onClick={onClose}>
           {t('files.cancel')}
         </button>
-        <button type="button" className="btn primary" disabled={busy || alreadyHere} onClick={() => void submit()}>
+        <button type="button" className="btn primary" disabled={alreadyHere} onClick={submit}>
           {t('files.move.here')}
         </button>
       </div>

@@ -11,3 +11,4 @@ Cargo.lock
 /ui/dist
 /ui/node_modules
 /cloud_home.wiki/
+/*-firebase-adminsdk-*.json

@@ -36,6 +36,10 @@ pub enum AppError {
     #[error("{0}")]
     RegistrationBusy(String),
 
+    /// 429：同一来源请求过于频繁（目前用于找回密码的 IP 限流）。
+    #[error("{0}")]
+    TooManyRequests(String),
+
     #[error("资源不存在")]
     NotFound,
 
@@ -75,6 +79,10 @@ pub enum AppError {
     #[error("外接硬盘不可用")]
     DriveUnavailable,
 
+    /// 502：代理的上游服务（如高德）不可用。
+    #[error("上游服务不可用")]
+    BadGateway,
+
     #[error(transparent)]
     Database(#[from] sqlx::Error),
 
@@ -112,7 +120,8 @@ impl AppError {
             | AppError::AccountPending
             | AppError::AccountRejected
             | AppError::RegistrationClosed
-            | AppError::RegistrationBusy(_) => {
+            | AppError::RegistrationBusy(_)
+            | AppError::TooManyRequests(_) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrConflict));
             }
             AppError::NotFound
@@ -121,6 +130,7 @@ impl AppError {
             | AppError::PreconditionFailed
             | AppError::PreconditionRequired
             | AppError::InsufficientStorage
+            | AppError::BadGateway
             | AppError::BadBody(..) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
             }
@@ -138,6 +148,7 @@ impl AppError {
             AppError::AccountRejected => (StatusCode::FORBIDDEN, "ACCOUNT_REJECTED"),
             AppError::RegistrationClosed => (StatusCode::FORBIDDEN, "REGISTRATION_CLOSED"),
             AppError::RegistrationBusy(_) => (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY"),
+            AppError::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
@@ -154,6 +165,7 @@ impl AppError {
             AppError::Conflict(_) => (StatusCode::CONFLICT, "CONFLICT"),
             AppError::CodedConflict(code, _) => (StatusCode::CONFLICT, code),
             AppError::Gone => (StatusCode::GONE, "GONE"),
+            AppError::BadGateway => (StatusCode::BAD_GATEWAY, "BAD_GATEWAY"),
             AppError::DriveUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "DRIVE_UNAVAILABLE"),
             AppError::Database(_) | AppError::Io(_) | AppError::Other(_) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR")
@@ -261,6 +273,7 @@ mod tests {
                 409,
                 "UPDATE_X",
             ),
+            (AppError::TooManyRequests("x".into()), 429, "RATE_LIMITED"),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
                 AppError::BadBody(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),

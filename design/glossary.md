@@ -9,6 +9,7 @@ One source for UI wording, shared with the frontend engineer. Add a term here be
 | A. Report site | `manager-site/` (public report site, R-001) | English, 简体中文 only |
 | B, C, D | the web app in `ui/` (R-005, R-006 to R-013, R-062): the first, shorter draft | English, 简体中文, 繁體中文 |
 | **E** | **the web app: the complete string table of the R-002 screens, same keys as `design/mockups/app/assets/i18n.js`. Where E and B/C/D differ, E wins** (it was written against the real screens) | English, 简体中文, 繁體中文 |
+| **J** | Photos by place and map and the marquee selection (R-099, R-098): `design/mockups/media/assets/map-i18n.js` | English, 简体中文, 繁體中文 |
 
 Rules
 
@@ -339,7 +340,23 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | done | Done | 完成 | 完成 |
 | close | Close | 关闭 | 關閉 |
 | save | Save | 保存 | 儲存 |
-| create | Create | 创建 | 建立 |
+| moved_n_to | Moved {n} items to {folder} | 已将 {n} 个项目移到“{folder}” | 已將 {n} 個項目移至「{folder}」 |
+| moved_one_to | Moved “{name}” to {folder} | 已将“{name}”移到“{folder}” | 已將「{name}」移至「{folder}」 |
+| drop_move_into | Move into {folder} | 移到“{folder}” | 移至「{folder}」 |
+| drop_not_allowed | Can’t move a folder into itself | 无法将文件夹移到它自己里面 | 無法將資料夾移入它自己裡面 |
+| discard | Discard | 放弃更改 | 捨棄更動 |
+| keep_editing | Keep Editing | 继续编辑 | 繼續編輯 |
+| unsaved_title | Save changes to “{name}”? | 要保存对“{name}”的更改吗？ | 要儲存對「{name}」的更動嗎？ |
+| unsaved_text | Your changes are lost if you don’t save them. | 如果不保存，你的更改将会丢失。 | 如果不儲存，你的更動將會遺失。 |
+| moved_partial | Moved {n} of {m} items to {folder} | 已将 {m} 个项目中的 {n} 个移到“{folder}” | 已將 {m} 個項目中的 {n} 個移至「{folder}」 |
+| not_moved_exists | {k} not moved: the name already exists there. | {k} 个未移动：该位置已有同名项目。 | {k} 個未移動：該位置已有同名項目。 |
+| name_slash | A name can’t contain “/”. | 名称不能包含“/”。 | 名稱不能包含「/」。 |
+| sel_cleared | Selection cleared | 已取消选择 | 已取消選取 |
+| move_title | Move {n} Items | 移动 {n} 个项目 | 移動 {n} 個項目 |
+| move_title_one | Move “{name}” | 移动“{name}” | 移動「{name}」 |
+| move_here | Move Here | 移到此处 | 移至此處 |
+| folder_current | Current folder | 当前文件夹 | 目前的資料夾 |
+| md_edit_hint | Editing | 编辑中 | 編輯中 |
 | folder_name | Folder name | 文件夹名称 | 資料夾名稱 |
 | untitled_folder | Untitled Folder | 未命名文件夹 | 未命名資料夾 |
 | uploading_n | Uploading {n} items | 正在上传 {n} 个项目 | 正在上傳 {n} 個項目 |
@@ -585,7 +602,6 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | c.FR | France | 法国 | 法國 |
 
 Longest strings to test at 390 px in each language: `approval.rejected_body`, `approval.submitted_body`, `renamed_as`, `phase.failed_text`, `confirm_empty_text`, `download_targz_hint`, `ch_hint`, `upload_paused_offline`, `no_results_text`.
-
 
 ## G. Photos mode and media player (R-076, R-077, navigation of R-078)
 
@@ -958,3 +974,364 @@ Used by `design/mockups/folder-colors/index.html` and `design/folder-colors-spec
 | a11y.fc.item | {kind} {name}, {c} | {kind} {name}，{c} | {kind} {name}，{c} | row/tile label when coloured; omitted when None. Reuses `folder`, “Move to Trash”, “Undo”, “Done” from table E |
 | fc.folder | Folder | 文件夹 | 資料夾 | accessible name prefix |
 | fc.done | Done | 完成 | 完成 | phone sheet button |
+
+## I. Chat link, password reset, devices, sign-in methods (R-091 to R-094)
+
+Generated from `design/mockups/chat-security/i18n.js` by `bun design/mockups/chat-security/tools/glossary.js`: edit the .js file and regenerate, do not hand-edit the tables. Placeholders `{name}`, `{date}`, `{time}`, `{n}`, `{device}`, `{ip}`, `{link}`, `{provider}` are filled by the app (dates and times through `Intl`). Words reused from other tables (Cancel, Sign In, Sign Out, Done, Copy, Password, New password, Try Again, Change Password) keep their wording from table E. `⏎` marks a line break in a bot message.
+
+Wording decisions (Traditional is native Taiwan usage, not converted):
+
+| Concept | English | 简体中文 | 繁體中文 (Taiwan) | Why |
+|---|---|---|---|---|
+| Device | device | 设备 | 裝置 | 裝置 is the Taiwan term; 設備 reads as equipment |
+| Connect (a chat) | Connect / Disconnect | 连接 / 断开连接 | 連接 / 中斷連接 | for the chat; 連結 is kept for “link” of sign-in methods and for a URL, so the two never collide |
+| Link (a sign-in method) | Link / Unlink | 关联 / 取消关联 | 連結 / 解除連結 | Taiwan account pages say 連結帳號; a URL is 連結 too, which is why the chat uses 連接 |
+| Approve (a sign-in) | Approve / Decline | 批准 / 拒绝 | 核准 / 拒絕 | same 核准 as account approval in table E |
+| Private chat | private chat | 私聊 | 私人聊天 | Telegram Taiwan uses 聊天; 私聊 is the common mainland wording |
+| Group | group | 群组 | 群組 |  |
+| Bot | bot | 机器人 | 機器人 |  |
+| Alert (new sign-in) | alert | 提醒 | 通知 | Taiwan says 通知 for a message that tells you something happened |
+| QR code | QR code | 二维码 | QR code | Taiwan keeps the Latin name; 二維條碼 is formal and rarely used |
+| Reset (password) | reset | 重设 | 重設 |  |
+| Sign out (a device) | Sign Out | 退出登录 | 登出 | reuses table E; “Sign Out Everywhere Else” = 退出其他所有设备 / 登出其他所有裝置 |
+| Sign-in methods (this page) | Sign-in Methods | 登录方法 | 登入方法 | new page of R-093. Table E’s “Ways to sign in” (email and phone list) is renamed “Email and Phone” (邮箱和手机号 / 電子郵件與手機號碼) so the two never share a name |
+| Hide My Email | Hide My Email | 隐藏邮件地址 | 隱藏我的電子郵件地址 | the names Apple itself uses in each region |
+| Owner (of the box) | owner | 所有者 | 擁有者 | the person who set up this Cloud Home |
+
+### I1. Settings page (Security group)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.st.security | Security | 安全 | 安全性 |
+| cs.st.chat_off | Get reset links and sign-in alerts in a private chat | 在私聊中接收重设链接和登录提醒 | 在私人聊天中接收重設連結與登入通知 |
+| cs.st.chat_on | Connected: {name} | 已连接：{name} | 已連接：{name} |
+| cs.st.chat_unset | Not set up on this Cloud Home | 此 Cloud Home 尚未设置 | 此 Cloud Home 尚未設定 |
+| cs.st.dev_n | Signed in on {n} devices | 已在 {n} 台设备上登录 | 已在 {n} 台裝置上登入 |
+| cs.st.mt_sub | Password and Google | 密码和 Google | 密碼與 Google |
+| cs.st.email_phone | Email and Phone | 邮箱和手机号 | 電子郵件與手機號碼 |
+
+### I2. Connect Telegram (R-091)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.chat.title | Connect Telegram | 连接 Telegram | 連接 Telegram |
+| cs.chat.lead | Get password reset links and sign-in alerts in a private chat with the Cloud Home bot. | 在与 Cloud Home 机器人的私聊中接收重设密码链接和登录提醒。 | 在與 Cloud Home 機器人的私人聊天中接收重設密碼連結與登入通知。 |
+| cs.chat.benefit1 | A reset link if you forget your password | 忘记密码时收到重设链接 | 忘記密碼時收到重設連結 |
+| cs.chat.benefit2 | An alert when a new device signs in | 新设备登录时收到提醒 | 有新裝置登入時收到通知 |
+| cs.chat.benefit3 | Optional: new devices wait for your approval | 可选：新设备需经你批准才能登录 | 可選：新裝置須經你核准才能登入 |
+| cs.chat.step1 | Scan the code with your phone camera. | 用手机相机扫描二维码。 | 用手機相機掃描 QR code。 |
+| cs.chat.step2 | Telegram opens the bot. Tap Start. | Telegram 会打开机器人，点按“开始”。 | Telegram 會開啟機器人，點一下「開始」。 |
+| cs.chat.step3 | This page updates by itself. | 此页面会自动更新。 | 此頁面會自動更新。 |
+| cs.chat.qr_alt | QR code that opens the Cloud Home bot in Telegram. The same link is behind Open Telegram. | 在 Telegram 中打开 Cloud Home 机器人的二维码，与“打开 Telegram”按钮是同一个链接。 | 在 Telegram 中開啟 Cloud Home 機器人的 QR code，與「開啟 Telegram」按鈕是同一個連結。 |
+| cs.chat.cant_scan | Can’t scan? | 无法扫描？ | 無法掃描？ |
+| cs.chat.manual | Open the bot and send it this message. | 打开机器人并发送这条消息。 | 開啟機器人並傳送這則訊息。 |
+| cs.chat.bot | Bot | 机器人 | 機器人 |
+| cs.chat.code | Code | 连接码 | 連接碼 |
+| cs.chat.msg | Message | 消息 | 訊息 |
+| cs.chat.open | Open Telegram | 打开 Telegram | 開啟 Telegram |
+| cs.chat.open_hint | Opens the bot on this phone. Tap Start there. | 在这部手机上打开机器人，然后点按“开始”。 | 在這支手機上開啟機器人，然後點一下「開始」。 |
+| cs.chat.show_qr | Show QR Code for Another Device | 为另一台设备显示二维码 | 為另一台裝置顯示 QR code |
+| cs.chat.valid | Valid for {time} | 有效时间 {time} | 有效時間 {time} |
+| cs.chat.new_code | Get New Code | 获取新连接码 | 取得新連接碼 |
+| cs.chat.waiting | Waiting for you to tap Start in Telegram… | 正在等待你在 Telegram 中点按“开始”… | 正在等待你在 Telegram 中點一下「開始」… |
+| cs.chat.private_only | Use a private chat with the bot. Groups are ignored. | 请使用与机器人的私聊，群组会被忽略。 | 請使用與機器人的私人聊天，群組會被忽略。 |
+| cs.chat.expired_t | This code has expired | 连接码已过期 | 連接碼已過期 |
+| cs.chat.expired_x | A code works for 10 minutes and only once. Get a new one to try again. | 连接码有效期 10 分钟，且只能使用一次。请获取新的连接码重试。 | 連接碼有效 10 分鐘，且只能使用一次。請取得新的連接碼再試一次。 |
+| cs.chat.refused_t | That chat is already connected to another account | 该聊天已连接到另一个账户 | 該聊天已連接到另一個帳號 |
+| cs.chat.refused_x | A Telegram chat can belong to one Cloud Home account. Use a different Telegram account, or disconnect it from the other account first. | 一个 Telegram 聊天只能属于一个 Cloud Home 账户。请换一个 Telegram 账号，或先在另一个账户中断开连接。 | 一個 Telegram 聊天只能屬於一個 Cloud Home 帳號。請換一個 Telegram 帳號，或先在另一個帳號中中斷連接。 |
+| cs.chat.linked_t | Connected | 已连接 | 已連接 |
+| cs.chat.private_chat | Private chat with {bot} | 与 {bot} 的私聊 | 與 {bot} 的私人聊天 |
+| cs.chat.since | Connected {date} | 连接于 {date} | 連接於 {date} |
+| cs.chat.masked_note | Only part of the name is shown, to protect your privacy. | 为保护隐私，仅显示部分名称。 | 為保護隱私，僅顯示部分名稱。 |
+| cs.chat.disconnect | Disconnect | 断开连接 | 中斷連接 |
+| cs.chat.disc_t | Disconnect Telegram? | 断开 Telegram 连接？ | 要中斷 Telegram 連接嗎？ |
+| cs.chat.disc_x | You will stop getting reset links and sign-in alerts. “Approve New Devices” will be turned off. | 你将不再收到重设链接和登录提醒，“批准新设备”也会一并关闭。 | 你將不再收到重設連結與登入通知，「核准新裝置」也會一併關閉。 |
+| cs.chat.connected_toast | Telegram connected | 已连接 Telegram | 已連接 Telegram |
+| cs.chat.disconnected_toast | Telegram disconnected | 已断开 Telegram 连接 | 已中斷 Telegram 連接 |
+| cs.chat.off_t | Chat is not set up | 尚未设置聊天功能 | 尚未設定聊天功能 |
+| cs.chat.off_x | The owner of this Cloud Home needs to set up the Telegram bot before accounts can connect. Ask them to do it; nothing is needed from you. | 需要由这台 Cloud Home 的所有者先设置 Telegram 机器人，账户才能连接。请告诉他们，你这边无需任何操作。 | 需要由這台 Cloud Home 的擁有者先設定 Telegram 機器人，帳號才能連接。請告訴他們，你這邊不需要做任何事。 |
+| cs.chat.off_admin | As an administrator you can set it up on the Cloud Home itself. The setup guide shows how. | 作为管理员，你可以在 Cloud Home 主机上设置。设置指南会告诉你怎么做。 | 身為管理員，你可以在 Cloud Home 主機上設定。設定指南會告訴你怎麼做。 |
+| cs.chat.guide | Setup Guide | 设置指南 | 設定指南 |
+| cs.chat.load_err | Couldn’t load the chat connection. | 无法载入聊天连接状态。 | 無法載入聊天連接狀態。 |
+
+### I3. Devices (R-094)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.dev.title | Devices | 设备 | 裝置 |
+| cs.dev.lead | Where you are signed in. Sign out any you don’t recognise. | 你登录过的位置。不认识的设备可以退出登录。 | 你已登入的位置。不認得的裝置可以登出。 |
+| cs.dev.this | This device | 本设备 | 這台裝置 |
+| cs.dev.active_now | Active now | 正在使用 | 使用中 |
+| cs.dev.last_active | Last active {when} | 最近活动 {when} | 最近使用 {when} |
+| cs.dev.signed_in | Signed in {date} | 登录于 {date} | 登入於 {date} |
+| cs.dev.new_chip | New sign-in | 新登录 | 新登入 |
+| cs.dev.not_you | Not you? Sign it out and change your password. | 不是你？请退出该设备并修改密码。 | 不是你嗎？請登出該裝置並變更密碼。 |
+| cs.dev.signout_others | Sign Out Everywhere Else | 退出其他所有设备 | 登出其他所有裝置 |
+| cs.dev.so_t | Sign out {n} other devices? | 要退出其他 {n} 台设备吗？ | 要登出其他 {n} 台裝置嗎？ |
+| cs.dev.so_x | They are signed out at once and must sign in again. This device stays signed in. | 它们会立即退出登录，需要重新登录。本设备保持登录。 | 它們會立即登出，需要重新登入。這台裝置會維持登入。 |
+| cs.dev.so_toast | Signed out {device} | 已退出 {device} | 已登出 {device} |
+| cs.dev.so_all_toast | Signed out {n} other devices | 已退出其他 {n} 台设备 | 已登出其他 {n} 台裝置 |
+| cs.dev.via | Signed in with {method} | 通过{method}登录 | 以{method}登入 |
+| cs.dev.alerts_on | New sign-ins are sent to your Telegram chat. | 新的登录会发送到你的 Telegram 聊天。 | 新的登入會傳送到你的 Telegram 聊天。 |
+| cs.dev.alerts_off | Without a connected chat, new sign-ins only appear here. | 未连接聊天时，新的登录只会显示在这里。 | 未連接聊天時，新的登入只會顯示在這裡。 |
+| cs.dev.approve | Approve New Devices | 批准新设备 | 核准新裝置 |
+| cs.dev.approve_x | A device you haven’t used before waits until you tap Approve in your chat. | 没用过的新设备要等你在聊天中点按“批准”才能登录。 | 沒用過的新裝置要等你在聊天中點一下「核准」才能登入。 |
+| cs.dev.approve_need | Connect Telegram first, so you can always approve. | 请先连接 Telegram，这样你才能随时批准。 | 請先連接 Telegram，這樣你才能隨時核准。 |
+| cs.dev.approve_toast | New devices now need your approval | 新设备现在需要你的批准 | 新裝置現在需要你的核准 |
+| cs.dev.load_err | Couldn’t load your devices. | 无法载入设备列表。 | 無法載入裝置列表。 |
+| cs.dev.offline | You are offline. Devices can’t be changed. | 当前无网络连接，无法更改设备。 | 目前沒有網路連線，無法變更裝置。 |
+
+### I4. Waiting for approval, sign-in side (R-094)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.ap.title | Approve this sign-in in your chat | 请在聊天中批准此次登录 | 請在聊天中核准這次登入 |
+| cs.ap.x | We sent a request to your Telegram chat ({name}). Open it and tap Approve. | 我们已向你的 Telegram 聊天（{name}）发送了请求。打开后点按“批准”。 | 我們已向你的 Telegram 聊天（{name}）傳送要求。開啟後點一下「核准」。 |
+| cs.ap.for | Sign-in from {device} | 来自 {device} 的登录 | 來自 {device} 的登入 |
+| cs.ap.remaining | Waiting, {time} left | 等待中，剩余 {time} | 等待中，剩下 {time} |
+| cs.ap.resend | Send Again | 重新发送 | 重新傳送 |
+| cs.ap.cancel | Cancel Sign-In | 取消登录 | 取消登入 |
+| cs.ap.ok_t | Approved | 已批准 | 已核准 |
+| cs.ap.ok_x | Signing you in… | 正在为你登录… | 正在為你登入… |
+| cs.ap.no_t | Sign-in was declined | 登录已被拒绝 | 登入已被拒絕 |
+| cs.ap.no_x | The request was declined in your chat. If this wasn’t you, reset your password. | 该请求在聊天中被拒绝。如果不是你本人，请重设密码。 | 該要求已在聊天中被拒絕。如果不是你本人，請重設密碼。 |
+| cs.ap.to_t | No answer in time | 未在时限内收到回复 | 未在時限內收到回覆 |
+| cs.ap.to_x | Nothing was approved within 5 minutes, so this sign-in was cancelled. Sign in again to send a new request. | 5 分钟内没有批准，此次登录已取消。重新登录即可发送新请求。 | 5 分鐘內沒有核准，這次登入已取消。重新登入即可傳送新要求。 |
+| cs.ap.reset | Reset Password | 重设密码 | 重設密碼 |
+| cs.back_signin | Back to Sign In | 返回登录 | 返回登入 |
+
+### I5. Forgot password (R-092)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.fg.title | Forgot password? | 忘记密码？ | 忘記密碼？ |
+| cs.fg.sub | Enter your email or phone number. If the account has a connected chat, we send a reset link there. | 输入邮箱或手机号。如果该账户已连接聊天，我们会把重设链接发送到那里。 | 輸入電子郵件或手機號碼。若該帳號已連接聊天，我們會把重設連結傳送到那裡。 |
+| cs.fg.send | Send Reset Link | 发送重设链接 | 傳送重設連結 |
+| cs.fg.sent_t | Check your chat | 请查看你的聊天 | 請查看你的聊天 |
+| cs.fg.sent_x | If this account has a connected chat, a reset link was sent. The link works for 15 minutes. | 如果该账户已连接聊天，重设链接已发送。链接 15 分钟内有效。 | 若該帳號已連接聊天，重設連結已傳送。連結 15 分鐘內有效。 |
+| cs.fg.sent_alt | No chat connected? Sign in with Google or Apple if you linked one, or ask an administrator for a one-time link. | 没有连接聊天？如果关联过 Google 或 Apple，可以用它登录；或向管理员索取一次性链接。 | 沒有連接聊天？若已連結 Google 或 Apple，可用它登入；或向管理員索取一次性連結。 |
+| cs.fg.resend_in | Send again in {s} s | {s} 秒后可再次发送 | {s} 秒後可再次傳送 |
+| cs.fg.limit | Too many attempts. Try again in a few minutes. | 尝试次数过多，请几分钟后再试。 | 嘗試次數過多，請幾分鐘後再試。 |
+
+### I6. Set a new password (R-092)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.rs.title | Set a new password | 设置新密码 | 設定新密碼 |
+| cs.rs.sub | Choose a password you don’t use anywhere else. | 请选择一个未在其他地方使用过的密码。 | 請選擇一組沒有在其他地方使用過的密碼。 |
+| cs.rs.confirm | Confirm password | 确认密码 | 確認密碼 |
+| cs.rs.mismatch | The passwords don’t match. | 两次输入的密码不一致。 | 兩次輸入的密碼不一致。 |
+| cs.rs.short | Use at least 8 characters. | 请至少使用 8 个字符。 | 請至少使用 8 個字元。 |
+| cs.rs.save | Set Password | 设置密码 | 設定密碼 |
+| cs.rs.done_t | Password changed | 密码已修改 | 密碼已變更 |
+| cs.rs.done_x | You were signed out on every other device, and your chat got a confirmation. Sign in with the new password. | 其他所有设备已退出登录，聊天中也收到了确认消息。请用新密码登录。 | 其他所有裝置都已登出，聊天中也收到了確認訊息。請用新密碼登入。 |
+| cs.rs.bad_t | This link doesn’t work | 此链接已失效 | 此連結已失效 |
+| cs.rs.bad_x | It has expired or was already used. A reset link works for 15 minutes, once. | 它已过期或已被使用。重设链接 15 分钟内有效，且只能使用一次。 | 它已過期或已使用過。重設連結 15 分鐘內有效，且只能使用一次。 |
+| cs.rs.request_new | Request a New Link | 重新申请链接 | 重新申請連結 |
+
+### I7. Administration: one-time reset link (R-092)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.ad.accounts | Accounts | 账户 | 帳號 |
+| cs.ad.active | Active | 正常 | 正常 |
+| cs.ad.waiting | Waiting for approval | 等待批准 | 等待核准 |
+| cs.ad.chat_yes | Chat connected | 已连接聊天 | 已連接聊天 |
+| cs.ad.chat_no | No chat | 未连接聊天 | 未連接聊天 |
+| cs.ad.make_menu | Create Reset Link | 创建重设链接 | 建立重設連結 |
+| cs.ad.dlg_t | Create a reset link for {name}? | 为 {name} 创建重设链接？ | 要為 {name} 建立重設連結嗎？ |
+| cs.ad.dlg_x | You get a one-time link to pass on, for example in person. You never see or choose their password. | 你会得到一个一次性链接，可以当面转交。你不会看到，也不会设置对方的密码。 | 你會得到一個一次性連結，可以當面轉交。你不會看到，也不會設定對方的密碼。 |
+| cs.ad.make | Create Link | 创建链接 | 建立連結 |
+| cs.ad.ready_t | Link ready | 链接已生成 | 連結已產生 |
+| cs.ad.ready_x | Shown only once. It works for {time}, one time. Send it to {name} yourself; Cloud Home does not. | 仅显示这一次，{time} 内有效，只能使用一次。请你自己把它发给 {name}，Cloud Home 不会代发。 | 僅顯示這一次，{time} 內有效，只能使用一次。請你自行把它傳給 {name}，Cloud Home 不會代為傳送。 |
+| cs.ad.notified | {name}’s chat was told that a reset link was created. | 已在 {name} 的聊天中通知链接已创建。 | 已在 {name} 的聊天中通知連結已建立。 |
+| cs.ad.no_pending | Not available while the account waits for approval. | 账户等待批准期间不可用。 | 帳號等待核准期間無法使用。 |
+| cs.ad.close_warn | Copy the link first. It can’t be shown again. | 请先复制链接，它不会再次显示。 | 請先複製連結，它不會再次顯示。 |
+| cs.ad.link_copied | Link copied | 已复制链接 | 已複製連結 |
+
+### I8. Sign-in methods (R-093)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.mt.title | Sign-in Methods | 登录方法 | 登入方法 |
+| cs.mt.lead | Every way you can get into this account. Keep at least one. | 进入此账户的所有方式，至少保留一种。 | 進入此帳號的所有方式，至少保留一種。 |
+| cs.mt.pw_x | Stored on this Cloud Home. Works even without internet. | 保存在这台 Cloud Home 上，没有网络也能使用。 | 儲存在這台 Cloud Home 上，沒有網路也能使用。 |
+| cs.mt.pw_none | No password yet | 尚未设置密码 | 尚未設定密碼 |
+| cs.mt.apple_x | Hide My Email addresses work too. | 也支持“隐藏邮件地址”。 | 也支援「隱藏我的電子郵件地址」。 |
+| cs.mt.link | Link | 关联 | 連結 |
+| cs.mt.unlink | Unlink | 取消关联 | 解除連結 |
+| cs.mt.linked | Linked | 已关联 | 已連結 |
+| cs.mt.not_linked | Not linked | 未关联 | 未連結 |
+| cs.mt.last_t | Your only way to sign in | 这是你唯一的登录方式 | 這是你唯一的登入方式 |
+| cs.mt.last_x | Link another method first, then you can unlink this one. | 请先关联另一种方式，才能取消这一种。 | 請先連結另一種方式，才能解除這一種。 |
+| cs.mt.unlink_t | Unlink {provider}? | 取消关联 {provider}？ | 要解除 {provider} 的連結嗎？ |
+| cs.mt.unlink_x | You can still sign in with {others}. Your files stay as they are. | 你仍可用{others}登录，文件不受影响。 | 你仍可用{others}登入，檔案不受影響。 |
+| cs.mt.unlinked_toast | {provider} unlinked | 已取消关联 {provider} | 已解除 {provider} 的連結 |
+| cs.mt.linked_toast | {provider} linked | 已关联 {provider} | 已連結 {provider} |
+| cs.mt.chat_told | Your chat is told whenever a method is added. | 添加登录方式时，会在聊天中通知你。 | 新增登入方法時，會在聊天中通知你。 |
+| cs.mt.taken | This {provider} account is already linked to another Cloud Home account. | 此 {provider} 账号已关联到另一个 Cloud Home 账户。 | 此 {provider} 帳號已連結到另一個 Cloud Home 帳號。 |
+| cs.mt.google | Google | Google | Google |
+| cs.mt.apple | Apple | Apple | Apple |
+| cs.mt.password | Password | 密码 | 密碼 |
+| cs.mt.set_pw_x | Set a password to sign in without Google or Apple. | 设置密码后，不用 Google 或 Apple 也能登录。 | 設定密碼後，不用 Google 或 Apple 也能登入。 |
+| cs.mt.pw_set_lead | Choose a password for this account. | 为此账户设置一个密码。 | 為此帳號設定一組密碼。 |
+
+### I9. Linking by password on the sign-in side (R-093)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| cs.lc.title | Link {provider} to your account | 将 {provider} 关联到你的账户 | 將 {provider} 連結到你的帳號 |
+| cs.lc.x | An account for {email} already exists here. Enter its password once to link {provider}. After that, either way works. | 此处已有 {email} 的账户。输入一次该账户的密码即可关联 {provider}，之后两种方式都能登录。 | 這裡已有 {email} 的帳號。輸入一次該帳號的密碼即可連結 {provider}，之後兩種方式都能登入。 |
+| cs.lc.why | This confirms the account is yours. | 这样可确认该账户是你的。 | 這樣可確認該帳號是你的。 |
+| cs.lc.btn | Link and Sign In | 关联并登录 | 連結並登入 |
+| cs.lc.wrong | That password is not right. | 密码不正确。 | 密碼不正確。 |
+
+### I10. Messages the bot sends (language of the account)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| bot.linked | Connected. This chat is now linked to {name} on Cloud Home. I will send reset links and sign-in alerts here. | 已连接。此聊天已关联到 Cloud Home 上的 {name}，重设链接和登录提醒会发到这里。 | 已連接。此聊天已連結到 Cloud Home 上的 {name}，重設連結與登入通知會傳送到這裡。 |
+| bot.refused | This chat is already connected to another Cloud Home account. | 此聊天已连接到另一个 Cloud Home 账户。 | 此聊天已連接到另一個 Cloud Home 帳號。 |
+| bot.expired | This code has expired. Get a new one in Cloud Home under Settings, Connect Telegram. | 此连接码已过期。请在 Cloud Home 的“设置”>“连接 Telegram”中获取新的。 | 此連接碼已過期。請在 Cloud Home 的「設定」>「連接 Telegram」中取得新的。 |
+| bot.reset | Reset your Cloud Home password: {link} ⏎ The link works for 15 minutes, once. If you didn’t ask for it, ignore this message. | 重设你的 Cloud Home 密码：{link} ⏎ 链接 15 分钟内有效，只能使用一次。如果不是你申请的，请忽略此消息。 | 重設你的 Cloud Home 密碼：{link} ⏎ 連結 15 分鐘內有效，只能使用一次。若不是你申請的，請忽略此訊息。 |
+| bot.alert | New sign-in: {device}, {ip}, {time}. Was this you? | 新的登录：{device}，{ip}，{time}。是你本人吗？ | 新的登入：{device}，{ip}，{time}。是你本人嗎？ |
+| bot.yes | Yes | 是我 | 是我 |
+| bot.no | No, Sign It Out | 不是我，退出登录 | 不是我，登出該裝置 |
+| bot.alert_no | That session is signed out. Want to set a new password? | 该登录已退出。要设置新密码吗？ | 該登入已登出。要設定新密碼嗎？ |
+| bot.alert_yes | Thanks. Marked as yours. | 好的，已标记为你本人。 | 好的，已標示為你本人。 |
+| bot.send_reset | Send Reset Link | 发送重设链接 | 傳送重設連結 |
+| bot.approve_q | Approve this sign-in? {device}, {ip}, {time}. Nothing happens until you tap Approve. | 批准此次登录？{device}，{ip}，{time}。你点按“批准”之前不会有任何变化。 | 要核准這次登入嗎？{device}，{ip}，{time}。你點一下「核准」之前不會有任何變化。 |
+| bot.approve | Approve | 批准 | 核准 |
+| bot.decline | Decline | 拒绝 | 拒絕 |
+| bot.approved | Approved. The device is signing in. | 已批准，该设备正在登录。 | 已核准，該裝置正在登入。 |
+| bot.reset_done | Your password was changed and your other devices were signed out. If this wasn’t you, tell an administrator. | 你的密码已修改，其他设备已退出登录。如果不是你本人，请告知管理员。 | 你的密碼已變更，其他裝置已登出。若不是你本人，請告知管理員。 |
+| bot.method_added | {provider} was linked to your account. | {provider} 已关联到你的账户。 | {provider} 已連結到你的帳號。 |
+| bot.admin_reset | An administrator created a one-time reset link for your account. | 管理员为你的账户创建了一个一次性重设链接。 | 管理員為你的帳號建立了一個一次性重設連結。 |
+
+---
+
+## J. Photos by place and map, and marquee selection (R-099, R-098)
+
+Same keys as `design/mockups/media/assets/map-i18n.js`. Plural keys end in `_one` and `_other` (both Chinese columns use the same text; use `Intl.PluralRules`). `{n}`, `{place}`, `{provider}`, `{country}` are placeholders; place names come from the server in the UI language and are never translated by the app. Traditional Chinese uses Taiwan wording and is written, not converted: 地圖 (map), 地點 (place), 供應商 (provider), 金鑰 (key), 瀏覽器 (browser), 網路 (network), 資訊 (info), 選取 (select), 開啟 (turn on, open). Simplified uses 地图, 地点, 提供方, 密钥, 浏览器, 网络, 信息, 选择, 开启. Provider names: Google Maps is Google 地图 / Google 地圖, AMap is 高德地图 / 高德地圖. Keys `card.*` (place card and Directions, CHG 2026-12-09): 路線 is Taiwan wording for Directions (as in Apple Maps Taiwan), 查詢 for look up, 取得 for get, 網路連線 for connection. `map.privacy` was extended to mention a clicked spot. The selection count of the marquee reuses the existing "{n} selected" string of table E (no new string). "View" here is the name of the By Date / By Place / Map control, not the Grid / List switch of the file browser.
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| view | View | 视图 | 檢視 |
+| by_date | By Date | 按日期 | 依日期 |
+| by_place | By Place | 按地点 | 依地點 |
+| map | Map | 地图 | 地圖 |
+| zoom | Zoom | 缩放 | 縮放 |
+| days | Days | 日 | 日 |
+| months | Months | 月 | 月 |
+| years | Years | 年 | 年 |
+| photos | Photos | 照片 | 照片 |
+| photos_one | {n} photo | {n} 张照片 | {n} 張照片 |
+| photos_other | {n} photos | {n} 张照片 | {n} 張照片 |
+| no_location | No Location | 无位置信息 | 沒有位置資訊 |
+| no_location_hint | These photos have no GPS data. | 这些照片没有 GPS 数据。 | 這些照片沒有 GPS 資料。 |
+| elsewhere | Elsewhere in {country} | {country}的其他地点 | {country}的其他地點 |
+| info | Info | 信息 | 資訊 |
+| trash | Move to Trash | 移到回收站 | 移至垃圾桶 |
+| map.intro_title | See where your photos were taken | 查看照片的拍摄地点 | 查看照片的拍攝地點 |
+| map.privacy | Your browser loads the map from {provider}, which can see the area you look at and any spot you click for its name or directions; Cloud Home never sends the locations of your photos to anyone. | 地图由你的浏览器从 {provider} 载入，{provider} 能看到你查看的区域，以及你点按以获取名称或路线的位置；Cloud Home 绝不会把照片的位置发送给任何人。 | 地圖由你的瀏覽器從 {provider} 載入，{provider} 能看到你查看的區域，以及你點按以取得名稱或路線的位置；Cloud Home 絕不會把照片的位置傳送給任何人。 |
+| map.turn_on | Turn On Map | 开启地图 | 開啟地圖 |
+| map.not_now | Not Now | 暂不 | 暫時不要 |
+| map.intro_alt | By Place keeps working without the map. | 没有地图时，“按地点”仍可使用。 | 沒有地圖時，「依地點」仍可使用。 |
+| map.zoom_in | Zoom In | 放大 | 放大 |
+| map.zoom_out | Zoom Out | 缩小 | 縮小 |
+| map.fit | Show All Photos | 显示全部照片 | 顯示全部照片 |
+| map.show_n_one | Show {n} Photo | 显示 {n} 张照片 | 顯示 {n} 張照片 |
+| map.show_n_other | Show {n} Photos | 显示 {n} 张照片 | 顯示 {n} 張照片 |
+| map.pin_one | {place}, {n} photo | {place}，{n} 张照片 | {place}，{n} 張照片 |
+| map.pin_other | {place}, {n} photos | {place}，{n} 张照片 | {place}，{n} 張照片 |
+| map.in_view_one | {n} place in view | 当前显示 {n} 处 | 目前顯示 {n} 處 |
+| map.in_view_other | {n} places in view | 当前显示 {n} 处 | 目前顯示 {n} 處 |
+| map.region | Map of your photos | 照片地图 | 照片地圖 |
+| map.loading | Loading map… | 正在载入地图… | 載入地圖中… |
+| map.err_title | The map can’t be shown | 无法显示地图 | 無法顯示地圖 |
+| map.err_text | Your photos are fine. Check your connection, or ask an administrator to check the map key. You can still browse by place. | 你的照片不受影响。请检查网络连接，或请管理员检查地图密钥。你仍可按地点浏览。 | 你的照片不受影響。請檢查網路連線，或請管理員檢查地圖金鑰。你仍可依地點瀏覽。 |
+| map.err_place | Browse by Place | 按地点浏览 | 依地點瀏覽 |
+| map.retry | Try Again | 重试 | 重試 |
+| map.offline | You’re offline. The map background can’t load, but your photos are still here. | 你已离线。无法载入地图底图，但照片仍然可用。 | 你已離線。無法載入地圖底圖，但照片仍然可用。 |
+| map.empty_title | No photo has a location yet | 还没有带位置的照片 | 還沒有帶位置資訊的照片 |
+| map.empty_text | Photos taken with location turned on appear here. | 开启定位拍摄的照片会显示在这里。 | 開啟定位拍攝的照片會顯示在這裡。 |
+| map.noloc_chip_one | {n} photo has no location | {n} 张照片没有位置信息 | {n} 張照片沒有位置資訊 |
+| map.noloc_chip_other | {n} photos have no location | {n} 张照片没有位置信息 | {n} 張照片沒有位置資訊 |
+| map.attrib | Map data by {provider} | 地图数据由 {provider} 提供 | 地圖資料由 {provider} 提供 |
+| lb.place | Place | 地点 | 地點 |
+| lb.coords | Coordinates | 坐标 | 座標 |
+| lb.open_map | Open in Map | 在地图中打开 | 在地圖中開啟 |
+| card.label | Place details | 地点详情 | 地點詳細資料 |
+| card.here_one | {n} photo here | 此处有 {n} 张照片 | 此處有 {n} 張照片 |
+| card.here_other | {n} photos here | 此处有 {n} 张照片 | 此處有 {n} 張照片 |
+| card.nearby_one | {n} photo nearby | 附近有 {n} 张照片 | 附近有 {n} 張照片 |
+| card.nearby_other | {n} photos nearby | 附近有 {n} 张照片 | 附近有 {n} 張照片 |
+| card.see_all | See All | 查看全部 | 查看全部 |
+| card.directions | Directions | 路线 | 路線 |
+| card.dir_provider | Opens {provider} with your location as the start. | 在 {provider} 中打开，以你的当前位置为起点。 | 在 {provider} 中開啟，以你的目前位置為起點。 |
+| card.dir_geo | Opens your maps app. | 打开你的地图 App。 | 開啟你的地圖 App。 |
+| card.empty_title | No photos here | 这里没有照片 | 這裡沒有照片 |
+| card.empty_text | None of your photos were taken near this spot. | 附近没有你拍摄的照片。 | 附近沒有你拍攝的照片。 |
+| card.looking_up | Looking up the address… | 正在查找地址… | 正在查詢地址… |
+| card.lookup_failed | The address couldn’t be found. | 无法获取地址。 | 無法取得地址。 |
+| card.lookup_offline | The address needs a connection. | 查看地址需要网络连接。 | 查看地址需要網路連線。 |
+| card.near | Near {place} | {place}附近 | {place}附近 |
+| card.spot | Selected Spot | 所选位置 | 所選位置 |
+| card.spot_aria | Selected spot on the map | 地图上所选的位置 | 地圖上所選的位置 |
+| card.photo_of | Photo {i} of {n} | 第 {i} 张，共 {n} 张 | 第 {i} 張，共 {n} 張 |
+| card.crosshair | Press Enter to see details for the centre of the map. | 按 Enter 键查看地图中心的详情。 | 按下 Return 鍵查看地圖中央的詳細資料。 |
+| card.opened | Place details for {place} | {place}的地点详情 | {place}的地點詳細資料 |
+| lb.show_on_map | Show on Map | 在地图上显示 | 在地圖上顯示 |
+| lb.map_aria | Map of where this photo was taken | 此照片拍摄位置的地图 | 此照片拍攝位置的地圖 |
+| lb.camera | Camera | 相机 | 相機 |
+| lb.size | Size | 大小 | 大小 |
+| set.title | Settings | 设置 | 設定 |
+| set.photos | Photos | 照片 | 照片 |
+| set.map_toggle | Show photos on a map | 在地图上显示照片 | 在地圖上顯示照片 |
+| set.provider | Map provider | 地图提供方 | 地圖供應商 |
+| set.provider_fixed | This Cloud Home uses {provider}. | 此 Cloud Home 使用 {provider}。 | 此 Cloud Home 使用 {provider}。 |
+| set.google | Google Maps | Google 地图 | Google 地圖 |
+| set.amap | AMap | 高德地图 | 高德地圖 |
+| set.group_note | By Place works without maps. | “按地点”无需地图。 | 「依地點」不需要地圖。 |
+| set.none_title | No map provider is set up | 尚未设置地图提供方 | 尚未設定地圖供應商 |
+| set.none_member | Ask an administrator to add one. Your photos can still be grouped by place. | 请管理员添加一个。照片仍可按地点分组。 | 請管理員新增一個。照片仍可依地點分組。 |
+| set.none_admin | Add a map key on your Cloud Home. The setup guide lists the steps. Your photos can still be grouped by place. | 在你的 Cloud Home 上添加地图密钥，设置指南列出了步骤。照片仍可按地点分组。 | 在你的 Cloud Home 上新增地圖金鑰，設定指南列出了步驟。照片仍可依地點分組。 |
+| set.guide | Open Setup Guide | 打开设置指南 | 開啟設定指南 |
+| nav.albums | Albums | 相簿 | 相簿 |
+| nav.explore | Explore | 探索 | 探索 |
+| nav.library | Library | 资料库 | 資料庫 |
+| nav.settings | Settings | 设置 | 設定 |
+
+### J2. Split view of the Map (CHG 2026-12-10)
+
+Keys `split.*` of `map-i18n.js`. Taiwan wording is written, not converted: 選取 (select), 取消選取 (deselect), 加入相簿 (add to album), 復原 (undo), 移至垃圾桶, 照片面板 (sheet, shown as a panel), 展開 (open), 醒目標示 (highlight), 此區域 (this area), 含位置資訊 (with location information). 简体 uses 选择, 取消选择, 添加到相簿, 撤销, 突出显示, 此区域, 带位置. Reused unchanged: `map.fit` (Show All Photos), `map.noloc_chip_*`, `select`, `download`, `share`, `trash`.
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| split.in_area_one | {n} photo in this area | 此区域有 {n} 张照片 | 此區域有 {n} 張照片 |
+| split.in_area_other | {n} photos in this area | 此区域有 {n} 张照片 | 此區域有 {n} 張照片 |
+| split.grid_label | Photos in this area | 此区域的照片 | 此區域的照片 |
+| split.select_area | Select All in This Area | 选择此区域的全部照片 | 選取此區域的所有照片 |
+| split.select_all | Select All | 全选 | 全選 |
+| split.selected | {n} selected | 已选择 {n} 项 | 已選取 {n} 個項目 |
+| split.outside_one | {n} selected photo is outside this area | 有 {n} 张已选照片在此区域之外 | 有 {n} 張已選取的照片在此區域之外 |
+| split.outside_other | {n} selected photos are outside this area | 有 {n} 张已选照片在此区域之外 | 有 {n} 張已選取的照片在此區域之外 |
+| split.deselect | Deselect | 取消选择 | 取消選取 |
+| split.add_album | Add to Album | 添加到相簿 | 加入相簿 |
+| split.more | More | 更多 | 更多 |
+| split.empty_title | No photos in this area | 此区域没有照片 | 此區域沒有照片 |
+| split.empty_text | Move the map or zoom out to find photos. | 移动或缩小地图以查找照片。 | 移動或縮小地圖以尋找照片。 |
+| split.loading | Loading photos… | 正在载入照片… | 正在載入照片… |
+| split.err_banner | The map can't be shown. Showing all photos with a location. | 无法显示地图。正在显示所有带位置的照片。 | 無法顯示地圖。正在顯示所有含位置資訊的照片。 |
+| split.hl_live | {n} photos at {place} are highlighted in the photo grid. | {place}的 {n} 张照片已在照片区中突出显示。 | {place}的 {n} 張照片已在照片區中醒目標示。 |
+| split.pin_sel | {place}, {n} photos, {k} selected | {place}，{n} 张照片，已选择 {k} 张 | {place}，{n} 張照片，已選取 {k} 張 |
+| split.select_these | Select These Photos | 选择这些照片 | 選取這些照片 |
+| split.grabber | Photos sheet | 照片面板 | 照片面板 |
+| split.snap_collapsed | Collapsed | 已收起 | 已收合 |
+| split.snap_half | Half open | 展开一半 | 展開一半 |
+| split.snap_full | Fully open | 完全展开 | 完全展開 |
+| split.divider | Resize map and photos | 调整地图与照片的宽度 | 調整地圖與照片的寬度 |
+| split.trashed_one | {n} photo moved to Trash | 已将 {n} 张照片移到回收站 | 已將 {n} 張照片移至垃圾桶 |
+| split.trashed_other | {n} photos moved to Trash | 已将 {n} 张照片移到回收站 | 已將 {n} 張照片移至垃圾桶 |
+| split.undo | Undo | 撤销 | 復原 |
+| split.photo_n | Photo {i} | 第 {i} 张照片 | 第 {i} 張照片 |

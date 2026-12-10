@@ -331,7 +331,11 @@ fn check_provider(provider: &str) -> AppResult<()> {
 
 /// 校验当前密码。纯第三方登录账户没有密码可验，直接 403——
 /// 它们的标识本就由 Google/Apple 托管，不该走到这里。
-async fn assert_password(state: &AppState, user_id: &str, supplied: &str) -> AppResult<()> {
+pub(crate) async fn assert_password(
+    state: &AppState,
+    user_id: &str,
+    supplied: &str,
+) -> AppResult<()> {
     let Some(credential) = user_service::password_credential(&state.db, user_id).await? else {
         return Err(AppError::ForbiddenReason(
             "该账户由第三方登录托管，未设置密码".into(),

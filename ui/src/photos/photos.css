@@ -136,8 +136,8 @@
 @media (min-width: 700px) { .photos-done { display: none; } }
 
 /* lightbox */
-.lb { position: fixed; inset: 0; z-index: 55; color: #fff; overflow: hidden; touch-action: none; animation: lbin var(--d2) var(--ease) both; outline: none; }
-@keyframes lbin { from { opacity: 0; } }
+.lb { position: fixed; inset: 0; z-index: 55; color: #fff; overflow: hidden; touch-action: none; animation: fadein var(--d2) var(--ease) both; outline: none; }
+.lb-layer { background: #000; }
 .lb-bg { position: absolute; inset: 0; background: #000; }
 .lb-stage { position: absolute; top: 0; bottom: 0; left: 0; touch-action: none; transition: right var(--d2) var(--ease); }
 .lb-track { position: absolute; inset: 0; will-change: transform; }

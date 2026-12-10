@@ -3,6 +3,10 @@
 //!
 //! - `provider`：提供方 trait 与归一化类型；`telegram`：长轮询实现（只出站）；
 //! - `pairing`：一次性配对码与管理员身份；
+//! - `member_link`：普通成员用一次性绑定码把自己的聊天会话与账户关联（R-091，不授予管理权限）；
+//! - `devices`：新设备登录提醒与审批（R-094）：聊天里点「是我 / 不是我」或「批准 / 拒绝」；
+//! - `methods`：登录方式变更（R-103）：绑定后聊天通知 +「不是我，移除」，解除要在聊天里批准；
+//! - `reset`：找回密码（R-092）：经绑定的私聊发一次性重置链接，管理员可代发；
 //! - `outbox`：待发送队列（指数退避重试）、突发合并、每日提醒、决定后编辑原消息；
 //! - `dispatch`：处理指令与按钮点击；
 //! - `admin_ops`：运维指令（`/users /status /delete /restore /purge`）与破坏性操作的确认；
@@ -13,12 +17,16 @@
 
 mod admin_ops;
 mod alerts;
+mod devices;
 mod dispatch;
 #[cfg(test)]
 mod flow_tests;
+mod member_link;
+mod methods;
 mod outbox;
 mod pairing;
 pub mod provider;
+pub mod reset;
 pub mod telegram;
 mod text;
 
@@ -37,6 +45,7 @@ use crate::drive::DriveManager;
 use crate::error::AppResult;
 use crate::events::ChangeNotifier;
 use crate::models::chat::{ChatAdminItem, ChatStatusResponse};
+pub use devices::ApprovalState;
 use provider::ChatProvider;
 use text::Texts;
 
@@ -44,6 +53,8 @@ use text::Texts;
 const TOKEN_TTL_HOURS: i64 = 24;
 /// 发送队列轮询间隔（有新消息时会被唤醒提前处理）。
 const OUTBOX_TICK: Duration = Duration::from_secs(15);
+/// 找回密码与新设备消息限流的窗口。
+const RESET_WINDOW: Duration = Duration::from_secs(15 * 60);
 /// 拉取更新失败后的等待。
 const POLL_RETRY: Duration = Duration::from_secs(5);
 
@@ -55,6 +66,8 @@ pub struct AdminEnv {
     pub trash_retention_days: i64,
     /// 告警里「安装」按钮走的更新器（与 `/admin/update/install` 是同一个）。
     pub updater: crate::update::Updater,
+    /// 对外基地址（`PUBLIC_BASE_URL`），用来拼重置链接。
+    pub public_base_url: String,
 }
 
 /// 聊天服务句柄，可廉价克隆；`CHAT_PROVIDER=none` 时所有操作都是空操作。
@@ -82,6 +95,12 @@ struct Inner {
     pair_failures: Mutex<RateLimiter>,
     /// 未授权发送者的审计限流，防日志被灌满。
     unauthorized_audit: Mutex<RateLimiter>,
+    /// 找回密码申请按来源 IP 的限流（内存；重启即清零）。
+    reset_ip: Mutex<RateLimiter>,
+    /// 找回密码申请按账户的限流（内存；静默，不改变回答）。
+    reset_account: Mutex<RateLimiter>,
+    /// 新设备提醒 / 审批消息按账户的限流（内存；重启即清零）。
+    device_messages: Mutex<RateLimiter>,
 }
 
 impl ChatService {
@@ -117,6 +136,9 @@ impl ChatService {
                 wake: Notify::new(),
                 pair_failures: Mutex::new(RateLimiter::new(Duration::from_secs(600))),
                 unauthorized_audit: Mutex::new(RateLimiter::new(Duration::from_secs(60))),
+                reset_ip: Mutex::new(RateLimiter::new(RESET_WINDOW)),
+                reset_account: Mutex::new(RateLimiter::new(RESET_WINDOW)),
+                device_messages: Mutex::new(RateLimiter::new(RESET_WINDOW)),
             }),
         }
     }
@@ -206,7 +228,7 @@ impl ChatService {
 }
 
 /// 令牌 / 配对码在库里只存 SHA-256 十六进制摘要。
-fn digest(secret: &str) -> String {
+pub(crate) fn digest(secret: &str) -> String {
     hex::encode(Sha256::digest(secret.as_bytes()))
 }
 

@@ -57,7 +57,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         log_max_size_mb: 1,
         trust_proxy_headers: false,
         admin_password: Some(PW.into()),
-        oauth_enabled: false,
+        firebase: None,
         update_mode: Mode::Manual,
         update_window: "03:00-05:00".into(),
         update_channel: Channel::Stable,
@@ -67,6 +67,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         ffmpeg_path: None,
         transcode_enabled: false,
         transcode_max_jobs: 1,
+        maps: Default::default(),
         registration: RegistrationPolicy {
             mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 100,
@@ -99,6 +100,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
             drive_manager: drive_manager.clone(),
             events: events.clone(),
             trash_retention_days: 7,
+            public_base_url: "http://localhost".into(),
             updater: updater.clone(),
         },
     );
@@ -110,7 +112,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         events,
         activity,
         shutdown,
-        oauth: crate::auth::oauth::OAuthRegistry::new(false),
+        firebase: crate::auth::firebase::FirebaseAuth::off(),
         updater,
         media: crate::services::media_service::MediaService::for_tests(Default::default()),
         chat,
@@ -229,9 +231,9 @@ async fn registration_queues_a_masked_notification_for_paired_admins() {
     let h = harness(ChatProviderKind::Telegram).await;
     insert_admin(&h.db).await;
 
-    // 首个账户按引导规则直接批准，不通知；第二个才是 pending。
+    // 已有配对管理员时不再引导批准（R-090）：两个申请都是 pending，都通知。
     for (name, email, want) in [
-        ("first", "first@x.org", 201),
+        ("first", "first@x.org", 202),
         ("second", "second@x.org", 202),
     ] {
         let (s, _) = call(
@@ -250,11 +252,131 @@ async fn registration_queues_a_masked_notification_for_paired_admins() {
             .fetch_all(&h.db)
             .await
             .unwrap();
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].0, "queued");
-    assert!(
-        rows[0].1.contains("s***@x.org") && !rows[0].1.contains("second@"),
-        "{}",
-        rows[0].1
+    assert_eq!(rows.len(), 2);
+    for (state, text) in &rows {
+        assert_eq!(state, "queued");
+        assert!(
+            !text.contains("first@") && !text.contains("second@"),
+            "{text}"
+        );
+    }
+    assert!(rows.iter().any(|(_, t)| t.contains("s***@x.org")));
+}
+
+// ---- 成员聊天绑定端点（R-091） ----
+
+/// 以某个成员的 Bearer token 调用 `/me/chat*`。
+async fn as_member(h: &Harness, method: &str, path: &str, token: Option<&str>) -> (u16, Value) {
+    let mut req = Request::builder()
+        .method(method)
+        .uri(format!("/api/v1{path}"));
+    if let Some(t) = token {
+        req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+    }
+    let mut req = req.body(Body::empty()).unwrap();
+    req.extensions_mut().insert(ConnectInfo(
+        "127.0.0.1:50000".parse::<SocketAddr>().unwrap(),
+    ));
+    let resp = h.app.clone().oneshot(req).await.unwrap();
+    let status = resp.status().as_u16();
+    let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20)
+        .await
+        .unwrap();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// 注册并拿到 token 与用户 id：首个账户按引导规则直接批准。
+async fn first_member(h: &Harness) -> (String, String) {
+    let (s, body) = call(
+        h,
+        "POST",
+        "/auth/register",
+        Some(json!({"username": "member1", "password": "password123", "email": "m1@x.org"})),
+        None,
+        "127.0.0.1",
+    )
+    .await;
+    assert_eq!(s, 201);
+    (
+        body["data"]["token"].as_str().unwrap().to_string(),
+        body["data"]["user"]["id"].as_str().unwrap().to_string(),
+    )
+}
+
+#[tokio::test]
+async fn member_chat_endpoints_require_login() {
+    let h = harness(ChatProviderKind::Telegram).await;
+    for (m, p) in [
+        ("POST", "/me/chat/link"),
+        ("GET", "/me/chat"),
+        ("DELETE", "/me/chat"),
+    ] {
+        assert_eq!(as_member(&h, m, p, None).await.0, 401, "{m} {p}");
+    }
+}
+
+#[tokio::test]
+async fn member_chat_link_status_disconnect_over_http() {
+    let h = harness(ChatProviderKind::Telegram).await;
+    let (token, user_id) = first_member(&h).await;
+
+    let (s, body) = as_member(&h, "GET", "/me/chat", Some(&token)).await;
+    assert_eq!(s, 200);
+    assert_eq!(
+        body["data"],
+        json!({"configured": true, "linked": false, "chat_name": null, "linked_at": null})
+    );
+
+    let (s, body) = as_member(&h, "POST", "/me/chat/link", Some(&token)).await;
+    assert_eq!(s, 200);
+    let d = &body["data"];
+    assert_eq!(d["bot_username"], "fake_bot");
+    let code = d["code"].as_str().unwrap();
+    assert_eq!(code.len(), 8);
+    assert_eq!(d["link"], format!("https://t.me/fake_bot?start={code}"));
+    assert!(d["expires_at"].is_string());
+
+    // 模拟机器人收到 /start：直接写绑定（聊天侧流程在 chat::flow_tests 覆盖）。
+    sqlx::query(
+        "INSERT INTO member_chat_links (user_id, provider, sender_id, chat_id, label, linked_at) \
+         VALUES (?, 'telegram', '77', '77', 'Mia', '2026-01-01T00:00:00+00:00')",
+    )
+    .bind(&user_id)
+    .execute(&h.db)
+    .await
+    .unwrap();
+    let (_, body) = as_member(&h, "GET", "/me/chat", Some(&token)).await;
+    assert_eq!(body["data"]["linked"], true);
+    assert_eq!(body["data"]["chat_name"], "M***");
+    assert!(body["data"].get("sender_id").is_none());
+
+    let (s, body) = as_member(&h, "POST", "/me/chat/link", Some(&token)).await;
+    assert_eq!(
+        (s, body["error"]["code"].as_str()),
+        (409, Some("CHAT_ALREADY_LINKED"))
+    );
+
+    let (s, body) = as_member(&h, "DELETE", "/me/chat", Some(&token)).await;
+    assert_eq!((s, body["data"]["ok"].as_bool()), (200, Some(true)));
+    let (_, body) = as_member(&h, "GET", "/me/chat", Some(&token)).await;
+    assert_eq!(body["data"]["linked"], false);
+}
+
+#[tokio::test]
+async fn member_chat_link_is_refused_when_chat_is_disabled() {
+    let h = harness(ChatProviderKind::None).await;
+    let (token, _) = first_member(&h).await;
+    let (s, body) = as_member(&h, "GET", "/me/chat", Some(&token)).await;
+    assert_eq!(
+        (s, body["data"]["configured"].as_bool()),
+        (200, Some(false))
+    );
+    let (s, body) = as_member(&h, "POST", "/me/chat/link", Some(&token)).await;
+    assert_eq!(
+        (s, body["error"]["code"].as_str()),
+        (409, Some("CHAT_NOT_CONFIGURED"))
     );
 }

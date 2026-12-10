@@ -1,0 +1,18 @@
+<!-- Generated from manager-site/src/build/setup/ by `bun run build:wiki`. Edit the source, not this file. -->
+
+# Setup
+
+Everything you set up yourself, kept after the decisions that asked for it are closed. Each page says what it is for, which decision approved it, the steps, where each value goes, how to check it and what common errors mean. They hold only generic steps and placeholders: never write a secret in a chat, an issue or this wiki, only in the files on the box.
+
+| Page | State | What it covers |
+|---|---|---|
+| [Install on a device](Setup-Install-on-a-device) | Works today | Where the install steps are, and what to do after. Works today. |
+| [Telegram: a bot for approvals, and pairing yourself as admin](Setup-Telegram) | Works today | A bot that messages you when someone signs up, and how to pair yourself as admin. Works today. |
+| [Firebase: “Continue with Google” on the box](Setup-Firebase) | Works today | The four public values for the box, the Google switch and the allowed addresses. Works today. |
+| [Settings files and how to load them](Setup-Env-files) | Works today | Which file holds what, how to lock it, and how to load it before starting. Works today. |
+| [ffmpeg: video posters and converting videos](Setup-ffmpeg) | Works today | Optional. Posters for videos and playback of formats browsers cannot play. Works today. |
+| [HEIC and AVIF photos: nothing to install](Setup-HEIC-and-AVIF) | Works today | Built in. Nothing to set up; what to expect and how to check. |
+| [Maps: where your photos were taken](Setup-Maps) | Works today | Map keys for the Photos Map view: the file, the four settings, the key restrictions and a check. Works once keys are in; real providers not tested live yet. |
+| [Apple: “Sign in with Apple” (later)](Setup-Apple) | Later | Sign in with an Apple ID. Needs a paid developer membership; the box side is built later. |
+
+The same pages are on the [report site](https://report.cia1099.cloudns.ch/setup/), generated from one source.

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { setApiLanguage } from '../api/client'
 import { formatBytes, formatDate, initialLocale, pluralKey, rememberLocale, translate, type Locale } from './locale'
 import { I18nContext, type I18n } from './useI18n'
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale)
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    const first = initialLocale()
+    setApiLanguage(first) // before any child effect asks the API for something
+    return first
+  })
 
   // The html lang attribute selects the CJK glyph variant (R-005).
   useEffect(() => {
@@ -12,6 +17,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     rememberLocale(next)
+    setApiLanguage(next)
     setLocaleState(next)
   }, [])
 

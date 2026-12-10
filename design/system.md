@@ -421,6 +421,36 @@ Longest-string checks done in the mockup: English `Annual family travel plan 202
 
 See `design/app-spec.md` "Backend gaps" for the actionable list. Summary: thumbnails for images and videos, storage by kind, a count of items in a folder, audio metadata and cover art, a share-link public URL (`/s/<token>`), SSE event types for transfers and trash, and approval counts for the admin badge are not in the API today.
 
+## 24. Intuitive-interaction rules (owner rule 2026-12-06, R-089)
+
+Design for what a person expects without being taught. Every screen and flow is checked against this list, and every design report says which rules it applied. Audit of the existing screens: `design/reviews/interaction-audit.md`. Specs that put the rules into effect: `app-spec.md` section 13, `player-spec.md` section 19.
+
+| # | Rule | An example from this app |
+|---|---|---|
+| 1 | **Direct manipulation first.** What is on screen can be acted on directly; buttons and menus are shortcuts and the keyboard, touch and screen-reader path, never the only path. | Drag a file onto a folder tile, a breadcrumb segment or the sidebar *Files* to move it; double-click opens; click a selected name to rename; click the video to play or pause. *Move...* and its folder picker stay as the other path. |
+| 2 | **Global actions never hide.** *New Folder* and *Upload* exist in every state, also when the folder has items; an empty state adds a hint but does not own the action. | Toolbar *New Folder* next to *Upload*, the phone add menu, the empty-area menu; the empty state shows them a second time. |
+| 3 | **Click away to let go.** Empty space clears the selection; a click outside a menu, popover or layer (its backdrop) closes it; Esc closes the top-most layer; layers keep a visible margin; unsaved work asks first. | Click between tiles to deselect; the preview is a layer with a 40/56 px margin on desktop and a click on the blurred backdrop closes it; a Markdown file with edits shows *Save changes to "Trip notes.md"?* instead of closing. |
+| 4 | **Show what will happen.** A drag shows a drag image and highlights valid targets; invalid targets look invalid; the result is visible at once and undoable (Undo toast) instead of a confirmation dialog. | Stacked drag image with a count, a blue ring on the folder under the cursor, not-allowed cursor over the folder's own children; *Moved 3 items to Family Photos* with **Undo**. Only irreversible actions (Delete Forever, Stop Sharing, Reject) use an alert. |
+| 5 | **Nothing runs out of sight.** No sound, playback, upload or timer continues without a visible control to stop it; leaving a screen stops what belongs to it. | Closing the preview or opening another file pauses the old video and leaves Picture in Picture; the update download has a Cancel; auto-reload shows "Reloading in 10 s" with *Later* and never happens over an open layer. |
+| 6 | **Same gesture, same meaning everywhere** (My Files, Shared with you, Trash, Photos, share pages), following platform conventions: Cmd/Ctrl-click, Shift range select, right-click menu, long-press on touch. | One selection model in all lists; right-click on an item opens its menu, on blank space the area menu; long-press opens the item menu (first row *Select*) in Files and in Photos. |
+| 7 | **Every mouse path has a keyboard and a touch equivalent**, with touch targets of at least 44 px. | Drag to move has *Move...* (picker); right-click has Shift+F10 / the menu key and the visible more button; click-to-rename has `F2`; the preview backdrop click has Esc and the close button. |
+
+### Review questions to ask of every new screen
+
+1. Can I do it by acting on the thing itself? 2. Is a global action hidden by state? 3. What closes this, by clicking away, Esc and Back, and does anything unsaved survive? 4. Does the drag, hover or press tell me what will happen, and can I undo it without a dialog? 5. What keeps running when I leave? 6. Does it behave like the same thing on the other screens? 7. Is there a keyboard path and a touch path, with 44 px targets?
+
+### Components added by R-084 to R-087 (class names are in `design/mockups/app/assets/app.css`)
+
+| Component | Spec | States |
+|---|---|---|
+| **Inline name field** `.rename` (in a tile `.nfp` or a row) | 28 px high, radius 7, `--surface`, 2 px `--accent-fill` ring + 5 px halo at 28 %, centred in tiles, start-aligned in rows, 14/500; default name fully selected | editing, busy (spinner in place of the count), error (`name_slash`, nudge 2 px) |
+| **Drag image** `.dragimg` | up to three 44 px layers, 5 / 4 px offsets, 3 deg rotation, count badge `--err` 22 px | single, multiple, refused (red 20 px badge with a cross) |
+| **Drop target** `.drop-ok` on tile, row, breadcrumb segment, sidebar item | `--accent-tint` + 2.5 px `--accent-fill` ring; folder glyph scale 1.05; label `.dtip` after 400 ms | valid; invalid = no change plus the not-allowed cursor |
+| **Area menu** (`.menu`, type `area`) | New Folder, Upload Files, Upload Folder, Select All | opened by right-click or 450 ms long-press on blank space |
+| **Preview layer** `.pv-wrap` + `.pv` | margin 40 / 56 desktop, 28 / 32 tablet, 0 phone; radius 20; backdrop `rgba(0,0,0,.42)` + blur 28 px; solid in reduced transparency | enter pop .96 to 1, exit fade; full screen removes both |
+| **Unsaved-changes alert** | `.alert` with Save (primary), Discard (destructive tint), Keep Editing (plain) | default focus Save; Esc = Keep Editing |
+| **Move picker** | dialog / sheet: path row, folder list (44 px rows), New Folder, Move Here | current folder and invalid folders disabled |
+
 ---
 
 # Part 3. Photos mode and media player (R-077, R-078 navigation, R-076)
@@ -435,3 +465,53 @@ Spec: `design/collections-spec.md`; code: `design/mockups/media/assets/collectio
 ## Folder colors (R-081)
 
 Palette ids, tokens `--fc-<id>-1/-2/-e`, FolderIcon, SwatchRadio and ColorPicker components, states and accessibility: see `design/folder-colors-spec.md`. Mockup: `design/mockups/folder-colors/index.html`. Strings: `design/glossary.md` section H.
+
+## 25. Chat link, password reset, devices, sign-in methods (R-091 to R-094)
+
+Spec and states: `design/chat-security-spec.md`. Mockup: `design/mockups/chat-security/index.html`. Strings: `glossary.md` table I. The mockup's CSS carries the same tokens as Part 2; new or changed:
+
+| Token / rule | Light | Dark | Use / contrast |
+|---|---|---|---|
+| `--on-tint` | #0066cc | #64b5ff | text on `--accent-tint` (tint buttons, accent chips): 4.86:1 light; 5.08 to 6.16:1 dark. Plain `--accent` on the dark tint is only 3.89:1, do not use it there |
+| `--btn-fill` (dark) | #0071e3 | #0071e3 | white label 4.70:1 in both themes (never #0a84ff) |
+| QR tile | #fff tile, #1d1d1f modules | same | always white in dark mode (scanners need dark-on-light), 16 px quiet zone, 196 px (min 160) |
+| `--bub-in` / `--bub-out` | #e9e9eb / #0071e3 | #2c2c2e / #0071e3 | bot message bubbles (mockup of the chat only, not product UI) |
+
+Components (class names in the mockup CSS): **Connected-chat card** (`.cell` with 44 px green tile, masked name, `.chip.ok`); **QR tile** `.qrbox` (+ `.dim` with overlay for expired); **Copy list** `.kv` (label, selectable mono value, 44 px copy icon button; three rows Bot / Code / Message); **Steps** `.steps` (numbered circles; a real sequence, so numbering is allowed); **Session row** (`.cell` with device tile, label, IP, This device chip, Sign Out tint-danger button, `New sign-in` warn chip); **Switch row** with disabled state plus visible reason text; **Approval ring** `.ring` (120 px, 6 px stroke, decorative, with a `role=timer` text beside it); **Auth mark** `.mark` (72 px tile: acc, warn, err, ok, gry) for status pages; **Callout** `.callout` (acc, warn, err; icon + text, `role=alert` when it reports a failure); **Account row with More menu** (admin); **One-time link dialog** (phase 2 guarded against closing before Copy); **Alert** `.dlg.al` (320 px, stacked buttons, destructive first) for Disconnect, Unlink and Sign Out Everywhere Else. Motion uses the Part 2 curves: dialogs 280 ms spring, menus 160 ms, toasts rise 280 ms and leave after 4.5 s; `prefers-reduced-motion` removes animation.
+
+## R-099 and R-098 additions: map, pins, marquee
+
+Specs: `design/photos-map-spec.md` (Photos by place, Map, small map in the lightbox, Settings, states), `design/marquee-spec.md` (box selection). Mockups: `design/mockups/media/photos-map.html`, `design/mockups/app/marquee.html`. Tokens live in `design/mockups/media/assets/map.css` (light and dark).
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--map-land` | #ebece6 | #202225 | placeholder and loading map background (the real map is the provider's; Google `colorScheme` and AMap `mapStyle` follow the theme) |
+| `--map-water` | #c9dff0 | #14283a | placeholder art |
+| `--map-park` | #d9e7d2 | #1d2e23 | placeholder art |
+| `--map-road`, `--map-road-line` | #ffffff, #d3d3cc | #3a3d42, #2b2d31 | placeholder art |
+| `--map-grid` | rgba(0,0,0,.05) | rgba(255,255,255,.05) | loading skeleton grid (48 px) |
+| `--pin-ring` | #ffffff | #ffffff | 2 px ring of a pin thumbnail |
+| `--pin-hair` | rgba(0,0,0,.22) | rgba(255,255,255,.28) | 1 px hairline outside the ring, keeps the pin readable on any map |
+| `--pin-shadow` | 0 2px 8px rgba(0,0,0,.32) | 0 2px 10px rgba(0,0,0,.7) | pin elevation |
+| `--pin-badge`, `--pin-badge-text` | #0071e3, #ffffff | #0071e3, #ffffff | cluster count badge, 4.70:1 (white never sits on `#0a84ff`) |
+| `--mq-fill`, `--mq-line` | rgba(0,113,227,.12), #0071e3 | rgba(10,132,255,.20), #0a84ff | marquee rectangle: fill and 1 px border, radius 2 px, 4.70:1 and 6.0:1 against the page |
+
+The lightbox is dark in both themes, so the small map in its info panel always takes the dark `--map-*` values (class `.map-dark` in the mockup).
+
+| Component | Spec | States |
+|---|---|---|
+| **View segmented control** `.seg` (By Date, By Place, Map) | radio group, 30 px segments (44 px on phone), min width 56 px, `--seg-track` / `--seg-thumb`; Map segment absent when no provider is configured | rest, hover, selected, focus |
+| **Pin** `.pin` | thumbnail of the newest photo, 12 px radius, 2 px white ring, hairline, `--pin-shadow`; sizes 44 (1 photo), 48 (2 to 9), 56 (10 to 99), 64 px (100+); count badge 24 px high on the top-end corner (12/600) for more than one photo, stacked second edge behind the thumbnail; touch target at least 44 px | rest, hover (scale 1.06, name label), press (.97), focus (ring offset 6 px), open (3 px `--accent-fill` ring) |
+| **Map controls** `.cbtn`, `.zgrp` | 36 px (44 px on touch) glass buttons: zoom in, zoom out, Show All Photos; breadcrumb chip and "no location" chip 36 px pill | rest, hover, press, focus |
+| **Split view** `.split` (CHG 2026-12-10) | map pane + grid pane (`.gpane`, 420 px, 320 to 640, divider 1 px with a 13 px hit area) when the content is at least 720 px wide, else map on top and the grid in a sheet; spec `photos-map-spec.md` section 13 | wide, narrow |
+| **Grid tile (area)** `.gt` | square, 3 px gap, min 100 px (3 columns of 126 px on phone), tick 24 px (44 px hit), pin glyph chip 20 px | rest, hover, hot (pin hovered: 2 px `--accent-fill` ring + 16 % wash), highlighted (3 px ring + chip), selected (scale .88, radius 10), focus |
+| **Selection bar** `.gh.sel` | replaces the grid header; `--accent-tint`; icon buttons 32 px (44 px touch); outside-area note `--hdr-text-2` | desktop one row, phone two rows |
+| **Photo sheet** `.gpane.sheet` | phone: 22 px top radius, `--glass-pop` + 28 px blur, grabber slider; snaps 112 (204 with selection) px, 52 %, 100 % | collapsed, half, full, dragging |
+| **Pin, selected** `.pin.sel` | check badge with the selected count; 3 px `--accent-fill` ring; open place = white 3 px + `--accent-fill` 3 px double ring | see `photos-map-spec.md` 13.4 |
+| **Undo toast** `.toastbar` | `#1d1d1f`, 14/400 white, Undo `#64b5ff` 600, radius 14, 4.5 s | shown |
+| **Map card** `.cc` | centred glass card, max 440 px, radius 28, 64 px glyph tile, title 22/700, text 15/400 `--text-2`, optional inset note (14/400, `--surface-2`), buttons pill 36 px (44 touch) | first turn-on, empty, error |
+| **Place card** `.pcard` (CHG 2026-12-09; docked variant `.pcard.dock` in the split view: no strip, full pane width, `--bg-alt`, no shadow) | desktop side card 368 px, radius 20, `--glass-pop` + 28 px blur, `--sh-3`; phone sheet max 62 %; title 20/700, address 13/400 `--text-2`, meta rows 13, Directions pill (`--btn-fill`, 36 / 44 px, external-link glyph), caption 12/400, strip of 72 px (84 touch) thumbnails with 8 px radius and 6 px gap, empty inset box; in the lightbox always dark | compact, expanded (grid), loading (shimmer address line), lookup failed, offline, empty point, no provider, maps off |
+| **Spot marker** `.spot` | 16 px `--accent-fill` dot, 3 px white ring, one 1.2 s ping | placed, moved, none |
+| **Small map** `.mini` | 160 px high, 12 px radius, one 36 px thumbnail pin, not interactive, one button | map, off (card with *Show on Map*), absent |
+| **Switch** `.sw` | 51 x 31 px, 27 px knob, on = `#34c759`, knob moves 20 px (`--ease-spring`, `--d1`) | off, on, focus |
+| **Marquee** `#mq` | see `marquee-spec.md` section 3 | dragging, fading out |

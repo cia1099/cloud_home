@@ -1,0 +1,45 @@
+import type { FirebaseConfig } from '../api/firebase'
+import type { MessageKey } from '../i18n/messages/en'
+
+/** Thrown when the person closes the Google window; not an error worth a message. */
+export class PopupClosed extends Error {}
+
+/** The Firebase SDK error codes we explain; any other `auth/` code is shown as it is. */
+const FAILURES: Record<string, MessageKey> = {
+  'auth/unauthorized-domain': 'oauth.err.unauthorized_domain',
+  'auth/operation-not-supported-in-this-environment': 'oauth.err.unsupported',
+  'auth/popup-blocked': 'oauth.err.popup_blocked',
+  'auth/operation-not-allowed': 'oauth.err.not_allowed',
+  'auth/invalid-api-key': 'oauth.err.bad_config',
+  'auth/invalid-app-credential': 'oauth.err.bad_config',
+  'auth/configuration-not-found': 'oauth.err.bad_config',
+  'auth/internal-error': 'oauth.err.bad_config',
+  'auth/network-request-failed': 'oauth.err.network',
+}
+
+/** Message and parameters for a Firebase SDK error, or `null` when `cause` is not one (it has no `auth/` code). */
+export function firebaseFailure(cause: unknown, host: string): { key: MessageKey; params: Record<string, string> } | null {
+  const code = (cause as { code?: unknown } | null)?.code
+  if (typeof code !== 'string' || !code.startsWith('auth/')) return null
+  return { key: FAILURES[code] ?? 'oauth.err.other', params: { host, code } }
+}
+
+/**
+ * Opens the Google popup and returns a Firebase ID token. The SDK (auth modules only) is fetched on
+ * first use, so the password sign-in path never pays for it.
+ */
+export async function googleIdToken(config: FirebaseConfig): Promise<string> {
+  const [{ initializeApp, getApps, getApp }, { getAuth, GoogleAuthProvider, signInWithPopup }] = await Promise.all([
+    import('firebase/app'),
+    import('firebase/auth'),
+  ])
+  const app = getApps().length > 0 ? getApp() : initializeApp({ projectId: config.project_id, apiKey: config.api_key, authDomain: config.auth_domain, appId: config.app_id })
+  try {
+    const credential = await signInWithPopup(getAuth(app), new GoogleAuthProvider())
+    return await credential.user.getIdToken()
+  } catch (cause) {
+    const code = (cause as { code?: unknown } | null)?.code
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') throw new PopupClosed()
+    throw cause
+  }
+}

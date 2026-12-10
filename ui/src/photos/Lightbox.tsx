@@ -2,8 +2,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { downloadUrl, thumbnailUrl } from '../api/files'
 import type { Photo } from '../api/photos'
 import { Icon } from '../components/Icon'
+import { useBackdropClose } from '../components/useBackdropClose'
 import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
+import { formatCoords, placeParts } from '../maps/format'
+import { Directions } from '../maps/DirectionsLink'
+import { LightboxCard } from '../maps/LightboxCard'
+import { MiniMap } from '../maps/MiniMap'
+import { useMaps } from '../maps/useMaps'
+import { useToast } from '../toast/useToast'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
 import { fitBox } from './layout'
@@ -44,6 +51,10 @@ interface Props {
   onHide: () => void
   /** Present in a manual album: makes this photo the album's cover. */
   onMakeCover?: () => void
+  /** Present where the photos can be shown on the Map view (the library): the Place block's map opens it at this photo. */
+  onOpenInMap?: () => void
+  /** Present where the card's other photos belong to this view (the library): a tap in the place card moves the lightbox there. */
+  onJump?: (id: string, day: string) => void
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -90,7 +101,7 @@ function Slide({ photo, box, current, onFail }: { photo: Photo; box: { w: number
 }
 
 /** Full-screen viewer over the photo stream: swipe, arrows, keyboard, info panel (design/photos-spec.md section 8). */
-export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover }: Props) {
+export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover, onOpenInMap, onJump }: Props) {
   const { t, locale, bytes } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -104,6 +115,10 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [failed, setFailed] = useState<string | null>(null)
   const [menu, setMenu] = useState<MenuAnchor | null>(null)
+  const [card, setCard] = useState<{ keyboard: boolean } | null>(null)
+  const backdropClose = useBackdropClose(() => (card ? setCard(null) : onClose()))
+  const maps = useMaps()
+  const toast = useToast()
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -112,6 +127,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
       if (previous?.isConnected) previous.focus({ preventScroll: true })
     }
   }, [])
+
+  // The info panel or the place card unmounting with focus inside it drops focus to BODY, where Esc and the arrows no longer reach the dialog.
+  useEffect(() => {
+    if (root.current && !root.current.contains(document.activeElement)) root.current.focus({ preventScroll: true })
+  }, [info, card])
 
   useEffect(() => {
     const element = stage.current
@@ -144,7 +164,8 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     if (event.key === 'ArrowLeft') go(newer)
     else if (event.key === 'ArrowRight') go(older)
     else if (event.key === 'Escape') {
-      if (info) setInfo(false)
+      if (card) setCard(null)
+      else if (info) setInfo(false)
       else onClose()
     } else if (event.key.toLowerCase() === 'i') setInfo((open) => !open)
     else if (event.key.toLowerCase() === 'f') {
@@ -219,6 +240,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   }
 
   const failedHere = failed === photo.id
+  const copyPlace = (text: string) =>
+    void navigator.clipboard.writeText(text).then(
+      () => toast({ text: t('lb.place_copied') }),
+      () => toast({ text: t('error.UNKNOWN') }),
+    )
   const status = removed ? t('photos.removed') : failedHere ? t(online ? 'photos.fail' : 'photos.offline_full') : null
   const slides = [newer, photo, older]
   const menuItems: MenuItem[] = [
@@ -226,146 +252,192 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     ...(onMakeCover ? [{ label: t('al.make_cover'), icon: 'image' as const, onSelect: onMakeCover, disabled: !online }] : []),
     ...(phone ? [{ label: t('photos.show_in_folder'), icon: 'folder' as const, onSelect: onShowInFolder }] : []),
   ]
+  const where = photo.place ? placeParts(photo.place, photo.place_name, tag) : null
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
-    <div ref={root} className={info ? 'lb info-open' : 'lb'} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown}>
-      <div ref={backdrop} className="lb-bg" />
-      <div
-        ref={stage}
-        className="lb-stage"
-        style={{ right: info && !phone ? PANEL_W : 0 }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => (gesture.current = null)}
-      >
-        <div ref={track} className="lb-track">
-          {slides.map((side, i) =>
-            side && side !== 'pending' ? (
-              <div key={side.id} className="lb-slide" style={{ transform: `translateX(${(i - 1) * 100}%)` }}>
-                <Slide photo={side} box={box} current={i === 1} onFail={setFailed} />
-              </div>
-            ) : null,
-          )}
-        </div>
-      </div>
-
-      <div className="lb-top">
-        <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
-          <Icon name={phone ? 'chevL' : 'x'} size={22} />
-        </button>
-        <div className="meta">
-          <div className="d">{when}</div>
-          <div className="n trunc" title={photo.name}>
-            {photo.name}
+    <div ref={root} className={info ? 'lb info-open' : 'lb'} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
+      <div className="lb-layer">
+        <div ref={backdrop} className="lb-bg" />
+        <div
+          ref={stage}
+          className="lb-stage"
+          style={{ right: info && !phone ? PANEL_W : 0 }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => (gesture.current = null)}
+        >
+          <div ref={track} className="lb-track">
+            {slides.map((side, i) =>
+              side && side !== 'pending' ? (
+                <div key={side.id} className="lb-slide" style={{ transform: `translateX(${(i - 1) * 100}%)` }}>
+                  <Slide photo={side} box={box} current={i === 1} onFail={setFailed} />
+                </div>
+              ) : null,
+            )}
           </div>
         </div>
-        <button
-          type="button"
-          className="ibtn fv"
-          aria-label={t(photo.favorite ? 'fav.remove' : 'fav.add')}
-          title={t(photo.favorite ? 'fav.remove' : 'fav.add')}
-          aria-pressed={photo.favorite}
-          disabled={!online}
-          onClick={onFavorite}
-        >
-          <Icon name="heart" size={22} />
-        </button>
-        <button type="button" className="ibtn" aria-label={t('al.add_to')} title={t('al.add_to')} disabled={!online} onClick={onAddToAlbum}>
-          <Icon name="albums" size={22} />
-        </button>
-        <button type="button" className="ibtn info-btn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
-          <Icon name="info" size={22} />
-        </button>
-        <button type="button" className="ibtn lb-desk" aria-label={t('share.action')} title={t('share.action')} onClick={onShare}>
-          <Icon name="share" size={22} />
-        </button>
-        <a className="ibtn lb-desk" href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')} title={t('download.action')}>
-          <Icon name="download" size={22} />
-        </a>
-        <button type="button" className="ibtn lb-desk" aria-label={t('photos.show_in_folder')} title={t('photos.show_in_folder')} onClick={onShowInFolder}>
-          <Icon name="folder" size={22} />
-        </button>
-        <button type="button" className="ibtn lb-desk danger" aria-label={t('photos.trash')} title={t('photos.trash')} onClick={onTrash}>
-          <Icon name="trash" size={22} />
-        </button>
-        <button
-          type="button"
-          className="ibtn"
-          aria-label={t('photos.more')}
-          aria-haspopup="menu"
-          onClick={(event) => {
-            const at = event.currentTarget.getBoundingClientRect()
-            setMenu({ x: at.right - 220, y: at.bottom + 6 })
-          }}
-        >
-          <Icon name="more" size={22} />
-        </button>
-      </div>
 
-      {newer && (
-        <button type="button" className="lb-arrow prev" aria-label={t('photos.prev')} disabled={newer === 'pending'} style={{ left: 16 }} onClick={() => go(newer)}>
-          <Icon name="chevL" size={24} />
-        </button>
-      )}
-      {older && (
-        <button type="button" className="lb-arrow next" aria-label={t('photos.next')} disabled={older === 'pending'} style={{ right: info && !phone ? PANEL_W + 16 : 16 }} onClick={() => go(older)}>
-          <Icon name="chevR" size={24} />
-        </button>
-      )}
-
-      <div className="lb-bottom">
-        <button type="button" aria-label={t('share.action')} onClick={onShare}>
-          <Icon name="share" size={24} />
-        </button>
-        <a href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')}>
-          <Icon name="download" size={24} />
-        </a>
-        <button type="button" aria-label={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
-          <Icon name="info" size={24} />
-        </button>
-        <button type="button" className="danger" aria-label={t('photos.trash')} onClick={onTrash}>
-          <Icon name="trash" size={24} />
-        </button>
-      </div>
-
-      {info && (
-        <aside className="lb-info" aria-label={t('photos.info')}>
-          <div className="grab" aria-hidden="true" />
-          <dl>
-            <div>
-              <dt>{t('photos.taken')}</dt>
-              <dd>{takenText}</dd>
-              <dd className="src">{t(SOURCE_TEXT[photo.taken_source])}</dd>
+        <div className="lb-top">
+          <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
+            <Icon name={phone ? 'chevL' : 'x'} size={22} />
+          </button>
+          <div className="meta">
+            <div className="d">{when}</div>
+            <div className="n trunc" title={photo.name}>
+              {photo.name}
             </div>
-            <div>
-              <dt>{t('photos.name')}</dt>
-              <dd>{photo.name}</dd>
-            </div>
-            <div>
-              <dt>{t('photos.folder')}</dt>
-              <dd>{photo.folder_path || t('nav.files')}</dd>
-            </div>
-            {dims && (
-              <div>
-                <dt>{t('photos.dims')}</dt>
-                <dd className="num">{dims}</dd>
-              </div>
-            )}
-            <div>
-              <dt>{t('photos.size')}</dt>
-              <dd className="num">{bytes(photo.size_bytes)}</dd>
-            </div>
-          </dl>
-        </aside>
-      )}
-
-      {status && (
-        <div className="lb-status" role="status">
-          {status}
+          </div>
+          <button
+            type="button"
+            className="ibtn fv"
+            aria-label={t(photo.favorite ? 'fav.remove' : 'fav.add')}
+            title={t(photo.favorite ? 'fav.remove' : 'fav.add')}
+            aria-pressed={photo.favorite}
+            disabled={!online}
+            onClick={onFavorite}
+          >
+            <Icon name="heart" size={22} />
+          </button>
+          <button type="button" className="ibtn" aria-label={t('al.add_to')} title={t('al.add_to')} disabled={!online} onClick={onAddToAlbum}>
+            <Icon name="albums" size={22} />
+          </button>
+          <button type="button" className="ibtn info-btn" aria-label={t('photos.info')} title={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+            <Icon name="info" size={22} />
+          </button>
+          <button type="button" className="ibtn lb-desk" aria-label={t('share.action')} title={t('share.action')} onClick={onShare}>
+            <Icon name="share" size={22} />
+          </button>
+          <a className="ibtn lb-desk" href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')} title={t('download.action')}>
+            <Icon name="download" size={22} />
+          </a>
+          <button type="button" className="ibtn lb-desk" aria-label={t('photos.show_in_folder')} title={t('photos.show_in_folder')} onClick={onShowInFolder}>
+            <Icon name="folder" size={22} />
+          </button>
+          <button type="button" className="ibtn lb-desk danger" aria-label={t('photos.trash')} title={t('photos.trash')} onClick={onTrash}>
+            <Icon name="trash" size={22} />
+          </button>
+          <button
+            type="button"
+            className="ibtn"
+            aria-label={t('photos.more')}
+            aria-haspopup="menu"
+            onClick={(event) => {
+              const at = event.currentTarget.getBoundingClientRect()
+              setMenu({ x: at.right - 220, y: at.bottom + 6 })
+            }}
+          >
+            <Icon name="more" size={22} />
+          </button>
         </div>
-      )}
+
+        {newer && (
+          <button type="button" className="lb-arrow prev" aria-label={t('photos.prev')} disabled={newer === 'pending'} style={{ left: 16 }} onClick={() => go(newer)}>
+            <Icon name="chevL" size={24} />
+          </button>
+        )}
+        {older && (
+          <button type="button" className="lb-arrow next" aria-label={t('photos.next')} disabled={older === 'pending'} style={{ right: info && !phone ? PANEL_W + 16 : 16 }} onClick={() => go(older)}>
+            <Icon name="chevR" size={24} />
+          </button>
+        )}
+
+        <div className="lb-bottom">
+          <button type="button" aria-label={t('share.action')} onClick={onShare}>
+            <Icon name="share" size={24} />
+          </button>
+          <a href={downloadUrl(photo.id)} download={photo.name} aria-label={t('download.action')}>
+            <Icon name="download" size={24} />
+          </a>
+          <button type="button" aria-label={t('photos.info')} aria-pressed={info} onClick={() => setInfo((open) => !open)}>
+            <Icon name="info" size={24} />
+          </button>
+          <button type="button" className="danger" aria-label={t('photos.trash')} onClick={onTrash}>
+            <Icon name="trash" size={24} />
+          </button>
+        </div>
+
+        {info && (
+          <aside className="lb-info" aria-label={t('photos.info')}>
+            <div className="grab" aria-hidden="true" />
+            <dl>
+              <div>
+                <dt>{t('photos.taken')}</dt>
+                <dd>{takenText}</dd>
+                <dd className="src">{t(SOURCE_TEXT[photo.taken_source])}</dd>
+              </div>
+              <div>
+                <dt>{t('photos.name')}</dt>
+                <dd>{photo.name}</dd>
+              </div>
+              <div>
+                <dt>{t('photos.folder')}</dt>
+                <dd>{photo.folder_path || t('nav.files')}</dd>
+              </div>
+              {dims && (
+                <div>
+                  <dt>{t('photos.dims')}</dt>
+                  <dd className="num">{dims}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t('photos.size')}</dt>
+                <dd className="num">{bytes(photo.size_bytes)}</dd>
+              </div>
+              {photo.gps && (
+                <div className="mp-place">
+                  <dt>{t('lb.place')}</dt>
+                  <dd className="mp-nm">
+                    <button type="button" className="mp-nmb" aria-haspopup="dialog" aria-expanded={card !== null} onClick={(event) => setCard({ keyboard: event.detail === 0 })}>
+                      {where?.city ?? t('card.spot')}
+                      {where?.country && <small>{where.country}</small>}
+                    </button>
+                    {where && (
+                      <button type="button" className="ibtn mp-copy" aria-label={t('lb.copy_place')} title={t('lb.copy_place')} onClick={() => copyPlace([where.city, where.country].filter(Boolean).join(', '))}>
+                        <Icon name="copy" size={16} />
+                      </button>
+                    )}
+                  </dd>
+                  {maps.provider && onOpenInMap && (
+                    <dd>
+                      {maps.enabled ? (
+                        <MiniMap provider={maps.provider} id={photo.id} gps={photo.gps} onOpen={onOpenInMap} />
+                      ) : (
+                        <div className="mp-mini off">
+                          <Icon name="map" size={22} />
+                          <button type="button" className="btn" onClick={onOpenInMap}>
+                            {t('lb.show_on_map')}
+                          </button>
+                        </div>
+                      )}
+                    </dd>
+                  )}
+                  <dd className="mp-coords">
+                    <span className="sr-only">{t('lb.coords')}</span>
+                    <span className="num">{formatCoords(photo.gps.latitude, photo.gps.longitude, tag)}</span>
+                    {maps.provider && maps.enabled && onOpenInMap && (
+                      <button type="button" className="mp-link" onClick={onOpenInMap}>
+                        {t('lb.open_map')}
+                      </button>
+                    )}
+                  </dd>
+                  <dd>
+                    <Directions provider={maps.provider} wgs={{ lat: photo.gps.latitude, lng: photo.gps.longitude }} name={where?.city ?? t('card.spot')} />
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </aside>
+        )}
+        {info && card && photo.gps && <LightboxCard photo={photo} gps={photo.gps} provider={maps.provider} lookup={maps.enabled ? maps.provider : null} keyboard={card.keyboard} onJump={onJump} onClose={() => setCard(null)} />}
+
+        {status && (
+          <div className="lb-status" role="status">
+            {status}
+          </div>
+        )}
+      </div>
       {menu && <Menu anchor={menu} label={t('photos.more')} onClose={() => setMenu(null)} items={menuItems} />}
     </div>
   )

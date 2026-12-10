@@ -30,6 +30,8 @@ fn known_command(name: &str) -> &'static str {
         "restore" => "restore",
         "delete" => "delete",
         "purge" => "purge",
+        "reset" => "reset",
+        "unlink" => "unlink",
         "confirm" => "confirm",
         "cancel" => "cancel",
         _ => "other",
@@ -52,6 +54,41 @@ impl ChatService {
             Update::Command { name, .. } => known_command(name),
             Update::ButtonPress { .. } => "button",
         };
+
+        // 成员绑定：`/start <code>`（深链带来），只认私聊；群聊里的绑定码一律忽略。
+        if from.private
+            && let Update::Command { name, args, .. } = &update
+            && name == "start"
+            && !args.trim().is_empty()
+        {
+            return self.on_member_start(from, args).await;
+        }
+
+        // 会话按钮（新设备提醒 / 审批 / 重置提议）：令牌认主，发送者必须是该账户绑定的聊天。
+        if from.private
+            && let Update::ButtonPress {
+                message,
+                token,
+                ack,
+                ..
+            } = &update
+            && self.on_session_button(from, message, token, ack).await?
+        {
+            return Ok(());
+        }
+
+        // 登录方式按钮（绑定后的「不是我，移除」/ 解除登录方式的批准）：同样令牌认主。
+        if from.private
+            && let Update::ButtonPress {
+                message,
+                token,
+                ack,
+                ..
+            } = &update
+            && self.on_method_button(from, message, token, ack).await?
+        {
+            return Ok(());
+        }
 
         // 只处理与机器人的私聊；群聊里的一切都当陌生人。
         let admin = if from.private {
@@ -102,6 +139,8 @@ impl ChatService {
                     self.on_request_destructive(&admin, args, Action::Purge)
                         .await?
                 }
+                "reset" => self.on_reset(&admin, from, args).await?,
+                "unlink" => self.on_unlink(&admin, from, args).await?,
                 "confirm" => self.on_confirm(&admin, from, args).await?,
                 "cancel" => self.on_cancel(&admin).await,
                 "whoami" => {

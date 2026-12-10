@@ -1,0 +1,21 @@
+{
+ "kind": "weekly",
+ "cover": {"style": "c1", "icon": "check"},
+ "title": {"en": "Picture-in-Picture no longer covers the app; Google sign-in text corrected", "zh": "画中画不再遮挡应用；Google 登录提示已更正"},
+ "summary": {"en": "R-088 is fixed at the cause you found: a video in Picture-in-Picture is parked as an invisible 1 px element instead of keeping the full-screen player style, so the folder view behind stays usable while the video plays. A Chromium test with real Picture-in-Picture checks that nothing covers the screen and a folder tile opens while the video plays. R-101 is done: the sign-in error text (three languages), the Firebase guide and the wiki now say an exact IP address works as an authorized domain, and tell you to retry in a private window if a browser kept old settings. A-015, R-097 and R-087 are recorded as accepted. Safari was not checked.", "zh": "R-088 已按你找到的原因修复：处于画中画的视频被收起为不可见的 1 像素元素，不再保留全屏播放器样式，因此后面的文件夹界面可以正常操作，视频继续播放。Chromium 真实画中画测试确认没有元素遮挡屏幕，且视频播放时可打开文件夹。R-101 已完成：登录错误提示（三种语言）、Firebase 指南和 wiki 现在说明确切的 IP 地址可以作为授权域名，并提示若浏览器保留旧设置请用无痕窗口重试。A-015、R-097、R-087 已记为通过。未检查 Safari。"},
+ "chip": {"tone": "accent", "icon": "check", "text": {"en": "R-088, R-101 in review", "zh": "R-088、R-101 待验收"}},
+ "sections": [
+  {"id": "shots", "title": {"en": "Picture-in-Picture state", "zh": "画中画状态"}, "component": "gallery", "data": {"shots": [
+   {"src": "shots/R-088-pip-parked.png", "alt": {"en": "Folder view usable while the video plays in Picture-in-Picture", "zh": "视频在画中画播放时文件夹界面可用"}, "title": {"en": "Folder view usable while the video is in Picture-in-Picture", "zh": "视频在画中画时文件夹界面可用"}}
+  ]}},
+  {"id": "checks", "title": {"en": "Verified and not verified", "zh": "验证情况"}, "component": "text", "data": {"bullets": [
+   {"en": "Web app: build ok, 355 tests pass. A unit test covers the parked element; the Chromium test (real Picture-in-Picture) passed once for the worker. I re-ran the unit tests and build myself, not the browser test.", "zh": "网页：构建成功，355 项测试通过。单元测试覆盖被收起的元素；Chromium 测试（真实画中画）由工程师运行通过一次。我自己重跑了单元测试和构建，没有重跑浏览器测试。"},
+   {"en": "R-101: grep over the web app, report site, wiki and spec finds no text still claiming an IP is refused (except the Apple guide, which is about Apple). The Maps guide had the same wrong sentence and was corrected too.", "zh": "R-101：在网页应用、报告站、wiki 和规范中搜索，没有文字仍称 IP 被拒绝（Apple 指南除外，那是关于 Apple 的）。地图指南有同样的错误句子，已一并更正。"},
+   {"en": "Not verified: Safari/WebKit (does a 1 px invisible parked video keep Picture-in-Picture alive?). Please try it on your side.", "zh": "未验证：Safari/WebKit（1 像素不可见的视频是否能保持画中画）。请你在自己的设备上试一下。"}
+  ]}},
+  {"id": "owner", "title": {"en": "For you", "zh": "需要你"}, "component": "callouts", "data": {"items": [
+   {"tone": "info", "title": {"en": "Please check R-088", "zh": "请验收 R-088"}, "text": {"en": "In your browser: play a video, enter Picture-in-Picture, click a folder. If it works, accept R-088 and R-101 with an [OK] issue.", "zh": "在你的浏览器中：播放视频，进入画中画，点击文件夹。如果正常，请用 [OK] issue 验收 R-088 和 R-101。"}},
+   {"tone": "info", "title": {"en": "Still waiting", "zh": "仍在等待"}, "text": {"en": "A-017, A-014, maps keys for the live check.", "zh": "A-017、A-014，以及实机检查所需的地图密钥。"}}
+  ]}}
+ ]
+}

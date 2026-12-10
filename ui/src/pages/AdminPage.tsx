@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
+import { AccountsPanel } from '../update/AccountsPanel'
 import { UpdatePanel } from '../update/UpdatePanel'
 import { useAdmin } from '../update/useAdmin'
 
@@ -76,7 +77,12 @@ export function AdminPage() {
         </div>
       )}
       {access.state === 'locked' && <PasswordGate />}
-      {access.state === 'unlocked' && <UpdatePanel password={access.password} first={access.first} />}
+      {access.state === 'unlocked' && (
+        <>
+          <UpdatePanel password={access.password} first={access.first} />
+          <AccountsPanel password={access.password} />
+        </>
+      )}
     </div>
   )
 }

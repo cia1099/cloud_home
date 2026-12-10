@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, setUnauthorizedHandler } from './client'
+import { api, ApiError, setApiLanguage, setUnauthorizedHandler } from './client'
 import { errorKey } from './errors'
 
 function respond(status: number, body: unknown): void {
@@ -15,6 +15,14 @@ afterEach(() => {
 })
 
 describe('api', () => {
+  it('sends the UI language, not the browser\'s, as Accept-Language', async () => {
+    respond(200, { data: null })
+    setApiLanguage('zh-Hant')
+    await api('/photos/places')
+    expect(new Headers(vi.mocked(fetch).mock.calls[0][1]?.headers).get('Accept-Language')).toBe('zh-Hant')
+    setApiLanguage('en')
+  })
+
   it('requests a relative /api/v1 URL with same-origin credentials and unwraps data', async () => {
     respond(200, { data: { ok: 1 } })
     await expect(api('/auth/me')).resolves.toEqual({ ok: 1 })
@@ -29,7 +37,7 @@ describe('api', () => {
     const init = vi.mocked(fetch).mock.calls[0][1]
     expect(init?.method).toBe('POST')
     expect(init?.body).toBe('{"a":1}')
-    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(init?.headers).toEqual({ 'Accept-Language': 'en', 'Content-Type': 'application/json' })
   })
 
   it('turns the error envelope into an ApiError', async () => {

@@ -89,6 +89,11 @@ fn respond(method: &Method, path: &str, load: Load) -> Response {
     let mut resp = Response::new(body);
     let h = resp.headers_mut();
     h.insert(CACHE_CONTROL, HeaderValue::from_static(cache));
+    // 重置链接页的路径里带一次性令牌：任何外链、图片请求都不得带出 Referer。
+    h.insert(
+        HeaderName::from_static("referrer-policy"),
+        HeaderValue::from_static("no-referrer"),
+    );
     h.insert(
         CONTENT_TYPE,
         HeaderValue::from_str(mime.as_ref()).expect("mime 为合法头值"),
@@ -170,6 +175,7 @@ mod tests {
             let r = get(p);
             assert_eq!(r.status(), StatusCode::OK, "{p}");
             assert_eq!(header(&r, "cache-control"), Some("no-cache"));
+            assert_eq!(header(&r, "referrer-policy"), Some("no-referrer"));
             assert!(header(&r, "content-type").unwrap().starts_with("text/html"));
             let body = to_bytes(r.into_body(), usize::MAX).await.unwrap();
             assert!(body.starts_with(b"<script"));

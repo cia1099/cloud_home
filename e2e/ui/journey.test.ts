@@ -78,7 +78,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
 
       // --- sign out and sign in again with the same credentials
       await page.goto(server.url + '/settings')
-      await page.getByRole('button', { name: t('auth.sign_out') }).click()
+      await page.locator('#content').getByRole('button', { name: t('auth.sign_out') }).click()
       await page.getByRole('heading', { name: t('auth.sign_in.title') }).waitFor()
       await shot(page, `${tag}-03-signin`)
       await page.getByLabel(t('auth.identifier')).fill(email)
@@ -93,17 +93,16 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       await page.getByText(t('files.empty.title')).waitFor()
 
       // --- new folder, open it
-      await page.getByRole('button', { name: t('upload.menu') }).click()
-      await page.getByRole('menuitem', { name: t('files.new_folder') }).click()
-      await page.getByLabel(t('files.folder_name')).fill(folder)
-      await page.getByRole('button', { name: t('files.create'), exact: true }).click()
+      await page.locator('.btn-new').click() // the toolbar button; the name is typed inline in the new tile
+      await page.getByRole('textbox', { name: t('files.rename.label') }).fill(folder)
+      await page.keyboard.press('Enter')
       const folderRow = page.getByRole('option', { name: new RegExp(folder) })
       await folderRow.waitFor()
       await folderRow.dblclick()
       await page.waitForURL(/\/files\/.+/)
 
       // --- upload a text file and an image through the real file chooser
-      await page.getByRole('button', { name: t('upload.menu') }).click()
+      await page.getByRole('button', { name: t('upload.menu'), exact: true }).click()
       const chooser = page.waitForEvent('filechooser')
       await page.getByRole('menuitem', { name: t('upload.files'), exact: true }).click()
       await (await chooser).setFiles([
@@ -182,6 +181,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       await page.getByRole('heading', { name: t('settings.title') }).waitFor()
       await shot(page, `${tag}-11-settings`)
       await page.getByRole('link', { name: t('nav.admin') }).click()
+      await page.getByRole('heading', { name: t('admin.gate.title') }).waitFor() // Settings has an admin-password field too: wait until the gate replaced it
       await page.getByLabel(t('admin.password')).fill(ADMIN_PASSWORD)
       await page.getByRole('button', { name: t('admin.continue') }).click()
       await page.getByText(t('admin.software_update')).waitFor()

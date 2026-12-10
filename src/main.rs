@@ -9,6 +9,7 @@ mod handlers;
 mod lifecycle;
 mod logging;
 mod logmsg;
+mod maps;
 mod models;
 mod openapi;
 mod places;
@@ -58,6 +59,16 @@ async fn main() -> anyhow::Result<()> {
     let config = Arc::new(Config::from_env().context("加载配置失败")?);
     // 必须持有 guard 到进程结束，否则文件日志的非阻塞写线程会停止刷新。
     let _log_guards = logging::init(&config);
+    match config.maps.status {
+        maps::MapsStatus::Missing => {}
+        maps::MapsStatus::Loaded => tracing::info!("{}", crate::log_text!(MapsConfigLoaded)),
+        maps::MapsStatus::UnsafeMode => {
+            tracing::warn!("{}", crate::log_text!(MapsConfigUnsafeMode))
+        }
+        maps::MapsStatus::Unreadable => {
+            tracing::warn!("{}", crate::log_text!(MapsConfigUnreadable))
+        }
+    }
 
     let drive_manager = DriveManager::new(config.drive_data_dir.clone());
 
@@ -106,6 +117,12 @@ async fn main() -> anyhow::Result<()> {
         events.clone(),
     )?;
 
+    tracing::info!(
+        registration_mode = ?config.registration.mode,
+        chat_provider = config.chat.provider.as_str(),
+        "{}", crate::log_text!(RegistrationModeEffective)
+    );
+
     let chat = chat::ChatService::from_config(
         pool.clone(),
         &config.chat,
@@ -113,6 +130,7 @@ async fn main() -> anyhow::Result<()> {
             drive_manager: drive_manager.clone(),
             events: events.clone(),
             trash_retention_days: config.trash_retention_days,
+            public_base_url: config.public_base_url.clone(),
             updater: updater.clone(),
         },
     )
@@ -141,6 +159,16 @@ async fn main() -> anyhow::Result<()> {
         tools.clone(),
     );
 
+    // Google 登录：只装配公开配置与公钥缓存；取不到公钥不影响启动，也不影响密码登录。
+    let firebase = match &config.firebase {
+        Some(fc) => auth::firebase::start(
+            fc,
+            config.update_root.join("firebase_keys.json"),
+            shutdown.clone(),
+        )?,
+        None => auth::firebase::FirebaseAuth::off(),
+    };
+
     let state = AppState {
         db: pool.clone(),
         config: config.clone(),
@@ -149,7 +177,7 @@ async fn main() -> anyhow::Result<()> {
         events: events.clone(),
         activity,
         shutdown: shutdown.clone(),
-        oauth: auth::oauth::OAuthRegistry::new(config.oauth_enabled),
+        firebase,
         updater: updater.clone(),
         media: services::media_service::MediaService::new(tools, installer, transcoder),
         chat: chat.clone(),

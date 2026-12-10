@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
 import { errorKey } from '../api/errors'
 import { setAlbumCover, type Album } from '../api/collections'
-import { dayOf, type Photo } from '../api/photos'
+import type { Photo } from '../api/photos'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon, type IconName } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
@@ -21,7 +21,7 @@ import type { Picked } from '../upload/model'
 import { useFileDrop } from '../upload/useFileDrop'
 import { useUpload } from '../upload/useUpload'
 import { photoChange } from './events'
-import { Gallery, type GalleryHandle } from './Gallery'
+import { Gallery, type GalleryHandle, type PickMode } from './Gallery'
 import { Lightbox, type Side } from './Lightbox'
 import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
 import { extendTo, toggleGroup } from './selection'
@@ -74,6 +74,15 @@ export function WallSkeleton({ zoom, label }: { zoom: Zoom; label: string }) {
   )
 }
 
+/** The photo `delta` steps from `photo` inside the photos of a map cluster (newest first); one that is not loaded yet is asked for by its day. */
+const clusterNeighbor = (scope: readonly { id: string; day: string }[], loaded: ReadonlyMap<string, Photo>, photo: Photo, delta: 1 | -1): Neighbor => {
+  const at = scope.findIndex((entry) => entry.id === photo.id)
+  const next = scope[at + delta]
+  if (at < 0 || !next) return null
+  const found = loaded.get(next.id)
+  return found ? { photo: found } : { pending: next.day }
+}
+
 /** The photo `delta` steps from `photo` in a flat list (an album's own order). */
 const flatNeighbor = (list: readonly Photo[], photo: Photo, delta: 1 | -1): Neighbor => {
   const next = list[list.findIndex((p) => p.id === photo.id) + delta]
@@ -97,13 +106,25 @@ export interface WallProps {
   upload?: boolean
   /** The wall changed membership or marks: pages that show counts fetch them again. */
   onChanged?: () => void
+  /** The Map view: replaces the wall under the same toolbar, lightbox and actions. */
+  map?: (api: MapApi) => ReactNode
+  /** The lightbox's "Open in Map": the page switches to the Map view at this photo. */
+  onOpenMap?: (photo: Photo) => void
+}
+
+/** What the Map view asks of the wall around it. */
+export interface MapApi {
+  /** Opens the lightbox on a photo of the cluster; previous and next stay inside `scope` (newest first). */
+  open: (id: string, scope: readonly { id: string; day: string }[]) => void
+  /** The photos of the stream loaded so far. */
+  photoById: ReadonlyMap<string, Photo>
 }
 
 /**
  * A wall of photos with selection, the lightbox, and the actions on them (R-077, R-078). Pages choose the
  * stream (library, a filter, an album) and what surrounds the wall; the open photo lives in `?p=`.
  */
-export function Wall({ stream, scope, album, lead, extra, header, empty, upload = false, onChanged }: WallProps) {
+export function Wall({ stream, scope, album, lead, extra, header, empty, upload = false, onChanged, map, onOpenMap }: WallProps) {
   const { t, tn, locale } = useI18n()
   const toast = useToast()
   const navigate = useNavigate()
@@ -114,9 +135,12 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const online = useOnline()
   const { enqueue } = useUpload()
   const flat = album?.kind === 'album'
-  const { days, byDay, photoById, reload } = stream
+  const byPlace = stream.sections !== null
+  const { days, byDay, photoById, reload, bucketOf } = stream
   const [zoomPref, setZoom] = usePreference<Zoom>('ch.photos.zoom', 'days', (raw) => ZOOMS.find((z) => z === raw) ?? undefined)
-  const zoom = flat ? 'days' : zoomPref
+  const zoom = flat || byPlace ? 'days' : zoomPref
+  const [clusterScope, setClusterScope] = useState<readonly { id: string; day: string }[] | null>(null)
+  const clusterOnly = map ? clusterScope : null
   const gallery = useRef<GalleryHandle>(null)
   const picker = useRef<HTMLInputElement>(null)
 
@@ -160,14 +184,15 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   }, [])
 
   const pick = useCallback(
-    (photo: Photo, mode: 'toggle' | 'range') => {
+    (photo: Photo, mode: PickMode) => {
       setSelected((prev) => {
+        if (mode === 'replace') return new Set([photo.id])
         if (mode === 'range') return extendTo(prev, orderIds, anchor.current, photo.id)
         const next = new Set(prev)
         if (!next.delete(photo.id)) next.add(photo.id)
         return next
       })
-      if (mode === 'toggle') anchor.current = photo.id
+      if (mode !== 'range') anchor.current = photo.id
     },
     [orderIds],
   )
@@ -180,15 +205,39 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const selectLoaded = useCallback(() => setSelected(new Set(orderIds)), [orderIds])
   const onToggleGroup = useCallback((ids: readonly string[]) => setSelected((prev) => toggleGroup(prev, ids)), [])
 
-  const photoSearch = useCallback((photo: Photo) => `?p=${encodeURIComponent(photo.id)}${flat ? '' : `&d=${dayOf(photo)}`}`, [flat])
-  const open = useCallback((photo: Photo) => void navigate({ search: photoSearch(photo) }, { state: { lightbox: true } }), [navigate, photoSearch])
+  const photoSearch = useCallback((photo: Photo) => `?p=${encodeURIComponent(photo.id)}${flat ? '' : `&d=${encodeURIComponent(bucketOf(photo))}`}`, [flat, bucketOf])
+  const open = useCallback(
+    (photo: Photo) => {
+      setClusterScope(null)
+      void navigate({ search: photoSearch(photo) }, { state: { lightbox: true } })
+    },
+    [navigate, photoSearch],
+  )
+  const jumpTo = useCallback(
+    (id: string, day: string) => {
+      setClusterScope(null)
+      void navigate({ search: `?p=${encodeURIComponent(id)}&d=${day}` }, { replace: true, state: { lightbox: true } })
+    },
+    [navigate],
+  )
+  const mapApi = useMemo<MapApi>(
+    () => ({
+      open: (id, scoped) => {
+        setClusterScope(scoped)
+        const day = scoped.find((entry) => entry.id === id)?.day ?? ''
+        void navigate({ search: `?p=${encodeURIComponent(id)}&d=${day}` }, { state: { lightbox: true } })
+      },
+      photoById,
+    }),
+    [navigate, photoById],
+  )
 
   const step = useCallback(
     (delta: 1 | -1) => {
       const next = ZOOMS[ZOOMS.indexOf(zoom) + (delta === 1 ? -1 : 1)]
-      if (next && !flat) setZoom(next)
+      if (next && !flat && !byPlace) setZoom(next)
     },
-    [zoom, setZoom, flat],
+    [zoom, setZoom, flat, byPlace],
   )
 
   const onScrollTop = useCallback((y: number) => {
@@ -229,8 +278,11 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   // The lightbox lives in the URL (?p=id), so Back closes it and the wall keeps its place.
   const openPhoto = openId ? photoById.get(openId) : undefined
   const neighbor = useCallback(
-    (photo: Photo, delta: 1 | -1): Neighbor => (flat ? flatNeighbor(order, photo, delta) : neighborOf(days, byDay, photo, delta)),
-    [flat, order, days, byDay],
+    (photo: Photo, delta: 1 | -1): Neighbor => {
+      if (clusterOnly) return clusterNeighbor(clusterOnly, photoById, photo, delta)
+      return flat ? flatNeighbor(order, photo, delta) : neighborOf(days, byDay, photo, delta, bucketOf(photo))
+    },
+    [flat, order, days, byDay, bucketOf, clusterOnly, photoById],
   )
   const newer = useMemo(() => (openPhoto ? neighbor(openPhoto, -1) : null), [neighbor, openPhoto])
   const older = useMemo(() => (openPhoto ? neighbor(openPhoto, 1) : null), [neighbor, openPhoto])
@@ -327,7 +379,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   })
 
   const single = selectedPhotos.length === 1 ? selectedPhotos[0] : null
-  const rangeText = visibleRangeText(rangeDate, flat, INTL_TAGS[locale])
+  const rangeText = visibleRangeText(rangeDate, flat || byPlace, INTL_TAGS[locale])
   const allFavorite = selectedPhotos.length > 0 && selectedPhotos.every((p) => p.favorite)
   const unfavorite = scope === 'favorites' || allFavorite
   const unhide = scope === 'hidden' || (selectedPhotos.length > 0 && selectedPhotos.every((p) => p.hidden))
@@ -369,6 +421,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
       </StateView>
     )
   }
+  else if (map) body = map(mapApi)
   else {
     body = (
       <Gallery
@@ -386,6 +439,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         onToggleGroup={onToggleGroup}
         onZoomStep={step}
         onClear={clear}
+        onEmptyClick={() => setSelected(NO_SELECTION)}
         onSelectLoaded={selectLoaded}
         onScrollTop={onScrollTop}
         onVisibleDate={setRangeDate}
@@ -453,15 +507,15 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
           ) : (
             <>
               {lead}
-              {!flat && (
+              {!flat && !byPlace && !map && (
                 <span className="range" aria-hidden="true">
                   {ready ? rangeText : ''}
                 </span>
               )}
               <span className="grow" />
               {extra}
-              {ready && !flat && <ZoomControl zoom={zoom} onChange={setZoom} />}
-              {ready && (
+              {ready && !flat && !byPlace && !map && <ZoomControl zoom={zoom} onChange={setZoom} />}
+              {ready && !map && (
                 <button type="button" className="btn plain" onClick={() => setManual(true)}>
                   {t('photos.select')}
                 </button>
@@ -472,7 +526,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         </div>
         {header}
         <div className="pbody">{body}</div>
-        {ready && !selecting && !flat && (
+        {ready && !selecting && !flat && !byPlace && !map && (
           <div className="zoompill">
             <ZoomControl zoom={zoom} onChange={setZoom} />
           </div>
@@ -512,6 +566,15 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
           onAddToAlbum={() => setAlbumTargets([openPhoto.id])}
           onHide={hideOpen}
           onMakeCover={flat ? () => makeCover(openPhoto) : undefined}
+          onOpenInMap={
+            onOpenMap
+              ? () => {
+                  closeLightbox()
+                  onOpenMap(openPhoto)
+                }
+              : undefined
+          }
+          onJump={onOpenMap ? jumpTo : undefined}
         />
       )}
       {moreMenu && (

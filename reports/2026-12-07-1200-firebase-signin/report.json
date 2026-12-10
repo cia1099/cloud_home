@@ -1,0 +1,49 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Google sign-in through Firebase merged; your live test needed (A-015)",
+  "zh": "Google 登录（经 Firebase）已合并；需要你做实机测试（A-015）"
+ },
+ "summary": {
+  "en": "R-073 is built on both sides: the server verifies Firebase ID tokens offline (no provider secret on the device) and the web app has a 'Continue with Google' button. It is tested with fake keys only: server 256+78+12+7 tests, web 244 tests, builds pass. No real Google sign-in has run, because nobody unattended can sign in as you. Password login, uploads and shares are proven to work when Google is unreachable. Please run the origin test in A-015 (Decisions page). You do not need the Admin SDK key; it is now git-ignored.",
+  "zh": "R-073 两端都已完成：服务器离线验证 Firebase ID token（设备上不存任何服务商密钥），网页应用有“使用 Google 继续”按钮。仅用伪造密钥测试：服务端 256+78+12+7 项测试，网页 244 项测试，构建通过。尚未进行真实 Google 登录，因为无人值守时无法以你的身份登录。已证明 Google 不可用时密码登录、上传和分享照常工作。请在决策页按 A-015 运行来源测试。不需要 Admin SDK 密钥，它现已被 git 忽略。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "A-015 open",
+   "zh": "A-015 待办"
+  }
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-073 (Breaking API):** `/auth/oauth/*` replaced by `/auth/firebase/*`; `/auth/providers` now reports off / available / unavailable.",
+      "zh": "**R-073（破坏性 API）：** `/auth/oauth/*` 被 `/auth/firebase/*` 取代；`/auth/providers` 现返回 off / available / unavailable。"
+     },
+     {
+      "en": "**Not done:** the real origin test (A-015), the report-site guide, a Settings 'link Google' control, Apple (deferred).",
+      "zh": "**未完成：** 真实来源测试（A-015）、报告站指南、设置中的“关联 Google”、Apple（推迟）。"
+     },
+     {
+      "en": "**R-030/031/032/066** accepted by you; interaction round (R-084 to R-090) published earlier today.",
+      "zh": "**R-030/031/032/066** 已由你验收；交互一轮（R-084 至 R-090）今天早些时候已发布。"
+     }
+    ]
+   }
+  }
+ ]
+}

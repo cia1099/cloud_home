@@ -1,0 +1,146 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "heart"
+ },
+ "title": {
+  "en": "Glass preview, Picture-in-Picture fix, share-page preview",
+  "zh": "玻璃质感预览、画中画修复、分享页预览"
+ },
+ "summary": {
+  "en": "Closed 21 accepted requirements from your issues. R-087: the preview now sits on a glass backdrop with no padding; the board fits its content. R-088: entering Picture-in-Picture closes the preview so the folder is usable (simulated in tests; real Chrome/Safari needs your check). R-096: share pages now show images inline (video, audio, PDF and Markdown already did). R-097: Google sign-in errors now say which Firebase setting to change; the likely cause is that the authorized-domains list rejects LAN IP addresses, unconfirmed. Web app 271 tests pass.",
+  "zh": "已将你提交的 21 项需求标记为完成。R-087：预览改为玻璃质感背景、无内边距，画板贴合内容。R-088：进入画中画后预览自动关闭，文件夹可正常操作（测试中为模拟，真实 Chrome/Safari 需你验证）。R-096：分享页现在直接显示图片（视频、音频、PDF、Markdown 之前已支持）。R-097：Google 登录错误现在会提示该改哪项 Firebase 设置；可能原因是授权域名不接受局域网 IP，尚未证实。网页 271 项测试通过。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "4 items in review",
+   "zh": "4 项待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screenshots",
+    "zh": "截图"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/R-087-wide-video.png",
+      "alt": {
+       "en": "R-087-wide-video",
+       "zh": "R-087-wide-video"
+      },
+      "title": {
+       "en": "R-087-wide-video",
+       "zh": "R-087-wide-video"
+      }
+     },
+     {
+      "src": "shots/R-087-pdf.png",
+      "alt": {
+       "en": "R-087-pdf",
+       "zh": "R-087-pdf"
+      },
+      "title": {
+       "en": "R-087-pdf",
+       "zh": "R-087-pdf"
+      }
+     },
+     {
+      "src": "shots/R-087-tall-image.png",
+      "alt": {
+       "en": "R-087-tall-image",
+       "zh": "R-087-tall-image"
+      },
+      "title": {
+       "en": "R-087-tall-image",
+       "zh": "R-087-tall-image"
+      }
+     },
+     {
+      "src": "shots/R-096-share-image.png",
+      "alt": {
+       "en": "R-096-share-image",
+       "zh": "R-096-share-image"
+      },
+      "title": {
+       "en": "R-096-share-image",
+       "zh": "R-096-share-image"
+      }
+     },
+     {
+      "src": "shots/R-096-share-markdown.png",
+      "alt": {
+       "en": "R-096-share-markdown",
+       "zh": "R-096-share-markdown"
+      },
+      "title": {
+       "en": "R-096-share-markdown",
+       "zh": "R-096-share-markdown"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified",
+    "zh": "验证"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Web app: build ok, 271 tests pass (new: PiP handoff, share page, Firebase error mapping). Manager site: build, 11 tests, link check pass.",
+      "zh": "网页：构建成功，271 项测试通过（新增：画中画交接、分享页、Firebase 错误映射）。报告站：构建、11 项测试与链接检查通过。"
+     },
+     {
+      "en": "Not verified: real Picture-in-Picture (simulated events only), video/audio/PDF share pages in a browser (unit tests only), and the Google sign-in cause (screenshot could not be read; no live Firebase test).",
+      "zh": "未验证：真实画中画（仅模拟事件）、浏览器中的视频/音频/PDF 分享页（仅单元测试）、Google 登录失败原因（截图无法读取，未做 Firebase 实机测试）。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "For you",
+    "zh": "需要你"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Google sign-in (R-097)",
+       "zh": "Google 登录（R-097）"
+      },
+      "text": {
+       "en": "Open the box by a domain name (not an IP), add it under Authentication, Settings, Authorized domains, then retry and tell us which message appears.",
+       "zh": "用域名（不是 IP）打开本机，在 Authentication → Settings → Authorized domains 添加该域名后重试，并告诉我们出现的提示。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Please check by hand",
+       "zh": "请手动验证"
+      },
+      "text": {
+       "en": "Real Picture-in-Picture in Chrome and Safari (R-088). Waiting on you: A-015 and A-014.",
+       "zh": "在 Chrome 和 Safari 中试真实画中画（R-088）。仍在等你：A-015 与 A-014。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

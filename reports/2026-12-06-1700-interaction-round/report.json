@@ -1,0 +1,207 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "Interaction round: folders, drag and drop, preview",
+  "zh": "交互改进一轮：文件夹、拖放、预览"
+ },
+ "summary": {
+  "en": "Your interaction requests are built and waiting for your review: New folder is always available (R-084), drag items into folders (R-085), a click on empty space deselects (R-086), a click outside the preview closes it (R-087), a Picture-in-Picture video no longer keeps playing (R-088), and the registration approval message now reaches the Telegram admin (R-090, please retest). The PDF preview fix (R-082) and the Sign out button in the drawer (R-006) are also in review. R-030, R-031, R-032 and R-066 are accepted by you and done. Screenshots come from a headless browser run against the real server; nobody has clicked through these screens by hand yet.",
+  "zh": "你提出的交互需求已完成，等待你验收：新建文件夹始终可用（R-084）、把项目拖进文件夹（R-085）、点击空白处取消选择（R-086）、点击预览外部关闭预览（R-087）、画中画视频不再继续播放（R-088），以及注册审批消息现在会发到 Telegram 管理员（R-090，请重新测试）。PDF 预览修复（R-082）和抽屉里的退出登录按钮（R-006）也在待验收中。R-030、R-031、R-032、R-066 已由你验收，状态为完成。截图来自无头浏览器对真实服务器的运行；这些界面尚无人工逐一点过。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "Needs your review",
+   "zh": "待你验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "changes",
+   "title": {
+    "en": "What changed",
+    "zh": "有什么变化"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**R-084 (review):** *New folder* is in the toolbar of every folder view (and the phone add menu) and in the menu of the empty area; it opens an inline name field with the name selected.",
+      "zh": "**R-084（待验收）：**每个文件夹视图的工具栏（手机上在添加菜单里）和空白区域菜单都有*新建文件夹*；它会打开已选中名称的行内输入框。"
+     },
+     {
+      "en": "**R-085 (review):** drag a file, a folder or the selection onto a folder, a breadcrumb or a sidebar folder to move it; the target highlights, and an Undo toast moves the items back. The Move button stays for keyboard and touch.",
+      "zh": "**R-085（待验收）：**把文件、文件夹或所选项目拖到文件夹、面包屑或侧边栏文件夹上即可移动；目标会高亮，撤销提示可移回。移动按钮仍保留给键盘和触屏。"
+     },
+     {
+      "en": "**R-086 (review):** clicking empty space in the file area clears the selection, in grid, list, phone width and Photos.",
+      "zh": "**R-086（待验收）：**点击文件区空白处会清除选择，适用于网格、列表、手机宽度和照片模式。"
+     },
+     {
+      "en": "**R-087 (review):** on desktop and tablet the preview is a layer with a margin; clicking the backdrop closes it, and a Markdown file with unsaved edits asks before closing.",
+      "zh": "**R-087（待验收）：**桌面和平板上预览是带边距的浮层，点击背景即可关闭；有未保存修改的 Markdown 文件关闭前会先询问。"
+     },
+     {
+      "en": "**R-088 (review):** the Picture-in-Picture video bug is fixed so only one media element plays.",
+      "zh": "**R-088（待验收）：**已修复画中画视频的问题，同一时间只会播放一个媒体。"
+     },
+     {
+      "en": "**R-089 (review):** the designer's interaction checklist is written into the design system.",
+      "zh": "**R-089（待验收）：**设计师的交互检查清单已写入设计系统。"
+     },
+     {
+      "en": "**R-090 (review):** register approvals now reach the Telegram admin. Please register a test account and tell me whether the message arrives on your phone.",
+      "zh": "**R-090（待验收）：**注册审批现在会发到 Telegram 管理员。请注册一个测试账号，告诉我手机是否收到消息。"
+     },
+     {
+      "en": "**R-082 (review, reopened):** the PDF preview fix. **R-006 (review):** Sign out is visible in the drawer and sidebar.",
+      "zh": "**R-082（待验收，已重新打开）：**PDF 预览修复。**R-006（待验收）：**退出登录在抽屉和侧边栏中可见。"
+     },
+     {
+      "en": "**Done:** R-030, R-031, R-032 and R-066 accepted by you.",
+      "zh": "**完成：**R-030、R-031、R-032、R-066 已由你验收。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "What it looks like",
+    "zh": "界面截图"
+   },
+   "intro": {
+    "en": "Headless browser screenshots against the real server.",
+    "zh": "对真实服务器运行的无头浏览器截图。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/R-084-new-folder-full-folder.png",
+      "alt": {"en": "New folder in a folder with many items", "zh": "在已有很多项目的文件夹中新建文件夹"},
+      "title": {"en": "New folder in a folder with many items", "zh": "在已有很多项目的文件夹中新建文件夹"}
+     },
+     {
+      "src": "shots/R-085-drop-target-highlight.png",
+      "alt": {"en": "Dragging a file onto a folder", "zh": "把文件拖到文件夹上"},
+      "title": {"en": "Dragging a file onto a folder", "zh": "把文件拖到文件夹上"}
+     },
+     {
+      "src": "shots/R-085-moved-toast.png",
+      "alt": {"en": "After the drop, with Undo", "zh": "放下后，带撤销提示"},
+      "title": {"en": "After the drop, with Undo", "zh": "放下后，带撤销提示"}
+     },
+     {
+      "src": "shots/r087-image-desktop.png",
+      "alt": {"en": "Image preview as a layer", "zh": "图片预览浮层"},
+      "title": {"en": "Image preview as a layer", "zh": "图片预览浮层"}
+     },
+     {
+      "src": "shots/r087-markdown-unsaved-desktop.png",
+      "alt": {"en": "Unsaved Markdown asks before closing", "zh": "未保存的 Markdown 关闭前会询问"},
+      "title": {"en": "Unsaved Markdown asks before closing", "zh": "未保存的 Markdown 关闭前会询问"}
+     },
+     {
+      "src": "shots/r082-pdf-desktop.png",
+      "alt": {"en": "PDF preview", "zh": "PDF 预览"},
+      "title": {"en": "PDF preview", "zh": "PDF 预览"}
+     },
+     {
+      "src": "shots/r006-signout-1600.png",
+      "alt": {"en": "Sign Out in the sidebar", "zh": "侧边栏中的退出登录"},
+      "title": {"en": "Sign Out in the sidebar", "zh": "侧边栏中的退出登录"}
+     }
+    ]
+   }
+  },
+  {
+   "id": "checks",
+   "title": {
+    "en": "What was checked",
+    "zh": "检查了什么"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Last recorded counts: web app 240 unit tests, cargo 241 + 76 + 12 + 7 tests. These come from the project log and were not rerun for this report.",
+      "zh": "最近记录的数量：网页应用 240 个单元测试，cargo 241 + 76 + 12 + 7 个测试。这些来自项目日志，本报告未重新运行。"
+     },
+     {
+      "en": "The browser end-to-end tests were adapted to the new interactions.",
+      "zh": "浏览器端到端测试已按新交互调整。"
+     },
+     {
+      "en": "Screenshots were captured headless; no one has used these features by hand yet, so please try them.",
+      "zh": "截图为无头浏览器采集；尚无人手工使用这些功能，请你试用。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bugs",
+   "title": {
+    "en": "Open bugs",
+    "zh": "未解决的缺陷"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {"en": "B-014: Library list overlap (P2)", "zh": "B-014：资料库列表重叠（P2）"},
+      "text": {"en": "On phone and tablet the count and chevron overlap the labels in the Photos Library list, because the class name is shared with the Files list view. Open.", "zh": "在手机和平板上，照片资料库列表的数量和箭头会盖住标签，原因是类名与文件列表视图共用。未解决。"}
+     },
+     {
+      "tone": "info",
+      "title": {"en": "B-012: Escape in Photos (P3)", "zh": "B-012：照片中的 Esc（P3）"},
+      "text": {"en": "Escape does not clear the selection while the day tick has focus. A test fails on purpose until it is fixed. Open.", "zh": "当日期勾选框有焦点时，Esc 不会清除选择。修复前有一个测试会故意失败。未解决。"}
+     },
+     {
+      "tone": "info",
+      "title": {"en": "B-013: Photos viewer swipe (P4)", "zh": "B-013：照片查看器滑动（P4）"},
+      "text": {"en": "On phone, a swipe in the first instant after opening the viewer can close it. Seen only with synthetic touch; the cause is not verified. Open.", "zh": "在手机上，打开查看器后的瞬间滑动可能会关闭它。仅在模拟触摸下出现，原因未验证。未解决。"}
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "Needs you",
+    "zh": "需要你"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "block",
+      "title": {"en": "A-014: choose an icon (Q, R, S or T)", "zh": "A-014：选择图标（Q、R、S 或 T）"},
+      "text": {"en": "Still pending on the Decisions page.", "zh": "仍在决策页等待。"}
+     },
+     {
+      "tone": "info",
+      "title": {"en": "A-005 and A-007", "zh": "A-005 与 A-007"},
+      "text": {"en": "Both are marked approved in the approvals file (A-005 on 2026-12-06 with the registration bug report, A-007 on 2026-12-02); no action is needed unless you say otherwise.", "zh": "审批记录中两项均已标记为批准（A-005 于 2026-12-06，附注册缺陷报告；A-007 于 2026-12-02）；除非你另有说明，无需操作。"}
+     },
+     {
+      "tone": "info",
+      "title": {"en": "R-073: Firebase sign-in in progress", "zh": "R-073：Firebase 登录进行中"},
+      "text": {"en": "A-011 is approved. The backend verifier work is in progress; the Google button is not wired yet.", "zh": "A-011 已批准。后端校验器工作进行中；Google 按钮尚未接入。"}
+     },
+     {
+      "tone": "info",
+      "title": {"en": "Please retest R-090", "zh": "请重新测试 R-090"},
+      "text": {"en": "Register a new account and check that the approval message reaches Telegram.", "zh": "注册一个新账号，确认审批消息会发到 Telegram。"}
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -26,6 +26,15 @@ interface RequestOptions {
   adminPassword?: string
 }
 
+let language = 'en'
+
+/** The UI's own selected language (`en`, `zh-Hans`, `zh-Hant`): sent as `Accept-Language` on every API request, so the server names places in it. */
+export function setApiLanguage(next: string): void {
+  language = next
+}
+
+export const acceptLanguage = (): string => language
+
 let onUnauthorized: (() => void) | undefined
 
 /** The session registers here so that any 401 returns the user to sign-in. */
@@ -54,6 +63,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       credentials: 'same-origin',
       signal,
       headers: {
+        'Accept-Language': language,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(text === undefined ? {} : { 'Content-Type': 'text/plain; charset=utf-8' }),
         ...headers,
