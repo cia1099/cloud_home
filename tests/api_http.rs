@@ -6058,6 +6058,191 @@ fn places_group_by_country_and_city_and_map_points_are_owner_only() {
 }
 
 #[test]
+fn place_names_are_localized_by_accept_language_with_english_fallback() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let jpg = |date: &str, gps: (f64, f64)| exif_jpeg("Canon", "R5", date, Some(gps));
+    srv.upload(
+        &alice,
+        None,
+        "tokyo.jpg",
+        &jpg("2022:01:01 12:00:00", (35.69, 139.69)),
+    );
+    srv.upload(
+        &alice,
+        None,
+        "nyc.jpg",
+        &jpg("2021:01:01 12:00:00", (40.714, -74.006)),
+    );
+    // 数据里没有中文名的城市：退回英文名。
+    srv.upload(
+        &alice,
+        None,
+        "paris-us.jpg",
+        &jpg("2020:01:01 12:00:00", (33.661, -95.556)),
+    );
+    eventually("地点读完", || {
+        srv.get(&alice, "/photos/places").data()["pending"] == 0
+    });
+
+    let city_names = |lang: Option<&str>| -> Vec<(String, String)> {
+        let h: Vec<(&str, &str)> = lang.map(|l| ("Accept-Language", l)).into_iter().collect();
+        let r = srv.call_h(Some(&alice), "GET", "/photos/places", None, &h);
+        assert_eq!(r.status, 200, "{}", r.body);
+        let mut v = Vec::new();
+        for country in r.data()["countries"].as_array().unwrap() {
+            for c in country["cities"].as_array().unwrap() {
+                v.push((
+                    c["place"].as_str().unwrap().to_string(),
+                    c["name"].as_str().unwrap().to_string(),
+                ));
+            }
+        }
+        v.sort();
+        v
+    };
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    // `place` 是不变的筛选键；`name` 随语言变。
+    assert_eq!(
+        city_names(None),
+        [
+            pair("New York City, US", "New York City"),
+            pair("Paris, US", "Paris"),
+            pair("Tokyo, JP", "Tokyo")
+        ]
+    );
+    assert_eq!(city_names(Some("en-US,en;q=0.9")), city_names(None));
+    assert_eq!(
+        city_names(Some("zh-CN,zh;q=0.9,en;q=0.8")),
+        [
+            pair("New York City, US", "纽约市"),
+            pair("Paris, US", "Paris"),
+            pair("Tokyo, JP", "东京")
+        ]
+    );
+    assert_eq!(
+        city_names(Some("zh-Hant-TW")),
+        [
+            pair("New York City, US", "紐約市"),
+            pair("Paris, US", "Paris"),
+            pair("Tokyo, JP", "東京")
+        ]
+    );
+
+    // 照片条目里的 `place_name` 同样本地化，`place` 保持英文键。
+    let r = srv.call_h(
+        Some(&alice),
+        "GET",
+        "/photos",
+        None,
+        &[("Accept-Language", "zh-TW")],
+    );
+    let items = r.data()["items"].as_array().unwrap().clone();
+    let tokyo = items.iter().find(|i| i["name"] == "tokyo.jpg").unwrap();
+    assert_eq!(tokyo["place"], "Tokyo, JP");
+    assert_eq!(tokyo["place_name"], "東京");
+    let r = srv.get(&alice, "/photos");
+    let tokyo = r.data()["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["name"] == "tokyo.jpg")
+        .unwrap()
+        .clone();
+    assert_eq!(tokyo["place_name"], "Tokyo");
+}
+
+#[test]
+fn maps_provider_choice_is_per_account_and_config_reports_the_effective_provider() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("ch-api-{}", uuid::Uuid::new_v4()));
+    let cfg = dir.join("home/.config/cloud_home");
+    std::fs::create_dir_all(&cfg).unwrap();
+    let f = cfg.join("maps.env");
+    std::fs::write(
+        &f,
+        "MAPS_GOOGLE_API_KEY=g-key\nMAPS_AMAP_KEY=a-key\nMAPS_AMAP_SECURITY_CODE=SECRET-CODE\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let home = dir.join("home");
+    let srv = Server::start_in(dir, &[("HOME", home.to_str().unwrap())]);
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+
+    let cfg_for = |who: &Acct, lang: &str| {
+        let r = srv.call_h(
+            Some(who),
+            "GET",
+            "/maps/config",
+            None,
+            &[("Accept-Language", lang)],
+        );
+        assert_eq!(r.status, 200, "{}", r.body);
+        (
+            r.data()["choice"].as_str().unwrap().to_string(),
+            r.data()["effective_provider"].as_str().unwrap().to_string(),
+        )
+    };
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+
+    // 没选过：谷歌，简体中文界面是高德，繁體仍是谷歌。
+    assert_eq!(
+        srv.get(&alice, "/me/photos-settings").data()["maps_provider"],
+        "unset"
+    );
+    assert_eq!(cfg_for(&alice, "en"), pair("unset", "google"));
+    assert_eq!(cfg_for(&alice, "zh-CN"), pair("unset", "amap"));
+    assert_eq!(cfg_for(&alice, "zh-TW"), pair("unset", "google"));
+    // 没有 Accept-Language 头：英文。
+    let r = srv.get(&alice, "/maps/config");
+    assert_eq!(r.data()["effective_provider"], "google");
+
+    // 选了就按选的，不看语言；选择存在账户上（换设备 / 换语言都一样）。
+    let patch = |who: &Acct, v: &str| {
+        srv.call(
+            Some(who),
+            "PATCH",
+            "/me/photos-settings",
+            Some(&json!({"maps_provider": v})),
+        )
+    };
+    let r = patch(&alice, "google");
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["maps_provider"], "google");
+    assert_eq!(cfg_for(&alice, "zh-CN"), pair("google", "google"));
+    patch(&alice, "amap");
+    assert_eq!(cfg_for(&alice, "en"), pair("amap", "amap"));
+    assert_eq!(
+        srv.get(&alice, "/me/photos-settings").data()["maps_provider"],
+        "amap"
+    );
+
+    // 隔离：鲍勃不受影响；也不能替别人改（接口只作用于调用者本人）。
+    assert_eq!(cfg_for(&bob, "en"), pair("unset", "google"));
+    assert_eq!(
+        srv.get(&bob, "/me/photos-settings").data()["maps_provider"],
+        "unset"
+    );
+
+    // 改别的设置不动地图选择；unset 清除选择回到默认。
+    let r = srv.call(
+        Some(&alice),
+        "PATCH",
+        "/me/photos-settings",
+        Some(&json!({"organize_by_month": true})),
+    );
+    assert_eq!(r.data()["maps_provider"], "amap");
+    assert_eq!(patch(&alice, "unset").data()["maps_provider"], "unset");
+    assert_eq!(cfg_for(&alice, "zh-Hans"), pair("unset", "amap"));
+
+    // 非法值被拒绝，且不改变已存的选择。
+    patch(&alice, "google");
+    assert!(patch(&alice, "apple").status >= 400);
+    assert_eq!(cfg_for(&alice, "en"), pair("google", "google"));
+}
+
+#[test]
 fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     use std::os::unix::fs::PermissionsExt;
     let make = |mode: u32, text: Option<&str>| {
@@ -6084,6 +6269,7 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     // 没有文件：正常启动，没有服务商，代理 404。
     let (srv, who) = make(0o600, None);
     assert!(providers(&srv, &who).is_empty());
+    assert!(srv.get(&who, "/maps/config").data()["effective_provider"].is_null());
     assert_eq!(
         srv.get(&who, "/maps/amap/service/v3/geocode/regeo").status,
         404
@@ -6118,6 +6304,22 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     assert_eq!(p.len(), 1);
     assert_eq!(p[0]["id"], "google");
     assert!(p[0]["map_id"].is_null());
+    // 只配置一家：即使语言是简体中文或账户选了另一家，生效的也是这一家。
+    srv.call(
+        Some(&who),
+        "PATCH",
+        "/me/photos-settings",
+        Some(&json!({"maps_provider": "amap"})),
+    );
+    let r = srv.call_h(
+        Some(&who),
+        "GET",
+        "/maps/config",
+        None,
+        &[("Accept-Language", "zh-CN")],
+    );
+    assert_eq!(r.data()["choice"], "amap");
+    assert_eq!(r.data()["effective_provider"], "google");
 
     // 别人读得到的文件整份忽略，服务照常启动。
     let (srv, who) = make(0o644, Some(text));

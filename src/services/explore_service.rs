@@ -210,12 +210,7 @@ pub async fn duplicates(db: &Db, owner_id: &str, lang: Lang) -> AppResult<Duplic
 }
 
 /// 占空间最大的照片，大的在前。
-pub async fn largest(
-    db: &Db,
-    owner_id: &str,
-    limit: i64,
-    lang: Lang,
-) -> AppResult<Vec<PhotoItem>> {
+pub async fn largest(db: &Db, owner_id: &str, limit: i64, lang: Lang) -> AppResult<Vec<PhotoItem>> {
     let mut q = photo_service::photo_query(
         db,
         owner_id,
