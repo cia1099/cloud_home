@@ -47,6 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   LAST_SIGN_IN_METHOD`). `POST /me/sessions/seen` clears the *Not you?* flag of other
   sessions once the Devices page was viewed (it still expires after 7 days). Migration
   `…0021_add_security_followups.sql`.
+- **Security follow-ups (R-103, UI).** The new-device wait asks for the 4-digit code
+  after Approve (tries left shown, locked after three wrong codes); Settings lists
+  linked Google/Apple methods with *Unlink* (chat approval wait, or a password/Google
+  re-confirmation when no chat is connected); the admin Accounts list has *Remove Chat
+  Link*; a dismissible bar tells a member an administrator disconnected their chat; the
+  Devices page marks sessions as seen.
 - **Place card and Directions on the Photos map (R-099, UI).** A click on a pin, a
   cluster or any empty point of the map opens a place card: the name (the provider's
   address lookup in the browser, with the offline city and country shown first and
