@@ -45,3 +45,34 @@ Actual: the card unmounts, `document.activeElement` is `BODY`, map keyboard shor
 
 Card on pin, cluster (4 photos; Zoom In zooms and closes; no Zoom In for a pin at one spot), empty point (drag does not open it); Google Directions href (no origin; Paris WGS-84, Beijing shifted); AMap href (Beijing GCJ-02 shifted, Taipei not); phone bottom sheet (full width, bottom-anchored, pin lifted above it); Esc order grid then card in the Map view; lightbox card with 13 photos, Directions, See All, jump to another photo.
 Not covered: real provider SDKs and real geocoding (fake SDKs only, by design); the `geo:` link on touch devices without a provider (needs a no-provider touch context; the unit test `PlaceCard.test.tsx` covers the href).
+
+# Split view (CHG 2026-12-10), tester run
+
+Tests: `e2e/ui/r099.test.ts`, groups "Map split view, desktop" and "Map split view, phone" (fake Google SDK, real server, real Chromium; 1280 px wide and 390 x 844 touch). Run: `cd e2e/ui && bun test r099.test.ts --timeout 120000` (needs `cargo build` and `bun run build` in `ui/` first). Pictures: `plan/media/R-099-split/`. BUG-4 and BUG-5 are red on purpose and go green when fixed.
+
+## BUG-4 (medium, keyboard): Esc does not clear the selection after a drag box
+
+Test: "Esc clears the selection after a drag box (BUG-4 in plan/bugs-R-099.md)".
+
+Steps: Photos > Map (desktop width), in the grid press the mouse on empty space right of a tile and drag a box over two tiles (they become selected, bar shows "2 selected"), press Esc.
+Expected (design/photos-map-spec.md line 274 and 341): Esc clears the selection.
+Actual: selection stays. `document.activeElement` is `DIV.content` (the page's content container, outside the split view's root), so neither the root `onKeyDown` nor the window listener (which only handles `event.target === document.body`) sees the key. Esc after a tick click or after "Select All in This Area" works (focus is inside the split view then). Cmd/Ctrl+A after the box has the same gap.
+
+## BUG-5 (medium, phone): dragging the sheet to full empties the grid ("0 photos in this area")
+
+Test: "the sheet at full height keeps the photos of the area (BUG-5 in plan/bugs-R-099.md)".
+
+Steps: phone width (390 x 844), Photos > Map, wait for "7 photos in this area", drag the sheet handle up to the top (mouse drag in small steps, release at the top) so the slider reads "Fully open".
+Expected (spec section 13.7, "At the full snap the map is hidden: the grid keeps the last area and does not update"): still 7 photos.
+Actual: header says "0 photos in this area" with the "No photos in this area" state. At that moment `.sp-map` is 390 x 0 px and the (fake) map was moved 55 times while the sheet grew (`cameras` log, zoom 1). Dragging the sheet back down brings the 7 photos back. Opening the full snap with the keyboard (ArrowUp on the slider) keeps the 7 photos, so only the drag path loses them. Evidence: first run's screenshot showed the empty state at full snap. Not checked with a real finger or a real provider SDK (fake SDK only), so the camera moves may differ with Google's map.
+
+## Notes (not bugs)
+
+- Dragging the sheet with a mouse selects the header text (visible in a screenshot: "7 photos in this area" highlighted). A mouse drag also only follows while the pointer is over the handle until the 4 px threshold is passed (a finger is captured implicitly); the test drags in small steps from the middle of the handle.
+- `Tokyo` pin (two photos at exactly one point) has no zoom-in target, so double click does nothing there; the tests zoom to the Paris cluster instead.
+
+## Covered (split view) and passing
+
+Desktop: side by side layout; grid = photos of the visible area, newest first; follows zoom (double click on a cluster, Show All Photos) and pan (drag, three positions); pin and cluster click scrolls the grid to the photos (Oslo below the fold, then Rome back to the top), lights only those tiles, a second click clears; grid hover lights the pin, tick/Ctrl/Shift selection shows counts on the pins, Esc clears; Select All in This Area, outside-area count with Select All adding only the area; Ctrl+A, drag box, click opens the lightbox in the grid order; Share needs exactly one photo; Move to Trash removes from grid and pins and the API, Undo restores and reselects; empty area state and Show All Photos; Bob sees only his photo.
+Phone: map above sheet, no divider, half snap default, handle drag to collapsed and full, slider keys; pin tap scrolls the sheet and lights photos; Select, tap toggle, Select All in This Area, Move to Trash, Undo; dark and zh-Hant.
+Not covered: Download and Add to Album buttons are only checked to be enabled (not run); the lightbox place card on the split grid; the divider drag/arrow keys (width preference); real touch gestures (long press menu); real provider SDKs.

@@ -1,4 +1,5 @@
-// R-099 Photos "By Place" and the Map in a real browser against the real server, with a FAKE map provider:
+// R-099 Photos "By Place" and the Map split view (map plus a grid of the photos in the visible area) in a real browser
+// against the real server, with a FAKE map provider:
 // the Google Maps script request is answered by the test (a tiny stand-in SDK), so no network and no key are needed.
 // The server reads its provider list from $HOME/.config/cloud_home/maps.env: server A gets a throwaway HOME with a fake key,
 // server B has no HOME at all (no provider configured).
@@ -33,19 +34,30 @@ const ALICE: Shot[] = [
   { name: 'nogps-1.jpg', date: '2024:09:01 10:00:00', gps: null },
   { name: 'nogps-2.jpg', date: '2020:01:01 10:00:00', gps: null },
 ]
-// Thirteen photos within 20 m in London: more than the strip of a place card holds, so the card offers See All.
+// Thirteen photos within 20 m in London, one per day.
 const CAROL: Shot[] = Array.from({ length: 13 }, (_, i) => ({ name: `london-${i + 1}.jpg`, date: `2024:08:${String(i + 1).padStart(2, '0')} 10:00:00`, gps: [51.5007 + i * 0.00001, -0.1246] }))
 // What the AMap site holds: one photo in Beijing (inside mainland China) and one in Taipei (not converted).
 const ASIA: Shot[] = [
   { name: 'beijing-a.jpg', date: '2024:05:01 10:00:00', gps: [39.9042, 116.4074] },
   { name: 'taipei-a.jpg', date: '2024:05:02 10:00:00', gps: [25.033, 121.5654] },
 ]
+// Twenty photos in Rome (one per day, 2024) and three in Oslo (2020): the grid is tall, and the Oslo photos sit below the fold.
+const DANA: Shot[] = [
+  ...Array.from({ length: 20 }, (_, i): Shot => ({ name: `rome-${i + 1}.jpg`, date: `2024:06:${String(i + 1).padStart(2, '0')} 10:00:00`, gps: [41.9028 + i * 0.00002, 12.4964] })),
+  ...Array.from({ length: 3 }, (_, i): Shot => ({ name: `oslo-${i + 1}.jpg`, date: `2020:01:${String(i + 1).padStart(2, '0')} 10:00:00`, gps: [59.9139, 10.7522 + i * 0.00002] })),
+]
+// A small library the tests are free to move to Trash for good.
+const ERIN: Shot[] = Array.from({ length: 3 }, (_, i) => ({ name: `madrid-${i + 1}.jpg`, date: `2024:03:0${i + 1} 10:00:00`, gps: [40.4168 + i * 0.00002, -3.7038] }))
+// Four photos along one parallel, 0.2 degrees apart: a map at street level sees two of them, and a pan moves the pair.
+const FRANK: Shot[] = [0, 1, 2, 3].map((i) => ({ name: `row-${i + 1}.jpg`, date: `2024:0${i + 1}:01 10:00:00`, gps: [10, 0.2 * i] }))
 const BOB: Shot[] = [{ name: 'sydney-bob.jpg', date: '2024:06:01 10:00:00', gps: [-33.8688, 151.2093] }]
 // What By Place must show, newest first inside each section: France (4), Japan (2), China (1), then No Location.
 const PLACE_ORDER = ['paris-2.jpg', 'paris-3.jpg', 'paris-1.jpg', 'paris-4.jpg', 'tokyo-1.jpg', 'tokyo-2.jpg', 'beijing-1.jpg', 'nogps-1.jpg', 'nogps-2.jpg']
+/** The photos of ALICE with a position, newest first: what the grid shows when the whole map is in view. */
+const AREA_ORDER = ['tokyo-1.jpg', 'paris-2.jpg', 'paris-3.jpg', 'paris-1.jpg', 'paris-4.jpg', 'tokyo-2.jpg', 'beijing-1.jpg']
 const DATE_ORDER = ['nogps-1.jpg', 'tokyo-1.jpg', 'paris-2.jpg', 'paris-3.jpg', 'paris-1.jpg', 'paris-4.jpg', 'tokyo-2.jpg', 'beijing-1.jpg', 'nogps-2.jpg']
 
-/** Stand-in for the Google Maps JavaScript API: draws a flat colour, remembers how the app created it and where the camera went. */
+/** Stand-in for the Google Maps JavaScript API: draws a flat colour, pans when dragged, remembers how the app created it and where the camera went. */
 const FAKE_SDK = `(() => {
   const log = (window.__fakeMaps = { created: [], cameras: [] })
   class Map {
@@ -54,6 +66,17 @@ const FAKE_SDK = `(() => {
       el.dataset.fake = o.colorScheme
       el.style.background = o.colorScheme === 'DARK' ? '#223' : '#cde'
       log.created.push({ scheme: o.colorScheme, zoom: o.zoom, interactive: o.gestureHandling !== 'none' })
+      // A drag pans like the real map: the camera moves while the pointer does, and 'idle' fires when it is released.
+      const world = () => 256 * Math.pow(2, this.z)
+      const yOf = (lat) => (0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI)) * world()
+      const latOf = (y) => ((2 * Math.atan(Math.exp((0.5 - y / world()) * 2 * Math.PI)) - Math.PI / 2) * 180) / Math.PI
+      let from = null
+      el.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY, c: this.c } })
+      window.addEventListener('pointermove', (e) => {
+        if (!from) return
+        this.c = { lat: latOf(yOf(from.c.lat) - (e.clientY - from.y)), lng: from.c.lng - ((e.clientX - from.x) * 360) / world() }
+      })
+      window.addEventListener('pointerup', () => { if (from) { from = null; setTimeout(() => this.l.idle && this.l.idle(), 0) } })
     }
     getCenter() { return { lat: () => this.c.lat, lng: () => this.c.lng } }
     getZoom() { return this.z }
@@ -82,11 +105,11 @@ const FAKE_AMAP = `(() => {
   window.AMap = { Map, Geocoder, plugin: (names, ready) => ready() }
 })()`
 
+type Person = 'alice' | 'bob' | 'carol' | 'dana' | 'erin' | 'frank'
 interface Site {
   server: Server
+  people: Partial<Record<Person, Account>>
   alice: Account
-  bob: Account | null
-  carol: Account | null
   ids: Map<string, string>
 }
 
@@ -98,31 +121,29 @@ let withMaps: Site
 let noMaps: Site
 let amap: Site
 
-async function seed(server: Server, people: { alice: Shot[]; bob?: Shot[]; carol?: Shot[] }): Promise<Site> {
-  const alice = await register(server.url, 'alice', USER_PASSWORD)
-  const bob = people.bob ? await register(server.url, 'bob', USER_PASSWORD) : null
-  const carol = people.carol ? await register(server.url, 'carol', USER_PASSWORD) : null
+async function seed(server: Server, shots: Partial<Record<Person, Shot[]>>): Promise<Site> {
+  const people: Partial<Record<Person, Account>> = {}
   const ids = new Map<string, string>()
-  const put = async (who: Account, shots: Shot[]) => {
-    for (const [i, s] of shots.entries()) {
+  for (const [name, list] of Object.entries(shots) as [Person, Shot[]][]) {
+    const who = await register(server.url, name, USER_PASSWORD)
+    people[name] = who
+    for (const [i, s] of list.entries()) {
       const base = bases[i % bases.length]
       const bytes = s.gps ? withExifGps(base, s.date, s.gps[0], s.gps[1]) : withExifDate(base, s.date)
       ids.set(s.name, await upload(server.url, who, s.name, bytes, 'image/jpeg'))
     }
   }
-  const everyone: [Account, Shot[]][] = [[alice, people.alice], ...(bob ? ([[bob, people.bob!]] as [Account, Shot[]][]) : []), ...(carol ? ([[carol, people.carol!]] as [Account, Shot[]][]) : [])]
-  for (const [who, shots] of everyone) await put(who, shots)
   // The place and GPS are read in the background after the upload.
-  for (const [who, shots] of everyone) {
-    const count = shots.filter((s) => s.gps).length
+  for (const [name, list] of Object.entries(shots) as [Person, Shot[]][]) {
+    const count = list.filter((s) => s.gps).length
     for (let tries = 0; ; tries++) {
-      const points = await mapPoints(server, who)
+      const points = await mapPoints(server, people[name]!)
       if (points.length === count) break
-      if (tries > 100) throw new Error(`GPS of ${who.email} not read: ${points.length}/${count}`)
+      if (tries > 100) throw new Error(`GPS of ${name} not read: ${points.length}/${count}`)
       await Bun.sleep(100)
     }
   }
-  return { server, alice, bob, carol, ids }
+  return { server, people, alice: people.alice!, ids }
 }
 
 interface Point {
@@ -143,7 +164,7 @@ beforeAll(async () => {
   const env = join(home, '.config', 'cloud_home', 'maps.env')
   writeFileSync(env, 'MAPS_GOOGLE_API_KEY=FAKE_BROWSER_KEY\n')
   chmodSync(env, 0o600)
-  withMaps = await seed(await startServer({ HOME: home }), { alice: ALICE, bob: BOB, carol: CAROL })
+  withMaps = await seed(await startServer({ HOME: home }), { alice: ALICE, bob: BOB, carol: CAROL, dana: DANA, erin: ERIN, frank: FRANK })
   noMaps = await seed(await startServer(), { alice: ALICE })
   amapHome = mkdtempSync(join(tmpdir(), 'ch-amap-home-'))
   mkdirSync(join(amapHome, '.config', 'cloud_home'), { recursive: true })
@@ -168,10 +189,10 @@ afterAll(async () => {
 interface Opts {
   locale?: Locale
   scheme?: 'light' | 'dark'
-  who?: 'alice' | 'bob' | 'carol'
+  who?: Person
   /** Tall enough that every section of the sample library is on screen (the wall draws only what is visible). */
   tall?: boolean
-  /** A phone-sized window (the place card is a bottom sheet there). */
+  /** A phone-sized touch window (the split view is a map with a photo sheet there). */
   phone?: boolean
 }
 interface Opened {
@@ -186,6 +207,7 @@ async function open(site: Site, o: Opts = {}): Promise<Opened> {
     locale: BROWSER_LANG[o.locale ?? 'en'],
     colorScheme: o.scheme ?? 'light',
     viewport: o.phone ? { width: 390, height: 844 } : { width: 1280, height: o.tall ? 2600 : 800 },
+    hasTouch: o.phone ?? false,
   })
   ctx.setDefaultTimeout(15_000)
   opened.push(ctx)
@@ -198,7 +220,7 @@ async function open(site: Site, o: Opts = {}): Promise<Opened> {
       return sdk ? route.fulfill({ contentType: 'application/javascript', body: sdk }) : route.abort()
     },
   )
-  const who = o.who === 'bob' ? site.bob! : o.who === 'carol' ? site.carol! : site.alice
+  const who = site.people[o.who ?? 'alice']!
   expect((await ctx.request.post(site.server.url + '/api/v1/auth/login', { data: { identifier: who.email, password: USER_PASSWORD } })).status()).toBe(200)
   return { ctx, page: await ctx.newPage(), external }
 }
@@ -223,7 +245,12 @@ async function openMap(page: Page, site: Site): Promise<void> {
   await page.goto(site.server.url + '/photos')
   await radio(page, 'map').click()
   await page.getByRole('button', { name: t('map.turn_on') }).click()
+  await mapReady(page)
+}
+/** Pins draw before the provider's tiles are ready: wait for the provider to be done. */
+async function mapReady(page: Page): Promise<void> {
   await pins(page).first().waitFor()
+  await page.locator('.mp-chip.loading').waitFor({ state: 'detached' })
 }
 
 describe('By Date | By Place', () => {
@@ -275,7 +302,7 @@ describe('By Date | By Place', () => {
     await page.locator(`.ph[data-id="${withMaps.ids.get('beijing-1.jpg')}"]`).click({ position: { x: 20, y: 20 }, modifiers: ['Shift'] })
     expect(await page.locator('.ph[aria-selected="true"]').count()).toBeGreaterThan(0)
     await page.keyboard.press('Escape')
-    await page.locator(`.ph[data-id="${withMaps.ids.get('tokyo-2.jpg')}"]`).click()
+    await page.locator(`.ph[data-id="${withMaps.ids.get('tokyo-2.jpg')}"]`).dblclick()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor()
     await page.keyboard.press('ArrowRight')
@@ -315,7 +342,7 @@ describe('Map', () => {
     const config = await api(noMaps.server.url, '/maps/config', { token: noMaps.alice.token })
     expect(((await config.json()) as { data: { providers: unknown[] } }).data.providers).toEqual([])
     // The lightbox still shows the coordinates, with no map block.
-    await page.locator(`.ph[data-id="${noMaps.ids.get('paris-1.jpg')}"]`).click()
+    await page.locator(`.ph[data-id="${noMaps.ids.get('paris-1.jpg')}"]`).dblclick()
     await page.getByRole('dialog').waitFor()
     await page.keyboard.press('i')
     await page.locator('.mp-coords').waitFor()
@@ -364,10 +391,9 @@ describe('Map', () => {
     await page.goto(withMaps.server.url + '/photos')
     await radio(page, 'map', 'zh-Hant').click()
     await page.getByRole('button', { name: t('map.turn_on', undefined, 'zh-Hant') }).click()
-    await pins(page).first().waitFor()
+    await mapReady(page)
     expect((await fakeLog(page)).created[0].scheme).toBe('DARK')
     expect(external[0]).toContain('language=zh-TW')
-    expect(await page.locator('.mp-view').getAttribute('class')).toBeTruthy()
     await shot(page, 'r099-map-dark-hant', 'R-099')
   })
 
@@ -376,7 +402,7 @@ describe('Map', () => {
     await page.goto(withMaps.server.url + '/photos')
     await radio(page, 'map').waitFor()
     await waitTiles(page, 9)
-    await page.locator(`.ph[data-id="${withMaps.ids.get('beijing-1.jpg')}"]`).click()
+    await page.locator(`.ph[data-id="${withMaps.ids.get('beijing-1.jpg')}"]`).dblclick()
     await page.getByRole('dialog').waitFor()
     await page.keyboard.press('i')
     await page.getByText(t('lb.show_on_map')).waitFor() // map switched off on this device: a card, no tiles
@@ -384,7 +410,7 @@ describe('Map', () => {
     await page.keyboard.press('Escape')
     if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape') // the first Esc may close the info panel
     await page.getByRole('dialog').waitFor({ state: 'detached' })
-    await page.locator(`.ph[data-id="${withMaps.ids.get('nogps-1.jpg')}"]`).click()
+    await page.locator(`.ph[data-id="${withMaps.ids.get('nogps-1.jpg')}"]`).dblclick()
     await page.getByRole('dialog').waitFor()
     await page.keyboard.press('i')
     await page.locator('.lb-info').waitFor()
@@ -409,78 +435,6 @@ const directionsOf = (page: Page, locale: Locale = 'en') => card(page, locale).g
 const query = (href: string) => new URL(href).searchParams
 
 describe('place card', () => {
-  test('a pin opens the card: one photo, its coordinates, a strip, Directions; the map does not move; a photo opens the lightbox; Esc closes', async () => {
-    const { page } = await open(withMaps)
-    await openMap(page, withMaps)
-    const zoom = await lastZoom(page)
-    await pinOfPhoto(page, withMaps, 'beijing-1.jpg').click()
-    await card(page).waitFor()
-    expect(await lastZoom(page)).toBe(zoom)
-    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.one', { n: 1 }))
-    expect(await card(page).locator('.pc-meta .num').textContent()).toMatch(/39\.9\d+.*N.*116\.4\d+.*E/)
-    expect(await card(page).getByRole('button', { name: t('map.zoom_in') }).count()).toBe(0) // one photo: nothing to separate
-    await card(page).getByRole('heading', { name: 'Fake Square' }).waitFor() // the provider's name replaces the offline one
-    await card(page).getByText('1 Fake Street, Faketown').waitFor()
-    await shot(page, 'desktop-pin-card-light', 'R-099-card')
-    await card(page).getByRole('listitem').first().click()
-    await page.getByRole('dialog').first().waitFor()
-    expect(new URL(page.url()).searchParams.get('p')).toBe(withMaps.ids.get('beijing-1.jpg')!)
-  })
-
-  test('a cluster opens the card with its photos; Zoom In in the card zooms and closes it; a pin at one spot has no Zoom In', async () => {
-    const { page } = await open(withMaps)
-    await openMap(page, withMaps)
-    const fitted = await lastZoom(page)
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
-    expect(await lastZoom(page)).toBe(fitted) // opening the card does not zoom
-    await card(page).waitFor()
-    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.other', { n: 4 }))
-    expect(await card(page).getByRole('listitem').count()).toBe(4)
-    await card(page).getByRole('button', { name: t('map.zoom_in') }).click()
-    await page.waitForFunction((z) => (window as unknown as { __fakeMaps: { cameras: number[] } }).__fakeMaps.cameras.at(-1)! > z, fitted)
-    await card(page).waitFor({ state: 'detached' })
-
-    await page.getByRole('button', { name: t('map.fit') }).click()
-    await page.waitForFunction((z) => (window as unknown as { __fakeMaps: { cameras: number[] } }).__fakeMaps.cameras.at(-1)! <= z + 0.01, fitted)
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^2$/ }) }).click() // the two Tokyo photos share one spot
-    await card(page).waitFor()
-    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.other', { n: 2 }))
-    expect(await card(page).getByRole('button', { name: t('map.zoom_in') }).count()).toBe(0)
-    await page.keyboard.press('Escape')
-    await card(page).waitFor({ state: 'detached' })
-  })
-
-  test('Zoom In in the card leaves focus on the map, so the keyboard keeps working (BUG-3 in plan/bugs-R-099.md)', async () => {
-    const { page } = await open(withMaps)
-    await openMap(page, withMaps)
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
-    await card(page).getByRole('button', { name: t('map.zoom_in') }).click()
-    await card(page).waitFor({ state: 'detached' })
-    expect(await page.evaluate(() => document.activeElement?.closest('.mp-view') !== null)).toBe(true) // BUG-3 in plan/bugs-R-099.md: focus falls to the page
-  })
-
-  test('a click on an empty point of the map opens "nearby" for that point; a drag does not', async () => {
-    const { page } = await open(withMaps, { scheme: 'dark' })
-    await openMap(page, withMaps)
-    const wrap = page.locator('.mp-wrap')
-    const box = (await wrap.boundingBox())!
-    // Dragging from one empty point to another asks nothing.
-    await page.mouse.move(box.x + 30, box.y + 120)
-    await page.mouse.down()
-    await page.mouse.move(box.x + 140, box.y + 160, { steps: 5 })
-    await page.mouse.up()
-    expect(await card(page).count()).toBe(0)
-    await wrap.click({ position: { x: 30, y: 120 } })
-    await card(page).waitFor()
-    expect(await card(page).getByRole('heading').first().textContent()).not.toBe('')
-    await page.locator('.mp-spot').waitFor()
-    expect(await card(page).locator('.pc-sh span, .pc-none').first().textContent()).toMatch(/photo|No photos here/i)
-    expect(await card(page).locator('.pc-meta .num').textContent()).toMatch(/\d+\.\d+/)
-    await shot(page, 'desktop-spot-card-dark', 'R-099-card')
-    await page.keyboard.press('Escape')
-    await card(page).waitFor({ state: 'detached' })
-  })
-
   test('Directions: Google has the destination and no origin parameter; nothing is requested before the click', async () => {
     const { page, external } = await open(withMaps)
     await openMap(page, withMaps)
@@ -516,7 +470,7 @@ describe('place card', () => {
     await page.goto(amap.server.url + '/photos')
     await radio(page, 'map', 'zh-Hans').click()
     await page.getByRole('button', { name: t('map.turn_on', undefined, 'zh-Hans') }).click()
-    await pins(page).first().waitFor()
+    await mapReady(page)
     const points = await mapPoints(amap.server, amap.alice)
     const gpsOf = (name: string) => points.find((p) => p.id === amap.ids.get(name))!.gps
 
@@ -544,68 +498,11 @@ describe('place card', () => {
     expect(tlng).toBeCloseTo(tp.longitude, 5)
   })
 
-  test('on a phone the card is a bottom sheet and lifts the tapped point above it', async () => {
-    const { page } = await open(withMaps, { phone: true, scheme: 'dark' })
-    await openMap(page, withMaps)
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click()
-    const sheet = card(page)
-    await sheet.waitFor()
-    expect(await sheet.getAttribute('class')).toContain('sheet')
-    expect(await sheet.locator('.mp-grab').count()).toBe(1)
-    const vp = page.viewportSize()!
-    const rect = (await sheet.boundingBox())!
-    expect(rect.width).toBeGreaterThan(vp.width - 24)
-    expect(rect.y + rect.height).toBeGreaterThan(vp.height - 24) // anchored to the bottom edge
-    expect(rect.y).toBeGreaterThan(vp.height * 0.3) // but not covering the whole map
-    const pin = (await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).boundingBox())!
-    expect(pin.y + pin.height).toBeLessThan(rect.y) // the pin is still visible above the sheet
-    await shot(page, 'phone-sheet-dark', 'R-099-card')
-  })
-
-  test('Esc closes one layer at a time: the photo grid, then the card, in the Map view', async () => {
-    const { page } = await open(withMaps)
-    await openMap(page, withMaps)
-    await pins(page).filter({ has: page.locator('.mp-bdg', { hasText: /^4$/ }) }).click({ button: 'right' })
-    await page.getByRole('menuitem', { name: t('map.show_n.other', { n: 4 }) }).click()
-    await card(page).locator('.mp-grid').waitFor()
-    await page.keyboard.press('Escape')
-    await card(page).locator('.mp-grid').waitFor({ state: 'detached' })
-    await card(page).waitFor() // the card is still there
-    await page.keyboard.press('Escape')
-    await card(page).waitFor({ state: 'detached' })
-    expect(await page.locator('.mp-view').count()).toBe(1) // and Esc did not leave the Map view
-  })
-
-  test('lightbox place block opens the card; Esc closes its photo grid first, then the card', async () => {
-    const { page } = await open(withMaps, { who: 'carol', tall: true, scheme: 'dark' })
-    await page.goto(withMaps.server.url + '/photos')
-    await waitTiles(page, 13)
-    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).click()
-    const viewer = page.getByRole('dialog').first()
-    await viewer.waitFor()
-    await page.keyboard.press('i')
-    await page.locator('.mp-nmb').click()
-    await card(page).waitFor()
-    expect(await card(page).locator('.pc-sh span').textContent()).toBe(t('card.here.other', { n: 13 }))
-    expect(await card(page).getByRole('link', { name: t('card.directions') }).getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=51\.500\d+,-0\.124\d+$/)
-    await shot(page, 'desktop-lightbox-card-dark', 'R-099-card')
-    await card(page).getByRole('button', { name: t('card.see_all') }).first().click()
-    await card(page).locator('.mp-grid').waitFor()
-    expect(await card(page).locator('.mp-grid .mp-pt').count()).toBe(13)
-
-    await page.keyboard.press('Escape')
-    await card(page).locator('.mp-grid').waitFor({ state: 'detached' })
-    expect(await card(page).count()).toBe(1)
-    await page.keyboard.press('Escape')
-    await card(page).waitFor({ state: 'detached' })
-    expect(await viewer.evaluate((el) => el.contains(document.activeElement))).toBe(true) // BUG-1 in plan/bugs-R-099.md: focus falls to the page
-  })
-
   test('Esc keeps working down the lightbox layers: card, then info panel, then the lightbox (BUG-2 in plan/bugs-R-099.md)', async () => {
     const { page } = await open(withMaps, { who: 'carol', tall: true })
     await page.goto(withMaps.server.url + '/photos')
     await waitTiles(page, 13)
-    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).click()
+    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).dblclick()
     const viewer = page.getByRole('dialog').first()
     await viewer.waitFor()
     await page.keyboard.press('i')
@@ -623,7 +520,7 @@ describe('place card', () => {
     const { page } = await open(withMaps, { who: 'carol', tall: true })
     await page.goto(withMaps.server.url + '/photos')
     await waitTiles(page, 13)
-    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).click()
+    await page.locator(`.ph[data-id="${withMaps.ids.get('london-13.jpg')}"]`).dblclick()
     await page.getByRole('dialog').first().waitFor()
     await page.keyboard.press('i')
     await page.locator('.mp-nmb').click()
@@ -635,13 +532,409 @@ describe('place card', () => {
   })
 })
 
+/** The tests use a tall window so every tile is drawn; the picture is taken in a normal desktop window. */
+async function shotDesktop(page: Page, name: string): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await shot(page, name, 'R-099-split')
+}
+const tiles = (page: Page) => page.locator('.ag-t[role="option"]')
+const tileOf = (page: Page, site: Site, name: string) => page.locator(`.ag-t[data-id="${site.ids.get(name)}"]`)
+const pinCount = (page: Page, cls: string) => page.locator(`.mp-pins .mp-pin.${cls}`).count()
+const barCount = (page: Page) => page.locator('.sp-sel .sp-count')
+/** The file names in the order the area grid shows them (top to bottom, left to right). */
+async function areaNames(site: Site, page: Page): Promise<string[]> {
+  const byId = new Map([...site.ids].map(([name, id]) => [id, name]))
+  const ids = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.ag-t[role="option"]')].sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft).map((e) => e.dataset.id!),
+  )
+  return ids.map((id) => byId.get(id)!)
+}
+/** The grid follows the map once it has stopped, so the names are polled until they are the expected ones. */
+async function gridIs(site: Site, page: Page, expected: string[]): Promise<void> {
+  let seen: string[] = []
+  for (let tries = 0; tries < 100; tries++) {
+    seen = await areaNames(site, page)
+    if (JSON.stringify(seen) === JSON.stringify(expected)) return
+    await page.waitForTimeout(100)
+  }
+  expect(seen).toEqual(expected)
+}
+const inArea = (n: number) => t(n === 1 ? 'split.in_area.one' : 'split.in_area.other', { n })
+const selectedText = (n: number) => t(n === 1 ? 'photos.selected.one' : 'photos.selected.other', { n })
+const zoomIn = (page: Page) => page.getByRole('button', { name: t('map.zoom_in'), exact: true }).click()
+/** Drags the map as a finger or mouse would; the fake SDK pans while the pointer moves. */
+async function dragMap(page: Page, dx: number): Promise<void> {
+  const box = (await page.locator('.mp-wrap').boundingBox())!
+  const y = box.y + 40
+  const x = box.x + box.width / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx / 2, y, { steps: 5 })
+  await page.mouse.move(x + dx, y, { steps: 5 })
+  await page.mouse.up()
+}
+
+/** A box dragged from the empty space right of paris-3 up over paris-2 (each day has its own row): selects the two. */
+async function boxSelect(page: Page): Promise<void> {
+  const a = (await tileOf(page, withMaps, 'paris-2.jpg').boundingBox())!
+  const b = (await tileOf(page, withMaps, 'paris-3.jpg').boundingBox())!
+  expect(b.y).toBeGreaterThan(a.y)
+  const pane = (await page.locator('.ag-scroll').boundingBox())!
+  const from = { x: b.x + b.width + 8, y: b.y + b.height - 4 }
+  expect(from.x).toBeLessThan(pane.x + pane.width - 20)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(a.x + 6, a.y + 6, { steps: 8 })
+  await page.mouse.up()
+  expect(await page.locator('.ag-t[aria-selected="true"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))).toEqual(
+    expect.arrayContaining([withMaps.ids.get('paris-2.jpg')!, withMaps.ids.get('paris-3.jpg')!]),
+  )
+}
+
+describe('Map split view, desktop (map and photo grid side by side)', () => {
+  test('the grid shows the photos of the visible area, newest first, and follows zoom and pan', async () => {
+    const { page } = await open(withMaps, { tall: true })
+    await openMap(page, withMaps)
+    expect(await page.locator('.sp.wide').count()).toBe(1)
+    const mapBox = (await page.locator('.sp-map').boundingBox())!
+    const gridBox = (await page.locator('.sp-pane').boundingBox())!
+    expect(gridBox.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width - 1) // side by side: the grid is right of the map
+    expect(Math.abs(gridBox.y - mapBox.y)).toBeLessThan(80)
+    await gridIs(withMaps, page, AREA_ORDER) // the whole map in view: every photo with a position; the two without GPS are not in it
+    expect(await page.locator('.sp-count').first().textContent()).toBe(inArea(AREA_ORDER.length))
+    await shotDesktop(page, 'desktop-light-all')
+
+    // Zoom to the Paris pin (a double click): the four Paris photos, newest first; the other pins are out of the map.
+    await pinOfPhoto(page, withMaps, 'paris-2.jpg').dblclick()
+    await gridIs(withMaps, page, ['paris-2.jpg', 'paris-3.jpg', 'paris-1.jpg', 'paris-4.jpg'])
+    expect(await page.locator('.sp-count').first().textContent()).toBe(inArea(4))
+    expect(await pinOfPhoto(page, withMaps, 'tokyo-1.jpg').count()).toBe(0)
+
+    // Show All Photos: back to every photo.
+    await page.getByRole('button', { name: t('map.fit'), exact: true }).click()
+    await gridIs(withMaps, page, AREA_ORDER)
+    await pinOfPhoto(page, withMaps, 'paris-2.jpg').dblclick()
+    await gridIs(withMaps, page, ['paris-2.jpg', 'paris-3.jpg', 'paris-1.jpg', 'paris-4.jpg'])
+    await shotDesktop(page, 'desktop-light-zoomed')
+  })
+
+  test('panning the map changes the grid', async () => {
+    const { page } = await open(withMaps, { who: 'frank' })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg'])
+    await zoomIn(page)
+    await zoomIn(page)
+    await gridIs(withMaps, page, ['row-3.jpg', 'row-2.jpg']) // zoomed in on the middle: the two middle photos
+    await dragMap(page, -300) // dragging the map left moves the camera east
+    await gridIs(withMaps, page, ['row-3.jpg'])
+    await dragMap(page, 600)
+    await gridIs(withMaps, page, ['row-2.jpg'])
+    await dragMap(page, -900)
+    await gridIs(withMaps, page, ['row-4.jpg'])
+    expect(await page.locator('.sp-count').first().textContent()).toBe(inArea(1))
+  })
+
+  test('a pin or a cluster scrolls the grid to its photos and highlights them; a second click closes the card and the highlight', async () => {
+    const { page } = await open(withMaps, { who: 'dana' })
+    await openMap(page, withMaps)
+    await tiles(page).first().waitFor()
+    const scroller = page.locator('.ag-scroll')
+    expect(await scroller.evaluate((e) => e.scrollTop)).toBe(0)
+    expect(await tileOf(page, withMaps, 'oslo-3.jpg').count()).toBe(0) // below the fold: 23 photos in a pane 800 px high
+    expect(await page.locator('.ag-t.lit').count()).toBe(0)
+
+    await pinOfPhoto(page, withMaps, 'oslo-3.jpg').click()
+    await tileOf(page, withMaps, 'oslo-3.jpg').waitFor()
+    expect(await scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(0)
+    const lit = await page.locator('.ag-t.lit').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))
+    expect(lit.sort()).toEqual(['oslo-1.jpg', 'oslo-2.jpg', 'oslo-3.jpg'].map((n) => withMaps.ids.get(n)).sort())
+    expect(await pinOfPhoto(page, withMaps, 'oslo-3.jpg').getAttribute('aria-pressed')).toBe('true')
+    const inView = await tileOf(page, withMaps, 'oslo-3.jpg').evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      const c = e.closest('.ag-scroll')!.getBoundingClientRect()
+      return r.top >= c.top - 1 && r.bottom <= c.bottom + 1
+    })
+    expect(inView).toBe(true)
+    await shot(page, 'desktop-light-pin-open', 'R-099-split')
+
+    // The Rome cluster: the grid scrolls back to the top and lights the Rome photos only.
+    await pinOfPhoto(page, withMaps, 'rome-20.jpg').click()
+    await tileOf(page, withMaps, 'rome-20.jpg').waitFor()
+    await page.waitForFunction(() => document.querySelector('.ag-scroll')!.scrollTop === 0)
+    const romeLit = await page.locator('.ag-t.lit').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id!))
+    const romeIds = new Set(Array.from({ length: 20 }, (_, i) => withMaps.ids.get(`rome-${i + 1}.jpg`)!))
+    expect(romeLit.length).toBeGreaterThan(0)
+    expect(romeLit.every((id) => romeIds.has(id))).toBe(true)
+
+    // The same pin again closes the place: nothing is lit.
+    await pinOfPhoto(page, withMaps, 'rome-20.jpg').click()
+    await page.waitForFunction(() => document.querySelectorAll('.ag-t.lit').length === 0)
+    expect(await pinOfPhoto(page, withMaps, 'rome-20.jpg').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  test('hovering and selecting photos in the grid highlights their pins', async () => {
+    const { page } = await open(withMaps, { tall: true })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, AREA_ORDER)
+    expect(await pinCount(page, 'hot')).toBe(0)
+    await tileOf(page, withMaps, 'tokyo-1.jpg').hover()
+    await page.waitForFunction(() => document.querySelectorAll('.mp-pin.hot').length === 1)
+    expect(await pinOfPhoto(page, withMaps, 'tokyo-1.jpg').getAttribute('class')).toContain('hot')
+    await tileOf(page, withMaps, 'paris-3.jpg').hover()
+    await page.waitForFunction(() => document.querySelectorAll('.mp-pin.hot').length === 1)
+    expect(await pinOfPhoto(page, withMaps, 'paris-2.jpg').getAttribute('class')).toContain('hot') // the Paris cluster holds paris-3
+    expect(await pinOfPhoto(page, withMaps, 'tokyo-1.jpg').getAttribute('class')).not.toContain('hot')
+    await page.mouse.move(5, 5)
+    await page.waitForFunction(() => document.querySelectorAll('.mp-pin.hot').length === 0)
+
+    // Selection: the tick selects, a Cmd/Ctrl-click adds, Shift extends over the order of the grid; the pins count their selected photos.
+    await tileOf(page, withMaps, 'paris-1.jpg').locator('.tk').click() // the tick selects; a plain click would open the photo
+    expect(await barCount(page).textContent()).toBe(selectedText(1))
+    const paris = pinOfPhoto(page, withMaps, 'paris-2.jpg')
+    expect(await paris.getAttribute('class')).toContain('sel')
+    expect(await paris.locator('.mp-bdg').textContent()).toBe('1')
+    await tileOf(page, withMaps, 'paris-3.jpg').click({ modifiers: ['ControlOrMeta'] })
+    expect(await paris.locator('.mp-bdg').textContent()).toBe('2')
+    await tileOf(page, withMaps, 'tokyo-2.jpg').click({ modifiers: ['Shift'] }) // from paris-3 (the anchor, 3rd) to tokyo-2 (6th): paris-1 is selected already, paris-4 and tokyo-2 join
+    expect(await barCount(page).textContent()).toBe(selectedText(4))
+    expect(await paris.locator('.mp-bdg').textContent()).toBe('3')
+    expect(await pinOfPhoto(page, withMaps, 'tokyo-1.jpg').getAttribute('class')).toContain('sel')
+    expect(await pinCount(page, 'sel')).toBe(2)
+    await shotDesktop(page, 'desktop-light-selected')
+    // Esc clears the selection and the pin marks.
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.querySelectorAll('.mp-pin.sel').length === 0 && document.querySelectorAll('.ag-t.on').length === 0)
+  })
+
+  test('Select All in This Area selects exactly the area; photos outside the area stay selected and are counted', async () => {
+    const { page } = await open(withMaps, { who: 'frank' })
+    await openMap(page, withMaps)
+    await zoomIn(page)
+    await zoomIn(page)
+    await gridIs(withMaps, page, ['row-3.jpg', 'row-2.jpg'])
+    await page.getByRole('button', { name: t('split.select_area') }).click()
+    expect(await barCount(page).textContent()).toBe(selectedText(2))
+    expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(2)
+    expect(await page.getByRole('button', { name: t('split.select_area') }).count()).toBe(0) // everything in the area is selected
+    expect(await page.locator('.sp-note').count()).toBe(0)
+
+    // Pan east: the two selected photos are outside the area, still selected and counted; Select All adds the one in this area.
+    await dragMap(page, -900)
+    await gridIs(withMaps, page, ['row-4.jpg'])
+    expect(await barCount(page).textContent()).toBe(selectedText(2))
+    expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 }))
+    expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(0)
+    await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).click()
+    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(1)
+    expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 })) // the two from before are still outside
+    expect(await page.locator('.sp-note').getByRole('button').count()).toBe(0) // and everything in this area is selected
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.querySelectorAll('.sp-sel').length === 0)
+
+    // The whole map in view: Select All takes all four.
+    await page.getByRole('button', { name: t('map.fit'), exact: true }).click()
+    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg'])
+    await page.getByRole('button', { name: t('split.select_area') }).click()
+    expect(await barCount(page).textContent()).toBe(selectedText(4))
+  })
+
+  test('the normal selection tools work in the grid: Cmd/Ctrl+A, the drag box, and a click opens the lightbox in the grid order', async () => {
+    const { page } = await open(withMaps, { tall: true })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, AREA_ORDER)
+    await tileOf(page, withMaps, 'paris-3.jpg').focus()
+    await page.keyboard.press('ControlOrMeta+a')
+    expect(await barCount(page).textContent()).toBe(selectedText(AREA_ORDER.length))
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.querySelectorAll('.sp-sel').length === 0)
+
+    await boxSelect(page)
+    await page.getByRole('button', { name: t('photos.deselect'), exact: true }).click()
+    await page.waitForFunction(() => document.querySelectorAll('.sp-sel').length === 0)
+
+    await tileOf(page, withMaps, 'paris-3.jpg').click() // a plain click opens the photo
+    await page.getByRole('dialog').waitFor()
+    await page.waitForFunction((id) => new URLSearchParams(location.search).get('p') === id, withMaps.ids.get('paris-3.jpg')!)
+    await page.keyboard.press('ArrowRight')
+    await page.waitForFunction((id) => new URLSearchParams(location.search).get('p') === id, withMaps.ids.get('paris-1.jpg')!) // next in the grid, not the next by date
+  })
+
+  test('Esc clears the selection after a drag box (BUG-4 in plan/bugs-R-099.md)', async () => {
+    const { page } = await open(withMaps, { tall: true })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, AREA_ORDER)
+    await boxSelect(page)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.querySelectorAll('.sp-sel').length === 0 && document.querySelectorAll('.ag-t.on').length === 0, undefined, { timeout: 3000 })
+  })
+
+  test('actions: Share needs one photo; Move to Trash takes the selection out of the grid and the pins, Undo brings it back', async () => {
+    const { page } = await open(withMaps, { who: 'erin', tall: true, scheme: 'dark' })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, ['madrid-3.jpg', 'madrid-2.jpg', 'madrid-1.jpg'])
+    await tileOf(page, withMaps, 'madrid-3.jpg').locator('.tk').click()
+    const bar = page.locator('.sp-sel')
+    expect(await bar.getByRole('button', { name: t('share.action') }).isEnabled()).toBe(true)
+    expect(await bar.getByRole('button', { name: t('al.add_to') }).isEnabled()).toBe(true)
+    expect(await bar.getByRole('button', { name: t('download.action') }).isEnabled()).toBe(true)
+    await tileOf(page, withMaps, 'madrid-2.jpg').click({ modifiers: ['ControlOrMeta'] })
+    expect(await bar.getByRole('button', { name: t('share.action') }).isDisabled()).toBe(true)
+    await shotDesktop(page, 'desktop-dark-selected')
+
+    await bar.getByRole('button', { name: t('photos.trash') }).click()
+    await page.getByText(t('photos.trashed.other', { n: 2 })).waitFor()
+    await gridIs(withMaps, page, ['madrid-1.jpg'])
+    expect((await mapPoints(withMaps.server, withMaps.people.erin!)).map((p) => p.id)).toEqual([withMaps.ids.get('madrid-1.jpg')!])
+    const trash = await api(withMaps.server.url, '/trash', { token: withMaps.people.erin!.token })
+    expect(await trash.text()).toContain('madrid-3.jpg')
+    expect(await page.locator('.sp-sel').count()).toBe(0)
+
+    await page.getByRole('button', { name: t('files.undo') }).click()
+    await gridIs(withMaps, page, ['madrid-3.jpg', 'madrid-2.jpg', 'madrid-1.jpg'])
+    expect((await mapPoints(withMaps.server, withMaps.people.erin!)).length).toBe(3)
+    expect(await barCount(page).textContent()).toBe(selectedText(2)) // the restored photos are selected again
+  })
+
+  test('a map without photos in the area says so and Show All Photos brings them back', async () => {
+    const { page } = await open(withMaps, { who: 'frank' })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg'])
+    for (let i = 0; i < 3; i++) await zoomIn(page) // street level between the photos: none in view
+    await page.getByRole('heading', { name: t('split.empty_title') }).waitFor()
+    await page.locator('.sp-grid').getByRole('button', { name: t('map.fit') }).click()
+    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg'])
+  })
+
+  test('another account sees none of these photos in the grid', async () => {
+    const { page } = await open(withMaps, { who: 'bob' })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, ['sydney-bob.jpg'])
+  })
+})
+
+describe('Map split view, phone (map on top, draggable photo sheet)', () => {
+  const sheet = (page: Page) => page.locator('.sp-sheet')
+  const snapOf = (page: Page) => page.locator('.sp-grab').getAttribute('aria-valuenow')
+  async function dragSheet(page: Page, dy: number): Promise<void> {
+    // From the middle of the handle, in small steps: a mouse (unlike a finger) is only followed while it is over the handle until the drag has started.
+    const box = (await page.locator('.sp-handle').boundingBox())!
+    const x = box.x + box.width - 30
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + dy, { steps: Math.ceil(Math.abs(dy) / 6) })
+    await page.mouse.up()
+  }
+
+  test('map on top, the sheet below at half height with the area count; dragging the handle moves it between collapsed, half and full', async () => {
+    const { page } = await open(withMaps, { phone: true })
+    await openMap(page, withMaps)
+    expect(await page.locator('.sp.narrow').count()).toBe(1)
+    expect(await page.locator('.sp-div').count()).toBe(0)
+    await page.waitForFunction((text) => document.querySelector('.sp-count')?.textContent === text, inArea(AREA_ORDER.length))
+    const shown = await areaNames(withMaps, page) // what fits in the half sheet is the newest of the area
+    expect(shown.length).toBeGreaterThan(0)
+    expect(shown).toEqual(AREA_ORDER.slice(0, shown.length))
+    const map = (await page.locator('.sp-map').boundingBox())!
+    const half = (await sheet(page).boundingBox())!
+    expect(half.y).toBeGreaterThan(map.y + 100) // the sheet starts below the top of the map
+    expect(half.y + half.height).toBeGreaterThan(map.y + map.height - 2) // and reaches the bottom
+    expect(Math.abs(half.height / (map.height || 1))).toBeGreaterThan(0.3)
+    expect(await snapOf(page)).toBe('1')
+    await shot(page, 'phone-light-half', 'R-099-split')
+
+    await dragSheet(page, -(half.y - map.y)) // up to the top
+    await page.waitForFunction(() => document.querySelector('.sp-grab')!.getAttribute('aria-valuenow') === '2')
+    const full = (await sheet(page).boundingBox())!
+    expect(full.height).toBeGreaterThan(half.height + 100)
+
+    await dragSheet(page, 700) // all the way down
+    await page.waitForFunction(() => document.querySelector('.sp-grab')!.getAttribute('aria-valuenow') === '0')
+    const collapsed = (await sheet(page).boundingBox())!
+    expect(collapsed.height).toBeLessThan(half.height - 100)
+    expect(collapsed.height).toBeGreaterThan(40) // the count stays visible
+    await shot(page, 'phone-light-collapsed', 'R-099-split')
+
+    // The slider works from the keyboard and a tap on the handle cycles.
+    await page.locator('.sp-grab').focus()
+    await page.keyboard.press('ArrowUp')
+    expect(await snapOf(page)).toBe('1')
+    await page.keyboard.press('ArrowUp')
+    expect(await snapOf(page)).toBe('2')
+    await shot(page, 'phone-light-full', 'R-099-split')
+  })
+
+  test('the sheet at full height keeps the photos of the area (BUG-5 in plan/bugs-R-099.md)', async () => {
+    const { page } = await open(withMaps, { phone: true })
+    await openMap(page, withMaps)
+    await page.waitForFunction((text) => document.querySelector('.sp-count')?.textContent === text, inArea(AREA_ORDER.length))
+    await dragSheet(page, -400)
+    await page.waitForFunction(() => document.querySelector('.sp-grab')!.getAttribute('aria-valuenow') === '2')
+    await page.waitForTimeout(800)
+    expect(await page.locator('.sp-count').first().textContent()).toBe(inArea(AREA_ORDER.length))
+    expect((await areaNames(withMaps, page)).length).toBeGreaterThan(0)
+  })
+
+  test('a pin tap opens the place, scrolls the sheet to its photos and highlights them', async () => {
+    const { page } = await open(withMaps, { who: 'dana', phone: true })
+    await openMap(page, withMaps)
+    await tiles(page).first().waitFor()
+    expect(await tileOf(page, withMaps, 'oslo-3.jpg').count()).toBe(0)
+    await pinOfPhoto(page, withMaps, 'oslo-3.jpg').click()
+    await tileOf(page, withMaps, 'oslo-3.jpg').waitFor()
+    expect(await page.locator('.ag-t.lit').count()).toBeGreaterThan(0)
+    expect(await pinOfPhoto(page, withMaps, 'oslo-3.jpg').getAttribute('aria-pressed')).toBe('true')
+    await page.waitForFunction((id) => {
+      const r = document.querySelector(`.ag-t[data-id="${id}"]`)!.getBoundingClientRect()
+      const s = document.querySelector('.sp-sheet')!.getBoundingClientRect()
+      return r.top >= s.top && r.bottom <= s.bottom + 1 // the smooth scroll has ended with the photo inside the sheet
+    }, withMaps.ids.get('oslo-3.jpg')!)
+    await shot(page, 'phone-light-pin-open', 'R-099-split')
+  })
+
+  test('the grid follows the map on a phone: zooming to a pin changes the sheet; Select, Select All and Move to Trash work', async () => {
+    const { page } = await open(withMaps, { who: 'erin', phone: true })
+    await openMap(page, withMaps)
+    await gridIs(withMaps, page, ['madrid-3.jpg', 'madrid-2.jpg', 'madrid-1.jpg'])
+    expect(await page.getByRole('button', { name: t('split.select_all'), exact: true }).count()).toBe(1)
+    await page.getByRole('button', { name: t('photos.select'), exact: true }).click() // touch: ticks show before anything is selected
+    await tileOf(page, withMaps, 'madrid-2.jpg').click()
+    expect(await barCount(page).textContent()).toBe(selectedText(1))
+    expect(await pinOfPhoto(page, withMaps, 'madrid-3.jpg').getAttribute('class')).toContain('sel')
+    await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).click()
+    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    await tileOf(page, withMaps, 'madrid-1.jpg').click() // a tap toggles while selecting
+    expect(await barCount(page).textContent()).toBe(selectedText(2))
+    await shot(page, 'phone-light-selected', 'R-099-split')
+    await page.locator('.sp-acts').getByRole('button', { name: t('photos.trash') }).click()
+    await page.getByText(t('photos.trashed.other', { n: 2 })).waitFor()
+    await gridIs(withMaps, page, ['madrid-1.jpg'])
+    expect((await mapPoints(withMaps.server, withMaps.people.erin!)).map((p) => p.id)).toEqual([withMaps.ids.get('madrid-1.jpg')!])
+    await page.getByRole('button', { name: t('files.undo') }).click()
+    await gridIs(withMaps, page, ['madrid-3.jpg', 'madrid-2.jpg', 'madrid-1.jpg'])
+    expect((await mapPoints(withMaps.server, withMaps.people.erin!)).length).toBe(3)
+  })
+
+  test('dark scheme and Traditional Chinese on a phone, and the grid still follows the map', async () => {
+    const { page } = await open(withMaps, { phone: true, scheme: 'dark', locale: 'zh-Hant' })
+    await page.goto(withMaps.server.url + '/photos')
+    await radio(page, 'map', 'zh-Hant').click()
+    await page.getByRole('button', { name: t('map.turn_on', undefined, 'zh-Hant') }).click()
+    await mapReady(page)
+    expect((await fakeLog(page)).created[0].scheme).toBe('DARK')
+    await page.waitForFunction((text) => document.querySelector('.sp-count')?.textContent === text, t('split.in_area.other', { n: AREA_ORDER.length }, 'zh-Hant'))
+    await shot(page, 'phone-dark-hant', 'R-099-split')
+  })
+})
+
 describe('isolation', () => {
   test("another account's photos never appear in the map points, the places, the filters or the browser", async () => {
     const bobId = withMaps.ids.get('sydney-bob.jpg')!
-    const aliceIds = new Set([...withMaps.ids].filter(([name]) => !name.startsWith('sydney-') && !name.startsWith('london-')).map(([, id]) => id))
+    const aliceIds = new Set(ALICE.map((shot) => withMaps.ids.get(shot.name)!))
     const asAlice = await mapPoints(withMaps.server, withMaps.alice)
     expect(asAlice.map((p) => p.id).sort()).toEqual([...aliceIds].filter((id) => ![withMaps.ids.get('nogps-1.jpg'), withMaps.ids.get('nogps-2.jpg')].includes(id)).sort())
-    expect((await mapPoints(withMaps.server, withMaps.bob!)).map((p) => p.id)).toEqual([bobId])
+    expect((await mapPoints(withMaps.server, withMaps.people.bob!)).map((p) => p.id)).toEqual([bobId])
     const places = await api(withMaps.server.url, '/photos/places', { token: withMaps.alice.token })
     expect(await places.text()).not.toMatch(/AU|Sydney|Australia/)
     // Asking for Bob's place or his id directly finds nothing.
