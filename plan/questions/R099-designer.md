@@ -65,3 +65,11 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 **Default in use:** option 1.
 **Status: answered 2026-12-10**
 **Owner's answer:** option 1
+
+## Q-R099-designer-8: In the Map split view, does a click on the map clear the photos you selected?
+**Context:** Your rule says a click on empty space clears the selection. In the split view you select in the grid and move the map to find more photos (one trip can spread far apart). If a map click cleared the selection, you could not collect photos from two places.
+**Options:**
+1. A click on the map never clears the selection; only a click on empty space in the grid, Esc or *Deselect* does. The selection bar always shows the count and how many are outside the visible area.
+2. A click on the map clears the selection like anywhere else (you select, act, then move on).
+**Default in use:** option 1.
+**Status: open**
