@@ -8,7 +8,8 @@ Design: `design/photos-spec.md`.
 1. Keep: Photos opens on click, the tick selects (touch and hold also selects).
 2. Make Photos work like My Files: click selects, double-click opens.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 2 (Photos works like My Files: click selects, double-click opens)
 
 ## Q-R077-designer-2: Is "Select all N" for the whole photo stream wanted?
 **Context:** Selecting every photo of a library of thousands needs a count and an ids call from the backend. Without it, a person can select a day or a range.

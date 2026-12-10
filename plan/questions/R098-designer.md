@@ -8,4 +8,5 @@ Design: `design/marquee-spec.md`.
 1. Not now; Photos keeps its ticks.
 2. Add box selection to Photos as a follow-up requirement.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 1 (Not now; Photos keeps its ticks)

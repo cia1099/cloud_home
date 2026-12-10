@@ -8,4 +8,5 @@ Design: `design/folder-colors-spec.md`.
 1. Keep the default blue as it is (nothing changes for existing folders).
 2. Make the default a neutral grey-blue so Blue stands out.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 1 (default blue unchanged)

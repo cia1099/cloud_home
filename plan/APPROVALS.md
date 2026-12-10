@@ -176,7 +176,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低到中。Google 需要绑定结算账户；请把密钥限制在你的域名/来源，并设置预算提醒。浏览器密钥本质上是公开的。没有密钥时，按地点分组仍可用，只是不显示地图。
 - zh If approved: 你告知密钥就位后，我运行一次真实服务商的浏览器测试。 zh If denied: 地图保持构建但关闭；按地点分组照常可用。Apple 地图继续推迟，直到你的开发者会员恢复。
 
-### A-017 [ ] After a password reset, should every already-known device count as new again? (R-092) — 2026-12-09 — requested by manager
+### A-017 [denied 2026-12-10, owner #83: known devices stay known; no code change] After a password reset, should every already-known device count as new again? (R-092) — 2026-12-09 — requested by manager
 - What: after a password reset, should every already-known device count as new again, so the next sign-in on each one sends the new-device alert (or needs approval when *Approve new devices* is on)? Approve = a reset forgets known devices (small change in `src/chat/reset.rs`, with a test). Deny = keep known devices known (today's behaviour).
 - Why: today a reset signs out all sessions but leaves device tokens known, so a thief's device that was already known would sign in again without any alert.
 - Risk: low. Cost of approving is one alert (or one approval tap) per own device after a reset.

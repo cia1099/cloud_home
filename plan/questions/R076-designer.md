@@ -9,4 +9,5 @@ Design: `design/player-spec.md`.
 2. Off for both.
 3. On for both.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 2 (Autoplay Next off for both)

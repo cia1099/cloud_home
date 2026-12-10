@@ -25,7 +25,8 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 1. Per account (needs a small backend addition, gap 4 of the spec).
 2. Per device (browser storage only).
 **Default in use:** option 1 is drawn; the engineers may use option 2 until the backend gap is done.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 1 (per account)
 
 ## Q-R099-designer-4: Which provider is used when both are set up and nothing is chosen?
 **Context:** When both Google Maps and AMap are configured, a first-time person has not chosen yet.
@@ -34,7 +35,8 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 2. Always Google Maps.
 3. Always AMap.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 1
 
 ## Q-R099-designer-5: AMap shows Simplified Chinese labels even in 繁體中文. Accept that?
 **Context:** AMap's map labels cannot be switched to Traditional Chinese (a provider limit). People using the Traditional interface will see Simplified place labels on that map.
@@ -42,7 +44,8 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 1. Accept it and say so on the Setup page.
 2. Hide AMap when the interface is 繁體中文 and use Google Maps there.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 1
 
 ## Q-R099-designer-6: Show photo coordinates in the info panel?
 **Context:** The photo info panel can show the exact coordinates (decimal degrees) to the photo's owner only. Some people may not want exact coordinates on screen.
@@ -51,7 +54,8 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 2. Show them with a Copy button.
 3. Hide the numbers; show only the place name.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** Show the coordinates, no copy button; the place name gets a copy button
 
 ## Q-R099-designer-7: Does a click on the map move the open place card, or close it first?
 **Context:** The strict rule "click away closes" would make exploring two clicks per point (close, then click again). The design moves the card to the newly clicked place and closes it with the button or Esc.
@@ -59,4 +63,5 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 1. Move the card to the new place (like other map apps).
 2. Close the card first; a second click opens a new one.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** option 1
