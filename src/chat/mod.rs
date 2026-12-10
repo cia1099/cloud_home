@@ -5,6 +5,7 @@
 //! - `pairing`：一次性配对码与管理员身份；
 //! - `member_link`：普通成员用一次性绑定码把自己的聊天会话与账户关联（R-091，不授予管理权限）；
 //! - `devices`：新设备登录提醒与审批（R-094）：聊天里点「是我 / 不是我」或「批准 / 拒绝」；
+//! - `methods`：登录方式变更（R-103）：绑定后聊天通知 +「不是我，移除」，解除要在聊天里批准；
 //! - `reset`：找回密码（R-092）：经绑定的私聊发一次性重置链接，管理员可代发；
 //! - `outbox`：待发送队列（指数退避重试）、突发合并、每日提醒、决定后编辑原消息；
 //! - `dispatch`：处理指令与按钮点击；
@@ -21,6 +22,7 @@ mod dispatch;
 #[cfg(test)]
 mod flow_tests;
 mod member_link;
+mod methods;
 mod outbox;
 mod pairing;
 pub mod provider;

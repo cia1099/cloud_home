@@ -24,6 +24,8 @@ use crate::util::now_rfc3339;
 pub const DEVICE_COOKIE: &str = "device_token";
 /// 设备令牌 Cookie 的有效期（秒）：约 400 天，浏览器允许的上限。
 pub const DEVICE_COOKIE_MAX_AGE: i64 = 400 * 24 * 3600;
+/// 「刚刚登录 / 重新验证过」的时间窗口（分钟）：敏感操作（没有聊天可批准时解除登录方式）要求在窗口内。
+const RECENT_AUTH_MINUTES: i64 = 10;
 /// 「新登录」标记最长保留的天数；用户看过设备页（`mark_seen`）或在聊天里点「是我」就更早清除。
 const NEW_FLAG_DAYS: i64 = 7;
 /// `last_seen_at` 至多每隔这么多秒写一次，避免每个请求都写库。
@@ -158,10 +160,11 @@ pub async fn claim_approved(
         cfg.jwt_expires_in_hours,
     )?;
     let claimed = sqlx::query(
-        "UPDATE sessions SET approval_hash = NULL, expires_at = ?, last_seen_at = ? \
+        "UPDATE sessions SET approval_hash = NULL, expires_at = ?, last_seen_at = ?, reauth_at = ? \
          WHERE id = ? AND user_id = ? AND status = 'active' AND approval_hash = ?",
     )
     .bind(&expires_at)
+    .bind(now_rfc3339())
     .bind(now_rfc3339())
     .bind(session_id)
     .bind(user_id)
@@ -302,6 +305,31 @@ pub async fn list(db: &Db, user_id: &str, current: &str) -> AppResult<Vec<Sessio
             last_seen_at: r.last_seen_at,
         })
         .collect())
+}
+
+/// 本会话是不是刚刚登录、或刚刚重新验证过（`RECENT_AUTH_MINUTES` 分钟内）？
+pub async fn recently_authenticated(db: &Db, user_id: &str, session_id: &str) -> AppResult<bool> {
+    let row: Option<(String, Option<String>)> = sqlx::query_as(
+        "SELECT created_at, reauth_at FROM sessions \
+         WHERE id = ? AND user_id = ? AND status = 'active'",
+    )
+    .bind(session_id)
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    let cutoff = (Utc::now() - Duration::minutes(RECENT_AUTH_MINUTES)).to_rfc3339();
+    Ok(row.is_some_and(|(created, reauth)| created > cutoff || reauth.is_some_and(|r| r > cutoff)))
+}
+
+/// 记下本会话刚刚用现有登录方式重新验证过身份。
+pub async fn mark_reauthenticated(db: &Db, user_id: &str, session_id: &str) -> AppResult<()> {
+    sqlx::query("UPDATE sessions SET reauth_at = ? WHERE id = ? AND user_id = ?")
+        .bind(now_rfc3339())
+        .bind(session_id)
+        .bind(user_id)
+        .execute(db)
+        .await?;
+    Ok(())
 }
 
 /// 用户已看过设备页：除当前会话外，所有「新登录」标记就此清除（不再提示「不是你？」）。

@@ -74,3 +74,34 @@ pub struct ApprovalCodeDto {
     /// 聊天里点「批准」后显示的 4 位数字码。
     pub code: String,
 }
+
+/// 解除登录方式遇到「要在聊天里批准」时的响应（HTTP 202）：什么都还没改，等聊天里点批准。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct UnlinkPendingResponse {
+    /// 恒为 `pending_approval`。
+    pub status: &'static str,
+    /// 轮询 `GET /me/identities/unlink-requests/{request_id}` 用。
+    pub request_id: String,
+    /// 批准截止时间（RFC3339）。
+    pub expires_at: String,
+    /// 收到请求的聊天的脱敏名称。
+    pub chat_name: Option<String>,
+}
+
+/// `GET /me/identities/unlink-requests/{request_id}`：解除请求的状态。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct UnlinkStatusResponse {
+    /// `pending`（等聊天里点批准）| `done`（已批准并解除）| `declined` | `expired`
+    /// | `failed`（批准了，但这时已解除不了：不在了，或成了最后一种方式）。
+    pub status: String,
+    pub expires_at: String,
+}
+
+/// `POST /me/reauth`：用一种现有登录方式再确认一次身份。`password` 与 `id_token` 恰好给一个。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ReauthDto {
+    /// 当前密码。
+    pub password: Option<String>,
+    /// Google 的 Firebase ID token；必须属于本账户已绑定的 Google 身份。
+    pub id_token: Option<String>,
+}

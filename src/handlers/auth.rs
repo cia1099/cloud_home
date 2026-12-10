@@ -119,7 +119,7 @@ pub async fn register(
         return Ok((StatusCode::ACCEPTED, body).into_response());
     }
     // 刚注册的账户：这台设备就是它的第一台设备，不提醒、不审批。
-    sign_in(&state, &parts, user, "password", StatusCode::CREATED, true).await
+    sign_in(&state, &parts, user, "password", StatusCode::CREATED, true, None).await
 }
 
 /// POST /auth/login
@@ -208,7 +208,7 @@ pub async fn login(
         username = %user.username,
         "{}", crate::log_text!(LoginSucceeded)
     );
-    sign_in(&state, &parts, user, "password", StatusCode::OK, false).await
+    sign_in(&state, &parts, user, "password", StatusCode::OK, false, None).await
 }
 
 /// 登录标识既可能是邮箱也可能是手机号，按形态分别规范化；
@@ -360,7 +360,9 @@ pub async fn me(
 /// - 设备由 Cookie `device_token` 识别（库里只存哈希，按账户记录）；已知设备静默放行；
 /// - 新设备：账户开了「新设备需批准」且绑定了聊天 → 202，会话停在 pending，等聊天里点批准；
 ///   否则照常放行，并向已绑定的聊天发「是你吗」提醒（没绑聊天的账户在设备页看到）；
-/// - `trusted`：刚注册的账户，这台设备就是第一台，不提醒也不审批。
+/// - `trusted`：刚注册的账户，这台设备就是第一台，不提醒也不审批；
+/// - `added_method`：这次登录让账户多了一种登录方式（第三方登录经已验证邮箱并入既有账户）：
+///   聊天里收到带「不是我，移除」的通知，按钮会移除它并登出这条会话。
 pub(crate) async fn sign_in(
     state: &AppState,
     parts: &Parts,
@@ -368,6 +370,7 @@ pub(crate) async fn sign_in(
     method: &str,
     status: StatusCode,
     trusted: bool,
+    added_method: Option<&str>,
 ) -> AppResult<Response> {
     let device = DeviceInfo::new(
         parts.headers.get(USER_AGENT).and_then(|v| v.to_str().ok()),
@@ -405,6 +408,13 @@ pub(crate) async fn sign_in(
         && user.approve_new_devices == 1
         && let Some(pending) = state.chat.request_approval(&user, &new_session).await?
     {
+        if let Some(provider) = added_method {
+            state.chat.notify_method_added(
+                user.id.clone(),
+                pending.session_id.clone(),
+                provider.to_string(),
+            );
+        }
         let body = ApiResponse::new(ApprovalPendingResponse {
             status: "pending_approval",
             request_id: pending.request_id,
@@ -420,6 +430,11 @@ pub(crate) async fn sign_in(
 
     let started = session_service::start(&state.db, &state.config, &new_session).await?;
     session_service::remember_device(&state.db, &user.id, &device_hash).await?;
+    if let Some(provider) = added_method {
+        state
+            .chat
+            .notify_method_added(user.id.clone(), started.id.clone(), provider.to_string());
+    }
     if new_device {
         state
             .chat

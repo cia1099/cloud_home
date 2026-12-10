@@ -49,6 +49,15 @@ pub fn clean_name(name: &str) -> String {
     name.chars().filter(|c| !c.is_control()).take(40).collect()
 }
 
+/// 登录方式的显示名：`google` → `Google`；没见过的 provider 原样显示。
+pub fn provider_label(provider: &str) -> String {
+    match provider {
+        "google" => "Google".into(),
+        "apple" => "Apple".into(),
+        other => other.into(),
+    }
+}
+
 /// 当前时间的展示格式（UTC，精确到分钟）。
 pub fn fmt_time(rfc3339: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(rfc3339)
@@ -331,6 +340,68 @@ impl Texts {
             "This sign-in request is no longer valid (expired or cancelled).".into(),
             "该登录请求已失效（已过期或已取消）。".into(),
             "該登入請求已失效（已過期或已取消）。".into(),
+        )
+    }
+
+    pub fn remove_method_button(self) -> String {
+        self.pick(
+            "Not me, remove it".into(),
+            "不是我，移除".into(),
+            "不是我，移除".into(),
+        )
+    }
+
+    pub fn method_added(self, method: &str, device: &str, ip: &str, time: &str) -> String {
+        self.pick(
+            format!(
+                "{method} sign-in was added to your Cloud Home account: {device}, {ip}, {time}.\nIf this was you, nothing to do. If not, tap the button: it removes {method} and signs that session out."
+            ),
+            format!(
+                "你的 Cloud Home 账户新增了 {method} 登录方式：{device}，{ip}，{time}。\n如果是你本人，无需操作；如果不是，请点下面的按钮：会移除 {method} 并登出那条会话。"
+            ),
+            format!(
+                "你的 Cloud Home 帳戶新增了 {method} 登入方式：{device}，{ip}，{time}。\n如果是你本人，無需操作；如果不是，請點下面的按鈕：會移除 {method} 並登出那條工作階段。"
+            ),
+        )
+    }
+
+    pub fn method_removed(self, method: &str) -> String {
+        self.pick(
+            format!("{method} sign-in was removed and the session that added it was signed out. Reset your password now: someone may know it."),
+            format!("已移除 {method} 登录方式，并登出了添加它的会话。请立即重置密码：可能有人知道你的密码。"),
+            format!("已移除 {method} 登入方式，並登出了新增它的工作階段。請立即重設密碼：可能有人知道你的密碼。"),
+        )
+    }
+
+    pub fn method_kept_last(self, method: &str) -> String {
+        self.pick(
+            format!("The session that added {method} was signed out. {method} could not be removed because it is now the only way to sign in to this account: reset your password to regain control."),
+            format!("添加 {method} 的会话已被登出。但 {method} 现在是该账户仅剩的登录方式，无法移除：请重置密码以夺回控制权。"),
+            format!("新增 {method} 的工作階段已被登出。但 {method} 現在是該帳戶僅剩的登入方式，無法移除：請重設密碼以奪回控制權。"),
+        )
+    }
+
+    pub fn unlink_request(self, method: &str, device: &str, ip: &str, time: &str, minutes: i64) -> String {
+        self.pick(
+            format!("Someone asked to remove {method} sign-in from your Cloud Home account: {device}, {ip}, {time}.\nNothing changes until you tap Approve. The request expires in {minutes} minutes."),
+            format!("有人请求移除你 Cloud Home 账户的 {method} 登录方式：{device}，{ip}，{time}。\n点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。"),
+            format!("有人請求移除你 Cloud Home 帳戶的 {method} 登入方式：{device}，{ip}，{time}。\n點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。"),
+        )
+    }
+
+    pub fn unlink_done(self, method: &str) -> String {
+        self.pick(
+            format!("Approved. {method} sign-in was removed."),
+            format!("已批准，{method} 登录方式已移除。"),
+            format!("已批准，{method} 登入方式已移除。"),
+        )
+    }
+
+    pub fn unlink_failed(self, method: &str) -> String {
+        self.pick(
+            format!("{method} could not be removed: it is no longer linked, or it is the only way to sign in."),
+            format!("无法移除 {method}：它已经不在了，或者它是仅剩的登录方式。"),
+            format!("無法移除 {method}：它已經不在了，或者它是僅剩的登入方式。"),
         )
     }
 

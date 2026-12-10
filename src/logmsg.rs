@@ -102,6 +102,10 @@ catalog! {
     SessionAlert, "session.alert", "New-device sign-in alert", "新设备登录提醒";
     SessionAlertFailed, "session.alert_failed", "New-device sign-in alert failed in the background", "新设备登录提醒在后台发送失败";
     SessionApproval, "session.approval", "New-device sign-in approval", "新设备登录审批";
+    MethodNotice, "method.notice", "Sign-in method change notice or request in the chat", "登录方式变更的聊天通知 / 请求";
+    MethodNoticeFailed, "method.notice_failed", "Sign-in method notice failed in the background", "登录方式通知在后台发送失败";
+    MethodUnlinked, "method.unlinked", "Sign-in method unlinked", "已解除登录方式";
+    MethodReauth, "auth.reauth", "Re-authentication for a sensitive action", "为敏感操作重新验证身份";
     SessionSettingChanged, "session.setting", "Device approval setting changed", "「新设备需批准」设置已修改";
     SessionSignedOut, "session.signed_out", "Session signed out", "会话已登出";
 

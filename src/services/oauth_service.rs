@@ -23,12 +23,16 @@ pub const CODE_EMAIL_UNVERIFIED_LINK: &str = "OAUTH_EMAIL_UNVERIFIED_LINK";
 pub const CODE_ACCOUNT_ALREADY_LINKED: &str = "OAUTH_ACCOUNT_ALREADY_LINKED";
 /// 409：当前账户已绑定同一 provider 的另一个第三方账号。
 pub const CODE_PROVIDER_ALREADY_LINKED: &str = "OAUTH_PROVIDER_ALREADY_LINKED";
+/// 409：这是账户仅剩的登录方式，不能解除。
+pub const CODE_LAST_METHOD: &str = "LAST_SIGN_IN_METHOD";
 
 /// 登录结果。
 pub struct OAuthLogin {
     pub user: User,
     /// 本次是否新建了账户；`user.is_active == 0` 且为新建 ⇒ 等待管理员批准（handler 回 202）。
     pub created: bool,
+    /// 既有账户经已验证的邮箱并入、刚刚多了这种登录方式（要通知本人的聊天）。
+    pub linked: bool,
 }
 
 /// 登录：已绑定则同步资料后返回该账户；否则按已验证邮箱关联既有账户或新建。
@@ -53,6 +57,7 @@ pub async fn login(
         return Ok(OAuthLogin {
             user,
             created: false,
+            linked: false,
         });
     }
 
@@ -105,7 +110,11 @@ pub async fn login(
     if !created {
         ensure_usable(provider, &user)?;
     }
-    Ok(OAuthLogin { user, created })
+    Ok(OAuthLogin {
+        user,
+        created,
+        linked: !created,
+    })
 }
 
 /// 账户必须已获批准且启用：pending / rejected 给出与密码登录一致的 403，其余（被运维删除）401。
@@ -130,19 +139,19 @@ fn ensure_usable(provider: &str, user: &User) -> AppResult<()> {
     Err(err)
 }
 
-/// 为已登录账户绑定第三方账号。幂等；该第三方账号属于别人、
-/// 或本账户已绑了同一家的另一个账号，都是 409，绝不转移归属。
+/// 为已登录账户绑定第三方账号。幂等（返回这次是否真的新增了登录方式）；
+/// 该第三方账号属于别人、或本账户已绑了同一家的另一个账号，都是 409，绝不转移归属。
 pub async fn link(
     db: &Db,
     user_id: &str,
     provider: &str,
     profile: &ExternalProfile,
-) -> AppResult<()> {
+) -> AppResult<bool> {
     let subject = subject_of(profile)?;
 
     if let Some(found) = find_identity(db, provider, subject).await? {
         return if found.user_id == user_id {
-            Ok(())
+            Ok(false)
         } else {
             Err(AppError::CodedConflict(
                 CODE_ACCOUNT_ALREADY_LINKED,
@@ -172,7 +181,65 @@ pub async fn link(
         ..NewIdentity::new(user_id, provider, subject)
     };
     let mut conn = db.acquire().await?;
-    insert_identity(&mut conn, &identity, &now).await
+    insert_identity(&mut conn, &identity, &now).await?;
+    Ok(true)
+}
+
+/// 账户当前的登录方式数：密码，加上每一种第三方登录（`managed_by` 等于 provider 的那行）。
+/// 邮箱 / 手机号是登录标识，不算一种方式。
+pub async fn method_count(db: &Db, user_id: &str) -> AppResult<i64> {
+    Ok(sqlx::query_scalar(
+        "SELECT COUNT(*) FROM user_identities \
+         WHERE user_id = ? AND (provider = 'password' OR provider = managed_by)",
+    )
+    .bind(user_id)
+    .fetch_one(db)
+    .await?)
+}
+
+/// 这种第三方登录方式现在能解除吗？没绑 → 404；是最后一种方式 → 409 `LAST_SIGN_IN_METHOD`。
+pub async fn ensure_unlinkable(db: &Db, user_id: &str, provider: &str) -> AppResult<()> {
+    let bound: Option<(i64,)> = sqlx::query_as(
+        "SELECT 1 FROM user_identities WHERE user_id = ? AND provider = ? AND managed_by = provider",
+    )
+    .bind(user_id)
+    .bind(provider)
+    .fetch_optional(db)
+    .await?;
+    if bound.is_none() {
+        return Err(AppError::NotFound);
+    }
+    if method_count(db, user_id).await? < 2 {
+        return Err(AppError::CodedConflict(
+            CODE_LAST_METHOD,
+            "这是你仅剩的登录方式，不能解除；请先绑定另一种方式".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// 解除一种第三方登录方式。「至少保留一种」写在同一条 DELETE 里（并发解除两种也留得下一种）。
+/// 平台上的第三方账号不受影响；若该账户的邮箱由这家托管，它不会因此丢失——
+/// 账户只有第三方方式时这就是最后一种，本来就解除不了。
+pub async fn unlink(db: &Db, user_id: &str, provider: &str) -> AppResult<()> {
+    ensure_unlinkable(db, user_id, provider).await?;
+    let removed = sqlx::query(
+        "DELETE FROM user_identities WHERE user_id = ? AND provider = ? AND managed_by = provider \
+         AND (SELECT COUNT(*) FROM user_identities \
+              WHERE user_id = ? AND (provider = 'password' OR provider = managed_by)) > 1",
+    )
+    .bind(user_id)
+    .bind(provider)
+    .bind(user_id)
+    .execute(db)
+    .await?;
+    if removed.rows_affected() == 0 {
+        return Err(AppError::CodedConflict(
+            CODE_LAST_METHOD,
+            "这是你仅剩的登录方式，不能解除；请先绑定另一种方式".into(),
+        ));
+    }
+    Ok(())
 }
 
 async fn find_identity(db: &Db, provider: &str, subject: &str) -> AppResult<Option<UserIdentity>> {

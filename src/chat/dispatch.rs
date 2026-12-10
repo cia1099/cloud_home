@@ -77,6 +77,19 @@ impl ChatService {
             return Ok(());
         }
 
+        // 登录方式按钮（绑定后的「不是我，移除」/ 解除登录方式的批准）：同样令牌认主。
+        if from.private
+            && let Update::ButtonPress {
+                message,
+                token,
+                ack,
+                ..
+            } = &update
+            && self.on_method_button(from, message, token, ack).await?
+        {
+            return Ok(());
+        }
+
         // 只处理与机器人的私聊；群聊里的一切都当陌生人。
         let admin = if from.private {
             self.identity_for(&from.id).await?

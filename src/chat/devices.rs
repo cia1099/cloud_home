@@ -34,6 +34,7 @@ const MAX_MESSAGES_PER_WINDOW: usize = 5;
 
 /// 新设备登录被拦下、等聊天批准。
 pub struct PendingApproval {
+    pub session_id: String,
     pub request_id: String,
     pub expires_at: String,
     pub chat_name: Option<String>,
@@ -209,6 +210,7 @@ impl ChatService {
             "{}", crate::log_text!(SessionApproval)
         );
         Ok(Some(PendingApproval {
+            session_id,
             request_id,
             expires_at,
             chat_name: self.member_status(&user.id).await?.chat_name,
@@ -490,7 +492,7 @@ impl ChatService {
     }
 
     /// 账户限流：窗口内还有名额就占一个。
-    fn take_message_slot(&self, user_id: &str) -> bool {
+    pub(super) fn take_message_slot(&self, user_id: &str) -> bool {
         let mut rl = self.inner.device_messages.lock().unwrap();
         if !rl.allow(user_id, MAX_MESSAGES_PER_WINDOW) {
             return false;
@@ -560,7 +562,7 @@ impl ChatService {
         }
     }
 
-    async fn edit_message(&self, target: &MessageRef, text: String, buttons: Vec<Button>) {
+    pub(super) async fn edit_message(&self, target: &MessageRef, text: String, buttons: Vec<Button>) {
         let Some(provider) = &self.inner.provider else {
             return;
         };
@@ -624,7 +626,7 @@ impl ChatService {
         Ok(true)
     }
 
-    async fn ack(&self, ack: &str) {
+    pub(super) async fn ack(&self, ack: &str) {
         if let Some(provider) = &self.inner.provider {
             let _ = provider.ack_button(ack).await;
         }

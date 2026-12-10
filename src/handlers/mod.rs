@@ -17,6 +17,7 @@ pub mod folders;
 pub mod maps;
 pub mod me;
 pub mod me_chat;
+pub mod methods;
 pub mod media;
 pub mod photos;
 pub mod public;
@@ -90,6 +91,10 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me_chat::create_link))
         .routes(routes!(me_chat::status, me_chat::disconnect))
         .routes(routes!(me_chat::dismiss_unlinked_notice))
+        // 登录方式：解除（聊天批准 / 重新验证）与重新验证
+        .routes(routes!(methods::unlink))
+        .routes(routes!(methods::unlink_status))
+        .routes(routes!(methods::reauth))
         // 设备与会话
         .routes(routes!(sessions::list))
         .routes(routes!(sessions::mark_seen))
