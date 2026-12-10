@@ -187,7 +187,7 @@ impl ChatService {
                 let name = clean_name(&target.username);
                 self.reply(
                     &admin.chat_id,
-                    texts.reset_admin_link(&name, &link.url, super::reset::ADMIN_TTL_MINUTES),
+                    texts.reset_admin_link(&name, &link.url, super::reset::TTL_MINUTES),
                 )
                 .await;
             }

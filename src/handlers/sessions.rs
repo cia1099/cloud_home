@@ -42,6 +42,28 @@ pub async fn list(
     Ok(ApiResponse::new(SessionListResponse { items }))
 }
 
+/// POST /me/sessions/seen — 用户看过设备页：清除其它会话的「新登录」标记（`is_new`）。
+///
+/// 标记最长保留 7 天，看过之后就不再提示「不是你？」。界面在设备页渲染完列表后调用一次；
+/// 当前会话自己的标记不受影响。
+#[utoipa::path(
+    post,
+    path = "/me/sessions/seen",
+    tag = "me",
+    responses(
+        (status = 200, description = "已清除", body = ApiResponse<OkResponse>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn mark_seen(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<OkResponse>> {
+    session_service::mark_seen(&state.db, &user.user_id, &user.session_id).await?;
+    Ok(ApiResponse::new(OkResponse { ok: true }))
+}
+
 /// DELETE /me/sessions/{id} — 登出一台设备：该会话的令牌立即失效，它上面的 SSE 流被切断。
 #[utoipa::path(
     delete,

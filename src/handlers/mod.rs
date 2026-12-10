@@ -91,6 +91,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me_chat::status, me_chat::disconnect))
         // 设备与会话
         .routes(routes!(sessions::list))
+        .routes(routes!(sessions::mark_seen))
         .routes(routes!(sessions::sign_out))
         .routes(routes!(sessions::sign_out_others))
         .routes(routes!(sessions::update_settings))

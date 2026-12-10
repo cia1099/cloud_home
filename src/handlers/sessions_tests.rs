@@ -360,6 +360,39 @@ async fn account_without_a_chat_just_sees_new_sign_ins_in_devices() {
         .find(|s| s["device_label"] == "Edge on Windows")
         .unwrap();
     assert_eq!(win["is_new"], true);
+
+    // 新会话自己打开设备页并「看过」，不能抹掉别人对它的提示。
+    let win_token = r.token();
+    let seen = |t: String| {
+        let h = &h;
+        async move {
+            call(h, Method::POST, "/me/sessions/seen", None, Some(&t), None, None)
+                .await
+                .status
+        }
+    };
+    assert_eq!(seen(win_token).await, 200);
+    let flagged = |list: Vec<Value>| list.iter().filter(|s| s["is_new"] == true).count();
+    assert_eq!(flagged(sessions(&h, &alice).await), 1);
+    // 本人从另一台设备看过设备页后，标记清除。
+    assert_eq!(seen(alice.clone()).await, 200);
+    assert_eq!(flagged(sessions(&h, &alice).await), 0);
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn the_new_sign_in_flag_expires_after_seven_days_even_if_never_seen() {
+    let h = harness().await;
+    let (_, alice) = register_first(&h, ALICE).await;
+    assert_eq!(login(&h, ALICE, WIN, None).await.status, 200);
+    let new_count = |list: Vec<Value>| list.iter().filter(|s| s["is_new"] == true).count();
+    assert_eq!(new_count(sessions(&h, &alice).await), 1);
+    sqlx::query("UPDATE sessions SET created_at = ? WHERE new_device = 1")
+        .bind((chrono::Utc::now() - chrono::Duration::days(8)).to_rfc3339())
+        .execute(&h.db)
+        .await
+        .unwrap();
+    assert_eq!(new_count(sessions(&h, &alice).await), 0);
     h.shutdown.cancel();
 }
 

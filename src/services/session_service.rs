@@ -24,7 +24,7 @@ use crate::util::now_rfc3339;
 pub const DEVICE_COOKIE: &str = "device_token";
 /// 设备令牌 Cookie 的有效期（秒）：约 400 天，浏览器允许的上限。
 pub const DEVICE_COOKIE_MAX_AGE: i64 = 400 * 24 * 3600;
-/// 「新登录」标记保留的天数。
+/// 「新登录」标记最长保留的天数；用户看过设备页（`mark_seen`）或在聊天里点「是我」就更早清除。
 const NEW_FLAG_DAYS: i64 = 7;
 /// `last_seen_at` 至多每隔这么多秒写一次，避免每个请求都写库。
 const TOUCH_INTERVAL_SECS: i64 = 60;
@@ -302,6 +302,22 @@ pub async fn list(db: &Db, user_id: &str, current: &str) -> AppResult<Vec<Sessio
             last_seen_at: r.last_seen_at,
         })
         .collect())
+}
+
+/// 用户已看过设备页：除当前会话外，所有「新登录」标记就此清除（不再提示「不是你？」）。
+/// 当前会话不清：持有一个新会话的人不能靠自己打开设备页来抹掉别人对它的提示。
+pub async fn mark_seen(db: &Db, user_id: &str, current: &str) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE sessions SET acknowledged_at = ? \
+         WHERE user_id = ? AND id != ? AND status = 'active' AND new_device = 1 \
+         AND acknowledged_at IS NULL",
+    )
+    .bind(now_rfc3339())
+    .bind(user_id)
+    .bind(current)
+    .execute(db)
+    .await?;
+    Ok(())
 }
 
 /// 结束本账户的会话（含等待批准的），并让它们上面的 SSE 流断开；返回被结束的会话 id。

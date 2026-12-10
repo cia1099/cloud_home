@@ -270,7 +270,7 @@ async fn decide(
     }))
 }
 
-/// POST /admin/users/{id}/reset-link — 为账户创建一次性密码重置链接（1 小时，单次）。
+/// POST /admin/users/{id}/reset-link — 为账户创建一次性密码重置链接（15 分钟，单次）。
 ///
 /// 管理员既不选择也看不到密码：链接交给本人，由本人设置新密码。链接只在这次响应里出现。
 #[utoipa::path(
