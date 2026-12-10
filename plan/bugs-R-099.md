@@ -48,9 +48,9 @@ Not covered: real provider SDKs and real geocoding (fake SDKs only, by design); 
 
 # Split view (CHG 2026-12-10), tester run
 
-Tests: `e2e/ui/r099.test.ts`, groups "Map split view, desktop" and "Map split view, phone" (fake Google SDK, real server, real Chromium; 1280 px wide and 390 x 844 touch). Run: `cd e2e/ui && bun test r099.test.ts --timeout 120000` (needs `cargo build` and `bun run build` in `ui/` first). Pictures: `plan/media/R-099-split/`. BUG-4 and BUG-5 are red on purpose and go green when fixed.
+Tests: `e2e/ui/r099.test.ts`, groups "Map split view, desktop" and "Map split view, phone" (fake Google SDK, real server, real Chromium; 1280 px wide and 390 x 844 touch). Run: `cd e2e/ui && bun test r099.test.ts --timeout 120000` (needs `cargo build` and `bun run build` in `ui/` first). Pictures: `plan/media/R-099-split/`. BUG-4 and BUG-5 were red on purpose; both are fixed (see below).
 
-## BUG-4 (medium, keyboard): Esc does not clear the selection after a drag box
+## BUG-4 (FIXED, verified 2026-12-10) (medium, keyboard): Esc does not clear the selection after a drag box
 
 Test: "Esc clears the selection after a drag box (BUG-4 in plan/bugs-R-099.md)".
 
@@ -58,13 +58,17 @@ Steps: Photos > Map (desktop width), in the grid press the mouse on empty space 
 Expected (design/photos-map-spec.md line 274 and 341): Esc clears the selection.
 Actual: selection stays. `document.activeElement` is `DIV.content` (the page's content container, outside the split view's root), so neither the root `onKeyDown` nor the window listener (which only handles `event.target === document.body`) sees the key. Esc after a tick click or after "Select All in This Area" works (focus is inside the split view then). Cmd/Ctrl+A after the box has the same gap.
 
-## BUG-5 (medium, phone): dragging the sheet to full empties the grid ("0 photos in this area")
+## BUG-5 (FIXED, verified 2026-12-10) (medium, phone): dragging the sheet to full empties the grid ("0 photos in this area")
 
 Test: "the sheet at full height keeps the photos of the area (BUG-5 in plan/bugs-R-099.md)".
 
 Steps: phone width (390 x 844), Photos > Map, wait for "7 photos in this area", drag the sheet handle up to the top (mouse drag in small steps, release at the top) so the slider reads "Fully open".
 Expected (spec section 13.7, "At the full snap the map is hidden: the grid keeps the last area and does not update"): still 7 photos.
 Actual: header says "0 photos in this area" with the "No photos in this area" state. At that moment `.sp-map` is 390 x 0 px and the (fake) map was moved 55 times while the sheet grew (`cameras` log, zoom 1). Dragging the sheet back down brings the 7 photos back. Opening the full snap with the keyboard (ArrowUp on the slider) keeps the 7 photos, so only the drag path loses them. Evidence: first run's screenshot showed the empty state at full snap. Not checked with a real finger or a real provider SDK (fake SDK only), so the camera moves may differ with Google's map.
+
+## Re-test of BUG-4 and BUG-5 (2026-12-10, after the fix in 609845f)
+
+`cargo build`, `bun run build` in `ui/`, then `cd e2e/ui && bun test r099.test.ts --timeout 120000`: 34 pass, 0 fail (211 expects). The two tests named after the bugs are green: Esc clears the selection after a drag box; the sheet at full height keeps the 7 photos of the area. Pictures regenerated in `plan/media/R-099-split/` (`phone-light-full.png` now shows "7 photos in this area" at full snap; `phone-light-pin-open.png`, `desktop-light-selected.png` viewed, only fake test data, no secrets or local paths). Still fake SDK only, no real finger.
 
 ## Notes (not bugs)
 
