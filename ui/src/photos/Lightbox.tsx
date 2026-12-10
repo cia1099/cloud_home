@@ -10,6 +10,7 @@ import { Directions } from '../maps/DirectionsLink'
 import { LightboxCard } from '../maps/LightboxCard'
 import { MiniMap } from '../maps/MiniMap'
 import { useMaps } from '../maps/useMaps'
+import { useToast } from '../toast/useToast'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
 import { fitBox } from './layout'
@@ -117,6 +118,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const [card, setCard] = useState<{ keyboard: boolean } | null>(null)
   const backdropClose = useBackdropClose(() => (card ? setCard(null) : onClose()))
   const maps = useMaps()
+  const toast = useToast()
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -238,6 +240,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   }
 
   const failedHere = failed === photo.id
+  const copyPlace = (text: string) =>
+    void navigator.clipboard.writeText(text).then(
+      () => toast({ text: t('lb.place_copied') }),
+      () => toast({ text: t('error.UNKNOWN') }),
+    )
   const status = removed ? t('photos.removed') : failedHere ? t(online ? 'photos.fail' : 'photos.offline_full') : null
   const slides = [newer, photo, older]
   const menuItems: MenuItem[] = [
@@ -386,6 +393,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
                       {where?.city ?? t('card.spot')}
                       {where?.country && <small>{where.country}</small>}
                     </button>
+                    {where && (
+                      <button type="button" className="ibtn mp-copy" aria-label={t('lb.copy_place')} title={t('lb.copy_place')} onClick={() => copyPlace([where.city, where.country].filter(Boolean).join(', '))}>
+                        <Icon name="copy" size={16} />
+                      </button>
+                    )}
                   </dd>
                   {maps.provider && onOpenInMap && (
                     <dd>

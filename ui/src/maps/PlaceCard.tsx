@@ -115,6 +115,10 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
     else if (keyboard || mounted.current) title.current?.focus()
     mounted.current = true
   }, [keyboard, expanded])
+  // The card moves to another place (a click on the map or a pin) without closing: from the keyboard the title takes focus again.
+  useEffect(() => {
+    if (keyboard) title.current?.focus()
+  }, [keyboard, subject])
 
   const base = nearby ? null : (city?.city ?? null)
   const fallbackLine = nearby ? (city?.city ? t('card.near', { place: city.city }) : null) : city ? [city.city, city.country].filter(Boolean).join(', ') : null
@@ -123,6 +127,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const count = photos?.length ?? 0
   const range = photos ? dateRange(photos.map((p) => p.taken_at), tag) : null
   const countLabel = tn(nearby ? 'card.nearby' : 'card.here', count)
+  const placeKey = `${subject.road.lat},${subject.road.lng}`
   const cls = ['pc', sheet ? 'sheet' : 'desk', dark ? 'lbcard' : '', expanded ? 'expanded' : ''].filter(Boolean).join(' ')
 
   return (
@@ -187,7 +192,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
       </div>
 
       {expanded && photos ? (
-        <Grid photos={photos} onOpen={onOpenPhoto} />
+        <Grid key={placeKey} photos={photos} onOpen={onOpenPhoto} />
       ) : (
         <div className="pc-body">
           <div className="pc-meta">
@@ -238,7 +243,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
                   </button>
                 )}
               </div>
-              <Strip photos={photos} label={countLabel} onOpen={onOpenPhoto} onExpand={onExpand} />
+              <Strip key={placeKey} photos={photos} label={countLabel} onOpen={onOpenPhoto} onExpand={onExpand} />
             </>
           )}
         </div>

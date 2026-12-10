@@ -951,6 +951,8 @@ export const en = {
   'map.not_now': 'Not Now',
   'map.intro_alt': 'By Place keeps working without the map.',
   'lb.place': 'Place',
+  'lb.copy_place': 'Copy Place Name',
+  'lb.place_copied': 'Place name copied',
   'lb.coords': 'Coordinates',
   'lb.open_map': 'Open in Map',
   'lb.show_on_map': 'Show on Map',

@@ -56,7 +56,9 @@
 .mp-wrap:focus-visible > .mp-cross { display: block; }
 
 /* the lightbox's place name is a button that opens the card; Directions sits under the coordinates */
-.mp-nm { margin-bottom: 10px !important; }
+.mp-nm { margin-bottom: 10px !important; display: flex; align-items: flex-start; gap: 4px; }
+.mp-nm .mp-nmb { flex: 1; min-width: 0; width: auto; }
+.lb .mp-copy { flex: none; width: 32px; height: 32px; }
 .mp-nmb { display: block; width: 100%; text-align: start; color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.02em; padding: 4px 8px; margin: 0 -8px; border-radius: 8px; overflow-wrap: anywhere; }
 .mp-nmb:hover { background: var(--pv-hover); }
 .mp-nmb:focus-visible { outline: 3px solid var(--pv-accent); outline-offset: 0; }

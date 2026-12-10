@@ -241,7 +241,6 @@ export function MapCanvas({ provider, points, api, focusId, noLocation, onBrowse
         </div>
         {open && (
           <PlaceCard
-            key={open.key}
             subject={open.subject}
             nearby={!open.pin}
             photos={open.photos}
