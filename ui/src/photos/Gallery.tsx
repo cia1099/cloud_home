@@ -24,6 +24,9 @@ const PINCH_STEP = 0.25
 const WHEEL_STEP = 120
 const WHEEL_DEBOUNCE_MS = 250
 
+/** How a click changes the selection: replace it, toggle one photo, or extend to a range. */
+export type PickMode = 'replace' | 'toggle' | 'range'
+
 export interface GalleryHandle {
   scrollToTop: () => void
   /** Scrolls the photo into the middle of the viewport unless it is already fully visible (when it is loaded). */
@@ -44,7 +47,7 @@ export interface GalleryProps {
   /** Photos that just arrived and get a highlight ring. */
   fresh: ReadonlySet<string>
   onOpen: (photo: Photo) => void
-  onPick: (photo: Photo, mode: 'toggle' | 'range') => void
+  onPick: (photo: Photo, mode: PickMode) => void
   /** Touch-and-hold: start selecting with this photo. */
   onBegin: (photo: Photo) => void
   onToggleGroup: (ids: readonly string[]) => void
@@ -434,9 +437,21 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     const photo = photoById.get(id)
     if (!photo) return
     setFocusId(id)
+    // Like My Files: a click selects (Shift extends, Cmd/Ctrl toggles, the round tick toggles) and a double-click opens; on touch a tap opens, or toggles while selecting.
+    if (coarse) {
+      if (selecting) onPick(photo, 'toggle')
+      else onOpen(photo)
+      return
+    }
     const onTick = (event.target as Element).closest('.tk') !== null
-    if (selecting || (onTick && !coarse)) onPick(photo, event.shiftKey ? 'range' : 'toggle')
-    else onOpen(photo)
+    if (event.shiftKey) onPick(photo, 'range')
+    else if (onTick || event.metaKey || event.ctrlKey) onPick(photo, 'toggle')
+    else onPick(photo, 'replace')
+  }
+
+  const onDoubleClick = (event: MouseEvent) => {
+    const photo = photoById.get(idOf(event) ?? '')
+    if (photo && !coarse) onOpen(photo)
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -541,7 +556,7 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         onContextMenu={(event) => idOf(event) && coarse && event.preventDefault()}
       >
         <div className="pcanvas" style={{ height: layout.height }}>
-          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onClick={onClick} onKeyDown={onKeyDown}>
+          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onClick={onClick} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
             {rows}
           </div>
           <div className="phdrs">{headers}</div>

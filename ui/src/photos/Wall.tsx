@@ -21,7 +21,7 @@ import type { Picked } from '../upload/model'
 import { useFileDrop } from '../upload/useFileDrop'
 import { useUpload } from '../upload/useUpload'
 import { photoChange } from './events'
-import { Gallery, type GalleryHandle } from './Gallery'
+import { Gallery, type GalleryHandle, type PickMode } from './Gallery'
 import { Lightbox, type Side } from './Lightbox'
 import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
 import { extendTo, toggleGroup } from './selection'
@@ -184,14 +184,15 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   }, [])
 
   const pick = useCallback(
-    (photo: Photo, mode: 'toggle' | 'range') => {
+    (photo: Photo, mode: PickMode) => {
       setSelected((prev) => {
+        if (mode === 'replace') return new Set([photo.id])
         if (mode === 'range') return extendTo(prev, orderIds, anchor.current, photo.id)
         const next = new Set(prev)
         if (!next.delete(photo.id)) next.add(photo.id)
         return next
       })
-      if (mode === 'toggle') anchor.current = photo.id
+      if (mode !== 'range') anchor.current = photo.id
     },
     [orderIds],
   )

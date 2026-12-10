@@ -22,6 +22,6 @@ describe('duplicate groups', () => {
     const a = group('A', 'B', 'C')
     const b = group('D', 'E')
     expect(othersOf(a, a.items[1].id).map((p) => p.folder_path)).toEqual(['A', 'C'])
-    expect(discards([a, b], { [groupKey(a)]: a.items[2].id }).map((p) => p.folder_path)).toEqual(['A', 'B', 'E'])
+    expect(discards([a, b], { [groupKey(a)]: a.items[2].id, [groupKey(b)]: b.items[0].id }).map((p) => p.folder_path)).toEqual(['A', 'B', 'E'])
   })
 })
