@@ -1,0 +1,209 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Photos map is now a split view: map plus a grid of what you see",
+  "zh": "照片地图改为分屏：地图加上可见区域的照片网格"
+ },
+ "summary": {
+  "en": "R-099 (your answer to Q-R099-designer-1) is built, merged and tested, now in review. The Map choice shows the map and a photo grid together: side by side on desktop, map on top with a draggable sheet on a phone. The grid always lists the photos in the visible map area, newest first, and follows panning and zooming. Clicking a pin or cluster scrolls the grid to those photos and highlights them; hovering or selecting photos in the grid highlights their pins. Selection uses the normal tools plus Select All in This Area, and the normal actions (download, share, add to album, trash). A real-Chromium run at desktop and phone width passes 34 of 34 with a fake map provider. The tester found two bugs (Esc after a drag box; the phone sheet losing the area at full height); both are fixed and re-verified. Not yet checked: the real Google/AMap SDKs (needs your keys) and a real phone.",
+  "zh": "R-099（你对 Q-R099-designer-1 的回答）已构建、合并并测试，待验收。“地图”视图现在同时显示地图和照片网格：桌面并排，手机上地图在上、下方是可拖动面板。网格始终按最新在前列出当前可见地图区域内的照片，随平移缩放更新。点击图钉或聚合点，网格滚动到对应照片并高亮；在网格中悬停或选择照片，对应图钉高亮。选择使用常规工具加“选择此区域全部”，常规操作（下载、分享、加入相册、移到废纸篓）都可用。真实 Chromium 在桌面与手机宽度下用模拟地图服务商通过 34/34。测试发现两个问题（拖框后 Esc 无效；手机面板拉到全高时丢失区域），均已修复并复测。尚未验证：真实 Google/高德 SDK（需要你的密钥）和真机。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-099 split view in review",
+   "zh": "R-099 分屏待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified and not verified",
+    "zh": "验证情况"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "UI: build passes, lint shows only existing warnings, 395 unit tests pass (grid follows map, pin to grid, grid to pins, select all in area, sheet).",
+      "zh": "UI：构建通过，lint 仅有原有警告，395 个单元测试通过（网格随地图、图钉到网格、网格到图钉、选择区域全部、面板）。"
+     },
+     {
+      "en": "Browser: e2e/ui/r099.test.ts, real Chromium, real server, fake Google SDK: 34 of 34 pass at desktop (1280) and phone (390 x 844, touch), light and dark, English and Traditional Chinese.",
+      "zh": "浏览器：e2e/ui/r099.test.ts，真实 Chromium 与真实服务器，模拟 Google SDK：桌面（1280）与手机（390×844 触屏）、浅色与深色、英文与繁体中文，34/34 通过。"
+     },
+     {
+      "en": "Bugs found and fixed: Esc did not clear a drag-box selection; dragging the phone sheet to full emptied the grid.",
+      "zh": "发现并修复：拖框选择后 Esc 无效；手机面板拖到全高时网格被清空。"
+     },
+     {
+      "en": "Not verified: real Google/AMap SDKs, a real phone, long-press and real finger gestures; Download and Add to Album only checked as enabled.",
+      "zh": "未验证：真实 Google/高德 SDK、真机、长按等真实手势；下载与加入相册只检查了可用状态。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screenshots",
+    "zh": "截图"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/desktop-light-all.png",
+      "alt": {
+       "en": "Desktop: map and grid side by side",
+       "zh": "桌面：地图与照片网格并排"
+      },
+      "title": {
+       "en": "Desktop: map and grid side by side",
+       "zh": "桌面：地图与照片网格并排"
+      }
+     },
+     {
+      "src": "shots/desktop-light-zoomed.png",
+      "alt": {
+       "en": "Zoomed: grid follows the map",
+       "zh": "放大后：网格随地图更新"
+      },
+      "title": {
+       "en": "Zoomed: grid follows the map",
+       "zh": "放大后：网格随地图更新"
+      }
+     },
+     {
+      "src": "shots/desktop-light-pin-open.png",
+      "alt": {
+       "en": "Pin click highlights its photos",
+       "zh": "点击图钉，网格高亮对应照片"
+      },
+      "title": {
+       "en": "Pin click highlights its photos",
+       "zh": "点击图钉，网格高亮对应照片"
+      }
+     },
+     {
+      "src": "shots/desktop-light-selected.png",
+      "alt": {
+       "en": "Selection in the grid lights the pins",
+       "zh": "在网格中选择，图钉随之高亮"
+      },
+      "title": {
+       "en": "Selection in the grid lights the pins",
+       "zh": "在网格中选择，图钉随之高亮"
+      }
+     },
+     {
+      "src": "shots/desktop-dark-selected.png",
+      "alt": {
+       "en": "Dark mode",
+       "zh": "深色模式"
+      },
+      "title": {
+       "en": "Dark mode",
+       "zh": "深色模式"
+      }
+     },
+     {
+      "src": "shots/phone-light-half.png",
+      "alt": {
+       "en": "Phone: map on top, sheet at half",
+       "zh": "手机：上方地图，下方半高面板"
+      },
+      "title": {
+       "en": "Phone: map on top, sheet at half",
+       "zh": "手机：上方地图，下方半高面板"
+      }
+     },
+     {
+      "src": "shots/phone-light-full.png",
+      "alt": {
+       "en": "Phone: sheet at full height",
+       "zh": "手机：面板全高"
+      },
+      "title": {
+       "en": "Phone: sheet at full height",
+       "zh": "手机：面板全高"
+      }
+     },
+     {
+      "src": "shots/phone-light-collapsed.png",
+      "alt": {
+       "en": "Phone: sheet collapsed",
+       "zh": "手机：面板收起"
+      },
+      "title": {
+       "en": "Phone: sheet collapsed",
+       "zh": "手机：面板收起"
+      }
+     },
+     {
+      "src": "shots/phone-light-pin-open.png",
+      "alt": {
+       "en": "Phone: pin tap",
+       "zh": "手机：点击图钉"
+      },
+      "title": {
+       "en": "Phone: pin tap",
+       "zh": "手机：点击图钉"
+      }
+     },
+     {
+      "src": "shots/phone-light-selected.png",
+      "alt": {
+       "en": "Phone: selection",
+       "zh": "手机：选择照片"
+      },
+      "title": {
+       "en": "Phone: selection",
+       "zh": "手机：选择照片"
+      }
+     },
+     {
+      "src": "shots/phone-dark-hant.png",
+      "alt": {
+       "en": "Phone, dark, Traditional Chinese",
+       "zh": "手机、深色、繁体中文"
+      },
+      "title": {
+       "en": "Phone, dark, Traditional Chinese",
+       "zh": "手机、深色、繁体中文"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "owner",
+   "title": {
+    "en": "For you",
+    "zh": "需要你"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Accept R-099",
+       "zh": "验收 R-099"
+      },
+      "text": {
+       "en": "Open Photos > Map and try it; if it is right, open an issue titled [OK R-099]. The live check with your Google/AMap keys is still pending.",
+       "zh": "打开“照片”>“地图”试用；没问题请开标题为 [OK R-099] 的 issue。使用你的 Google/高德密钥的实机检查仍待进行。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
