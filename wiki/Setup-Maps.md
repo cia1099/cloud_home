@@ -69,7 +69,13 @@ The choice is remembered on this device only, so another phone or browser asks a
 
 ### 3. Settings
 
-In Settings, under Photos, the switch “Show photos on a map” appears. With both providers configured there is also a “Map provider” choice (Google Maps or AMap); with one, it says which one this Cloud Home uses. With the language set to 简体中文 and both configured, AMap is used until you choose otherwise; in other cases Google Maps is. With none configured it says “No map provider is set up”.
+In Settings, under Photos, the switch “Show photos on a map” appears. With both providers configured there is also a “Map provider” choice (Google Maps or AMap); with only one configured, that one is used and Settings says which. With none configured it says “No map provider is set up”.
+
+The provider choice belongs to your account: it is saved on the box and follows you to your other phones and browsers. (The “Turn On Map” consent above stays per device.)
+
+When both are configured and you have not chosen, Google Maps is used, except AMap when the interface language is 简体中文. Once you choose, your choice wins whatever the language.
+
+AMap map labels stay in Simplified Chinese even when the interface is 繁體中文: this is a limit of the provider, not a setting you can change.
 
 ### 4. Ask the box which providers it has
 

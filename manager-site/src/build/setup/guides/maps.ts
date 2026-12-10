@@ -87,7 +87,12 @@ export const MAPS: Guide = {
         },
         {
           title: ['Settings', '“设置”'],
-          body: [['In Settings, under Photos, the switch “Show photos on a map” appears. With both providers configured there is also a “Map provider” choice (Google Maps or AMap); with one, it says which one this Cloud Home uses. With the language set to 简体中文 and both configured, AMap is used until you choose otherwise; in other cases Google Maps is. With none configured it says “No map provider is set up”.', '在“设置”的“照片”下会出现“在地图上显示照片”开关。两个服务商都配置了，还会有“地图提供方”选项（Google 地图或高德地图）；只配了一个，则会写明此 Cloud Home 使用哪一个。语言为简体中文且两个都配置时，默认用高德，直到你另外选择；其他情况默认用 Google 地图。一个都没配时会显示“尚未设置地图提供方”。']],
+          body: [
+            ['In Settings, under Photos, the switch “Show photos on a map” appears. With both providers configured there is also a “Map provider” choice (Google Maps or AMap); with only one configured, that one is used and Settings says which. With none configured it says “No map provider is set up”.', '在“设置”的“照片”下会出现“在地图上显示照片”开关。两个服务商都配置了，还会有“地图提供方”选项（Google 地图或高德地图）；只配了一个，就用那一个，“设置”里会写明是哪一个。一个都没配时会显示“尚未设置地图提供方”。'],
+            ['The provider choice belongs to your account: it is saved on the box and follows you to your other phones and browsers. (The “Turn On Map” consent above stays per device.)', '地图提供方的选择属于你的账户：保存在设备上，会跟着你到其他手机和浏览器。（上面的“开启地图”同意仍然只记在当前设备上。）'],
+            ['When both are configured and you have not chosen, Google Maps is used, except AMap when the interface language is 简体中文. Once you choose, your choice wins whatever the language.', '两个都配置了而你还没选择时，默认用 Google 地图；界面语言为简体中文时则默认用高德地图。一旦你选择，就以你的选择为准，与语言无关。'],
+            ['AMap map labels stay in Simplified Chinese even when the interface is 繁體中文: this is a limit of the provider, not a setting you can change.', '即使界面语言是繁體中文，高德地图上的地图标注也仍是简体中文：这是服务商的限制，无法通过设置更改。'],
+          ],
         },
         {
           title: ['Ask the box which providers it has', '问设备它有哪些服务商'],
