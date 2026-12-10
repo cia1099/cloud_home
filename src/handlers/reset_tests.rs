@@ -17,7 +17,7 @@ use crate::chat::provider::{Sender, Update};
 const NEW_PW: &str = "a-brand-new-password";
 
 /// 发一个请求，返回 (状态码, JSON)。`peer` 是对端地址，用来区分来源 IP。
-async fn send(
+pub(super) async fn send(
     app: &Router,
     method: Method,
     path: &str,

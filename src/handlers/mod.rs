@@ -28,6 +28,8 @@ mod reset_tests;
 pub mod search;
 pub mod sessions;
 #[cfg(test)]
+mod security_tests;
+#[cfg(test)]
 mod sessions_tests;
 pub mod shares;
 pub mod subtitles;

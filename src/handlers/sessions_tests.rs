@@ -15,28 +15,28 @@ use super::register_chat_tests::{Harness, PW, harness, wait_for};
 use super::reset_tests::{link_chat, register_first, register_second, reset_messages, settle};
 use crate::chat::provider::{MessageRef, Sender, Update};
 
-const MAC: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15";
-const WIN: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0";
-const PHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
-const ALICE: &str = "alice@home.test";
-const CHAT: &str = "777";
+pub(super) const MAC: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15";
+pub(super) const WIN: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0";
+pub(super) const PHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+pub(super) const ALICE: &str = "alice@home.test";
+pub(super) const CHAT: &str = "777";
 
-struct Resp {
-    status: u16,
-    body: Value,
-    cookies: Vec<String>,
+pub(super) struct Resp {
+    pub(super) status: u16,
+    pub(super) body: Value,
+    pub(super) cookies: Vec<String>,
 }
 
 impl Resp {
     /// 响应里 Set-Cookie 设置的某个 Cookie 的值。
-    fn cookie(&self, name: &str) -> Option<String> {
+    pub(super) fn cookie(&self, name: &str) -> Option<String> {
         self.cookies.iter().find_map(|c| {
             c.strip_prefix(&format!("{name}="))
                 .map(|v| v.split(';').next().unwrap().to_string())
         })
     }
 
-    fn token(&self) -> String {
+    pub(super) fn token(&self) -> String {
         self.body["data"]["token"].as_str().unwrap().to_string()
     }
 }
@@ -70,7 +70,7 @@ fn request(
     req
 }
 
-async fn call(
+pub(super) async fn call(
     h: &Harness,
     method: Method,
     path: &str,
@@ -102,11 +102,11 @@ async fn call(
     }
 }
 
-async fn get(h: &Harness, path: &str, bearer: &str) -> Resp {
+pub(super) async fn get(h: &Harness, path: &str, bearer: &str) -> Resp {
     call(h, Method::GET, path, None, Some(bearer), None, None).await
 }
 
-async fn login(h: &Harness, email: &str, ua: &str, device: Option<&str>) -> Resp {
+pub(super) async fn login(h: &Harness, email: &str, ua: &str, device: Option<&str>) -> Resp {
     call(
         h,
         Method::POST,
@@ -119,7 +119,7 @@ async fn login(h: &Harness, email: &str, ua: &str, device: Option<&str>) -> Resp
     .await
 }
 
-async fn sessions(h: &Harness, token: &str) -> Vec<Value> {
+pub(super) async fn sessions(h: &Harness, token: &str) -> Vec<Value> {
     get(h, "/me/sessions", token).await.body["data"]["items"]
         .as_array()
         .unwrap()
@@ -127,7 +127,7 @@ async fn sessions(h: &Harness, token: &str) -> Vec<Value> {
 }
 
 /// 第一个账户 alice：注册（这台 Mac 成为已知设备）并绑定聊天。返回 (id, 令牌, 这台 Mac 的设备令牌)。
-async fn alice_with_chat(h: &Harness) -> (String, String, String) {
+pub(super) async fn alice_with_chat(h: &Harness) -> (String, String, String) {
     let r = call(
         h,
         Method::POST,
@@ -147,7 +147,7 @@ async fn alice_with_chat(h: &Harness) -> (String, String, String) {
 }
 
 /// 发往聊天、带某个按钮的消息：(消息引用, 该按钮的令牌)，取最近一条。
-fn latest_with_button(h: &Harness, chat: &str, label: &str) -> Option<(MessageRef, String)> {
+pub(super) fn latest_with_button(h: &Harness, chat: &str, label: &str) -> Option<(MessageRef, String)> {
     h.fake
         .sent()
         .into_iter()
@@ -173,7 +173,7 @@ async fn wait_alert(h: &Harness, n: usize) {
     wait_for(|| async { alerts(h) == n }).await;
 }
 
-fn press_as(h: &Harness, sender: &str, message: MessageRef, token: &str) {
+pub(super) fn press_as(h: &Harness, sender: &str, message: MessageRef, token: &str) {
     h.fake.push_update(Update::ButtonPress {
         from: Sender {
             id: sender.into(),
@@ -187,7 +187,7 @@ fn press_as(h: &Harness, sender: &str, message: MessageRef, token: &str) {
     });
 }
 
-async fn me_status(h: &Harness, token: &str) -> u16 {
+pub(super) async fn me_status(h: &Harness, token: &str) -> u16 {
     get(h, "/auth/me", token).await.status
 }
 
@@ -456,7 +456,7 @@ async fn approval_setting_needs_a_chat_and_turns_off_when_it_is_disconnected() {
 }
 
 /// 开着审批的 alice：返回 (令牌, 已知 Mac 的设备令牌)。
-async fn alice_with_approval(h: &Harness) -> (String, String) {
+pub(super) async fn alice_with_approval(h: &Harness) -> (String, String) {
     let (_, alice, mac) = alice_with_chat(h).await;
     let r = call(
         h,
@@ -472,7 +472,7 @@ async fn alice_with_approval(h: &Harness) -> (String, String) {
     (alice, mac)
 }
 
-async fn poll(h: &Harness, request_id: &str) -> Resp {
+pub(super) async fn poll(h: &Harness, request_id: &str) -> Resp {
     call(
         h,
         Method::GET,
@@ -485,12 +485,12 @@ async fn poll(h: &Harness, request_id: &str) -> Resp {
     .await
 }
 
-fn request_id(r: &Resp) -> String {
+pub(super) fn request_id(r: &Resp) -> String {
     r.body["data"]["request_id"].as_str().unwrap().to_string()
 }
 
 /// 在聊天里点「批准」，等聊天里出现数字码并返回它（登录方这时看到 `code_required`）。
-async fn approve_in_chat(h: &Harness, rid: &str) -> String {
+pub(super) async fn approve_in_chat(h: &Harness, rid: &str) -> String {
     wait_for(|| async { latest_with_button(h, CHAT, "Approve").is_some() }).await;
     let (msg, approve) = latest_with_button(h, CHAT, "Approve").unwrap();
     let before = h.fake.edits().len();
@@ -509,7 +509,7 @@ async fn approve_in_chat(h: &Harness, rid: &str) -> String {
         .to_string()
 }
 
-async fn submit_code(h: &Harness, rid: &str, code: &str) -> Resp {
+pub(super) async fn submit_code(h: &Harness, rid: &str, code: &str) -> Resp {
     call(
         h,
         Method::POST,
