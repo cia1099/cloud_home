@@ -8,6 +8,8 @@ const DRAG_PX = 4
 interface Props {
   snap: Snap
   onSnap: (snap: Snap) => void
+  /** The handle started to move: the grid keeps its area until the sheet rests. */
+  onDragStart: () => void
   total: number
   selecting: boolean
   /** The header row: it is part of the drag handle, and a tap on its count toggles Half and Full. */
@@ -16,7 +18,7 @@ interface Props {
 }
 
 /** The phone's photo sheet: three snaps, drag handle, and a slider for people who do not drag (design/photos-map-spec.md section 13.7). */
-export function PhotoSheet({ snap, onSnap, total, selecting, header, children }: Props) {
+export function PhotoSheet({ snap, onSnap, onDragStart, total, selecting, header, children }: Props) {
   const { t } = useI18n()
   const [drag, setDrag] = useState<number | null>(null)
   const gesture = useRef<{ y: number; height: number; last: { y: number; t: number }; velocity: number; moved: boolean } | null>(null)
@@ -34,6 +36,7 @@ export function PhotoSheet({ snap, onSnap, total, selecting, header, children }:
     if (!g.moved) {
       if (Math.abs(event.clientY - g.y) < DRAG_PX) return
       g.moved = true
+      onDragStart()
       event.currentTarget.setPointerCapture(event.pointerId)
     }
     const dt = event.timeStamp - g.last.t

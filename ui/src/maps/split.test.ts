@@ -5,6 +5,7 @@ import { WORLD, inBounds, photosInArea, roadBounds } from './area'
 import { buildAreaLayout, locate, rowWindow, stepFrom, tilesTouching, type AreaEntry } from './areaLayout'
 import { MapController } from './controller'
 import { firstOf, markPins, outsideCount, pinHolding } from './link'
+import { heldArea, keyBelongsToSplit } from './sheetHold'
 import { nearestSnap, snapHeight } from './sheetSnap'
 import { clampGrid, gridLimit } from './splitWidth'
 import { fakeProvider } from './testProvider'
@@ -290,5 +291,33 @@ describe('GET /photos?bbox= (pending merge of the backend branch)', () => {
     const url = new URL(String(vi.mocked(fetch).mock.calls[0][0]), 'http://box.test')
     expect(url.searchParams.get('bbox')).toBe('170,-10,-170,10')
     expect(url.searchParams.has('cursor')).toBe(false)
+  })
+})
+
+describe('keys after a drag box (focus stays on the page around the split view)', () => {
+  const el = (tagName: string, inside = false) => ({ tagName, closest: () => (inside ? {} : null) }) as unknown as EventTarget
+
+  it('reach the split view from the page container and from nowhere, not from fields, menus or dialogs', () => {
+    expect(keyBelongsToSplit(el('BODY'))).toBe(true)
+    expect(keyBelongsToSplit(el('DIV'))).toBe(true)
+    expect(keyBelongsToSplit(el('INPUT', true))).toBe(false)
+    expect(keyBelongsToSplit(el('DIV', true))).toBe(false)
+    expect(keyBelongsToSplit(null)).toBe(false)
+    expect(keyBelongsToSplit({} as EventTarget)).toBe(false)
+  })
+})
+
+describe('the area the grid holds while the sheet moves', () => {
+  const a: Bounds = { south: 48, west: 2, north: 49, east: 3 }
+  const b: Bounds = { south: 0, west: 0, north: 0, east: 0 }
+
+  it('is the area at the start of the drag, kept at full, and let go at any lower snap', () => {
+    const held = heldArea(null, a, { drag: true })
+    expect(held).toBe(a)
+    expect(heldArea(held, b, { drag: true })).toBe(a)
+    expect(heldArea(held, b, { snap: 2 })).toBe(a)
+    expect(heldArea(held, b, { snap: 1 })).toBeNull()
+    expect(heldArea(null, a, { snap: 2 })).toBe(a)
+    expect(heldArea(a, b, { snap: 0 })).toBeNull()
   })
 })

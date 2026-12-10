@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
 import { errorKey } from '../api/errors'
 import { batchTrash } from '../api/collections'
-import type { MapPoint } from '../api/photos'
+import type { Bounds, MapPoint } from '../api/photos'
 import { restoreTrashItem } from '../api/trash'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon } from '../components/Icon'
@@ -31,6 +31,7 @@ import { MapPane, type MapPaneHandle } from './MapPane'
 import type { LatLng } from './mercator'
 import type { PlaceSource } from './names'
 import { PhotoSheet } from './PhotoSheet'
+import { heldArea, keyBelongsToSplit } from './sheetHold'
 import type { Snap } from './sheetSnap'
 import { PlaceCard } from './PlaceCard'
 import { clickRadiusM, NEAR_CITY_M, nearestPhoto, photosWithin, subjectFromRoad, subjectOfPhotos, type PlaceSubject } from './place'
@@ -121,7 +122,8 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   // The area: what the map shows once it has stopped moving. Without a map the grid shows every geotagged photo.
   const down = status === 'failed' && online
   const settled = useSettled(snapshot.bounds, SETTLE_MS)
-  const bounds = down ? WORLD : settled
+  const [held, setHeld] = useState<Bounds | null>(null)
+  const bounds = down ? WORLD : (held ?? settled)
   const areaPoints = useMemo(() => (bounds ? photosInArea(visible, bounds) : []), [visible, bounds])
   const entries = useMemo<AreaEntry[]>(() => areaPoints.map((p) => ({ id: p.id, day: p.taken_at.slice(0, 10) })), [areaPoints])
   const order = useMemo(() => entries.map((e) => e.id), [entries])
@@ -136,7 +138,11 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   const [manual, setManual] = useState(false)
   const anchor = useRef<string | null>(null)
   const selecting = manual || selection.size > 0
-  const [snap, setSnap] = useState<Snap>(1)
+  const [snap, setSnapState] = useState<Snap>(1)
+  const setSnap = (next: Snap) => {
+    setHeld((prev) => heldArea(prev, settled, { snap: next }))
+    setSnapState(next)
+  }
   const [gridPref, setGridPref] = usePreference<number>('photos.split', GRID_DEFAULT, (raw) => (Number.isFinite(Number(raw)) ? Number(raw) : undefined))
   const [gridLive, setGridLive] = useState<number | null>(null)
   const gridWidth = clampGrid(gridLive ?? gridPref, box.w)
@@ -277,7 +283,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   })
   useEffect(() => {
     const onWindowKey = (event: globalThis.KeyboardEvent) => {
-      if (event.target === document.body) latest.current(event)
+      if (keyBelongsToSplit(event.target)) latest.current(event)
     }
     window.addEventListener('keydown', onWindowKey)
     return () => window.removeEventListener('keydown', onWindowKey)
@@ -414,7 +420,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
           <div className="sp-map" style={{ visibility: snap === 2 ? 'hidden' : undefined }}>
             {mapPane}
           </div>
-          <PhotoSheet snap={snap} onSnap={setSnap} total={box.h} selecting={selecting} header={header}>
+          <PhotoSheet snap={snap} onSnap={setSnap} onDragStart={() => setHeld((prev) => heldArea(prev, settled, { drag: true }))} total={box.h} selecting={selecting} header={header}>
             {down && (
               <div className="sp-warn" role="status">
                 <Icon name="alert" size={16} />
