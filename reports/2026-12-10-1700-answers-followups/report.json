@@ -1,0 +1,49 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Your 18 answers are built: sign-in security, Photos and maps follow-ups",
+  "zh": "你的 18 个回答已落实：登录安全、照片与地图的后续改动"
+ },
+ "summary": {
+  "en": "I recorded your answers (#81-#101): R-088 and R-102 are accepted, A-017 is denied (known devices stay known after a reset). Two new requirements came out of the answers and both are built and merged, now in review. R-103: a new-device sign-in waits 5 minutes for approval, then the chat shows a 4-digit code the new device must type; admins can remove a member's chat link; linking a sign-in method sends a 'Not me, remove it' button; unlinking needs approval in the linked chat (or a fresh sign-in without one); the last method cannot be removed. R-104: Autoplay Next is off by default, Photos now selects on click and opens on double-click, the duplicate finder has no default keeper, place names show in Chinese for the two Chinese languages, the maps provider is per account, the place name has a copy button, and clicking the map moves the place card.",
+  "zh": "已记录你的回答（#81-#101）：R-088 与 R-102 验收通过，A-017 被拒绝（重置后已知设备仍视为已知）。回答产生了两条新需求，均已构建并合并，处于待验收。R-103：新设备登录等待批准 5 分钟，批准后聊天会显示 4 位验证码，新设备需输入；管理员可移除成员的聊天绑定；绑定登录方式会发出“不是我，移除”按钮；解绑需在已绑定的聊天里批准（没有聊天则需重新登录）；最后一种方式不可移除。R-104：“自动播放下一个”默认关闭；照片单击选中、双击打开；重复项查找没有默认保留项；两种中文界面显示中文地名；地图服务商按账户保存；地名带复制按钮；点击地图时地点卡片会移动。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-103 and R-104 in review",
+   "zh": "R-103、R-104 待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified and not verified",
+    "zh": "验证情况"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Backend: cargo tests pass (317 unit, 82 API, 12 and 7 other); clippy shows only the warnings that were already there. UI: build passes, 367 unit tests pass.",
+      "zh": "后端：cargo 测试通过（317 单元、82 接口、另有 12 与 7）；clippy 只有原有警告。前端：构建通过，367 项单元测试通过。"
+     },
+     {
+      "en": "Not verified: nobody has clicked through the new sign-in screens with a real Telegram bot (the approval code, unlink approval, admin remove). The new screens have no design yet. The map and place names were not run with real maps keys. Two older Photos browser tests failed in the worker's run and were not confirmed as pre-existing.",
+      "zh": "未验证：没有人用真实 Telegram 机器人点过新的登录界面（验证码、解绑批准、管理员移除）。新界面还没有设计稿。地图和地名没有用真实地图密钥运行。工人运行时有两个较早的照片浏览器测试失败，尚未确认是否原本就有。"
+     },
+     {
+      "en": "Not built: the per-account map on/off switch and the place lookup endpoint from the photos-map design.",
+      "zh": "未实现：照片地图设计里的按账户地图开关和地点查询接口。"
+     }
+    ]
+   }
+  }
+ ]
+}
