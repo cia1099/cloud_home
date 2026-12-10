@@ -1,7 +1,7 @@
 //! 找回密码（R-092）：重置链接经成员已绑定的私聊发出；管理员可代发一次性链接。
 //!
-//! - 令牌是 32 字节随机数（64 位十六进制），库里只存 SHA-256 哈希；自助申请 15 分钟、
-//!   管理员代发 1 小时，单次有效（一条 `UPDATE ... RETURNING` 原子消费）；每个账户同时只有一个有效令牌；
+//! - 令牌是 32 字节随机数（64 位十六进制），库里只存 SHA-256 哈希；自助申请与管理员代发都是
+//!   15 分钟，单次有效（一条 `UPDATE ... RETURNING` 原子消费）；每个账户同时只有一个有效令牌；
 //! - 申请接口对「账户不存在 / 未启用 / 没绑定聊天 / 被账户限流」给出完全相同的回答，
 //!   且真正的查库与发送放在后台任务里，响应时间不随账户状态变化；只有按来源 IP 的限流会改变回答；
 //! - 重置成功后该账户的全部会话（R-094）立即结束，SSE 流也被切断；聊天收到确认；不自动登录；
@@ -19,10 +19,8 @@ use crate::models::user::{PROVIDER_PASSWORD, User};
 use crate::services::{otp_service, session_service, user_service};
 use crate::util::now_rfc3339;
 
-/// 自助申请的链接有效期（分钟）。
-pub const SELF_TTL_MINUTES: i64 = 15;
-/// 管理员代发的链接有效期（分钟）：当面或转交需要更长。
-pub const ADMIN_TTL_MINUTES: i64 = 60;
+/// 重置链接的有效期（分钟）：自助申请与管理员代发一样，都是 15 分钟。
+pub const TTL_MINUTES: i64 = 15;
 /// 同一来源 IP 在窗口内最多申请次数（会改变回答：429）。
 const MAX_REQUESTS_PER_IP: usize = 10;
 /// 同一账户在窗口内最多处理的申请次数（静默：回答不变，只是不再发）。
@@ -135,12 +133,12 @@ impl ChatService {
             return Ok(Err(Skipped::NoChat));
         };
         let (token, _) = self
-            .create_reset_token(&user.id, "self", SELF_TTL_MINUTES)
+            .create_reset_token(&user.id, "self", TTL_MINUTES)
             .await?;
         let text = self
             .inner
             .texts
-            .reset_link(&self.reset_url(&token), SELF_TTL_MINUTES);
+            .reset_link(&self.reset_url(&token), TTL_MINUTES);
         self.send_direct(&chat_id, text).await;
         Ok(Ok(()))
     }
@@ -260,7 +258,7 @@ impl ChatService {
             ));
         }
         let (token, expires_at) = self
-            .create_reset_token(&user.id, "admin", ADMIN_TTL_MINUTES)
+            .create_reset_token(&user.id, "admin", TTL_MINUTES)
             .await?;
         let mut chat_notified = false;
         if let Some(chat_id) = self.member_chat_id(&user.id).await? {

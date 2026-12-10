@@ -3,8 +3,6 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use super::user::UserResponse;
-
 /// 设置 → 设备里的一行会话。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct SessionItem {
@@ -61,11 +59,49 @@ pub struct ApprovalPendingResponse {
 /// `GET /auth/approval/{request_id}`：批准请求的当前状态。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ApprovalStatusResponse {
-    /// `pending` | `approved` | `declined` | `expired` | `cancelled`。
+    /// `pending`（等聊天里点批准）| `code_required`（已批准，等提交聊天里显示的数字码）
+    /// | `declined` | `expired`（超时或数字码错误次数用完）| `cancelled`。
     pub status: &'static str,
-    /// pending 时是批准截止时间；approved 时是令牌过期时间；其余为 null。
+    /// `pending` / `code_required` 时的截止时间；其余为 null。
     pub expires_at: Option<String>,
-    /// 仅 `approved` 且是第一次领取：登录令牌（同时设置 `auth_token` Cookie）。
-    pub token: Option<String>,
-    pub user: Option<UserResponse>,
+    /// 仅 `code_required`：数字码还能试几次。
+    pub attempts_left: Option<i64>,
+}
+
+/// `POST /auth/approval/{request_id}/code` 的请求体。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ApprovalCodeDto {
+    /// 聊天里点「批准」后显示的 4 位数字码。
+    pub code: String,
+}
+
+/// 解除登录方式遇到「要在聊天里批准」时的响应（HTTP 202）：什么都还没改，等聊天里点批准。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct UnlinkPendingResponse {
+    /// 恒为 `pending_approval`。
+    pub status: &'static str,
+    /// 轮询 `GET /me/identities/unlink-requests/{request_id}` 用。
+    pub request_id: String,
+    /// 批准截止时间（RFC3339）。
+    pub expires_at: String,
+    /// 收到请求的聊天的脱敏名称。
+    pub chat_name: Option<String>,
+}
+
+/// `GET /me/identities/unlink-requests/{request_id}`：解除请求的状态。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct UnlinkStatusResponse {
+    /// `pending`（等聊天里点批准）| `done`（已批准并解除）| `declined` | `expired`
+    /// | `failed`（批准了，但这时已解除不了：不在了，或成了最后一种方式）。
+    pub status: String,
+    pub expires_at: String,
+}
+
+/// `POST /me/reauth`：用一种现有登录方式再确认一次身份。`password` 与 `id_token` 恰好给一个。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ReauthDto {
+    /// 当前密码。
+    pub password: Option<String>,
+    /// Google 的 Firebase ID token；必须属于本账户已绑定的 Google 身份。
+    pub id_token: Option<String>,
 }

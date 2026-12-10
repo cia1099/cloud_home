@@ -133,7 +133,11 @@ pub async fn login(
         ip: ip.map(|i| i.to_string()),
         is_local: ip.is_some_and(super::admin::is_local),
     };
-    let OAuthLogin { user, created } = oauth_service::login(
+    let OAuthLogin {
+        user,
+        created,
+        linked,
+    } = oauth_service::login(
         &state.db,
         &state.config.registration,
         PROVIDER,
@@ -160,7 +164,16 @@ pub async fn login(
         return Ok((StatusCode::ACCEPTED, body).into_response());
     }
     // 刚用 Google 新建的账户：这台设备就是第一台，不提醒也不审批。
-    sign_in(&state, &parts, user, PROVIDER, StatusCode::OK, created).await
+    sign_in(
+        &state,
+        &parts,
+        user,
+        PROVIDER,
+        StatusCode::OK,
+        created,
+        linked.then_some(PROVIDER),
+    )
+    .await
 }
 
 /// POST /auth/firebase/link
@@ -184,7 +197,7 @@ pub async fn link(
     ApiJson(dto): ApiJson<IdTokenDto>,
 ) -> AppResult<ApiResponse<UserResponse>> {
     let profile = state.firebase.verify(&dto.id_token).await?;
-    oauth_service::link(&state.db, &user.user_id, PROVIDER, &profile).await?;
+    let added = oauth_service::link(&state.db, &user.user_id, PROVIDER, &profile).await?;
     crate::audit!(
         info,
         "auth.oauth_link",
@@ -193,6 +206,14 @@ pub async fn link(
         user_id = %user.user_id,
         "{}", crate::log_text!(OauthLinked)
     );
+    if added {
+        // 绑定不需要额外验证，但本人的聊天会收到通知，并可一键移除（同时登出这条会话）。
+        state.chat.notify_method_added(
+            user.user_id.clone(),
+            user.session_id.clone(),
+            PROVIDER.to_string(),
+        );
+    }
     let u = user_service::get(&state.db, &user.user_id).await?;
     let ids = user_service::identities(&state.db, &user.user_id).await?;
     Ok(ApiResponse::new(UserResponse::build(&u, &ids)))

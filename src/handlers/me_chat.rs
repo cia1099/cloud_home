@@ -71,3 +71,22 @@ pub async fn disconnect(
     state.chat.disconnect_member(&user.user_id).await?;
     Ok(ApiResponse::new(OkResponse { ok: true }))
 }
+
+/// POST /me/chat/unlinked-notice/dismiss — 关掉「管理员解除了你的聊天绑定」提示（幂等）。
+#[utoipa::path(
+    post,
+    path = "/me/chat/unlinked-notice/dismiss",
+    tag = "me",
+    responses(
+        (status = 200, description = "提示标记已清除（本来就没有也成功）", body = ApiResponse<OkResponse>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn dismiss_unlinked_notice(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<OkResponse>> {
+    state.chat.dismiss_unlinked_notice(&user.user_id).await?;
+    Ok(ApiResponse::new(OkResponse { ok: true }))
+}

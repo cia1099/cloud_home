@@ -68,3 +68,11 @@ pub struct AdminResetLinkResponse {
     /// 该账户已绑定聊天且「管理员创建了链接」的提示已送达（提示里不含链接）。
     pub chat_notified: bool,
 }
+
+/// 管理员解除成员聊天绑定的结果（`DELETE /admin/users/{id}/chat`）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminChatUnlinkResponse {
+    pub user_id: String,
+    /// 这次真的解除了一个绑定；该账户本来就没有绑定聊天时为 false（幂等）。
+    pub was_linked: bool,
+}

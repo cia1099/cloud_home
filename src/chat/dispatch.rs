@@ -31,6 +31,7 @@ fn known_command(name: &str) -> &'static str {
         "delete" => "delete",
         "purge" => "purge",
         "reset" => "reset",
+        "unlink" => "unlink",
         "confirm" => "confirm",
         "cancel" => "cancel",
         _ => "other",
@@ -72,6 +73,19 @@ impl ChatService {
                 ..
             } = &update
             && self.on_session_button(from, message, token, ack).await?
+        {
+            return Ok(());
+        }
+
+        // 登录方式按钮（绑定后的「不是我，移除」/ 解除登录方式的批准）：同样令牌认主。
+        if from.private
+            && let Update::ButtonPress {
+                message,
+                token,
+                ack,
+                ..
+            } = &update
+            && self.on_method_button(from, message, token, ack).await?
         {
             return Ok(());
         }
@@ -126,6 +140,7 @@ impl ChatService {
                         .await?
                 }
                 "reset" => self.on_reset(&admin, from, args).await?,
+                "unlink" => self.on_unlink(&admin, from, args).await?,
                 "confirm" => self.on_confirm(&admin, from, args).await?,
                 "cancel" => self.on_cancel(&admin).await,
                 "whoami" => {

@@ -17,7 +17,7 @@ use crate::chat::provider::{Sender, Update};
 const NEW_PW: &str = "a-brand-new-password";
 
 /// 发一个请求，返回 (状态码, JSON)。`peer` 是对端地址，用来区分来源 IP。
-async fn send(
+pub(super) async fn send(
     app: &Router,
     method: Method,
     path: &str,
@@ -551,7 +551,7 @@ async fn admin_endpoint_issues_a_one_hour_link_without_touching_the_password() {
     let expires =
         chrono::DateTime::parse_from_rfc3339(b["data"]["expires_at"].as_str().unwrap()).unwrap();
     let minutes = (expires.timestamp() - chrono::Utc::now().timestamp()) / 60;
-    assert!((58..=60).contains(&minutes), "{minutes}");
+    assert!((13..=15).contains(&minutes), "{minutes}");
 
     // 本人的聊天只收到「管理员创建了链接」的提示，不含链接。
     assert!(

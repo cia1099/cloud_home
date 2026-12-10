@@ -187,7 +187,7 @@ impl ChatService {
                 let name = clean_name(&target.username);
                 self.reply(
                     &admin.chat_id,
-                    texts.reset_admin_link(&name, &link.url, super::reset::ADMIN_TTL_MINUTES),
+                    texts.reset_admin_link(&name, &link.url, super::reset::TTL_MINUTES),
                 )
                 .await;
             }
@@ -197,6 +197,31 @@ impl ChatService {
             }
             Err(e) => return Err(e),
         }
+        Ok(())
+    }
+
+    /// `/unlink <账户>`：解除该成员的聊天绑定，与成员自己点「断开」是同一个断开
+    /// （「新设备需批准」随之关闭），写审计；该成员下次登录时会看到提示。
+    pub(super) async fn on_unlink(
+        &self,
+        admin: &Identity,
+        from: &Sender,
+        args: &str,
+    ) -> AppResult<()> {
+        let Some(target) = self.find_target(admin, args, "unlink").await? else {
+            return Ok(());
+        };
+        let texts = self.inner.texts;
+        let name = clean_name(&target.username);
+        let removed = self
+            .admin_disconnect_member(&target.id, &self.actor(from))
+            .await?;
+        let text = if removed {
+            texts.chat_unlinked(&name)
+        } else {
+            texts.no_chat_to_unlink(&name)
+        };
+        self.reply(&admin.chat_id, text).await;
         Ok(())
     }
 

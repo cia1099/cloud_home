@@ -15,9 +15,10 @@ use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::handlers::auth::build_auth_cookie;
 use crate::models::common::OkResponse;
 use crate::models::session::{
-    ApprovalStatusResponse, SessionListResponse, SignOutOthersResponse, UpdateSettingsDto,
+    ApprovalCodeDto, ApprovalStatusResponse, SessionListResponse, SignOutOthersResponse,
+    UpdateSettingsDto,
 };
-use crate::models::user::UserResponse;
+use crate::models::user::{AuthResponse, UserResponse};
 use crate::openapi::ApiResponse;
 use crate::services::{session_service, user_service};
 use crate::state::AppState;
@@ -39,6 +40,28 @@ pub async fn list(
 ) -> AppResult<ApiResponse<SessionListResponse>> {
     let items = session_service::list(&state.db, &user.user_id, &user.session_id).await?;
     Ok(ApiResponse::new(SessionListResponse { items }))
+}
+
+/// POST /me/sessions/seen — 用户看过设备页：清除其它会话的「新登录」标记（`is_new`）。
+///
+/// 标记最长保留 7 天，看过之后就不再提示「不是你？」。界面在设备页渲染完列表后调用一次；
+/// 当前会话自己的标记不受影响。
+#[utoipa::path(
+    post,
+    path = "/me/sessions/seen",
+    tag = "me",
+    responses(
+        (status = 200, description = "已清除", body = ApiResponse<OkResponse>),
+        (status = 401, description = "认证失败", body = ErrorResponse),
+    ),
+    security(("cookie_auth" = []), ("bearer_auth" = []))
+)]
+pub async fn mark_seen(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> AppResult<ApiResponse<OkResponse>> {
+    session_service::mark_seen(&state.db, &user.user_id, &user.session_id).await?;
+    Ok(ApiResponse::new(OkResponse { ok: true }))
 }
 
 /// DELETE /me/sessions/{id} — 登出一台设备：该会话的令牌立即失效，它上面的 SSE 流被切断。
@@ -148,8 +171,9 @@ pub async fn update_settings(
 
 /// GET /auth/approval/{request_id} — 新设备登录等待批准时的轮询。
 ///
-/// 状态 `pending`（继续等）| `approved`（第一次领取时同时返回令牌并设置 `auth_token` Cookie，
-/// 之后该凭证作废）| `declined` | `expired`（5 分钟内没批准）| `cancelled`。
+/// 状态 `pending`（等聊天里点批准）| `code_required`（已批准，用 `POST .../code` 提交聊天里显示的数字码，
+/// 同时给出还能试几次）| `declined` | `expired`（5 分钟内没批准，或数字码错误次数用完）| `cancelled`。
+/// 这里从不签发令牌：令牌只在数字码正确时由 `POST .../code` 给出。
 #[utoipa::path(
     get,
     path = "/auth/approval/{request_id}",
@@ -163,54 +187,77 @@ pub async fn update_settings(
 pub async fn approval_status(
     State(state): State<AppState>,
     Path(request_id): Path<String>,
-) -> AppResult<Response> {
-    let state_now = state.chat.approval_state(&request_id).await?;
-    let plain = |status, expires_at| {
+) -> AppResult<ApiResponse<ApprovalStatusResponse>> {
+    let plain = |status, expires_at, attempts_left| {
         ApiResponse::new(ApprovalStatusResponse {
             status,
             expires_at,
-            token: None,
-            user: None,
+            attempts_left,
         })
-        .into_response()
     };
-    Ok(match state_now {
-        ApprovalState::Pending { expires_at } => plain("pending", Some(expires_at)),
-        ApprovalState::Declined => plain("declined", None),
-        ApprovalState::Expired => plain("expired", None),
-        ApprovalState::Cancelled => plain("cancelled", None),
-        ApprovalState::Approved {
-            session_id,
-            user_id,
-        } => {
-            let started = session_service::claim_approved(
-                &state.db,
-                &state.config,
-                &request_id,
-                &session_id,
-                &user_id,
-            )
-            .await?
-            .ok_or(AppError::NotFound)?;
-            let u = user_service::get(&state.db, &user_id).await?;
-            let ids = user_service::identities(&state.db, &user_id).await?;
-            let mut headers = HeaderMap::new();
-            headers.insert(
-                SET_COOKIE,
-                build_auth_cookie(&state, &started.token).parse().unwrap(),
-            );
-            let body = ApiResponse::new(ApprovalStatusResponse {
-                status: "approved",
-                expires_at: Some(started.expires_at),
-                token: Some(started.token),
-                user: Some(UserResponse::build(&u, &ids)),
-            });
-            (headers, body).into_response()
-        }
+    Ok(match state.chat.approval_state(&request_id).await? {
+        ApprovalState::Pending { expires_at } => plain("pending", Some(expires_at), None),
+        ApprovalState::CodeRequired {
+            expires_at,
+            attempts_left,
+        } => plain("code_required", Some(expires_at), Some(attempts_left)),
+        ApprovalState::Declined => plain("declined", None, None),
+        ApprovalState::Expired => plain("expired", None, None),
+        ApprovalState::Cancelled => plain("cancelled", None, None),
     })
 }
 
-/// POST /auth/approval/{request_id}/resend — 重发批准请求（距上一条 30 秒后，最多 3 次）。
+/// POST /auth/approval/{request_id}/code — 提交聊天里点「批准」后显示的数字码，完成新设备登录。
+///
+/// 码对：签发令牌并设置 `auth_token` Cookie（只能领一次）。码错：400 `APPROVAL_CODE_WRONG`，
+/// 累计 3 次后请求作废（409 `APPROVAL_CODE_LOCKED`），需重新登录。
+#[utoipa::path(
+    post,
+    path = "/auth/approval/{request_id}/code",
+    tag = "auth",
+    params(("request_id" = String, Path, description = "登录响应（202）里的 request_id")),
+    request_body = ApprovalCodeDto,
+    responses(
+        (status = 200, description = "登录完成：令牌与用户信息，同时设置 `auth_token` Cookie", body = ApiResponse<AuthResponse>),
+        (status = 400, description = "APPROVAL_CODE_WRONG：数字码不对（消息里写剩余次数）", body = ErrorResponse),
+        (status = 404, description = "凭证未知", body = ErrorResponse),
+        (status = 409, description = "APPROVAL_NOT_PENDING 请求已结束 / APPROVAL_NOT_APPROVED 还没在聊天里批准 / APPROVAL_CODE_LOCKED 错误次数用完", body = ErrorResponse),
+    )
+)]
+pub async fn approval_code(
+    State(state): State<AppState>,
+    Path(request_id): Path<String>,
+    ApiJson(dto): ApiJson<ApprovalCodeDto>,
+) -> AppResult<Response> {
+    let accepted = state
+        .chat
+        .submit_approval_code(&request_id, &dto.code)
+        .await?;
+    let started = session_service::claim_approved(
+        &state.db,
+        &state.config,
+        &request_id,
+        &accepted.session_id,
+        &accepted.user_id,
+    )
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let u = user_service::get(&state.db, &accepted.user_id).await?;
+    let ids = user_service::identities(&state.db, &accepted.user_id).await?;
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        SET_COOKIE,
+        build_auth_cookie(&state, &started.token).parse().unwrap(),
+    );
+    let body = ApiResponse::new(AuthResponse {
+        token: started.token,
+        expires_at: started.expires_at,
+        user: UserResponse::build(&u, &ids),
+    });
+    Ok((headers, body).into_response())
+}
+
+/// POST /auth/approval/{request_id}/resend — 重发批准请求（距上一条 30 秒后，最多 3 次；已批准后不可再发）。
 #[utoipa::path(
     post,
     path = "/auth/approval/{request_id}/resend",

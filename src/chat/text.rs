@@ -49,6 +49,15 @@ pub fn clean_name(name: &str) -> String {
     name.chars().filter(|c| !c.is_control()).take(40).collect()
 }
 
+/// 登录方式的显示名：`google` → `Google`；没见过的 provider 原样显示。
+pub fn provider_label(provider: &str) -> String {
+    match provider {
+        "google" => "Google".into(),
+        "apple" => "Apple".into(),
+        other => other.into(),
+    }
+}
+
 /// 当前时间的展示格式（UTC，精确到分钟）。
 pub fn fmt_time(rfc3339: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(rfc3339)
@@ -286,11 +295,35 @@ impl Texts {
         )
     }
 
+    /// 批准后聊天里显示的数字码；新设备输入它才算登录完成。
+    pub fn approval_code(self, code: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Approved. Type this code on the new device to finish signing in:\n\n{code}\n\nIt works for {minutes} minutes. Never share it with anyone."
+            ),
+            format!(
+                "已批准。请在新设备上输入这个数字码完成登录：\n\n{code}\n\n{minutes} 分钟内有效，不要告诉任何人。"
+            ),
+            format!(
+                "已批准。請在新裝置上輸入這個數字碼完成登入：\n\n{code}\n\n{minutes} 分鐘內有效，不要告訴任何人。"
+            ),
+        )
+    }
+
+    /// 新设备输入了正确数字码、登录完成后，聊天里的请求改成这句（数字码随之抹掉）。
     pub fn approval_approved(self) -> String {
         self.pick(
             "Approved. The new device is signed in.".into(),
             "已批准，新设备已登录。".into(),
             "已批准，新裝置已登入。".into(),
+        )
+    }
+
+    pub fn approval_code_failed(self) -> String {
+        self.pick(
+            "Too many wrong codes. The sign-in request was cancelled. If it was not you, reset your password.".into(),
+            "数字码错误次数过多，登录请求已取消。如果不是你本人，请重置密码。".into(),
+            "數字碼錯誤次數過多，登入請求已取消。如果不是你本人，請重設密碼。".into(),
         )
     }
 
@@ -307,6 +340,68 @@ impl Texts {
             "This sign-in request is no longer valid (expired or cancelled).".into(),
             "该登录请求已失效（已过期或已取消）。".into(),
             "該登入請求已失效（已過期或已取消）。".into(),
+        )
+    }
+
+    pub fn remove_method_button(self) -> String {
+        self.pick(
+            "Not me, remove it".into(),
+            "不是我，移除".into(),
+            "不是我，移除".into(),
+        )
+    }
+
+    pub fn method_added(self, method: &str, device: &str, ip: &str, time: &str) -> String {
+        self.pick(
+            format!(
+                "{method} sign-in was added to your Cloud Home account: {device}, {ip}, {time}.\nIf this was you, nothing to do. If not, tap the button: it removes {method} and signs that session out."
+            ),
+            format!(
+                "你的 Cloud Home 账户新增了 {method} 登录方式：{device}，{ip}，{time}。\n如果是你本人，无需操作；如果不是，请点下面的按钮：会移除 {method} 并登出那条会话。"
+            ),
+            format!(
+                "你的 Cloud Home 帳戶新增了 {method} 登入方式：{device}，{ip}，{time}。\n如果是你本人，無需操作；如果不是，請點下面的按鈕：會移除 {method} 並登出那條工作階段。"
+            ),
+        )
+    }
+
+    pub fn method_removed(self, method: &str) -> String {
+        self.pick(
+            format!("{method} sign-in was removed and the session that added it was signed out. Reset your password now: someone may know it."),
+            format!("已移除 {method} 登录方式，并登出了添加它的会话。请立即重置密码：可能有人知道你的密码。"),
+            format!("已移除 {method} 登入方式，並登出了新增它的工作階段。請立即重設密碼：可能有人知道你的密碼。"),
+        )
+    }
+
+    pub fn method_kept_last(self, method: &str) -> String {
+        self.pick(
+            format!("The session that added {method} was signed out. {method} could not be removed because it is now the only way to sign in to this account: reset your password to regain control."),
+            format!("添加 {method} 的会话已被登出。但 {method} 现在是该账户仅剩的登录方式，无法移除：请重置密码以夺回控制权。"),
+            format!("新增 {method} 的工作階段已被登出。但 {method} 現在是該帳戶僅剩的登入方式，無法移除：請重設密碼以奪回控制權。"),
+        )
+    }
+
+    pub fn unlink_request(self, method: &str, device: &str, ip: &str, time: &str, minutes: i64) -> String {
+        self.pick(
+            format!("Someone asked to remove {method} sign-in from your Cloud Home account: {device}, {ip}, {time}.\nNothing changes until you tap Approve. The request expires in {minutes} minutes."),
+            format!("有人请求移除你 Cloud Home 账户的 {method} 登录方式：{device}，{ip}，{time}。\n点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。"),
+            format!("有人請求移除你 Cloud Home 帳戶的 {method} 登入方式：{device}，{ip}，{time}。\n點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。"),
+        )
+    }
+
+    pub fn unlink_done(self, method: &str) -> String {
+        self.pick(
+            format!("Approved. {method} sign-in was removed."),
+            format!("已批准，{method} 登录方式已移除。"),
+            format!("已批准，{method} 登入方式已移除。"),
+        )
+    }
+
+    pub fn unlink_failed(self, method: &str) -> String {
+        self.pick(
+            format!("{method} could not be removed: it is no longer linked, or it is the only way to sign in."),
+            format!("无法移除 {method}：它已经不在了，或者它是仅剩的登录方式。"),
+            format!("無法移除 {method}：它已經不在了，或者它是僅剩的登入方式。"),
         )
     }
 
@@ -328,9 +423,9 @@ impl Texts {
 
     pub fn help(self) -> String {
         self.pick(
-            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
-            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
-            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
+            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/reset <account> - create a one-time password reset link\n/unlink <account> - disconnect the account's own chat\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
+            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/reset <账户> - 创建一次性密码重置链接\n/unlink <账户> - 解除该账户自己的聊天绑定\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
+            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/reset <帳戶> - 建立一次性密碼重設連結\n/unlink <帳戶> - 解除該帳戶自己的聊天綁定\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
         )
     }
 
@@ -387,6 +482,22 @@ impl Texts {
             format!("Cloud Home v{version}\nDrive: {drive}\nAccounts: {active} active, {pending} pending, {rejected} rejected, {deleted} deleted"),
             format!("Cloud Home v{version}\n硬盘：{drive}\n账户：{active} 个可用，{pending} 个待批准，{rejected} 个已拒绝，{deleted} 个已删除"),
             format!("Cloud Home v{version}\n硬碟：{drive}\n帳戶：{active} 個可用，{pending} 個待批准，{rejected} 個已拒絕，{deleted} 個已刪除"),
+        )
+    }
+
+    pub fn chat_unlinked(self, name: &str) -> String {
+        self.pick(
+            format!("Disconnected the chat of \"{name}\". \"Approve new devices\" is now off for that account."),
+            format!("已解除「{name}」的聊天绑定，该账户的「新设备需批准」已关闭。"),
+            format!("已解除「{name}」的聊天綁定，該帳戶的「新裝置需批准」已關閉。"),
+        )
+    }
+
+    pub fn no_chat_to_unlink(self, name: &str) -> String {
+        self.pick(
+            format!("\"{name}\" has no chat connected. Nothing changed."),
+            format!("「{name}」没有绑定聊天，没有做任何改动。"),
+            format!("「{name}」沒有綁定聊天，沒有做任何變更。"),
         )
     }
 

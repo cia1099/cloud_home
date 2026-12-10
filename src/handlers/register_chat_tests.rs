@@ -33,6 +33,16 @@ pub(super) struct Harness {
     pub(super) db: crate::db::Db,
 }
 
+/// 夹具里 Google 校验器认的两个 token：`g-alice`（邮箱同 alice）与 `g-mallory`。
+fn google_profile(subject: &str, email: &str) -> crate::auth::firebase::ExternalProfile {
+    crate::auth::firebase::ExternalProfile {
+        subject: subject.into(),
+        email: Some(email.into()),
+        email_verified: true,
+        name: Some("Google Name".into()),
+    }
+}
+
 pub(super) async fn harness() -> Harness {
     let root = std::env::temp_dir().join(format!("ch-reg-chat-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
@@ -127,7 +137,20 @@ pub(super) async fn harness() -> Harness {
         events,
         activity,
         shutdown: shutdown.clone(),
-        firebase: crate::auth::firebase::FirebaseAuth::off(),
+        firebase: crate::auth::firebase::FirebaseAuth::new(
+            crate::config::FirebaseConfig {
+                project_id: "demo-proj".into(),
+                api_key: "api-key".into(),
+                auth_domain: "demo-proj.firebaseapp.com".into(),
+                app_id: "1:123:web:abc".into(),
+                keys_url: "http://127.0.0.1:1/unused".into(),
+            },
+            Arc::new(
+                crate::auth::firebase::FakeVerifier::new(true)
+                    .token("g-alice", google_profile("g-alice", "alice@home.test"))
+                    .token("g-mallory", google_profile("g-mallory", "mallory@evil.test")),
+            ),
+        ),
         updater,
         media: crate::services::media_service::MediaService::for_tests(Default::default()),
         chat: chat.clone(),

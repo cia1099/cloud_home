@@ -111,7 +111,8 @@ cloud_home/
     │   ├── admin.rs      # /admin/users*（共享口令 + 内网限制，AdminGuard 提取器）
     │   ├── admin_chat.rs # /admin/chat*（配对码、状态、取消配对）
     │   ├── me_chat.rs    # /me/chat*（成员聊天绑定：签发码、状态、解除）
-    │   ├── sessions.rs   # /me/sessions*、PUT /me/settings、/auth/approval/*（设备、会话、新设备审批，R-094）
+    │   ├── sessions.rs   # /me/sessions*、PUT /me/settings、/auth/approval/*（设备、会话、新设备审批与数字码，R-094 / R-103）
+│   ├── methods.rs    # DELETE /me/identities/{provider}、unlink-requests、/me/reauth（登录方式解除，R-103）
     │   ├── files.rs      # /files/*
     │   ├── folders.rs    # /folders、/folders/:id/color
     │   ├── search.rs     # /search
@@ -124,7 +125,7 @@ cloud_home/
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
     │   └── drives.rs     # /drives
-    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、member_link、outbox、dispatch、admin_ops、text
+    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、member_link、devices、methods、reset、outbox、dispatch、admin_ops、text
     ├── services/
     │   ├── file_service.rs   # 文件业务逻辑（上传/下载/移动）
     │   ├── user_service.rs   # 用户与身份（凭证/标识）、账户软删除与还原
@@ -318,8 +319,9 @@ Base URL: `http://localhost:8080/api/v1`
 |------|------|------|------|
 | POST | /auth/register | 无 | 注册账户（`email` 与 `phone` 至少给一个）。结果取决于 `REGISTRATION_MODE`，见下方「账户审批」 |
 | POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 `auth_token` 与 `device_token` Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED`。新设备且账户开了「新设备需批准」→ `202 {status:"pending_approval", request_id, expires_at, chat_name, device_label, ip}`（无令牌、无 `auth_token`），之后走 `/auth/approval/*`；`409 CHAT_UNAVAILABLE`（批准请求发不出去）、`429 RATE_LIMITED`（该账户新设备请求过于频繁） |
-| GET  | /auth/approval/{request_id} | 无（凭 `request_id`） | 轮询新设备批准：`{status: pending/approved/declined/expired/cancelled, expires_at, token, user}`；`approved` 的第一次读取同时返回令牌并设置 `auth_token` Cookie，凭证随即作废，再读 `404`；未知凭证 `404` |
-| POST | /auth/approval/{request_id}/resend | 无（凭 `request_id`） | 重发批准请求：距上一条 ≥ 30 秒、最多 3 次，否则 `429 RATE_LIMITED`；请求已结束 `409 APPROVAL_NOT_PENDING`；`409 CHAT_UNAVAILABLE` |
+| GET  | /auth/approval/{request_id} | 无（凭 `request_id`） | 轮询新设备批准：`{status: pending/code_required/declined/expired/cancelled, expires_at, attempts_left}`；`code_required` = 已在聊天里批准、等数字码（`attempts_left` 还能试几次）；**这里从不给令牌**；未知凭证 `404` |
+| POST | /auth/approval/{request_id}/code | 无（凭 `request_id`） | body `{code}`（聊天里显示的 4 位数字码）：对 → `200 {token, expires_at, user}` 并设置 `auth_token` Cookie（只能领一次，凭证随即作废，再用 `404`）；错 → `400 APPROVAL_CODE_WRONG`（消息写剩余次数），第 3 次错 → `409 APPROVAL_CODE_LOCKED` 且请求作废；`409 APPROVAL_NOT_APPROVED`（还没在聊天里批准）、`409 APPROVAL_NOT_PENDING`（已结束 / 过期） |
+| POST | /auth/approval/{request_id}/resend | 无（凭 `request_id`） | 重发批准请求：距上一条 ≥ 30 秒、最多 3 次，否则 `429 RATE_LIMITED`；请求已结束或已批准（等数字码）`409 APPROVAL_NOT_PENDING`；`409 CHAT_UNAVAILABLE` |
 | POST | /auth/approval/{request_id}/cancel | 无（凭 `request_id`） | 登录方放弃等待；聊天里的请求随之失效；已结束也返回 200 |
 | POST | /auth/forgot   | 无 | 找回密码（R-092）：body `{identifier}`（邮箱或手机号）。**回答固定** `200 {"data":{"ok":true}}`，账户不存在 / 待批准 / 已拒绝 / 没绑定聊天 / 被账户限流都一样，且查库与发送在后台任务里，响应时间一致；账户已启用且绑定了聊天时，机器人向该私聊发 15 分钟、单次有效的链接。唯一会改变回答的是按来源 IP 的限流：15 分钟 10 次，超过 → `429 RATE_LIMITED`。账户限流（15 分钟 3 次）静默 |
 | GET  | /auth/reset/{token}/check | 无 | 检查重置令牌但不消费：`200 {"data":{"valid":true,"expires_at"}}`；过期 / 已用 / 不存在（含账户已被停用）同一回答 `409 RESET_LINK_INVALID` |
@@ -378,7 +380,7 @@ Base URL: `http://localhost:8080/api/v1`
 取得（只取一次）。设计见 `spec/admin_chat.md` §13。
 
 找回密码（R-092，迁移 `…0019_add_password_reset.sql`，`chat/reset.rs`）：`password_reset_tokens`（令牌只存 SHA-256 哈希，
-自助 15 分钟 / 管理员代发 1 小时，单次，每账户同时只有一个有效令牌，随账户级联删除）。重置成功后结束该账户的
+自助与管理员代发都是 15 分钟（R-103），单次，每账户同时只有一个有效令牌，随账户级联删除）。重置成功后结束该账户的
 **全部服务端会话**（见下「设备与会话」），旧令牌立即 401、SSE 流断开。设计见 `spec/admin_chat.md` §14。
 
 设备与会话（R-094，迁移 `…0020_add_sessions.sql`，`services/session_service.rs`、`chat/devices.rs`、`handlers/sessions.rs`）：
@@ -386,9 +388,18 @@ Base URL: `http://localhost:8080/api/v1`
 - **SSE 切断**：撤销会话时广播 `ChangeEvent::SessionEnded(sid)`，持有该会话的 `/events/stream` 立即结束；另外 30 秒兜底复查（自然过期、账户停用），广播落后（Lagged）时也复查。
 - **设备**：Cookie `device_token`（32 字节随机，HttpOnly，SameSite=Lax，约 400 天，HTTPS 加 Secure）只存哈希，表 `user_devices(user_id, token_hash)`，按账户记录；不做任何指纹，清除 Cookie 就是新设备。已知设备登录静默；新设备（含被「不是我」忘掉的）按下面处理；刚注册 / 刚用 Google 建账户的那台设备直接记住、不提醒。
 - **提醒**（默认，需已绑定聊天）：新设备登录照常放行，成员聊天（R-091，不是管理员聊天）收到「New sign-in … Was this you?」，按钮 **Yes** / **No, sign it out**。Yes：消息改为确认、会话不再 `is_new`。No：会话立即结束（SSE 断开），这台设备被忘掉，消息改为「已登出」并带 **Send reset link** 按钮（点它把 R-092 的重置链接发到该私聊）。按钮令牌是不透明随机串，只存哈希、单次，**只有该账户绑定的那个聊天发送者能用**，别人点得到「已失效」。提醒与审批消息按账户限流：15 分钟 5 条，超出时提醒静默跳过（审计 `rate_limited`），审批请求返回 `429`。没绑聊天的账户不发提醒，设备页的 `is_new` 标记（7 天内、来自新设备、未点「是我」）就是它的提示。
-- **审批**（`users.approve_new_devices`，默认 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准则该设备被记住、轮询得到 `approved` 与令牌；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码与 Google 登录一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat`）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
+- **审批**（`users.approve_new_devices`，默认 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准后**聊天里显示一个 4 位数字码**（R-103，像 Apple），新设备必须把它提交到 `POST /auth/approval/{request_id}/code` 才算登录完成（轮询在此之间得到 `code_required` 与剩余次数；码对了才签发令牌、记住设备、并把聊天里的码抹掉）；码只存按会话加盐的哈希，错 3 次请求作废（`APPROVAL_CODE_LOCKED`，轮询得到 `expired`），批准起算 5 分钟内要输入；批准后不能再「重发」；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码、Google（以及将来的 Apple）一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat`）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
 - **账户隔离**：`/me/sessions*` 只用 `AuthUser.user_id`，每条查询都带它，只能看到、结束自己的会话（别人的会话 id 一律 `404`）；聊天按钮要求发送者就是该会话所属账户绑定的聊天；`/auth/approval/*` 只凭 256 位随机的 `request_id`。
-- 审计：`session.alert`（sent / failed / rate_limited / confirmed / denied / declined / approved / reset_sent / invalid_token）、`session.approval`（requested / resent / expired / cancelled / rate_limited / failed）、`session.signed_out`（one / others）、`session.setting`。设计见 `spec/admin_chat.md` §15。
+- 审计：`session.alert`（sent / failed / rate_limited / confirmed / denied / declined / approved / reset_sent / invalid_token）、`session.approval`（requested / resent / expired / cancelled / rate_limited / failed / code_wrong / code_accepted / code_failed）、`session.signed_out`（one / others）、`session.setting`。设计见 `spec/admin_chat.md` §15。
+
+安全跟进（R-103，迁移 `…0021_add_security_followups.sql`，`chat/methods.rs`、`handlers/methods.rs`、`services/oauth_service.rs`）：
+- **新设备批准码**：见上「审批」。新列 `sessions.approval_code_hash`、`sessions.code_attempts`；4 位数字码，错 3 次作废；一视同仁适用于密码、Google、（将来的）Apple 登录，因为它们都经 `handlers/auth.rs::sign_in`。批准等待仍是 5 分钟，「重发」`POST /auth/approval/{id}/resend`（30 秒后、最多 3 次）只在还没批准时可用。
+- **管理员解除成员聊天**：`DELETE /admin/users/{id}/chat` 与管理员聊天指令 `/unlink <标识>` 调同一个 `ChatService::admin_disconnect_member`，内部就是成员自己断开的 `disconnect_member`（删绑定与未用绑定码、关闭 `approve_new_devices`），再写 `users.chat_unlinked_by_admin_at` 并审计 `chat.link removed_by_admin`（`actor` 为 `admin-endpoint` 或 `chat:<provider>:<sender-id>`）。成员下次登录 / `GET /auth/me` 的 `chat_unlinked_by_admin` 为 true，界面据此提示；`POST /me/chat/unlinked-notice/dismiss` 或重新绑定聊天清除。`GET /admin/users` 每项带 `chat_linked`。
+- **绑定登录方式的通知**：`POST /auth/firebase/link`（以及 Google 登录经已验证邮箱并入既有账户）真的新增一种方式时，成员聊天收到「新增了 Google 登录方式 … 设备、IP、时间」与按钮 **Not me, remove it**（24 小时有效，表 `method_changes` kind=`added` + `method_change_tokens`，令牌只存哈希、单次、只有该账户绑定的聊天发送者能用）。点了：该方式被解除（`oauth_service::unlink`，仍遵守「最后一种不可解除」；若是最后一种则不移除，消息说明并建议重置密码）、**执行绑定的那条会话被登出**（SSE 断开）、那台设备被忘掉；无论如何会话都会被登出。绑定本身不要额外验证。
+- **解除登录方式**：`DELETE /me/identities/{provider}`（见端点表）。有聊天 → 聊天里批准（`method_changes` kind=`unlink`，5 分钟，同一账户同时只留一个待批准请求）；没有聊天 → 本会话须刚登录或 10 分钟内用 `POST /me/reauth`（密码，或已绑定的 Google 的 ID token）重新验证过（`sessions.reauth_at`，批准码流程完成的那一刻也算登录）。**最后一种登录方式永远不能解除**：计数 = 密码 + 每种 `managed_by = provider` 的第三方行，且「至少保留一种」写在同一条 `DELETE ... WHERE (SELECT COUNT(*) ...) > 1` 里，并发解除也留得下一种。
+- **账户隔离**：解除请求与方式变更记录的每条查询都带 `user_id`，别人的请求 id 一律 `404`；聊天按钮令牌只对该账户绑定的聊天发送者有效；`/me/reauth` 只认本账户自己的 Google 身份。
+- **「不是你？」标记**：`is_new` 保留到用户在聊天里点「是我」、看过设备页（`POST /me/sessions/seen`，只清其它会话的标记）或 7 天，先到者为准。
+- 审计：`method.notice`（added_sent / added_failed / unlink_requested / removed / kept_last / approved / failed / declined / invalid_token）、`method.unlinked`（not_me / approved / reauth / reauth_required）、`auth.reauth`（success）、`chat.link removed_by_admin`。
 
 运维指令（R-064，`chat/admin_ops.rs`，无新表、无新端点）：`/users [pending|approved|rejected]`、`/status`、
 `/restore <标识> [email|phone]` 直接执行；`/delete`、`/purge` 两步走——先登记待确认并回 6 位短码（`purge`
@@ -432,9 +443,14 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{bot_username, code, link, expires_at}`，`link` = `https://t.me/<bot>?start=<code>`；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
 | GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null` |
 | DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，同时关闭「新设备需批准」，幂等，返回 `{ok:true}` |
+| POST   | /me/chat/unlinked-notice/dismiss | JWT | 关掉「管理员解除了你的聊天绑定」提示（`UserResponse.chat_unlinked_by_admin` 变 false，幂等）；重新绑定聊天也会清除（R-103） |
 | GET    | /me/sessions                   | JWT | 当前有效的会话，最近活跃的在前：`{items:[{id, device_label, device_kind, ip, auth_method, created_at, last_seen_at, is_current, is_new}]}` |
 | DELETE | /me/sessions/{id}              | JWT | 登出一台设备（会话立即结束、SSE 断开）；不是本账户的或已结束的 `404` |
 | POST   | /me/sessions/sign-out-others   | JWT | 登出除当前外的所有会话：`{signed_out: n}` |
+| POST   | /me/sessions/seen              | JWT | 用户看过设备页：清除**其它**会话的 `is_new`（「不是你？」）标记，当前会话自己的不清；标记最长 7 天，聊天里点「是我」也会清除（R-103） |
+| DELETE | /me/identities/{provider}      | JWT | 解除一种第三方登录方式（`google` 等，须是 `managed_by = provider` 的那行）。**最后一种方式永远不能解除**（`409 LAST_SIGN_IN_METHOD`；密码也算一种方式）。账户绑定了聊天：`202 {status:"pending_approval", request_id, expires_at, chat_name}`，聊天里收到 **Approve / Decline**（5 分钟），批准才真正解除；聊天发不出去 `409 CHAT_UNAVAILABLE`（不退回别的验证）。没有聊天：本会话须刚登录或 10 分钟内 `POST /me/reauth` 过，否则 `403 REAUTH_REQUIRED`，满足则直接 `200 UserResponse`。没绑这种方式 `404` |
+| GET    | /me/identities/unlink-requests/{request_id} | JWT | 解除请求状态 `{status: pending/done/declined/expired/failed, expires_at}`，只能查自己的（别人的 `404`）；`failed` = 批准了但这时已解除不了 |
+| POST   | /me/reauth                     | JWT | 用现有登录方式再确认身份：body `{password}` 或 `{id_token}`（Google，须是本账户已绑定的身份），恰好一个（否则 `400`）；错 `401`；成功后本会话 10 分钟内算「刚验证过」 |
 | PUT    | /me/settings                   | JWT | body `{approve_new_devices: bool}`；返回最新的 `UserResponse`；开启要求已绑定聊天，否则 `409 CHAT_NOT_LINKED` |
 
 **标识变更的两个因素，缺一不可**（这条规则不直观，容易在日后被「简化」掉，故记在此）：
@@ -1074,10 +1090,11 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at` |
+| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）|
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
-| POST | /admin/users/{id}/reset-link | 为账户创建一次性密码重置链接（R-092，1 小时、单次）：`{url, expires_at, chat_notified}`；`url` 只在这次响应里出现。管理员不选择也看不到密码。`409 ACCOUNT_NOT_ACTIVE`（待批准 / 已拒绝 / 已删除）/ `NO_PASSWORD`（只用第三方登录）；账户不存在 `404`。本人若绑定了聊天，只收到「管理员创建了链接」的提示（不含链接） |
+| DELETE | /admin/users/{id}/chat | 解除该账户的聊天绑定（R-103），与成员自己的 `DELETE /me/chat` 是同一个断开（「新设备需批准」随之关闭），审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
+| POST | /admin/users/{id}/reset-link | 为账户创建一次性密码重置链接（R-092，15 分钟、单次）：`{url, expires_at, chat_notified}`；`url` 只在这次响应里出现。管理员不选择也看不到密码。`409 ACCOUNT_NOT_ACTIVE`（待批准 / 已拒绝 / 已删除）/ `NO_PASSWORD`（只用第三方登录）；账户不存在 `404`。本人若绑定了聊天，只收到「管理员创建了链接」的提示（不含链接） |
 | POST | /admin/users/delete  | 软删除账户 |
 | POST | /admin/users/restore | 还原账户 |
 | POST | /admin/trash/purge   | 立即清空某账户的回收站（物理删除，**不可逆**） |

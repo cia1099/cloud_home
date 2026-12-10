@@ -17,6 +17,7 @@ pub mod folders;
 pub mod maps;
 pub mod me;
 pub mod me_chat;
+pub mod methods;
 pub mod media;
 pub mod photos;
 pub mod public;
@@ -26,6 +27,8 @@ mod register_chat_tests;
 mod reset_tests;
 pub mod search;
 pub mod sessions;
+#[cfg(test)]
+mod security_tests;
 #[cfg(test)]
 mod sessions_tests;
 pub mod shares;
@@ -72,6 +75,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(auth::reset_password))
         // 新设备等待批准（登录方轮询 / 重发 / 取消）
         .routes(routes!(sessions::approval_status))
+        .routes(routes!(sessions::approval_code))
         .routes(routes!(sessions::approval_resend))
         .routes(routes!(sessions::approval_cancel))
         // 第三方登录（Google，经 Firebase；未配置时 providers 报告 off，其余 404）
@@ -88,8 +92,14 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me::verify_identifier))
         .routes(routes!(me_chat::create_link))
         .routes(routes!(me_chat::status, me_chat::disconnect))
+        .routes(routes!(me_chat::dismiss_unlinked_notice))
+        // 登录方式：解除（聊天批准 / 重新验证）与重新验证
+        .routes(routes!(methods::unlink))
+        .routes(routes!(methods::unlink_status))
+        .routes(routes!(methods::reauth))
         // 设备与会话
         .routes(routes!(sessions::list))
+        .routes(routes!(sessions::mark_seen))
         .routes(routes!(sessions::sign_out))
         .routes(routes!(sessions::sign_out_others))
         .routes(routes!(sessions::update_settings))
@@ -101,6 +111,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin::restore_user))
         .routes(routes!(admin::purge_trash))
         .routes(routes!(admin::create_reset_link))
+        .routes(routes!(admin::unlink_chat))
         .routes(routes!(admin_chat::create_pairing))
         .routes(routes!(admin_chat::status))
         .routes(routes!(admin_chat::unpair))
