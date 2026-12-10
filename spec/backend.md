@@ -595,6 +595,10 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
 `gps`（`{latitude, longitude}`，只给照片主人）、`animated`；`camera`/`place`/`gps`/`animated` 由后台惰性读取，
 刚上传时可能暂为空。资料夹条目（`FileResponse`）新增 `hide_from_photos`。
 
+**`bbox=west,south,east,north`（R-099，地图视口）：** WGS-84 度，只返回本人 GPS 落在框内的照片（没有 GPS 的不在其中），
+`west > east` 表示框跨过 180° 经线；排序与游标不变（`taken_at` 倒序）。`/photos/timeline`、`/photos/count` 同样接受。
+不是四个有限数、经度不在 [-180,180]、纬度不在 [-90,90] 或 south > north → 400。给出 `album` 时与其它筛选一样不生效。
+
 **语义（都有测试）：**
 - 相册是虚拟的：加入不移动不复制文件，删除相册不删照片；照片进回收站时成员关系保留但查询里按
   `is_deleted = 0` 滤掉（相册数量、封面随之变化），还原后回到原来的位置，永久删除由外键级联清掉。

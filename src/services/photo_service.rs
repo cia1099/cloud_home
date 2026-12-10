@@ -188,6 +188,43 @@ pub struct PhotoFilter {
     pub album: Option<String>,
     /// 「今天」（UTC），`on_this_day` 用；缺省取当前日期。
     pub today: Option<NaiveDate>,
+    /// 地图视口：只要 GPS 落在框内的照片（没有 GPS 的不在其中）。
+    pub bbox: Option<Bbox>,
+}
+
+/// 地图视口，WGS-84 度。`west > east` 表示框跨过 180° 经线。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bbox {
+    pub west: f64,
+    pub south: f64,
+    pub east: f64,
+    pub north: f64,
+}
+
+impl Bbox {
+    /// 解析 `west,south,east,north`；不是四个有限数、纬度越界或 south > north 都是 400。
+    pub fn parse(s: &str) -> AppResult<Self> {
+        let bad = || AppError::BadRequest("bbox 必须是 west,south,east,north（WGS-84 度）".into());
+        let v: Vec<f64> = s
+            .split(',')
+            .map(|p| p.trim().parse::<f64>().ok().filter(|n| n.is_finite()))
+            .collect::<Option<_>>()
+            .ok_or_else(bad)?;
+        let [west, south, east, north] = v[..] else {
+            return Err(bad());
+        };
+        let lon_ok = |x: f64| (-180.0..=180.0).contains(&x);
+        let lat_ok = |x: f64| (-90.0..=90.0).contains(&x);
+        if !(lon_ok(west) && lon_ok(east) && lat_ok(south) && lat_ok(north) && south <= north) {
+            return Err(bad());
+        }
+        Ok(Self {
+            west,
+            south,
+            east,
+            north,
+        })
+    }
 }
 
 fn format_utc(t: DateTime<Utc>) -> String {
@@ -734,6 +771,25 @@ pub(crate) async fn photo_query(
         q.push(" AND place = ");
         q.push_bind(place.clone());
     }
+    if let Some(b) = filter.bbox {
+        q.push(" AND gps_lat BETWEEN ");
+        q.push_bind(b.south);
+        q.push(" AND ");
+        q.push_bind(b.north);
+        if b.west <= b.east {
+            q.push(" AND gps_lon BETWEEN ");
+            q.push_bind(b.west);
+            q.push(" AND ");
+            q.push_bind(b.east);
+        } else {
+            // 跨 180° 经线：经度在 [west, 180] 或 [-180, east]。
+            q.push(" AND (gps_lon >= ");
+            q.push_bind(b.west);
+            q.push(" OR gps_lon <= ");
+            q.push_bind(b.east);
+            q.push(")");
+        }
+    }
     if let Some(category) = filter.category {
         push_category(
             &mut q,
@@ -1002,6 +1058,32 @@ mod tests {
         );
         assert!(decode_cursor(&c, true).is_err());
         assert!(decode_cursor(&encode_cursor("7", "abc"), false).is_err());
+    }
+
+    #[test]
+    fn bbox_parses_valid_boxes_and_rejects_the_rest() {
+        let b = Bbox::parse("-10.5, 20,30,40.25").unwrap();
+        assert_eq!(
+            (b.west, b.south, b.east, b.north),
+            (-10.5, 20.0, 30.0, 40.25)
+        );
+        // west > east 是跨 180° 经线的框，合法。
+        assert!(Bbox::parse("170,-10,-170,10").is_ok());
+        for bad in [
+            "",
+            "1,2,3",
+            "1,2,3,4,5",
+            "a,2,3,4",
+            "1,2,3,NaN",
+            "1,2,inf,4",
+            "-181,0,0,1",
+            "0,0,181,1",
+            "0,-91,1,0",
+            "0,0,1,91",
+            "0,10,1,5",
+        ] {
+            assert!(Bbox::parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

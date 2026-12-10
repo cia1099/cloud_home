@@ -11,7 +11,7 @@ use crate::openapi::ApiResponse;
 use crate::services::collection_service;
 use crate::services::explore_service::{self, Duplicates, Explore};
 use crate::services::photo_service::{
-    self, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, PhotosSettings, Timeline,
+    self, Bbox, Category, HiddenMode, PhotoFilter, PhotoItem, PhotoPage, PhotosSettings, Timeline,
 };
 use crate::state::AppState;
 
@@ -41,6 +41,9 @@ pub struct PhotosQuery {
     /// 相册 id：手动相册按相册内顺序列出成员，智能相册按保存的条件；
     /// 给出时其余筛选参数（日期、机型等）不再生效。
     pub album: Option<String>,
+    /// 地图视口 `west,south,east,north`（WGS-84 度）：只要 GPS 落在框内的照片；
+    /// `west > east` 表示框跨过 180° 经线。
+    pub bbox: Option<String>,
 }
 
 async fn build_filter(state: &AppState, owner_id: &str, q: &PhotosQuery) -> AppResult<PhotoFilter> {
@@ -58,6 +61,12 @@ async fn build_filter(state: &AppState, owner_id: &str, q: &PhotosQuery) -> AppR
             .as_deref()
             .filter(|c| !c.is_empty())
             .map(Category::parse)
+            .transpose()?,
+        bbox: q
+            .bbox
+            .as_deref()
+            .filter(|b| !b.is_empty())
+            .map(Bbox::parse)
             .transpose()?,
         favorite: q.favorite.unwrap_or(false),
         hidden: match q.hidden.as_deref() {
@@ -85,7 +94,7 @@ fn parse_date(name: &str, v: Option<&str>) -> AppResult<Option<NaiveDate>> {
     params(PhotosQuery),
     responses(
         (status = 200, description = "照片流（最新在前）", body = ApiResponse<PhotoPage>),
-        (status = 400, description = "参数无效（cursor、日期、category、hidden、folder 不是资料夹）", body = ErrorResponse),
+        (status = 400, description = "参数无效（cursor、日期、category、hidden、bbox、folder 不是资料夹）", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
     ),
@@ -116,7 +125,7 @@ pub async fn list(
     params(PhotosQuery),
     responses(
         (status = 200, description = "按日期统计的照片数（最新在前）", body = ApiResponse<Timeline>),
-        (status = 400, description = "参数无效（日期、folder 不是资料夹）", body = ErrorResponse),
+        (status = 400, description = "参数无效（日期、bbox、folder 不是资料夹）", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
     ),
@@ -147,7 +156,7 @@ pub struct PhotoCount {
     params(PhotosQuery),
     responses(
         (status = 200, description = "满足同样筛选条件的照片总数（忽略 cursor 与 limit）", body = ApiResponse<PhotoCount>),
-        (status = 400, description = "参数无效（日期、category、hidden、folder 不是资料夹）", body = ErrorResponse),
+        (status = 400, description = "参数无效（日期、category、hidden、bbox、folder 不是资料夹）", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "folder 或 album 不存在", body = ErrorResponse),
     ),

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Photos map viewport filter (R-099).** `GET /photos` (and `/photos/timeline`,
+  `/photos/count`) accept `bbox=west,south,east,north` in WGS-84 degrees and
+  return only the caller's own photos whose GPS is inside the box; photos
+  without GPS are excluded. `west > east` means the box crosses the
+  antimeridian. Sort order and cursor paging are unchanged. An invalid box is
+  400.
+
 - **Save text file content (R-083 backend).** `PUT /files/{id}/content`
   replaces a text file's content (the raw request body, UTF-8, at most 5 MiB)
   so the web app can edit Markdown. Owner-only; `If-Match: "<updated_at>"` is

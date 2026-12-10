@@ -5825,3 +5825,98 @@ fn save_content_enforces_the_5_mib_cap_and_failures_change_nothing() {
         5 * 1024 * 1024
     );
 }
+
+#[test]
+fn photos_bbox_filters_own_gps_photos_across_the_antimeridian_and_pages() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let bob = srv.signup("bob");
+    let up = |who: &Acct, name: &str, date: &str, gps: Option<(f64, f64)>| {
+        srv.upload(who, None, name, &exif_jpeg("Canon", "R5", date, gps));
+    };
+    up(
+        &alice,
+        "paris1.jpg",
+        "2020:01:01 10:00:00",
+        Some((48.85, 2.35)),
+    );
+    up(
+        &alice,
+        "paris2.jpg",
+        "2020:01:02 10:00:00",
+        Some((48.86, 2.34)),
+    );
+    up(
+        &alice,
+        "paris3.jpg",
+        "2020:01:03 10:00:00",
+        Some((48.84, 2.36)),
+    );
+    up(
+        &alice,
+        "nyc.jpg",
+        "2020:01:04 10:00:00",
+        Some((40.71, -74.0)),
+    );
+    up(
+        &alice,
+        "fiji.jpg",
+        "2020:01:05 10:00:00",
+        Some((-17.7, 178.0)),
+    );
+    up(
+        &alice,
+        "samoa.jpg",
+        "2020:01:06 10:00:00",
+        Some((-13.8, -172.0)),
+    );
+    up(&alice, "nogps.jpg", "2020:01:07 10:00:00", None);
+    up(
+        &bob,
+        "bob-paris.jpg",
+        "2020:01:08 10:00:00",
+        Some((48.85, 2.35)),
+    );
+    eventually("GPS 读完", || {
+        srv.get(&alice, "/photos")
+            .items()
+            .iter()
+            .filter(|i| !i["gps"].is_null())
+            .count()
+            == 6
+            && !srv.get(&bob, "/photos").items()[0]["gps"].is_null()
+    });
+
+    let q = |s: &str| all_photo_names(&srv, &alice, &format!("&bbox={s}"), 100);
+    assert_eq!(
+        q("2,48,3,49"),
+        ["paris3.jpg", "paris2.jpg", "paris1.jpg"],
+        "框内、最新在前，别人的与无 GPS 的不出现"
+    );
+    assert_eq!(q("-75,40,-73,41"), ["nyc.jpg"]);
+    assert!(q("10,10,20,20").is_empty(), "框外");
+    assert_eq!(
+        q("170,-20,-170,-10"),
+        ["samoa.jpg", "fiji.jpg"],
+        "west > east 跨 180° 经线"
+    );
+    assert_eq!(q("-180,-90,180,90").len(), 6, "全球框不含无 GPS 的照片");
+    assert_eq!(
+        all_photo_names(&srv, &alice, "&bbox=2,48,3,49", 1),
+        ["paris3.jpg", "paris2.jpg", "paris1.jpg"],
+        "每页 1 条翻完与一次取完一致"
+    );
+    assert_eq!(
+        all_photo_names(&srv, &bob, "&bbox=2,48,3,49", 100),
+        ["bob-paris.jpg"]
+    );
+    let n = srv.get(&alice, "/photos/count?bbox=2,48,3,49");
+    assert_eq!(n.data()["total"], 3);
+    for bad in ["1,2,3", "a,b,c,d", "0,10,1,5", "0,0,200,1", "0,-95,1,0"] {
+        assert_eq!(
+            srv.get(&alice, &format!("/photos?bbox={bad}")).status,
+            400,
+            "{bad}"
+        );
+    }
+}
