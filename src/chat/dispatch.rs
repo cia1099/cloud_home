@@ -31,6 +31,7 @@ fn known_command(name: &str) -> &'static str {
         "delete" => "delete",
         "purge" => "purge",
         "reset" => "reset",
+        "unlink" => "unlink",
         "confirm" => "confirm",
         "cancel" => "cancel",
         _ => "other",
@@ -126,6 +127,7 @@ impl ChatService {
                         .await?
                 }
                 "reset" => self.on_reset(&admin, from, args).await?,
+                "unlink" => self.on_unlink(&admin, from, args).await?,
                 "confirm" => self.on_confirm(&admin, from, args).await?,
                 "cancel" => self.on_cancel(&admin).await,
                 "whoami" => {

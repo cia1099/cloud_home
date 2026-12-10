@@ -89,6 +89,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(me::verify_identifier))
         .routes(routes!(me_chat::create_link))
         .routes(routes!(me_chat::status, me_chat::disconnect))
+        .routes(routes!(me_chat::dismiss_unlinked_notice))
         // 设备与会话
         .routes(routes!(sessions::list))
         .routes(routes!(sessions::mark_seen))
@@ -103,6 +104,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin::restore_user))
         .routes(routes!(admin::purge_trash))
         .routes(routes!(admin::create_reset_link))
+        .routes(routes!(admin::unlink_chat))
         .routes(routes!(admin_chat::create_pairing))
         .routes(routes!(admin_chat::status))
         .routes(routes!(admin_chat::unpair))

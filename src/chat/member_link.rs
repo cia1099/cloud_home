@@ -108,8 +108,9 @@ impl ChatService {
         })
     }
 
-    /// `DELETE /me/chat`：解除绑定并作废未用的码；没有绑定也成功（幂等）。
-    pub async fn disconnect_member(&self, user_id: &str) -> AppResult<()> {
+    /// 解除绑定并作废未用的码；没有绑定也成功（幂等）。返回这次是否真的解除了一个绑定。
+    /// 成员自己的 `DELETE /me/chat` 与管理员代为解除（`admin_disconnect_member`）是同一个断开。
+    pub async fn disconnect_member(&self, user_id: &str) -> AppResult<bool> {
         sqlx::query("DELETE FROM member_link_codes WHERE user_id = ?")
             .bind(user_id)
             .execute(&self.inner.db)
@@ -123,7 +124,8 @@ impl ChatService {
             .bind(user_id)
             .execute(&self.inner.db)
             .await?;
-        if removed.rows_affected() > 0 {
+        let removed = removed.rows_affected() > 0;
+        if removed {
             crate::audit!(
                 info,
                 "chat.link",
@@ -133,7 +135,50 @@ impl ChatService {
                 "{}", crate::log_text!(ChatLinkRemoved)
             );
         }
+        Ok(removed)
+    }
+
+    /// 管理员解除某成员的聊天绑定（`DELETE /admin/users/{id}/chat` 与聊天指令 `/unlink`）：
+    /// 与成员自己的断开完全一样（含关闭「新设备需批准」），另外记下管理员操作，
+    /// 并留一个标记让该成员下次登录时看到提示。返回这次是否真的解除了一个绑定。
+    pub async fn admin_disconnect_member(&self, user_id: &str, actor: &str) -> AppResult<bool> {
+        let removed = self.disconnect_member(user_id).await?;
+        if removed {
+            sqlx::query("UPDATE users SET chat_unlinked_by_admin_at = ? WHERE id = ?")
+                .bind(now_rfc3339())
+                .bind(user_id)
+                .execute(&self.inner.db)
+                .await?;
+            crate::audit!(
+                info,
+                "chat.link",
+                "removed_by_admin",
+                user_id = %user_id,
+                actor = %actor,
+                provider = self.inner.kind.as_str(),
+                "{}", crate::log_text!(ChatLinkRemovedByAdmin)
+            );
+        }
+        Ok(removed)
+    }
+
+    /// 成员点「知道了」：清除管理员解除绑定的提示标记。
+    pub async fn dismiss_unlinked_notice(&self, user_id: &str) -> AppResult<()> {
+        sqlx::query("UPDATE users SET chat_unlinked_by_admin_at = NULL WHERE id = ?")
+            .bind(user_id)
+            .execute(&self.inner.db)
+            .await?;
         Ok(())
+    }
+
+    /// 哪些账户当前绑定着聊天（管理页账户列表用）。
+    pub async fn linked_user_ids(&self) -> AppResult<std::collections::HashSet<String>> {
+        let rows: Vec<(String,)> =
+            sqlx::query_as("SELECT user_id FROM member_chat_links WHERE provider = ?")
+                .bind(self.inner.kind.as_str())
+                .fetch_all(&self.inner.db)
+                .await?;
+        Ok(rows.into_iter().map(|(id,)| id).collect())
     }
 
     /// 私聊里的 `/start <code>`：绑定成功或被拒都给一句简短回复；被限流时保持沉默。
@@ -228,6 +273,10 @@ impl ChatService {
         .bind(&now)
         .execute(&mut *tx)
         .await?;
+        sqlx::query("UPDATE users SET chat_unlinked_by_admin_at = NULL WHERE id = ?")
+            .bind(&user_id)
+            .execute(&mut *tx)
+            .await?;
         tx.commit().await?;
         crate::audit!(
             info,

@@ -352,9 +352,9 @@ impl Texts {
 
     pub fn help(self) -> String {
         self.pick(
-            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
-            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
-            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
+            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/reset <account> - create a one-time password reset link\n/unlink <account> - disconnect the account's own chat\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
+            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/reset <账户> - 创建一次性密码重置链接\n/unlink <账户> - 解除该账户自己的聊天绑定\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
+            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/reset <帳戶> - 建立一次性密碼重設連結\n/unlink <帳戶> - 解除該帳戶自己的聊天綁定\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
         )
     }
 
@@ -411,6 +411,22 @@ impl Texts {
             format!("Cloud Home v{version}\nDrive: {drive}\nAccounts: {active} active, {pending} pending, {rejected} rejected, {deleted} deleted"),
             format!("Cloud Home v{version}\n硬盘：{drive}\n账户：{active} 个可用，{pending} 个待批准，{rejected} 个已拒绝，{deleted} 个已删除"),
             format!("Cloud Home v{version}\n硬碟：{drive}\n帳戶：{active} 個可用，{pending} 個待批准，{rejected} 個已拒絕，{deleted} 個已刪除"),
+        )
+    }
+
+    pub fn chat_unlinked(self, name: &str) -> String {
+        self.pick(
+            format!("Disconnected the chat of \"{name}\". \"Approve new devices\" is now off for that account."),
+            format!("已解除「{name}」的聊天绑定，该账户的「新设备需批准」已关闭。"),
+            format!("已解除「{name}」的聊天綁定，該帳戶的「新裝置需批准」已關閉。"),
+        )
+    }
+
+    pub fn no_chat_to_unlink(self, name: &str) -> String {
+        self.pick(
+            format!("\"{name}\" has no chat connected. Nothing changed."),
+            format!("「{name}」没有绑定聊天，没有做任何改动。"),
+            format!("「{name}」沒有綁定聊天，沒有做任何變更。"),
         )
     }
 

@@ -97,6 +97,7 @@ catalog! {
     ChatLinked, "chat.link.linked", "Member chat linked", "成员聊天已绑定";
     ChatLinkRefused, "chat.link.refused", "Member chat link refused", "成员聊天绑定被拒绝";
     ChatLinkRemoved, "chat.link.removed", "Member chat unlinked", "成员聊天已解除绑定";
+    ChatLinkRemovedByAdmin, "chat.link.removed_by_admin", "Member chat unlinked by an administrator", "管理员已解除成员的聊天绑定";
 
     SessionAlert, "session.alert", "New-device sign-in alert", "新设备登录提醒";
     SessionAlertFailed, "session.alert_failed", "New-device sign-in alert failed in the background", "新设备登录提醒在后台发送失败";
