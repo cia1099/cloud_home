@@ -286,11 +286,35 @@ impl Texts {
         )
     }
 
+    /// 批准后聊天里显示的数字码；新设备输入它才算登录完成。
+    pub fn approval_code(self, code: &str, minutes: i64) -> String {
+        self.pick(
+            format!(
+                "Approved. Type this code on the new device to finish signing in:\n\n{code}\n\nIt works for {minutes} minutes. Never share it with anyone."
+            ),
+            format!(
+                "已批准。请在新设备上输入这个数字码完成登录：\n\n{code}\n\n{minutes} 分钟内有效，不要告诉任何人。"
+            ),
+            format!(
+                "已批准。請在新裝置上輸入這個數字碼完成登入：\n\n{code}\n\n{minutes} 分鐘內有效，不要告訴任何人。"
+            ),
+        )
+    }
+
+    /// 新设备输入了正确数字码、登录完成后，聊天里的请求改成这句（数字码随之抹掉）。
     pub fn approval_approved(self) -> String {
         self.pick(
             "Approved. The new device is signed in.".into(),
             "已批准，新设备已登录。".into(),
             "已批准，新裝置已登入。".into(),
+        )
+    }
+
+    pub fn approval_code_failed(self) -> String {
+        self.pick(
+            "Too many wrong codes. The sign-in request was cancelled. If it was not you, reset your password.".into(),
+            "数字码错误次数过多，登录请求已取消。如果不是你本人，请重置密码。".into(),
+            "數字碼錯誤次數過多，登入請求已取消。如果不是你本人，請重設密碼。".into(),
         )
     }
 

@@ -3,8 +3,6 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use super::user::UserResponse;
-
 /// 设置 → 设备里的一行会话。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct SessionItem {
@@ -61,11 +59,18 @@ pub struct ApprovalPendingResponse {
 /// `GET /auth/approval/{request_id}`：批准请求的当前状态。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ApprovalStatusResponse {
-    /// `pending` | `approved` | `declined` | `expired` | `cancelled`。
+    /// `pending`（等聊天里点批准）| `code_required`（已批准，等提交聊天里显示的数字码）
+    /// | `declined` | `expired`（超时或数字码错误次数用完）| `cancelled`。
     pub status: &'static str,
-    /// pending 时是批准截止时间；approved 时是令牌过期时间；其余为 null。
+    /// `pending` / `code_required` 时的截止时间；其余为 null。
     pub expires_at: Option<String>,
-    /// 仅 `approved` 且是第一次领取：登录令牌（同时设置 `auth_token` Cookie）。
-    pub token: Option<String>,
-    pub user: Option<UserResponse>,
+    /// 仅 `code_required`：数字码还能试几次。
+    pub attempts_left: Option<i64>,
+}
+
+/// `POST /auth/approval/{request_id}/code` 的请求体。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ApprovalCodeDto {
+    /// 聊天里点「批准」后显示的 4 位数字码。
+    pub code: String,
 }

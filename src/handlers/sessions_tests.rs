@@ -456,6 +456,44 @@ fn request_id(r: &Resp) -> String {
     r.body["data"]["request_id"].as_str().unwrap().to_string()
 }
 
+/// 在聊天里点「批准」，等聊天里出现数字码并返回它（登录方这时看到 `code_required`）。
+async fn approve_in_chat(h: &Harness, rid: &str) -> String {
+    wait_for(|| async { latest_with_button(h, CHAT, "Approve").is_some() }).await;
+    let (msg, approve) = latest_with_button(h, CHAT, "Approve").unwrap();
+    let before = h.fake.edits().len();
+    press_as(h, CHAT, msg, &approve);
+    wait_for(|| async { poll(h, rid).await.body["data"]["status"] == "code_required" }).await;
+    wait_for(|| async { h.fake.edits().len() > before }).await;
+    h.fake
+        .edits()
+        .last()
+        .unwrap()
+        .1
+        .text
+        .split_whitespace()
+        .find(|w| w.len() == 4 && w.chars().all(|c| c.is_ascii_digit()))
+        .expect("批准后的消息里应当有 4 位数字码")
+        .to_string()
+}
+
+async fn submit_code(h: &Harness, rid: &str, code: &str) -> Resp {
+    call(
+        h,
+        Method::POST,
+        &format!("/auth/approval/{rid}/code"),
+        Some(json!({ "code": code })),
+        None,
+        None,
+        None,
+    )
+    .await
+}
+
+/// 一个肯定不等于 `code` 的 4 位数字。
+fn wrong_code(code: &str) -> String {
+    format!("{:04}", (code.parse::<u16>().unwrap() + 1) % 10_000)
+}
+
 #[tokio::test]
 async fn approving_in_chat_lets_the_waiting_sign_in_through_exactly_once() {
     let h = harness().await;
@@ -474,7 +512,7 @@ async fn approving_in_chat_lets_the_waiting_sign_in_through_exactly_once() {
     let rid = request_id(&r);
     let win_device = r.cookie("device_token").unwrap();
 
-    // 聊天收到批准请求；批准之前轮询一直是 pending，不给令牌。
+    // 聊天收到批准请求；批准之前轮询一直是 pending，也不能提交数字码。
     wait_for(|| async { latest_with_button(&h, CHAT, "Approve").is_some() }).await;
     let p = poll(&h, &rid).await;
     assert_eq!(
@@ -482,14 +520,36 @@ async fn approving_in_chat_lets_the_waiting_sign_in_through_exactly_once() {
         (200, Some("pending"))
     );
     assert!(p.body["data"]["token"].is_null());
+    let early = submit_code(&h, &rid, "0000").await;
+    assert_eq!(
+        (early.status, early.body["error"]["code"].as_str()),
+        (409, Some("APPROVAL_NOT_APPROVED"))
+    );
 
-    let (msg, approve) = latest_with_button(&h, CHAT, "Approve").unwrap();
-    press_as(&h, CHAT, msg, &approve);
-    wait_for(|| async { poll(&h, &rid).await.body["data"]["status"] == "approved" }).await;
-    // 上面那次轮询已经领走了令牌；再领就是 404。
+    // 点「批准」本身不放行：轮询得到 code_required，仍没有令牌，这台设备还没被记住。
+    let code = approve_in_chat(&h, &rid).await;
+    let p = poll(&h, &rid).await;
+    assert_eq!(p.body["data"]["attempts_left"], 3);
+    assert!(p.body["data"]["token"].is_null());
+    assert_eq!(known_devices(&h).await, 1);
+
+    // 数字码对了才登录；只能领一次。
+    let done = submit_code(&h, &rid, &code).await;
+    assert_eq!(done.status, 200, "{}", done.body);
+    assert_eq!(me_status(&h, &done.token()).await, 200);
+    assert_eq!(known_devices(&h).await, 2);
+    assert_eq!(submit_code(&h, &rid, &code).await.status, 404);
     assert_eq!(poll(&h, &rid).await.status, 404);
+    // 聊天里的数字码随之被抹掉。
+    wait_for(|| async {
+        h.fake
+            .edits()
+            .last()
+            .is_some_and(|(_, m)| m.text.contains("signed in") && !m.text.contains(&code))
+    })
+    .await;
 
-    // 重新登录一遍拿到真正的令牌来验证：该设备现已被记住，不再需要批准。
+    // 该设备现已被记住，再登录不需要批准。
     let again = login(&h, ALICE, WIN, Some(&win_device)).await;
     assert_eq!(again.status, 200);
     assert_eq!(me_status(&h, &again.token()).await, 200);
@@ -497,25 +557,92 @@ async fn approving_in_chat_lets_the_waiting_sign_in_through_exactly_once() {
 }
 
 #[tokio::test]
-async fn approved_poll_returns_a_working_token_and_cookie() {
+async fn wrong_codes_are_limited_and_the_right_one_after_lockout_is_refused() {
     let h = harness().await;
     alice_with_approval(&h).await;
-    let r = login(&h, ALICE, WIN, None).await;
-    let rid = request_id(&r);
-    wait_for(|| async { latest_with_button(&h, CHAT, "Approve").is_some() }).await;
-    let (msg, approve) = latest_with_button(&h, CHAT, "Approve").unwrap();
-    press_as(&h, CHAT, msg, &approve);
+    let rid = request_id(&login(&h, ALICE, WIN, None).await);
+    let code = approve_in_chat(&h, &rid).await;
+    let wrong = wrong_code(&code);
 
-    let mut won = None;
-    for _ in 0..200 {
-        let p = poll(&h, &rid).await;
-        if p.body["data"]["status"] == "approved" {
-            won = Some(p);
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-    let p = won.expect("批准后轮询应当返回 approved");
+    let r = submit_code(&h, &rid, &wrong).await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (400, Some("APPROVAL_CODE_WRONG"))
+    );
+    assert_eq!(poll(&h, &rid).await.body["data"]["attempts_left"], 2);
+    assert_eq!(submit_code(&h, &rid, &wrong).await.status, 400);
+    // 第三次错：请求作废，聊天里的请求改成说明，之后连正确的码也不行。
+    let r = submit_code(&h, &rid, &wrong).await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (409, Some("APPROVAL_CODE_LOCKED"))
+    );
+    assert_eq!(poll(&h, &rid).await.body["data"]["status"], "expired");
+    let r = submit_code(&h, &rid, &code).await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert!(r.body["data"]["token"].is_null());
+    wait_for(|| async {
+        h.fake
+            .edits()
+            .last()
+            .is_some_and(|(_, m)| m.text.contains("Too many wrong codes"))
+    })
+    .await;
+    assert_eq!(known_devices(&h).await, 1, "没登录成功，设备不被记住");
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn the_approval_code_is_not_a_login_for_other_requests_and_resend_stops_after_approval() {
+    let h = harness().await;
+    alice_with_approval(&h).await;
+    let rid = request_id(&login(&h, ALICE, WIN, None).await);
+    let code = approve_in_chat(&h, &rid).await;
+
+    // 别的请求提交这个码没用；未知请求 404。
+    let other = request_id(&login(&h, ALICE, PHONE, None).await);
+    assert_eq!(submit_code(&h, &other, &code).await.status, 409);
+    assert_eq!(submit_code(&h, "unknown", &code).await.status, 404);
+    // 已批准、等码时不能再「重发」批准请求。
+    sqlx::query("UPDATE sessions SET alert_sent_at = ? WHERE status = 'pending'")
+        .bind((chrono::Utc::now() - chrono::Duration::minutes(1)).to_rfc3339())
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let r = call(
+        &h,
+        Method::POST,
+        &format!("/auth/approval/{rid}/resend"),
+        None,
+        None,
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (409, Some("APPROVAL_NOT_PENDING"))
+    );
+    // 批准后等码的窗口也是 5 分钟：拨到过期就不能再提交。
+    sqlx::query("UPDATE sessions SET expires_at = ? WHERE id = (SELECT id FROM sessions WHERE approval_code_hash IS NOT NULL)")
+        .bind((chrono::Utc::now() - chrono::Duration::minutes(1)).to_rfc3339())
+        .execute(&h.db)
+        .await
+        .unwrap();
+    assert_eq!(submit_code(&h, &rid, &code).await.status, 409);
+    assert_eq!(poll(&h, &rid).await.body["data"]["status"], "expired");
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn the_right_code_returns_a_working_token_and_cookie() {
+    let h = harness().await;
+    alice_with_approval(&h).await;
+    let rid = request_id(&login(&h, ALICE, WIN, None).await);
+    let code = approve_in_chat(&h, &rid).await;
+
+    let p = submit_code(&h, &rid, &code).await;
+    assert_eq!(p.status, 200, "{}", p.body);
     assert!(p.cookies[0].starts_with("auth_token="));
     assert!(p.body["data"]["user"]["id"].is_string());
     let token = p.token();
@@ -983,9 +1110,9 @@ async fn after_a_reset_the_first_new_device_sign_in_waits_for_approval_when_it_i
     // 批准之前一直 pending；点 Approve 之后才放行，这台设备才成为已知设备。
     wait_for(|| async { latest_with_button(&h, CHAT, "Approve").is_some() }).await;
     assert_eq!(poll(&h, &rid).await.body["data"]["status"], "pending");
-    let (msg, approve) = latest_with_button(&h, CHAT, "Approve").unwrap();
-    press_as(&h, CHAT, msg, &approve);
-    wait_for(|| async { poll(&h, &rid).await.body["data"]["status"] == "approved" }).await;
+    let code = approve_in_chat(&h, &rid).await;
+    assert_eq!(known_devices(&h).await, 1, "批准后、输入数字码之前仍不记为已知");
+    assert_eq!(submit_code(&h, &rid, &code).await.status, 200);
     assert_eq!(login_new_pw(&h, WIN, Some(&win_device)).await.status, 200);
     h.shutdown.cancel();
 }

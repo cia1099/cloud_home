@@ -3,12 +3,14 @@
 //! - **提醒**（默认）：从没见过的设备登录后，聊天收到「是你吗？」+ **是我 / 不是我，登出**；
 //!   「不是我」立刻撤销该会话、让设备令牌作废，并提供一键发送重置链接（R-092）；
 //! - **审批**（账户设置 *新设备需批准*）：新设备的登录先停在 `pending`，聊天里点 **批准**
-//!   才放行；5 分钟内没批准、点了拒绝或登录方取消都作废。提醒 / 审批对密码与 Google 登录一视同仁；
+//!   后聊天显示一个 4 位数字码，新设备必须提交这个码才算登录完成（像 Apple 那样）；
+//!   5 分钟内没批准、点了拒绝、登录方取消或错码超过 3 次都作废。提醒 / 审批对每一种登录方式一视同仁；
 //! - 按钮令牌是不透明随机串（只存哈希、单次、过期），且只有该账户已绑定的那个聊天发送者能用，
 //!   与管理员权限完全无关（管理员授权仍只查 `admin_chat_identities`）；
 //! - 提醒与审批请求按账户限流（15 分钟 5 次）；全部写审计；
 //! - 所有查询都按 `user_id` / 令牌 / 轮询凭证限定，没有跨账户读写。
 
+use axum::http::StatusCode;
 use chrono::{Duration, Utc};
 
 use super::provider::{Button, Message, MessageRef, Sender};
@@ -21,6 +23,8 @@ use crate::util::now_rfc3339;
 
 /// 批准请求的有效期（分钟）。
 pub const APPROVAL_TTL_MINUTES: i64 = 5;
+/// 批准后新设备输入数字码的最多错误次数；用完请求作废。
+pub const MAX_CODE_ATTEMPTS: i64 = 3;
 /// 「重发」要等距上一条至少这么多秒。
 const RESEND_AFTER_SECS: i64 = 30;
 /// 每个批准请求最多重发几次。
@@ -35,10 +39,26 @@ pub struct PendingApproval {
     pub chat_name: Option<String>,
 }
 
+/// 数字码对了：该会话已转为 active，等调用方领取令牌。
+pub struct CodeAccepted {
+    pub session_id: String,
+    pub user_id: String,
+}
+
+/// 数字码的存储形式：按会话加盐的哈希，库里没有明文。
+fn code_hash(session_id: &str, code: &str) -> String {
+    digest(&format!("{session_id}:{code}"))
+}
+
 /// 批准请求的当前状态。
 pub enum ApprovalState {
+    /// 还没人在聊天里点批准。
     Pending { expires_at: String },
-    Approved { session_id: String, user_id: String },
+    /// 已在聊天里批准，等新设备提交聊天里显示的数字码。
+    CodeRequired {
+        expires_at: String,
+        attempts_left: i64,
+    },
     Declined,
     Expired,
     Cancelled,
@@ -226,6 +246,12 @@ impl ChatService {
     pub async fn approval_state(&self, request_id: &str) -> AppResult<ApprovalState> {
         let row = self.approval_row(request_id).await?;
         match row.status.as_str() {
+            "pending" if row.expires_at > now_rfc3339() && row.has_code => {
+                Ok(ApprovalState::CodeRequired {
+                    expires_at: row.expires_at,
+                    attempts_left: MAX_CODE_ATTEMPTS - row.code_attempts,
+                })
+            }
             "pending" if row.expires_at > now_rfc3339() => Ok(ApprovalState::Pending {
                 expires_at: row.expires_at,
             }),
@@ -233,13 +259,9 @@ impl ChatService {
                 self.end_pending(&row, "expired").await?;
                 Ok(ApprovalState::Expired)
             }
-            "active" => Ok(ApprovalState::Approved {
-                session_id: row.id,
-                user_id: row.user_id,
-            }),
             _ => Ok(match row.end_reason.as_deref() {
                 Some("declined") => ApprovalState::Declined,
-                Some("expired") => ApprovalState::Expired,
+                Some("expired" | "code_failed") => ApprovalState::Expired,
                 _ => ApprovalState::Cancelled,
             }),
         }
@@ -257,10 +279,10 @@ impl ChatService {
     /// 重发批准请求：距上一条至少 30 秒，最多 3 次，并计入账户限流。
     pub async fn resend_approval(&self, request_id: &str) -> AppResult<()> {
         let row = self.approval_row(request_id).await?;
-        if row.status != "pending" || row.expires_at <= now_rfc3339() {
+        if row.status != "pending" || row.expires_at <= now_rfc3339() || row.has_code {
             return Err(AppError::CodedConflict(
                 "APPROVAL_NOT_PENDING",
-                "该批准请求已结束".into(),
+                "该批准请求已结束，或已批准、正在等待输入数字码".into(),
             ));
         }
         let too_soon = row.alert_sent_at.as_deref().is_some_and(|t| {
@@ -307,10 +329,114 @@ impl ChatService {
         Ok(())
     }
 
+    /// 新设备提交聊天里显示的数字码：对了就把会话转为 active（并记住这台设备），
+    /// 错了累计次数，用完请求作废。次数在比较之前就原子地加一，并发猜码占不到便宜。
+    pub async fn submit_approval_code(
+        &self,
+        request_id: &str,
+        code: &str,
+    ) -> AppResult<CodeAccepted> {
+        let row = self.approval_row(request_id).await?;
+        if row.status != "pending" || row.expires_at <= now_rfc3339() {
+            if row.status == "pending" {
+                self.end_pending(&row, "expired").await?;
+            }
+            return Err(AppError::CodedConflict(
+                "APPROVAL_NOT_PENDING",
+                "该批准请求已结束".into(),
+            ));
+        }
+        if !row.has_code {
+            return Err(AppError::CodedConflict(
+                "APPROVAL_NOT_APPROVED",
+                "还没有在聊天里批准".into(),
+            ));
+        }
+        let counted: Option<(i64, String)> = sqlx::query_as(
+            "UPDATE sessions SET code_attempts = code_attempts + 1 \
+             WHERE id = ? AND status = 'pending' AND approval_code_hash IS NOT NULL \
+             AND code_attempts < ? AND expires_at > ? \
+             RETURNING code_attempts, approval_code_hash",
+        )
+        .bind(&row.id)
+        .bind(MAX_CODE_ATTEMPTS)
+        .bind(now_rfc3339())
+        .fetch_optional(&self.inner.db)
+        .await?;
+        let Some((attempts, expected)) = counted else {
+            return Err(AppError::CodedConflict(
+                "APPROVAL_CODE_LOCKED",
+                "错误次数过多，该批准请求已作废".into(),
+            ));
+        };
+        if code_hash(&row.id, code.trim()) != expected {
+            crate::audit!(
+                warn,
+                "session.approval",
+                "code_wrong",
+                user_id = %row.user_id,
+                session_id = %row.id,
+                attempts = attempts,
+                "{}", crate::log_text!(SessionApproval)
+            );
+            if attempts >= MAX_CODE_ATTEMPTS {
+                self.end_pending(&row, "code_failed").await?;
+                return Err(AppError::CodedConflict(
+                    "APPROVAL_CODE_LOCKED",
+                    "错误次数过多，该批准请求已作废".into(),
+                ));
+            }
+            return Err(AppError::BadBody(
+                StatusCode::BAD_REQUEST,
+                "APPROVAL_CODE_WRONG",
+                format!("数字码不对，还可以试 {} 次", MAX_CODE_ATTEMPTS - attempts),
+            ));
+        }
+        let activated: Option<(String,)> = sqlx::query_as(
+            "UPDATE sessions SET status = 'active', approval_code_hash = NULL \
+             WHERE id = ? AND status = 'pending' RETURNING device_hash",
+        )
+        .bind(&row.id)
+        .fetch_optional(&self.inner.db)
+        .await?;
+        let Some((device_hash,)) = activated else {
+            return Err(AppError::CodedConflict(
+                "APPROVAL_NOT_PENDING",
+                "该批准请求已结束".into(),
+            ));
+        };
+        session_service::remember_device(&self.inner.db, &row.user_id, &device_hash).await?;
+        if let (Some(chat), Some(id)) = (&row.alert_chat, &row.alert_msg) {
+            // 把聊天里的数字码抹掉。
+            self.edit_message(
+                &MessageRef {
+                    chat: chat.clone(),
+                    id: id.clone(),
+                },
+                self.inner.texts.approval_approved(),
+                Vec::new(),
+            )
+            .await;
+        }
+        crate::audit!(
+            info,
+            "session.approval",
+            "code_accepted",
+            user_id = %row.user_id,
+            session_id = %row.id,
+            "{}", crate::log_text!(SessionApproval)
+        );
+        Ok(CodeAccepted {
+            session_id: row.id,
+            user_id: row.user_id,
+        })
+    }
+
     async fn approval_row(&self, request_id: &str) -> AppResult<ApprovalRow> {
         sqlx::query_as(
             "SELECT id, user_id, status, end_reason, expires_at, device_label, ip, alert_chat, \
-             alert_msg, alert_sent_at, resend_count FROM sessions WHERE approval_hash = ?",
+             alert_msg, alert_sent_at, resend_count, code_attempts, \
+             approval_code_hash IS NOT NULL AS has_code FROM sessions WHERE approval_hash = ?",
         )
         .bind(digest(request_id))
         .fetch_optional(&self.inner.db)
@@ -337,12 +463,17 @@ impl ChatService {
             .execute(&self.inner.db)
             .await?;
         if let (Some(chat), Some(id)) = (&row.alert_chat, &row.alert_msg) {
+            let text = if reason == "code_failed" {
+                self.inner.texts.approval_code_failed()
+            } else {
+                self.inner.texts.approval_expired()
+            };
             self.edit_message(
                 &MessageRef {
                     chat: chat.clone(),
                     id: id.clone(),
                 },
-                self.inner.texts.approval_expired(),
+                text,
                 Vec::new(),
             )
             .await;
@@ -548,19 +679,29 @@ impl ChatService {
                 (reason, text, true)
             }
             "approve" => {
-                let activated = sqlx::query(
-                    "UPDATE sessions SET status = 'active' \
-                     WHERE id = ? AND status = 'pending' AND expires_at > ?",
+                // 批准只是第一步：签发 4 位数字码并显示在聊天里，新设备提交正确的码才登录。
+                // 码的有效期从批准起算 5 分钟，免得最后一秒批准后来不及输入。
+                let code = format!("{:04}", rand::random::<u16>() % 10_000);
+                let deadline = (Utc::now() + Duration::minutes(APPROVAL_TTL_MINUTES)).to_rfc3339();
+                let issued = sqlx::query(
+                    "UPDATE sessions SET approval_code_hash = ?, code_attempts = 0, expires_at = ? \
+                     WHERE id = ? AND status = 'pending' AND approval_code_hash IS NULL \
+                     AND expires_at > ?",
                 )
+                .bind(code_hash(session_id, &code))
+                .bind(&deadline)
                 .bind(session_id)
                 .bind(now_rfc3339())
                 .execute(db)
                 .await?;
-                if activated.rows_affected() == 0 {
+                if issued.rows_affected() == 0 {
                     ("stale", texts.approval_expired(), false)
                 } else {
-                    session_service::remember_device(db, &user_id, &device_hash).await?;
-                    ("approved", texts.approval_approved(), false)
+                    (
+                        "approved",
+                        texts.approval_code(&code, APPROVAL_TTL_MINUTES),
+                        false,
+                    )
                 }
             }
             _ => {
@@ -627,4 +768,7 @@ struct ApprovalRow {
     alert_msg: Option<String>,
     alert_sent_at: Option<String>,
     resend_count: i64,
+    code_attempts: i64,
+    /// 已在聊天里批准、数字码已签发。
+    has_code: bool,
 }

@@ -72,6 +72,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(auth::reset_password))
         // 新设备等待批准（登录方轮询 / 重发 / 取消）
         .routes(routes!(sessions::approval_status))
+        .routes(routes!(sessions::approval_code))
         .routes(routes!(sessions::approval_resend))
         .routes(routes!(sessions::approval_cancel))
         // 第三方登录（Google，经 Firebase；未配置时 providers 报告 off，其余 404）
