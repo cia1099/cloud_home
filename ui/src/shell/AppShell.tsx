@@ -127,7 +127,7 @@ function SignOutButton() {
 
 /** Sidebar (desktop), icon rail (tablet) or tab bar (phone) around the routed content. */
 export function AppShell() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const online = useOnline()
   const stream = useStreamStatus()
   const { pathname } = useLocation()
@@ -166,7 +166,8 @@ export function AppShell() {
         )}
         <ChatUnlinkedNotice />
         <div id="content"className="content" tabIndex={-1}>
-          <Outlet />
+          {/* Place names come from the server in the UI language: changing it loads the page again. */}
+          <Outlet key={locale} />
         </div>
       </div>
       <nav className="tabs" aria-label={t('nav.main')}>

@@ -1,4 +1,4 @@
-import { API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
+import { acceptLanguage, API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
 
 export type ArchiveFormat = 'zip' | 'tar.gz'
 
@@ -24,7 +24,7 @@ async function requestArchive(ids: readonly string[], format: ArchiveFormat): Pr
     response = await fetch(`${API_BASE}/files/download`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': acceptLanguage() },
       body: JSON.stringify({ ids, format }),
     })
   } catch {

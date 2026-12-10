@@ -27,7 +27,7 @@ const base = (over: Partial<PlaceCardProps> = {}): PlaceCardProps => ({
   subject: subjectFromGps({ latitude: 48.8566, longitude: 2.3522, gcj02_latitude: null, gcj02_longitude: null }),
   nearby: false,
   photos: [photo('a'), photo('b', '2026-10-12T08:00:00Z')],
-  source: { id: 'a', day: '2026-10-03', place: 'Paris, FR' },
+  source: { id: 'a', day: '2026-10-03', known: { place: 'Paris, FR', place_name: 'Paris' } },
   provider: google,
   lookup: google,
   online: true,
@@ -95,7 +95,7 @@ describe('place card of an empty point of the map', () => {
   const spot = subjectFromRoad({ lat: 38.7, lng: -9.1 })
 
   it('says so, and still gives the name, the coordinates and Directions', () => {
-    const html = render(base({ subject: spot, nearby: true, photos: [], source: { id: 'x', day: '2026-10-03', place: 'Lisbon, PT' } }))
+    const html = render(base({ subject: spot, nearby: true, photos: [], source: { id: 'x', day: '2026-10-03', known: { place: 'Lisbon, PT', place_name: 'Lisbon' } } }))
     expect(html).toContain('No photos here')
     expect(html).toContain('None of your photos were taken near this spot.')
     expect(html).toMatch(/<h2[^>]*>.*Selected Spot.*<\/h2>/)
@@ -104,7 +104,7 @@ describe('place card of an empty point of the map', () => {
   })
 
   it('counts the photos nearby, and names the city when the address fails to load offline', () => {
-    const html = render(base({ subject: spot, nearby: true, photos: [photo('a'), photo('b')], source: { id: 'x', day: '2026-10-03', place: 'Lisbon, PT' }, online: false }))
+    const html = render(base({ subject: spot, nearby: true, photos: [photo('a'), photo('b')], source: { id: 'x', day: '2026-10-03', known: { place: 'Lisbon, PT', place_name: 'Lisbon' } }, online: false }))
     expect(html).toContain('2 photos nearby')
     expect(text(html)).toContain('Near Lisbon')
   })

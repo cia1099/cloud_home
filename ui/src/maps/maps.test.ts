@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ProviderConfig } from '../api/maps'
 import type { Gps, MapPoint } from '../api/photos'
-import { chooseProvider } from './choice'
 import { clusterPins, pinSize, type Placed } from './cluster'
 import { MapController } from './controller'
-import { formatCoords, splitPlace } from './format'
+import { formatCoords, placeParts } from './format'
 import { fitView, spanMeters, toScreen } from './mercator'
 import { roadPosition, type MapHandle, type MapOptions, type MapProvider } from './provider'
 
@@ -73,29 +71,12 @@ describe('roadPosition and coordinates', () => {
     expect(roadPosition(gps(48.8566, 2.3522))).toEqual({ lat: 48.8566, lng: 2.3522 })
   })
 
-  it('formats decimal degrees with the hemisphere and splits "City, CC"', () => {
+  it('formats decimal degrees with the hemisphere and names the country of "City, CC"', () => {
     expect(formatCoords(48.8566, 2.3522, 'en')).toBe('48.8566° N, 2.3522° E')
     expect(formatCoords(-33.8688, -70.5, 'en')).toBe('33.8688° S, 70.5000° W')
-    expect(splitPlace('Paris, FR', 'en')).toEqual({ city: 'Paris', country: 'France' })
-    expect(splitPlace('Paris, FR', 'zh-Hans-CN').country).toBe('法国')
-    expect(splitPlace('Nowhere', 'en')).toEqual({ city: 'Nowhere', country: '' })
-  })
-})
-
-describe('chooseProvider', () => {
-  const google: ProviderConfig = { id: 'google', api_key: 'k', map_id: null, service_path: null }
-  const amap: ProviderConfig = { id: 'amap', api_key: 'k', map_id: null, service_path: '/api/v1/maps/amap/service' }
-
-  it('is null without a provider: the Map view does not exist', () => {
-    expect(chooseProvider([], null, 'en')).toBeNull()
-  })
-
-  it('honours the choice, else Google, else AMap for Simplified Chinese when both exist', () => {
-    expect(chooseProvider([google, amap], 'amap', 'en')).toBe(amap)
-    expect(chooseProvider([google, amap], null, 'en')).toBe(google)
-    expect(chooseProvider([google, amap], null, 'zh-Hant')).toBe(google)
-    expect(chooseProvider([google, amap], null, 'zh-Hans')).toBe(amap)
-    expect(chooseProvider([amap], 'google', 'en')).toBe(amap)
+    expect(placeParts('Paris, FR', 'Paris', 'en')).toEqual({ city: 'Paris', country: 'France' })
+    expect(placeParts('Paris, FR', '巴黎', 'zh-Hans-CN')).toEqual({ city: '巴黎', country: '法国' })
+    expect(placeParts('Nowhere', null, 'en')).toEqual({ city: '', country: '' })
   })
 })
 

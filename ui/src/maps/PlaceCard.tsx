@@ -5,7 +5,7 @@ import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import type { Placed } from './cluster'
 import { Directions } from './DirectionsLink'
-import { dateRange, formatCoords, splitPlace } from './format'
+import { dateRange, formatCoords, placeParts } from './format'
 import { useAddress, useOfflinePlace, type PlaceSource } from './names'
 import type { PlaceSubject } from './place'
 import './placecard.css'
@@ -105,7 +105,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const title = useRef<HTMLHeadingElement>(null)
   const { address, retry } = useAddress(lookup, subject.wgs, locale, online)
   const offline = useOfflinePlace(source)
-  const city = offline ? splitPlace(offline, tag) : null
+  const city = offline ? placeParts(offline.place, offline.place_name, tag) : null
 
   const back = useRef<HTMLButtonElement>(null)
   const mounted = useRef(false)

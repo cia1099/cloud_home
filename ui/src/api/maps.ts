@@ -12,5 +12,15 @@ export interface ProviderConfig {
   service_path: string | null
 }
 
-/** `GET /maps/config`: the providers that are configured; empty means the Map view does not exist. */
-export const fetchMapsConfig = (signal?: AbortSignal) => api<{ providers: ProviderConfig[] }>('/maps/config', { signal }).then((r) => r.providers)
+/** The account's saved choice; `unset` lets the server pick (Google Maps, AMap for Simplified Chinese). */
+export type ProviderChoice = ProviderId | 'unset'
+
+export interface MapsConfig {
+  /** The providers that are configured; empty means the Map view does not exist. */
+  providers: ProviderConfig[]
+  choice: ProviderChoice
+  /** What the UI should use, decided by the server (the choice, else the language's default); null when no provider is configured. */
+  effective_provider: ProviderId | null
+}
+
+export const fetchMapsConfig = (signal?: AbortSignal) => api<MapsConfig>('/maps/config', { signal })

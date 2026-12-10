@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { useBackdropClose } from '../components/useBackdropClose'
 import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
-import { formatCoords, splitPlace } from '../maps/format'
+import { formatCoords, placeParts } from '../maps/format'
 import { Directions } from '../maps/DirectionsLink'
 import { LightboxCard } from '../maps/LightboxCard'
 import { MiniMap } from '../maps/MiniMap'
@@ -252,7 +252,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     ...(onMakeCover ? [{ label: t('al.make_cover'), icon: 'image' as const, onSelect: onMakeCover, disabled: !online }] : []),
     ...(phone ? [{ label: t('photos.show_in_folder'), icon: 'folder' as const, onSelect: onShowInFolder }] : []),
   ]
-  const where = photo.place ? splitPlace(photo.place, tag) : null
+  const where = photo.place ? placeParts(photo.place, photo.place_name, tag) : null
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (

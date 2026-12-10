@@ -19,7 +19,10 @@ export interface Photo {
   hidden: boolean
   /** Read in the background after the upload: null until then. */
   camera: string | null
+  /** `Paris, FR`: always English, the value of the `place` filter. */
   place: string | null
+  /** The city in the UI language (the server follows `Accept-Language`); null with `place`. */
+  place_name: string | null
   gps: Gps | null
   animated: boolean
 }

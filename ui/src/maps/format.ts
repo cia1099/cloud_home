@@ -15,8 +15,8 @@ export function dateRange(takenAt: readonly string[], tag: string): string | nul
   return format.format(from) === format.format(to) ? format.format(from) : format.formatRange(from, to)
 }
 
-/** A place string `Paris, FR` as the city and the country's name in the interface language. */
-export function splitPlace(place: string, tag: string): { city: string; country: string } {
+/** The server's city name (`place_name`, already in the interface language) with the country of `place` (`Paris, FR`) named in it too. */
+export function placeParts(place: string, placeName: string | null, tag: string): { city: string; country: string } {
   const at = place.lastIndexOf(', ')
-  return at < 0 ? { city: place, country: '' } : { city: place.slice(0, at), country: countryName(place.slice(at + 2), tag) }
+  return { city: placeName ?? '', country: at < 0 ? '' : countryName(place.slice(at + 2), tag) }
 }

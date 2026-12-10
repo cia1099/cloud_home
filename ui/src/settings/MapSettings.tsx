@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import '../maps/maps.css'
 import { Icon } from '../components/Icon'
 import { Switch } from '../components/Switch'
@@ -12,6 +12,7 @@ export function MapSettings() {
   const maps = useMaps()
   const switchId = useId()
   const noteId = useId()
+  const [failed, setFailed] = useState(false)
   if (!maps.ready) return null
   if (!maps.provider) {
     return (
@@ -41,7 +42,7 @@ export function MapSettings() {
           {maps.providers.length > 1 && (
             <div className="seg" role="radiogroup" aria-label={t('mapset.provider')}>
               {maps.providers.map((id) => (
-                <button key={id} type="button" role="radio" aria-checked={maps.provider?.id === id} onClick={() => maps.choose(id)}>
+                <button key={id} type="button" role="radio" aria-checked={maps.provider?.id === id} onClick={() => void maps.choose(id).then((ok) => setFailed(!ok))}>
                   {t(PROVIDER_LABEL[id])}
                 </button>
               ))}
@@ -49,6 +50,7 @@ export function MapSettings() {
           )}
         </div>
       </div>
+      {failed && <p className="hint err">{t('st.fail')}</p>}
       <p id={noteId} className="cap">
         {t('map.privacy', { provider: name })} {t('mapset.group_note')}
       </p>

@@ -49,7 +49,7 @@ export function LightboxCard({ photo, gps, provider, lookup, keyboard, onJump, o
       subject={subject}
       nearby={false}
       photos={photos}
-      source={{ id: photo.id, day: photo.taken_at.slice(0, 10), place: photo.place }}
+      source={{ id: photo.id, day: photo.taken_at.slice(0, 10), known: photo.place ? { place: photo.place, place_name: photo.place_name } : null }}
       provider={provider}
       lookup={lookup}
       online={online}

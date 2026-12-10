@@ -1,5 +1,6 @@
 import { api } from './client'
 import type { FileItem } from './files'
+import type { ProviderChoice } from './maps'
 import type { Category, Photo, PhotoFilter } from './photos'
 
 /** The saved conditions of a smart album (at least one); the same names as the photo filters. */
@@ -82,9 +83,12 @@ export interface PhotosSettings {
   organize_by_month: boolean
   /** The `Photos` folder at the drive root; null until the first upload creates it. */
   folder_id: string | null
+  /** The account's map provider choice. */
+  maps_provider: ProviderChoice
 }
 
 export const getPhotosSettings = (signal?: AbortSignal) => api<PhotosSettings>('/me/photos-settings', { signal })
+export const setMapsProvider = (maps_provider: ProviderChoice) => api<PhotosSettings>('/me/photos-settings', { method: 'PATCH', body: { maps_provider } })
 export const setOrganizeByMonth = (organize_by_month: boolean) => api<PhotosSettings>('/me/photos-settings', { method: 'PATCH', body: { organize_by_month } })
 
 export interface TrashedRef {
