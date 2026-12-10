@@ -8,7 +8,8 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 1. One "View" control with three choices.
 2. Two controls as written in R-099: Group by (Date, Place) and a Map toggle.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-10**
+**Owner's answer:** Option 1, but Map is a split view: the map alone is hard to select photos on, and photos can be far apart. Map plus a grid of the photos in the visible map area (side by side on desktop, a draggable sheet on phone). The map filters the grid; a pin or cluster click scrolls to and highlights its photos; selected photos highlight their pins. Select in the grid with the normal tools (Shift/Cmd, drag box, select all in area). See the R-099 CHG of 2026-12-10.
 
 ## Q-R099-designer-2: Should Photos remember that you were on the Map?
 **Context:** Opening the map contacts the map provider. If the app reopened on the Map by itself, a provider would be contacted without a click.
