@@ -1,7 +1,7 @@
 import type { ProviderId } from '../api/maps'
-import type { Gps } from '../api/photos'
+import type { Bounds, Gps } from '../api/photos'
 import type { Locale } from '../i18n/locale'
-import type { LatLng, MapView } from './mercator'
+import type { LatLng, MapView, Size } from './mercator'
 
 export interface MapOptions {
   theme: 'light' | 'dark'
@@ -27,6 +27,8 @@ export interface MapProvider {
   maxZoom: number
   /** Where a photo goes on this provider's road map (design section 7). */
   position: (gps: Gps) => LatLng
+  /** The WGS-84 rectangle a map of `size` px shows at `view`. The camera is in the provider's own coordinates, so a GCJ-02 map is converted back (`west > east` crosses the antimeridian). */
+  bounds: (view: MapView, size: Size) => Bounds
   /** Loads the provider's SDK; nothing is requested from the provider before this is called. */
   load: () => Promise<void>
   create: (element: HTMLElement, options: MapOptions) => MapHandle

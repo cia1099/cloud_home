@@ -41,7 +41,7 @@
 
 ## A calm, familiar interface
 
-Grid or list, drag and drop upload with progress, image preview, batch download. In English, 简体中文 and 繁體中文, in light and dark.
+Grid or list, drag and drop upload with progress, image preview, batch download. In English, 简体中文 and 繁體中文, in light and dark. Photos by date, by place, or on a map next to a grid of the photos in view (with a map provider set up).
 
 <table>
 <tr>

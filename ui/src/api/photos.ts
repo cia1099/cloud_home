@@ -140,5 +140,24 @@ export interface MapPoint {
   taken_at: string
 }
 
+/** A WGS-84 rectangle on the map. `west > east` means it crosses the antimeridian (180 degrees). */
+export interface Bounds {
+  south: number
+  west: number
+  north: number
+  east: number
+}
+
+/**
+ * One page of the geotagged photos inside `bounds` (`GET /photos?bbox=west,south,east,north`), the account's own, in
+ * the same order and paging as the whole library (newest first). Rows of the Map split view's grid.
+ */
+export async function fetchAreaPage(bounds: Bounds, cursor: string | null, limit: number, signal?: AbortSignal): Promise<{ items: Photo[]; next: string | null }> {
+  const params = new URLSearchParams({ bbox: [bounds.west, bounds.south, bounds.east, bounds.north].join(','), limit: String(limit) })
+  if (cursor) params.set('cursor', cursor)
+  const page = await api<PhotoPage>(`/photos?${params}`, { signal })
+  return { items: page.items, next: page.next_cursor }
+}
+
 /** The coordinates of up to 20,000 geotagged photos, newest first. */
 export const fetchMapPoints = (filter: PhotoFilter, signal?: AbortSignal) => api<{ points: MapPoint[] }>(`/photos/map?${filterParams(filter)}`, { signal }).then((r) => r.points)

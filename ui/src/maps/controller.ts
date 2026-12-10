@@ -1,5 +1,5 @@
 // The Map view's logic without React: the camera, the provider's map, and the pins computed from them.
-import type { MapPoint } from '../api/photos'
+import type { Bounds, MapPoint } from '../api/photos'
 import { clusterPins, type Pin, type Placed } from './cluster'
 import { fitView, fromScreen, MIN_ZOOM, spanMeters, type MapView, type Size } from './mercator'
 import type { MapHandle, MapOptions, MapProvider } from './provider'
@@ -16,6 +16,8 @@ export interface MapSnapshot {
   view: MapView
   size: Size
   pins: readonly Pin[]
+  /** What the map shows, in WGS-84; null until the map has a size. */
+  bounds: Bounds | null
 }
 
 export type Look = Pick<MapOptions, 'theme' | 'lang'>
@@ -26,7 +28,7 @@ export type Look = Pick<MapOptions, 'theme' | 'lang'>
  */
 export class MapController {
   /** Every geotagged photo, newest first, at its position on this provider's map. */
-  readonly photos: readonly Placed[]
+  photos: readonly Placed[]
   private readonly provider: MapProvider
   private readonly cell: number
   private element: HTMLElement | null = null
@@ -41,8 +43,18 @@ export class MapController {
   constructor(provider: MapProvider, points: readonly MapPoint[], cell: number) {
     this.provider = provider
     this.cell = cell
-    this.photos = points.map((p) => ({ id: p.id, taken_at: p.taken_at, ...provider.position(p.gps) }))
-    this.snapshot = { status: 'loading', view: fitView([], { w: 1, h: 1 }, 0, provider.maxZoom), size: { w: 0, h: 0 }, pins: [] }
+    this.photos = this.place(points)
+    this.snapshot = { status: 'loading', view: fitView([], { w: 1, h: 1 }, 0, provider.maxZoom), size: { w: 0, h: 0 }, pins: [], bounds: null }
+  }
+
+  private place(points: readonly MapPoint[]): Placed[] {
+    return points.map((p) => ({ id: p.id, taken_at: p.taken_at, ...this.provider.position(p.gps) }))
+  }
+
+  /** The library changed (a photo was trashed, uploaded): the camera stays, the pins are computed again. */
+  setPoints(points: readonly MapPoint[]) {
+    this.photos = this.place(points)
+    this.publish({})
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -54,7 +66,8 @@ export class MapController {
 
   private publish(patch: Partial<MapSnapshot>) {
     const next = { ...this.snapshot, ...patch }
-    this.snapshot = { ...next, pins: next.size.w > 0 ? clusterPins(this.photos, next.view, next.size, this.cell, MAX_PINS) : [] }
+    const sized = next.size.w > 0 && next.size.h > 0
+    this.snapshot = { ...next, pins: sized ? clusterPins(this.photos, next.view, next.size, this.cell, MAX_PINS) : [], bounds: sized ? this.provider.bounds(next.view, next.size) : null }
     this.listeners.forEach((listener) => listener())
   }
 
@@ -95,9 +108,11 @@ export class MapController {
     this.create()
   }
 
+  /** A map with no room (the phone's sheet covers it entirely) keeps the last size, and with it the last area. */
   setSize(size: Size) {
+    if (size.w <= 0 || size.h <= 0) return
     this.publish({ size })
-    if (!this.touched && size.w > 0 && this.photos.length > 0) this.fitAll()
+    if (!this.touched && this.photos.length > 0) this.fitAll()
   }
 
   setView(view: MapView) {

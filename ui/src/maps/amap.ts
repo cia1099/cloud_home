@@ -1,4 +1,5 @@
 import type { ProviderConfig } from '../api/maps'
+import { roadBounds } from './area'
 import { loadScript } from './loadScript'
 import { toRoad } from './gcj02'
 import { roadPosition, type MapProvider } from './provider'
@@ -35,6 +36,7 @@ export function amapProvider(config: ProviderConfig): MapProvider {
     id: 'amap',
     maxZoom: MAX_ZOOM,
     position: roadPosition,
+    bounds: roadBounds,
     load: () => {
       const target = window as unknown as { _AMapSecurityConfig?: { serviceHost: string } }
       target._AMapSecurityConfig = { serviceHost: location.origin + (config.service_path ?? '') }

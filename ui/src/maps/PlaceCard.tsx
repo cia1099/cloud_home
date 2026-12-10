@@ -12,7 +12,6 @@ import './placecard.css'
 import type { MapProvider } from './provider'
 
 const STRIP_MAX = 12
-const GRID_PAGE = 90
 
 export interface PlaceCardProps {
   subject: PlaceSubject
@@ -27,49 +26,35 @@ export interface PlaceCardProps {
   /** The provider to ask for the address: null when maps are switched off (nothing is requested then). */
   lookup: MapProvider | null
   online: boolean
-  sheet: boolean
+  /** Docked at the top of the split view's photo pane (design section 13.6): no strip, the grid next to it is the list. */
+  docked?: boolean
+  /** Docked on a phone below the full snap: one compact row, no coordinates, dates or caption. */
+  compact?: boolean
+  /** The lightbox's card on a phone is a sheet. */
+  sheet?: boolean
   /** The lightbox's card is dark in both themes. */
   dark?: boolean
-  expanded: boolean
   /** Opened from the keyboard: focus goes to the title and the name is announced. */
   keyboard: boolean
-  onExpand: () => void
-  onBack: () => void
   onClose: () => void
-  onOpenPhoto: (id: string) => void
+  /** The name the card shows now, for the live region that says what is highlighted. */
+  onName?: (name: string) => void
+  /** The lightbox's strip: moves the lightbox to this photo. */
+  onOpenPhoto?: (id: string) => void
+  /** The lightbox's strip end tile and header link: closes the lightbox and shows this place in the Map view. */
+  onOpenInMap?: () => void
   /** Pins with children only: shows the Zoom In button. */
   onZoomIn?: () => void
 }
 
-/** The photos of the card as a grid, a page at a time (the expanded card, "See All"). */
-function Grid({ photos, onOpen }: { photos: readonly Placed[]; onOpen: (id: string) => void }) {
-  const { t, locale } = useI18n()
-  const [shown, setShown] = useState(GRID_PAGE)
-  const label = new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'full', timeStyle: 'short', timeZone: 'UTC' })
-  return (
-    <div className="mp-grid">
-      {photos.slice(0, shown).map((photo) => (
-        <button key={photo.id} type="button" className="mp-pt" aria-label={label.format(Date.parse(photo.taken_at))} onClick={() => onOpen(photo.id)}>
-          <img src={thumbnailUrl(photo.id, 256)} alt="" loading="lazy" draggable={false} />
-        </button>
-      ))}
-      {shown < photos.length && (
-        <button type="button" className="btn mp-more" onClick={() => setShown(shown + GRID_PAGE)}>
-          {t('files.search.more')}
-        </button>
-      )}
-    </div>
-  )
-}
-
 /** The strip of the first photos: one tab stop, arrow keys move along it. */
-function Strip({ photos, label, onOpen, onExpand }: { photos: readonly Placed[]; label: string; onOpen: (id: string) => void; onExpand: () => void }) {
+function Strip({ photos, label, onOpen, onMore }: { photos: readonly Placed[]; label: string; onOpen: (id: string) => void; onMore?: () => void }) {
   const { t } = useI18n()
   const row = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const shown = photos.slice(0, STRIP_MAX)
   const more = photos.length - shown.length
-  const stops = shown.length + (more > 0 ? 1 : 0)
+  const stops = shown.length + (more > 0 && onMore ? 1 : 0)
   const move = (event: KeyboardEvent) => {
     const next = event.key === 'ArrowRight' ? active + 1 : event.key === 'ArrowLeft' ? active - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? stops - 1 : null
     if (next === null) return
@@ -85,8 +70,8 @@ function Strip({ photos, label, onOpen, onExpand }: { photos: readonly Placed[];
           <img src={thumbnailUrl(photo.id, 256)} alt="" loading="lazy" draggable={false} />
         </button>
       ))}
-      {more > 0 && (
-        <button type="button" role="listitem" className="pc-sp more" tabIndex={active === shown.length ? 0 : -1} aria-label={t('card.see_all')} onClick={onExpand}>
+      {more > 0 && onMore && (
+        <button type="button" role="listitem" className="pc-sp more" tabIndex={active === shown.length ? 0 : -1} aria-label={t('lb.open_map')} onClick={onMore}>
           +{more}
         </button>
       )}
@@ -96,10 +81,11 @@ function Strip({ photos, label, onOpen, onExpand }: { photos: readonly Placed[];
 
 /**
  * What is here, what did I take here, and how do I get there again (design/photos-map-spec.md section 12): the
- * same card for a pin, a cluster, an empty point of the map and the lightbox's place block. The offline name is on
- * screen at once; the provider's address arrives later and only replaces the address line.
+ * same card for a pin, a cluster, an empty point of the map and the lightbox's place block. In the Map split view it
+ * is docked above the photo grid and has no strip. The offline name is on screen at once; the provider's address
+ * arrives later and only replaces the address line.
  */
-export function PlaceCard({ subject, nearby, photos, source, provider, lookup, online, sheet, dark, expanded, keyboard, onExpand, onBack, onClose, onOpenPhoto, onZoomIn }: PlaceCardProps) {
+export function PlaceCard({ subject, nearby, photos, source, provider, lookup, online, docked, compact, sheet, dark, keyboard, onClose, onName, onOpenPhoto, onOpenInMap, onZoomIn }: PlaceCardProps) {
   const { t, tn, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const title = useRef<HTMLHeadingElement>(null)
@@ -107,15 +93,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const offline = useOfflinePlace(source)
   const city = offline ? placeParts(offline.place, offline.place_name, tag) : null
 
-  const back = useRef<HTMLButtonElement>(null)
-  const mounted = useRef(false)
-  // Focus follows the card: the title when it opened from the keyboard, Back in the grid, the title again after Back.
-  useEffect(() => {
-    if (expanded) back.current?.focus()
-    else if (keyboard || mounted.current) title.current?.focus()
-    mounted.current = true
-  }, [keyboard, expanded])
-  // The card moves to another place (a click on the map or a pin) without closing: from the keyboard the title takes focus again.
+  // Focus follows the card when it opened from the keyboard, and again when it moves to another place without closing.
   useEffect(() => {
     if (keyboard) title.current?.focus()
   }, [keyboard, subject])
@@ -123,77 +101,71 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const base = nearby ? null : (city?.city ?? null)
   const fallbackLine = nearby ? (city?.city ? t('card.near', { place: city.city }) : null) : city ? [city.city, city.country].filter(Boolean).join(', ') : null
   const name = (address.status === 'ok' && address.found.title) || base || t('card.spot')
+  useEffect(() => onName?.(name), [onName, name])
   const line = address.status === 'ok' ? address.found.address : address.status === 'loading' ? null : fallbackLine
   const count = photos?.length ?? 0
   const range = photos ? dateRange(photos.map((p) => p.taken_at), tag) : null
   const countLabel = tn(nearby ? 'card.nearby' : 'card.here', count)
   const placeKey = `${subject.road.lat},${subject.road.lng}`
-  const cls = ['pc', sheet ? 'sheet' : 'desk', dark ? 'lbcard' : '', expanded ? 'expanded' : ''].filter(Boolean).join(' ')
+  const cls = ['pc', docked ? 'docked' : sheet ? 'sheet' : 'desk', compact ? 'compact' : '', dark ? 'lbcard' : ''].filter(Boolean).join(' ')
 
   return (
-    <section
-      className={cls}
-      role="dialog"
-      aria-label={t('card.label')}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && expanded) {
-          onBack()
-          event.stopPropagation()
-        }
-      }}
-    >
+    <section className={cls} role="dialog" aria-label={t('card.label')}>
       {keyboard && (
         <p className="sr-only" role="status">
           {t('card.opened', { place: name })}
         </p>
       )}
       <div className="pc-hd">
-        {expanded && (
-          <button ref={back} type="button" className="pc-x" aria-label={t('files.back')} onClick={onBack}>
-            <Icon name="chevL" size={16} />
-          </button>
-        )}
         <div className="pc-ttl">
-          {sheet && !expanded && <div className="mp-grab" aria-hidden="true" />}
+          {sheet && !docked && <div className="mp-grab" aria-hidden="true" />}
           <h2 ref={title} tabIndex={-1}>
             <span key={name} className="pc-fade">
               {name}
             </span>
           </h2>
-          {!expanded && (
-            <>
-              {address.status === 'loading' && (
-                <p className="pc-addr" aria-busy="true">
-                  <span className="pc-skel" role="status" aria-label={t('card.looking_up')} />
-                </p>
-              )}
-              {line && <p className="pc-addr">{line}</p>}
-              {address.status === 'failed' && (
-                <p className="pc-addr pc-fail" role="status">
-                  {t('card.lookup_failed')}
-                  <button type="button" onClick={retry}>
-                    {t('retry')}
-                  </button>
-                </p>
-              )}
-              {address.status === 'offline' && (
-                <p className="pc-addr pc-fail" role="status">
-                  <Icon name="wifioff" size={14} />
-                  {t('card.lookup_offline')}
-                </p>
-              )}
-            </>
+          {address.status === 'loading' && (
+            <p className="pc-addr" aria-busy="true">
+              <span className="pc-skel" role="status" aria-label={t('card.looking_up')} />
+            </p>
+          )}
+          {line && <p className="pc-addr">{line}</p>}
+          {address.status === 'failed' && (
+            <p className="pc-addr pc-fail" role="status">
+              {t('card.lookup_failed')}
+              <button type="button" onClick={retry}>
+                {t('retry')}
+              </button>
+            </p>
+          )}
+          {address.status === 'offline' && (
+            <p className="pc-addr pc-fail" role="status">
+              <Icon name="wifioff" size={14} />
+              {t('card.lookup_offline')}
+            </p>
           )}
         </div>
-        {expanded && <span className="small">{countLabel}</span>}
+        {compact && (
+          <Directions
+            provider={provider}
+            wgs={subject.wgs}
+            name={name}
+            compact
+            extra={
+              onZoomIn && (
+                <button type="button" className="pc-zin" aria-label={t('map.zoom_in')} title={t('map.zoom_in')} onClick={onZoomIn}>
+                  <Icon name="plus" size={18} />
+                </button>
+              )
+            }
+          />
+        )}
         <button type="button" className="pc-x" aria-label={t('preview.close')} onClick={onClose}>
           <Icon name="x" size={16} />
         </button>
       </div>
 
-      {expanded && photos ? (
-        <Grid key={placeKey} photos={photos} onOpen={onOpenPhoto} />
-      ) : (
+      {!compact && (
         <div className="pc-body">
           <div className="pc-meta">
             <div>
@@ -222,7 +194,15 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
               )
             }
           />
-          {photos === null ? (
+          {docked ? (
+            photos !== null &&
+            count === 0 && (
+              <div className="pc-none">
+                <b>{t('card.empty_title')}</b>
+                {t('card.empty_text')}
+              </div>
+            )
+          ) : photos === null ? (
             <div className="pc-strip" aria-busy="true">
               {Array.from({ length: 4 }, (_, i) => (
                 <span key={i} className="pc-sp sk" />
@@ -237,13 +217,13 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
             <>
               <div className="pc-sh">
                 <span>{countLabel}</span>
-                {count > STRIP_MAX && (
-                  <button type="button" onClick={onExpand}>
-                    {t('card.see_all')}
+                {onOpenInMap && (
+                  <button type="button" onClick={onOpenInMap}>
+                    {t('lb.open_map')}
                   </button>
                 )}
               </div>
-              <Strip key={placeKey} photos={photos} label={countLabel} onOpen={onOpenPhoto} onExpand={onExpand} />
+              <Strip key={placeKey} photos={photos} label={countLabel} onOpen={(id) => onOpenPhoto?.(id)} onMore={onOpenInMap} />
             </>
           )}
         </div>

@@ -8,7 +8,7 @@ Photos has a Map view that shows where pictures were taken, and a By Place group
 
 ## What it is for, what it costs, and what stays private
 
-- The Map view shows your photos as pins on a map, and a place card with directions when you click a spot. With no provider configured, Photos has no Map view at all, but By Date and By Place work as always.
+- The Map view is a split view: the map on one side and a grid of the photos in the visible area on the other (on a phone the grid is a sheet you drag up and down). Clicking a pin scrolls the grid to its photos, and hovering a photo lights its pin. You select photos in the grid (click, Shift or Cmd click, drag a box, or *Select All in This Area*) and download, add to an album or move them to the Trash from there. Clicking a spot opens a place card with directions. With no provider configured, Photos has no Map view at all, but By Date and By Place work as always.
 - Your browser, not the box, loads the map from the provider and places the pins itself. The box never sends photo coordinates to any third party. The provider does see the area you look at and any spot you click for its name or directions. Before the map is first turned on, Photos says this in one sentence and asks.
 - Google Maps may bill for map loads beyond its free monthly allowance, and needs a billing account. The owner approved using it in [A-016](https://report.cia1099.cloudns.ch/decisions/#A-016). Set a budget alert in the Google Cloud console. Directions open the provider’s own website or app through a plain link, so no paid directions service is used.
 - Apple Maps is only offered as a Directions link on Apple devices, with no key. An embedded Apple map is not built (it waits for an active Apple Developer membership).

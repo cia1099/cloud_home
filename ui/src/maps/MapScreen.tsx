@@ -4,17 +4,17 @@ import { LoadError } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import type { MapApi } from '../photos/Wall'
 import { PROVIDER_LABEL } from './choice'
-import { MapCanvas } from './MapCanvas'
 import { MapCard } from './MapCard'
+import { MapSplit } from './MapSplit'
 import './maps.css'
 import { useMaps } from './useMaps'
 
 
-/** The Map view of Photos: first-time card, loading and error states, empty library, and the map (design/photos-map-spec.md sections 3 to 6). */
+/** The Map view of Photos: first-time card, loading and error states, empty library, and the split view of the map and its photos (design/photos-map-spec.md sections 3 to 6 and 13). */
 export function MapScreen({ api, focusId, onLeave, onBrowsePlace }: { api: MapApi; focusId: string | null; onLeave: () => void; onBrowsePlace: () => void }) {
   const { t } = useI18n()
   const maps = useMaps()
-  const { state, reload } = useLoad((signal) => fetchMapPoints({}, signal))
+  const { state, reload } = useLoad((signal) => fetchMapPoints({}, signal), true)
   const places = useLoad((signal) => fetchPlaces({}, signal), true)
   const noLocation = places.state.status === 'ready' ? (places.state.data.no_location?.count ?? 0) : 0
 
@@ -54,5 +54,5 @@ export function MapScreen({ api, focusId, onLeave, onBrowsePlace }: { api: MapAp
       </div>
     )
   }
-  return <MapCanvas provider={maps.provider} points={state.data} api={api} focusId={focusId} noLocation={noLocation} onBrowsePlace={onBrowsePlace} />
+  return <MapSplit provider={maps.provider} points={state.data} api={api} focusId={focusId} noLocation={noLocation} onBrowsePlace={onBrowsePlace} onChanged={reload} />
 }
