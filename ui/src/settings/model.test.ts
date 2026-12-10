@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Identity, User } from '../api/auth'
 import { byRegion, checkPhone, filterCountries, formatPhone, listCountries, regionName, splitPhone } from './countries'
-import { canRemove, challengeTarget, checkName, cleanCode, isCodeComplete, isPasswordLongEnough, normalizeEmail, secondsLeft } from './model'
+import { canRemove, canUnlinkThirdParty, challengeTarget, checkName, cleanCode, isCodeComplete, isPasswordLongEnough, normalizeEmail, secondsLeft, thirdPartyIdentities } from './model'
 
 const id = (provider: string, identifier: string, managed_by: string | null = null): Identity => ({ provider, identifier, verified: true, managed_by })
-const user = (...identities: Identity[]): User => ({ id: 'u', username: 'Ann', email: null, phone: null, has_password: true, identities, approve_new_devices: false })
+const user = (...identities: Identity[]): User => ({ id: 'u', username: 'Ann', email: null, phone: null, has_password: true, identities, approve_new_devices: false, chat_unlinked_by_admin: false })
 
 describe('checkName', () => {
   it('follows the server limits after trimming, counting characters', () => {
@@ -59,6 +59,17 @@ describe('identifiers', () => {
     expect(challengeTarget(both, 'phone')).toBe('+886912345678')
     expect(challengeTarget(user(id('email', 'a@b.co')), 'phone')).toBe('a@b.co')
     expect(challengeTarget(user(), 'phone')).toBeNull()
+  })
+})
+
+describe('third-party methods', () => {
+  it('lists Google and Apple but not email or phone', () => {
+    expect(thirdPartyIdentities(user(id('email', 'a@b.co'), id('google', 'g'))).map((i) => i.provider)).toEqual(['google'])
+  })
+  it('never unlinks the last way to sign in', () => {
+    expect(canUnlinkThirdParty(user(id('google', 'g')))).toBe(true)
+    expect(canUnlinkThirdParty({ ...user(id('google', 'g')), has_password: false })).toBe(false)
+    expect(canUnlinkThirdParty({ ...user(id('google', 'g'), id('apple', 'a')), has_password: false })).toBe(true)
   })
 })
 

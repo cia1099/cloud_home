@@ -46,6 +46,16 @@ export function canRemove(user: User, provider: Provider): boolean {
   return user.identities.filter((i) => i.provider === 'email' || i.provider === 'phone').length > 1 && identityOf(user, provider) !== undefined
 }
 
+/** Sign-in methods other than email and phone (Google, Apple): each can be unlinked. */
+export function thirdPartyIdentities(user: User): Identity[] {
+  return user.identities.filter((i) => i.provider !== 'email' && i.provider !== 'phone')
+}
+
+/** The password counts as one way to sign in; the last way can never be unlinked (the server enforces it too). */
+export function canUnlinkThirdParty(user: User): boolean {
+  return user.has_password || thirdPartyIdentities(user).length > 1
+}
+
 /**
  * Where the server sends the code for add/change/remove (`POST /me/identifier/challenge`): to the
  * identifier of the same kind, or, when adding the first of a kind, to the other one.

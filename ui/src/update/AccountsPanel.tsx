@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createResetLink, listAccounts, type AdminAccount, type ResetLink } from '../api/admin'
+import { createResetLink, listAccounts, removeChatLink, type AdminAccount, type ResetLink } from '../api/admin'
 import { errorKey } from '../api/errors'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -93,12 +94,14 @@ function ResetLinkDialog({ password, account, onClose }: { password: string; acc
   )
 }
 
-/** The accounts of this box, each with *Create Reset Link* (R-092); pending and rejected accounts say why they cannot. */
+/** The accounts of this box, each with *Create Reset Link* (R-092) and, with a connected chat, *Remove Chat Link* (R-103); pending and rejected accounts say why they cannot. */
 export function AccountsPanel({ password }: { password: string }) {
   const { t } = useI18n()
   const [accounts, setAccounts] = useState<AdminAccount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [target, setTarget] = useState<AdminAccount | null>(null)
+  const [unlinking, setUnlinking] = useState<AdminAccount | null>(null)
+  const toast = useToast()
 
   const load = useCallback(() => {
     setError(null)
@@ -150,19 +153,43 @@ export function AccountsPanel({ password }: { password: string }) {
                     </span>
                   )}
                 </span>
-                <button
-                  type="button"
-                  className="btn plain"
-                  disabled={reason !== null}
-                  aria-describedby={reason ? `acct-${account.id}-why` : undefined}
-                  onClick={() => setTarget(account)}
-                >
-                  {t('admin.acct.make')}
-                </button>
+                <span className="acct-actions">
+                  {account.chat_linked && (
+                    <button type="button" className="btn plain danger-text" onClick={() => setUnlinking(account)}>
+                      {t('admin.acct.unlink')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn plain"
+                    disabled={reason !== null}
+                    aria-describedby={reason ? `acct-${account.id}-why` : undefined}
+                    onClick={() => setTarget(account)}
+                  >
+                    {t('admin.acct.make')}
+                  </button>
+                </span>
               </li>
             )
           })}
         </ul>
+      )}
+      {unlinking && (
+        <ConfirmDialog
+          title={t('admin.acct.unlink_t', { name: unlinking.username })}
+          text={t('admin.acct.unlink_x', { name: unlinking.username })}
+          confirmLabel={t('admin.acct.unlink_go')}
+          onConfirm={() =>
+            removeChatLink(password, unlinking.id).then(
+              () => {
+                setAccounts((list) => list?.map((a) => (a.id === unlinking.id ? { ...a, chat_linked: false } : a)) ?? null)
+                toast({ text: t('admin.acct.unlinked', { name: unlinking.username }) })
+              },
+              (cause: unknown) => toast({ text: t(errorKey(cause)) }),
+            )
+          }
+          onClose={() => setUnlinking(null)}
+        />
       )}
       {target && <ResetLinkDialog password={password} account={target} onClose={() => setTarget(null)} />}
     </section>

@@ -7,3 +7,5 @@
 @media (prefers-reduced-motion: reduce) { .approval-ring .left { transition: none; } }
 .approval-for { justify-content: center; text-align: start; }
 .approval-actions { display: grid; gap: 8px; margin-top: 16px; }
+.approval-code { margin-top: 16px; }
+.approval-code .btn { margin-top: 12px; }

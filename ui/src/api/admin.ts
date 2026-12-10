@@ -6,6 +6,8 @@ export interface AdminAccount {
   is_active: boolean
   deleted_at: string | null
   approval_status: 'pending' | 'approved' | 'rejected'
+  /** The account has a connected chat. */
+  chat_linked: boolean
 }
 
 export interface ResetLink {
@@ -20,3 +22,7 @@ export const listAccounts = (password: string, signal?: AbortSignal) =>
 
 export const createResetLink = (password: string, id: string) =>
   api<ResetLink>(`/admin/users/${encodeURIComponent(id)}/reset-link`, { method: 'POST', adminPassword: password })
+
+/** Disconnects the member's chat (their *Approve New Devices* turns off with it); works even when none is linked. */
+export const removeChatLink = (password: string, id: string) =>
+  api<{ user_id: string; was_linked: boolean }>(`/admin/users/${encodeURIComponent(id)}/chat`, { method: 'DELETE', adminPassword: password })

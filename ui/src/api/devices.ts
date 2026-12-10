@@ -25,3 +25,6 @@ export const signOutOthers = () => api<{ signed_out: number }>('/me/sessions/sig
 
 /** Returns the updated user; `409 CHAT_NOT_LINKED` when no chat is connected. */
 export const setApproveNewDevices = (approve_new_devices: boolean) => api<User>('/me/settings', { method: 'PUT', body: { approve_new_devices } })
+
+/** The Devices page was viewed: clears the "Not you?" flag of the other sessions. */
+export const markSessionsSeen = () => api<void>('/me/sessions/seen', { method: 'POST' })

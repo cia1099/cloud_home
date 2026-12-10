@@ -19,6 +19,8 @@ export interface User {
   identities: Identity[]
   /** New devices wait for approval in the connected chat. */
   approve_new_devices: boolean
+  /** An administrator removed this account's chat link; shown once at sign-in until dismissed. */
+  chat_unlinked_by_admin: boolean
 }
 
 /** A sign-in that waits for the account's chat to approve this device (HTTP 202 with a `request_id`). */
@@ -30,12 +32,14 @@ export interface ApprovalRequest {
   ip: string
 }
 
-export type ApprovalStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled'
+/** `code_required`: approved in the chat, now the 4-digit code shown there must be typed here. */
+export type ApprovalStatus = 'pending' | 'code_required' | 'declined' | 'expired' | 'cancelled'
 
-/** The first read after `approved` also sets the session cookie. */
 export interface ApprovalState {
   status: ApprovalStatus
-  user: User | null
+  expires_at: string
+  /** Code tries left (3 in total). */
+  attempts_left: number
 }
 
 /** What a sign-in answers: a session, or a request to approve in the chat. */
@@ -65,6 +69,10 @@ export async function login(credentials: Credentials): Promise<LoginResult> {
 
 export const fetchApproval = (id: string, signal?: AbortSignal) => api<ApprovalState>(`/auth/approval/${id}`, { signal })
 
+/** Signs in (and sets the session cookie) when the code is right; `APPROVAL_CODE_WRONG` / `APPROVAL_CODE_LOCKED` otherwise. */
+export const submitApprovalCode = (id: string, code: string) =>
+  api<{ user: User }>(`/auth/approval/${id}/code`, { method: 'POST', body: { code } }).then((r) => r.user)
+
 export const resendApproval = (id: string) => api<{ ok: true }>(`/auth/approval/${id}/resend`, { method: 'POST' })
 
 export const cancelApproval = (id: string) => api<{ ok: true }>(`/auth/approval/${id}/cancel`, { method: 'POST' })
@@ -76,5 +84,7 @@ export async function register(registration: Registration): Promise<RegisterResu
   })
   return 'user' in result ? { status: 'signed_in', user: result.user } : { status: 'pending_approval' }
 }
+
+export const dismissChatUnlinkedNotice = () => api<void>('/me/chat/unlinked-notice/dismiss', { method: 'POST' })
 
 export const logout = () => api<void>('/auth/logout', { method: 'POST' })

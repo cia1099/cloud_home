@@ -6,7 +6,7 @@ import { errorKey } from '../api/errors'
 import { checkResetLink, requestReset, resetPassword } from '../api/reset'
 import { lifetime, resetBlockedReason } from './resetLink'
 
-const account = (approval_status: AdminAccount['approval_status']): AdminAccount => ({ id: 'u1', username: 'Ben', is_active: true, deleted_at: null, approval_status })
+const account = (approval_status: AdminAccount['approval_status']): AdminAccount => ({ id: 'u1', username: 'Ben', is_active: true, deleted_at: null, approval_status, chat_linked: false })
 
 function respond(status: number, body: unknown): void {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))

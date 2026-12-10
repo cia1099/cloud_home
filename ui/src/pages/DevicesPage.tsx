@@ -1,7 +1,7 @@
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { getChat } from '../api/chat'
-import { listSessions, setApproveNewDevices, signOutOthers, signOutSession, type DeviceSession } from '../api/devices'
+import { listSessions, markSessionsSeen, setApproveNewDevices, signOutOthers, signOutSession, type DeviceSession } from '../api/devices'
 import { errorKey } from '../api/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
@@ -27,6 +27,12 @@ export function DevicesPage() {
   const [removed, setRemoved] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
   const toast = useToast()
+  const ready = state.status === 'ready'
+
+  // Seeing the list is what clears the other sessions' "Not you?" flag (R-103); a failure only means it stays until it expires.
+  useEffect(() => {
+    if (ready) markSessionsSeen().catch(() => undefined)
+  }, [ready])
 
   const sessions = useMemo(() => (state.status === 'ready' ? currentFirst(state.data).filter((s) => !removed.includes(s.id)) : []), [state, removed])
   const others = sessions.filter((s) => !s.is_current)

@@ -15,6 +15,7 @@ import { UpdateWatcher } from '../update/UpdateWatcher'
 import { useAdmin } from '../update/useAdmin'
 import { UploadPanel } from '../upload/UploadPanel'
 import { UploadProvider } from '../upload/UploadProvider'
+import { ChatUnlinkedNotice } from './ChatUnlinkedNotice'
 import { lastPath, modeOf, rememberRoute, type Mode } from './mode'
 import { useOnline } from './useOnline'
 
@@ -163,7 +164,8 @@ export function AppShell() {
             {t('sse.reconnecting')}
           </div>
         )}
-        <div id="content" className="content" tabIndex={-1}>
+        <ChatUnlinkedNotice />
+        <div id="content"className="content" tabIndex={-1}>
           <Outlet />
         </div>
       </div>
