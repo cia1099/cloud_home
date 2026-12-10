@@ -651,7 +651,7 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
 | GET | /photos/duplicates | 内容完全相同的照片分组（只读） |
 | GET | /photos/largest | 占空间最大的照片（`limit` 默认 50，最大 200） |
 | GET | /photos/count | 与 `GET /photos` 同样的筛选参数（忽略 `cursor`/`limit`），返回 `{total}`：满足条件的照片总数 |
-| GET / PATCH | /me/photos-settings | Photos 上传设置：`{organize_by_month, folder_id}`；PATCH body `{organize_by_month?}` |
+| GET / PATCH | /me/photos-settings | Photos 设置：`{organize_by_month, folder_id, maps_provider}`；PATCH body `{organize_by_month?, maps_provider?}`（`maps_provider` 为 `google` / `amap` / `unset`，其它值 4xx 且不改） |
 | POST | /files/batch-delete | body `{ids}`（1–1000）：批量移入回收站，返回 `{items:[{id, parent_id, trash_id}]}` |
 
 **`GET /photos`（与 `/photos/timeline`）新增参数：** `camera`（机型名，如 `Canon EOS R5`）、`place`（如 `Paris, FR`）、
@@ -724,6 +724,22 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
 ```
 
 国家只有代码（GeoNames 数据集没有各语言国名），本地化名称由前端用 `Intl.DisplayNames` 生成。
+
+**城市名的语言（R-104 d）：** 服务端没有「界面语言」设置（语言只存在浏览器里），所以 UI 在请求上带 `Accept-Language`
+（它当前用的语言：`en`、`zh-Hans`、`zh-Hant`；按 q 值取第一个认识的标签，`zh-TW/HK/MO/Hant` 为繁體，其余 `zh` 为简体，
+没有头或不认识为英文，与 UI 的 `detectLocale` 同一规则）。`GET /photos/places` 的城市 `name` 与照片条目的 `place_name`
+（`GET /photos`、`/photos/duplicates`、`/photos/largest`）按它给出城市名；`place`（`Paris, FR`）永远是英文键，用来筛选
+（`?place=`）。数据里没有该语言名称的城市退回英文名。数据：`src/places/cities.tsv` 第 5、6 列为简体 / 繁體名，来自 GeoNames
+`alternateNamesV2`（CC BY 4.0，与城市表同一许可，署名见 `NOTICE.md`）；缺繁體名时由简体名经 OpenCC（Apache-2.0）转换，
+全部由一次性脚本 `scripts/build_cities.py` 生成，OpenCC 不进程序也不是依赖。`GET /photos/explore` 的 `places[].name`
+是筛选值，不本地化。
+
+**地图服务商的选择（R-104 e）：** 每个账户一个选择，存在 `users.maps_provider`（迁移 `…022_add_maps_provider.sql`，
+只追加；NULL = `unset`），换设备、换语言都一样。读写走 `GET / PATCH /me/photos-settings` 的 `maps_provider`
+（`google` / `amap` / `unset`）。`GET /maps/config` 另给 `choice`（同一个值）与 `effective_provider`（UI 实际该用的 id）：
+选择的服务商已配置就用它；否则两家都配置时默认 `google`，请求的 `Accept-Language` 为简体中文时默认 `amap`（繁體仍是 `google`，
+高德的标注在繁體界面里保持简体）；只配置一家则是那一家（选了没配置的那家被忽略）；都没配置为 `null`。
+读写都按调用者本人的 `users` 行，不接受别人的 id，所以账户之间互不影响。
 「无地点」= `place` 为空：没有 GPS、GPS 附近 80 km 内没有城市（海上、荒野），或扩展元数据还没读到（`pending > 0`）；
 没有这样的照片时 `no_location` 为 null。
 
@@ -747,7 +763,7 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
 | `MAPS_AMAP_KEY` | 高德 JS API 2.0 浏览器 Key（交给浏览器） |
 | `MAPS_AMAP_SECURITY_CODE` | 高德安全密钥（jscode）。**只在服务端**，不出现在任何响应与日志里 |
 
-`GET /maps/config` → `{"data": {"providers": [{"id": "google", "api_key", "map_id"}, {"id": "amap", "api_key", "service_path": "/api/v1/maps/amap/service"}]}}`；
+`GET /maps/config` → `{"data": {"providers": [{"id": "google", "api_key", "map_id"}, {"id": "amap", "api_key", "service_path": "/api/v1/maps/amap/service"}], "choice": "unset", "effective_provider": "google"}}`；
 没配置的服务商不出现，数组为空时前端不显示地图。高德需要 Key 与安全密钥**都有**才算配置好。
 前端加载高德前设置 `window._AMapSecurityConfig = { serviceHost: location.origin + service_path }`，
 高德的 Web 服务请求（地理编码、搜索等）就走本服务的代理，由代理附加 `jscode`（浏览器自带的 `jscode` 会被丢弃）。
@@ -769,7 +785,8 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
   （共用 `photo_service::photo_query`），所以智能相册预览与分类页的总数与列表同源。
 - **探索页扫描标志**：`GET /photos/explore` 新增 `pending`：本人还没读扩展元数据的图片张数（含回收站里的，
   后台回填也读它们）；大于 0 时机型与地点仍在陆续补全，归零后不再变。
-- **Photos 上传设置**：`GET /me/photos-settings` → `{organize_by_month: bool（默认 false）, folder_id: string|null}`；
+- **Photos 设置**：`GET /me/photos-settings` → `{organize_by_month: bool（默认 false）, folder_id: string|null, maps_provider}`
+  （`maps_provider` 见「地图服务商的选择」）；
   `folder_id` 是该账户云盘**根目录**下名为 `Photos` 的未删除资料夹（别人的、子目录里的不算），还没有则为 `null`
   （第一次在 Photos 上传时由前端创建）。`PATCH` 保存开关并返回最新设置，body 为空对象则不改。
   开关存在 `users.photos_organize_by_month`（迁移 `…015_add_photos_upload_settings.sql`，只追加）；

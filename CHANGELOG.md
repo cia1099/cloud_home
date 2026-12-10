@@ -32,6 +32,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the other user payloads gain `chat_unlinked_by_admin`.
 
 ### Added
+- **Place names in Simplified and Traditional Chinese (R-104 d).** The offline city
+  table gains a Simplified and a Traditional Chinese name per city (GeoNames
+  alternate names, CC BY 4.0; missing Traditional names are converted from the
+  Simplified ones with OpenCC, Apache-2.0, in the one-off `scripts/build_cities.py`,
+  not in the program). The language comes from the request's `Accept-Language`
+  header (the UI sends its own language there); cities without a Chinese name, and
+  every other language, keep the English name. `GET /photos/places` city `name` is
+  now localized (`place` stays the English filter key) and photo items gain
+  `place_name`.
+- **Maps provider per account (R-104 e).** `GET` and `PATCH /me/photos-settings` gain
+  `maps_provider` (`google`, `amap` or `unset`; new migration, stored on the user).
+  `GET /maps/config` gains `choice` and `effective_provider`: the account's choice if
+  that provider is set up, otherwise Google, except AMap when `Accept-Language` is
+  Simplified Chinese and both are set up; one configured provider is always the
+  effective one, none gives `null`.
 - **Security follow-ups (R-103).** *Approval code:* see Breaking. *Admin can remove a
   member's chat link:* `DELETE /admin/users/{id}/chat` and the admin chat command
   `/unlink <user>` run the member's own disconnect (*Approve new devices* turns off),
