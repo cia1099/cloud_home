@@ -117,7 +117,10 @@ export function useDragSelect(options: DragSelectOptions) {
       const element = latest.current.scroller.current
       if (g?.phase !== 'active' || !element) return
       const rect = element.getBoundingClientRect()
-      const delta = edgeSpeed(g.client.y, rect.top + (latest.current.topInset ?? 0), rect.bottom, g.kind === 'slide' ? TOUCH_EDGE : undefined)
+      // On a phone the floating action bar covers the bottom of the scroller: the bottom edge zone starts above it.
+      const acts = document.querySelector<HTMLElement>('.selbar .acts')
+      const bottom = acts && getComputedStyle(acts).position === 'fixed' ? Math.min(rect.bottom, acts.getBoundingClientRect().top) : rect.bottom
+      const delta = edgeSpeed(g.client.y, rect.top + (latest.current.topInset ?? 0), bottom, g.kind === 'slide' ? TOUCH_EDGE : undefined)
       if (delta === 0) return
       const before = element.scrollTop
       element.scrollTop = before + delta

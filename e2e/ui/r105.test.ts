@@ -249,6 +249,8 @@ describe('Drive on a phone: press and hold, then slide', () => {
     await page.locator('.sel-hint').waitFor() // first use: the one-line hint
     expect(await page.locator('.sel-hint').textContent()).toBe(t('sel.hint_slide_items'))
     await shot(page, 'r105-phone-drive-hold-light', 'R-105')
+    expect((await row(page, 1).locator('.rn-name').boundingBox())!.width).toBeGreaterThan(100) // the name keeps its column (R2)
+    expect((await page.locator('.sel-hint').boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator('.selbar').boundingBox())!.y + (await page.locator('.selbar .count').boundingBox())!.height) // the hint owns a row under the bar (R1)
     await touch.slide(await centre(row(page, 4))) // rows move under the bar; measure again
     expect(await selectedIndexes(page, '.lrow')).toEqual(range(1, 4))
     await touch.slide(await centre(row(page, 2)))
@@ -266,13 +268,24 @@ describe('Drive on a phone: press and hold, then slide', () => {
     await page.locator('.selbar').waitFor({ state: 'detached' }) // the last one off ends selecting
   })
 
+  test('the last row scrolls clear of the floating actions, and the auto-scroll zone starts above them', async () => {
+    const page = await driveScene(30, { phone: true, list: true })
+    const touch = await finger(page)
+    await touch.hold(await centre(row(page, 1)))
+    await touch.up()
+    await page.locator('.scroller').evaluate((e) => (e.scrollTop = e.scrollHeight))
+    const actsTop = (await page.locator('.selbar .acts').boundingBox())!.y
+    const last = (await row(page, 29).boundingBox())!
+    expect(last.y + last.height).toBeLessThanOrEqual(actsTop) // R3
+  })
+
   test('icon view: hold and slide across tiles in reading order', async () => {
     const page = await driveScene(20, { phone: true })
     const touch = await finger(page)
     await touch.hold(await centre(page.locator('.tile[data-index="1"]')))
     expect(await selectedIndexes(page, '.tile')).toEqual([1])
-    await touch.slide(await centre(page.locator('.tile[data-index="3"]'))) // one column at 390 px: a tile per row
-    expect(await selectedIndexes(page, '.tile')).toEqual(range(1, 3))
+    await touch.slide(await centre(page.locator('.tile[data-index="2"]'))) // one column at 390 px: a tile per row; tile 3 lies under the floating actions, in no auto-scroll zone
+    expect(await selectedIndexes(page, '.tile')).toEqual(range(1, 2))
     await touch.up()
     await shot(page, 'r105-phone-drive-icons-light', 'R-105')
   })
@@ -462,6 +475,8 @@ describe('Photos on a phone: press and hold, then slide', () => {
     expect((await ids(page)).length).toBe(1)
     expect(await page.locator('.sel-hint').textContent()).toBe(t('sel.hint_slide'))
     await shot(page, 'r105-phone-photos-hold-light', 'R-105')
+    const bar = (await page.locator('.photos .bar .selbar').boundingBox())!
+    expect((await page.locator('.sel-hint').boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1) // R1: under the bar, not over it
     await touch.slide(await centre(photos(page).nth(4)))
     expect((await ids(page)).length).toBe(5)
     await touch.slide(await centre(photos(page).nth(2)))

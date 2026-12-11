@@ -346,6 +346,7 @@ h1, h2, h3, p { margin: 0; }
   .search, .search:focus-within { width: 200px; }
 }
 @media (max-width: 699px) {
+  .app { --acts-h: 120px; }
   .bar { flex-wrap: wrap; padding: 6px 12px; row-gap: 6px; }
   .crumbs { flex-basis: 100%; order: -1; }
   .crumbs .crumb-part { display: none; }
@@ -366,6 +367,10 @@ h1, h2, h3, p { margin: 0; }
   .bar:has(.selbar) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .selbar .acts { position: fixed; z-index: 30; inset-inline: 12px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 10px); justify-content: space-around; padding: 6px; border-radius: 18px; background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); }
   .abtn { min-height: 44px; }
+  /* the hint owns a row under the selection bar instead of floating over the page, and the last rows scroll clear of the floating actions */
+  .bar:has(> .sel-hint) { flex-wrap: wrap; }
+  .bar > .sel-hint { position: static; flex: 1 1 100%; width: auto; max-width: none; }
+  .app:has(.selbar .acts) .scroller { padding-bottom: calc(var(--acts-h) + 16px); }
   .toast-region { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 80px); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -574,7 +579,7 @@ a.cell { color: var(--text); }
 .crumbs .cur-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .col-color { display: flex; align-items: center; gap: 6px; }
 .cdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-@media (max-width: 899px) { .lhead, .lrow { grid-template-columns: 28px minmax(0, 1fr) 96px 170px 100px 36px; } }
+@media (min-width: 700px) and (max-width: 899px) { .lhead, .lrow { grid-template-columns: 28px minmax(0, 1fr) 96px 170px 100px 36px; } }
 .menu .fc-row { padding: 6px 10px 8px; width: 264px; }
 .fc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 12.5px; color: var(--text-2); }
 .fc-head b { font-weight: 600; color: var(--text); min-height: 1.3em; }

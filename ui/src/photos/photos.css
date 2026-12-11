@@ -126,6 +126,8 @@
   .scrub { width: 24px; top: 8px; bottom: 64px; }
   .scrub .bubble { inset-inline-end: 32px; }
   .photos .selbar { gap: 0; }
+  .photos:has(.selbar) .pscroll { padding-bottom: 88px; }
+  .photos .bar:has(> .sel-hint) { flex-wrap: wrap; }
   .photos .selbar .acts { align-items: stretch; flex-wrap: nowrap; }
   .photos .abtn { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; height: auto; padding: 0 2px; font-size: 11px; line-height: 1.15; text-align: center; min-width: 0; }
   .photos .abtn span { overflow-wrap: anywhere; }
