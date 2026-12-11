@@ -1,12 +1,14 @@
 // R-105 one selection model in every mode, in a real browser against the real server: Drive list and icon view, Photos By Date and By Place.
 // (The Map split grid has its tests in r099.test.ts, next to its fake map provider.)
 // Mouse: click, Cmd/Ctrl, Shift, empty click, Esc, the selection box with auto-scroll. Touch (390 px, CDP touch events): press and hold, slide, slide back, hold on a selected item, tap.
+import { mkdirSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { launch, startServer, USER_PASSWORD, type Server } from './harness'
-import { shot } from './media'
+import { MEDIA_DIR, shot } from './media'
 import { baseJpegs, folder, register, upload, uploadLibrary, withExifDate, withExifGps, type Account } from './photos_data'
 
 const t = (key: MessageKey, params?: Record<string, string | number>) => translate('en', key, params)
@@ -55,13 +57,17 @@ interface Opts {
   height?: number
   list?: boolean
   scheme?: 'light' | 'dark'
+  /** Records the window to plan/media (only when E2E_MEDIA_DIR is set); finish with `keepVideo`. */
+  record?: string
 }
 async function open(o: Opts = {}): Promise<Page> {
+  const viewport = o.phone ? { width: 390, height: 844 } : { width: 1280, height: o.height ?? 800 }
   const ctx = await browser.newContext({
     locale: 'en-US',
     colorScheme: o.scheme ?? 'light',
-    viewport: o.phone ? { width: 390, height: 844 } : { width: 1280, height: o.height ?? 800 },
+    viewport,
     hasTouch: o.phone ?? false,
+    ...(o.record && MEDIA_DIR ? { recordVideo: { dir: join(server.dir, 'video-' + o.record), size: viewport } } : {}),
   })
   ctx.setDefaultTimeout(15_000)
   opened.push(ctx)
@@ -69,6 +75,14 @@ async function open(o: Opts = {}): Promise<Page> {
   const who = o.who ?? alice
   expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: who.email, password: USER_PASSWORD } })).status()).toBe(200)
   return ctx.newPage()
+}
+
+async function keepVideo(page: Page, name: string): Promise<void> {
+  const video = page.video()
+  await page.context().close()
+  if (!video || !MEDIA_DIR) return
+  mkdirSync(join(MEDIA_DIR, 'R-105'), { recursive: true })
+  renameSync(await video.path(), join(MEDIA_DIR, 'R-105', name + '.webm'))
 }
 
 /** One finger driven with CDP touch events, so the browser sees real touch pointers. */
@@ -153,7 +167,7 @@ describe('Drive list view (A), desktop', () => {
     const x = first.x - 6
     await page.mouse.move(x, first.y + 28)
     await page.mouse.down()
-    await page.mouse.move(x, (await row(page, 5).boundingBox())!.y + 28, { steps: 8 })
+    await page.mouse.move(x + 400, (await row(page, 5).boundingBox())!.y + 28, { steps: 8 }) // a true rectangle, though only its height counts in the list
     expect(await page.locator('.marquee').count()).toBe(1)
     expect(await selectedIndexes(page, '.lrow')).toEqual(range(2, 5))
     await shot(page, 'r105-drive-list-box-light', 'R-105')
@@ -178,16 +192,16 @@ describe('Drive list view (A), desktop', () => {
   })
 
   test('the box scrolls the list at the bottom edge and reaches rows not on screen; Esc cancels it, a second Esc clears', async () => {
-    const page = await driveScene(80, { list: true })
+    const page = await driveScene(80, { list: true, record: 'drive-list-box' })
     const scroller = page.locator('.scroller')
     const pane = (await scroller.boundingBox())!
     const first = (await row(page, 0).boundingBox())!
     const x = first.x - 6
     await page.mouse.move(x, first.y + 28)
     await page.mouse.down()
-    await page.mouse.move(x, pane.y + pane.height + 30, { steps: 10 }) // below the view: the speed ramps up while the pointer rests
+    await page.mouse.move(x + 400, pane.y + pane.height + 30, { steps: 10 }) // below the view: the speed ramps up while the pointer rests
     await page.waitForFunction(() => document.querySelector('.scroller')!.scrollTop > 600)
-    await page.mouse.move(x, pane.y + pane.height + 30)
+    await page.mouse.move(x + 400, pane.y + pane.height + 30)
     const mid = Number((await driveCount(page).textContent())!.split(' ')[0])
     expect(mid).toBeGreaterThan(20) // far more than fit on screen
     await shot(page, 'r105-drive-list-autoscroll-light', 'R-105')
@@ -206,6 +220,7 @@ describe('Drive list view (A), desktop', () => {
     })
     await page.mouse.up()
     expect(await driveCount(page).textContent()).toBe(driveSelectedText(81))
+    await keepVideo(page, 'drive-list-box')
   })
 })
 
@@ -336,7 +351,7 @@ describe('Photos By Date (C), desktop', () => {
   })
 
   test('a box that starts on a photo selects the photos it touches, live, and fades on release', async () => {
-    const page = await open()
+    const page = await open({ record: 'photos-box' })
     await page.goto(server.url + '/photos')
     await waitWall(page)
     const from = await centre(photos(page).nth(0))
@@ -355,6 +370,7 @@ describe('Photos By Date (C), desktop', () => {
     await page.locator('.marquee').waitFor({ state: 'detached' })
     expect(await count(page).textContent()).toBe(selectedText(expected.length))
     expect(await page.locator('.pwrap [role=status]').first().textContent()).toBe(selectedText(expected.length))
+    await keepVideo(page, 'photos-box')
   })
 
   test('a press on a photo that does not move is a click, not a box', async () => {
@@ -438,7 +454,7 @@ describe('Photos By Place (D), desktop', () => {
 
 describe('Photos on a phone: press and hold, then slide', () => {
   test('hold selects, slide selects the range and shrinks back, the view does not scroll under the finger, a tap toggles, a hold on a selected photo slides to deselect', async () => {
-    const page = await open({ phone: true })
+    const page = await open({ phone: true, record: 'photos-phone-slide' })
     await page.goto(server.url + '/photos')
     await waitWall(page)
     const touch = await finger(page)
@@ -465,6 +481,7 @@ describe('Photos on a phone: press and hold, then slide', () => {
     expect((await ids(page)).length).toBe(4)
     await page.getByRole('button', { name: t('photos.done') }).click()
     await page.locator('.selbar').waitFor({ state: 'detached' })
+    await keepVideo(page, 'photos-phone-slide')
   })
 
   test('sliding near the bottom edge scrolls the wall and keeps selecting', async () => {

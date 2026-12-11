@@ -33,7 +33,7 @@ interface Gesture {
   timer: number
 }
 
-export interface DragSelectOptions {
+interface DragSelectOptions {
   scroller: RefObject<HTMLElement | null>
   /** Every selectable id in reading order; a slide selects the range between two of them. */
   order: readonly string[]

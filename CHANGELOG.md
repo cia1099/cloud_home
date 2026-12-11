@@ -107,7 +107,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the Map privacy sentence now also says a clicked spot is sent to the provider.
 - **Box selection in the file icon view (R-098).** Drag from empty space to draw a
   selection rectangle; Shift or Ctrl/Cmd toggles against the current selection, the
-  view scrolls near the top and bottom edge, Esc cancels. List view is unchanged.
+  view scrolls near the top and bottom edge, Esc cancels.
+- **One selection model in every view (R-105, UI).** The selection box now also works in
+  the Drive list view (it starts in the 12 px gutters beside the rows or below the last
+  row; dragging a row still moves files) and in Photos (By Date and By Place; it may start
+  on a photo). On a touch screen, press and hold selects an item in Drive, Photos and
+  the Map grid, and sliding the finger across more items selects them (sliding back
+  shrinks it; a hold on a selected item slides to deselect; near the top or bottom edge
+  the view scrolls). First use shows a one-line hint. Esc clears the selection in Photos
+  wherever focus is. Cmd/Ctrl+A in Photos selects the day or place of the photo in
+  focus, never the whole library (before: every loaded photo).
 - **Devices, sessions and new-device sign-in alerts (R-094 backend).** Every
   sign-in creates a session (device label from the user agent, IP, created, last
   seen). `GET /me/sessions` lists them (this one marked `is_current`, recent
