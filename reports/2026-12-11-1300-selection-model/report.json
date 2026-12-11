@@ -1,0 +1,155 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "One selection model in every view (R-105), and your three answers applied",
+  "zh": "所有视图统一的选择方式（R-105），以及你三个回答的落实"
+ },
+ "summary": {
+  "en": "R-105 is built, merged and tested, waiting for your acceptance. Drive list, Drive icons, Photos (By Date, By Place) and the Map grid now select the same way: click selects, double-click opens, Cmd/Ctrl and Shift extend, a drag box works in all four (it auto-scrolls near the edges), and on a phone you press and hold, then slide across items. Your answers are applied too: Photos remembers the Map at its position and zoom, a click on the map never clears the selection, the 'selected outside this area' note is now a button that fits the map to your selection, and there is no 'Select all N'. A design review of the screenshots found a real phone bug (Drive list lost file names), now fixed. Not checked: a real phone, WebKit/Safari, real map providers.",
+  "zh": "R-105 已构建、合并并测试，待你验收。Drive 列表、Drive 图标、照片（按日期、按地点）和地图网格现在用同一种方式选择：单击选中，双击打开，Cmd/Ctrl 与 Shift 扩选，四个视图都支持拖框（靠近边缘时自动滚动），手机上长按后滑过项目即可连选。你的回答也已落实：照片记住地图及其位置与缩放；点击地图绝不清除选择；“所选照片在此区域之外”提示变成按钮，可把地图缩放到所选照片；没有“全选 N”。设计复查截图时发现一个真实的手机端问题（Drive 列表丢了文件名），已修复。未验证：真机、WebKit/Safari、真实地图服务。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-105 and R-099 in review",
+   "zh": "R-105、R-099 待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified and not verified",
+    "zh": "验证情况"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "UI: build passes, 407 unit tests pass (re-run by me after each merge); lint shows only pre-existing warnings.",
+      "zh": "UI：构建通过，407 个单元测试通过（每次合并后我都重跑）；lint 仅有原有警告。"
+     },
+     {
+      "en": "Browser: full e2e/ui suite 186 pass, 0 fail (real Chromium, real server). New: r105 (17 tests, desktop 1280 and phone 390, all four views) and the Map grid and remembered-Map cases in r099 (35).",
+      "zh": "浏览器：e2e/ui 全套 186 通过、0 失败（真实 Chromium 与服务器）。新增：r105（17 个，桌面 1280 与手机 390，覆盖四个视图）以及 r099（35）中的地图网格与记住地图用例。"
+     },
+     {
+      "en": "Four older e2e tests failed after the change; the tester judged them stale or racy (one is a Picture-in-Picture flow changed earlier) and updated them. No product bug was found there.",
+      "zh": "改动后有四个旧 e2e 失败；测试员判断为过期或存在竞态（其中一个是之前改过的画中画流程），已更新，未发现产品缺陷。"
+     },
+     {
+      "en": "Found by design review and fixed: on a phone the Drive list showed only icons (a CSS rule collapsed the name column); the hint pill covered header controls; the floating action bar covered the last rows.",
+      "zh": "设计复查发现并已修复：手机上 Drive 列表只显示图标（CSS 规则使名称列塌缩）；提示条遮住顶部控件；浮动操作栏遮住最后几行。"
+     },
+     {
+      "en": "Not done: R4–R7 (small visual polish), the phone list header still shows a 'Color' label. Not checked: real phone touch, Safari/WebKit, real Google/AMap SDKs.",
+      "zh": "未完成：R4–R7（视觉细节），手机列表表头仍显示“颜色”标签。未验证：真机触控、Safari/WebKit、真实 Google/高德 SDK。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "Screenshots and recordings",
+    "zh": "截图与录屏"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/r105-drive-list-box-light.png",
+      "alt": {
+       "en": "Drive list: selection box",
+       "zh": "Drive 列表：拖框选择"
+      },
+      "title": {
+       "en": "Drive list: selection box",
+       "zh": "Drive 列表：拖框选择"
+      }
+     },
+     {
+      "src": "shots/r105-photos-box-light.png",
+      "alt": {
+       "en": "Photos: box starts on a photo",
+       "zh": "照片：可从照片上开始拖框"
+      },
+      "title": {
+       "en": "Photos: box starts on a photo",
+       "zh": "照片：可从照片上开始拖框"
+      }
+     },
+     {
+      "src": "shots/r105-photos-box-dark.png",
+      "alt": {
+       "en": "Photos box, dark",
+       "zh": "照片拖框（深色）"
+      },
+      "title": {
+       "en": "Photos box, dark",
+       "zh": "照片拖框（深色）"
+      }
+     },
+     {
+      "src": "shots/r105-phone-drive-hold-light.png",
+      "alt": {
+       "en": "Phone: press and hold in Drive (names back)",
+       "zh": "手机：Drive 长按（名称已恢复）"
+      },
+      "title": {
+       "en": "Phone: press and hold in Drive (names back)",
+       "zh": "手机：Drive 长按（名称已恢复）"
+      }
+     },
+     {
+      "src": "shots/r105-phone-photos-slide-light.png",
+      "alt": {
+       "en": "Phone: slide across photos",
+       "zh": "手机：滑过照片连选"
+      },
+      "title": {
+       "en": "Phone: slide across photos",
+       "zh": "手机：滑过照片连选"
+      }
+     },
+     {
+      "src": "shots/r105-phone-drive-icons-light.png",
+      "alt": {
+       "en": "Phone: icon view",
+       "zh": "手机：图标视图"
+      },
+      "title": {
+       "en": "Phone: icon view",
+       "zh": "手机：图标视图"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Your decisions: accept R-105 and R-099 (issues titled [OK R-105] / [OK R-099]). Two designer questions are open on the Questions page (Cmd/Ctrl+A in Photos; whether the remembered view follows the account); defaults are in use.",
+      "zh": "需要你：验收 R-105 与 R-099（[OK R-105] / [OK R-099] issue）。问题页有两个设计师问题待答（照片中的 Cmd/Ctrl+A；记住的视图是否跟随账号），目前使用默认值。"
+     },
+     {
+      "en": "Then: polish R4–R7 and the list header label if you want them.",
+      "zh": "之后：如需要，处理 R4–R7 与列表表头标签。"
+     }
+    ]
+   }
+  }
+ ]
+}
