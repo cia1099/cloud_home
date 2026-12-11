@@ -2,18 +2,18 @@ import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, use
 import type { Photo } from '../api/photos'
 import { thumbnailUrl } from '../api/files'
 import { Icon } from '../components/Icon'
+import { MarqueeBox } from '../files/MarqueeBox'
 import { useCoarse } from '../files/useCoarse'
+import { useDragSelect } from '../files/useDragSelect'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
-import { anchorAt, buildLayout, groupAt, moveFocus, PADDING, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type Layout, type Move, type Zoom } from './layout'
+import { anchorAt, buildLayout, groupAt, moveFocus, PADDING, rowWindow, scrollForAnchor, thumbnailSize, tilesTouching, ZOOM_SPECS, type Layout, type Move, type Zoom } from './layout'
 import { Scrubber } from './Scrubber'
 import { sectionGroups, sectionTitle } from './sections'
 import { groupDays, groupInputs, groupLabel, localDateKey } from './timeline'
 import { useBreakpoint } from './useBreakpoint'
 import type { PhotoStream } from './usePhotoStream'
 
-const LONG_PRESS_MS = 450
-const LONG_PRESS_SLOP = 8
 /** Rows are kept around the viewport: this much above and below, in viewports. */
 const BUFFER_ABOVE = 0.75
 const BUFFER_BELOW = 0.75
@@ -50,13 +50,15 @@ export interface GalleryProps {
   onPick: (photo: Photo, mode: PickMode) => void
   /** Touch-and-hold: start selecting with this photo. */
   onBegin: (photo: Photo) => void
+  /** The selection while a box or a slide runs, and for Cmd/Ctrl+A (the whole new set). */
+  onSelect: (ids: ReadonlySet<string>) => void
   onToggleGroup: (ids: readonly string[]) => void
   /** +1 = closer (towards Days), -1 = further (towards Years). */
   onZoomStep: (step: 1 | -1) => void
-  onClear: () => void
   /** A click or tap on empty space (between rows, below the last): clears the selection, the selection mode stays. */
   onEmptyClick: () => void
-  onSelectLoaded: () => void
+  /** A box or a slide is running: the count in the bar stays quiet until it ends. */
+  onDragging: (active: boolean) => void
   onScrollTop: (top: number) => void
   /** The newest day of the group at the top edge, for the toolbar's range text. */
   onVisibleDate: (date: string | null) => void
@@ -167,8 +169,8 @@ function GroupHeader({ y, height, label, count, kind, state, disabled, hidden, o
 }
 
 /** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
-export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onToggleGroup, onZoomStep, onClear, onEmptyClick, onSelectLoaded, onScrollTop, onVisibleDate }: GalleryProps) {
-  const { t, locale } = useI18n()
+export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onSelect, onToggleGroup, onZoomStep, onEmptyClick, onDragging, onScrollTop, onVisibleDate }: GalleryProps) {
+  const { t, tn, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
   const coarse = useCoarse()
@@ -177,6 +179,11 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   const pad = PADDING[bp]
 
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const bindScroller = useCallback((element: HTMLDivElement | null) => {
+    scrollerRef.current = element
+    setScroller(element)
+  }, [])
   const [box, setBox] = useState({ w: 0, h: 0 })
   const [top, setTop] = useState(0)
   const [current, setCurrent] = useState(0)
@@ -364,14 +371,27 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
 
   const idOf = (event: { target: EventTarget }) => (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id
 
-  const suppressClick = useRef(false)
-  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
+  const order = useMemo(() => layout.rows.flatMap((row) => row.tiles?.map((tile) => tile.id) ?? []), [layout])
+  const dragSelect = useDragSelect({
+    scroller: scrollerRef,
+    order,
+    selection,
+    height: layout.height,
+    hitTest: (area) => tilesTouching(layout, pad.start, area),
+    layout,
+    canStart: (target) => target instanceof Element && target.closest('button, a, input') === null,
+    itemOf: (target) => (target instanceof Element && !target.closest('button') ? (target.closest<HTMLElement>('[data-id]')?.dataset.id ?? null) : null),
+    topInset: flat ? 0 : spec.header,
+    onSelect,
+    onHold: (id) => {
+      const photo = photoById.get(id)
+      if (photo) onBegin(photo)
+    },
+    onActive: onDragging,
+  })
+
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ start: number; done: boolean } | null>(null)
-  const cancelPress = () => {
-    if (press.current) window.clearTimeout(press.current.timer)
-    press.current = null
-  }
 
   // Empty space is anything but a photo, a group header or a control. A press that moves is not a click (R-086).
   const emptyPress = useRef<{ x: number; y: number } | null>(null)
@@ -385,31 +405,19 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
 
   const onPointerDown = (event: PointerEvent) => {
     emptyPress.current = event.button === 0 && isEmpty(event.target) ? { x: event.clientX, y: event.clientY } : null
-    suppressClick.current = false
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (pointers.current.size === 2) {
-      cancelPress()
+      dragSelect.onPointerCancel() // a second finger is a pinch, not a hold or a slide
       const [a, b] = [...pointers.current.values()]
       pinch.current = { start: Math.hypot(a.x - b.x, a.y - b.y), done: false }
       return
     }
-    const id = idOf(event)
-    const photo = id ? photoById.get(id) : undefined
-    if (event.pointerType === 'mouse' || !photo) return
-    press.current = {
-      x: event.clientX,
-      y: event.clientY,
-      timer: window.setTimeout(() => {
-        suppressClick.current = true
-        press.current = null
-        onBegin(photo)
-      }, LONG_PRESS_MS),
-    }
+    dragSelect.onPointerDown(event)
   }
 
   const onPointerMove = (event: PointerEvent) => {
     if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) cancelPress()
+    dragSelect.onPointerMove(event)
     if (pinch.current && !pinch.current.done && pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
       const scale = Math.hypot(a.x - b.x, a.y - b.y) / pinch.current.start
@@ -424,16 +432,13 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   const onPointerEnd = (event: PointerEvent) => {
     pointers.current.delete(event.pointerId)
     if (pointers.current.size < 2) pinch.current = null
-    cancelPress()
+    dragSelect.onPointerUp(event)
   }
 
   const onClick = (event: MouseEvent) => {
+    if (dragSelect.consumeClick()) return // the click that ends a box or a touch hold
     const id = idOf(event)
-    if (!id) return
-    if (suppressClick.current) {
-      suppressClick.current = false
-      return
-    }
+    if (!id) return onEmptyUp(event)
     const photo = photoById.get(id)
     if (!photo) return
     setFocusId(id)
@@ -459,10 +464,12 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     const photo = id ? photoById.get(id) : undefined
     const mod = event.metaKey || event.ctrlKey
     if (mod && event.key.toLowerCase() === 'a') {
+      // The day (or place) of the photo in focus, never the whole library (R-105).
       event.preventDefault()
-      onSelectLoaded()
-    } else if (event.key === 'Escape') onClear()
-    else if (event.key === '+' || event.key === '=') onZoomStep(1)
+      const at = idOf(event)
+      const row = at ? layout.rowOf.get(at) : undefined
+      onSelect(new Set([...selection, ...groupIds(row === undefined ? current : layout.rows[row].group)]))
+    } else if (event.key === '+' || event.key === '=') onZoomStep(1)
     else if (event.key === '-') onZoomStep(-1)
     else if (!photo || mod) return
     else if (event.key === 'Enter') onOpen(photo)
@@ -545,21 +552,29 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
   const stuckIds = stuckGroup ? groupIds(current) : []
   return (
     <div className={selecting ? 'pwrap sel-mode' : 'pwrap'} style={{ '--px': `${bp === 'phone' ? 16 : pad.start}px` } as CSSProperties}>
+      <div className="sr-only" role="status">
+        {dragSelect.settled === null ? '' : tn('photos.selected', dragSelect.settled)}
+      </div>
       <div
-        ref={setScroller}
+        ref={bindScroller}
         className="pscroll"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
-        onClick={onEmptyUp}
+        onPointerCancel={(event) => {
+          pointers.current.delete(event.pointerId)
+          pinch.current = null
+          dragSelect.onPointerCancel()
+        }}
+        onClick={onClick}
         onContextMenu={(event) => idOf(event) && coarse && event.preventDefault()}
       >
         <div className="pcanvas" style={{ height: layout.height }}>
-          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onClick={onClick} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
+          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
             {rows}
           </div>
           <div className="phdrs">{headers}</div>
+          <MarqueeBox box={dragSelect.box} fading={dragSelect.fading} />
         </div>
       </div>
       {!flat && (

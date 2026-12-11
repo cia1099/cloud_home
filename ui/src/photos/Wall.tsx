@@ -22,6 +22,7 @@ import { useFileDrop } from '../upload/useFileDrop'
 import { useUpload } from '../upload/useUpload'
 import { photoChange } from './events'
 import { Gallery, type GalleryHandle, type PickMode } from './Gallery'
+import { keyBelongsToSplit } from '../maps/sheetHold'
 import { Lightbox, type Side } from './Lightbox'
 import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
 import { extendTo, toggleGroup } from './selection'
@@ -146,6 +147,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const [manual, setManual] = useState(false)
   const anchor = useRef<string | null>(null)
   const selecting = manual || selected.size > 0
+  const [selectDrag, setSelectDrag] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [sharing, setSharing] = useState<Photo | null>(null)
   const [albumTargets, setAlbumTargets] = useState<readonly string[] | null>(null)
@@ -181,6 +183,19 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
     anchor.current = null
   }, [])
 
+  // Esc clears the selection wherever focus is (also right after a toolbar button was pressed), unless a field, menu, dialog or the lightbox owns the key.
+  const handleEscape = useRef<(event: KeyboardEvent) => void>(() => undefined)
+  useEffect(() => {
+    handleEscape.current = (event) => {
+      if (event.key === 'Escape' && selecting && !openId && keyBelongsToSplit(event.target)) clear()
+    }
+  })
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => handleEscape.current(event)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const pick = useCallback(
     (photo: Photo, mode: PickMode) => {
       setSelected((prev) => {
@@ -200,7 +215,6 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
     setSelected((prev) => new Set(prev).add(photo.id))
   }, [])
 
-  const selectLoaded = useCallback(() => setSelected(new Set(orderIds)), [orderIds])
   const onToggleGroup = useCallback((ids: readonly string[]) => setSelected((prev) => toggleGroup(prev, ids)), [])
 
   const photoSearch = useCallback((photo: Photo) => `?p=${encodeURIComponent(photo.id)}${flat ? '' : `&d=${encodeURIComponent(bucketOf(photo))}`}`, [flat, bucketOf])
@@ -435,9 +449,9 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         onBegin={begin}
         onToggleGroup={onToggleGroup}
         onZoomStep={step}
-        onClear={clear}
+        onSelect={setSelected}
         onEmptyClick={() => setSelected(NO_SELECTION)}
-        onSelectLoaded={selectLoaded}
+        onDragging={setSelectDrag}
         onScrollTop={onScrollTop}
         onVisibleDate={setRangeDate}
       />
@@ -454,7 +468,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
               <button type="button" className="ibtn" aria-label={t('photos.deselect')} onClick={clear}>
                 <Icon name="x" size={20} />
               </button>
-              <span className="count" role="status">
+              <span className="count" role={selectDrag ? undefined : 'status'}>
                 {tn('photos.selected', selected.size)}
               </span>
               <div className="acts photos-acts">

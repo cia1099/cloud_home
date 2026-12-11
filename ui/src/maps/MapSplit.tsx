@@ -136,6 +136,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null)
   const [selection, setSelection] = useState<ReadonlySet<string>>(NO_IDS)
   const [manual, setManual] = useState(false)
+  const [selectDrag, setSelectDrag] = useState(false)
   const anchor = useRef<string | null>(null)
   const selecting = manual || selection.size > 0
   const [snap, setSnapState] = useState<Snap>(1)
@@ -301,6 +302,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
       all={down}
       phone={phone}
       selected={selection.size}
+      quiet={selectDrag}
       outside={outsideCount(selection, areaIds)}
       onShowOutside={() => controller?.fitPhotos(selection)}
       allSelected={order.length > 0 && order.every((id) => selection.has(id))}
@@ -367,7 +369,8 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
       onOpen={openPhoto}
       onPick={pick}
       onBegin={begin}
-      onBox={setSelection}
+      onSelect={setSelection}
+      onDragging={setSelectDrag}
       onHot={setHot}
       onEmptyClick={() => setSelection(NO_IDS)}
       onSelectArea={selectArea}

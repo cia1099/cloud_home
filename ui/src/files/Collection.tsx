@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -10,7 +10,9 @@ import { FileGlyph, MediaDuration } from './FileGlyph'
 import { COLOR_NAME_KEY, folderColorOf } from './folderColor'
 import { chunk, gridColumns, visibleRange, type Sort, type SortKey } from './model'
 import { RenameField } from './RenameField'
-import { useMarquee } from './useMarquee'
+import { rowsIn, tilesIn, type Box } from './marquee'
+import { MarqueeBox } from './MarqueeBox'
+import { useDragSelect } from './useDragSelect'
 import type { View } from './prefs'
 
 export type SelectMode = 'replace' | 'toggle' | 'range'
@@ -38,7 +40,7 @@ const CLICK_SLOP = 4
 const LONG_PRESS_MS = 450
 const LONG_PRESS_SLOP = 8
 
-/** Blank space: anything that is not an item, a column header or a control. */
+/** Blank space: anything that is not an item, a column header or a control. In the list the gutters beside the rows are blank. */
 const isBlank = (target: EventTarget | null) => target instanceof Element && target.closest('.tile, .lrow, .lhead, button, a, input, .more-row') === null
 
 const LIST_ROW = 56
@@ -83,7 +85,6 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   const drag = useDragSession()
   const [over, setOver] = useState<{ id: string; ok: boolean } | null>(null)
   const [cleared, setCleared] = useState(false)
-  const [settled, setSettled] = useState<number | null>(null)
   const press = useRef<{ x: number; y: number; blank: boolean; timer: number | null; fired: boolean } | null>(null)
 
   // A drag cancelled with Esc or dropped outside the window ends on the source (dragend); a window-level listener also covers a source that was unmounted.
@@ -97,13 +98,6 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     const timer = window.setTimeout(() => setCleared(false), 1500)
     return () => window.clearTimeout(timer)
   }, [cleared])
-
-  // The selection count is announced once, when a marquee drag ends (or is cancelled), never while it runs.
-  useEffect(() => {
-    if (settled === null) return
-    const timer = window.setTimeout(() => setSettled(null), 1500)
-    return () => window.clearTimeout(timer)
-  }, [settled])
 
   useLayoutEffect(() => {
     const element = scroller.current
@@ -122,17 +116,42 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   const header = view === 'list' ? 36 : 0
   const { first, last } = visibleRange(metrics.top - top - header, metrics.height, rowHeight, rows.length)
   const activeIndex = Math.min(active, Math.max(0, items.length - 1))
-  const marquee = useMarquee({
+  const order = useMemo(() => items.map((item) => item.id).filter((id) => id !== PLACEHOLDER_ID), [items])
+  const contentHeight = header + top + rows.length * rowHeight
+  // The rows are laid out by this file, so the hit test is arithmetic on their geometry; rows that are not rendered count.
+  const hitTest = (area: Box) => {
+    const element = scroller.current
+    if (!element) return []
+    const style = getComputedStyle(element.querySelector('.vrow') ?? element)
+    const hits =
+      view === 'list'
+        ? rowsIn(area, header, LIST_ROW, items.length)
+        : tilesIn(area, { columns, top, rowHeight, tileHeight: GRID_TILE, height: contentHeight, width: element.clientWidth, padding: parseFloat(style.paddingLeft) || 0, gap: parseFloat(style.columnGap) || 0 }, items.length)
+    return hits.map((index) => items[index].id).filter((id) => id !== PLACEHOLDER_ID)
+  }
+  /** The item a touch is on (not its buttons, not the new-folder placeholder). */
+  const itemOf = (target: EventTarget | null) => {
+    const element = target instanceof Element && !target.closest('button') ? target.closest<HTMLElement>('[data-index]') : null
+    const id = element ? items[Number(element.dataset.index)]?.id : undefined
+    return id === undefined || id === PLACEHOLDER_ID ? null : id
+  }
+  const dragSelect = useDragSelect({
     scroller,
-    enabled: view === 'grid',
-    ids: items.map((item) => item.id),
+    order,
     selection,
-    grid: { columns, top, rowHeight, tileHeight: GRID_TILE, height: top + rows.length * rowHeight },
-    isBlank,
+    height: contentHeight,
+    hitTest,
+    layout: `${view}:${columns}:${items.length}`,
+    canStart: isBlank,
+    itemOf,
+    topInset: header,
     onSelect: actions.setSelection,
-    onSettled: setSettled,
+    onHold: (id) => {
+      const item = items.find((candidate) => candidate.id === id)
+      if (item) actions.select(item, 'toggle')
+    },
+    onActive: onMarquee,
   })
-  useEffect(() => onMarquee?.(marquee.active), [marquee.active, onMarquee])
 
   // Keyboard moves scroll the target row into view, then focus it once it has been rendered.
   useEffect(() => {
@@ -249,6 +268,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     )
 
     const onClick = (event: MouseEvent) => {
+      if (dragSelect.consumeClick()) return // the click that ends a touch hold or a drag
       setActive(index)
       if (coarse) {
         if (selection.size === 0) actions.open(item)
@@ -281,6 +301,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
       onDoubleClick: () => !coarse && !renaming && actions.open(item),
       onContextMenu: (event: MouseEvent) => {
         event.preventDefault()
+        if (coarse) return // a touch hold selects (R-105); the item's menu is its "…" button
         if (!selected) actions.select(item, 'replace')
         actions.menu(item, { x: event.clientX, y: event.clientY })
       },
@@ -417,7 +438,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const blank = event.button === 0 && isBlank(event.target)
     press.current = { x: event.clientX, y: event.clientY, blank, timer: null, fired: false }
-    marquee.onPointerDown(event)
+    dragSelect.onPointerDown(event)
     if (blank && event.pointerType === 'touch' && actions.areaMenu) {
       const at = { x: event.clientX, y: event.clientY }
       press.current.timer = window.setTimeout(() => {
@@ -428,14 +449,14 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     }
   }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    marquee.onPointerMove(event)
+    dragSelect.onPointerMove(event)
     if (press.current?.timer && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) stopPress()
   }
   const onBlankClick = (event: MouseEvent) => {
     const down = press.current
     press.current = null
     stopPress()
-    if (marquee.consumeClick()) return
+    if (dragSelect.consumeClick()) return
     if (!down?.blank || down.fired || !isBlank(event.target)) return
     if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP) return
     if (event.shiftKey || event.metaKey || event.ctrlKey || selection.size === 0) return
@@ -451,7 +472,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   return (
     <div
       ref={scroller}
-      className={marquee.active ? 'scroller marqueeing' : 'scroller'}
+      className={dragSelect.active ? 'scroller marqueeing' : 'scroller'}
       onScroll={(event) => {
         const scrolled = event.currentTarget.scrollTop // read now: currentTarget is null by the time a queued state update runs
         setMetrics((m) => ({ ...m, top: scrolled }))
@@ -463,25 +484,19 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
       onPointerMove={onPointerMove}
       onPointerUp={(event) => {
         stopPress()
-        marquee.onPointerUp(event)
+        dragSelect.onPointerUp(event)
       }}
       onPointerCancel={() => {
         stopPress()
-        marquee.onPointerCancel()
+        dragSelect.onPointerCancel()
       }}
       onClick={onBlankClick}
       onContextMenu={onContextMenu}
     >
       <div className="sr-only" role="status">
-        {cleared ? t('files.sel_cleared') : settled === null ? '' : tn('files.selected', settled)}
+        {cleared ? t('files.sel_cleared') : dragSelect.settled === null ? '' : tn('files.selected', dragSelect.settled)}
       </div>
-      {marquee.box && (
-        <div
-          className={marquee.fading ? 'marquee out' : 'marquee'}
-          aria-hidden="true"
-          style={{ left: marquee.box.left, top: marquee.box.top, width: marquee.box.right - marquee.box.left, height: marquee.box.bottom - marquee.box.top }}
-        />
-      )}
+      <MarqueeBox box={dragSelect.box} fading={dragSelect.fading} />
       {view === 'list' && (
         <div className="lhead" role="row">
           <span />

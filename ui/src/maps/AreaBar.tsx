@@ -8,6 +8,8 @@ export interface AreaBarProps {
   all: boolean
   phone: boolean
   selected: number
+  /** A box or a slide is running: the live count stays quiet until it ends. */
+  quiet: boolean
   /** Selected photos outside the area. */
   outside: number
   /** Zooms and moves the map to fit every selected photo. */
@@ -68,7 +70,7 @@ export function AreaBar(p: AreaBarProps) {
             <Icon name="x" size={18} />
           </button>
         )}
-        <span className="sp-count" role="status">
+        <span className="sp-count" role={p.quiet ? undefined : 'status'}>
           {tn('photos.selected', p.selected)}
         </span>
         <span className="sp-grow" />

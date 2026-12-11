@@ -1,5 +1,6 @@
 // Justified-row layout of the photo stream (design/photos-spec.md section 3). Pure functions: the
 // gallery computes everything from the width/height the API returns, so no image has to load first.
+import type { Box } from '../files/marquee'
 
 export type Zoom = 'days' | 'months' | 'years'
 export type Breakpoint = 'phone' | 'tablet' | 'desktop'
@@ -195,6 +196,18 @@ export function rowWindow(layout: Layout, top: number, bottom: number): { first:
   let end = lastAtOrBefore(layout.rows, bottom, (row) => row.y) + 1
   if (end < first) end = first
   return { first, end }
+}
+
+/** The ids of the photos a rectangle of scroll-content coordinates touches, in reading order; `offset` is the page padding before the tiles. Rows of placeholders and group headers hold none. */
+export function tilesTouching(layout: Layout, offset: number, box: Box): string[] {
+  const { first, end } = rowWindow(layout, box.top, box.bottom)
+  const hits: string[] = []
+  for (let r = first; r < end; r++) {
+    const row = layout.rows[r]
+    if (!row.tiles || row.y + row.h < box.top || row.y > box.bottom) continue
+    for (const tile of row.tiles) if (offset + tile.x <= box.right && offset + tile.x + tile.w >= box.left) hits.push(tile.id)
+  }
+  return hits
 }
 
 /** The group that contains the line `y` (the last group that starts at or above it); 0 for an empty layout, so check `groups[i]`. */

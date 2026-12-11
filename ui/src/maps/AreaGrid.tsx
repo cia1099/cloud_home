@@ -1,8 +1,9 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { thumbnailUrl } from '../api/files'
 import type { Photo } from '../api/photos'
 import { Icon } from '../components/Icon'
-import { applyMarquee, boxOf, clampPoint, edgeSpeed, MARQUEE_SLOP, sameSet, type Box, type Point } from '../files/marquee'
+import { MarqueeBox } from '../files/MarqueeBox'
+import { useDragSelect } from '../files/useDragSelect'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import type { PickMode } from '../photos/Gallery'
@@ -13,8 +14,6 @@ const GAP = { phone: 2, other: 3 }
 const HEADER = 44
 const MIN_TILE = 100
 const BUFFER_PX = 400
-const LONG_PRESS_MS = 450
-const LONG_PRESS_SLOP = 8
 const THUMB = 256
 
 export interface AreaGridProps {
@@ -36,8 +35,10 @@ export interface AreaGridProps {
   onOpen: (id: string) => void
   onPick: (id: string, mode: PickMode) => void
   onBegin: (id: string) => void
-  /** The selection while a drag box runs (the whole new set). */
-  onBox: (next: ReadonlySet<string>) => void
+  /** The selection while a box or a slide runs (the whole new set). */
+  onSelect: (next: ReadonlySet<string>) => void
+  /** A box or a slide is running: the count in the header stays quiet until it ends. */
+  onDragging: (active: boolean) => void
   onHot: (ids: ReadonlySet<string>) => void
   onEmptyClick: () => void
   onSelectArea: () => void
@@ -90,31 +91,15 @@ const Tile = memo(function Tile({ id, x, y, size, photo, label, selected, hot, l
   )
 })
 
-interface Gesture {
-  pointerId: number
-  start: Point
-  startClient: Point
-  client: Point
-  base: ReadonlySet<string>
-  toggle: boolean
-  phase: 'pending' | 'active' | 'cancelled'
-  current: ReadonlySet<string>
-}
-
 /**
  * The photos of the visible map area: day sections of square tiles, newest first, virtualized by rows
  * (design/photos-map-spec.md section 13.2). The selection, the lit photos and the drag box live in the parent and the grid.
  */
-export function AreaGrid({ entries, items, selection, selecting, highlight, hot, reveal, phone, onVisible, onOpen, onPick, onBegin, onBox, onHot, onEmptyClick, onSelectArea, onDelete }: AreaGridProps) {
-  const { t, locale } = useI18n()
+export function AreaGrid({ entries, items, selection, selecting, highlight, hot, reveal, phone, onVisible, onOpen, onPick, onBegin, onSelect, onDragging, onHot, onEmptyClick, onSelectArea, onDelete }: AreaGridProps) {
+  const { t, tn, locale } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   const [view, setView] = useState({ top: 0, height: 600, width: 400 })
   const [focusId, setFocusId] = useState<string | null>(null)
-  const [box, setBox] = useState<Box | null>(null)
-  const gesture = useRef<Gesture | null>(null)
-  const swallow = useRef(false)
-  const frame = useRef(0)
-  const press = useRef<{ timer: number; x: number; y: number } | null>(null)
   const hovered = useRef<string | null>(null)
 
   const gap = phone ? GAP.phone : GAP.other
@@ -191,118 +176,23 @@ export function AreaGrid({ entries, items, selection, selecting, highlight, hot,
 
   const idAt = (target: EventTarget | null): string | null => (target as Element | null)?.closest<HTMLElement>('.ag-t')?.dataset.id ?? null
 
-  const content = (client: Point): Point => {
-    const element = scroller.current as HTMLDivElement
-    const rect = element.getBoundingClientRect()
-    return clampPoint({ x: client.x - rect.left, y: client.y - rect.top + element.scrollTop }, { width: element.clientWidth, height: layout.height })
-  }
-
-  const update = () => {
-    const g = gesture.current
-    if (g?.phase !== 'active') return
-    const area = boxOf(g.start, content(g.client))
-    setBox(area)
-    const next = applyMarquee(g.base, tilesTouching(layout, area), g.toggle)
-    if (sameSet(next, g.current)) return
-    g.current = next
-    onBox(next)
-  }
-  const tick = function step() {
-    frame.current = 0
-    const g = gesture.current
-    const element = scroller.current
-    if (g?.phase !== 'active' || !element) return
-    const rect = element.getBoundingClientRect()
-    const delta = edgeSpeed(g.client.y, rect.top, rect.bottom)
-    if (delta === 0) return
-    const before = element.scrollTop
-    element.scrollTop = before + delta
-    if (element.scrollTop === before) return
-    update()
-    frame.current = requestAnimationFrame(step)
-  }
-  const finish = (restore: boolean) => {
-    const g = gesture.current
-    if (frame.current) cancelAnimationFrame(frame.current)
-    frame.current = 0
-    if (g?.phase === 'active') {
-      swallow.current = true
-      if (restore && !sameSet(g.current, g.base)) onBox(g.base)
-      if (scroller.current?.hasPointerCapture(g.pointerId)) scroller.current.releasePointerCapture(g.pointerId)
-      g.phase = 'cancelled'
-    }
-    setBox(null)
-    gesture.current = null
-  }
-  const finishRef = useRef(finish)
-  useEffect(() => {
-    finishRef.current = finish
+  const dragSelect = useDragSelect({
+    scroller,
+    order,
+    selection,
+    height: layout.height,
+    hitTest: (area) => tilesTouching(layout, area),
+    layout,
+    canStart: (target) => target instanceof Element && target.closest('button') === null,
+    itemOf: (target) => (target instanceof Element && !target.closest('button') ? idAt(target) : null),
+    topInset: HEADER,
+    onSelect,
+    onHold: onBegin,
+    onActive: onDragging,
   })
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || gesture.current?.phase !== 'active') return
-      event.preventDefault()
-      event.stopPropagation() // the first Esc only cancels the drag
-      finishRef.current(true)
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
-
-  const clearPress = () => {
-    if (press.current) window.clearTimeout(press.current.timer)
-    press.current = null
-  }
-
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    swallow.current = false
-    gesture.current = null
-    const element = event.currentTarget
-    if (event.pointerType === 'touch') {
-      const id = idAt(event.target)
-      if (!id) return
-      press.current = {
-        x: event.clientX,
-        y: event.clientY,
-        timer: window.setTimeout(() => {
-          swallow.current = true
-          press.current = null
-          onBegin(id)
-        }, LONG_PRESS_MS),
-      }
-      return
-    }
-    if (event.button !== 0 || event.clientX >= element.getBoundingClientRect().left + element.clientWidth) return
-    const client = { x: event.clientX, y: event.clientY }
-    gesture.current = { pointerId: event.pointerId, start: content({ x: event.clientX, y: event.clientY }), startClient: client, client, base: selection, toggle: event.shiftKey || event.metaKey || event.ctrlKey, phase: 'pending', current: selection }
-  }
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) clearPress()
-    const g = gesture.current
-    if (!g || g.pointerId !== event.pointerId || g.phase === 'cancelled') return
-    const client = { x: event.clientX, y: event.clientY }
-    if (g.phase === 'pending') {
-      if (Math.hypot(client.x - g.startClient.x, client.y - g.startClient.y) < MARQUEE_SLOP) return
-      g.phase = 'active'
-      event.currentTarget.setPointerCapture(event.pointerId)
-      window.getSelection()?.removeAllRanges()
-    }
-    g.client = client
-    update()
-    if (!frame.current) frame.current = requestAnimationFrame(tick)
-  }
-  const onPointerUp = () => {
-    clearPress()
-    const g = gesture.current
-    if (g?.phase === 'active') finish(false)
-    else gesture.current = null
-  }
 
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (swallow.current) {
-      swallow.current = false
-      return
-    }
+    if (dragSelect.consumeClick()) return // the click that ends a box or a touch hold
     const id = idAt(event.target)
     if (!id) {
       onEmptyClick()
@@ -351,6 +241,9 @@ export function AreaGrid({ entries, items, selection, selecting, highlight, hot,
   const rows = layout.rows.slice(first, end)
   return (
     <div className={`ag${selecting ? ' sel-mode' : ''}`}>
+      <div className="sr-only" role="status">
+        {dragSelect.settled === null ? '' : tn('photos.selected', dragSelect.settled)}
+      </div>
       {sticky && (
         <div className="ag-hdr stick" aria-hidden="true">
           <span className="t">{dayText(sticky.day)}</span>
@@ -359,18 +252,15 @@ export function AreaGrid({ entries, items, selection, selecting, highlight, hot,
       )}
       <div
         ref={scroller}
-        className={`ag-scroll${box ? ' marqueeing' : ''}`}
+        className={`ag-scroll${dragSelect.active ? ' marqueeing' : ''}`}
         role="listbox"
         aria-multiselectable="true"
         aria-label={t('split.grid_label')}
         onScroll={onScroll}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          clearPress()
-          finish(true)
-        }}
+        onPointerDown={dragSelect.onPointerDown}
+        onPointerMove={dragSelect.onPointerMove}
+        onPointerUp={dragSelect.onPointerUp}
+        onPointerCancel={dragSelect.onPointerCancel}
         onClick={onClick}
         onKeyDown={onKeyDown}
         onPointerOver={(event) => light(idAt(event.target))}
@@ -409,7 +299,7 @@ export function AreaGrid({ entries, items, selection, selecting, highlight, hot,
               })
             ),
           )}
-          {box && <div className="marquee" style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }} />}
+          <MarqueeBox box={dragSelect.box} fading={dragSelect.fading} />
         </div>
       </div>
     </div>

@@ -221,7 +221,7 @@ h1, h2, h3, p { margin: 0; }
 .results-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 20px 24px 0; }
 .h2 { font-size: 21px; font-weight: 600; letter-spacing: -.018em; overflow-wrap: anywhere; }
 
-.scroller { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
+.scroller { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding-bottom: 48px; } /* the empty area below the last row is where a selection box can always start (R-105) */
 .virtual { position: relative; }
 .scroller.marqueeing { user-select: none; }
 .marquee { position: absolute; z-index: 3; pointer-events: none; box-sizing: border-box; background: var(--mq-fill); border: 1px solid var(--mq-line); border-radius: 2px; }
@@ -232,7 +232,7 @@ h1, h2, h3, p { margin: 0; }
 .vrow:has(.tile) { display: grid; gap: 0 16px; padding-inline: 24px; }
 .more-row { display: grid; place-items: center; padding: 8px 0 40px; }
 
-.tile { position: relative; display: block; height: 196px; overflow: hidden; border-radius: var(--r-m); padding: 8px; text-align: center; transition: background var(--d1); user-select: none; }
+.tile { position: relative; display: block; height: 196px; overflow: hidden; border-radius: var(--r-m); padding: 8px; text-align: center; transition: background var(--d1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tile:hover { background: rgba(120,120,128,.08); }
 .tile .thumb { height: 120px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--surface); box-shadow: var(--sh-1); position: relative; transition: transform var(--d2) var(--ease); }
 .tile:hover .thumb { transform: translateY(-2px); }
@@ -266,7 +266,9 @@ h1, h2, h3, p { margin: 0; }
 .lhead { height: 36px; font-size: 12.5px; font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); z-index: 3; }
 .lhead button { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: inherit; }
 .ic.flip { transform: rotate(180deg); }
-.lrow { height: 56px; position: relative; transition: background var(--d1); user-select: none; }
+.lrow { height: 56px; position: relative; transition: background var(--d1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.scroller > .lhead, .window > .vrow > .lrow { margin-inline: 12px; } /* the 12 px gutters are where a selection box starts in the list (R-105) */
+.window > .vrow > .lrow { border-radius: 8px; }
 .lrow + .lrow::before { content: ""; position: absolute; top: 0; inset-inline: 24px 0; height: 1px; background: var(--line); }
 .lrow:hover { background: rgba(120,120,128,.06); }
 .lrow[aria-selected=true] { background: var(--accent-tint); }
@@ -350,6 +352,7 @@ h1, h2, h3, p { margin: 0; }
   .btn-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .grid-rows .vrow, .vrow:has(.tile) { padding-inline: 12px; gap: 0 8px; }
   .lhead, .lrow { grid-template-columns: 28px minmax(0, 1fr) 36px; padding: 0 12px; }
+  .scroller > .lhead, .window > .vrow > .lrow { margin-inline: 0; border-radius: 0; }
   .col-date, .col-size, .col-color { display: none; }
   .lrow .more { opacity: 1; grid-column: 3; }
   .lrow .rn .compact { display: block; }

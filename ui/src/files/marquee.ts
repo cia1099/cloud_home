@@ -2,9 +2,9 @@
 
 /** The pointer must travel this far from the press point before a marquee starts; a shorter press is a click (R-086). */
 export const MARQUEE_SLOP = 4
-/** Auto-scroll: width of the edge zone, how far beyond the edge the speed keeps growing, and the top speed in px per frame. */
+/** Auto-scroll: width of the edge zone (mouse; a finger gets `TOUCH_EDGE`), and the top speed in px per frame, reached one zone width beyond the edge. */
 const EDGE_ZONE = 48
-const EDGE_BEYOND = 48
+export const TOUCH_EDGE = 56
 const MAX_SPEED = 20
 
 export interface Point {
@@ -38,6 +38,15 @@ export const clampPoint = (point: Point, layout: Pick<GridLayout, 'width' | 'hei
   x: Math.min(Math.max(point.x, 0), layout.width),
   y: Math.min(Math.max(point.y, 0), layout.height),
 })
+
+/** The list: rows of `rowHeight` starting `top` px down (below the sticky header). A row is touched by its full width: only the vertical extent counts. */
+export function rowsIn(box: Box, top: number, rowHeight: number, count: number): number[] {
+  const first = Math.max(0, Math.floor((box.top - top) / rowHeight))
+  const last = Math.min(count - 1, Math.floor((box.bottom - top) / rowHeight))
+  const hits: number[] = []
+  for (let index = first; index <= last; index++) hits.push(index)
+  return hits
+}
 
 /** Indexes of the tiles whose box (thumbnail and name together) the rectangle touches. */
 export function tilesIn(box: Box, layout: GridLayout, count: number): number[] {
@@ -74,13 +83,13 @@ export function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean
   return true
 }
 
-/** Scroll step in px per frame for a pointer at `y` (negative = up): 0 outside the edge zones, then a linear ramp to the top speed 48 px beyond the edge. */
-export function edgeSpeed(y: number, viewTop: number, viewBottom: number): number {
-  const zone = Math.min(EDGE_ZONE, (viewBottom - viewTop) * 0.2)
+/** Scroll step in px per frame for a pointer at `y` (negative = up): 0 outside the edge zones, then a linear ramp to the top speed one zone width beyond the edge. */
+export function edgeSpeed(y: number, viewTop: number, viewBottom: number, edge = EDGE_ZONE): number {
+  const zone = Math.min(edge, (viewBottom - viewTop) * 0.2)
   const up = viewTop + zone - y
   const down = y - (viewBottom - zone)
   const depth = up > 0 ? up : down > 0 ? down : 0
   if (depth === 0) return 0
-  const step = Math.max(1, Math.round(MAX_SPEED * Math.min(1, depth / (zone + EDGE_BEYOND))))
+  const step = Math.max(1, Math.round(MAX_SPEED * Math.min(1, depth / (zone + edge))))
   return up > 0 ? -step : step
 }
