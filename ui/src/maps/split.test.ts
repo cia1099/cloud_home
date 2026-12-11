@@ -18,7 +18,7 @@ const size = { w: 800, h: 600 }
 const library = [point('paris-new', 48.8566, 2.3522, '2026-03-02T10:00:00Z'), point('tokyo', 35.68, 139.69, '2026-02-01T10:00:00Z'), point('paris-old', 48.8567, 2.3523, '2026-01-05T10:00:00Z'), point('lisbon', 38.72, -9.14, '2025-12-01T10:00:00Z')]
 
 function mapOf(points: readonly MapPoint[] = library) {
-  const controller = new MapController(fakeProvider().provider, points, 80)
+  const controller = new MapController(fakeProvider().provider, points, 80, null)
   controller.setSize(size)
   return controller
 }
@@ -31,7 +31,7 @@ const areaOf = (controller: MapController, points: readonly MapPoint[] = library
 
 describe('the area of the map (WGS-84 bounds from the provider adapter)', () => {
   it('is the rectangle the map shows, in the order west, south, east, north, and is null until the map has a size', () => {
-    const controller = new MapController(fakeProvider().provider, library, 80)
+    const controller = new MapController(fakeProvider().provider, library, 80, null)
     expect(controller.getSnapshot().bounds).toBeNull()
     controller.setSize(size)
     controller.setView({ lat: 48.86, lng: 2.35, zoom: 12 })
@@ -94,7 +94,7 @@ describe('the grid follows the map', () => {
 
   it('follows a pan of the provider camera (the map settled), and shrinks with a smaller pane under a phone sheet', async () => {
     const { provider, handles } = fakeProvider()
-    const controller = new MapController(provider, library, 80)
+    const controller = new MapController(provider, library, 80, null)
     controller.setSize(size)
     await controller.attach({} as HTMLElement, { theme: 'light', lang: 'en' })
     handles[0].view = { lat: 38.72, lng: -9.14, zoom: 12 }
@@ -184,7 +184,7 @@ describe('Select All in This Area', () => {
   it('selects every photo of the area, including those whose tiles are not drawn yet, and adds to the selection held elsewhere', () => {
     const many = Array.from({ length: 5000 }, (_, i) => point(`p${i}`, 48.85 + (i % 100) * 0.0001, 2.35 + Math.floor(i / 100) * 0.0001, new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString()))
     const all = [...many, point('far', 35.68, 139.69, '2025-01-01T00:00:00Z')]
-    const controller = new MapController(fakeProvider().provider, all, 80)
+    const controller = new MapController(fakeProvider().provider, all, 80, null)
     controller.setSize(size)
     controller.setView({ lat: 48.855, lng: 2.352, zoom: 13 })
     const area = areaOf(controller, all)

@@ -165,6 +165,11 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   })
   useEffect(() => () => window.clearTimeout(changeTimer.current), [])
 
+  // While photos are being selected the map stays where it is, whatever resizes around it.
+  useEffect(() => {
+    if (selecting) controller?.keepView()
+  }, [selecting, controller])
+
   const clear = useCallback(() => {
     setSelection(NO_IDS)
     setManual(false)
@@ -297,6 +302,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
       phone={phone}
       selected={selection.size}
       outside={outsideCount(selection, areaIds)}
+      onShowOutside={() => controller?.fitPhotos(selection)}
       allSelected={order.length > 0 && order.every((id) => selection.has(id))}
       manual={manual}
       online={online}
