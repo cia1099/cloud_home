@@ -109,8 +109,10 @@ describe('media playback (R-088)', () => {
       await page.keyboard.press('p')
       await page.waitForFunction(() => !!document.pictureInPictureElement)
 
-      await page.keyboard.press('n') // the player's next-file shortcut
-      await page.waitForFunction(() => document.querySelector('dialog')?.getAttribute('aria-label')?.includes('B clip') ?? false)
+      // The viewer closes and parks the playing video (R-088); opening another file starts a new player and ends the parked one.
+      await dialog.waitFor({ state: 'detached' })
+      await page.getByText('B clip.webm').first().dblclick()
+      await dialog.locator('video').waitFor()
       await dialog.locator('video').evaluate((v: HTMLVideoElement) => v.play())
       await page.waitForTimeout(500)
       const after = await state()

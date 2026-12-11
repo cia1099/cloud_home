@@ -198,7 +198,7 @@ describe('Photos lightbox layer (R-087)', () => {
     for (const n of ['a', 'b', 'c']) await upload(ctx, `${n}.png`, 'image/png', gradientPng(640, 400))
     const page = await ctx.newPage()
     await page.goto(server.url + '/photos')
-    await page.locator('.ph[role="option"]').first().click()
+    await page.locator('.ph[role="option"]').first().dblclick() // a click selects, a double-click opens (R-105)
     const lb = page.locator('.lb')
     await lb.waitFor()
     await shot(page, 'r087-lightbox-desktop')

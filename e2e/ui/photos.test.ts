@@ -97,6 +97,9 @@ async function keepVideo(ctx: BrowserContext, page: Page, name: string): Promise
   renameSync(await video.path(), join(MEDIA_DIR, name + '.webm'))
 }
 
+/** The shell writes the remembered mode in an effect after the URL changes; a reload straight after the URL change would race it. */
+const remembered = (page: Page, value: string) => page.waitForFunction((v) => localStorage.getItem('ch.mode') === v, value)
+
 describe('desktop', () => {
   test('Drive | Photos switch, /photos route, remembered per device', async () => {
     const { ctx, page, errors } = await open()
@@ -104,12 +107,14 @@ describe('desktop', () => {
     const mode = page.getByRole('group', { name: t('mode.label') })
     await mode.getByRole('button', { name: t('mode.photos') }).click()
     await page.waitForURL(/\/photos$/)
+    await remembered(page, 'photos')
     await waitWall(page)
     expect(await mode.getByRole('button', { name: t('mode.photos') }).getAttribute('aria-pressed')).toBe('true')
     await page.goto(server.url + '/')
     await page.waitForURL(/\/photos$/)
     await mode.getByRole('button', { name: t('mode.drive') }).click()
     await page.waitForURL(/\/files/)
+    await remembered(page, 'drive')
     await page.goto(server.url + '/')
     await page.waitForURL(/\/files/)
     expect(errors).toEqual([])

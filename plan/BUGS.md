@@ -198,6 +198,6 @@ Also seen: a keyboard ArrowRight pressed while the neighbour photo is still load
 
 ## B-014 (P2, UI, phone and tablet) Library list: the count and the chevron overlap the row labels
 
-**Status: open.** `e2e/ui/collections.test.ts` test "phone width > tab bar, albums grid, ..." fails at the Library step (`getByText('Favorites').visible()` never becomes visible, because the label box has zero width).
+**Status: fixed (verified 2026-12-11 against the build at 60c28c1: the same e2e test passes).** `e2e/ui/collections.test.ts` test "phone width > tab bar, albums grid, ..." fails at the Library step (`getByText('Favorites').visible()` never becomes visible, because the label box has zero width).
 **Repro:** register, open `/photos/library` in a 390x844 browser (or press the Library tab). **Expected:** each row is icon, label, count, chevron, with the count and the chevron at the right edge (`ui/src/collections/collections.css` `.lrow { display: flex }` ... `.lrow .nm { flex: 1 }`). **Actual:** "Favorites" and "Hidden" have the count "0" drawn on top of their letters, the chevron sits right after "Duplicates", "Largest Photos" and "Photos Settings" wrap to two lines. Evidence: `plan/media/ui-session-14/B-014-library-phone-overlap.png`.
 Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also defines for the Files list view (`.lhead, .lrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 130px 170px 100px 36px }`, `.lrow .nm { grid-column: 2 }`); both rules apply to the Library rows.

@@ -467,7 +467,7 @@ describe('R-086 click empty space to deselect', () => {
     await photos.first().waitFor()
     await page.getByRole('button', { name: t('photos.select'), exact: true }).click() // selection mode ("Select")
     await photos.nth(0).click()
-    await photos.nth(1).click()
+    await photos.nth(1).locator('.tk').click() // a plain click replaces the selection (R-105), the round tick adds
     expect(await page.locator('.ph[aria-selected="true"]').count()).toBe(2)
     const box = (await page.locator('.pscroll').boundingBox())!
     await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20) // below the last row
