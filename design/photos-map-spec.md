@@ -13,7 +13,7 @@ The requirement asks for *Group by: Date | Place* and a *Map* view. They are one
 | | Desktop (>= 1100) | Tablet (700 to 1099) | Phone (< 700) |
 |---|---|---|---|
 | Control | trailing end of the toolbar, segmented, 30 px high, segments min 56 px, labels only; the zoom control (Days, Months, Years) sits to its left **only in By Date** | same | under the large title, full width, 44 px high segments (touch target); zoom pill floats above the tab bar **only in By Date** |
-| Persistence | By Date or By Place is remembered **per device** (`localStorage`, key `photos.view`); Date is the default. Map is **not** remembered: Photos always opens in a grid, so no map request starts without a deliberate tap | same | same |
+| Persistence | By Date or By Place is remembered **per device** (`localStorage`, key `photos.view`); Date is the default. all three views are remembered, **Map included** (owner answer 2026-12-11, Q-R099-designer-2/R-105): Photos reopens the Map at the same position and zoom (`photos.view` = `map`, plus `photos.map` for centre and zoom). If maps are unavailable (no provider, maps switched off, device or network cannot load them) it opens By Date instead, without an error. The map only loads tiles once Photos is open on it, and the Settings switch stays the way to stop all map requests | same | same |
 | No provider configured | the segmented control has two segments; **Map does not exist** | same | same |
 | **Map is a split view** (CHG 2026-12-10) | map and photo grid side by side (section 13.1) | side by side when the content is at least 720 px wide, else sheet | map on top, grid in a draggable sheet |
 
@@ -273,11 +273,11 @@ Same tools as the Photos grid (`photos-spec.md` section 7), plus the ones this v
 | Touch | *Select* in the header shows ticks and the selection bar, tap toggles; long-press opens the photo menu whose first row is *Select* (one meaning everywhere); drag box is not offered on touch |
 | Click on empty space **in the grid** (gap, below the last row), Esc, *Deselect* | clears the selection (owner rule 3). A click or drag on the **map does not** (Q-R099-designer-8) |
 
-**Selection is by photo id, not by area.** Panning, zooming or switching to another trip keeps it: you can select in Lisbon, fly to Tokyo, select there and act on all of them. When some selected photos are outside the visible area the bar says so ("3 selected photos are outside this area", `--hdr-text-2` 6.4:1 on the tint); they are counted, acted on, and drawn nowhere until the map shows them again. This is also the answer to "one trip spreads far apart".
+**Selection is by photo id, not by area.** Panning, zooming or switching to another trip keeps it: you can select in Lisbon, fly to Tokyo, select there and act on all of them. When some selected photos are outside the visible area the bar says so ("3 selected photos are outside this area", `--hdr-text-2` 6.4:1 on the tint); they are counted, acted on, and drawn nowhere until the map shows them again. The note is a **button** ("Show them"): one press fits the map to all selected photos (`split.outside_fit`, selection-spec section 9). This is also the answer to "one trip spreads far apart".
 
 **Selected photo:** the Photos tile state (scale .88, radius 10, 24 px tick filled `--accent-fill` with a white check, 4.70:1 on `#0071e3` light, graphic >= 3:1). **Pins that hold selected photos:** 3 px `--accent-fill` ring and the badge becomes a check glyph with the number of selected photos in it ("check 3"), text and glyph, never colour alone; the accessible name adds "{k} selected". A pin with all its photos selected shows the same badge (the aria text says so).
 
-**Selection bar** replaces the header (desktop: close, "{n} selected" 15/600 `aria-live=polite`, then icon buttons 32 px; phone: the count and *Deselect* on the first row, the four actions as 44 px buttons on a second row, the collapsed sheet grows to 204 px for it). Second line: the outside-area note (when needed) and *Select All in This Area*.
+**Selection bar** replaces the header (desktop: close, "{n} selected" 15/600 `aria-live=polite`, then icon buttons 32 px; phone: the count and *Deselect* on the first row, the four actions as 44 px buttons on a second row, the collapsed sheet grows to 204 px for it). Second line: the outside-area note (when needed; a button that fits the map to the selection) and *Select All in This Area*.
 
 | Action | Result |
 |---|---|

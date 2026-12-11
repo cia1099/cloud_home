@@ -1316,6 +1316,7 @@ Keys `split.*` of `map-i18n.js`. Taiwan wording is written, not converted: 選�
 | split.selected | {n} selected | 已选择 {n} 项 | 已選取 {n} 個項目 |
 | split.outside_one | {n} selected photo is outside this area | 有 {n} 张已选照片在此区域之外 | 有 {n} 張已選取的照片在此區域之外 |
 | split.outside_other | {n} selected photos are outside this area | 有 {n} 张已选照片在此区域之外 | 有 {n} 張已選取的照片在此區域之外 |
+| split.outside_fit | Show them | 显示 | 顯示 |
 | split.deselect | Deselect | 取消选择 | 取消選取 |
 | split.add_album | Add to Album | 添加到相簿 | 加入相簿 |
 | split.more | More | 更多 | 更多 |
@@ -1336,3 +1337,12 @@ Keys `split.*` of `map-i18n.js`. Taiwan wording is written, not converted: 選�
 | split.undo | Undo | 撤销 | 復原 |
 | split.photo_n | Photo {i} | 第 {i} 张照片 | 第 {i} 張照片 |
 | split.at_place | Photo at the open place | 已打开地点的照片 | 已開啟地點的照片 |
+
+## Selection hints (R-105)
+
+| Key | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| sel.hint_slide | Slide across photos to select more | 滑过照片即可继续选择 | 滑過照片即可繼續選取 |
+| sel.hint_slide_items | Slide across items to select more | 滑过项目即可继续选择 | 滑過項目即可繼續選取 |
+
+Shown once per device on touch after the first press-and-hold select (`sel.hint_slide` in Photos and the Map grid, `sel.hint_slide_items` in Drive). Longest: the English string, about 250 px at 15 px, fits one line on a 390 px phone with the close button.

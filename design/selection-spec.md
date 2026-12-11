@@ -157,3 +157,19 @@ Read: `gestures.md`, `collections.md`, `focus-and-selection.md`, `drag-and-drop.
 ## 11. Backend gaps
 
 None. Remembering the Map view is per device (browser storage); if the owner wants it per account it needs a settings field (Q-R105-designer-2).
+
+## 12. Review of the built R-105 against rule 8 (2026-12-11, from `plan/media/R-105`)
+
+Checked from nine screenshots (desktop list, auto-scroll, Photos light and dark; phone Drive list and icons, Photos hold and slide). Not checked: Map split grid (no screenshot), WebKit, the videos. What matches: box starts in the gutter or on a photo as the table says, border and tint visible in light and dark, count in the bar (`7 selected`), day tick shows the partial state (minus), selected rows tinted with a filled check, hint pill is dismissible, phone bars keep 44 px targets.
+
+| Id | Where | Gap seen | Fix | Sev |
+|---|---|---|---|---|
+| R1 | Phone Photos, hint | The hint pill sits over the header and covers the first control row ("ace" of a segment shows beside it); it overlaps content instead of owning a place. | Place it 8 px under the selection bar, above all content, centred, with the content pushed down while it shows (or anchor it above the action bar). | M |
+| R2 | Phone Drive list | File names, dates and sizes are missing in the held list (icons only, a small dot beside each icon). Either the screenshot caught a column loading state or the phone list drops its text while selecting. | Tester to confirm; the name must always show (G: rows keep name and meta on 390 px). | H if real |
+| R3 | Phone, both | The floating action bar covers the last visible rows and a day header (Mon, Sep 15) with no end padding, so a row under it cannot be tapped or slid across. | Add scroller bottom padding equal to the bar plus tab bar height; auto-scroll zone (56 px) must start above the bar, not under it. | M |
+| R4 | Desktop Photos, scrubber | The scrubber's top label is clipped ("20") and overlaps the blue current marker; unselected photo ticks are 28 px hollow circles that hide the photo corner in selecting mode (accepted by the spec, noted). | Give the scrubber labels 4 px clearance from the marker, never truncate; no change to ticks. | L |
+| R5 | Desktop Drive list | While the box scrolls (auto-scroll screenshot) the box edge is drawn from the scroll origin and the sticky header is covered by the tint, so the top of the box is not visible; the header row is the only cue. | Clip the box to the scroller below the sticky header; keep the header opaque. | L |
+| R6 | Phone Drive icons | Selection ring is a white inner card inside a blue outline on a tinted tile (three layers); heavier than the list's single tint. | One treatment: tint plus 2 px ring, no white inner fill (as the Photos tick). | L |
+| R7 | Phone Photos | Photos are not moved by dragging, so the first hold selects (good); but a Photos day tick between rows partly collides with the photo row above (header 16 px close to the photos). | Keep 8 px of space between a photo row and the next day header. | L |
+
+Rule 8 itself holds for the views seen: click, box, count, day tick, hold-and-slide hint. Open for the tester: the Map grid and Cmd/Ctrl-click, Shift range, Esc and empty-click, which a still image cannot show.
