@@ -156,6 +156,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (`config.registration_mode`).
 
 ### Changed
+- **Photos remembers the Map (R-099).** Like By Date and By Place, the Map is kept per
+  device and reopens at the same position and zoom (a box without a map provider opens
+  By Date). In the selection bar, the "selected photos are outside this area" note is a
+  button that zooms and moves the map to fit every selected photo; the map never moves
+  by itself while photos are being selected.
 - The password-reset chat messages (self-service and admin-issued link) now suggest opening the link in the phone's normal browser (Safari or Chrome) instead of the chat app's built-in browser. Tests confirm a reset never signs in or marks a device as known, so the first sign-in afterwards triggers the new-device alert or waits for approval.
 - Web app: the preview board has no padding and takes the shape of its content (a wide video fills it edge to edge, a portrait image or PDF page is hugged), over an Apple-style glass backdrop (R-087).
 - **Breaking: Google sign-in now goes through Firebase (R-073 backend).** The

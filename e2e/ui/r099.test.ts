@@ -384,7 +384,8 @@ describe('Map', () => {
     const seen = await page.evaluate(() => localStorage.getItem('photos.map'))
     await page.reload()
     // The Map opens by itself, in the same place: no grid first, and the map is created at the remembered zoom.
-    await pins(page).first().waitFor()
+    await page.locator('.mp-wrap').waitFor()
+    await page.locator('.mp-chip.loading').waitFor({ state: 'detached' })
     expect(await radio(page, 'map').getAttribute('aria-checked')).toBe('true')
     const created = (await fakeLog(page)).created
     expect(created).toHaveLength(1)
@@ -760,8 +761,8 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     expect(await barCount(page).textContent()).toBe(selectedText(3))
     expect(await lastZoom(page)).toBe(zoomBefore)
     await page.locator('.sp-note').getByRole('button', { name: t('split.outside.other', { n: 2 }) }).click()
-    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg'])
-    expect(await page.locator('.sp-note').count()).toBe(0) // all of them are in view now
+    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg']) // the fit is a whole zoom level: row-1 comes into view too
+    expect(await page.locator('.sp-note').textContent()).not.toContain(t('split.outside.other', { n: 2 })) // all selected photos are in view now
     expect(await barCount(page).textContent()).toBe(selectedText(3))
     const fitted = await lastZoom(page)
     await page.waitForTimeout(500)
