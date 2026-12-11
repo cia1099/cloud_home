@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Gps, MapPoint } from '../api/photos'
 import { clusterPins, pinSize, type Placed } from './cluster'
+import { parseCamera } from './camera'
 import { MapController } from './controller'
 import { formatCoords, placeParts } from './format'
-import { fitView, spanMeters, toScreen } from './mercator'
+import { fitView, MIN_ZOOM, spanMeters, toScreen } from './mercator'
 import { roadPosition } from './provider'
 import { fakeProvider } from './testProvider'
 
@@ -87,7 +88,7 @@ describe('MapController with a fake provider', () => {
 
   it('requests nothing from the provider until the map is attached, then loads and creates it once', async () => {
     const { provider, log } = fakeProvider()
-    const controller = new MapController(provider, points, 80)
+    const controller = new MapController(provider, points, 80, null)
     controller.setSize(size)
     expect(log).toEqual([])
     await controller.attach(element, { theme: 'light', lang: 'en' })
@@ -96,7 +97,7 @@ describe('MapController with a fake provider', () => {
   })
 
   it('shows all photos on first sizing: one pin per place, the Paris pair merged', () => {
-    const controller = new MapController(fakeProvider().provider, points, 80)
+    const controller = new MapController(fakeProvider().provider, points, 80, null)
     controller.setSize(size)
     const { pins, view } = controller.getSnapshot()
     expect(view.zoom).toBeLessThan(5)
@@ -104,7 +105,7 @@ describe('MapController with a fake provider', () => {
   })
 
   it('places Beijing by its GCJ-02 position', () => {
-    const controller = new MapController(fakeProvider().provider, [points[3]], 80)
+    const controller = new MapController(fakeProvider().provider, [points[3]], 80, null)
     controller.setSize(size)
     controller.zoomBy(0)
     const pin = controller.getSnapshot().pins[0]
@@ -115,7 +116,7 @@ describe('MapController with a fake provider', () => {
 
   it('offers to zoom into a cluster that can be separated, and not one that cannot', () => {
     const near = [point('a', 48.85, 2.35), point('b', 48.86, 2.36), point('c', 48.85, 2.35)]
-    const controller = new MapController(fakeProvider().provider, near, 80)
+    const controller = new MapController(fakeProvider().provider, near, 80, null)
     controller.setSize(size)
     controller.setView({ lat: 48.855, lng: 2.79, zoom: 6 }) // the three photos sit well inside one 80 px cell
     const pin = controller.getSnapshot().pins[0]
@@ -125,14 +126,14 @@ describe('MapController with a fake provider', () => {
     controller.zoomToPin(pin)
     expect(controller.getSnapshot().view.zoom).toBeGreaterThan(before)
 
-    const same = new MapController(fakeProvider().provider, [point('x', 48.85, 2.35), point('y', 48.85, 2.35)], 80)
+    const same = new MapController(fakeProvider().provider, [point('x', 48.85, 2.35), point('y', 48.85, 2.35)], 80, null)
     same.setSize(size)
     expect(same.zoomTarget(same.getSnapshot().pins[0])).toBeNull()
   })
 
   it('follows the provider camera after a pan, and recreates the map for dark mode at the same place', async () => {
     const { provider, log, handles } = fakeProvider()
-    const controller = new MapController(provider, points, 80)
+    const controller = new MapController(provider, points, 80, null)
     controller.setSize(size)
     await controller.attach(element, { theme: 'light', lang: 'en' })
     handles[0].view = { lat: 48.8566, lng: 2.3522, zoom: 14 }
@@ -144,7 +145,7 @@ describe('MapController with a fake provider', () => {
   })
 
   it('keeps the pins when the provider cannot be loaded (offline, blocked key)', async () => {
-    const controller = new MapController(fakeProvider({ failLoad: true }).provider, points, 80)
+    const controller = new MapController(fakeProvider({ failLoad: true }).provider, points, 80, null)
     controller.setSize(size)
     await controller.attach(element, { theme: 'light', lang: 'en' })
     expect(controller.getSnapshot().status).toBe('failed')
@@ -152,7 +153,7 @@ describe('MapController with a fake provider', () => {
   })
 
   it('focuses a photo at street level and returns its pin', () => {
-    const controller = new MapController(fakeProvider().provider, points, 80)
+    const controller = new MapController(fakeProvider().provider, points, 80, null)
     controller.setSize(size)
     const pin = controller.focus('b')
     expect(pin?.photos.map((p) => p.id)).toContain('b')
@@ -160,7 +161,7 @@ describe('MapController with a fake provider', () => {
   })
 
   it('pans by a screen distance (arrow keys), keeping the zoom', () => {
-    const controller = new MapController(fakeProvider().provider, points, 80)
+    const controller = new MapController(fakeProvider().provider, points, 80, null)
     controller.setSize(size)
     controller.setView({ lat: 48.85, lng: 2.35, zoom: 10 })
     controller.panBy(100, 0)
@@ -172,10 +173,54 @@ describe('MapController with a fake provider', () => {
 
   it('stops listening after destroy', async () => {
     const { provider, log } = fakeProvider()
-    const controller = new MapController(provider, points, 80)
+    const controller = new MapController(provider, points, 80, null)
     controller.setSize(size)
     await controller.attach(element, { theme: 'light', lang: 'en' })
     controller.destroy()
     expect(log.at(-1)).toBe('destroy')
+  })
+
+  it('opens at the remembered camera and does not re-fit to all photos when it gets its size', () => {
+    const start = { lat: 35.68, lng: 139.69, zoom: 12 }
+    const controller = new MapController(fakeProvider().provider, points, 80, start)
+    controller.setSize(size)
+    expect(controller.getSnapshot().view).toEqual(start)
+  })
+
+  it('fits exactly the photos asked for, ignores unknown ids', () => {
+    const controller = new MapController(fakeProvider().provider, points, 80, null)
+    controller.setSize(size)
+    controller.fitPhotos(new Set(['c', 'gone']))
+    const { view } = controller.getSnapshot()
+    expect(view.lat).toBeCloseTo(35.68, 3)
+    expect(view.zoom).toBe(17) // one place: the highest zoom allowed
+    controller.fitPhotos(new Set(['gone']))
+    expect(controller.getSnapshot().view).toBe(view)
+    controller.fitPhotos(new Set(['a', 'c']))
+    const both = controller.getSnapshot().view
+    expect(both.zoom).toBeLessThan(5)
+    expect(both.lng).toBeGreaterThan(2.3)
+    expect(both.lng).toBeLessThan(139.7)
+  })
+
+  it('a resize after keepView does not move the map', () => {
+    const controller = new MapController(fakeProvider().provider, points, 80, null)
+    controller.keepView()
+    controller.setSize(size)
+    expect(controller.getSnapshot().view.zoom).toBe(MIN_ZOOM)
+  })
+})
+
+describe('remembered camera', () => {
+  const saved = JSON.stringify({ provider: 'google', lat: 1.5, lng: 103.8, zoom: 11.5 })
+  it('reads a camera saved on the same provider', () => {
+    expect(parseCamera(saved, 'google')).toEqual({ lat: 1.5, lng: 103.8, zoom: 11.5 })
+  })
+  it('ignores another provider (its coordinates differ), nothing saved, and garbage', () => {
+    expect(parseCamera(saved, 'amap')).toBeNull()
+    expect(parseCamera(null, 'google')).toBeNull()
+    expect(parseCamera('nope', 'google')).toBeNull()
+    expect(parseCamera('null', 'google')).toBeNull()
+    expect(parseCamera(JSON.stringify({ provider: 'google', lat: 1, lng: 'x', zoom: 3 }), 'google')).toBeNull()
   })
 })

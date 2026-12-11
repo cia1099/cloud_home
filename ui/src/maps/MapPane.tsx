@@ -7,6 +7,7 @@ import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
 import { useTheme } from '../theme/useTheme'
+import { readCamera, saveCamera } from './camera'
 import { pinSize, type Pin } from './cluster'
 import { MapController, type MapSnapshot } from './controller'
 import type { PinMark } from './link'
@@ -78,7 +79,7 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
     const element = box.current
     const canvas = host.current
     if (!element || !canvas) return
-    const next = new MapController(provider, latest.current.points, cell)
+    const next = new MapController(provider, latest.current.points, cell, readCamera(provider.id))
     const measure = () => next.setSize({ w: element.clientWidth, h: element.clientHeight })
     measure()
     if (focusId) {
@@ -101,6 +102,10 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
 
   const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscribe, () => controller?.getSnapshot() ?? EMPTY)
   const { status, pins, view, size } = snapshot
+  // The map reopens where it was left: every settled camera is remembered on this device.
+  useEffect(() => {
+    if (status === 'ready' && size.w > 0) saveCamera(provider.id, view)
+  }, [status, size.w, view, provider.id])
   const dateOf = useMemo(() => new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium', timeZone: 'UTC' }), [locale])
 
   const onKeyDown = (event: KeyboardEvent) => {

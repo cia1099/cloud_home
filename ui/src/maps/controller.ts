@@ -40,11 +40,13 @@ export class MapController {
   /** The person moved the camera: a later resize no longer re-fits all photos. */
   private touched = false
 
-  constructor(provider: MapProvider, points: readonly MapPoint[], cell: number) {
+  /** `start` is where the person left the map last time: the camera opens there and is not re-fitted. */
+  constructor(provider: MapProvider, points: readonly MapPoint[], cell: number, start: MapView | null) {
     this.provider = provider
     this.cell = cell
     this.photos = this.place(points)
-    this.snapshot = { status: 'loading', view: fitView([], { w: 1, h: 1 }, 0, provider.maxZoom), size: { w: 0, h: 0 }, pins: [], bounds: null }
+    this.touched = start !== null
+    this.snapshot = { status: 'loading', view: start ?? fitView([], { w: 1, h: 1 }, 0, provider.maxZoom), size: { w: 0, h: 0 }, pins: [], bounds: null }
   }
 
   private place(points: readonly MapPoint[]): Placed[] {
@@ -128,6 +130,19 @@ export class MapController {
 
   fitAll() {
     this.setView(fitView(this.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1))
+  }
+
+  /** Zooms and moves the map to fit the photos with these ids (ids without a location are ignored). */
+  fitPhotos(ids: ReadonlySet<string>) {
+    const chosen = this.photos.filter((p) => ids.has(p.id))
+    if (chosen.length === 0) return
+    this.touched = true
+    this.setView(fitView(chosen, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1))
+  }
+
+  /** From now on the map moves only when the person moves it (a resize no longer re-fits all photos). */
+  keepView() {
+    this.touched = true
   }
 
   /** Moves the camera by a screen distance (arrow keys, and lifting a point above a phone's sheet). */

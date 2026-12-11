@@ -7,8 +7,6 @@ import { usePhotoStream } from '../photos/usePhotoStream'
 import { ViewControl, type PhotosView } from '../photos/ViewControl'
 import { Wall } from '../photos/Wall'
 
-type Grid = Exclude<PhotosView, 'map'>
-
 /** One layout of the library: its stream is read when it mounts, so By Place is a mount of its own. */
 function Library({ view, onView, mapAvailable, focusId, onOpenMap }: { view: PhotosView; onView: (view: PhotosView) => void; mapAvailable: boolean; focusId: string | null; onOpenMap: (id: string) => void }) {
   const { t } = useI18n()
@@ -36,16 +34,15 @@ function Library({ view, onView, mapAvailable, focusId, onOpenMap }: { view: Pho
 /** Photos mode: every image of the account on one justified, virtualized wall (R-077), by date, by place (R-099), or on a map. */
 export function PhotosPage() {
   const maps = useMaps()
-  // By Date or By Place is remembered on this device; the Map is not, so no map provider is contacted unasked.
-  const [grid, setGrid] = usePreference<Grid>('photos.view', 'date', (raw) => (raw === 'date' || raw === 'place' ? raw : undefined))
-  const [mapOn, setMapOn] = useState(false)
+  // The layout is remembered on this device, the Map included (it still asks before it contacts a provider the first time).
+  // A remembered Map on a box without a map provider opens By Date.
+  const [chosen, setChosen] = usePreference<PhotosView>('photos.view', 'date', (raw) => (raw === 'date' || raw === 'place' || raw === 'map' ? raw : undefined))
   const [focusId, setFocusId] = useState<string | null>(null)
-  const view: PhotosView = mapOn && maps.available ? 'map' : grid
+  const view: PhotosView = chosen === 'map' && !maps.available ? 'date' : chosen
 
   const change = (next: PhotosView) => {
     setFocusId(null)
-    setMapOn(next === 'map')
-    if (next !== 'map') setGrid(next)
+    setChosen(next)
   }
   return (
     <Library
@@ -56,7 +53,7 @@ export function PhotosPage() {
       focusId={focusId}
       onOpenMap={(id) => {
         setFocusId(id)
-        setMapOn(true)
+        setChosen('map')
       }}
     />
   )

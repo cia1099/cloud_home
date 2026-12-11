@@ -10,6 +10,8 @@ export interface AreaBarProps {
   selected: number
   /** Selected photos outside the area. */
   outside: number
+  /** Zooms and moves the map to fit every selected photo. */
+  onShowOutside: () => void
   /** Every photo of the area is selected: Select All in This Area goes away. */
   allSelected: boolean
   /** The person pressed Select (touch): ticks show before anything is selected. */
@@ -79,7 +81,11 @@ export function AreaBar(p: AreaBarProps) {
       )}
       {(p.outside > 0 || showAll) && (
         <div className="sp-note">
-          {p.outside > 0 && <span>{tn('split.outside', p.outside)}</span>}
+          {p.outside > 0 && (
+            <button type="button" className="sp-link" onClick={p.onShowOutside}>
+              {tn('split.outside', p.outside)}
+            </button>
+          )}
           {showAll && (
             <button type="button" className="sp-link" onClick={p.onSelectArea}>
               {t('split.select_area')}

@@ -369,7 +369,7 @@ describe('Map', () => {
     expect(await page.evaluate(() => 'google' in window)).toBe(false)
   })
 
-  test('Turn On loads the provider once, with the key; pins show every geotagged photo; Map is not remembered across a reload', async () => {
+  test('Turn On loads the provider once, with the key; pins show every geotagged photo; the Map is remembered across a reload, at the same position and zoom', async () => {
     const { page, external } = await open(withMaps)
     await openMap(page, withMaps)
     expect(external).toEqual([expect.stringMatching(/^https:\/\/maps\.googleapis\.com\/maps\/api\/js\?key=FAKE_BROWSER_KEY&.*language=en/)])
@@ -377,13 +377,36 @@ describe('Map', () => {
     expect(await page.locator('.mp-chip.noloc').textContent()).toBe(t('map.noloc.other', { n: 2 }))
     expect((await fakeLog(page)).created).toEqual([{ scheme: 'LIGHT', zoom: expect.any(Number), interactive: true }])
     await shot(page, 'r099-map-light', 'R-099')
+    await zoomIn(page)
+    await zoomIn(page)
+    await dragMap(page, -120)
+    await page.waitForTimeout(400) // the camera is remembered once the map has settled
+    const seen = await page.evaluate(() => localStorage.getItem('photos.map'))
+    await page.reload()
+    // The Map opens by itself, in the same place: no grid first, and the map is created at the remembered zoom.
+    await pins(page).first().waitFor()
+    expect(await radio(page, 'map').getAttribute('aria-checked')).toBe('true')
+    const created = (await fakeLog(page)).created
+    expect(created).toHaveLength(1)
+    const saved = JSON.parse(seen!) as { zoom: number }
+    expect(created[0].zoom).toBe(saved.zoom)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('photos.map')!).zoom)).toBe(saved.zoom)
+    // Leaving for a grid is remembered too.
+    await radio(page, 'date').click()
     await page.reload()
     await radio(page, 'date').waitFor()
-    expect(await radio(page, 'date').getAttribute('aria-checked')).toBe('true') // opens in a grid again
+    expect(await radio(page, 'date').getAttribute('aria-checked')).toBe('true')
     expect(await page.locator('.mp-view').count()).toBe(0)
-    // Turned on stays on this device: Map now opens straight to the map.
-    await radio(page, 'map').click()
-    await pins(page).first().waitFor()
+  })
+
+  test('a remembered Map opens By Date on a box without a map provider', async () => {
+    const { page } = await open(noMaps)
+    await page.goto(noMaps.server.url + '/photos')
+    await page.evaluate(() => localStorage.setItem('photos.view', 'map'))
+    await page.reload()
+    await radio(page, 'date').waitFor()
+    expect(await radio(page, 'date').getAttribute('aria-checked')).toBe('true')
+    expect(await page.locator('.mp-view').count()).toBe(0)
   })
 
   test('the map follows the colour scheme and the UI language', async () => {
@@ -728,7 +751,21 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     expect(await barCount(page).textContent()).toBe(selectedText(3))
     expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(1)
     expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 })) // the two from before are still outside
-    expect(await page.locator('.sp-note').getByRole('button').count()).toBe(0) // and everything in this area is selected
+    expect(await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).count()).toBe(0) // and everything in this area is selected
+
+    // A click on the map keeps the selection and moves nothing; the note's button then fits every selected photo (the three of them).
+    const zoomBefore = await lastZoom(page)
+    await page.locator('.mp-wrap').click({ position: { x: 30, y: 200 } })
+    await page.waitForTimeout(400)
+    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    expect(await lastZoom(page)).toBe(zoomBefore)
+    await page.locator('.sp-note').getByRole('button', { name: t('split.outside.other', { n: 2 }) }).click()
+    await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg'])
+    expect(await page.locator('.sp-note').count()).toBe(0) // all of them are in view now
+    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    const fitted = await lastZoom(page)
+    await page.waitForTimeout(500)
+    expect(await lastZoom(page)).toBe(fitted) // and the map stays where it is
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.querySelectorAll('.sp-sel').length === 0)
 
