@@ -144,14 +144,14 @@ describe('R-098 marquee selection', () => {
     await page.mouse.up()
   })
 
-  test('list view has no marquee', async () => {
+  test('list view: a press on a row starts no marquee (the row is dragged, R-085); the box starts in the gutter (r105.test.ts)', async () => {
     const page = await scene(3)
     await page.getByRole('button', { name: translate('en', 'files.view.list'), exact: true }).click()
     await page.locator('.lrow').first().waitFor()
-    const row = (await page.locator('.lrow').first().boundingBox())!
-    await page.mouse.move(row.x + row.width / 2, row.y + 400)
+    const row = (await page.locator('.lrow').nth(1).boundingBox())!
+    await page.mouse.move(row.x + row.width / 2, row.y + 28)
     await page.mouse.down()
-    await page.mouse.move(row.x + 50, row.y + 5, { steps: 6 })
+    await page.mouse.move(row.x + 50, row.y + 120, { steps: 6 })
     expect(await page.locator('.marquee').count()).toBe(0)
     await page.mouse.up()
   })

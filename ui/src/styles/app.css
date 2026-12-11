@@ -271,7 +271,7 @@ h1, h2, h3, p { margin: 0; }
 .ic.flip { transform: rotate(180deg); }
 .lrow { height: 56px; position: relative; transition: background var(--d1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .scroller > .lhead, .window > .vrow > .lrow { margin-inline: 12px; } /* the 12 px gutters are where a selection box starts in the list (R-105) */
-.window > .vrow > .lrow { border-radius: 8px; }
+.window > .vrow > .lrow { width: auto; border-radius: 8px; } /* width: the Collections list rows set 100% */
 .lrow + .lrow::before { content: ""; position: absolute; top: 0; inset-inline: 24px 0; height: 1px; background: var(--line); }
 .lrow:hover { background: rgba(120,120,128,.06); }
 .lrow[aria-selected=true] { background: var(--accent-tint); }

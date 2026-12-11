@@ -308,7 +308,7 @@ describe('phone width', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
     await page.waitForTimeout(700)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await page.getByText(t('photos.selected.one', { n: 1 })).waitFor()
+    await page.locator('.selbar .count', { hasText: t('photos.selected.one', { n: 1 }) }).waitFor()
     await shot(page, 'R-077-phone-selection')
     expect(errors).toEqual([])
     await keepVideo(ctx, page, 'R-077-phone')
