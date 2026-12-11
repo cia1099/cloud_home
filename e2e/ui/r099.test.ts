@@ -954,6 +954,79 @@ describe('Map split view, phone (map on top, draggable photo sheet)', () => {
     expect((await mapPoints(withMaps.server, withMaps.people.erin!)).length).toBe(3)
   })
 
+  test('R-105: press and hold selects a photo of the grid, sliding selects the ones passed and back, the sheet and the map stay; a hold on a selected photo slides to deselect', async () => {
+    const { page } = await open(withMaps, { who: 'dana', phone: true })
+    await openMap(page, withMaps)
+    await tiles(page).first().waitFor()
+    await page.locator('.sp-count').first().click() // the sheet at Full: room for several rows between the edges
+    await page.waitForFunction(() => document.querySelector('.sp-sheet')!.classList.contains('full'))
+    await page.waitForTimeout(500)
+    const sheet = (await page.locator('.sp-sheet').boundingBox())!
+    const moves = (await fakeLog(page)).cameras.length
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+    const centre = async (name: string) => {
+      const b = (await tileOf(page, withMaps, name).boundingBox())!
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    }
+    const slideTo = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+      for (let i = 1; i <= 8; i++) {
+        await touch('touchMove', { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 })
+        await page.waitForTimeout(16)
+      }
+    }
+    const held = await centre('rome-20.jpg')
+    await touch('touchStart', held)
+    await page.waitForTimeout(650)
+    expect(await barCount(page).textContent()).toBe(selectedText(1))
+    await page.locator('.sel-hint').waitFor()
+    const second = await centre('rome-19.jpg') // measured after the header turned into the selection bar
+    await slideTo(held, second)
+    expect(await barCount(page).textContent()).toBe(selectedText(2))
+    await slideTo(second, await centre('rome-20.jpg'))
+    expect(await barCount(page).textContent()).toBe(selectedText(1))
+    await touch('touchEnd')
+    expect(await barCount(page).textContent()).toBe(selectedText(1))
+    expect(await page.locator('.ag-scroll').evaluate((e) => e.scrollTop)).toBe(0)
+    expect((await page.locator('.sp-sheet').boundingBox())!.height).toBe(sheet.height) // the sheet's handle did not take the finger
+    expect((await fakeLog(page)).cameras.length).toBe(moves) // and the map did not move
+    await shot(page, 'phone-light-slide', 'R-105')
+    await tileOf(page, withMaps, 'rome-19.jpg').tap() // a tap toggles while selecting
+    expect(await barCount(page).textContent()).toBe(selectedText(2))
+    const again = await centre('rome-20.jpg')
+    await touch('touchStart', again) // already selected: the slide deselects
+    await page.waitForTimeout(650)
+    await slideTo(again, await centre('rome-19.jpg'))
+    await touch('touchEnd')
+    await page.waitForFunction(() => document.querySelectorAll('.ag-t[aria-selected="true"]').length === 0)
+  })
+
+  test('R-105: a box in the grid scrolls it at the bottom edge and reaches photos below the fold; Esc cancels it', async () => {
+    const { page } = await open(withMaps, { who: 'dana' })
+    await openMap(page, withMaps)
+    await tiles(page).first().waitFor()
+    const pane = (await page.locator('.ag-scroll').boundingBox())!
+    const first = (await tiles(page).first().boundingBox())!
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(first.x + first.width / 2, pane.y + pane.height + 30, { steps: 10 })
+    await page.waitForFunction(() => document.querySelector('.ag-scroll')!.scrollTop > 100)
+    await page.keyboard.press('Escape') // the first Esc only cancels the box
+    await page.locator('.sp-sel').waitFor({ state: 'detached' })
+    await page.mouse.up()
+    await page.locator('.ag-scroll').evaluate((e) => (e.scrollTop = 0))
+    const again = (await tiles(page).first().boundingBox())!
+    await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(again.x + again.width / 2, pane.y + pane.height + 30, { steps: 10 })
+    await page.waitForFunction(() => {
+      const e = document.querySelector('.ag-scroll')!
+      return e.scrollTop + e.clientHeight >= e.scrollHeight - 2
+    })
+    await page.mouse.up()
+    expect(await barCount(page).textContent()).toBe(selectedText(23)) // all 23, also Oslo below the fold
+  })
+
   test('dark scheme and Traditional Chinese on a phone, and the grid still follows the map', async () => {
     const { page } = await open(withMaps, { phone: true, scheme: 'dark', locale: 'zh-Hant' })
     await page.goto(withMaps.server.url + '/photos')
