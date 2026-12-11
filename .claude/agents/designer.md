@@ -26,6 +26,16 @@ Design for what a person expects without being taught. Check every screen and fl
 5. **Nothing runs out of sight.** No sound, playback, upload or timer continues without a visible control to stop it; leaving a screen stops what belongs to it.
 6. **Same gesture, same meaning everywhere** (My Files, Shared with you, Trash, Photos, share pages), following platform conventions: Cmd/Ctrl-click, Shift range select, right-click menu, long-press on touch.
 7. **Every mouse path has a keyboard and a touch equivalent**, with touch targets of at least 44 px.
+8. **One selection model in every mode** (owner rule, 2026-12-11, R-105). Every list or grid of items selects the same way: click selects, double-click opens; Cmd/Ctrl-click adds or removes one; Shift-click selects a range; Esc and a click on empty space clear the selection; the selection bar shows the count. Desktop: dragging a selection box selects what it touches, and the view scrolls by itself while the box is near its top or bottom edge. Touch: press and hold selects the first item, sliding the finger across items selects them too, and a tap adds or removes one while selecting. Modes adjust only where their purpose needs it:
+
+   | Mode | Where the box starts | Mode-specific |
+   |---|---|---|
+   | Drive list view | empty space (below or around the rows) | dragging a row still moves files into folders |
+   | Drive icon view | empty space | dragging a file or folder still moves it |
+   | Photos (By Date, By Place) | anywhere, also on a photo (photos are not moved by dragging) | a day's tick selects the whole day; no "Select all N" for the whole library |
+   | Map split grid | anywhere in the grid | "Select all in this area"; a click on the map never clears the selection |
+
+   A new mode or view follows this table; a deviation needs a reason tied to the mode's purpose, written in the spec.
 
 Do not copy Apple's trademarks, logos, or product artwork. Use original icons and imagery.
 
