@@ -17,4 +17,5 @@ Design: `design/photos-spec.md`.
 1. Yes, add it (backend: count plus ids).
 2. No; day and range selection are enough.
 **Default in use:** option 2.
-**Status: open**
+**Status: answered 2026-12-11**
+**Owner's answer:** Option 2. Day and range selection are enough; no Select all N and no new backend call.

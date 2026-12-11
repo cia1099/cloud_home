@@ -17,7 +17,8 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 1. No: only By Date or By Place is remembered per device; Photos always opens as a grid.
 2. Yes: remember Map too and reopen on it.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-11**
+**Owner's answer:** Option 2. Remember the Map like By Date and By Place, reopening at the same position and zoom. If maps are not available on a device, open the grid instead.
 
 ## Q-R099-designer-3: Is the maps choice per person (follows you to other devices) or per device?
 **Context:** R-099 says a user can choose the provider in Settings. Per account follows the person across devices but needs a new backend setting; per device needs nothing new.
@@ -72,4 +73,5 @@ Design: `design/photos-map-spec.md`, mockup `design/mockups/media/photos-map.htm
 1. A click on the map never clears the selection; only a click on empty space in the grid, Esc or *Deselect* does. The selection bar always shows the count and how many are outside the visible area.
 2. A click on the map clears the selection like anywhere else (you select, act, then move on).
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-11**
+**Owner's answer:** Option 1. Also: make the "selected outside this area" note a button that zooms and moves the map to fit all selected photos. Do not move the map automatically while selecting.
