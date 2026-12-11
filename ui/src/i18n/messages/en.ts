@@ -488,6 +488,8 @@ export const en = {
   'photos.selected.one': '{n} selected',
   'photos.selected.other': '{n} selected',
   'photos.deselect': 'Deselect',
+  'sel.hint_slide': 'Slide across photos to select more',
+  'sel.hint_slide_items': 'Slide across items to select more',
   'photos.select_photo': 'Select {name}',
   'photos.select_group': 'Select all photos from {label}',
   'photos.show_in_folder': 'Show in Folder',

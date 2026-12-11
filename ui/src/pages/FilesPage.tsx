@@ -12,6 +12,7 @@ import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
 import { DownloadDialog, MoveDialog } from '../files/Dialogs'
 import { PLACEHOLDER_ID } from '../files/dnd'
+import { SlideHint } from '../files/SlideHint'
 import { useDragSession } from '../files/dragSession'
 import { sharedColor } from '../files/folderColor'
 import { affectsFolder, rangeIds, sortItems, toggleId, type Sort, type SortKey } from '../files/model'
@@ -538,6 +539,7 @@ export function FilesPage() {
             <UploadButton disabled={!online} pickFiles={pickers.pickFiles} pickFolder={pickers.pickFolder} onNewFolder={canCreate ? startCreate : undefined} />
           </>
         )}
+        <SlideHint selecting={selecting} items />
       </div>
 
       {searching && listing.status === 'ready' && items.length > 0 && (

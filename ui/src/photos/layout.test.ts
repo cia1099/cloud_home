@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { anchorAt, aspectOf, breakpointOf, buildLayout, fitBox, groupAt, justify, moveFocus, rowWindow, scrollForAnchor, thumbnailSize, ZOOM_SPECS, type GroupInput } from './layout'
+import { boxOf } from '../files/marquee'
+import { anchorAt, aspectOf, breakpointOf, buildLayout, fitBox, groupAt, justify, moveFocus, rowWindow, scrollForAnchor, thumbnailSize, tilesTouching, ZOOM_SPECS, type GroupInput } from './layout'
 
 const photos = (n: number, aspect = 1.5, prefix = 'p') => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, aspect }))
 
@@ -106,6 +107,20 @@ describe('buildLayout', () => {
     expect(groupAt(layout, 0)).toBe(0)
     expect(groupAt(layout, layout.groups[1].y + 1)).toBe(1)
     expect(groupAt(layout, layout.height)).toBe(2)
+  })
+
+  it('hit-tests a rectangle against photos, also on rows that are far down; headers and placeholder rows hold none', () => {
+    const first = layout.rows[0]
+    const tile = first.tiles![1]
+    const pad = 20
+    const point = { x: pad + tile.x + tile.w / 2, y: first.y + first.h / 2 }
+    expect(tilesTouching(layout, pad, boxOf(point, point))).toEqual([tile.id])
+    expect(tilesTouching(layout, pad, boxOf({ x: 0, y: 0 }, { x: 5, y: spec.header - 1 }))).toEqual([]) // the header
+    expect(tilesTouching(layout, pad, boxOf({ x: pad + 1, y: layout.groups[1].y }, { x: 900, y: layout.groups[2].y - 1 }))).toEqual([]) // an unloaded day
+    const everything = tilesTouching(layout, pad, boxOf({ x: 0, y: 0 }, { x: 5000, y: layout.height }))
+    expect(everything).toHaveLength(12 + 5)
+    expect(everything[0]).toBe('a0')
+    expect(everything.at(-1)).toBe('c4')
   })
 
   it('does not crash on an empty stream', () => {

@@ -77,6 +77,16 @@ export function applyMarquee(base: ReadonlySet<string>, hits: readonly string[],
   return next
 }
 
+/** A touch slide: the reading-order range between the held item (`anchor`) and the one under the finger (`at`) is added to the selection held at press, or removed from it when the held item was already selected. */
+export function slideSelection(base: ReadonlySet<string>, order: readonly string[], anchor: number, at: number, remove: boolean): Set<string> {
+  const next = new Set(base)
+  for (const id of order.slice(Math.min(anchor, at), Math.max(anchor, at) + 1)) {
+    if (remove) next.delete(id)
+    else next.add(id)
+  }
+  return next
+}
+
 export function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   if (a.size !== b.size) return false
   for (const id of a) if (!b.has(id)) return false

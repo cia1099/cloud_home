@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import { applyMarquee, boxOf, clampPoint, edgeSpeed, MARQUEE_SLOP, sameSet, TOUCH_EDGE, type Box, type Point } from './marquee'
+import { applyMarquee, boxOf, clampPoint, edgeSpeed, MARQUEE_SLOP, sameSet, slideSelection, TOUCH_EDGE, type Box, type Point } from './marquee'
 
 /** The rectangle stays this long after release so it can fade out (--d1). */
 const FADE_MS = 180
@@ -103,11 +103,7 @@ export function useDragSelect(options: DragSelectOptions) {
       const hit = hitTest(boxOf(here, here))[0]
       const at = hit === undefined ? undefined : indexes.current.get(hit)
       if (at === undefined) return // between two items: the slide keeps what it had
-      next = new Set(g.base)
-      for (const id of order.slice(Math.min(g.anchor, at), Math.max(g.anchor, at) + 1)) {
-        if (g.remove) next.delete(id)
-        else next.add(id)
-      }
+      next = slideSelection(g.base, order, g.anchor, at, g.remove)
     }
     if (sameSet(next, g.current)) return
     g.current = next

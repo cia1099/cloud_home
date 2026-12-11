@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { applyMarquee, boxOf, clampPoint, edgeSpeed, sameSet, tilesIn, type GridLayout } from './marquee'
+import { applyMarquee, boxOf, clampPoint, edgeSpeed, rowsIn, sameSet, slideSelection, tilesIn, TOUCH_EDGE, type GridLayout } from './marquee'
 
 // 3 columns in 584 px: 24 px padding, 16 px gap, so tiles are 168 px wide at x = 24, 208, 392.
 const layout: GridLayout = { columns: 3, width: 584, padding: 24, gap: 16, top: 20, rowHeight: 212, tileHeight: 196, height: 20 + 4 * 212 }
@@ -64,4 +64,45 @@ describe('edgeSpeed', () => {
     expect(edgeSpeed(50, 0, 100)).toBe(0)
     expect(edgeSpeed(10, 0, 100)).toBeLessThan(0)
   })
+})
+
+describe('rowsIn', () => {
+  // The list: a 36 px header, then rows of 56 px.
+  const at = (top: number, bottom: number, count = 10) => rowsIn(boxOf({ x: 0, y: top }, { x: 5, y: bottom }), 36, 56, count)
+
+  test('a rectangle touches the rows it overlaps, whatever its width', () => {
+    expect(at(100, 100)).toEqual([1])
+    expect(at(90, 150)).toEqual([0, 1, 2])
+  })
+
+  test('the header selects nothing and the count caps the index', () => {
+    expect(at(0, 20)).toEqual([])
+    expect(at(0, 5000, 4)).toEqual([0, 1, 2, 3])
+    expect(at(4000, 5000, 4)).toEqual([])
+  })
+})
+
+describe('slideSelection', () => {
+  const order = ['a', 'b', 'c', 'd', 'e']
+  const base = new Set(['a', 'e'])
+
+  test('adds the range between the held item and the one under the finger, either direction', () => {
+    expect([...slideSelection(base, order, 2, 3, false)].sort()).toEqual(['a', 'c', 'd', 'e'])
+    expect([...slideSelection(base, order, 2, 1, false)].sort()).toEqual(['a', 'b', 'c', 'e'])
+  })
+
+  test('sliding back shrinks it: the range is always recomputed from the selection at press', () => {
+    expect([...slideSelection(base, order, 1, 1, false)].sort()).toEqual(['a', 'b', 'e'])
+  })
+
+  test('a slide that started on a selected item removes the range', () => {
+    expect([...slideSelection(new Set(order), order, 1, 3, true)].sort()).toEqual(['a', 'e'])
+  })
+})
+
+test('a finger gets a wider edge zone than the mouse', () => {
+  expect(TOUCH_EDGE).toBeGreaterThan(48)
+  expect(edgeSpeed(600 - 50, 0, 600)).toBe(0) // 50 px from the bottom: outside the mouse zone ...
+  expect(edgeSpeed(600 - 50, 0, 600, TOUCH_EDGE)).toBeGreaterThan(0) // ... inside the finger's
+  expect(edgeSpeed(600 + TOUCH_EDGE, 0, 600, TOUCH_EDGE)).toBe(20)
 })

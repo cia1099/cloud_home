@@ -1,4 +1,5 @@
 import { Icon } from '../components/Icon'
+import { SlideHint } from '../files/SlideHint'
 import { useI18n } from '../i18n/useI18n'
 
 export interface AreaBarProps {
@@ -60,6 +61,7 @@ export function AreaBar(p: AreaBarProps) {
   const showAll = !p.allSelected && p.count !== null && p.count > 0
   return (
     <div className="sp-sel">
+      <SlideHint selecting />
       <div className="sp-hd" role="toolbar" aria-label={tn('photos.selected', p.selected)}>
         {p.phone ? (
           <button type="button" className="sp-link" onClick={p.onClear}>

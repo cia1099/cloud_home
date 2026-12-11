@@ -488,6 +488,8 @@ export const zhHant: Messages = {
   'photos.selected.one': '已選取 {n} 個項目',
   'photos.selected.other': '已選取 {n} 個項目',
   'photos.deselect': '取消選取',
+  'sel.hint_slide': '滑過照片即可繼續選取',
+  'sel.hint_slide_items': '滑過項目即可繼續選取',
   'photos.select_photo': '選取 {name}',
   'photos.select_group': '選取 {label} 的所有照片',
   'photos.show_in_folder': '在資料夾中顯示',

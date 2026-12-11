@@ -10,6 +10,7 @@ import { Menu, type MenuAnchor } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
 import { usePreference } from '../files/prefs'
+import { SlideHint } from '../files/SlideHint'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { ShareDialog } from '../shares/ShareDialog'
@@ -534,6 +535,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
               {uploadButton}
             </>
           )}
+          <SlideHint selecting={selecting} />
         </div>
         {header}
         <div className="pbody">{body}</div>

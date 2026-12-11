@@ -487,6 +487,8 @@ export const zhHans: Messages = {
   'photos.selected.one': '已选择 {n} 项',
   'photos.selected.other': '已选择 {n} 项',
   'photos.deselect': '取消选择',
+  'sel.hint_slide': '滑过照片即可继续选择',
+  'sel.hint_slide_items': '滑过项目即可继续选择',
   'photos.select_photo': '选择 {name}',
   'photos.select_group': '选择 {label} 的全部照片',
   'photos.show_in_folder': '在文件夹中显示',

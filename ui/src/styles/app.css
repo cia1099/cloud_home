@@ -196,6 +196,9 @@ h1, h2, h3, p { margin: 0; }
 .fpage { height: 100%; display: flex; flex-direction: column; min-height: 0; position: relative; }
 .bar { min-height: var(--bar-h); flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 20px; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
 .bar.sel { background: var(--accent-tint-2); }
+.sel-hint { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 14px; font-size: 13px; color: var(--text-2); }
+.sel-hint span { min-width: 0; flex: 1; }
+.bar > .sel-hint { position: absolute; top: calc(100% + 6px); inset-inline: 12px; width: fit-content; max-width: calc(100% - 24px); z-index: 4; border-radius: 999px; background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); }
 .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 auto; font-size: 17px; letter-spacing: -.02em; overflow: hidden; }
 .crumbs a { padding: 4px 8px; border-radius: 8px; color: var(--text-2); font-weight: 500; white-space: nowrap; }
 .crumbs a:hover { background: rgba(120,120,128,.12); color: var(--text); }
