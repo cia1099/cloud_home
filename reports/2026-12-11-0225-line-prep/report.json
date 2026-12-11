@@ -1,0 +1,105 @@
+{
+  "kind": "weekly",
+  "cover": { "style": "c2", "icon": "swap" },
+  "title": {
+    "en": "LINE approvals: what it takes, and when you want to start",
+    "zh": "LINE 审批：需要准备什么，以及你想何时开始"
+  },
+  "summary": {
+    "en": "Telegram approvals work today. This report lists the minimum you need to add LINE as a second chat app (R-068, still blocked), the setup steps on the LINE side, and what changes in our code. No code has been written. The one real blocker: LINE has no polling, it only delivers messages to a public HTTPS webhook, and the box sits behind a home router with no open port and nginx stays unchanged. My recommendation is a small free Cloudflare Worker relay, so the box still only makes outgoing connections. You decide when to start in A-018.",
+    "zh": "Telegram 审批现在已可用。本报告列出把 LINE 作为第二个聊天应用（R-068，目前仍处于阻塞）所需的最低条件、LINE 一侧的设置步骤，以及我们代码要改什么。尚未写任何代码。唯一真正的阻碍：LINE 没有轮询方式，只会把消息推送到一个公开的 HTTPS webhook，而设备在家用路由器后面、不开放端口，nginx 也不改。我建议用一个免费的小型 Cloudflare Worker 中转，让设备仍然只发起对外连接。何时开始由你在 A-018 中决定。"
+  },
+  "chip": {
+    "tone": "warn",
+    "icon": "check",
+    "text": { "en": "R-068 · A-018 open", "zh": "R-068 · A-018 待决" }
+  },
+  "sections": [
+    {
+      "id": "minimum",
+      "title": { "en": "Minimum you need", "zh": "最低需要准备的东西" },
+      "component": "kpis",
+      "data": {
+        "items": [
+          { "label": { "en": "LINE accounts", "zh": "LINE 账号" }, "value": 1, "sub": { "en": "your personal LINE, used to sign in to LINE Business ID", "zh": "你的个人 LINE，用于登录 LINE Business ID" } },
+          { "label": { "en": "Official Account", "zh": "官方账号" }, "value": { "en": "Free plan", "zh": "免费方案" }, "sub": { "en": "LINE Official Account, the light (free) plan", "zh": "LINE 官方账号，轻用量（免费）方案" } },
+          { "label": { "en": "Secrets on the box", "zh": "设备上的密钥" }, "value": 2, "sub": { "en": "channel secret and channel access token", "zh": "Channel secret 与 channel access token" } },
+          { "label": { "en": "Public HTTPS URL", "zh": "公开 HTTPS 地址" }, "value": 1, "sub": { "en": "the webhook; this is the decision in A-018", "zh": "即 webhook；这是 A-018 要决定的事" } }
+        ]
+      }
+    },
+    {
+      "id": "line-side",
+      "title": { "en": "Setup on the LINE side (about 15 minutes, free)", "zh": "LINE 一侧的设置（约 15 分钟，免费）" },
+      "intro": {
+        "en": "These are the steps you would do yourself when we start. Nothing here needs code. A full guide with screenshots goes to the Setup page and the wiki when the work begins.",
+        "zh": "开始时由你自己完成这些步骤，不需要写代码。开工时会在“设置”页和 wiki 上发布带截图的完整指南。"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "**1. LINE Business ID.** Sign in at the LINE for Business site with your personal LINE account. No company papers are needed for an unverified account.", "zh": "**1. LINE Business ID。** 用你的个人 LINE 账号登录 LINE for Business 网站。未认证账号不需要任何公司资料。" },
+          { "en": "**2. Create a LINE Official Account** in LINE Official Account Manager (region Taiwan, name for example “Cloud Home”). Keep the free light plan.", "zh": "**2. 创建 LINE 官方账号**：在 LINE Official Account Manager 中创建（地区选台湾，名称例如“Cloud Home”），保持免费的轻用量方案。" },
+          { "en": "**3. Turn on the Messaging API** in the Official Account's settings and create a provider when asked. Since September 2024 this is the only way to get a Messaging API channel; the LINE Developers Console can no longer create one directly.", "zh": "**3. 启用 Messaging API**：在官方账号设置中开启，并按提示创建 provider。自 2024 年 9 月起这是取得 Messaging API channel 的唯一途径，LINE Developers Console 已不能直接创建。" },
+          { "en": "**4. Copy two values** from the LINE Developers Console (same LINE login): the **channel secret** (Basic settings) and a **long-lived channel access token** (Messaging API tab, Issue). Both are passwords; they go into the box's private chat settings file, never into the repo or this site.", "zh": "**4. 复制两个值**：在 LINE Developers Console（同一个 LINE 登录）中取得 **channel secret**（Basic settings）和 **长期 channel access token**（Messaging API 页，点 Issue）。两者都等同密码，只放进设备上私有的聊天设置文件，绝不进仓库或本网站。" },
+          { "en": "**5. Response settings** in Official Account Manager: turn **Webhook on**, turn **auto-reply and greeting messages off** (otherwise LINE answers before the box does), and turn off joining groups.", "zh": "**5. 回应设置**（Official Account Manager）：**开启 Webhook**，**关闭自动回应和加入好友的欢迎消息**（否则 LINE 会抢在设备之前回复），并关闭加入群组。" },
+          { "en": "**6. Webhook URL**: paste the public HTTPS address we create (A-018), press Verify; LINE needs a certificate from a public authority (Let's Encrypt or Cloudflare is fine), TLS 1.2 or later.", "zh": "**6. Webhook URL**：填入我们建立的公开 HTTPS 地址（A-018），点 Verify；LINE 要求公开机构签发的证书（Let's Encrypt 或 Cloudflare 均可），TLS 1.2 或以上。" },
+          { "en": "**7. Add the bot as a friend** with its QR code or basic ID (looks like `@123abcde`), then send the pairing code, the same way as `/pair <code>` in Telegram.", "zh": "**7. 加机器人为好友**：扫它的 QR 码或搜索基本 ID（形如 `@123abcde`），然后发送配对码，与 Telegram 的 `/pair <配对码>` 相同。" }
+        ]
+      }
+    },
+    {
+      "id": "webhook",
+      "title": { "en": "The blocker: how LINE reaches the box", "zh": "阻碍：LINE 如何联系到设备" },
+      "intro": {
+        "en": "Telegram lets the box ask “anything new?” (long polling), so the box never needs to be reachable. LINE only pushes each message to a public HTTPS URL and has no polling at all. Your rules: no open port at home, nginx unchanged.",
+        "zh": "Telegram 允许设备主动询问“有新消息吗？”（长轮询），所以设备不需要能被外部访问。LINE 只会把每条消息推送到一个公开的 HTTPS 地址，完全没有轮询方式。你的规则：家里不开放端口，nginx 不改。"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          { "tone": "info", "title": { "en": "Option A (recommended): Cloudflare Worker relay", "zh": "方案 A（推荐）：Cloudflare Worker 中转" }, "text": { "en": "A tiny Worker (about 100 lines, kept in this repo) gets a free `*.workers.dev` HTTPS address, checks LINE's signature with the channel secret, and holds the events in a queue. The box polls the Worker outbound, exactly like it polls Telegram today, and sends replies straight to LINE. No port at home, no nginx change, no own domain needed. Needs: a free Cloudflare account. The free Workers plan (100,000 requests a day) covers polling every few seconds.", "zh": "一个很小的 Worker（约 100 行，代码放在本仓库）取得免费的 `*.workers.dev` HTTPS 地址，用 channel secret 校验 LINE 的签名，并把事件存在队列里。设备从外向内轮询 Worker，与现在轮询 Telegram 完全一样，回复则直接发给 LINE。家里不开端口、不改 nginx、不需要自己的域名。需要：一个免费的 Cloudflare 账号。免费 Workers 方案（每天 100,000 次请求）足够每几秒轮询一次。" } },
+          { "tone": "risk", "title": { "en": "Option B: Cloudflare Tunnel on the box", "zh": "方案 B：在设备上运行 Cloudflare Tunnel" }, "text": { "en": "`cloudflared` runs next to Cloud Home and publishes only the webhook path. Also no open port, but LINE's requests then reach the box itself, the tunnel is one more service to install and update on every box, and it needs a domain whose DNS is managed by Cloudflare.", "zh": "`cloudflared` 与 Cloud Home 一起运行，只公开 webhook 路径。同样不开端口，但 LINE 的请求会直接到达设备本身；每台设备要多安装、更新一个服务；还需要一个由 Cloudflare 管理 DNS 的域名。" } },
+          { "tone": "block", "title": { "en": "Ruled out", "zh": "已排除" }, "text": { "en": "Port forwarding on the router (opens the home network), a webhook on the report server (needs an nginx change), and ngrok-style test tunnels (URL changes, not for daily use).", "zh": "路由器端口转发（会暴露家庭网络）、在报告服务器上接 webhook（需要改 nginx）、ngrok 一类测试隧道（地址会变，不适合日常使用）。" } }
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "title": { "en": "What changes in our code", "zh": "我们的代码要改什么" },
+      "intro": {
+        "en": "The chat core was built provider-neutral (one `ChatProvider` trait), so pairing, approvals, the outbox, reminders, alerts, password reset and member links stay as they are. LINE differs from Telegram in these places:",
+        "zh": "聊天核心本来就与提供方无关（一个 `ChatProvider` trait），所以配对、审批、发件箱、提醒、告警、重设密码和成员绑定都保持不变。LINE 与 Telegram 的不同之处："
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "**No message editing.** Telegram replaces the Approve/Deny message with “Approved by …”; LINE cannot edit a sent message. The box will send a short follow-up instead. Buttons stay visible on the old message but do nothing: their tokens are already single-use.", "zh": "**不能编辑消息。** Telegram 会把“批准/拒绝”消息改成“已由……批准”；LINE 不能编辑已发出的消息。设备会改为再发一条简短的后续消息。旧消息上的按钮仍会显示但不再起作用：它们的令牌本来就只能用一次。" },
+          { "en": "**Buttons** become LINE postback buttons (up to 4 per message, enough for Approve/Deny). There is no “button answered” call, so that step is skipped.", "zh": "**按钮**改为 LINE 的 postback 按钮（每条消息最多 4 个，批准/拒绝足够）。LINE 没有“应答按钮点击”的接口，这一步省略。" },
+          { "en": "**Commands** arrive as plain text; `/pair 123456` typed into LINE works the same. Group chats are ignored, as today.", "zh": "**指令**以普通文本到达；在 LINE 里输入 `/pair 123456` 效果相同。群聊照旧忽略。" },
+          { "en": "**Links to the bot** use the add-friend link (`line.me/R/ti/p/@…`) instead of a `t.me` link; LINE cannot carry a code inside the link, so members type their code once after adding the bot.", "zh": "**指向机器人的链接**改用加好友链接（`line.me/R/ti/p/@…`），而不是 `t.me` 链接；LINE 无法在链接里携带配对码，成员加好友后需手动输入一次代码。" },
+          { "en": "**Settings:** `CHAT_PROVIDER` gains the value `line`, plus the channel secret, the access token and the relay address. Today the box runs one chat app at a time; running Telegram and LINE together is a bigger change (question 2 in A-018).", "zh": "**设置：** `CHAT_PROVIDER` 新增取值 `line`，另加 channel secret、access token 和中转地址。目前设备一次只运行一个聊天应用；Telegram 与 LINE 同时运行是更大的改动（A-018 的第 2 个问题）。" },
+          { "en": "**Work:** backend (LINE provider, settings, tests with the fake provider), the Worker relay with its own tests, web app (LINE link and QR on the chat-link pages), a Setup guide on this site and the wiki, then a real test with your account. A rough size: the same as the Telegram phase B provider, about 3 to 4 team days.", "zh": "**工作量：** 后端（LINE 提供方、设置、用假提供方测试）、Worker 中转及其测试、网页（聊天绑定页显示 LINE 链接和 QR 码）、本站与 wiki 的设置指南，最后用你的账号做真实测试。粗略规模与 Telegram 第 B 阶段的提供方相当，约 3 到 4 个团队工作日。" }
+        ]
+      }
+    },
+    {
+      "id": "cost",
+      "title": { "en": "Cost and limits, and what I could not confirm", "zh": "费用与限制，以及我未能确认的部分" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "Replies to a message you just sent are free and uncounted. Messages the box starts by itself (a new sign-up, an alert, a reminder) are “push” messages and count against the Official Account's monthly free quota.", "zh": "对你刚发来的消息做出的回复免费且不计数。设备主动发起的消息（新注册、告警、提醒）属于“推送”消息，会计入官方账号每月的免费额度。" },
+          { "en": "The free light plan in Taiwan had 200 free messages a month under the rules from 2023. LINE announced plan changes from November 2026 and I could not read the new numbers from an official page. Please check the current quota in Official Account Manager before we start. A family box sends a few pushes a week, far below 200.", "zh": "台湾免费的轻用量方案按 2023 年起的规则每月有 200 则免费消息。LINE 宣布自 2026 年 11 月起调整方案，我无法从官方页面读到新的数字。请在开始前到 Official Account Manager 中查看当前额度。一台家庭设备每周只推送几则，远低于 200。" },
+          { "en": "Cloudflare Worker free plan: 100,000 requests a day; the relay needs well under a third of that.", "zh": "Cloudflare Worker 免费方案：每天 100,000 次请求；中转所需远低于其三分之一。" }
+        ]
+      }
+    },
+    {
+      "id": "decision",
+      "title": { "en": "Needs your decision", "zh": "需要你的决定" },
+      "component": "decisions",
+      "data": { "ids": ["A-018"] }
+    }
+  ]
+}

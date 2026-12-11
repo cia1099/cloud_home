@@ -188,3 +188,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。代价是重置后你自己的每台设备会各收到一次提醒（或需点一次批准）。
 - zh 经理建议: 同意。重置通常发生在怀疑泄露之后，多一次提醒代价很小。
 - zh If approved: 后端工程师让重置清除该用户的已知设备并加测试，我再汇报。 zh If denied: 不改代码；R-092 的测试已证明现有行为。
+
+### A-018 [ ] LINE approvals (R-068): when to start, and how LINE reaches the box — 2026-12-11 — requested by manager
+- What: three answers unblock R-068. (1) **When:** start now, or name a later point (for example after R-099 is accepted). (2) **One app or both:** LINE replaces Telegram on a box (`CHAT_PROVIDER=line`, small change), or Telegram and LINE run at the same time (bigger change in the chat core). (3) **Webhook:** Option A, a free Cloudflare Worker relay that the box polls outbound (recommended), or Option B, Cloudflare Tunnel on the box. Requirements and setup steps are in report 2026-12-11-0225-line-prep.
+- Why: LINE has no polling; it only delivers to a public HTTPS webhook. The box has no open port and nginx stays unchanged, so something public has to hold the messages for the box.
+- Risk: low. Option A needs your free Cloudflare account and keeps the box outbound-only; LINE secrets stay on the box and in the Worker's secret store, never in the repo. Push messages count against the LINE free monthly quota (check the current number in Official Account Manager).
+- Manager recommendation: Option A, one app per box first (LINE or Telegram), start when you have 15 minutes for the LINE-side setup.
+- If approved: I move R-068 from blocked to todo with your answers, delegate the LINE provider and the relay to backend-engineer, the chat-link page to frontend-engineer, the Setup guide to frontend-engineer, and ask you for the real-account test at the end. If denied: R-068 stays blocked; nothing changes.
+- zh title: LINE 审批（R-068）：何时开始，以及 LINE 如何联系到设备
+- zh What: 三个回答即可解除 R-068 的阻塞。(1) **何时：** 现在开始，或指定一个之后的时间点（例如 R-099 验收之后）。(2) **一个还是两个应用：** 在一台设备上用 LINE 替代 Telegram（`CHAT_PROVIDER=line`，改动小），或 Telegram 与 LINE 同时运行（聊天核心改动较大）。(3) **Webhook：** 方案 A，设备从外向内轮询的免费 Cloudflare Worker 中转（推荐）；或方案 B，在设备上运行 Cloudflare Tunnel。所需条件与设置步骤见报告 2026-12-11-0225-line-prep。
+- zh Why: LINE 没有轮询方式，只会推送到公开的 HTTPS webhook。设备不开放端口，nginx 也不改，所以需要一个公开的地方替设备暂存消息。
+- zh Risk: 低。方案 A 需要你的免费 Cloudflare 账号，设备仍只发起对外连接；LINE 密钥只存放在设备和 Worker 的密钥存储中，绝不进仓库。推送消息会计入 LINE 每月免费额度（请在 Official Account Manager 查看当前数字）。
+- zh 经理建议: 方案 A，先每台设备一个应用（LINE 或 Telegram），在你有 15 分钟完成 LINE 一侧设置时开始。
+- zh If approved: 我把 R-068 从阻塞改为待办并写入你的回答，LINE 提供方与中转交给后端工程师，聊天绑定页与设置指南交给前端工程师，最后请你用真实账号测试。 zh If denied: R-068 保持阻塞，什么都不变。
