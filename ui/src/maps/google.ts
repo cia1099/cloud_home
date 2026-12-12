@@ -3,7 +3,7 @@ import type { Locale } from '../i18n/locale'
 import { roadBounds } from './area'
 import { loadScript } from './loadScript'
 import { toRoad } from './gcj02'
-import { roadPosition, type MapProvider } from './provider'
+import { rejectionSignal, roadPosition, type MapProvider } from './provider'
 
 // The few members of the Google Maps JavaScript API used here (the SDK ships no npm types we depend on).
 interface GoogleMap {
@@ -34,9 +34,12 @@ const LANGUAGE: Record<Locale, string> = { en: 'en', 'zh-Hans': 'zh-CN', 'zh-Han
 const MAX_ZOOM = 19
 
 let sdk: Promise<GoogleNamespace> | null = null
+const rejected = rejectionSignal()
 
 /** The SDK's language is fixed by its first load; a later change of the interface language shows after a reload. */
 function loadSdk(key: string, lang: Locale): Promise<GoogleNamespace> {
+  // Google calls this global when the key is refused (referrer not allowed, API not enabled, billing); the map then stays grey.
+  ;(window as unknown as { gm_authFailure?: () => void }).gm_authFailure = rejected.raise
   sdk ??= loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&language=${LANGUAGE[lang]}`).then(
     () => (window as unknown as { google: GoogleNamespace }).google,
     (error: unknown) => {
@@ -54,6 +57,7 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
     maxZoom: MAX_ZOOM,
     position: roadPosition,
     bounds: roadBounds,
+    onKeyRejected: rejected.listen,
     load: async () => {
       namespace = await loadSdk(config.api_key, lang)
     },

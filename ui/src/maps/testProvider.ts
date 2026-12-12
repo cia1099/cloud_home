@@ -1,8 +1,9 @@
 import { roadBounds } from './area'
-import { roadPosition, type MapHandle, type MapOptions, type MapProvider } from './provider'
+import { rejectionSignal, roadPosition, type MapHandle, type MapOptions, type MapProvider } from './provider'
 
 /** A provider that draws nothing: it records what the controller asks of it, and stands in for Google Maps or AMap. */
 export function fakeProvider(options: { failLoad?: boolean } = {}) {
+  const rejected = rejectionSignal()
   const log: string[] = []
   const handles: { options: MapOptions; settle: () => void; view: MapOptions['view'] }[] = []
   const provider: MapProvider = {
@@ -12,6 +13,7 @@ export function fakeProvider(options: { failLoad?: boolean } = {}) {
     bounds: roadBounds,
     reverseGeocode: () => Promise.resolve({ title: 'Fake Square', address: '1 Fake Street' }),
     directionsUrl: () => 'https://fake.test/dir',
+    onKeyRejected: rejected.listen,
     load: () => {
       log.push('load')
       return options.failLoad ? Promise.reject(new Error('blocked')) : Promise.resolve()
@@ -35,5 +37,5 @@ export function fakeProvider(options: { failLoad?: boolean } = {}) {
       return handle
     },
   }
-  return { provider, log, handles }
+  return { provider, log, handles, rejectKey: rejected.raise }
 }

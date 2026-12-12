@@ -120,7 +120,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   const visible = useMemo(() => (hidden.size === 0 ? points : points.filter((p) => !hidden.has(p.id))), [points, hidden])
 
   // The area: what the map shows once it has stopped moving. Without a map the grid shows every geotagged photo.
-  const down = status === 'failed' && online
+  const down = status === 'rejected' || (status === 'failed' && online)
   const settled = useSettled(snapshot.bounds, SETTLE_MS)
   const [held, setHeld] = useState<Bounds | null>(null)
   const bounds = down ? WORLD : (held ?? settled)

@@ -22,8 +22,10 @@ export function MiniMap({ provider, id, gps, onOpen }: { provider: MapProvider; 
       },
       () => alive && setFailed(true),
     )
+    const stop = provider.onKeyRejected(() => setFailed(true))
     return () => {
       alive = false
+      stop()
       handle?.destroy()
     }
   }, [provider, id, gps, locale])

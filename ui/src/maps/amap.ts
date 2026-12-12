@@ -2,7 +2,7 @@ import type { ProviderConfig } from '../api/maps'
 import { roadBounds } from './area'
 import { loadScript } from './loadScript'
 import { toRoad } from './gcj02'
-import { roadPosition, type MapProvider } from './provider'
+import { rejectionSignal, roadPosition, type MapProvider } from './provider'
 
 // The few members of AMap JS API 2.0 used here.
 interface AMapMap {
@@ -19,7 +19,7 @@ interface AMapRegeocode {
 }
 
 interface AMapGeocoder {
-  getAddress: (at: [number, number], done: (status: string, result: { regeocode?: AMapRegeocode }) => void) => void
+  getAddress: (at: [number, number], done: (status: string, result: { regeocode?: AMapRegeocode } | string) => void) => void
 }
 
 interface AMapNamespace {
@@ -30,24 +30,38 @@ interface AMapNamespace {
 
 const MAX_ZOOM = 18
 
+/** What AMap answers when it refuses the key, the domain or the security code (its web-service error codes). */
+const KEY_ERRORS = /^(INVALID_USER_KEY|USERKEY_PLAT_NOMATCH|INVALID_USER_DOMAIN|INVALID_USER_SCODE|USER_KEY_RECYCLED)/
+
 /** Sets up the security configuration first (the server adds the secret code to proxied calls), then loads the SDK. */
 export function amapProvider(config: ProviderConfig): MapProvider {
+  const rejected = rejectionSignal()
+  /** The map script loads even with a refused key and the map just stays blank, so one lookup of a fixed point (no photo data) tells. */
+  const checkKey = () => {
+    const AMap = (window as unknown as { AMap: AMapNamespace }).AMap
+    AMap.plugin(['AMap.Geocoder'], () =>
+      new AMap.Geocoder({}).getAddress([116.397, 39.909], (status, result) => {
+        if (status === 'error' && typeof result === 'string' && KEY_ERRORS.test(result)) rejected.raise()
+      }),
+    )
+  }
   return {
     id: 'amap',
     maxZoom: MAX_ZOOM,
     position: roadPosition,
     bounds: roadBounds,
+    onKeyRejected: rejected.listen,
     load: () => {
       const target = window as unknown as { _AMapSecurityConfig?: { serviceHost: string } }
       target._AMapSecurityConfig = { serviceHost: location.origin + (config.service_path ?? '') }
-      return loadScript(`https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(config.api_key)}`)
+      return loadScript(`https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(config.api_key)}`).then(checkKey)
     },
     reverseGeocode: async (wgs) => {
       const AMap = (window as unknown as { AMap: AMapNamespace }).AMap
       await new Promise<void>((resolve) => AMap.plugin(['AMap.Geocoder'], resolve))
       const road = toRoad(wgs)
       const found = await new Promise<AMapRegeocode>((resolve, reject) =>
-        new AMap.Geocoder({}).getAddress([road.lng, road.lat], (status, result) => (status === 'complete' && result.regeocode?.formattedAddress ? resolve(result.regeocode) : reject(new Error(status)))),
+        new AMap.Geocoder({}).getAddress([road.lng, road.lat], (status, result) => (status === 'complete' && typeof result !== 'string' && result.regeocode?.formattedAddress ? resolve(result.regeocode) : reject(new Error(status)))),
       )
       const { neighborhood, township, district } = found.addressComponent
       return { title: neighborhood || township || district || null, address: found.formattedAddress }
