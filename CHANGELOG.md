@@ -165,6 +165,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (`config.registration_mode`).
 
 ### Changed
+- **The web app sends `Referrer-Policy: strict-origin-when-cross-origin` (R-099).** It was
+  `no-referrer`; a Google Maps key restricted to websites needs a referrer. Cross-site
+  requests carry only the origin, so share and reset tokens in paths still never leave the box.
 - **Photos remembers the Map (R-099).** Like By Date and By Place, the Map is kept per
   device and reopens at the same position and zoom (a box without a map provider opens
   By Date). In the selection bar, the "selected photos are outside this area" note is a
