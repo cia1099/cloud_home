@@ -9,7 +9,7 @@ Design: `design/selection-spec.md`.
 2. Do nothing in Photos (the shortcut works only in Drive and in the Map grid).
 3. Select all loaded photos, as built today.
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-12** — owner: Option 1. Cmd/Ctrl+A means "select all in the current group" everywhere: the folder in Drive, the area in Map, the focused day (or place section) in Photos. The selection bar must show what was selected, e.g. "24 selected · Thu, Dec 5".
 
 ## Q-R105-designer-2: Should the remembered Photos view (including the Map position) follow you to other devices?
 **Context:** You decided Photos remembers By Date, By Place or Map and reopens the map at the same position and zoom. Per device needs nothing new; per account would also carry it to your phone and needs a small backend setting.
@@ -17,4 +17,4 @@ Design: `design/selection-spec.md`.
 1. Per device (browser storage only).
 2. Per account (needs a small backend setting).
 **Default in use:** option 1.
-**Status: open**
+**Status: answered 2026-12-12** — owner: Option 1: per device.

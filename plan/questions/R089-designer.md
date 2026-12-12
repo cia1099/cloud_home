@@ -8,4 +8,4 @@ Design: `design/reviews/interaction-audit.md`.
 1. Open the item menu, whose first row is *Select* (iOS style).
 2. Start selection directly (Android style).
 **Default in use:** option 1 in My Files and Photos.
-**Status: open**
+**Status: answered 2026-12-12** — owner: Option 2, adapted by device as R-105 does. On touch, a long press on an item starts selecting (then slide to select more) in My File, Trash, Shared with you and Photos; the item menu is the "..." button. Long press on empty space keeps the area menu. Desktop: right-click menu as built.
