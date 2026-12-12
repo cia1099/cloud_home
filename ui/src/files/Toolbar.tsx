@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -92,31 +92,21 @@ export function ViewToggle({ view, onChange }: { view: View; onChange: (view: Vi
   )
 }
 
-/** Replaces the toolbar while something is selected (accent tint). */
+/** Replaces the toolbar while something is selected (accent tint); the page supplies the actions of what is selected. */
 export function SelectionBar({
   count,
   group,
-  single,
   quiet,
-  onDownload,
-  onShare,
-  onRename,
-  onMove,
-  onTrash,
   onClear,
+  children,
 }: {
   count: number
   /** The folder, when Select All took everything in it: "24 selected · Documents". */
   group?: string
-  single: boolean
   /** Not a live region while a marquee drag runs: the count is announced once at its end. */
   quiet: boolean
-  onDownload: () => void
-  onShare: () => void
-  onRename: () => void
-  onMove: () => void
-  onTrash: () => void
   onClear: () => void
+  children: ReactNode
 }) {
   const { t, tn } = useI18n()
   return (
@@ -124,32 +114,7 @@ export function SelectionBar({
       <span className="count" role={quiet ? undefined : 'status'}>
         {group ? t('sel.in_group', { count: tn('files.selected', count), group }) : tn('files.selected', count)}
       </span>
-      <div className="acts">
-        <button type="button" className="abtn" onClick={onDownload}>
-          <Icon name="download" size={18} />
-          {t('download.action')}
-        </button>
-        {single && (
-          <button type="button" className="abtn" onClick={onShare}>
-            <Icon name="share" size={18} />
-            {t('share.action')}
-          </button>
-        )}
-        {single && (
-          <button type="button" className="abtn" onClick={onRename}>
-            <Icon name="edit" size={18} />
-            {t('files.rename')}
-          </button>
-        )}
-        <button type="button" className="abtn" onClick={onMove}>
-          <Icon name="move" size={18} />
-          {t('files.move')}
-        </button>
-        <button type="button" className="abtn dng" onClick={onTrash}>
-          <Icon name="trash" size={18} />
-          {t('files.delete')}
-        </button>
-      </div>
+      <div className="acts">{children}</div>
       <span className="grow" />
       <button type="button" className="abtn" onClick={onClear}>
         {t('files.deselect')}

@@ -16,7 +16,9 @@ const i18n = (locale: Locale): I18n => ({
 const render = (group: string | undefined, locale: Locale = 'en') =>
   renderToStaticMarkup(
     <I18nContext value={i18n(locale)}>
-      <SelectionBar count={24} group={group} single={false} quiet={false} onDownload={() => undefined} onShare={() => undefined} onRename={() => undefined} onMove={() => undefined} onTrash={() => undefined} onClear={() => undefined} />
+      <SelectionBar count={24} group={group} quiet={false} onClear={() => undefined}>
+        <button type="button">Action</button>
+      </SelectionBar>
     </I18nContext>,
   )
 
@@ -24,6 +26,9 @@ describe('the selection bar', () => {
   it('names the folder when Select All took everything in it', () => {
     expect(render('Documents')).toContain('24 selected · Documents')
     expect(render('資料', 'zh-Hant')).toContain(' · 資料')
+  })
+  it('shows the actions the page gives it', () => {
+    expect(render(undefined)).toContain('Action')
   })
   it('shows only the count otherwise', () => {
     expect(render(undefined)).not.toContain('·')

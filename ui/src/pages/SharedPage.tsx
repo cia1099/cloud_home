@@ -6,11 +6,13 @@ import { receivedMedia } from '../api/media'
 import { listReceived, listShares, markSeen, receivedDownloadUrl, receivedRawUrl, revokeShare, type ReceivedShare, type Share } from '../api/shares'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
+import { useRowSelection } from '../components/rowSelection'
 import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
 import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
+import { SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
 import { mediaKind, type MediaSource } from '../preview/model'
 import { Preview } from '../preview/Preview'
@@ -19,6 +21,14 @@ import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
 
 const ROW_HEIGHT = 76
+const NO_OWN: OwnShare[] = []
+const NO_RECEIVED: ReceivedShare[] = []
+/** A pause between the downloads of one selection, so the browser takes them as separate user-started files. */
+const DOWNLOAD_GAP_MS = 250
+
+const ownKey = (entry: OwnShare) => entry.share.id
+const receivedKey = (item: ReceivedShare) => item.id
+const canDownload = (item: ReceivedShare) => item.file_type === 'file' && item.can_download
 
 interface OwnShare {
   share: Share
@@ -166,7 +176,7 @@ export function SharedPage() {
   const tab = params.get('tab') === 'with' ? 'with' : 'by'
   const own = useRemote(loadOwn)
   const received = useRemote(listReceived)
-  const [stopping, setStopping] = useState<OwnShare | null>(null)
+  const [stopping, setStopping] = useState<OwnShare[] | null>(null)
   const [previewing, setPreviewing] = useState<ReceivedShare | null>(null)
 
   const reloadOwn = own.reload
@@ -181,44 +191,79 @@ export function SharedPage() {
   const choose = useCallback((next: 'by' | 'with') => setParams(next === 'with' ? { tab: 'with' } : {}, { replace: true }), [setParams])
 
   const active = tab === 'with' ? received : own
+  const ownRows = own.state.status === 'ready' ? own.state.data : NO_OWN
+  const receivedRows = received.state.status === 'ready' ? received.state.data : NO_RECEIVED
+  const order = useMemo(() => (tab === 'with' ? receivedRows.map(receivedKey) : ownRows.map(ownKey)), [tab, ownRows, receivedRows])
+  const selection = useRowSelection(order, !previewing && !stopping)
+  const pickedOwn = tab === 'by' ? ownRows.filter((entry) => selection.selected.has(ownKey(entry))) : NO_OWN
+  const pickedReceived = tab === 'with' ? receivedRows.filter((item) => selection.selected.has(item.id)) : NO_RECEIVED
+  const picked = pickedOwn.length + pickedReceived.length
+  const downloadable = pickedReceived.filter(canDownload)
+
+  const downloadPicked = async () => {
+    for (const item of downloadable) {
+      const link = document.createElement('a')
+      link.href = receivedDownloadUrl(item.id, item.file_id)
+      link.download = ''
+      link.click()
+      if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
+      await new Promise((resolve) => window.setTimeout(resolve, DOWNLOAD_GAP_MS))
+    }
+  }
   let body
   if (active.state.status === 'loading') body = <ListSkeleton />
   else if (active.state.status === 'error') body = <LoadError error={active.state.error} onRetry={active.reload} />
   else if (tab === 'by') {
-    const rows = (own.state.status === 'ready' ? own.state.data : [])
-    body = rows.length === 0 ? (
+    body = ownRows.length === 0 ? (
       <StateView icon="share" tone="gray" title={t('shared.by.empty.title')} text={t('shared.by.empty.text')} />
     ) : (
-      <VirtualRows items={rows} rowHeight={ROW_HEIGHT} itemKey={(entry) => entry.share.id} label={t('shared.tab.by')} render={(entry) => <OwnRow entry={entry} onStop={setStopping} />} />
+      <VirtualRows items={ownRows} rowHeight={ROW_HEIGHT} itemKey={ownKey} label={t('shared.tab.by')} selection={selection} render={(entry) => <OwnRow entry={entry} onStop={(entry) => setStopping([entry])} />} />
     )
   } else {
-    const rows = received.state.status === 'ready' ? received.state.data : []
-    body = rows.length === 0 ? (
+    body = receivedRows.length === 0 ? (
       <StateView icon="users" tone="gray" title={t('shared.with.empty.title')} text={t('shared.with.empty.text')} />
     ) : (
-      <VirtualRows items={rows} rowHeight={ROW_HEIGHT} itemKey={(item) => item.id} label={t('shared.tab.with')} render={(item) => <ReceivedRow item={item} onOpened={reloadReceived} onPreview={setPreviewing} />} />
+      <VirtualRows items={receivedRows} rowHeight={ROW_HEIGHT} itemKey={receivedKey} label={t('shared.tab.with')} selection={selection} render={(item) => <ReceivedRow item={item} onOpened={reloadReceived} onPreview={setPreviewing} />} />
     )
   }
 
   return (
     <div className="lpage">
-      <div className="phead">
-        <h1 className="h1">{t('shared.title')}</h1>
-        <div className="seg" role="tablist" aria-label={t('shared.tabs')}>
-          <button type="button" role="tab" id="tab-by" aria-selected={tab === 'by'} aria-controls="shared-panel" onClick={() => choose('by')}>
-            {t('shared.tab.by')}
-          </button>
-          <button type="button" role="tab" id="tab-with" aria-selected={tab === 'with'} aria-controls="shared-panel" onClick={() => choose('with')}>
-            {t('shared.tab.with')}
-            {unseen && (
-              <>
-                <span className="dot" aria-hidden="true" />
-                <span className="sr-only">{t('shared.new')}</span>
-              </>
+      {picked > 0 ? (
+        <div className="bar sel">
+          <SelectionBar count={picked} group={selection.all ? t(tab === 'with' ? 'shared.tab.with' : 'shared.tab.by') : undefined} quiet={selection.dragging} onClear={selection.clear}>
+            {tab === 'with' ? (
+              <button type="button" className="abtn" disabled={downloadable.length === 0} onClick={() => void downloadPicked()}>
+                <Icon name="download" size={18} />
+                {t('shared.download')}
+              </button>
+            ) : (
+              <button type="button" className="abtn dng" onClick={() => setStopping(pickedOwn)}>
+                <Icon name="x" size={18} />
+                {t('shared.stop')}
+              </button>
             )}
-          </button>
+          </SelectionBar>
         </div>
-      </div>
+      ) : (
+        <div className="phead">
+          <h1 className="h1">{t('shared.title')}</h1>
+          <div className="seg" role="tablist" aria-label={t('shared.tabs')}>
+            <button type="button" role="tab" id="tab-by" aria-selected={tab === 'by'} aria-controls="shared-panel" onClick={() => choose('by')}>
+              {t('shared.tab.by')}
+            </button>
+            <button type="button" role="tab" id="tab-with" aria-selected={tab === 'with'} aria-controls="shared-panel" onClick={() => choose('with')}>
+              {t('shared.tab.with')}
+              {unseen && (
+                <>
+                  <span className="dot" aria-hidden="true" />
+                  <span className="sr-only">{t('shared.new')}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
       <div id="shared-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="lbody">
         {body}
       </div>
@@ -234,12 +279,12 @@ export function SharedPage() {
       )}
       {stopping && (
         <ConfirmDialog
-          title={t('shared.stop.title', { name: stopping.file.name })}
-          text={t(stopping.share.token === null ? 'shared.stop.text_people' : 'shared.stop.text')}
+          title={stopping.length === 1 ? t('shared.stop.title', { name: stopping[0].file.name }) : t('shared.stop_many.title', { n: stopping.length })}
+          text={t(stopping.length > 1 ? 'shared.stop_many.text' : stopping[0].share.token === null ? 'shared.stop.text_people' : 'shared.stop.text')}
           confirmLabel={t('shared.stop')}
           onClose={() => setStopping(null)}
           onConfirm={() =>
-            revokeShare(stopping.share.id)
+            Promise.all(stopping.map((entry) => revokeShare(entry.share.id)))
               .then(() => toast({ text: t('shared.stopped') }), (cause: unknown) => toast({ text: t(errorKey(cause)) }))
               .finally(reloadOwn)
           }

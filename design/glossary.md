@@ -412,6 +412,11 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | confirm_delete_title | Delete “{name}” forever? | 要永久删除“{name}”吗？ | 要永久刪除「{name}」嗎？ |
 | confirm_delete_text | This item will be removed from the drive right away. This can’t be undone. | 此项目会立即从硬盘中移除，无法撤销。 | 這個項目會立即從硬碟中移除，無法復原。 |
 | restored_to | Restored to {folder} | 已恢复到 {folder} | 已還原到 {folder} |
+| restored_many | Restored {n} items | 已恢复 {n} 个项目 | 已還原 {n} 個項目 |
+| confirm_delete_many_title | Delete {n} items forever? | 要永久删除 {n} 个项目吗？ | 要永久刪除 {n} 個項目嗎？ |
+| confirm_delete_many_text | These items will be removed from the drive right away. This can’t be undone. | 这些项目会立即从硬盘中移除，无法撤销。 | 這些項目會立即從硬碟中移除，無法復原。 |
+| stop_sharing_many_title | Stop sharing {n} items? | 要停止分享 {n} 个项目吗？ | 要停止分享 {n} 個項目嗎？ |
+| stop_sharing_many_text | Links stop working right away, and the people they were shared with will no longer see these items. | 链接会立即失效，被分享的人将不再看到这些项目。 | 連結會立即失效，被分享的對象將不再看到這些項目。 |
 | restored_root | Original folder was deleted. Restored to Files. | 原文件夹已删除，已恢复到“文件”。 | 原本的資料夾已刪除，已還原到「檔案」。 |
 | from_folder | from {folder} | 来自 {folder} | 來自 {folder} |
 | shared_title | Shared by You | 你分享的内容 | 你分享的內容 |

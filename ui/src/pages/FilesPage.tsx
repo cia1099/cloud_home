@@ -514,15 +514,34 @@ export function FilesPage() {
           <SelectionBar
             count={selectedItems.length}
             group={!searching && items.length > 1 && selectedItems.length === items.length ? (trail.length > 0 ? trail[trail.length - 1].name : t('files.title')) : undefined}
-            single={selectedItems.length === 1}
             quiet={marqueeing}
-            onDownload={() => startDownload(selectedItems)}
-            onShare={() => setDialog('share')}
-            onRename={() => setRenaming({ id: selectedItems[0].id, error: null })}
-            onMove={() => setDialog('move')}
-            onTrash={() => void trash(selectedItems)}
             onClear={() => updateSelection(NO_SELECTION)}
-          />
+          >
+            <button type="button" className="abtn" onClick={() => startDownload(selectedItems)}>
+              <Icon name="download" size={18} />
+              {t('download.action')}
+            </button>
+            {selectedItems.length === 1 && (
+              <button type="button" className="abtn" onClick={() => setDialog('share')}>
+                <Icon name="share" size={18} />
+                {t('share.action')}
+              </button>
+            )}
+            {selectedItems.length === 1 && (
+              <button type="button" className="abtn" onClick={() => setRenaming({ id: selectedItems[0].id, error: null })}>
+                <Icon name="edit" size={18} />
+                {t('files.rename')}
+              </button>
+            )}
+            <button type="button" className="abtn" onClick={() => setDialog('move')}>
+              <Icon name="move" size={18} />
+              {t('files.move')}
+            </button>
+            <button type="button" className="abtn dng" onClick={() => void trash(selectedItems)}>
+              <Icon name="trash" size={18} />
+              {t('files.delete')}
+            </button>
+          </SelectionBar>
         ) : (
           <>
             <Breadcrumbs trail={barTrail} onNavigate={() => setDraft('')} />

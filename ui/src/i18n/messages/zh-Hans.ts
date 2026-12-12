@@ -235,6 +235,9 @@ export const zhHans: Messages = {
   'trash.confirm_delete.title': '要永久删除“{name}”吗？',
   'trash.confirm_delete.text': '此项目会立即从硬盘中移除，无法撤销。',
   'trash.restored_to': '已恢复到 {folder}',
+  'trash.restored_many': '已恢复 {n} 个项目',
+  'trash.confirm_delete_many.title': '要永久删除 {n} 个项目吗？',
+  'trash.confirm_delete_many.text': '这些项目会立即从硬盘中移除，无法撤销。',
 
   'share.dialog.title': '分享“{name}”',
   'share.audience': '谁可以打开',
@@ -281,6 +284,8 @@ export const zhHans: Messages = {
   'shared.stop.title': '要停止分享“{name}”吗？',
   'shared.stop.text': '该链接会立即失效。',
   'shared.stop.text_people': '被分享的人将不再看到它。',
+  'shared.stop_many.title': '要停止分享 {n} 个项目吗？',
+  'shared.stop_many.text': '链接会立即失效，被分享的人将不再看到这些项目。',
   'shared.stopped': '已停止分享',
   'shared.from': '来自 {name}',
   'shared.on': '{date} 分享',

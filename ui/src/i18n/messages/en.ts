@@ -235,6 +235,9 @@ export const en = {
   'trash.confirm_delete.title': 'Delete “{name}” forever?',
   'trash.confirm_delete.text': 'This item will be removed from the drive right away. This can’t be undone.',
   'trash.restored_to': 'Restored to {folder}',
+  'trash.restored_many': 'Restored {n} items',
+  'trash.confirm_delete_many.title': 'Delete {n} items forever?',
+  'trash.confirm_delete_many.text': 'These items will be removed from the drive right away. This can’t be undone.',
 
   'share.dialog.title': 'Share “{name}”',
   'share.audience': 'Who can open it',
@@ -281,6 +284,8 @@ export const en = {
   'shared.stop.title': 'Stop sharing “{name}”?',
   'shared.stop.text': 'The link will stop working right away.',
   'shared.stop.text_people': 'The people it was shared with will no longer see it.',
+  'shared.stop_many.title': 'Stop sharing {n} items?',
+  'shared.stop_many.text': 'Links stop working right away, and the people they were shared with will no longer see these items.',
   'shared.stopped': 'Sharing stopped',
   'shared.from': 'From {name}',
   'shared.on': 'Shared {date}',

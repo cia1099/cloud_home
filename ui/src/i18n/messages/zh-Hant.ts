@@ -236,6 +236,9 @@ export const zhHant: Messages = {
   'trash.confirm_delete.title': '要永久刪除「{name}」嗎？',
   'trash.confirm_delete.text': '這個項目會立即從硬碟中移除，無法復原。',
   'trash.restored_to': '已還原到 {folder}',
+  'trash.restored_many': '已還原 {n} 個項目',
+  'trash.confirm_delete_many.title': '要永久刪除 {n} 個項目嗎？',
+  'trash.confirm_delete_many.text': '這些項目會立即從硬碟中移除，無法復原。',
 
   'share.dialog.title': '分享「{name}」',
   'share.audience': '誰可以打開',
@@ -282,6 +285,8 @@ export const zhHant: Messages = {
   'shared.stop.title': '要停止分享「{name}」嗎？',
   'shared.stop.text': '該連結會立即失效。',
   'shared.stop.text_people': '被分享的對象將不再看到它。',
+  'shared.stop_many.title': '要停止分享 {n} 個項目嗎？',
+  'shared.stop_many.text': '連結會立即失效，被分享的對象將不再看到這些項目。',
   'shared.stopped': '已停止分享',
   'shared.from': '來自 {name}',
   'shared.on': '{date} 分享',
