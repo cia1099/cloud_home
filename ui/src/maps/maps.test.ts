@@ -152,6 +152,27 @@ describe('MapController with a fake provider', () => {
     expect(controller.getSnapshot().pins.length).toBeGreaterThan(0)
   })
 
+  it('shows the rejected-key state when the provider refuses the key, keeping the pins', async () => {
+    const { provider, rejectKey } = fakeProvider()
+    const controller = new MapController(provider, points, 80, null)
+    controller.setSize(size)
+    await controller.attach(element, { theme: 'light', lang: 'en' })
+    expect(controller.getSnapshot().status).toBe('ready')
+    rejectKey()
+    expect(controller.getSnapshot().status).toBe('rejected')
+    expect(controller.getSnapshot().pins.length).toBeGreaterThan(0)
+    controller.setLook({ theme: 'dark', lang: 'en' })
+    expect(controller.getSnapshot().status).toBe('rejected')
+  })
+
+  it('hears a rejection that came before the map was attached', async () => {
+    const { provider, rejectKey } = fakeProvider()
+    rejectKey()
+    const controller = new MapController(provider, points, 80, null)
+    await controller.attach(element, { theme: 'light', lang: 'en' })
+    expect(controller.getSnapshot().status).toBe('rejected')
+  })
+
   it('focuses a photo at street level and returns its pin', () => {
     const controller = new MapController(fakeProvider().provider, points, 80, null)
     controller.setSize(size)

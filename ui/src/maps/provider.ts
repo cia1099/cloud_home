@@ -32,6 +32,8 @@ export interface MapProvider {
   /** Loads the provider's SDK; nothing is requested from the provider before this is called. */
   load: () => Promise<void>
   create: (element: HTMLElement, options: MapOptions) => MapHandle
+  /** Calls `listener` when the provider says the key was rejected (wrong referrer or domain, API not enabled, billing); at once if it already did. Returns the unsubscribe. */
+  onKeyRejected: (listener: () => void) => () => void
   /** The provider's name for a WGS-84 point (a street, a landmark) and its formatted address; rejects when it cannot tell. Needs `load()` first. */
   reverseGeocode: (wgs: LatLng, lang: Locale) => Promise<Geocoded>
   /** The provider's own route planner with `wgs` as the destination and no start, so the provider uses the person's location. Pure: no request. */
@@ -50,4 +52,21 @@ export interface Geocoded {
  */
 export function roadPosition(gps: Gps): LatLng {
   return { lat: gps.gcj02_latitude ?? gps.latitude, lng: gps.gcj02_longitude ?? gps.longitude }
+}
+
+/** A one-way signal that stays raised: a listener added after the key was rejected still hears it. */
+export function rejectionSignal() {
+  const listeners = new Set<() => void>()
+  let raised = false
+  return {
+    raise: () => {
+      raised = true
+      listeners.forEach((listener) => listener())
+    },
+    listen: (listener: () => void) => {
+      if (raised) listener()
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+  }
 }

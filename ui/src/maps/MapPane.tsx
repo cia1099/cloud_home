@@ -13,6 +13,7 @@ import { MapController, type MapSnapshot } from './controller'
 import type { PinMark } from './link'
 import { MapCard } from './MapCard'
 import { fromScreen, toScreen, type LatLng } from './mercator'
+import { MAPS_GUIDE_URL, PROVIDER_LABEL } from './choice'
 import type { MapProvider } from './provider'
 
 const EMPTY: MapSnapshot = { status: 'loading', view: { lat: 0, lng: 0, zoom: 2 }, size: { w: 0, h: 0 }, pins: [], bounds: null }
@@ -127,7 +128,8 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
     onSpot(fromScreen({ x: event.clientX - rect.left, y: event.clientY - rect.top }, view, size), false)
   }
 
-  const down = status === 'failed' && online
+  const rejected = status === 'rejected'
+  const down = rejected || (status === 'failed' && online)
   const spotAt = spot ? toScreen(spot, view, size) : null
   return (
     <div className="mp-view">
@@ -214,7 +216,21 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
             <Icon name="map" size={18} />
           </button>
         </div>
-        {down && (
+        {rejected && (
+          <MapCard icon="alert" tone="warn" title={t('map.key_title', { provider: t(PROVIDER_LABEL[provider.id]) })}>
+            <p>{t('map.key_text')}</p>
+            <div className="mp-btns">
+              <button type="button" className="btn" onClick={onBrowsePlace}>
+                {t('map.err_place')}
+              </button>
+              <a className="btn pri" href={MAPS_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+                {t('map.key_guide')}
+                <Icon name="external" size={14} />
+              </a>
+            </div>
+          </MapCard>
+        )}
+        {down && !rejected && (
           <MapCard icon="alert" tone="warn" title={t('map.err_title')}>
             <p>{t('map.err_text')}</p>
             <div className="mp-btns">

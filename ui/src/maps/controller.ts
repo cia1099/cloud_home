@@ -9,7 +9,7 @@ const SAME_PLACE_M = 25
 const FIT_PADDING = 64
 const MAX_PINS = 60
 
-export type MapStatus = 'loading' | 'ready' | 'failed'
+export type MapStatus = 'loading' | 'ready' | 'failed' | 'rejected'
 
 export interface MapSnapshot {
   status: MapStatus
@@ -37,6 +37,7 @@ export class MapController {
   private snapshot: MapSnapshot
   private readonly listeners = new Set<() => void>()
   private generation = 0
+  private stopListening: (() => void) | null = null
   /** The person moved the camera: a later resize no longer re-fits all photos. */
   private touched = false
 
@@ -78,6 +79,8 @@ export class MapController {
     this.element = element
     this.look = look
     const run = ++this.generation
+    this.stopListening?.()
+    this.stopListening = this.provider.onKeyRejected(() => this.publish({ status: 'rejected' }))
     try {
       await this.provider.load()
     } catch {
@@ -98,7 +101,7 @@ export class MapController {
       if (Math.abs(view.lat - was.lat) + Math.abs(view.lng - was.lng) + Math.abs(view.zoom - was.zoom) > 1e-6) this.touched = true
       this.publish({ view })
     })
-    this.publish({ status: 'ready' })
+    if (this.snapshot.status !== 'rejected') this.publish({ status: 'ready' })
   }
 
   /** Light or dark and the language are fixed when a map is created, so a change draws a new one at the same place. */
@@ -176,6 +179,7 @@ export class MapController {
 
   destroy() {
     this.generation += 1
+    this.stopListening?.()
     this.handle?.destroy()
     this.handle = null
     this.listeners.clear()

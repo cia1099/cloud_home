@@ -513,6 +513,7 @@ export function FilesPage() {
         {selecting ? (
           <SelectionBar
             count={selectedItems.length}
+            group={!searching && items.length > 1 && selectedItems.length === items.length ? (trail.length > 0 ? trail[trail.length - 1].name : t('files.title')) : undefined}
             single={selectedItems.length === 1}
             quiet={marqueeing}
             onDownload={() => startDownload(selectedItems)}

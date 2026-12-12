@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the other user payloads gain `chat_unlinked_by_admin`.
 
 ### Added
+- **Map view says when the key is rejected, and the selection bar names the group (R-099, R-105).** A refused Google or AMap key now shows a message with a link to the Maps setup guide instead of a grey map. After Select All the bar reads for example "24 selected · Thu, Dec 5" (the day or place in Photos, the folder in Drive, "in this area" in the Map).
 - **Photos map viewport filter (R-099).** `GET /photos` (and `/photos/timeline`,
   `/photos/count`) accept `bbox=west,south,east,north` in WGS-84 degrees and
   return only the caller's own photos whose GPS is inside the box; photos

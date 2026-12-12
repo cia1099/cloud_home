@@ -146,6 +146,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(NO_SELECTION)
   const [manual, setManual] = useState(false)
+  const [selectionGroup, setSelectionGroup] = useState<string | null>(null)
   const anchor = useRef<string | null>(null)
   const selecting = manual || selected.size > 0
   const [selectDrag, setSelectDrag] = useState(false)
@@ -455,6 +456,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         onDragging={setSelectDrag}
         onScrollTop={onScrollTop}
         onVisibleDate={setRangeDate}
+        onSelectionGroup={setSelectionGroup}
       />
     )
   }
@@ -470,7 +472,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                 <Icon name="x" size={20} />
               </button>
               <span className="count" role={selectDrag ? undefined : 'status'}>
-                {tn('photos.selected', selected.size)}
+                {selectionGroup ? t('sel.in_group', { count: tn('photos.selected', selected.size), group: selectionGroup }) : tn('photos.selected', selected.size)}
               </span>
               <div className="acts photos-acts">
                 <button type="button" className="abtn" disabled={none || !online} aria-label={t('al.add_to')} title={t('al.add_to')} onClick={() => setAlbumTargets(selectedPhotos.map((p) => p.id))}>
