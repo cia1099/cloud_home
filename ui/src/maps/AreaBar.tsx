@@ -73,7 +73,7 @@ export function AreaBar(p: AreaBarProps) {
           </button>
         )}
         <span className="sp-count" role={p.quiet ? undefined : 'status'}>
-          {tn('photos.selected', p.selected)}
+          {p.allSelected ? t('sel.in_group', { count: tn('photos.selected', p.selected), group: t('split.this_area') }) : tn('photos.selected', p.selected)}
         </span>
         <span className="sp-grow" />
         {!p.phone && <Actions {...p} none={none} />}

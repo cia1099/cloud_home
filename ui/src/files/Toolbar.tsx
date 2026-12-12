@@ -95,6 +95,7 @@ export function ViewToggle({ view, onChange }: { view: View; onChange: (view: Vi
 /** Replaces the toolbar while something is selected (accent tint). */
 export function SelectionBar({
   count,
+  group,
   single,
   quiet,
   onDownload,
@@ -105,6 +106,8 @@ export function SelectionBar({
   onClear,
 }: {
   count: number
+  /** The folder, when Select All took everything in it: "24 selected · Documents". */
+  group?: string
   single: boolean
   /** Not a live region while a marquee drag runs: the count is announced once at its end. */
   quiet: boolean
@@ -119,7 +122,7 @@ export function SelectionBar({
   return (
     <div className="selbar">
       <span className="count" role={quiet ? undefined : 'status'}>
-        {tn('files.selected', count)}
+        {group ? t('sel.in_group', { count: tn('files.selected', count), group }) : tn('files.selected', count)}
       </span>
       <div className="acts">
         <button type="button" className="abtn" onClick={onDownload}>

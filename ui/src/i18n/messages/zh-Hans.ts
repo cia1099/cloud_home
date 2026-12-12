@@ -983,6 +983,8 @@ export const zhHans: Messages = {
   'split.grid_label': '此区域的照片',
   'split.select_area': '选择此区域的全部照片',
   'split.select_all': '全选',
+  'split.this_area': '此区域',
+  'sel.in_group': '{count} · {group}',
   'split.outside.one': '有 {n} 张已选照片在此区域之外',
   'split.outside.other': '有 {n} 张已选照片在此区域之外',
   'split.empty_title': '此区域没有照片',

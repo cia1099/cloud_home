@@ -984,6 +984,8 @@ export const en = {
   'split.grid_label': 'Photos in this area',
   'split.select_area': 'Select All in This Area',
   'split.select_all': 'Select All',
+  'split.this_area': 'in this area',
+  'sel.in_group': '{count} · {group}',
   'split.outside.one': '{n} selected photo is outside this area',
   'split.outside.other': '{n} selected photos are outside this area',
   'split.empty_title': 'No photos in this area',

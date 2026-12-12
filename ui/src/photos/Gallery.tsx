@@ -62,6 +62,8 @@ export interface GalleryProps {
   onScrollTop: (top: number) => void
   /** The newest day of the group at the top edge, for the toolbar's range text. */
   onVisibleDate: (date: string | null) => void
+  /** The title of the day or place that holds every selected photo (the bar says "24 selected · Thu, Dec 5"), or null. */
+  onSelectionGroup: (label: string | null) => void
 }
 
 const KEY_MOVES: Record<string, Move> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end', PageUp: 'pageup', PageDown: 'pagedown' }
@@ -169,7 +171,7 @@ function GroupHeader({ y, height, label, count, kind, state, disabled, hidden, o
 }
 
 /** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
-export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onSelect, onToggleGroup, onZoomStep, onEmptyClick, onDragging, onScrollTop, onVisibleDate }: GalleryProps) {
+export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onSelect, onToggleGroup, onZoomStep, onEmptyClick, onDragging, onScrollTop, onVisibleDate, onSelectionGroup }: GalleryProps) {
   const { t, tn, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -336,6 +338,17 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     const n = ids.filter((id) => selection.has(id)).length
     return n === 0 ? 'none' : n === ids.length ? 'all' : 'some'
   }
+
+  const [firstSelected] = selection
+  const selectionGroup = (() => {
+    if (flat || firstSelected === undefined) return null
+    const row = layout.rowOf.get(firstSelected)
+    if (row === undefined) return null
+    const g = layout.rows[row].group
+    const ids = groupIds(g)
+    return selection.size <= ids.length && ids.filter((id) => selection.has(id)).length === selection.size ? headerOf(g).label : null
+  })()
+  useEffect(() => onSelectionGroup(selectionGroup), [selectionGroup, onSelectionGroup])
 
   const seen = useRef(new Set<string>())
   useEffect(() => {

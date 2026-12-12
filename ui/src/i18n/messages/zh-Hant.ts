@@ -984,6 +984,8 @@ export const zhHant: Messages = {
   'split.grid_label': '此區域的照片',
   'split.select_area': '選取此區域的所有照片',
   'split.select_all': '全選',
+  'split.this_area': '此區域',
+  'sel.in_group': '{count} · {group}',
   'split.outside.one': '有 {n} 張已選取的照片在此區域之外',
   'split.outside.other': '有 {n} 張已選取的照片在此區域之外',
   'split.empty_title': '此區域沒有照片',
