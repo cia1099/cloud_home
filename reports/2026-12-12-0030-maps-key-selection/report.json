@@ -1,0 +1,30 @@
+{
+ "kind": "weekly",
+ "cover": {"style": "c1", "icon": "check"},
+ "title": {
+  "en": "Restricted Google Maps key fixed (R-099); Trash and Shared now select too (R-105)",
+  "zh": "受限的 Google 地图密钥问题已修复（R-099）；回收站与共享页也支持选择（R-105）"
+ },
+ "summary": {
+  "en": "Your issue #108 is fixed: the box no longer sends 'no-referrer', so a website-restricted Google Maps key matches. If a provider still rejects the key, the Map view now says so and links to the Maps setup guide instead of staying grey; the guide lists the website entries to add (127.0.0.1:8080/*, localhost:8080/*, <name>.local:8080/*). Your three answers (#105-#107) are applied: Cmd/Ctrl+A selects the current group and the bar names it ('24 selected · Thu, Dec 5'); Photos view memory stays per device; on touch, long press starts selecting, and Trash (Restore, Delete forever) and Shared with you (Download) now have selection with bulk actions. Verified by build, 318 cargo tests and 419 UI tests. Not checked: a real browser or phone, real Google/AMap (the AMap rejected-key detection is a probe written from documentation, not tested live).",
+  "zh": "问题 #108 已修复：服务器不再发送 'no-referrer'，限制了网站来源的 Google 地图密钥现在可以匹配。若服务商仍拒绝密钥，地图视图会明确提示并链接到地图设置指南，而不是一直灰屏；指南列出了要添加的网站条目（127.0.0.1:8080/*、localhost:8080/*、<name>.local:8080/*）。你的三个回答（#105-#107）已落实：Cmd/Ctrl+A 选中当前分组，选择栏会写明（如“已选 24 · 12月5日 周四”）；照片视图记忆保持按设备；触屏上长按开始选择，回收站（恢复、永久删除）和“与我共享”（下载）也有了带批量操作的选择。已通过构建、318 个 cargo 测试和 419 个 UI 测试验证。未验证：真实浏览器或手机、真实 Google/高德（高德密钥被拒的检测是按文档编写的探测，未实机测试）。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {"en": "R-099, R-105 in review", "zh": "R-099、R-105 待验收"}
+ },
+ "sections": [
+  {
+   "id": "checks",
+   "title": {"en": "Verified and not verified", "zh": "验证情况"},
+   "component": "text",
+   "data": {"bullets": [
+    {"en": "Backend: Referrer-Policy is now strict-origin-when-cross-origin; header test updated; cargo build and tests pass, no new clippy warnings.", "zh": "后端：Referrer-Policy 改为 strict-origin-when-cross-origin，头部测试已更新；cargo 构建与测试通过，无新增 clippy 警告。"},
+    {"en": "UI: build passes, 419 tests pass (re-run by me after merging); new tests simulate a rejected key.", "zh": "UI：构建通过，419 个测试通过（合并后我重新运行）；新增测试模拟密钥被拒。"},
+    {"en": "Not run in a real browser; no screenshots this round. Trash/Shared gestures need a click-through by the tester.", "zh": "未在真实浏览器运行；本轮无截图。回收站/共享页手势需要测试员逐项点验。"},
+    {"en": "Extra, not requested: the 'Shared by You' tab is selectable with bulk Stop sharing. Say if you want it removed.", "zh": "额外（未要求）：“我共享的”标签也可选择并批量停止共享。若不需要请告知。"}
+   ]}
+  }
+ ]
+}
