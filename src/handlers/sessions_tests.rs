@@ -12,7 +12,9 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use super::register_chat_tests::{Harness, PW, harness, wait_for};
-use super::reset_tests::{link_chat, register_first, register_second, reset_messages, settle};
+use super::reset_tests::{
+    link_chat, link_chat_alerts_only, register_first, register_second, reset_messages, settle,
+};
 use crate::chat::provider::{MessageRef, Sender, Update};
 
 pub(super) const MAC: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15";
@@ -126,7 +128,8 @@ pub(super) async fn sessions(h: &Harness, token: &str) -> Vec<Value> {
         .clone()
 }
 
-/// 第一个账户 alice：注册（这台 Mac 成为已知设备）并绑定聊天。返回 (id, 令牌, 这台 Mac 的设备令牌)。
+/// 第一个账户 alice：注册（这台 Mac 成为已知设备）并绑定聊天，「新设备需批准」关掉（提醒模式）。
+/// 返回 (id, 令牌, 这台 Mac 的设备令牌)。
 pub(super) async fn alice_with_chat(h: &Harness) -> (String, String, String) {
     let r = call(
         h,
@@ -142,7 +145,7 @@ pub(super) async fn alice_with_chat(h: &Harness) -> (String, String, String) {
     let device = r.cookie("device_token").expect("注册时发设备令牌");
     let id = r.body["data"]["user"]["id"].as_str().unwrap().to_string();
     let token = r.token();
-    link_chat(h, &token, CHAT).await;
+    link_chat_alerts_only(h, &token, CHAT).await;
     (id, token, device)
 }
 
@@ -438,14 +441,20 @@ async fn approval_setting_needs_a_chat_and_turns_off_when_it_is_disconnected() {
         false
     );
 
+    // 绑定聊天即默认打开（R-106）；本人仍可关掉、再打开。
     link_chat(&h, &alice, CHAT).await;
-    let r = put(true).await;
-    assert_eq!(r.status, 200, "{}", r.body);
-    assert_eq!(r.body["data"]["approve_new_devices"], true);
     assert_eq!(
         get(&h, "/auth/me", &alice).await.body["data"]["approve_new_devices"],
         true
     );
+    let r = put(false).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.body["data"]["approve_new_devices"], false);
+    assert_eq!(login(&h, ALICE, WIN, None).await.status, 200);
+    let r = put(true).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.body["data"]["approve_new_devices"], true);
+    assert_eq!(login(&h, ALICE, PHONE, None).await.status, 202);
 
     // 解除绑定：开关随之关闭，之后新设备登录不再被拦。
     let d = call(

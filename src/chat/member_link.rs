@@ -273,7 +273,10 @@ impl ChatService {
         .bind(&now)
         .execute(&mut *tx)
         .await?;
-        sqlx::query("UPDATE users SET chat_unlinked_by_admin_at = NULL WHERE id = ?")
+        // 绑定即默认打开「新设备需批准」（R-106）：有聊天就能批准，陌生设备要先输入聊天里的码。
+        sqlx::query(
+            "UPDATE users SET chat_unlinked_by_admin_at = NULL, approve_new_devices = 1 WHERE id = ?",
+        )
             .bind(&user_id)
             .execute(&mut *tx)
             .await?;

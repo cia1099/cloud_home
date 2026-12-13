@@ -160,6 +160,26 @@ pub(super) async fn link_chat(h: &Harness, token: &str, sender_id: &str) {
     .await;
 }
 
+/// 绑定聊天，再关掉默认打开的「新设备需批准」（R-106）：给只测提醒模式的用例用。
+pub(super) async fn link_chat_alerts_only(h: &Harness, token: &str, sender_id: &str) {
+    link_chat(h, token, sender_id).await;
+    let (s, b) = send(
+        &h.app,
+        Method::PUT,
+        "/me/settings",
+        Some(json!({ "approve_new_devices": false })),
+        Some(token),
+        false,
+        "127.0.0.1",
+    )
+    .await;
+    assert_eq!(
+        (s, &b["data"]["approve_new_devices"]),
+        (200, &json!(false)),
+        "{b}"
+    );
+}
+
 /// 发往某个会话、且带重置链接的消息文本。
 pub(super) fn reset_messages(h: &Harness, chat: &str) -> Vec<String> {
     h.fake
@@ -185,7 +205,7 @@ async fn forgot_answer_is_identical_for_existing_unknown_and_chatless_accounts()
     let h = harness().await;
     let (_, alice_jwt) = register_first(&h, "alice@home.test").await;
     register_second(&h, "bob@home.test", true).await; // 有效账户但没绑定聊天
-    link_chat(&h, &alice_jwt, "777").await;
+    link_chat_alerts_only(&h, &alice_jwt, "777").await;
 
     let mut answers = Vec::new();
     for ident in [
@@ -276,7 +296,7 @@ async fn full_reset_changes_password_revokes_sessions_and_confirms_in_chat() {
     let bob_id = register_second(&h, "bob@home.test", true).await;
     let (_, bob_login) = post(&h.app, "/auth/login", creds("bob@home.test")).await;
     let bob_jwt = bob_login["data"]["token"].as_str().unwrap().to_string();
-    link_chat(&h, &alice_jwt, "777").await;
+    link_chat_alerts_only(&h, &alice_jwt, "777").await;
 
     post(
         &h.app,
@@ -400,7 +420,7 @@ async fn full_reset_changes_password_revokes_sessions_and_confirms_in_chat() {
 async fn expired_unknown_and_superseded_tokens_are_refused() {
     let h = harness().await;
     let (_, alice_jwt) = register_first(&h, "alice@home.test").await;
-    link_chat(&h, &alice_jwt, "777").await;
+    link_chat_alerts_only(&h, &alice_jwt, "777").await;
 
     post(
         &h.app,
@@ -471,7 +491,7 @@ async fn expired_unknown_and_superseded_tokens_are_refused() {
 async fn per_account_limit_is_silent_and_per_ip_limit_is_visible() {
     let h = harness().await;
     let (_, alice_jwt) = register_first(&h, "alice@home.test").await;
-    link_chat(&h, &alice_jwt, "777").await;
+    link_chat_alerts_only(&h, &alice_jwt, "777").await;
 
     // 同一账户 15 分钟内只处理 3 次，第 4 次回答一样但不再发送。
     for _ in 0..4 {
@@ -525,7 +545,7 @@ async fn per_account_limit_is_silent_and_per_ip_limit_is_visible() {
 async fn admin_endpoint_issues_a_one_hour_link_without_touching_the_password() {
     let h = harness().await;
     let (alice_id, alice_jwt) = register_first(&h, "alice@home.test").await;
-    link_chat(&h, &alice_jwt, "777").await;
+    link_chat_alerts_only(&h, &alice_jwt, "777").await;
     let path = format!("/admin/users/{alice_id}/reset-link");
 
     // 没有口令不行。
@@ -602,7 +622,7 @@ async fn admin_endpoint_issues_a_one_hour_link_without_touching_the_password() {
 async fn admin_chat_reset_command_replies_only_in_the_admin_chat() {
     let h = harness().await;
     let (_, alice_jwt) = register_first(&h, "alice@home.test").await;
-    link_chat(&h, &alice_jwt, "777").await;
+    link_chat_alerts_only(&h, &alice_jwt, "777").await;
     pair_owner(&h).await;
 
     // 已绑定聊天的成员本人不是管理员：发 /reset 得不到任何回应。

@@ -151,10 +151,10 @@ async fn linking_the_chat_again_clears_the_admin_unlink_notice() {
         true
     );
     link_chat(&h, &alice, CHAT).await;
-    assert_eq!(
-        get(&h, "/auth/me", &alice).await.body["data"]["chat_unlinked_by_admin"],
-        false
-    );
+    let me = get(&h, "/auth/me", &alice).await;
+    assert_eq!(me.body["data"]["chat_unlinked_by_admin"], false);
+    // 解除时关掉的审批，重新绑定后又默认打开（R-106）。
+    assert_eq!(me.body["data"]["approve_new_devices"], true);
     h.shutdown.cancel();
 }
 

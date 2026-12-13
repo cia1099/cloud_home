@@ -166,6 +166,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (`config.registration_mode`).
 
 ### Changed
+- **Approve New Devices is on by default (R-106).** Linking a chat now turns it on,
+  and a migration turns it on for every account that already has a linked chat.
+  A new device then needs Approve plus the chat code. Accounts without a chat are
+  unchanged; anyone can still turn it off in Settings, Devices.
 - **The web app sends `Referrer-Policy: strict-origin-when-cross-origin` (R-099).** It was
   `no-referrer`; a Google Maps key restricted to websites needs a referrer. Cross-site
   requests carry only the origin, so share and reset tokens in paths still never leave the box.
