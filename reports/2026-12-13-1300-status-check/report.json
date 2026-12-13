@@ -1,0 +1,53 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Overview refreshed; R-106 verified; SPEC statuses checked against the code",
+  "zh": "总览已更新；R-106 已验证；SPEC 状态已对照代码核实"
+ },
+ "summary": {
+  "en": "The Overview was two weeks stale (it still said 'UI not started'); it now shows the real state: 54 of 72 requirements done, 9 waiting for your Accept. R-106 (Approve New Devices on by default) is verified: linking a chat or re-linking turns it on, a migration turns it on once for existing linked accounts, accounts without a chat are unchanged; cargo 318 + 83 + 12 + 7 tests pass. Status check against the code: R-077 Photos mode and R-073 Google sign-in were built but still marked todo, so both are now review (Apple sign-in stays deferred). R-093 stays todo: the verified-email auto-link and the Sign-in Methods page exist, but the password-confirmed link for an unverified email is missing (today it is refused with EMAIL_UNVERIFIED_LINK). R-025 stays todo (no API gaps are recorded). R-025a and R-040 are your calls. Not checked: a real browser or phone.",
+  "zh": "总览页已过期两周（仍写着“界面尚未开始”），现已改为真实状态：72 项需求中 54 项完成、9 项等你验收。R-106（新设备批准默认开启）已验证：绑定或重新绑定聊天会打开它，迁移会一次性为已绑定聊天的账户打开，没有聊天的账户不变；cargo 318 + 83 + 12 + 7 个测试通过。对照代码核实状态：R-077 照片模式和 R-073 Google 登录早已建成却仍标为 todo，现改为待验收（Apple 登录仍延后）。R-093 仍为 todo：已验证邮箱自动关联和“登录方式”页都有，但缺少“未验证邮箱需输入密码确认后关联”（目前会以 EMAIL_UNVERIFIED_LINK 拒绝）。R-025 仍为 todo（没有记录的 API 缺口）。R-025a 与 R-040 需要你决定。未检查：真实浏览器或手机。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-106, R-077, R-073 in review",
+   "zh": "R-106、R-077、R-073 待验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "checks",
+   "title": {
+    "en": "Verified and not verified",
+    "zh": "验证情况"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "R-106: migration 23 and the member-link change read; tests for link, re-link, off/on and migration pass; CHANGELOG, spec and wiki updated.",
+      "zh": "R-106：已读迁移 23 与绑定代码；绑定、重新绑定、关闭再打开和迁移测试通过；CHANGELOG、规范和 wiki 已更新。"
+     },
+     {
+      "en": "cargo test: 318 unit + 83 + 12 + 7 pass; clippy: one known warning in tests/approval_http.rs.",
+      "zh": "cargo test：318 单元 + 83 + 12 + 7 通过；clippy：tests/approval_http.rs 有 1 个已知警告。"
+     },
+     {
+      "en": "Statuses changed: R-077 todo to review, R-073 todo to review. R-093, R-025 unchanged with reasons.",
+      "zh": "状态变更：R-077、R-073 由 todo 改为 review；R-093、R-025 保持不变并说明原因。"
+     },
+     {
+      "en": "No UI run this round, no screenshots.",
+      "zh": "本轮未运行界面，无截图。"
+     }
+    ]
+   }
+  }
+ ]
+}

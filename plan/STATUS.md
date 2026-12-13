@@ -1,21 +1,22 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-11-23T23:50:21Z (UTC)._
+_Last updated: 2026-12-13T13:00:00Z (UTC)._
 
 ## Overall
-Backend core, OTA foundation and release pipeline are done (v0.3.1-rc.2 published as a pre-release).
-The report site (R-001) has its first edition built and published; it is in review. The web UI, the OTA admin API, device packaging, the approval flow and the test suite are not started.
+Cloud Home is a working product: 54 of 72 requirements are done, 9 are in review waiting for your Accept, 5 are todo, 3 blocked and 1 in progress (brand icon). The backend (accounts, files, trash, shares, search, Photos with albums/places/map, chat approvals, devices and sessions, Google sign-in through Firebase, signed OTA updates) and the web app (drive, Photos, preview/player, settings) are built and tested: cargo 318 + 83 + 12 + 7 tests, UI 419 tests, all green; clippy shows one known warning in a test file.
+Latest: R-106 (Approve New Devices on by default) is built and verified. Open: R-093 (password-confirmed account linking) is half built, R-025a/R-025 are owner calls, R-022/R-068/R-080 are blocked, R-040 (stable release) needs your approval.
 
 ## By area
 | Area | Done | Next |
 |---|---|---|
-| Backend | core API, auth/profile, files, trash, shares, search, SSE, usage, admin, OTA updater + release pipeline | R-060/R-061 (approval), R-020, R-021 |
-| Frontend | report site (manager-site/), first edition | R-003 (after R-002) |
-| Design | report-site design system, glossary, mockups, apple-design review | R-002 (web app screens), R-004 |
-| Tests | 84 unit tests | R-030, R-031 |
-| Report site | first edition built, checked and published (R-001, in review) | owner review; next report after the next milestone |
+| Backend | API, auth/approval, chat admin and member links, devices/sessions, Photos (albums, places, map data), ffmpeg/transcoding, Firebase sign-in, OTA updater and release pipeline, R-106 | R-093 password-confirmed link |
+| Frontend | web app (drive, Photos and map split view, player, previews, settings, devices), report site with Setup and Questions pages | R-093 UI; zh titles R-096..R-106 |
+| Design | design system, Photos/map/selection/security specs, brand rounds | brand icon decision (A-014); owner questions in plan/questions |
+| Tests | cargo 318 + 83 + 12 + 7, UI 419, browser e2e suites | click-through of Trash/Shared selection; real Google/AMap keys; real phone |
+| Report site | published and current | next report after the next milestone |
 
 ## Active tasks
+- 2026-12-13 (session 40) FINAL: R-106 verified (tests, migration, docs); SPEC statuses checked against code (R-077, R-073 to review; R-093 stays todo with the gap named; R-025 unchanged); Overview rewritten; report 2026-12-13-1300-status-check written. No workers active. Next: R-093 password-confirmed link (backend + UI + tester); tester click-through R-105 Trash/Shared; zh titles R-096..R-106.
 - 2026-12-12 (session 39) FINAL: all merged incl. Trash/Shared selection (ui 419 tests); report 2026-12-12-0030-maps-key-selection deployed (200). No workers active. Todo: tester click-through R-105 Trash/Shared + real Google restricted key; zh titles R-096..R-105. Details: MERGED: referrer header + R-099 key-rejected msg + R-105 answers (ui 413 tests, cargo ok); R-099 review. Delegated frontend Trash/Shared selection (agent/R-105-trash-shared). Then: report deploy. Earlier: issues #105-#108 processed, SPEC updated. Delegated: backend-engineer R-099 header (agent/R-099-referrer), frontend-engineer R-099 key-rejected msg + guide + R-105 answers (agent/R-105-answers). Next: verify, merge, report deploy.
 - 2026-12-11 (session 38) FINAL: R-105 polish merged (R1-R3 fixed; R4-R7 + phone list 'Color' header label open), tester: e2e/ui 186/0. Report 2026-12-11-1300-selection-model deployed (200). No workers active. Waiting on owner: accept R-105/R-099, Q-R105-designer-1/-2, others. Todo: zh titles R-095..R-105 in content/requirements.zh.json. Earlier: R-099 follow-ups MERGED (review; ui 400 tests, e2e r099 35/35 by worker); designer R-105 spec DONE (57fad8d). R-105 MERGED (review; ui 407 tests, build ok; e2e r105 16 + r099 35 by worker; 4 old e2e fail, stale: R-086 photos empty-click, R-087 lightbox backdrop, R-088 playback, collections phone-tab; shots/recordings plan/media/R-105; owner may rm /tmp/r105-dist-*). Running: tester (stale e2e) + designer (glossary rows, photos-map-spec line 16). Earlier: issues #102-#104 processed (answers recorded; R-099 reopened for: remember Map, outside-selection note fits map). Delegated: designer R-105 audit (main checkout), frontend-engineer R-099 changes (agent/R-099-map-followups). Next: verify+merge, frontend R-105, tester, report deploy.
 - 2026-12-10 (session 37) FINAL: R-099 split view MERGED, review (ui 395 tests, build ok; e2e r099 34/34 real Chromium desktop+phone, fake SDK; BUG-4/5 fixed). Report 2026-12-10-2000-split-view deployed (200). No workers active. Untested: real Google/AMap SDKs, real phone. Todo: zh titles R-096..R-104 in content/requirements.zh.json; R-103 click-through.
@@ -164,34 +165,99 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-11-23T23:50:21Z",
-  "chip": { "tone": "accent", "text": { "en": "Backend built · UI not started", "zh": "后端已就绪 · 界面尚未开始" } },
-  "headline": { "en": "The backend is built. The web app is next.", "zh": "后端已经建好，界面是下一步。" },
-  "lede": {
-    "en": "Accounts, files, trash, sharing, search and signed self-updates work. This report site is the first edition; the web app and the device installer have not started.",
-    "zh": "账户、文件、回收站、分享、搜索与带签名的自动更新已经可用。本报告网站是第一版；网页界面和设备安装脚本还没有开始。"
+  "updated": "2026-12-13T13:00:00Z",
+  "chip": {
+    "tone": "accent",
+    "text": {
+      "en": "54 of 72 done · 9 waiting for your Accept",
+      "zh": "72 项中 54 项完成 · 9 项等你验收"
+    }
   },
-  "built_before_plan": { "backend": 10 },
+  "headline": {
+    "en": "The product works end to end; review and polish remain.",
+    "zh": "产品已端到端可用，剩下验收与打磨。"
+  },
+  "lede": {
+    "en": "Files, Photos with albums, places and a map, sharing, chat approvals, devices, Google sign-in and signed self-updates are built and tested. Nine requirements wait for your Accept; one gap is left in account linking (R-093).",
+    "zh": "文件、带相册/地点/地图的照片、分享、聊天审批、设备管理、Google 登录和带签名的自动更新均已建成并测试。有 9 项等你验收；账户关联（R-093）还差一块。"
+  },
+  "built_before_plan": {
+    "backend": 10
+  },
   "roles": {
     "frontend": {
       "working": false,
-      "task": { "en": "Idle · last delivered the report site (first edition)", "zh": "空闲 · 最近交付了报告网站（第一版）" },
-      "at": "2026-11-23T23:50:21Z"
+      "task": {
+        "en": "Idle · last delivered Trash/Shared selection (R-105)",
+        "zh": "空闲 · 最近交付回收站/共享页选择（R-105）"
+      },
+      "at": "2026-12-12T00:30:00Z"
     },
     "designer": {
       "working": false,
-      "task": { "en": "Idle · last delivered the report-site design system and mockups", "zh": "空闲 · 最近交付了报告网站的设计系统与原型" },
-      "at": "2026-11-23T17:41:26Z"
+      "task": {
+        "en": "Idle · last delivered the selection-model audit (R-105)",
+        "zh": "空闲 · 最近交付选择模型审查（R-105）"
+      },
+      "at": "2026-12-11T13:00:00Z"
     }
   },
   "checks": [
-    { "name": { "en": "Unit tests", "zh": "单元测试" }, "state": "ok", "detail": { "en": "84 of 84 passing", "zh": "84 项全部通过" } },
-    { "name": { "en": "Release v0.3.1-rc.2", "zh": "发布 v0.3.1-rc.2" }, "state": "ok", "detail": { "en": "Published as a pre-release", "zh": "已作为预发布版发布" } },
-    { "name": { "en": "Signed self-update with rollback", "zh": "带回滚的签名自更新" }, "state": "ok", "detail": { "en": "Tested end to end by hand", "zh": "已手动端到端测试" } },
-    { "name": { "en": "Report site", "zh": "报告网站" }, "state": "ok", "detail": { "en": "First edition published (R-001, in review)", "zh": "第一版已发布（R-001，待审阅）" } },
-    { "name": { "en": "Lint", "zh": "静态检查" }, "state": "warn", "detail": { "en": "9 idle-code sites left (R-070)", "zh": "还剩 9 处闲置代码（R-070）" } },
-    { "name": { "en": "Web app", "zh": "网页应用" }, "state": "neutral", "detail": { "en": "Not started (R-003)", "zh": "尚未开始（R-003）" } },
-    { "name": { "en": "UI end-to-end tests", "zh": "界面端到端测试" }, "state": "neutral", "detail": { "en": "Not started (R-032)", "zh": "尚未开始（R-032）" } }
+    {
+      "name": {
+        "en": "Backend tests",
+        "zh": "后端测试"
+      },
+      "state": "ok",
+      "detail": {
+        "en": "318 unit + 83 + 12 + 7 passing",
+        "zh": "318 单元 + 83 + 12 + 7 全部通过"
+      }
+    },
+    {
+      "name": {
+        "en": "Web app tests",
+        "zh": "网页应用测试"
+      },
+      "state": "ok",
+      "detail": {
+        "en": "419 passing",
+        "zh": "419 项通过"
+      }
+    },
+    {
+      "name": {
+        "en": "Lint",
+        "zh": "静态检查"
+      },
+      "state": "warn",
+      "detail": {
+        "en": "1 known clippy warning in tests/approval_http.rs",
+        "zh": "tests/approval_http.rs 中有 1 个已知 clippy 警告"
+      }
+    },
+    {
+      "name": {
+        "en": "R-106 Approve New Devices default",
+        "zh": "R-106 新设备批准默认开启"
+      },
+      "state": "ok",
+      "detail": {
+        "en": "Verified: link, re-link, toggle and migration tests pass",
+        "zh": "已验证：绑定、重新绑定、开关与迁移测试通过"
+      }
+    },
+    {
+      "name": {
+        "en": "Not yet checked live",
+        "zh": "尚未实机验证"
+      },
+      "state": "neutral",
+      "detail": {
+        "en": "Real Google/AMap keys on a phone, Trash/Shared selection click-through",
+        "zh": "手机上的真实 Google/AMap 密钥、回收站/共享页选择点验"
+      }
+    }
   ]
 }
 ```
