@@ -17,6 +17,7 @@ export interface SessionApi {
   signUp: (registration: Registration) => Promise<'signed_in' | 'pending_approval'>
   /** Finishes a third-party sign-in; `pending_approval` (administrator) creates no session. */
   signInWithGoogle: (idToken: string) => Promise<SignInOutcome>
+  confirmGoogleLink: (token: string, password: string) => Promise<SignInOutcome>
   signOut: () => Promise<void>
   /** Replaces the signed-in user after a profile change (the API returns the updated user). */
   setUser: (user: User) => void

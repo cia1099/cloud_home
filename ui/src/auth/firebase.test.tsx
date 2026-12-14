@@ -1,11 +1,15 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { translate } from '../i18n/locale'
+import { I18nContext } from '../i18n/useI18n'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
-import { fetchFirebaseConfig, fetchProviders, firebaseLogin } from '../api/firebase'
+import { fetchFirebaseConfig, fetchProviders, firebaseLinkConfirm, firebaseLogin, linkProofOf } from '../api/firebase'
 import { en } from '../i18n/messages/en'
 import { zhHans } from '../i18n/messages/zh-Hans'
 import { zhHant } from '../i18n/messages/zh-Hant'
-import { firebaseFailure, googleIdToken, PopupClosed } from './googleSignIn'
+import { LinkConfirmDialog } from './LinkConfirmDialog'
+import { firebaseFailure, googleIdToken, linkConfirmFailure, PopupClosed } from './googleSignIn'
 
 const sdk = vi.hoisted(() => ({
   initializeApp: vi.fn(() => ({ name: 'app' })),
@@ -126,5 +130,68 @@ describe('Firebase sign-in error texts (R-101)', () => {
     expect(en['oauth.err.unauthorized_domain']).toMatch(/exactly the host.*without the port.*few minutes.*private window/)
     expect(zhHans['oauth.err.unauthorized_domain']).toMatch(/不带端口.*几分钟.*隐私窗口/)
     expect(zhHant['oauth.err.unauthorized_domain']).toMatch(/不含連接埠.*幾分鐘.*無痕視窗/)
+  })
+})
+
+describe('password-confirmed link (R-093)', () => {
+  const unverified = { error: { code: 'OAUTH_EMAIL_UNVERIFIED_LINK', message: 'x', link_token: 'abc', expires_at: '2030-01-01T00:00:00Z', email: 'dad@gmail.com' } }
+  const failure = (status: number, code: string) => firebaseLinkConfirm('abc', 'pw').catch((e: unknown) => e).then((e) => ({ status, e, code }))
+
+  it('login 409 carries the proof; any other error carries none', async () => {
+    respond(409, unverified)
+    const error = await firebaseLogin('tok').catch((e: unknown) => e)
+    expect(linkProofOf(error)).toEqual({ token: 'abc', email: 'dad@gmail.com' })
+    expect(linkProofOf(new ApiError(409, 'OAUTH_EMAIL_UNVERIFIED_LINK', 'x'))).toBeNull()
+    expect(linkProofOf(new ApiError(409, 'OAUTH_ACCOUNT_ALREADY_LINKED', 'x', { link_token: 't', email: 'e' }))).toBeNull()
+  })
+
+  it('success: posts token and password and signs in', async () => {
+    respond(200, { data: { user: { id: 'u' } } })
+    await expect(firebaseLinkConfirm('abc', 'pw')).resolves.toMatchObject({ status: 'signed_in' })
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe('/api/v1/auth/firebase/link-confirm')
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body))).toEqual({ link_token: 'abc', password: 'pw' })
+  })
+
+  it('pending approval (202) is handled like the Google login', async () => {
+    respond(202, { data: { status: 'pending_approval' } })
+    await expect(firebaseLinkConfirm('abc', 'pw')).resolves.toEqual({ status: 'pending_approval' })
+  })
+
+  it('wrong password (401) lets the user retry and does not end the session', async () => {
+    const ended = vi.fn()
+    const { setUnauthorizedHandler } = await import('../api/client')
+    setUnauthorizedHandler(ended)
+    respond(401, { error: { code: 'UNAUTHORIZED', message: 'x' } })
+    const { e } = await failure(401, 'UNAUTHORIZED')
+    expect(linkConfirmFailure(e)).toEqual({ retry: true })
+    expect(ended).not.toHaveBeenCalled()
+    setUnauthorizedHandler(undefined)
+  })
+
+  it('an expired or used proof ends the dialog with its message in every language', async () => {
+    respond(409, { error: { code: 'LINK_PROOF_INVALID', message: 'x' } })
+    const { e } = await failure(409, 'LINK_PROOF_INVALID')
+    expect(linkConfirmFailure(e)).toEqual({ retry: false, key: 'error.LINK_PROOF_INVALID' })
+    for (const messages of [en, zhHans, zhHant] as Record<string, string>[]) expect(messages['error.LINK_PROOF_INVALID']).toBeTruthy()
+  })
+
+  it('pending / rejected / already-linked accounts end the dialog with the translated error', () => {
+    for (const code of ['ACCOUNT_PENDING', 'ACCOUNT_REJECTED', 'OAUTH_ACCOUNT_ALREADY_LINKED', 'OAUTH_PROVIDER_ALREADY_LINKED']) {
+      expect(linkConfirmFailure(new ApiError(code.startsWith('ACCOUNT') ? 403 : 409, code, 'x'))).toEqual({ retry: false, key: `error.${code}` })
+    }
+  })
+
+  it('the dialog names the email, offers Link and Cancel, and sends nothing until Link', () => {
+    const onConfirm = vi.fn()
+    const html = renderToStaticMarkup(
+      <I18nContext value={{ locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, tn: (base) => base }}>
+        <LinkConfirmDialog proof={{ token: 'abc', email: 'dad@gmail.com' }} onConfirm={onConfirm} onFail={() => undefined} onClose={() => undefined} />
+      </I18nContext>,
+    )
+    expect(html).toContain('dad@gmail.com')
+    expect(html).toContain('>Cancel<')
+    expect(html).toContain('>Link<')
+    expect(html).toMatch(/type="submit"[^>]*disabled/)
+    expect(onConfirm).not.toHaveBeenCalled()
   })
 })

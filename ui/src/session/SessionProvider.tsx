@@ -8,7 +8,7 @@ import {
   type Registration,
   type User,
 } from '../api/auth'
-import { firebaseLogin } from '../api/firebase'
+import { firebaseLinkConfirm, firebaseLogin } from '../api/firebase'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { forgetPositions } from '../player/storage'
 import { SessionContext, type Session, type SignInOutcome } from './useSession'
@@ -61,6 +61,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return result.status === 'signed_in' ? ({ status: 'signed_in' } as const) : result
   }, [])
 
+  const confirmGoogleLink = useCallback(async (token: string, password: string): Promise<SignInOutcome> => {
+    const result = await firebaseLinkConfirm(token, password)
+    if (result.status === 'signed_in') setSession({ phase: 'authed', user: result.user })
+    return result.status === 'signed_in' ? ({ status: 'signed_in' } as const) : result
+  }, [])
+
   const signOut = useCallback(async () => {
     // The cookie is cleared by the server; even if the request fails the user wants out.
     await apiLogout().catch(() => undefined)
@@ -75,6 +81,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1)
   }, [])
 
-  const value = useMemo(() => ({ session, signIn, signUp, signInWithGoogle, signOut, setUser, retry }), [session, signIn, signUp, signInWithGoogle, signOut, setUser, retry])
+  const value = useMemo(() => ({ session, signIn, signUp, signInWithGoogle, confirmGoogleLink, signOut, setUser, retry }), [session, signIn, signUp, signInWithGoogle, confirmGoogleLink, signOut, setUser, retry])
   return <SessionContext value={value}>{children}</SessionContext>
 }

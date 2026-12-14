@@ -4,12 +4,15 @@ export const API_BASE = '/api/v1'
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  /** The error body's fields besides `code` and `message` (e.g. the link proof of `OAUTH_EMAIL_UNVERIFIED_LINK`). */
+  readonly extra: Readonly<Record<string, unknown>>
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, extra: Record<string, unknown> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.extra = extra
   }
 }
 
@@ -47,7 +50,7 @@ export function reportUnauthorized(): void {
   onUnauthorized?.()
 }
 
-export function isErrorEnvelope(value: unknown): value is { error: { code: string; message: string } } {
+export function isErrorEnvelope(value: unknown): value is { error: { code: string; message: string } & Record<string, unknown> } {
   if (typeof value !== 'object' || value === null || !('error' in value)) return false
   const error = (value as { error: unknown }).error
   return typeof error === 'object' && error !== null && typeof (error as { code?: unknown }).code === 'string'
@@ -79,7 +82,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const payload: unknown = await response.json().catch(() => undefined)
   if (!response.ok) {
     if (response.status === 401 && !keepSession && adminPassword === undefined) onUnauthorized?.()
-    if (isErrorEnvelope(payload)) throw new ApiError(response.status, payload.error.code, payload.error.message)
+    if (isErrorEnvelope(payload)) {
+      const { code, message, ...extra } = payload.error
+      throw new ApiError(response.status, code, message, extra)
+    }
     throw new ApiError(response.status, 'UNKNOWN', response.statusText)
   }
   if (typeof payload === 'object' && payload !== null && 'data' in payload) return (payload as { data: T }).data

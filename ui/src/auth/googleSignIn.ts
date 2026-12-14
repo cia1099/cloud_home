@@ -1,3 +1,5 @@
+import { ApiError } from '../api/client'
+import { errorKey } from '../api/errors'
 import type { FirebaseConfig } from '../api/firebase'
 import type { MessageKey } from '../i18n/messages/en'
 
@@ -42,4 +44,10 @@ export async function googleIdToken(config: FirebaseConfig): Promise<string> {
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') throw new PopupClosed()
     throw cause
   }
+}
+
+/** What a failed `link-confirm` means for the dialog: a wrong password stays for another try, anything else ends it with that message. */
+export function linkConfirmFailure(cause: unknown): { retry: true } | { retry: false; key: MessageKey } {
+  if (cause instanceof ApiError && cause.status === 401) return { retry: true }
+  return { retry: false, key: errorKey(cause) }
 }
