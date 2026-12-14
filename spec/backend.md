@@ -497,7 +497,9 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 | 503 | `SIGNIN_UNAVAILABLE` | Google 签名公钥暂时不可用 |
 | 403 | `ACCOUNT_PENDING` / `ACCOUNT_REJECTED` | 既有账户未获批准（与密码登录一致） |
 | 403 | `REGISTRATION_CLOSED` | `REGISTRATION_MODE=closed` 时新建账户被拒（既有账户仍可登录） |
-| 409 | `OAUTH_EMAIL_UNVERIFIED_LINK` | login：邮箱已属于一个「本地邮箱尚未验证」的账户，不能并入 |
+| 409 | `OAUTH_EMAIL_UNVERIFIED_LINK` | login：邮箱已属于一个「本地邮箱尚未验证」的账户，**未并入**；响应体额外带并入凭证（见下「密码确认并入」），UI 要求输入那个账户的密码，再调 `link-confirm` |
+| 409 | `LINK_PROOF_INVALID` | link-confirm：凭证已过期、已使用、试错 5 次用完或不存在（同一回答） |
+| 401 | `UNAUTHORIZED` | link-confirm：密码错误（未并入，消耗凭证一次尝试） |
 | 409 | `OAUTH_ACCOUNT_ALREADY_LINKED` | link：该第三方账号已绑定到另一个账户（绝不转移归属） |
 | 409 | `OAUTH_PROVIDER_ALREADY_LINKED` | link：当前账户已绑了同一 provider 的另一个第三方账号 |
 | 429 | `REGISTRATION_BUSY` | approval 模式的队列上限 / 按 IP 限流，同 `/auth/register` |
@@ -505,7 +507,25 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 契约与支撑它的 schema：
 
 - **关联既有账户还要求其本地邮箱已 `verified_at`**：注册时的邮箱尚未验证归属（见上），否则可先抢注他人邮箱，
-  等本人用 Google 登录时被并入攻击者持有密码的账户。未验证时返回 409，让用户先登录验证、再用 `link` 绑定。
+  等本人用 Google 登录时被并入攻击者持有密码的账户。未验证时不并入，改走下面的「密码确认并入」。
+- **密码确认并入（R-093，迁移 `…0024_add_oauth_link_proofs.sql`，`services/oauth_service.rs`）**：
+  `POST /auth/firebase/login` 遇到「Google 已验证邮箱 = 某账户的邮箱，但该账户邮箱未验证」时回
+  `409`，仍用信封 `{"error":{...}}`，`code` 仍是 `OAUTH_EMAIL_UNVERIFIED_LINK`，并多带：
+  ```json
+  {"error":{"code":"OAUTH_EMAIL_UNVERIFIED_LINK","message":"…",
+            "link_token":"<64 位十六进制>","expires_at":"<RFC3339>","email":"dad@gmail.com"}}
+  ```
+  此时账户上什么都没改。`link_token` 把这次**已验签的 Google 身份**与那个账户绑在一起：10 分钟、
+  单次有效、最多 5 次密码尝试，库里（`oauth_link_proofs`）只存 SHA-256 哈希；同一（账户, subject）
+  重新登录会换新的、作废旧的。它只是凭证，**不是登录令牌**，不能访问任何东西。
+  `POST /auth/firebase/link-confirm`（无需登录）`{"link_token","password"}`：
+  每次调用先原子消耗一次尝试；密码错 → 401（不并入、审计 `bad_password`）；次数用完 / 过期 / 已用 →
+  409 `LINK_PROOF_INVALID`；密码对 → 凭证作废、绑定 Google、本地邮箱标记 `verified_at`（Google 已证明），
+  然后走常规 `sign_in`（200 + Cookie；新设备 / 审批 / 202 规则不变），聊天收到「新增了 Google 登录方式」。
+  账户待批准 / 已拒绝：仍并入，但回 403 `ACCOUNT_PENDING` / `ACCOUNT_REJECTED`，不绕过审批。
+  这样抢注他人邮箱的人拿不到别人的 Google 登录：本人没有攻击者的密码，并入不会发生。
+  审计 `auth.oauth_link`：`password_required` / `failure`（`reason`：`bad_password` / `proof_invalid`）/ `success`（`via="password"`）。
+  没有匹配账户时仍按注册模式（open / approval / closed）新建，不涉及凭证。
 - **新建账户遵循注册模式与审批**：`oauth_service::login` 的新建分支与 `/auth/register` 共用
   `user_service::admission_gate`（closed 拒绝、approval 的队列上限与限流）与 `insert_user`
   （open 直接启用、approval 待批准、本机 / 内网首个账户引导批准）。新建待批准账户同样通知管理员聊天。
@@ -1281,7 +1301,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `auth.login` success | 同上 | `user_id`, `username` |
 | `auth.logout` | 同上 | `user_id` |
 | `auth.oauth_login` | `handlers/firebase.rs`、`services/oauth_service.rs` | success：`provider`, `user_id`, `username`；failure：`reason`（`verify_failed` / `user_inactive`） |
-| `auth.oauth_link` | `handlers/firebase.rs` | `provider`, `user_id` |
+| `auth.oauth_link` | `handlers/firebase.rs`、`services/oauth_service.rs` | `provider`, `user_id`；密码确认并入另有 outcome `password_required` / `failure`（`reason`） / `success`（`via="password"`） |
 | `auth.firebase_keys` failure | `auth/firebase.rs` | warn，`reason`：刷新 Google 签名公钥失败 |
 | `auth.oauth_sync` skipped | `services/oauth_service.rs` | warn，`reason="email_taken"`，同步邮箱撞名被跳过 |
 | `auth.token_rejected` | `auth/extractor.rs`（`token_missing`）、`auth/jwt.rs`（`token_invalid`） | warn, `reason` |

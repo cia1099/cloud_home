@@ -345,3 +345,133 @@ async fn link_requires_auth_and_cannot_steal_another_accounts_identity() {
     let (_, me, _) = call(&on, "GET", "/auth/me", None, Some(a_token)).await;
     assert_eq!(me["data"]["id"], a["data"]["user"]["id"]);
 }
+
+const CONFIRM: &str = "/auth/firebase/link-confirm";
+
+/// 先注册了 alice@gmail.com 的密码账户（邮箱未验证）；`status` 是注册应得的状态码。
+async fn register_alice(app: &Router, status: u16) -> Value {
+    let (s, b, _) = call(
+        app,
+        "POST",
+        "/auth/register",
+        Some(json!({
+            "username": "alice-pw",
+            "password": "password123",
+            "email": "alice@gmail.com"
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(s, status);
+    b["data"]["user"]["id"].clone()
+}
+
+fn confirm(token: &str, password: &str) -> Option<Value> {
+    Some(json!({ "link_token": token, "password": password }))
+}
+
+fn proof_of(e: &Value) -> String {
+    e["error"]["link_token"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn unverified_account_asks_for_password_then_links_and_signs_in() {
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let id = register_alice(&on, 201).await;
+
+    let (s, e, cookie) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (409, Some("OAUTH_EMAIL_UNVERIFIED_LINK"))
+    );
+    assert!(cookie.is_none());
+    assert_eq!(e["error"]["email"], "alice@gmail.com");
+    assert!(e["error"]["expires_at"].is_string());
+    let proof = proof_of(&e);
+
+    // 凭证不是登录令牌：没有密码什么都做不了。
+    let (s, ..) = call(&on, "GET", "/auth/me", None, Some(&proof)).await;
+    assert_eq!(s, 401);
+
+    let (s, b, cookie) = call(&on, "POST", CONFIRM, confirm(&proof, "password123"), None).await;
+    assert_eq!(s, 200);
+    assert!(cookie.unwrap().starts_with("auth_token="));
+    assert_eq!(b["data"]["user"]["id"], id);
+
+    // 邮箱已标记为验证，之后 Google 登录直接进同一个账户。
+    let (s, b, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    assert_eq!((s, &b["data"]["user"]["id"]), (200, &id));
+
+    // 凭证单次有效。
+    let (s, e, _) = call(&on, "POST", CONFIRM, confirm(&proof, "password123"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (409, Some("LINK_PROOF_INVALID"))
+    );
+}
+
+#[tokio::test]
+async fn takeover_wrong_password_is_401_and_never_links() {
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    register_alice(&on, 201).await;
+    let (_, e, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    let proof = proof_of(&e);
+
+    for _ in 0..5 {
+        let (s, _, cookie) = call(
+            &on,
+            "POST",
+            CONFIRM,
+            confirm(&proof, "wrong-password"),
+            None,
+        )
+        .await;
+        assert_eq!(s, 401);
+        assert!(cookie.is_none());
+    }
+    // 次数用完：正确密码也不行。
+    let (s, e, _) = call(&on, "POST", CONFIRM, confirm(&proof, "password123"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (409, Some("LINK_PROOF_INVALID"))
+    );
+    // Google 登录仍然进不去这个账户。
+    let (s, e, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (409, Some("OAUTH_EMAIL_UNVERIFIED_LINK"))
+    );
+}
+
+#[tokio::test]
+async fn confirm_is_404_when_unconfigured_and_rejects_unknown_proof() {
+    let off = app(Fb::Off, RegistrationMode::Open).await;
+    let (s, ..) = call(&off, "POST", CONFIRM, confirm("x", "password123"), None).await;
+    assert_eq!(s, 404);
+    let on = app(Fb::Up, RegistrationMode::Open).await;
+    let (s, e, _) = call(&on, "POST", CONFIRM, confirm("x", "password123"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (409, Some("LINK_PROOF_INVALID"))
+    );
+}
+
+#[tokio::test]
+async fn pending_account_confirm_links_but_stays_pending() {
+    let on = app(Fb::Up, RegistrationMode::Approval).await;
+    register_alice(&on, 202).await;
+    let (_, e, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    let proof = proof_of(&e);
+    let (s, e, cookie) = call(&on, "POST", CONFIRM, confirm(&proof, "password123"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (403, Some("ACCOUNT_PENDING"))
+    );
+    assert!(cookie.is_none());
+    // 已并入，但依旧待批准。
+    let (s, e, _) = call(&on, "POST", LOGIN, tok("alice"), None).await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (403, Some("ACCOUNT_PENDING"))
+    );
+}
