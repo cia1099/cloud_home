@@ -112,7 +112,12 @@ jobs:
         run: |
           flags=""
           case "$GITHUB_REF_NAME" in *-*) flags="--prerelease";; esac
+          # 两个安装脚本同名，Release 资产名必须不同：Linux 用 install.sh（releases/latest/download/install.sh），macOS 用 install-macos.sh。
+          # 脚本随 tag 当时的仓库内容发布，不在清单里（签名保护的是下载的安装包，脚本内嵌公钥）。
+          cp packaging/linux/install.sh dist/install.sh
+          cp packaging/macos/install.sh dist/install-macos.sh
           gh release create "$GITHUB_REF_NAME" $flags \
             --title "$GITHUB_REF_NAME" --notes-file notes.md \
             dist/*.tar.gz dist/manifest.json dist/manifest.json.minisig \
+            dist/install.sh dist/install-macos.sh \
             dist/setup-drive.sh dist/setup-drive.sh.minisig

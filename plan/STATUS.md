@@ -1,10 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-14T06:00:00Z (UTC)._
+_Last updated: 2026-12-14T17:00:00Z (UTC)._
 
 ## Overall
 Release state (2026-12-14): last tag v0.4.0-rc.1 (2026-12-14), LOCAL ONLY, on commit 4da550d = tip of main and agent/manager; 346 commits and 29 requirements (done or review) since v0.3.1, 0 commits since the tag. Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
-Cloud Home is a working product. Counted from SPEC.md on 2026-12-14: 72 requirements, 62 done, 2 in review (R-093, R-103), 4 todo (R-025, R-025a, R-040, R-050), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14 after R-093: cargo test --all-targets 437 passed (335 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 426 passed in 51 files, UI build ok, clippy --all-targets only 3 rustls deprecation warnings (no dead_code/unused), UI lint 0 errors and 25 warnings. Team: no worker is running and no task worktree exists; last delivered: R-093 (backend, frontend and tester, 2026-12-14).
+Cloud Home is a working product. Counted from SPEC.md on 2026-12-14: 72 requirements, 62 done, 3 in review (R-093, R-103, R-107), 4 todo (R-025, R-025a, R-040, R-050), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14 after R-093: cargo test --all-targets 437 passed (335 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 426 passed in 51 files, UI build ok, clippy --all-targets only 3 rustls deprecation warnings (no dead_code/unused), UI lint 0 errors and 25 warnings. Team: no worker is running and no task worktree exists; last delivered: R-093 (backend, frontend and tester, 2026-12-14).
 Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the password-confirmed Google link, is built (backend endpoint, dialog, chat notice, tests, 3-language browser e2e) and in review; real Google was not tried. The LINE plan is the corrected report 2026-12-14-1600-line-plan (owner feedback of 2026-12-14: every chat app at once, several apps per account; Option A relay on line.<your-domain> vs Option B tunnel; estimate 9 to 11 days); A-018 is reworded and open, R-068 stays blocked.
 
 ## By area
@@ -17,6 +17,8 @@ Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the p
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
+- 2026-12-14 (session 45) · R-108 added (owner: install on Ubuntu was hard, NTFS bug). Delegated in parallel: backend-engineer A Rust (agent/R-108-drive-detect: ntfs3/fuseblk, permission message, no dev_drive fallback on appliance), backend-engineer B packaging (agent/R-108-drive-setup: guided drive-setup script, install.sh prompts, e2e). Then frontend-engineer docs (site Setup page + wiki), then tester. Rust part MERGED (cargo 351+83+12+7; chat alert not possible while waiting, no DB). Waiting on packaging worker (agent/R-108-drive-setup).
+- 2026-12-14 (session 44) · R-107 merged and verified (e2e_install 212/212 re-run by manager, site tests 29, cargo install_scripts_embed ok); status `review`. Report 2026-12-14-1700-one-line-install deployed, live check passed (site, /setup/install/, report listed). Not viewed in a browser. Wiki synced to cloud_home.wiki/ (owner pushes it). No workers active. rc.2 not due (1 requirement since v0.4.0-rc.1, no Breaking). Next: owner accepts R-107 after trying it on Ubuntu.
 - 2026-12-14 (session 43) · report 2026-12-14-1600-line-plan written (corrects the LINE plan per owner feedback; old 1000 report deleted), A-018 reworded, report components `table`/`copybox` merged (frontend, not browser-checked). Next: deploy, live check, commit, ff main. No workers active.
 - 2026-12-14 (session 42) FINAL: R-040 rewritten and committed with manager.md; v0.4.0-rc.1 cut (commit 4da550d, tag local only, main fast-forwarded); A-019 added; report 2026-12-14-1500-release-v040-rc1 written. No workers active. Next: owner pushes main and v0.4.0-rc.1, tests on a beta box, answers A-019; accepts R-093/R-103; A-018.
 - 2026-12-14 (session 42) · R-040 rule committed; v0.4.0-rc.1 prepared UNCOMMITTED (Cargo.toml bump, CHANGELOG section, A-019). Checks green: cargo 437, clippy clean, ui 426, e2e_update 100/100, e2e_install ok. e2e_ui NOT green: 6 fails (test text expects `N selected`, UI now says `· Select 3` / `· in this area`, R-105) + collections.test.ts browser-closed cascade. Delegated: tester fixes the e2e tests only (main checkout). next: rerun e2e_ui, commit rc bump, tag v0.4.0-rc.1, report, deploy.
@@ -171,12 +173,12 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-14T06:00:00Z",
+  "updated": "2026-12-14T17:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.4.0-rc.1 tagged locally · 2 waiting for your Accept",
-      "zh": "v0.4.0-rc.1 已本地打标签 · 2 项等你验收"
+      "en": "v0.4.0-rc.1 tagged locally · 3 waiting for your Accept",
+      "zh": "v0.4.0-rc.1 已本地打标签 · 3 项等你验收"
     }
   },
   "headline": {
@@ -184,8 +186,8 @@ The report site renders the Overview from this block. Every field is optional; w
     "zh": "候选版 v0.4.0-rc.1 已在 main 上打标签（仅本地，未推送）。推送后用 beta 设备测试，再批准稳定版 v0.4.0（A-019）。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.1 (2026-12-14), local only; since v0.3.1 it holds 346 commits and 29 requirements, and 0 commits have landed since the tag. Counted from SPEC.md: 62 done, 2 in review (R-093, R-103), 4 todo, 3 blocked, 1 doing. Tests on the tagged commit: 437 backend, 426 web app, 189 browser e2e, 100 OTA e2e, all pass. No team member is working right now.",
-    "zh": "最新标签：v0.4.0-rc.1（2026-12-14），仅本地；自 v0.3.1 起包含 346 次提交和 29 项需求，标签之后新增 0 次提交。按 SPEC.md 统计：62 项完成，2 项待验收（R-093、R-103），4 项待办，3 项阻塞，1 项进行中。标签所在提交上的测试：437 个后端、426 个网页应用、189 项浏览器 e2e、100 项 OTA e2e，全部通过。目前没有团队成员在工作。"
+    "en": "Last tag: v0.4.0-rc.1 (2026-12-14), local only; since v0.3.1 it holds 346 commits and 29 requirements, and the one-line install (R-107) has landed since the tag. Counted from SPEC.md: 62 done, 2 in review (R-093, R-103), 4 todo, 3 blocked, 1 doing. Tests on the tagged commit: 437 backend, 426 web app, 189 browser e2e, 100 OTA e2e, all pass. No team member is working right now.",
+    "zh": "最新标签：v0.4.0-rc.1（2026-12-14），仅本地；自 v0.3.1 起包含 346 次提交和 29 项需求，标签之后合入了一条命令安装（R-107）。按 SPEC.md 统计：62 项完成，3 项待验收（R-093、R-103、R-107），4 项待办，3 项阻塞，1 项进行中。标签所在提交上的测试：437 个后端、426 个网页应用、189 项浏览器 e2e、100 项 OTA e2e，全部通过。目前没有团队成员在工作。"
   },
   "built_before_plan": {
     "backend": 10

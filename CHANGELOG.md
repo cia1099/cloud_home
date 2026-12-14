@@ -17,6 +17,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `install.sh` now offers, on a fresh interactive install, to set the admin password (`ADMIN_PASSWORD`), allow LAN access
   (`SERVER_HOST=0.0.0.0`) and run the drive setup (downloaded and signature-checked first); `--no-prompt` turns this off.
   macOS needs no equivalent; its install script now documents the Full Disk Access step for external volumes.
+- **One-command install (R-107).** `curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash`
+  now works: both installers (`packaging/linux/install.sh`, `packaging/macos/install.sh`) run their whole body from one
+  function called on the last line, so a truncated download executes nothing, and they never read stdin.
+  New options: `--channel stable|beta` (beta = the newest release including `-rc` pre-releases, found through the GitHub
+  Release list without needing `jq`) and `--version X.Y.Z[-rc.N]` (exactly that release; cannot be combined with
+  `--channel`). The choice is written to the generated `.env` as `UPDATE_CHANNEL`. The minisign check of the manifest is
+  unchanged and mandatory for every option. Test hook `CLOUD_HOME_BASE_URL` now stands for the releases root
+  (`.../releases`), and `CLOUD_HOME_API_URL` replaces the Release list endpoint.
+- The release workflow attaches the installers to every GitHub Release as `install.sh` (Linux) and `install-macos.sh`.
+  `releases/latest/download/` skips pre-releases, so the stable one-liner works from the first stable release on;
+  until then use `--version` or `--channel beta`, see the wiki Installation page.
+- `scripts/e2e_install.sh` covers the piped form, both channels, `--version`, bad options, truncated scripts and bad
+  signatures under every option (212 checks).
+
+### Changed
+- **An installed appliance now waits for its drive instead of running on the system disk (R-108).**
+  When `UPDATE_ROOT/current` is a symlink and no usable drive is found, the server never falls back to
+  `DEV_DRIVE_PATH` or `./dev_drive`. It rescans every 5 s, logs one warning every 30 s, and answers every request
+  with `503 DRIVE_UNAVAILABLE` (the usual error envelope) until a drive appears, then starts normally.
+  Development runs (no `current` symlink) keep both fallbacks. Not marked Breaking: the 503 error code already
+  existed, and no endpoint answer changes once the server is up. The drive-missing chat alert is not sent while
+  waiting (no database yet).
+
+### Fixed
+- **NTFS and FUSE exFAT drives are detected (R-108).** `ntfs3` is accepted; `fuseblk`, `fuse.exfat` and `exfat-fuse`
+  are accepted only after the device is confirmed NTFS or exFAT (boot-sector signature, or udev data when the
+  service user cannot read the device). Other FUSE mounts (sshfs, rclone, gvfs) are still refused.
+- **A visible drive the service user cannot use is reported, not skipped silently (R-108).** A mount or directory
+  under `/media` or `/run/media` that is unreadable or unwritable now logs an error with the path, the OS error and
+  a pointer to the wiki Installation page, section "Prepare the external drive".
 
 ## [0.4.0-rc.1] - 2026-12-14
 

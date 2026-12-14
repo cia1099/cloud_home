@@ -43,15 +43,26 @@ $UPDATE_ROOT (默认 /opt/cloud_home)
 目标的 sha256 校验 `cloud_home-<ver>-<target>.tar.gz`，只解出 `cloud_home`、跑 `--self-test`，然后布置上述目录并
 生成 `.env`（随机 `JWT_SECRET`）。整个安装目录归服务用户所有，因为更新器要在其中写 `versions/` 与 `update/`。
 脚本解析清单依赖 `scripts/make_manifest.py` 的 `json.dumps(indent=2)` 输出格式。已有 `current` 时脚本不覆盖。
-测试用钩子：`--no-system`、`UPDATE_ROOT`、`CLOUD_HOME_BASE_URL`、`CLOUD_HOME_PUBLIC_KEY`、`INSTALL_TTY`，生产勿设。
-Linux 脚本在全新安装且有终端时（`--no-prompt` 可关）还会询问：管理员口令（`ADMIN_PASSWORD`）、局域网访问
-（`SERVER_HOST=0.0.0.0`）、外接硬盘设置。
+一行命令安装：`curl -fsSL …/releases/latest/download/install.sh | sudo bash`（macOS 为 `install-macos.sh`，两个脚本由
+release 工作流作为资产附在每个 Release 上；`latest/download` 不含预发布，稳定版发布前用下面的选项）。脚本体全部在 `main`
+函数里、最后一行才调用，下载被截断时什么都不执行；脚本不读 stdin。选项写在 `bash -s --` 之后：
+- `--channel stable|beta`（默认 stable）：beta 取 GitHub Release 列表（`api.github.com/repos/<repo>/releases`，不依赖 jq）里的
+  第一个 tag（与更新器的选法一致，含 `-rc`）。选择写入 `.env` 的 `UPDATE_CHANNEL`。
+- `--version X.Y.Z[-rc.N]`：装 `releases/download/vX.Y.Z[-rc.N]` 的那一个发布；清单（已验签）里的版本必须与之相符。与 `--channel` 互斥；
+  带预发布后缀时 `UPDATE_CHANNEL` 写 `beta`，否则 `stable`。
+- 验签始终强制，任何选项都不能跳过。
+测试用钩子：`--no-system`、`UPDATE_ROOT`、`CLOUD_HOME_BASE_URL`（代替 `https://github.com/<repo>/releases`）、
+`CLOUD_HOME_API_URL`（代替 Release 列表接口）、`CLOUD_HOME_PUBLIC_KEY`、`INSTALL_TTY`（代替 `/dev/tty`，让测试驱动向导），生产勿设。
+`scripts/e2e_install.sh` 覆盖这些路径。
 
-发布资产除安装包与 `manifest.json(.minisig)` 外还有 `setup-drive.sh` 与 `setup-drive.sh.minisig`（由 release 工作流用
-同一把密钥签名）：Linux 外接硬盘向导（`packaging/linux/setup-drive.sh`，写 `/etc/fstab` 一行与
-`cloud_home.service.d/drive.conf` 的 `RequiresMountsFor`，让 `cloudhome` 用户可读写）。`install.sh` 的向导会下载它并
-**验签通过才运行**；也可单独 `curl -fsSL <release>/setup-drive.sh | sudo bash -s -- --drive /dev/sdb2`。
-它不属于 OTA 更新内容，更新器不碰它。测试：`scripts/e2e_drive_setup.sh`（桩）与 `scripts/e2e_install.sh`。
+Linux 脚本在全新安装且有终端时（读 `/dev/tty`，管道安装也行；`--no-prompt` 可关）还会询问：管理员口令（`ADMIN_PASSWORD`）、
+局域网访问（`SERVER_HOST=0.0.0.0`）、外接硬盘设置。
+
+发布资产还有 `setup-drive.sh` 与 `setup-drive.sh.minisig`（release 工作流用签清单的同一把密钥签名）：Linux 外接硬盘向导
+（`packaging/linux/setup-drive.sh`，写 `/etc/fstab` 一行与 `cloud_home.service.d/drive.conf` 的 `RequiresMountsFor`，
+让 `cloudhome` 用户可读写）。`install.sh` 的向导会下载它并**验签通过才运行**；也可单独
+`curl -fsSL <release>/setup-drive.sh | sudo bash -s -- --drive /dev/sdb2`。它不属于 OTA 更新内容，更新器不碰它。
+测试：`scripts/e2e_drive_setup.sh`（桩）与 `scripts/e2e_install.sh`。
 数据库备份在数据盘 `backups/`（保留最近 2 份）。
 
 ## 配置（.env）
