@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-14T01:21:00Z (UTC)._
+_Last updated: 2026-12-14T06:00:00Z (UTC)._
 
 ## Overall
+Release state (2026-12-14): last tag v0.4.0-rc.1 (2026-12-14), LOCAL ONLY, on commit 4da550d = tip of main and agent/manager; 346 commits and 29 requirements (done or review) since v0.3.1, 0 commits since the tag. Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
 Cloud Home is a working product. Counted from SPEC.md on 2026-12-14: 72 requirements, 62 done, 2 in review (R-093, R-103), 4 todo (R-025, R-025a, R-040, R-050), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14 after R-093: cargo test --all-targets 437 passed (335 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 426 passed in 51 files, UI build ok, clippy --all-targets only 3 rustls deprecation warnings (no dead_code/unused), UI lint 0 errors and 25 warnings. Team: no worker is running and no task worktree exists; last delivered: R-093 (backend, frontend and tester, 2026-12-14).
 Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the password-confirmed Google link, is built (backend endpoint, dialog, chat notice, tests, 3-language browser e2e) and in review; real Google was not tried. The LINE plan is the full report 2026-12-14-1000-line-plan; A-018 is open and R-068 stays blocked. Report 2026-12-14-1230-r093-password-link deployed.
 
@@ -16,6 +17,7 @@ Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the p
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
+- 2026-12-14 (session 42) FINAL: R-040 rewritten and committed with manager.md; v0.4.0-rc.1 cut (commit 4da550d, tag local only, main fast-forwarded); A-019 added; report 2026-12-14-1500-release-v040-rc1 written. No workers active. Next: owner pushes main and v0.4.0-rc.1, tests on a beta box, answers A-019; accepts R-093/R-103; A-018.
 - 2026-12-14 (session 42) · R-040 rule committed; v0.4.0-rc.1 prepared UNCOMMITTED (Cargo.toml bump, CHANGELOG section, A-019). Checks green: cargo 437, clippy clean, ui 426, e2e_update 100/100, e2e_install ok. e2e_ui NOT green: 6 fails (test text expects `N selected`, UI now says `· Select 3` / `· in this area`, R-105) + collections.test.ts browser-closed cascade. Delegated: tester fixes the e2e tests only (main checkout). next: rerun e2e_ui, commit rc bump, tag v0.4.0-rc.1, report, deploy.
 - 2026-12-14 (session 41) FINAL: R-093 merged (backend + UI + tests), report 2026-12-14-1230-r093-password-link. No workers active. Next: R-103/R-093 accepts and A-018 are the owner\'s; nothing else is actionable (R-025/R-025a/R-040 need the owner, R-022/R-068/R-080 blocked).
 - 2026-12-14 (session 41) · issues #109-#116 processed (8 requirements done); Overview rebuilt from fresh test runs; LINE report 2026-12-14-1000-line-plan written, old short report deleted, 2026-12-11 report restored; deploy, then R-093 (backend + frontend, then tester). No workers active yet.
@@ -168,21 +170,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-14T01:21:00Z",
+  "updated": "2026-12-14T06:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "62 of 72 done · 2 waiting for your Accept",
-      "zh": "72 项中 62 项完成 · 2 项等你验收"
+      "en": "v0.4.0-rc.1 tagged locally · 2 waiting for your Accept",
+      "zh": "v0.4.0-rc.1 已本地打标签 · 2 项等你验收"
     }
   },
   "headline": {
-    "en": "The product works end to end. R-093 (link Google with the account password) is built; R-093 and R-103 wait for your Accept. LINE (A-018) waits for your decision.",
-    "zh": "产品已端到端可用。R-093（用账户密码关联 Google）已建成；R-093 和 R-103 等你验收。LINE（A-018）等你决定。"
+    "en": "Release candidate v0.4.0-rc.1 is tagged on main (local, not pushed). Push it to test on a beta box, then approve the stable v0.4.0 (A-019).",
+    "zh": "候选版 v0.4.0-rc.1 已在 main 上打标签（仅本地，未推送）。推送后用 beta 设备测试，再批准稳定版 v0.4.0（A-019）。"
   },
   "lede": {
-    "en": "Counted from SPEC.md: 62 done, 2 in review, 4 todo, 3 blocked, 1 doing. Tests re-run today: 437 backend and 426 web app tests pass. No team member is working right now.",
-    "zh": "按 SPEC.md 统计：62 项完成，2 项待验收，4 项待办，3 项阻塞，1 项进行中。今天重新运行测试：437 个后端测试和 426 个网页应用测试通过。目前没有团队成员在工作。"
+    "en": "Last tag: v0.4.0-rc.1 (2026-12-14), local only; since v0.3.1 it holds 346 commits and 29 requirements, and 0 commits have landed since the tag. Counted from SPEC.md: 62 done, 2 in review (R-093, R-103), 4 todo, 3 blocked, 1 doing. Tests on the tagged commit: 437 backend, 426 web app, 189 browser e2e, 100 OTA e2e, all pass. No team member is working right now.",
+    "zh": "最新标签：v0.4.0-rc.1（2026-12-14），仅本地；自 v0.3.1 起包含 346 次提交和 29 项需求，标签之后新增 0 次提交。按 SPEC.md 统计：62 项完成，2 项待验收（R-093、R-103），4 项待办，3 项阻塞，1 项进行中。标签所在提交上的测试：437 个后端、426 个网页应用、189 项浏览器 e2e、100 项 OTA e2e，全部通过。目前没有团队成员在工作。"
   },
   "built_before_plan": {
     "backend": 10
@@ -191,10 +193,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "Idle · published the R-093 report",
-        "zh": "空闲 · 已发布 R-093 报告"
+        "en": "Idle · cut v0.4.0-rc.1 and published its report",
+        "zh": "空闲 · 已打 v0.4.0-rc.1 并发布报告"
       },
-      "at": "2026-12-14T01:21:00Z"
+      "at": "2026-12-14T06:00:00Z"
     },
     "backend": {
       "working": false,
@@ -223,13 +225,24 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · last delivered the R-093 browser e2e",
-        "zh": "空闲 · 最近交付 R-093 浏览器 e2e"
+        "en": "Idle · fixed the stale selection-bar e2e tests",
+        "zh": "空闲 · 修好了过时的选择栏 e2e 测试"
       },
-      "at": "2026-12-14T01:21:00Z"
+      "at": "2026-12-14T06:00:00Z"
     }
   },
   "checks": [
+    {
+      "name": {
+        "en": "Release",
+        "zh": "发布"
+      },
+      "state": "ok",
+      "detail": {
+        "en": "v0.4.0-rc.1 tagged locally on 4da550d, not pushed; 0 commits since the tag; stable v0.4.0 waits for A-019",
+        "zh": "v0.4.0-rc.1 已在 4da550d 本地打标签，未推送；标签后 0 次提交；稳定版 v0.4.0 等待 A-019"
+      }
+    },
     {
       "name": {
         "en": "Backend tests",
@@ -254,13 +267,24 @@ The report site renders the Overview from this block. Every field is optional; w
     },
     {
       "name": {
+        "en": "Browser and OTA e2e",
+        "zh": "浏览器与 OTA e2e"
+      },
+      "state": "ok",
+      "detail": {
+        "en": "189 browser e2e pass (6 stale test expectations fixed first), OTA update e2e 100 of 100, install e2e pass",
+        "zh": "189 项浏览器 e2e 通过（先修了 6 处过时的测试期望），OTA 更新 e2e 100/100，安装 e2e 通过"
+      }
+    },
+    {
+      "name": {
         "en": "Rust lint (clippy, all targets)",
         "zh": "Rust 静态检查（clippy，全部目标）"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "3 rustls deprecation warnings; no dead-code or unused warnings",
-        "zh": "3 个 rustls 弃用警告；没有死代码或未使用警告"
+        "en": "No warnings (no dead-code or unused), run 2026-12-14 on the rc commit",
+        "zh": "没有警告（没有死代码或未使用），2026-12-14 在候选版提交上运行"
       }
     },
     {

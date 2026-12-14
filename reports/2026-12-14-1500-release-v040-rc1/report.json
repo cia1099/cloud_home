@@ -1,0 +1,313 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "tag"
+ },
+ "title": {
+  "en": "Release candidate v0.4.0-rc.1 is tagged (local)",
+  "zh": "候选版 v0.4.0-rc.1 已打标签（本地）"
+ },
+ "summary": {
+  "en": "Nothing had been tagged since v0.3.1 (2026-11-30). Following your decision, the rule is now standing in SPEC R-040: the manager cuts a release candidate when the team is idle, the tests are green and enough has changed, and the stable release waits for your approval. All conditions held, so `v0.4.0-rc.1` is tagged on `main` (commit 4da550d), local only, not pushed. It holds 346 commits and 29 requirements since v0.3.1: Firebase Google sign-in, member chat links and password reset, sessions and devices, Photos with places and a map, media previews and a calmer file area. Checks on that commit: 437 backend and 426 web app tests, 189 browser e2e and 100 OTA e2e checks pass, clippy has no warnings. One check failed first (6 browser tests with stale expectations); the tests were fixed, not the product. Breaking: everyone signs in again after the update. A-019 asks you to approve the stable v0.4.0 once you have tested rc.1.",
+  "zh": "自 v0.3.1（2026-11-30）以来一直没有打过标签。按你的决定，规则已写入 SPEC R-040：团队空闲、测试全绿、改动足够多时，经理自己打候选版；稳定版要等你批准。所有条件都满足，所以 `v0.4.0-rc.1` 已打在 `main`（提交 4da550d）上，仅本地，未推送。它包含自 v0.3.1 以来的 346 次提交和 29 项需求：通过 Firebase 的 Google 登录、成员聊天绑定与密码重置、会话与设备、带地点和地图的照片、媒体预览以及更顺手的文件区。该提交上的检查：437 个后端测试和 426 个网页应用测试、189 项浏览器 e2e、100 项 OTA e2e 全部通过，clippy 没有警告。先有一项检查失败（6 个浏览器测试的期望过时）；修的是测试，不是产品。破坏性变更：更新后所有人需要重新登录。A-019 请你在测试 rc.1 之后批准稳定版 v0.4.0。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "tag",
+  "text": {
+   "en": "v0.4.0-rc.1 tagged locally",
+   "zh": "v0.4.0-rc.1 已本地打标签"
+  }
+ },
+ "sections": [
+  {
+   "id": "new",
+   "title": {
+    "en": "What is new since v0.3.1",
+    "zh": "自 v0.3.1 以来的新内容"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Sign-in and security** (R-073, R-097, R-101, R-095): Google sign-in through your Firebase project, verified offline on the box; the error texts and the Firebase setup guide were corrected. **R-090:** registrations no longer bypass approval once a chat admin is paired. **R-091, R-092:** every member links their own chat with a QR code and can reset a forgotten password there. **R-094, R-103, R-106:** server-side sessions, a Devices page, new-device alerts, optional approval of new devices with a 4-digit code, on by default once a chat is linked. **R-093 (review):** Google onto an unverified password account asks for that password.",
+      "zh": "**登录与安全**（R-073、R-097、R-101、R-095）：通过你自己的 Firebase 项目用 Google 登录，设备离线验证令牌；错误文案和 Firebase 设置指南已更正。**R-090：**管理员配对聊天后，注册不再绕过审批。**R-091、R-092：**每位成员用二维码绑定自己的聊天，并可在聊天里重置忘记的密码。**R-094、R-103、R-106：**服务端会话、设备页、新设备提醒、可选的新设备批准（4 位验证码），绑定聊天后默认开启。**R-093（待验收）：**用 Google 登录到未验证的密码账户时，需要输入该账户的密码。"
+     },
+     {
+      "en": "**Photos** (R-077, R-078, R-099, R-104): a Photos mode beside Drive, with HEIC and AVIF, albums, smart groups, favorites, hidden, duplicates, places (offline city list, Chinese names) and a map split view (Google Maps or AMap with your own key; pins, clusters, place card, Directions). Follow-ups from your answers: Autoplay Next off by default, maps provider per account.",
+      "zh": "**照片**（R-077、R-078、R-099、R-104）：与“文件”并列的照片模式，支持 HEIC 与 AVIF、相册、智能分组、收藏、隐藏、重复项、地点（离线城市表，含中文名）和地图分屏（用你自己的密钥使用 Google 地图或高德；标记、聚合、地点卡片、导航）。按你的回答做的后续：默认关闭自动播放下一个，每个账户可选地图服务商。"
+     },
+     {
+      "en": "**Media and previews** (R-076, R-082, R-083, R-096, R-088): posters and tags, optional ffmpeg install and H.264 transcoding from Settings, PDF preview, Markdown preview and editing, a share page that previews the file, a Picture-in-Picture fix.",
+      "zh": "**媒体与预览**（R-076、R-082、R-083、R-096、R-088）：海报与标签、设置里可选安装 ffmpeg 并转码为 H.264、PDF 预览、Markdown 预览与编辑、分享页直接预览文件、修复画中画问题。"
+     },
+     {
+      "en": "**File area** (R-081, R-084 to R-087, R-098, R-105): folder colors, New Folder always available, drag into folders, click empty space to deselect, click outside closes the preview, a selection box in icon view, one selection model in every view.",
+      "zh": "**文件区**（R-081、R-084 至 R-087、R-098、R-105）：文件夹颜色、随时可用的“新建文件夹”、拖入文件夹、点空白处取消选择、点预览外部关闭、图标视图框选、所有视图统一的选择模型。"
+     },
+     {
+      "en": "**Team and site** (R-079, R-089, R-100, R-102): log language, interaction rules for the designer, Setup pages kept after decisions close, every team question on the report site. In all, 29 requirements reached done or review since v0.3.1 (counted from SPEC.md), in 346 commits.",
+      "zh": "**团队与网站**（R-079、R-089、R-100、R-102）：日志语言、给设计师的交互规则、决策关闭后仍保留的设置页、团队所有问题集中在报告网站。自 v0.3.1 起共有 29 项需求达到完成或待验收（按 SPEC.md 统计），共 346 次提交。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "breaking",
+   "title": {
+    "en": "Breaking changes: what people will notice",
+    "zh": "破坏性变更：用户会注意到什么"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Everyone signs in again (R-094)",
+       "zh": "所有人需要重新登录（R-094）"
+      },
+      "text": {
+       "en": "Login tokens now belong to a server-side session, so tokens issued by an earlier version stop working. After the update every member signs in once more. A new `device_token` cookie is set, and a database migration drops the temporary `tokens_valid_after` column.",
+       "zh": "登录令牌现在属于服务端会话，旧版本签发的令牌会失效。更新后每位成员需要再登录一次。新增 `device_token` Cookie，数据库迁移会删除临时的 `tokens_valid_after` 列。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "New-device approval needs a code (R-103)",
+       "zh": "新设备批准需要验证码（R-103）"
+      },
+      "text": {
+       "en": "After you tap Approve in the chat, the bot shows a 4-digit code that the new device must enter. Three wrong codes end the request. Admin reset links now last 15 minutes instead of 1 hour.",
+       "zh": "在聊天里点“批准”后，机器人会显示一个 4 位验证码，新设备必须输入。输错三次请求即终止。管理员重置链接现在 15 分钟有效（原为 1 小时）。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Google onto an unverified account (R-093)",
+       "zh": "用 Google 登录未验证账户（R-093）"
+      },
+      "text": {
+       "en": "If an unverified password account has the same email, the app asks for that account's password before it links Google. API clients see the new `409 OAUTH_EMAIL_UNVERIFIED_LINK` body and `POST /auth/firebase/link-confirm`.",
+       "zh": "如果有同邮箱的未验证密码账户，应用会先要求输入该账户的密码，再关联 Google。API 客户端会看到新的 `409 OAUTH_EMAIL_UNVERIFIED_LINK` 响应体和 `POST /auth/firebase/link-confirm`。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Google sign-in goes through Firebase (R-073)",
+       "zh": "Google 登录改走 Firebase（R-073）"
+      },
+      "text": {
+       "en": "The old direct Google flow is gone; the box needs your Firebase file (see the Setup page). Password sign-in never depends on Firebase.",
+       "zh": "旧的直连 Google 流程已移除；设备需要你的 Firebase 文件（见设置页）。密码登录从不依赖 Firebase。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "verified",
+   "title": {
+    "en": "What was verified, on the tagged commit",
+    "zh": "在打标签的提交上验证了什么"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 437,
+      "sub": {
+       "en": "335 unit + 83 + 12 + 7, all pass",
+       "zh": "335 单元 + 83 + 12 + 7，全部通过"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 426,
+      "sub": {
+       "en": "51 files, build ok",
+       "zh": "51 个文件，构建成功"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser e2e",
+       "zh": "浏览器 e2e"
+      },
+      "value": 189,
+      "sub": {
+       "en": "real Chromium, 0 fail after the test fix",
+       "zh": "真实 Chromium，修复测试后 0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "OTA update e2e",
+       "zh": "OTA 更新 e2e"
+      },
+      "value": 100,
+      "sub": {
+       "en": "100 of 100 checks; install script e2e also passes",
+       "zh": "100 项检查全部通过；安装脚本 e2e 也通过"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "how",
+   "title": {
+    "en": "How the checks went",
+    "zh": "检查过程"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "`cargo clippy --all-targets`: no warnings at all (no dead_code, no unused). Web app lint: 0 errors, 25 React purity/refs warnings (mostly Photos Gallery), unchanged.",
+      "zh": "`cargo clippy --all-targets`：没有任何警告（没有 dead_code，也没有 unused）。网页应用 lint：0 个错误，25 个 React purity/refs 警告（主要在照片画廊），与之前一致。"
+     },
+     {
+      "en": "**One thing failed first, and I did not tag over it.** The first browser e2e run had 6 failures because the tests expected the selection bar to read `2 selected` while the UI (R-105) now reads `2 selected · in this area`. The tester changed only the two test files (commit 0266534); the product was right. The full run then passed 189 of 189. A second set of `browser closed` errors in the collections tests could not be reproduced in five full runs; it looks like a one-off.",
+      "zh": "**先失败了一次，我没有带着失败打标签。**第一次浏览器 e2e 有 6 项失败：测试期望选择栏显示 `2 selected`，而界面（R-105）现在显示 `2 selected · in this area`。测试员只改了两个测试文件（提交 0266534），产品本身是对的。之后完整运行 189 项全部通过。集合测试里另一批 `browser closed` 错误在五次完整运行中都未复现，看起来是偶发。"
+     },
+     {
+      "en": "Not proven: real Google with an unverified password account (R-093), real Google Maps and AMap keys, a real phone, the live chat bot with the new code step. Only your own test can prove these.",
+      "zh": "未证明的部分：真实 Google 配合未验证密码账户（R-093）、真实 Google 地图与高德密钥、真实手机、带新验证码步骤的真实聊天机器人。只有你自己测试才能证明。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "The running product",
+    "zh": "运行中的产品"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/photos.png",
+      "alt": {
+       "en": "Photos mode, By Date",
+       "zh": "照片模式，按日期"
+      },
+      "title": {
+       "en": "Photos",
+       "zh": "照片"
+      }
+     },
+     {
+      "src": "shots/split.png",
+      "alt": {
+       "en": "Map split view with a selection",
+       "zh": "带选择的地图分屏"
+      },
+      "title": {
+       "en": "Map split view (fake map tiles in the test)",
+       "zh": "地图分屏（测试中用的是假地图）"
+      }
+     },
+     {
+      "src": "shots/albums.png",
+      "alt": {
+       "en": "Albums",
+       "zh": "相册"
+      },
+      "title": {
+       "en": "Albums",
+       "zh": "相册"
+      }
+     },
+     {
+      "src": "shots/devices.png",
+      "alt": {
+       "en": "Devices page",
+       "zh": "设备页"
+      },
+      "title": {
+       "en": "Devices and sessions",
+       "zh": "设备与会话"
+      }
+     },
+     {
+      "src": "shots/link-dialog.png",
+      "alt": {
+       "en": "Confirm it's you dialog",
+       "zh": "确认是你本人对话框"
+      },
+      "title": {
+       "en": "Google link asks for the password",
+       "zh": "Google 关联要求输入密码"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "publish",
+   "title": {
+    "en": "How you publish and test it (nothing is pushed yet)",
+    "zh": "你如何发布并测试（目前什么都没有推送）"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The tag `v0.4.0-rc.1` exists **locally only**, on commit `4da550d` (`chore(release): v0.4.0-rc.1`), which is also the tip of `main`. `Cargo.toml` and the CHANGELOG section 0.4.0-rc.1 match it.",
+      "zh": "标签 `v0.4.0-rc.1` **只存在于本地**，位于提交 `4da550d`（`chore(release): v0.4.0-rc.1`），它也是 `main` 的最新提交。`Cargo.toml` 与 CHANGELOG 的 0.4.0-rc.1 一节与之一致。"
+     },
+     {
+      "en": "Publish: `git push origin main`, then `git push origin v0.4.0-rc.1`. The release workflow builds every device target and creates a GitHub **pre-release** (a tag with a dash is marked pre-release), with the CHANGELOG section as notes.",
+      "zh": "发布：先 `git push origin main`，再 `git push origin v0.4.0-rc.1`。发布工作流会构建所有设备目标，并创建 GitHub **预发布**（带连字符的标签会被标为预发布），说明取自 CHANGELOG 对应章节。"
+     },
+     {
+      "en": "Test: put one box on `UPDATE_CHANNEL=beta`; it picks the pre-release up through OTA, verifies the minisign signature, backs up the database, switches, and rolls back by itself if the new version fails to start 3 times. A box on the stable channel does not see it. Then check: sign in again, link a chat, approve a new device with the code, open Photos and the map, link Google.",
+      "zh": "测试：让一台设备使用 `UPDATE_CHANNEL=beta`；它会通过 OTA 获取预发布版，验证 minisign 签名、备份数据库、切换，若新版本连续 3 次启动失败会自动回滚。稳定通道的设备看不到它。然后检查：重新登录、绑定聊天、用验证码批准新设备、打开照片与地图、关联 Google。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-019"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "What is next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "After you test rc.1: approve A-019 for the stable v0.4.0, or tell me what to fix and I cut `v0.4.0-rc.2`. Still waiting on you: Accept R-093 and R-103, A-018 (LINE). From now on I check the release-candidate rule at the end of every cycle and cut the next rc by myself when it holds (R-040).",
+      "zh": "你测试 rc.1 之后：批准 A-019 发布稳定版 v0.4.0，或告诉我要修什么，我会打 `v0.4.0-rc.2`。仍在等你：验收 R-093 和 R-103、回答 A-018（LINE）。今后我会在每个周期结束时检查候选版规则，条件满足就自己打下一个候选版（R-040）。"
+     }
+    ]
+   }
+  }
+ ]
+}
