@@ -48,6 +48,8 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/instal
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.1
 ```
 
+Until the first release that carries the scripts exists, the links above answer "not found" (GitHub’s `latest` link skips pre-releases, and 0.4.0-rc.1 has no script attached). In that window fetch the script from the repository instead: replace the URL with `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh` (macOS: `.../packaging/macos/install.sh`) and keep the options. This works once the new script is on `main`. The program is still checked with the key built into the script.
+
 - `--channel stable|beta` picks the release channel (stable is the default).
 - `--version X.Y.Z` or `--version X.Y.Z-rc.N` installs exactly that version.
 - `--no-system` is for automated tests only. Do not use it on a real box.

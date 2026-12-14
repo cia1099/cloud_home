@@ -32,6 +32,10 @@ export const INSTALL: Guide = {
             { label: ['macOS, one specific version', 'macOS，指定某个版本'], text: 'curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.1' },
           ],
         },
+        [
+          'Until the first release that carries the scripts exists, the links above answer "not found" (GitHub\u2019s `latest` link skips pre-releases, and 0.4.0-rc.1 has no script attached). In that window fetch the script from the repository instead: replace the URL with `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh` (macOS: `.../packaging/macos/install.sh`) and keep the options. This works once the new script is on `main`. The program is still checked with the key built into the script.',
+          '在第一个带安装脚本的发布出现之前，上面的链接会返回“not found”（GitHub 的 `latest` 链接会跳过预发布版，而 0.4.0-rc.1 没有附带脚本）。这段时间请改从仓库取脚本：把网址换成 `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh`（macOS：`.../packaging/macos/install.sh`），选项照旧。新脚本进入 `main` 之后才可用。程序本身仍用脚本内置的密钥验签。',
+        ],
         {
           list: [
             ['`--channel stable|beta` picks the release channel (stable is the default).', '`--channel stable|beta` 选择发布通道（默认是稳定版）。'],
