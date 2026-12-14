@@ -1,0 +1,79 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c1",
+    "icon": "tag"
+  },
+  "title": {
+    "en": "Uninstall: one command, data kept by default (R-109)",
+    "zh": "卸载：一条命令，默认保留数据（R-109）"
+  },
+  "summary": {
+    "en": "You asked for uninstall instructions. The old wiki section was three lines and left the systemd drop-in, the fstab line and mount point, the cloudhome user and the macOS plist behind. Now `install.sh --uninstall` (Linux and macOS, also piped through curl) stops the service, saves a copy of .env and prints where, removes /opt/cloud_home, the unit and drop-in, only the fstab line marked `# cloud_home` (backed up, checked with findmnt --verify, restored on failure), its mount point and the cloudhome user. Your files, database and trash on the external drive are never deleted unless you add `--purge-data` and type the drive label or DELETE at a terminal; with no terminal it refuses. It is safe to run twice. The wiki Installation page and the Setup page now have a full Uninstall section with reinstall-keeping-data, moving the drive and copy-paste manual steps. Tested with stubbed system commands (e2e_install 404 checks, e2e_drive_setup 126, cargo tests pass); not tried on a real Ubuntu or macOS box, so that is your test. Status: review.",
+    "zh": "你要求补充卸载说明。原来的 wiki 只有三行，会遗留 systemd drop-in、fstab 行和挂载点、cloudhome 用户以及 macOS 的 plist。现在 `install.sh --uninstall`（Linux 和 macOS，也可通过 curl 管道运行）会停止服务、保存一份 .env 并打印位置，删除 /opt/cloud_home、服务单元和 drop-in、仅带 `# cloud_home` 标记的 fstab 行（先备份，用 findmnt --verify 检查，失败则还原）、其挂载点和 cloudhome 用户。外接硬盘上的文件、数据库和回收站默认绝不删除；只有加 `--purge-data` 并在终端里输入硬盘卷标或 DELETE 才会删，没有终端时拒绝。可重复运行。wiki 安装页和 Setup 页新增完整的“卸载”章节：保留数据重装、把硬盘移到别的设备、可复制粘贴的手动步骤。已用替身系统命令测试（e2e_install 404 项、e2e_drive_setup 126 项、cargo 测试通过）；尚未在真实 Ubuntu 或 macOS 上试过，需要你来测。状态：待验收。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "tag",
+    "text": {
+      "en": "R-109 in review",
+      "zh": "R-109 待验收"
+    }
+  },
+  "sections": [
+    {
+      "id": "cmd",
+      "title": {
+        "en": "The commands",
+        "zh": "命令"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Uninstall, keep your data (Linux)",
+              "zh": "卸载并保留数据（Linux）"
+            },
+            "text": "curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --uninstall"
+          },
+          {
+            "label": {
+              "en": "Uninstall and delete the data too (needs a terminal, cannot be undone)",
+              "zh": "连数据一起删除（需要终端，无法恢复）"
+            },
+            "text": "sudo bash install.sh --uninstall --purge-data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "built",
+      "title": {
+        "en": "What changed and what was checked",
+        "zh": "改了什么、查了什么"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Removed: service, unit and drop-in, /opt/cloud_home (including versions, logs, .env, dev_drive), the `# cloud_home` fstab line and the mount point it created (only if empty), user and group cloudhome; macOS: launchd service and plist.",
+            "zh": "删除：服务、单元与 drop-in、/opt/cloud_home（含 versions、logs、.env、dev_drive）、带 `# cloud_home` 标记的 fstab 行及其创建的挂载点（仅在为空时）、cloudhome 用户和组；macOS：launchd 服务和 plist。"
+          },
+          {
+            "en": "Kept: cloud_home_data on the drive. A reinstall plus the drive setup picks it up again.",
+            "zh": "保留：硬盘上的 cloud_home_data。重新安装并运行硬盘向导即可接回。"
+          },
+          {
+            "en": "Found on the way: the macOS installer's last message crashed under macOS bash 3.2 (`$LABEL）`); fixed.",
+            "zh": "顺带发现：macOS 安装脚本的最后一条提示在 macOS bash 3.2 下会崩溃（`$LABEL）`），已修复。"
+          },
+          {
+            "en": "Tests: e2e_install 404 passed (21 new), e2e_drive_setup 126 passed, cargo test passes, site tests 32 passed. Not run: real systemctl, umount, userdel, launchctl.",
+            "zh": "测试：e2e_install 通过 404 项（新增 21），e2e_drive_setup 通过 126 项，cargo 测试通过，站点测试 32 项通过。未运行：真实的 systemctl、umount、userdel、launchctl。"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -166,5 +166,8 @@
   },
   "R-108": {
     "title": "在 Ubuntu 上安装：NTFS 识别、硬盘权限提示、向导式硬盘设置、一条路径的安装文档"
+  },
+  "R-109": {
+    "title": "卸载：install.sh --uninstall、--purge-data、完整的卸载文档"
   }
 }
