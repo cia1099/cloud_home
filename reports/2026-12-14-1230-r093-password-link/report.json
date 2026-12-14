@@ -9,8 +9,8 @@
   "zh": "R-093：用账户密码把 Google 关联到已有账户"
  },
  "summary": {
-  "en": "R-093 is built and waits for your Accept. When someone signs in with Google and the email matches an account whose email was never verified, Cloud Home no longer refuses. It asks once for that account's password, then links Google and signs in. Someone who registered another person's address cannot capture that person's Google sign-in, because without the password nothing is linked. Passwords stay local. Also today: you accepted 8 requirements, the Overview was rebuilt from fresh test runs, and the LINE plan is a full report (2026-12-14-1000-line-plan).",
-  "zh": "R-093 已建成，等你验收。有人用 Google 登录而邮箱匹配到一个从未验证过邮箱的账户时，Cloud Home 不再直接拒绝，而是只问一次该账户的密码，然后关联 Google 并登录。谁若用别人的邮箱地址注册了账户，也无法截获对方的 Google 登录，因为没有密码就不会关联。密码仍留在本地。今天还有：你验收了 8 项需求，总览已按重新运行的测试重建，LINE 方案成为完整报告（2026-12-14-1000-line-plan）。"
+  "en": "R-093 is built and waits for your Accept. When someone signs in with Google and the email matches an account whose email was never verified, Cloud Home no longer refuses. It asks once for that account's password, then links Google and signs in. Someone who registered another person's address cannot capture that person's Google sign-in, because without the password nothing is linked. Passwords stay local. Also today: you accepted 8 requirements, the Overview was rebuilt from fresh test runs, and the LINE plan is a full report (2026-12-14-1600-line-plan).",
+  "zh": "R-093 已建成，等你验收。有人用 Google 登录而邮箱匹配到一个从未验证过邮箱的账户时，Cloud Home 不再直接拒绝，而是只问一次该账户的密码，然后关联 Google 并登录。谁若用别人的邮箱地址注册了账户，也无法截获对方的 Google 登录，因为没有密码就不会关联。密码仍留在本地。今天还有：你验收了 8 项需求，总览已按重新运行的测试重建，LINE 方案成为完整报告（2026-12-14-1600-line-plan）。"
  },
  "chip": {
   "tone": "ok",
