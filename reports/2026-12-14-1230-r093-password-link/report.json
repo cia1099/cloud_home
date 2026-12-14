@@ -1,0 +1,201 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "R-093: link Google to an existing account with its password",
+  "zh": "R-093：用账户密码把 Google 关联到已有账户"
+ },
+ "summary": {
+  "en": "R-093 is built and waits for your Accept. When someone signs in with Google and the email matches an account whose email was never verified, Cloud Home no longer refuses. It asks once for that account's password, then links Google and signs in. Someone who registered another person's address cannot capture that person's Google sign-in, because without the password nothing is linked. Passwords stay local. Also today: you accepted 8 requirements, the Overview was rebuilt from fresh test runs, and the LINE plan is a full report (2026-12-14-1000-line-plan).",
+  "zh": "R-093 已建成，等你验收。有人用 Google 登录而邮箱匹配到一个从未验证过邮箱的账户时，Cloud Home 不再直接拒绝，而是只问一次该账户的密码，然后关联 Google 并登录。谁若用别人的邮箱地址注册了账户，也无法截获对方的 Google 登录，因为没有密码就不会关联。密码仍留在本地。今天还有：你验收了 8 项需求，总览已按重新运行的测试重建，LINE 方案成为完整报告（2026-12-14-1000-line-plan）。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "R-093 waiting for your Accept",
+   "zh": "R-093 等你验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "how",
+   "title": {
+    "en": "How it works",
+    "zh": "工作方式"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Google login, unverified match:** the server answers 409 `OAUTH_EMAIL_UNVERIFIED_LINK` with a single-use proof (10 minutes, 5 password tries, only its hash is stored). Nothing is linked yet.",
+      "zh": "**Google 登录，匹配到未验证账户：** 服务器返回 409 `OAUTH_EMAIL_UNVERIFIED_LINK` 和一次性凭证（10 分钟，最多 5 次密码尝试，只存哈希）。此时尚未关联任何东西。"
+     },
+     {
+      "en": "**The dialog asks for the password once.** Right password: Google is linked, the email counts as verified, and you are signed in. Wrong password: an inline error, no link. A pending account stays pending.",
+      "zh": "**对话框只问一次密码。** 密码正确：关联 Google，邮箱视为已验证，并登录。密码错误：行内错误提示，不关联。待审批账户仍保持待审批。"
+     },
+     {
+      "en": "**Linking is announced:** the linked chat gets the “method added” message with a “Not me, remove it” button (tested end to end).",
+      "zh": "**关联会通知：** 已绑定的聊天会收到“已添加登录方式”消息，并带“不是我，移除”按钮（已端到端测试）。"
+     },
+     {
+      "en": "**Breaking:** the old 409 told people to sign in with a password first; the response now carries `link_token`, `expires_at` and `email`, and the UI was updated in the same change.",
+      "zh": "**破坏性变更：** 旧的 409 只是让人先用密码登录；响应现在带 `link_token`、`expires_at` 和 `email`，UI 在同一次改动中已更新。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "The dialog (real screenshots)",
+    "zh": "对话框（真实截图）"
+   },
+   "intro": {
+    "en": "From the browser test against the real server, with the Google popup and the two API routes mocked. Real Google was not tried.",
+    "zh": "来自对真实服务器的浏览器测试，Google 弹窗与两个 API 路由为模拟。未用真实 Google 试过。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "shots/link-dialog-en.png",
+      "alt": {
+       "en": "Confirm it's you dialog, English",
+       "zh": "“确认是你本人”对话框，英文"
+      },
+      "title": {
+       "en": "English",
+       "zh": "英文"
+      }
+     },
+     {
+      "src": "shots/link-dialog-zh-Hans.png",
+      "alt": {
+       "en": "Confirm dialog, Simplified Chinese",
+       "zh": "确认对话框，简体中文"
+      },
+      "title": {
+       "en": "简体中文",
+       "zh": "简体中文"
+      }
+     },
+     {
+      "src": "shots/link-dialog-zh-Hant.png",
+      "alt": {
+       "en": "Confirm dialog, Traditional Chinese",
+       "zh": "确认对话框，繁体中文"
+      },
+      "title": {
+       "en": "繁體中文",
+       "zh": "繁體中文"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "verified",
+   "title": {
+    "en": "What was verified",
+    "zh": "验证了什么"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 437,
+      "sub": {
+       "en": "335 unit + 83 + 12 + 7, all pass",
+       "zh": "335 单元 + 83 + 12 + 7，全部通过"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 426,
+      "sub": {
+       "en": "51 files, build ok",
+       "zh": "51 个文件，构建成功"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser e2e",
+       "zh": "浏览器 e2e"
+      },
+      "value": 3,
+      "sub": {
+       "en": "link dialog in 3 languages: wrong password, then success",
+       "zh": "三种语言的关联对话框：先错后对"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "limits",
+   "title": {
+    "en": "Not verified, and what you check",
+    "zh": "未验证的部分，以及需要你确认的"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Real Google not tried",
+       "zh": "未用真实 Google 试过"
+      },
+      "text": {
+       "en": "The full flow with a real Google account and an unverified password account was not run. To check: register a password account with your Gmail address, then press “Continue with Google”.",
+       "zh": "带真实 Google 账号和一个未验证密码账户的完整流程没有运行。检查方法：用你的 Gmail 地址注册一个密码账户，再点“使用 Google 继续”。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Lockout",
+       "zh": "锁定"
+      },
+      "text": {
+       "en": "Password login has no account-wide lockout today; the limit is 5 tries per proof. Say if you want an account-wide counter.",
+       "zh": "目前密码登录没有账户级锁定；限制是每个凭证 5 次尝试。需要账户级计数请告诉我。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "What is next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Waiting on you: Accept R-093 and R-103, and answer A-018 (LINE).",
+      "zh": "等你：验收 R-093 和 R-103，回答 A-018（LINE）。"
+     },
+     {
+      "en": "Open work: R-025/R-025a (owner calls), R-040 (stable release, needs your approval), blocked R-022, R-068, R-080.",
+      "zh": "待办：R-025/R-025a（需你拍板）、R-040（稳定版，需你批准）、阻塞的 R-022、R-068、R-080。"
+     }
+    ]
+   }
+  }
+ ]
+}
