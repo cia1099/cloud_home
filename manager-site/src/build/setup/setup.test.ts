@@ -32,7 +32,10 @@ function texts(g: Guide): Bi2[] {
       out.push(st.title);
       blocks(st.body);
     }
-    for (const [q, a] of s.faq ?? []) out.push(q, a);
+    for (const [q, a, more] of s.faq ?? []) {
+      out.push(q, a);
+      blocks(more ?? []);
+    }
   }
   return out;
 }
@@ -86,8 +89,10 @@ describe('setup guides', () => {
 
   test('inline links become wiki links and report site links in Markdown', () => {
     const name = (slug: string): string => `Setup-${slug}`;
-    expect(markdown('see [Telegram](setup:telegram) and [Config](wiki:Configuration) and `x`', name)).toBe('see [Telegram](Setup-telegram) and [Config](Configuration) and `x`');
-    expect(markdown('[A-015](id:A-015) [R-099](id:R-099)', name)).toBe('[A-015](https://report.cia1099.cloudns.ch/decisions/#A-015) [R-099](https://report.cia1099.cloudns.ch/requirements/#R-099)');
+    const anchor = (id: string): string => `a-${id}`;
+    expect(markdown('see [Telegram](setup:telegram) and [Config](wiki:Configuration) and `x`', name, anchor)).toBe('see [Telegram](Setup-telegram) and [Config](Configuration) and `x`');
+    expect(markdown('[A-015](id:A-015) [R-099](id:R-099)', name, anchor)).toBe('[A-015](https://report.cia1099.cloudns.ch/decisions/#A-015) [R-099](https://report.cia1099.cloudns.ch/requirements/#R-099)');
+    expect(markdown('[drive](here:drive)', name, anchor)).toBe('[drive](#a-drive)');
   });
 
   test('the committed wiki pages are exactly what the sources generate (run: bun run build:wiki)', () => {
@@ -109,6 +114,29 @@ describe('setup guides', () => {
       expect(text, id).toContain(id);
     }
     expect(text).not.toMatch(/placeholder|to-be-fixed|coming soon|not wired/i);
+  });
+
+  test('the install guide keeps the section the backend log messages cite, on the wiki Installation page', () => {
+    const root = join(import.meta.dir, '..', '..', '..', '..');
+    const logs = readFileSync(join(root, 'src', 'logmsg.rs'), 'utf8');
+    expect(logs).toContain("section 'Prepare the external drive': https://github.com/cia1099/cloud_home/wiki/Installation");
+    const page = wikiPages().get('Installation') ?? '';
+    expect(page).toContain('\n## Prepare the external drive\n');
+    expect(page).toContain('\n## Troubleshooting\n');
+    expect(page).toContain('(#prepare-the-external-drive)');
+  });
+
+  test('every here: link of a guide names a section of that guide', () => {
+    for (const g of GUIDES) {
+      const ids = new Set(g.sections.map((s) => s.id));
+      for (const [en, zh] of texts(g)) for (const m of `${en} ${zh}`.matchAll(/\]\(here:([^)]+)\)/g)) expect(ids.has(m[1] ?? ''), `${g.slug} links to unknown section ${m[1]}`).toBe(true);
+    }
+  });
+
+  test('the install guide holds placeholders only: no UUID, host name, user name or private domain', () => {
+    const all = JSON.stringify(GUIDES.find((x) => x.slug === 'install'));
+    expect(all).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+    expect(all).not.toMatch(/\/home\/|\/media\/(?!cloud_home|<)|cloudns|@/);
   });
 
   test('no generated wiki page carries a secret value or a local path', () => {

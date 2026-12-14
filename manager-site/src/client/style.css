@@ -535,7 +535,7 @@ html[data-l=zh] .ms-hero h1 { letter-spacing:-.01em; line-height:1.15; }
 .bub { max-width:88%; padding:10px 14px; border-radius:18px; font-size:.9375rem; line-height:1.4; background:var(--surface); box-shadow:var(--sh-1); overflow-wrap:anywhere; } .bub hr { border:0; border-top:1px solid var(--line); margin:8px 0; }
 .msg.me .bub { background:var(--btn-fill); color:var(--on-accent); box-shadow:none; border-bottom-right-radius:6px; } .msg.bot .bub { border-bottom-left-radius:6px; }
 .bbar { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .bbar span { text-align:center; padding:7px 10px; border-radius:10px; background:var(--accent-tint); color:var(--accent); font-weight:600; font-size:.875rem; }
-.qa h3 { margin-bottom:8px; } .qa-a p { margin:0; color:var(--text-2); text-wrap:pretty; }
+.qa h3 { margin-bottom:8px; } .qa-a p { margin:0; color:var(--text-2); text-wrap:pretty; } .qa-a > * + * { margin-top:12px; }
 .why { margin:0; padding-left:1.2em; display:grid; gap:10px; } .why li { text-wrap:pretty; }
 @media (max-width:860px) { .stages { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:860px) { .tests-card { grid-template-columns:minmax(0,1fr); } .filter-bar { position:static; } }

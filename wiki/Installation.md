@@ -1,99 +1,558 @@
+<!-- Generated from manager-site/src/build/setup/ by `bun run build:wiki`. Edit the source, not this file. -->
+
 # Installation
 
-There are two ways to run Cloud Home: the **appliance install** (recommended, one signed program that updates itself) and **from source** (for developers; see also [Development](Development)).
+There are two ways to run Cloud Home: the **appliance install** (recommended, one signed program that updates itself) and **from source** (for developers, see [Development](Development)). This page is the appliance install, from a bare Ubuntu box to a working Cloud Home. The same steps are on the report site under Setup, in English and 简体中文.
 
-## Appliance install in one command
+## On this page
 
-On the machine that will run Cloud Home, as a user who can `sudo`:
+- [What you need](#what-you-need) and [the one-line install](#install-with-one-command)
+- [Prepare the external drive](#prepare-the-external-drive): the guided setup or the manual way
+- [Settings you will likely change](#settings-you-will-likely-change) and [your first sign-in](#first-sign-in)
+- [Check it works](#check-it-works), with the output you should see
+- [Troubleshooting](#troubleshooting): find your problem by the line in the log
+- [Moving data off the system disk](#moving-data-off-the-system-disk) and [macOS](#macos-and-external-drives)
+
+## What you need
+
+- A small always-on computer at home: Linux with systemd (Ubuntu and other distributions), or a Mac with Apple silicon. The Linux builds are static (musl), so they have no library requirements.
+- Administrator rights (`sudo`) and an external drive to plug into it. Your files and the database live on the drive.
+- A stable way to reach the box from your other devices: reserve a fixed address for it in your router (or use its `.local` name). An address handed out automatically can change, and then bookmarks and Google or map key restrictions that name it stop working.
+
+Check the processor type. Both `x86_64` and `aarch64` are supported.
 
 ```sh
-# Linux, stable release
+uname -m
+```
+
+Install `curl` and [`minisign`](https://jedisct1.github.io/minisign/) on Ubuntu or Debian. The installer uses minisign to check the download and never skips the check.
+
+```sh
+sudo apt update && sudo apt install -y curl minisign
+```
+
+If apt cannot find `minisign`, enable the universe component first and install again.
+
+```sh
+sudo add-apt-repository -y universe && sudo apt update && sudo apt install -y curl minisign
+```
+
+## Install with one command
+
+On Linux, run one of these in a terminal on the box. The first installs the stable release.
+
+**Linux, stable**
+
+```sh
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash
+```
 
-# Linux, beta: the newest release, including pre-releases such as 0.4.0-rc.1
+**Linux, beta (pre-release builds)**
+
+```sh
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --channel beta
+```
 
-# Linux, one specific release
+**Linux, one specific version**
+
+```sh
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --version 0.4.0-rc.1
 ```
 
-On a Mac with Apple silicon use `install-macos.sh` from the same place (the service runs as the user who ran `sudo`, as a launchd daemon):
+On a fresh install with a terminal, the installer then asks three questions. Each one defaults to no (press Enter to skip), and you can answer them later by hand.
+
+- Set the administrator password (`ADMIN_PASSWORD`)? It is typed twice, not shown on screen and written only to `.env`.
+- Allow other devices on your network (`SERVER_HOST=0.0.0.0`)? Without it only the box itself can open Cloud Home.
+- Set up the external drive now? This downloads the drive setup script, checks its signature and runs it: see [Prepare the external drive](#prepare-the-external-drive).
+
+On a Mac, use `install-macos.sh` from the same release.
+
+**macOS, stable**
 
 ```sh
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash
+```
+
+**macOS, beta**
+
+```sh
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --channel beta
+```
+
+**macOS, one specific version**
+
+```sh
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.1
 ```
 
-Options (put them after `bash -s --`):
+- `--channel stable|beta` picks the release channel (stable is the default).
+- `--version X.Y.Z` or `--version X.Y.Z-rc.N` installs exactly that version.
+- `--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway.
+- `--no-system` is for automated tests only. Do not use it on a real box.
 
-| Option | Meaning |
-|--------|---------|
-| `--channel stable` | The default: the newest stable release. |
-| `--channel beta` | The newest release of any kind, including `-rc` pre-releases. |
-| `--version X.Y.Z[-rc.N]` | Exactly that release. Cannot be combined with `--channel`. A pre-release version also sets the beta channel. |
-| `--no-system` | Only lay out the files; create no user and no service (for testing, needs no root). |
+Until the first release that carries the scripts exists, the links above answer "not found" (GitHub’s `latest` link skips pre-releases, and 0.4.0-rc.1 has no script attached). In that window fetch the script from the repository instead: replace the URL with `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh` (macOS: `.../packaging/macos/install.sh`) and keep the options. This works once the new script is on `main`. The program is still checked with the key built into the script. The drive setup script has the same limit; see the note under [Prepare the external drive](#prepare-the-external-drive).
 
-The chosen channel is written to `/opt/cloud_home/.env` as `UPDATE_CHANNEL=stable` or `UPDATE_CHANNEL=beta`, so the online update keeps following it.
+## Prefer to read the script first?
 
-> **Where the script comes from.** GitHub's `releases/latest/download/` link ignores pre-releases. While only a pre-release (`0.4.0-rc.1`) exists, that link answers "not found", and `0.4.0-rc.1` itself carries no install script (the scripts are attached to the releases built after this change). Until the first release that carries them, fetch the script from the repository instead and pass `--channel beta` or `--version`:
->
-> ```sh
-> curl -fsSL https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh | sudo bash -s -- --version 0.4.0-rc.1
-> ```
->
-> (macOS: `.../main/packaging/macos/install.sh`.) This works once the new script is on the `main` branch. The script downloads the program from the release you pick, not from `main`, and checks it with a key built into the script, so the source of the script does not weaken the check of the program itself. Once a stable release exists, the `releases/latest/download/` commands above work as written.
-
-### What you need
-
-- A small always-on computer at home: Linux (x86-64 or ARM64, systemd) or a Mac with Apple silicon. On Linux, `uname -m` must print `x86_64` or `aarch64`. The Linux packages are static musl builds with no library dependencies, so they run on Ubuntu and other distributions alike.
-- An **external drive** you plug into it. Cloud Home keeps the files and the database on this drive, so you can move it to another machine together with your data. Linux accepts `vfat`, `ntfs`, `exfat`, `ext4`, `btrfs` and `xfs`; on macOS any local volume under `/Volumes`.
-- Administrator rights (`sudo`), `curl`, `tar`, and [`minisign`](https://jedisct1.github.io/minisign/) (`sudo apt install curl minisign` on Debian and Ubuntu, `brew install minisign` on macOS). The installer needs `minisign` to check the download and never skips the check.
-
-### What the installer does
-
-It downloads the release manifest, verifies its minisign signature against a public key that is built into the script (and into the program), downloads the package for your machine, checks its SHA-256, runs the program's self test, lays out `/opt/cloud_home`, and registers a service that starts at boot and restarts on exit (a systemd unit and a `cloudhome` service user on Linux). The whole script runs from one function that is called on its last line, so a download that is cut short runs nothing. It never reads your keyboard input.
-
-### Read it first
-
-If you prefer to read the script before running it, download, read, then run:
+Piping a download into `sudo bash` runs it unseen. If you would rather read it, download it, read it, then run it.
 
 ```sh
-curl -fsSLo install.sh https://github.com/cia1099/cloud_home/releases/latest/download/install.sh
-less install.sh
-sudo bash install.sh --channel beta      # the same options
+curl -fsSLO https://github.com/cia1099/cloud_home/releases/latest/download/install.sh
 ```
 
-If you cloned the repository, run `sudo bash packaging/linux/install.sh` or `sudo bash packaging/macos/install.sh`.
+```sh
+less install.sh
+```
 
-### After the install
+```sh
+sudo bash install.sh
+```
 
-1. The first run writes `/opt/cloud_home/.env` with a random `JWT_SECRET`. Open it and set what you need (see [Configuration](Configuration)); at least decide whether the box should be reachable from other devices (`SERVER_HOST=0.0.0.0`) and set an `ADMIN_PASSWORD`. Then restart the service:
+Options go after the script name, for example `sudo bash install.sh --channel beta`.
 
-   ```sh
-   sudo systemctl restart cloud_home                      # Linux
-   sudo launchctl kickstart -k system/com.cloudhome.server  # macOS
-   ```
+## Prepare the external drive
 
-2. Plug in the external drive. Cloud Home detects it and creates a `cloud_home_data` folder on it. On Linux the service user must be able to write to the mount point (for exFAT, mount with `uid=` of the `cloudhome` user).
+Cloud Home keeps its database and every file on the external drive, and the service runs as its own user, `cloudhome`. The drive must therefore be mounted somewhere that user can read and write. Until it is, Cloud Home waits and answers `503 DRIVE_UNAVAILABLE` instead of storing anything on the system disk.
 
-3. Open `http://<the machine's address>:8080/` in a browser and continue with [First run and account approval](First-run-and-account-approval).
+Why the desktop’s own mount does not work: when you plug a drive into a computer with a desktop, it is mounted under `/media/<user>/<label>`, and `/media/<user>` can only be entered by that user. `cloudhome` cannot see inside, and the log says "Permission denied". The fix below mounts the drive at `/media/cloud_home` instead, by its UUID, at every boot.
 
-After the install, set up what you want on top (Telegram approvals, Google sign-in, ffmpeg): see [Setup](Setup).
+Nothing here formats a drive or changes the data on it. The drive needs a filesystem already: `exfat`, `ntfs`, `vfat` (FAT32), `ext4`, `xfs` or `btrfs`.
 
-### Already installed
+### 1. Guided setup (recommended)
 
-The installer does nothing when `/opt/cloud_home/current` already exists; it never overwrites an installation. Upgrades go through the online update, see [Updates and rollback](Updates-and-rollback). Do not unpack a release tarball by hand: the updater needs the layout the installer creates (`/opt/cloud_home/versions/<version>/` and the `current` link).
+One command. If you said yes to the drive question during the install, it has already run.
 
-To move an existing box to the beta channel, set `UPDATE_CHANNEL=beta` in `/opt/cloud_home/.env` and restart (`sudo systemctl restart cloud_home`). The channel chosen on the administrator update page, if any, takes priority over `.env`.
+```sh
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-drive.sh | sudo bash
+```
 
-**Suggested beta test for an existing user:** install the stable release, switch the box to beta as above, then let the online update bring in the pre-release. This is the same path every later user takes, and it exercises the updater and its rollback.
+It lists the partitions of your external (USB or removable) drives that hold a filesystem, and skips any disk that carries a system folder. You pick a number, it shows exactly what it is going to do (the drive, the mount point, the line for `/etc/fstab`), and you confirm with `y`. Then it:
+
+- unmount the desktop’s automount if there is one;
+- back up `/etc/fstab`, add one line for the drive (marked `# cloud_home` at the end) and check it with `findmnt --verify`;
+- mount it at `/media/cloud_home` and check that the `cloudhome` user can create and delete a file there;
+- add a systemd setting so the service never starts before the drive is mounted, then restart Cloud Home.
+
+It never formats a drive, never creates a filesystem and never writes a partition table. If any step fails it restores the `/etc/fstab` backup and says what went wrong. It is safe to run again: it only replaces its own line (the one ending in `# cloud_home`) and touches no other line. Run it again whenever you change the drive.
+
+To skip the questions (for a script), name the partition and add `--yes`. `--mount-point DIR` changes where it is mounted (never under a user’s folder or `/media/<user>/`).
+
+```sh
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-drive.sh | sudo bash -s -- --drive /dev/sdb2 --yes
+```
+
+NTFS is mounted with the kernel’s `ntfs3` driver, which needs Linux 5.15 or newer (`uname -r`). exFAT, NTFS and FAT32 have no Unix owners, so the script writes the numeric user and group id of `cloudhome` into the mount options; ext4, xfs and btrfs get their mount point owned by `cloudhome` instead.
+
+Like the installer, the script is attached to every release, so until the first release that carries it the link above answers "not found" and the installer’s question says it could not download it. Then fetch it from the repository (this copy is not signature-checked, so read it first if you want to):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/setup-drive.sh | sudo bash
+```
+
+### 2. Manual alternative: find the partition and its UUID
+
+Prefer to do it by hand, or the guided setup stopped? The steps below do the same thing. You only paste commands; no editor is involved. Use one terminal window for all of them, because step 1 sets two variables the later commands use.
+
+List the disks and find your drive (look at the size and the label). The partition is the line with a filesystem, for example `sdb2`.
+
+```sh
+lsblk -f
+```
+
+Put your partition in `DEV` (change `sdb2` to yours), then read its UUID and filesystem type. `sudo blkid` shows the same information for every partition.
+
+```sh
+DEV=/dev/sdb2
+```
+
+```sh
+DRIVE_UUID=$(sudo blkid -s UUID -o value "$DEV"); echo "$DRIVE_UUID"; sudo blkid -s TYPE -o value "$DEV"
+```
+
+The first printed line is the UUID, the second is the type (`exfat`, `ntfs`, `vfat`, `ext4`, `xfs` or `btrfs`). If the UUID line is empty, the partition has no filesystem; this guide does not format drives, so format it on another computer first.
+
+### 3. Manual: make the mount point and unmount the desktop’s mount
+
+```sh
+sudo mkdir -p /media/cloud_home
+```
+
+If the desktop has mounted the drive, unmount it. "not mounted" is fine, it means there is nothing to do.
+
+```sh
+sudo umount "$DEV"
+```
+
+### 4. Manual: add the line to /etc/fstab
+
+Back it up first. If anything goes wrong later, `sudo cp /etc/fstab.bak /etc/fstab` puts it back.
+
+```sh
+sudo cp -p /etc/fstab /etc/fstab.bak
+```
+
+Now run the one command for your filesystem. Each command appends one line to `/etc/fstab` (`tee -a` adds to the end of the file) and takes the user and group id of `cloudhome` for you. The line ends in `# cloud_home`, so the guided setup can later recognise and replace it.
+
+**exFAT**
+
+```sh
+echo "UUID=$DRIVE_UUID /media/cloud_home exfat uid=$(id -u cloudhome),gid=$(id -g cloudhome),umask=027,nofail,x-systemd.device-timeout=10s 0 0 # cloud_home" | sudo tee -a /etc/fstab
+```
+
+**NTFS (kernel ntfs3 driver, Linux 5.15 or newer)**
+
+```sh
+echo "UUID=$DRIVE_UUID /media/cloud_home ntfs3 uid=$(id -u cloudhome),gid=$(id -g cloudhome),umask=027,nofail,x-systemd.device-timeout=10s 0 0 # cloud_home" | sudo tee -a /etc/fstab
+```
+
+**FAT32**
+
+```sh
+echo "UUID=$DRIVE_UUID /media/cloud_home vfat uid=$(id -u cloudhome),gid=$(id -g cloudhome),umask=027,nofail,x-systemd.device-timeout=10s 0 0 # cloud_home" | sudo tee -a /etc/fstab
+```
+
+**ext4 (for xfs or btrfs, write xfs or btrfs instead of ext4)**
+
+```sh
+echo "UUID=$DRIVE_UUID /media/cloud_home ext4 defaults,nofail,x-systemd.device-timeout=10s 0 0 # cloud_home" | sudo tee -a /etc/fstab
+```
+
+The text of a fstab line is the content of a file, not a command. Never type a line that starts with `UUID=` into the shell on its own: the shell answers "UUID=...: command not found" and nothing is saved. The commands above do the saving for you.
+
+### 5. Manual: check and mount
+
+Check the file. It prints nothing alarming about the new line (messages about other lines were there before you started). Then tell systemd the file changed and mount the drive.
+
+```sh
+sudo findmnt --verify
+```
+
+```sh
+sudo systemctl daemon-reload
+```
+
+```sh
+sudo mount /media/cloud_home
+```
+
+ext4, xfs and btrfs keep Unix owners, so give the mount point to the service user. (exFAT, NTFS and FAT32 already got it from the mount options; the command is harmless there but not needed.)
+
+```sh
+sudo chown cloudhome:cloudhome /media/cloud_home
+```
+
+Prove that the service user can write there. It prints `writable`.
+
+```sh
+sudo -u cloudhome touch /media/cloud_home/.write_test && sudo -u cloudhome rm /media/cloud_home/.write_test && echo writable
+```
+
+### 6. Manual: make the service wait for the drive, then restart it
+
+This systemd setting stops Cloud Home from starting before the drive is mounted. It is a small file in a folder next to the service.
+
+```sh
+sudo mkdir -p /etc/systemd/system/cloud_home.service.d
+```
+
+```sh
+printf '[Unit]\nRequiresMountsFor=/media/cloud_home\n' | sudo tee /etc/systemd/system/cloud_home.service.d/drive.conf
+```
+
+```sh
+sudo systemctl daemon-reload
+```
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+## Settings you will likely change
+
+Cloud Home reads `/opt/cloud_home/.env`. Only the service user and root can read it, because it holds secrets, so do not print the whole file. These commands each replace one setting (they delete the old line and add the new one) and need no editor. See [Configuration](Configuration) for every setting.
+
+Let other devices on your network open Cloud Home. The default `127.0.0.1` serves only the box itself. The port is `8080` unless you set `SERVER_PORT`.
+
+```sh
+sudo sed -i '/^SERVER_HOST=/d' /opt/cloud_home/.env && echo 'SERVER_HOST=0.0.0.0' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+Set the administrator password (at least 8 characters, no single quote or backslash). You type it without it being shown, and it is not kept in your shell history.
+
+```sh
+read -rsp 'Admin password: ' ADMINPW; echo; sudo sed -i '/^ADMIN_PASSWORD=/d' /opt/cloud_home/.env; printf "ADMIN_PASSWORD='%s'\n" "$ADMINPW" | sudo tee -a /opt/cloud_home/.env >/dev/null; unset ADMINPW
+```
+
+Choose the update channel: `stable`, or `beta` to receive pre-releases such as 0.4.0-rc.1.
+
+**Beta**
+
+```sh
+sudo sed -i '/^UPDATE_CHANNEL=/d' /opt/cloud_home/.env && echo 'UPDATE_CHANNEL=beta' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+**Stable**
+
+```sh
+sudo sed -i '/^UPDATE_CHANNEL=/d' /opt/cloud_home/.env && echo 'UPDATE_CHANNEL=stable' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+Settings are read at start, so restart the service after you change any of them. To look at the three values above without showing secrets:
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+```sh
+sudo grep -E '^(SERVER_HOST|SERVER_PORT|UPDATE_CHANNEL)=' /opt/cloud_home/.env
+```
+
+## First sign-in
+
+Find the box’s address on your network, then open `http://<server-ip>:8080/` from a device on the same network (replace `<server-ip>` with it). This works from other devices once `SERVER_HOST=0.0.0.0` is set; on the box itself `http://127.0.0.1:8080/` always works.
+
+```sh
+hostname -I
+```
+
+Choose **Create account** and register yourself first, from a device at home. On a fresh database the first account is approved automatically, but only when it registers from the box itself or the home network; it becomes your administrator account in practice. Everyone else waits for your approval. [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+
+If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](#troubleshooting).
+
+## Check it works
+
+Four commands, each with what you should see. Words in angle brackets stand for your own values and differ on your box; `...` hides parts that vary.
+
+The service is running, and it lists the drive setting under `Drop-In`.
+
+```sh
+systemctl status cloud_home --no-pager
+```
+
+```sh
+● cloud_home.service - Cloud Home
+     Loaded: loaded (/etc/systemd/system/cloud_home.service; enabled; ...)
+    Drop-In: /etc/systemd/system/cloud_home.service.d
+             └─drive.conf
+     Active: active (running) since <date>; <time> ago
+   Main PID: <pid> (cloud_home)
+```
+
+The log names the drive it chose and the address it listens on (the exact prefix of each line can differ).
+
+```sh
+sudo journalctl -u cloud_home -n 50 --no-pager
+```
+
+```sh
+<time>  INFO cloud_home: Using data drive mount=/media/cloud_home
+<time>  INFO cloud_home: Cloud Home backend started addr=0.0.0.0:8080
+```
+
+The drive is mounted where the service expects it.
+
+```sh
+findmnt /media/cloud_home
+```
+
+```sh
+TARGET            SOURCE    FSTYPE OPTIONS
+/media/cloud_home /dev/<sdb2> exfat  rw,relatime,uid=<uid>,gid=<gid>,...
+```
+
+The service user can see the drive, and Cloud Home has made its folder on it.
+
+```sh
+sudo -u cloudhome ls -a /media/cloud_home
+```
+
+```sh
+.  ..  cloud_home_data  <your other files>
+```
+
+## Troubleshooting
+
+Find the line you see in the log (`sudo journalctl -u cloud_home -n 50 --no-pager`) or the symptom in the headings below. Log lines are English unless you set `LOG_LANGUAGE=zh-CN`; the Chinese wording is shown on the Chinese page.
+
+**"A drive is visible but the service user cannot use it ..." (with `error=Permission denied (os error 13)`)**
+
+Cause: the drive is mounted where `cloudhome` cannot go, almost always the desktop’s automount under `/media/<user>/`. The `path=` in the line tells you where. Fix: mount it at `/media/cloud_home` with the guided setup (or the manual steps) in [Prepare the external drive](#prepare-the-external-drive). Cloud Home notices the new mount within seconds; no restart is needed.
+
+```sh
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-drive.sh | sudo bash
+```
+
+**"No usable external drive yet: waiting for one ..." and the browser shows `503 DRIVE_UNAVAILABLE` ("External drive unavailable")**
+
+This is by design: an installed Cloud Home never falls back to the system disk. It rescans every 5 seconds, warns every 30 seconds and answers every request with 503 until a drive it can use appears; then it starts by itself. Cause: no drive is plugged in or mounted, or the drive is unusable (the lines just above this one say why, see the other entries). Check the mount, and mount it if it is missing:
+
+```sh
+findmnt /media/cloud_home || sudo mount /media/cloud_home
+```
+
+**"No external drive detected, falling back to ./dev_drive (development only)" or "... using DEV_DRIVE_PATH"**
+
+Cause: an older installed version started without a usable drive and ran on the system disk, in `/opt/cloud_home/dev_drive`. Current versions never do this on an installed box; they wait instead. Fix: prepare the drive ([Prepare the external drive](#prepare-the-external-drive)), then move what was stored meanwhile ([Moving data off the system disk](#moving-data-off-the-system-disk)).
+
+**My NTFS drive shows up as `fuseblk` or `ntfs3` in `mount`**
+
+Both are NTFS: `ntfs3` is the kernel driver, `fuseblk` is how the older user-space driver (`ntfs-3g`) reports itself, and desktops often use it. Cloud Home accepts `ntfs3`, and accepts `fuseblk` only after it has checked that the device really holds NTFS or exFAT (it never accepts other FUSE mounts such as sshfs). That is not the usual problem, though: a desktop mount is still unreadable for `cloudhome` whatever the driver. Use the guided setup, which mounts it with `ntfs3`. If `mount` then says it does not know the filesystem type `ntfs3`, your kernel is older than 5.15: update the system (`sudo apt update && sudo apt full-upgrade`) or use a drive with another filesystem.
+
+**The drive is mounted read-only (the error line ends in `Read-only file system (os error 30)`)**
+
+Cause: the filesystem is marked dirty, usually from unplugging the drive without ejecting it or from Windows fast startup, and Linux then mounts it read-only to protect it. Check with the first command (`ro` among the options means read-only), and look at the kernel messages with the second. Fix: back up what is on the drive, plug it into a Windows or Mac computer, let it repair the drive and eject it safely (on Windows also turn off Fast Startup); or on Linux unmount it and run the filesystem’s check (`fsck.exfat`, `ntfsfix`, `fsck.ext4`). Then mount it again with `sudo umount /media/cloud_home && sudo mount /media/cloud_home`.
+
+```sh
+findmnt -o TARGET,OPTIONS /media/cloud_home
+```
+
+```sh
+sudo dmesg | tail -n 30
+```
+
+**The service did not start after a reboot ("Dependency failed" in `systemctl status cloud_home`)**
+
+Cause: the drive setting makes the service wait for the mount `/media/cloud_home`, and the mount failed (drive not plugged in, or slow to wake up). The `nofail` option keeps the rest of the system booting, and the service is not retried by itself. Fix: plug the drive in, mount it and start the service. Without that setting (`drive.conf`, see the manual steps) an older version could start before the drive and run on the system disk, so check that `systemctl cat cloud_home` lists it.
+
+```sh
+sudo mount /media/cloud_home && sudo systemctl start cloud_home
+```
+
+```sh
+systemctl cat cloud_home | grep -n RequiresMountsFor
+```
+
+**"UUID=...: command not found", or `mount` says "can’t find /media/cloud_home in /etc/fstab"**
+
+Cause: the fstab line was typed into the shell instead of being added to the file. Fix: use the `echo ... | sudo tee -a /etc/fstab` commands from the manual steps, then look at the file’s last lines.
+
+```sh
+tail -n 5 /etc/fstab
+```
+
+**Other devices cannot open Cloud Home, but the box itself can**
+
+Cause: `SERVER_HOST` is still `127.0.0.1`. Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](#settings-you-will-likely-change). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.
+
+**The installer says minisign is missing**
+
+Install it (`sudo apt install -y minisign`, or `brew install minisign` on a Mac) and run the command again. The installer will not continue without the signature check.
+
+**The installer says the signature check failed**
+
+Do not go on. The download is incomplete or has been changed on the way. Run the command again on a different network; if it fails again, ask for help and do not install by hand.
+
+**The installer says Cloud Home is already installed**
+
+This is on purpose: the installer never overwrites an install. Use the online update, or the beta switch under [Already installed?](#already-installed).
+
+## Moving data off the system disk
+
+Only for a box that stored data in `/opt/cloud_home/dev_drive` because it had no usable drive (the log line "falling back to ./dev_drive" in [Troubleshooting](#troubleshooting)), typically test data from an older install. If you set `DEV_DRIVE_PATH` in `.env`, take that folder instead. Everything is in one folder, `cloud_home_data`, holding the database (`cloud_home.db`), the files (`users/`) and `.cloud_home_marker`. The steps copy it, they do not move it, so the original stays as your backup until you delete it yourself. Prepare the drive first ([Prepare the external drive](#prepare-the-external-drive)) and check it is mounted at `/media/cloud_home`.
+
+### 1. Stop Cloud Home and look at both sides
+
+Stop the service so nothing is written during the copy. Then list the old data and the drive.
+
+```sh
+sudo systemctl stop cloud_home
+```
+
+```sh
+sudo ls -la /opt/cloud_home/dev_drive/cloud_home_data
+```
+
+```sh
+sudo ls -la /media/cloud_home
+```
+
+The first listing must show `cloud_home.db` and `users`. If the drive already has a `cloud_home_data` folder that Cloud Home created fresh when it first ran on the drive (a new, empty database), put it aside. If that folder holds real data from an earlier install, stop here: copying over it would mix two sets of data.
+
+```sh
+sudo -u cloudhome mv /media/cloud_home/cloud_home_data /media/cloud_home/cloud_home_data.fresh
+```
+
+### 2. Copy
+
+Run as `cloudhome`, so every new file belongs to the service user on any filesystem. It needs `rsync` (`sudo apt install -y rsync` if the command is missing). It can be interrupted and run again; it continues where it stopped.
+
+```sh
+sudo -u cloudhome rsync -rt --info=progress2 /opt/cloud_home/dev_drive/cloud_home_data/ /media/cloud_home/cloud_home_data/
+```
+
+### 3. Check, then start
+
+The two numbers (how many files) and the two sizes must match.
+
+```sh
+sudo -u cloudhome sh -c 'find /opt/cloud_home/dev_drive/cloud_home_data -type f | wc -l; find /media/cloud_home/cloud_home_data -type f | wc -l'
+```
+
+```sh
+sudo du -sh /opt/cloud_home/dev_drive/cloud_home_data /media/cloud_home/cloud_home_data
+```
+
+Start the service, check that the log says `Using data drive mount=/media/cloud_home`, then sign in and open a few files.
+
+```sh
+sudo systemctl start cloud_home
+```
+
+```sh
+sudo journalctl -u cloud_home -n 20 --no-pager
+```
+
+Keep `/opt/cloud_home/dev_drive` until you are sure everything is there and you have another copy of what matters. It only takes space on the system disk; deleting it is permanent.
+
+## macOS and external drives
+
+A Mac needs no drive setup script: the service runs as the user who ran the installer, and macOS mounts external drives under `/Volumes/<name>`, readable by that user.
+
+What can still block it is macOS privacy protection (TCC). A background service has no window, so macOS cannot ask for permission, and the log shows "Operation not permitted" when reading the drive. The expected fix: open System Settings, Privacy & Security, Full Disk Access, add `/opt/cloud_home/current/cloud_home` (click `+`, then press Cmd+Shift+G to type the path), and restart the service. After an online update the grant may have to be repeated.
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
+Not verified: this comes from research, not from a Mac with an external drive attached. If your Mac behaves differently, treat what you see as right and tell us.
+
+## Already installed?
+
+The installer does not overwrite an existing install. To get a newer version, use the online update in the app (see [Updates and rollback](Updates-and-rollback)), not a second install.
+
+Do not unpack the release tarball by hand. The updater needs the `/opt/cloud_home/current` layout that only the installer creates.
+
+### 1. Switch an existing box to beta
+
+Set the channel in the box’s settings file and restart the service. Later updates follow the beta channel.
+
+```sh
+sudo sed -i '/^UPDATE_CHANNEL=/d' /opt/cloud_home/.env && echo 'UPDATE_CHANNEL=beta' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+### 2. Recommended beta test path
+
+If you already use Cloud Home: install the stable release, switch it to beta as above, and let the online update bring in the beta build. That is the same path your family’s box will take, so it tests the update as well.
+
+## What the installer does
+
+It downloads the release manifest, verifies its minisign signature against a public key that is built into the script (and into the program), downloads the package for your machine, checks its SHA-256, runs the program's self test, lays out `/opt/cloud_home`, and registers a service that starts at boot and restarts on exit (a systemd unit and a `cloudhome` service user on Linux; a launchd daemon on macOS). The whole script runs from one function that is called on its last line, so a download that is cut short runs nothing. It does not read the piped download as input; its optional questions are read from the terminal.
+
+If you cloned the repository, run `sudo bash packaging/linux/install.sh` or `sudo bash packaging/macos/install.sh` instead of downloading.
 
 ## Reaching it from other devices and from outside
 
-- By default the program listens on `127.0.0.1` only. Set `SERVER_HOST=0.0.0.0` to serve your home network.
-- The browser only keeps the login cookie with the `Secure` flag when `PUBLIC_BASE_URL` starts with `https`. For access outside your home, put a reverse proxy with HTTPS in front (Caddy and nginx both work), set `PUBLIC_BASE_URL` to the public address and `TRUST_PROXY_HEADERS=true`. Setting up the network and the certificate is your part; Cloud Home does not do it for you.
+- By default the program listens on `127.0.0.1` only. Set `SERVER_HOST=0.0.0.0` (see "Settings you will likely change") to serve your home network.
+- The browser only keeps the login cookie with the `Secure` flag when `PUBLIC_BASE_URL` starts with `https`. For access outside your home, put a reverse proxy with HTTPS in front (Caddy and nginx both work), set `PUBLIC_BASE_URL` to the public address (for example `https://<your-domain>`) and `TRUST_PROXY_HEADERS=true`. Setting up the network and the certificate is your part; Cloud Home does not do it for you.
 - The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy, which is why `TRUST_PROXY_HEADERS` matters.
+
+## After the install
+
+Set up what you want on top (Telegram approvals, Google sign-in, ffmpeg): see [Setup](Setup).
 
 ## From source
 
@@ -108,8 +567,23 @@ cargo build --release           # the release build embeds ui/dist
 ./target/release/cloud_home
 ```
 
-The release build refuses to compile when `ui/dist/index.html` is missing or its version differs from `Cargo.toml`. Without an external drive the program falls back to the folder in `DEV_DRIVE_PATH`, then to `./dev_drive`. A copy that is not run from an install folder never updates itself.
+The release build refuses to compile when `ui/dist/index.html` is missing or its version differs from `Cargo.toml`. A copy that is not run from an install folder is a development run: without an external drive it falls back to the folder in `DEV_DRIVE_PATH`, then to `./dev_drive`, and it never updates itself. (An installed appliance never falls back; it waits for its drive.)
 
 ## Uninstalling
 
-Stop and remove the service (`systemctl disable --now cloud_home` and delete `/etc/systemd/system/cloud_home.service` on Linux; `launchctl bootout system/com.cloudhome.server` and delete `/Library/LaunchDaemons/com.cloudhome.server.plist` on macOS), then delete `/opt/cloud_home`. Your files stay on the external drive in `cloud_home_data`.
+On Linux, stop and remove the service and the drive setting, then delete the program folder. Your files stay on the external drive in `cloud_home_data`.
+
+```sh
+sudo systemctl disable --now cloud_home
+sudo rm -r /etc/systemd/system/cloud_home.service /etc/systemd/system/cloud_home.service.d
+sudo systemctl daemon-reload
+sudo rm -r /opt/cloud_home
+```
+
+If you used the drive setup, also remove its line from `/etc/fstab` (every line it wrote ends in `# cloud_home`; this keeps a backup):
+
+```sh
+sudo cp -p /etc/fstab /etc/fstab.bak && sudo sed -i '/# cloud_home$/d' /etc/fstab
+```
+
+On macOS: `sudo launchctl bootout system/com.cloudhome.server`, delete `/Library/LaunchDaemons/com.cloudhome.server.plist`, then delete `/opt/cloud_home`.

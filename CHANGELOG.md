@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   signatures under every option (212 checks).
 
 ### Changed
+- **One install path in the docs (R-108).** The wiki Installation page and the report site's Setup page "Install on a
+  device" (English and 简体中文) now walk from a bare Ubuntu box to a working Cloud Home: what to install, the one-line
+  install, "Prepare the external drive" (guided, or manual with copy-paste commands for exFAT, NTFS, FAT32 and
+  ext4/xfs/btrfs, no editor), `.env` basics, first sign-in, checks with expected output, troubleshooting keyed on the
+  real log lines, moving test data off `dev_drive`, and the macOS Full Disk Access note (not yet verified on a real Mac
+  with a drive). The wiki page is generated from the same source as the site page.
 - **An installed appliance now waits for its drive instead of running on the system disk (R-108).**
   When `UPDATE_ROOT/current` is a symlink and no usable drive is found, the server never falls back to
   `DEV_DRIVE_PATH` or `./dev_drive`. It rescans every 5 s, logs one warning every 30 s, and answers every request

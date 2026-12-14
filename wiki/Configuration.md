@@ -18,7 +18,7 @@ Cloud Home reads its settings from environment variables. It also loads a `.env`
 | `DEV_DRIVE_PATH` | unset | When no external drive is found, use this folder as the drive. Meant for development. |
 | `MAX_UPLOAD_SIZE_MB` | `4096` | Largest single upload, in megabytes. |
 
-If no drive is found and `DEV_DRIVE_PATH` is not set, the program uses a `dev_drive` folder in its working directory so that development works. On a real box that means your files would land on the system disk: plug in the drive before you start, and check the log line that names the chosen path.
+An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_DRIVE_PATH` or `dev_drive`: when it finds no usable drive it waits, logs a warning and answers every request with `503 DRIVE_UNAVAILABLE` until a drive appears. See [Installation](Installation), section "Prepare the external drive". A development run (started with `cargo run`) falls back to `DEV_DRIVE_PATH`, then to a `dev_drive` folder in its working directory, so that development works without a drive.
 
 ## Sign-in and accounts
 

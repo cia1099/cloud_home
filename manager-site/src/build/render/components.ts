@@ -139,9 +139,9 @@ export function parseCopybox(d: Record<string, unknown>, w: string): CopyItem[] 
 }
 
 /** Plain text in a readable box with a Copy button; src/client/copybox.ts does the copying. */
-export function copybox(items: CopyItem[]): string {
+export function copybox(items: CopyItem[], encode: (escaped: string) => string = (s) => s): string {
   return `<div class="stack">${items
-    .map((it, i) => `<div class="copybox rv" style="--rd:${i}">${it.label ? `<div class="cb-l">${plainBi(it.label)}</div>` : ''}<div class="cb-t">${esc(it.text)}</div><button class="btn btn-neutral cb-b" type="button" data-copy>${ic('copy')}<span aria-live="polite"><span class="cb-a">${t('action.copy')}</span><span class="cb-d">${t('action.copied')}</span></span></button></div>`)
+    .map((it, i) => `<div class="copybox rv" style="--rd:${i}">${it.label ? `<div class="cb-l">${plainBi(it.label)}</div>` : ''}<div class="cb-t">${encode(esc(it.text))}</div><button class="btn btn-neutral cb-b" type="button" data-copy>${ic('copy')}<span aria-live="polite"><span class="cb-a">${t('action.copy')}</span><span class="cb-d">${t('action.copied')}</span></span></button></div>`)
     .join('')}</div>`;
 }
 

@@ -4,6 +4,7 @@ import { esc } from '../render/html.ts';
  * The inline markup of the guide sources, rendered twice: to HTML for the site and to Markdown for the wiki.
  *   `code`              code span
  *   [label](setup:x)    another guide (site: its page, wiki: its wiki page)
+ *   [label](here:id)    a section of the same page (site: #id, wiki: the heading anchor)
  *   [label](wiki:Name)  a wiki page that is not a guide
  *   [label](id:A-005)   a decision or requirement on the report site
  *   [label](https://…)  any other address, kept as written
@@ -42,6 +43,7 @@ export function html(text: string, cx: Ctx): string {
     const target = m[3] ?? '';
     const [kind, rest = ''] = target.split(':', 2);
     if (kind === 'setup') out += `<a href="${cx.setup}${rest}/">${label}</a>`;
+    else if (kind === 'here') out += `<a href="#${rest}">${label}</a>`;
     else if (kind === 'wiki') out += `<a href="${REPO}/wiki/${rest}" target="_blank" rel="noopener">${label}</a>`;
     else if (kind === 'id') out += `<a href="${cx.root}${idPath(rest)}#${rest}">${label}</a>`;
     else out += `<a href="${esc(target)}" target="_blank" rel="noopener">${label}</a>`;
@@ -49,11 +51,12 @@ export function html(text: string, cx: Ctx): string {
   return out + esc(text.slice(last));
 }
 
-export function markdown(text: string, wikiName: (slug: string) => string): string {
+export function markdown(text: string, wikiName: (slug: string) => string, anchor: (sectionId: string) => string): string {
   return text.replace(TOKEN, (whole, _code: string | undefined, label: string | undefined, target: string | undefined) => {
     if (label === undefined || target === undefined) return whole;
     const [kind, rest = ''] = target.split(':', 2);
     if (kind === 'setup') return `[${label}](${wikiName(rest)})`;
+    if (kind === 'here') return `[${label}](#${anchor(rest)})`;
     if (kind === 'wiki') return `[${label}](${rest})`;
     if (kind === 'id') return `[${label}](${REPORT}/${idPath(rest)}#${rest})`;
     return whole;

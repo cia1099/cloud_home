@@ -22,7 +22,7 @@ const chip = (a: Availability): string => {
 
 const block = (b: Block, cx: Ctx): string => {
   if ('code' in b) return `<pre class="gcode" tabindex="0"><code>${b.code.map((l) => entities(esc(l))).join('\n')}</code></pre>`;
-  if ('copy' in b) return copybox(b.copy.map((c) => ({ label: c.label && { en: c.label[0], zh: c.label[1] }, text: c.text })));
+  if ('copy' in b) return copybox(b.copy.map((c) => ({ label: c.label && { en: c.label[0], zh: c.label[1] }, text: c.text })), entities);
   if ('list' in b) return `<ul class="glist">${b.list.map((li) => `<li>${tx(li, cx)}</li>`).join('')}</ul>`;
   return `<p>${tx(b, cx)}</p>`;
 };
@@ -30,8 +30,8 @@ const block = (b: Block, cx: Ctx): string => {
 const steps = (list: Step[], cx: Ctx): string =>
   `<ol class="gsteps">${list.map((s) => `<li${s.id ? ` id="${s.id}"` : ''}><h3 class="h3">${tx(s.title, cx)}</h3>${s.body.map((b) => block(b, cx)).join('')}</li>`).join('')}</ol>`;
 
-const faq = (list: [Bi2, Bi2][], cx: Ctx): string =>
-  list.map(([q, a]) => `<section class="card qa" style="margin-bottom:12px"><h3 class="h3">${tx(q, cx)}</h3><div class="qa-a"><p>${tx(a, cx)}</p></div></section>`).join('');
+const faq = (list: [Bi2, Bi2, Block[]?][], cx: Ctx): string =>
+  list.map(([q, a, more]) => `<section class="card qa" style="margin-bottom:12px"><h3 class="h3">${tx(q, cx)}</h3><div class="qa-a"><p>${tx(a, cx)}</p>${(more ?? []).map((b) => block(b, cx)).join('')}</div></section>`).join('');
 
 function section(s: Section, cx: Ctx): string {
   const keep = s.secret ? `<div style="margin-top:16px">${callout('block', { en: 'Keep it secret', zh: '保密' }, { en: NEVER[0], zh: NEVER[1] })}</div>` : '';

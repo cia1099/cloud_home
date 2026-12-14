@@ -22,8 +22,8 @@ export interface Section {
   title: Bi2;
   blocks?: Block[];
   steps?: Step[];
-  /** Question and answer pairs of the "If it fails" kind. */
-  faq?: [Bi2, Bi2][];
+  /** Question and answer pairs of the "If it fails" kind. An answer can carry more blocks (commands) after its paragraph. */
+  faq?: [Bi2, Bi2, Block[]?][];
   /** Adds the "keep it secret" notice under the section. */
   secret?: boolean;
 }
