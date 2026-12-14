@@ -17,6 +17,10 @@ function texts(g: Guide): Bi2[] {
   const blocks = (list: Block[]): void => {
     for (const b of list) {
       if ('code' in b) continue;
+      if ('copy' in b) {
+        for (const c of b.copy) if (c.label) out.push(c.label);
+        continue;
+      }
       if ('list' in b) out.push(...b.list);
       else out.push(b);
     }

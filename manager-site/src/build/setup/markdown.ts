@@ -17,6 +17,7 @@ const md = (text: string): string => markdown(text, wikiName);
 
 const block = (b: Block): string => {
   if ('code' in b) return `\`\`\`sh\n${b.code.join('\n')}\n\`\`\``;
+  if ('copy' in b) return b.copy.map((c) => `${c.label ? `**${md(c.label[0])}**\n\n` : ''}\`\`\`sh\n${c.text}\n\`\`\``).join('\n\n');
   if ('list' in b) return b.list.map(([en]) => `- ${md(en)}`).join('\n');
   return md(b[0]);
 };
