@@ -7,7 +7,7 @@ import { testTotals, type Site } from '../site.ts';
 import { count } from '../spec.ts';
 import { asArray, asBi, asNumber, asObject, asString, oneOf, optBi } from '../util.ts';
 import {
-  archDiagram, areaBars, burndown, callout, chip, compare, decisionCard, gallery, kpiGrid, otaDiagram, player, timelineList, toneChip, waffle,
+  archDiagram, areaBars, burndown, callout, chip, compare, copybox, dataTable, decisionCard, gallery, kpiGrid, otaDiagram, parseCopybox, parseTable, player, timelineList, toneChip, waffle,
   type ArchData, type ArchModule, type Kpi, type OtaStep, type Shot, type WalkStep,
 } from './components.ts';
 import { al, bi, D, esc, plainBi, rich, t, T } from './html.ts';
@@ -154,6 +154,10 @@ export function renderSection(c: Ctx, s: Section): string {
           return callout(oneOf(o.tone, ['risk', 'block', 'info'] as const, `${w}.items[${i}].tone`), asBi(o.title, `${w}.items[${i}].title`), asBi(o.text, `${w}.items[${i}].text`), i);
         })
         .join('')}</div>`;
+    case 'table':
+      return dataTable(parseTable(d, w));
+    case 'copybox':
+      return copybox(parseCopybox(d, w));
     case 'gallery':
       return gallery(shotsOf(c, s));
     case 'compare':

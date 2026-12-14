@@ -19,6 +19,17 @@
     ] } },
     { "id": "burn", "title": { "en": "Burn-down", "zh": "燃尽图" }, "component": "burndown", "data": {} },
     { "id": "tests", "title": { "en": "Tests", "zh": "测试" }, "component": "tests", "data": {} },
-    { "id": "areas", "title": { "en": "Areas", "zh": "领域" }, "component": "areas", "data": {} }
+    { "id": "areas", "title": { "en": "Areas", "zh": "领域" }, "component": "areas", "data": {} },
+    { "id": "options", "title": { "en": "Two options side by side", "zh": "两个方案对比" }, "component": "table", "data": {
+      "columns": [ { "en": "", "zh": "" }, { "en": "Option A", "zh": "方案 A" }, { "en": "Option B", "zh": "方案 B" } ],
+      "rows": [
+        [ { "en": "Cost", "zh": "成本" }, { "en": "**Low**, one `cron` job", "zh": "**低**，一个 `cron` 任务" }, { "en": "Medium, a small always-on service that has to be kept patched and monitored", "zh": "中等，需要持续打补丁和监控的小型常驻服务" } ],
+        [ { "en": "Risk", "zh": "风险" }, { "en": "Backups can lag by a day", "zh": "备份可能滞后一天" }, { "en": "More moving parts", "zh": "活动部件更多" } ]
+      ] } },
+    { "id": "reply", "title": { "en": "Paste-ready reply", "zh": "可直接粘贴的回复" }, "component": "copybox", "data": {
+      "items": [
+        { "label": { "en": "Approve option A", "zh": "批准方案 A" }, "text": "Approved: go with option A.\nPlease keep the nightly job at 03:00 <local time>." },
+        { "label": { "en": "Ask a question first", "zh": "先提问" }, "text": "Before I decide: what happens to the backup if the drive is unplugged?" }
+      ] } }
   ]
 }
