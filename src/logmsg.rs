@@ -186,6 +186,9 @@ catalog! {
     FirebaseKeysRefreshFailed, "auth.firebase.keys_refresh_failed", "Could not refresh Google's signing keys; Google sign-in may be unavailable until it works", "刷新 Google 签名公钥失败；恢复前 Google 登录可能不可用";
     OauthLoginSucceeded, "auth.oauth.login_succeeded", "Third-party sign-in succeeded", "第三方登录成功";
     OauthLinked, "auth.oauth.linked", "Third-party account linked", "已绑定第三方账号";
+    OauthLinkPasswordRequired, "auth.oauth.link_password_required", "Third-party email matches an unverified local account: password confirmation required to link", "第三方邮箱对应一个未验证的本地账户：需密码确认才能并入";
+    OauthLinkBadPassword, "auth.oauth.link_bad_password", "Link by password refused: wrong password", "密码确认并入被拒：密码错误";
+    OauthLinkProofInvalid, "auth.oauth.link_proof_invalid", "Link by password refused: proof invalid, expired, used or out of attempts", "密码确认并入被拒：凭证无效、过期、已用或次数用完";
     OauthInactive, "auth.oauth.inactive", "Third-party sign-in failed: account not enabled", "第三方登录失败：账户未启用";
     OauthEmailTaken, "auth.oauth.email_taken", "Third-party email belongs to another account, skipping email sync", "第三方邮箱已属于另一个账户，跳过邮箱同步";
 

@@ -5,9 +5,12 @@
 //! - 邮箱必须是第三方声明「已验证」的，才用来关联或建号；
 //! - 关联到既有账户时，该账户的本地邮箱也必须已验证，否则任何人都能先抢注
 //!   他人邮箱、等本人用 Google 登录时被「并入」攻击者持有密码的账户；
+//!   邮箱未验证时不并入，而是发一个短时、单次、限次的凭证（`link_proofs`），
+//!   凭证 + 该账户的密码才能并入（R-093），密码不对就绝不并入；
 //! - 所有查询都落在具体 `user_id` 或 `(provider, identifier)` 上，不会跨账户读写。
 
 use crate::auth::firebase::ExternalProfile;
+use crate::auth::password;
 use crate::config::RegistrationPolicy;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
@@ -16,15 +19,39 @@ use crate::models::user::{
 };
 use crate::services::user_service::{self, NewIdentity, RegisterSource, insert_identity};
 use crate::util::now_rfc3339;
+use chrono::{Duration, Utc};
 
-/// 409：邮箱已属于一个「本地邮箱尚未验证」的账户，不能并入。
+/// 409：邮箱已属于一个「本地邮箱尚未验证」的账户；响应带并入凭证，需再提交该账户的密码。
 pub const CODE_EMAIL_UNVERIFIED_LINK: &str = "OAUTH_EMAIL_UNVERIFIED_LINK";
 /// 409：该第三方账号已绑定到另一个账户。
 pub const CODE_ACCOUNT_ALREADY_LINKED: &str = "OAUTH_ACCOUNT_ALREADY_LINKED";
 /// 409：当前账户已绑定同一 provider 的另一个第三方账号。
 pub const CODE_PROVIDER_ALREADY_LINKED: &str = "OAUTH_PROVIDER_ALREADY_LINKED";
+/// 409：并入凭证无效（已过期、已使用、试错次数用完或不存在，同一回答）。
+pub const CODE_LINK_PROOF_INVALID: &str = "LINK_PROOF_INVALID";
 /// 409：这是账户仅剩的登录方式，不能解除。
 pub const CODE_LAST_METHOD: &str = "LAST_SIGN_IN_METHOD";
+
+/// 并入凭证的有效期（分钟）。
+const PROOF_TTL_MINUTES: i64 = 10;
+/// 一个凭证最多允许的密码尝试次数（含正确的那次）；用完即作废，要重新用 Google 登录取新的。
+const PROOF_MAX_ATTEMPTS: i64 = 5;
+
+/// 「需要密码确认并入」：把已验证的第三方身份与某个账户绑在一起的凭证。
+pub struct LinkProof {
+    /// 明文凭证（只在此处出现一次，库里只存哈希）。
+    pub token: String,
+    pub expires_at: String,
+    /// 第三方已验证的邮箱（即被撞上的账户的邮箱）。
+    pub email: String,
+}
+
+/// `login` 的两种结局。
+pub enum LoginOutcome {
+    SignedIn(OAuthLogin),
+    /// 邮箱撞上本地邮箱未验证的账户：不并入，等凭证 + 密码。
+    PasswordRequired(LinkProof),
+}
 
 /// 登录结果。
 pub struct OAuthLogin {
@@ -40,13 +67,14 @@ pub struct OAuthLogin {
 /// 新建账户与 `/auth/register` 走同一条注册闸门与审批规则
 /// （`user_service::admission_gate` / `insert_user`）：closed 拒绝、approval 待批准、
 /// open 直接启用、引导规则同样适用。已存在但未获批准的账户登录一律 403。
+/// 邮箱撞上本地邮箱未验证的账户 ⇒ `PasswordRequired`（什么都没写进账户，只留一个凭证）。
 pub async fn login(
     db: &Db,
     policy: &RegistrationPolicy,
     provider: &str,
     profile: &ExternalProfile,
     source: RegisterSource,
-) -> AppResult<OAuthLogin> {
+) -> AppResult<LoginOutcome> {
     let subject = subject_of(profile)?;
 
     if let Some(identity) = find_identity(db, provider, subject).await? {
@@ -54,11 +82,11 @@ pub async fn login(
         ensure_usable(provider, &user)?;
         sync_profile(db, provider, &user, profile).await?;
         let user = user_service::get(db, &user.id).await?;
-        return Ok(OAuthLogin {
+        return Ok(LoginOutcome::SignedIn(OAuthLogin {
             user,
             created: false,
             linked: false,
-        });
+        }));
     }
 
     let email = verified_email(profile)?;
@@ -69,19 +97,17 @@ pub async fn login(
         user_service::admission_gate(db, policy, &source).await?;
     }
 
+    if let Some(local) = &existing
+        && local.verified_at.is_none()
+    {
+        let proof = issue_proof(db, &local.user_id, provider, subject, email).await?;
+        return Ok(LoginOutcome::PasswordRequired(proof));
+    }
+
     let now = now_rfc3339();
     let mut tx = db.begin().await?;
     let user_id = match existing {
-        Some(local) => {
-            if local.verified_at.is_none() {
-                return Err(AppError::CodedConflict(
-                    CODE_EMAIL_UNVERIFIED_LINK,
-                    "该邮箱已注册但尚未验证，无法并入；请先用原方式登录并验证邮箱，再绑定第三方账号"
-                        .into(),
-                ));
-            }
-            local.user_id
-        }
+        Some(local) => local.user_id,
         None => {
             let id = uuid::Uuid::new_v4().to_string();
             let name = display_name(profile, &email);
@@ -110,10 +136,147 @@ pub async fn login(
     if !created {
         ensure_usable(provider, &user)?;
     }
-    Ok(OAuthLogin {
+    Ok(LoginOutcome::SignedIn(OAuthLogin {
         user,
         created,
         linked: !created,
+    }))
+}
+
+/// 为「邮箱撞上未验证账户」发凭证：同一（账户, provider, subject）只留最新一个，顺手清掉过期的。
+async fn issue_proof(
+    db: &Db,
+    user_id: &str,
+    provider: &str,
+    subject: &str,
+    email: String,
+) -> AppResult<LinkProof> {
+    let token = hex::encode(rand::random::<[u8; 32]>());
+    let now = now_rfc3339();
+    let expires_at = (Utc::now() + Duration::minutes(PROOF_TTL_MINUTES)).to_rfc3339();
+    let mut tx = db.begin().await?;
+    sqlx::query(
+        "DELETE FROM oauth_link_proofs WHERE expires_at <= ? \
+         OR (user_id = ? AND provider = ? AND subject = ?)",
+    )
+    .bind(&now)
+    .bind(user_id)
+    .bind(provider)
+    .bind(subject)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO oauth_link_proofs (token_hash, user_id, provider, subject, created_at, expires_at) \
+         VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(crate::chat::digest(&token))
+    .bind(user_id)
+    .bind(provider)
+    .bind(subject)
+    .bind(&now)
+    .bind(&expires_at)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    crate::audit!(
+        info,
+        "auth.oauth_link",
+        "password_required",
+        provider = %provider,
+        user_id = %user_id,
+        "{}", crate::log_text!(OauthLinkPasswordRequired)
+    );
+    Ok(LinkProof {
+        token,
+        expires_at,
+        email,
+    })
+}
+
+fn invalid_proof() -> AppError {
+    AppError::CodedConflict(
+        CODE_LINK_PROOF_INVALID,
+        "并入凭证无效：已过期、已使用、试错次数用完或不存在；请重新用第三方登录".into(),
+    )
+}
+
+/// 用凭证 + 账户密码完成并入：绑定第三方身份、把本地邮箱标记为已验证（第三方已证明）。
+///
+/// 每次调用先原子地消耗一次尝试（上限 `PROOF_MAX_ATTEMPTS`，并发也不会超），密码错误就此
+/// 记审计、回 401，绝不并入；密码对才原子地把凭证标记为已用（只有一个请求能赢）。
+/// 账户是否已获批准不影响并入本身，但待批准 / 已拒绝的账户随后得到与密码登录一致的 403。
+/// 所有查询按凭证哈希或其中的 `user_id` 限定。
+pub async fn confirm_link(db: &Db, token: &str, password_input: &str) -> AppResult<OAuthLogin> {
+    let hash = crate::chat::digest(token);
+    let now = now_rfc3339();
+    let claimed: Option<(String, String, String)> = sqlx::query_as(
+        "UPDATE oauth_link_proofs SET attempts = attempts + 1 \
+         WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? AND attempts < ? \
+         RETURNING user_id, provider, subject",
+    )
+    .bind(&hash)
+    .bind(&now)
+    .bind(PROOF_MAX_ATTEMPTS)
+    .fetch_optional(db)
+    .await?;
+    let Some((user_id, provider, subject)) = claimed else {
+        crate::audit!(
+            warn,
+            "auth.oauth_link",
+            "failure",
+            reason = "proof_invalid",
+            "{}", crate::log_text!(OauthLinkProofInvalid)
+        );
+        return Err(invalid_proof());
+    };
+
+    let credential = user_service::password_credential(db, &user_id).await?;
+    let ok = credential
+        .as_ref()
+        .is_some_and(|c| password::verify(password_input, c.secret.as_deref().unwrap_or("")));
+    if !ok {
+        crate::audit!(
+            warn,
+            "auth.oauth_link",
+            "failure",
+            reason = "bad_password",
+            provider = %provider,
+            user_id = %user_id,
+            "{}", crate::log_text!(OauthLinkBadPassword)
+        );
+        return Err(AppError::Unauthorized);
+    }
+
+    let used = sqlx::query(
+        "UPDATE oauth_link_proofs SET used_at = ? WHERE token_hash = ? AND used_at IS NULL",
+    )
+    .bind(&now)
+    .bind(&hash)
+    .execute(db)
+    .await?;
+    if used.rows_affected() == 0 {
+        return Err(invalid_proof());
+    }
+
+    // 凭证里的第三方身份本身已被服务端验过签；绑定仍走 `link`，别人的身份绝不转移。
+    link_subject(db, &user_id, &provider, &subject).await?;
+    user_service::mark_verified(db, &user_id, PROVIDER_EMAIL).await?;
+    crate::audit!(
+        info,
+        "auth.oauth_link",
+        "success",
+        provider = %provider,
+        user_id = %user_id,
+        via = "password",
+        "{}", crate::log_text!(OauthLinked)
+    );
+
+    let user = user_service::get(db, &user_id).await?;
+    ensure_usable(&provider, &user)?;
+    Ok(OAuthLogin {
+        user,
+        created: false,
+        linked: true,
     })
 }
 
@@ -147,8 +310,10 @@ pub async fn link(
     provider: &str,
     profile: &ExternalProfile,
 ) -> AppResult<bool> {
-    let subject = subject_of(profile)?;
+    link_subject(db, user_id, provider, subject_of(profile)?).await
+}
 
+async fn link_subject(db: &Db, user_id: &str, provider: &str, subject: &str) -> AppResult<bool> {
     if let Some(found) = find_identity(db, provider, subject).await? {
         return if found.user_id == user_id {
             Ok(false)
@@ -368,13 +533,42 @@ mod tests {
         }
     }
 
+    /// 把 `PasswordRequired` 折成 `OAUTH_EMAIL_UNVERIFIED_LINK` 错误，便于沿用 matches。
+    fn signed_in(o: AppResult<LoginOutcome>) -> AppResult<OAuthLogin> {
+        match o? {
+            LoginOutcome::SignedIn(l) => Ok(l),
+            LoginOutcome::PasswordRequired(_) => Err(AppError::CodedConflict(
+                CODE_EMAIL_UNVERIFIED_LINK,
+                String::new(),
+            )),
+        }
+    }
+
     async fn sign_in(
         db: &Db,
         p: &RegistrationPolicy,
         subject: &str,
         email: &str,
     ) -> AppResult<OAuthLogin> {
-        login(db, p, "google", &profile(subject, email), src(false)).await
+        signed_in(login(db, p, "google", &profile(subject, email), src(false)).await)
+    }
+
+    async fn proof_with(db: &Db, p: &RegistrationPolicy, subject: &str, email: &str) -> LinkProof {
+        match login(db, p, "google", &profile(subject, email), src(false))
+            .await
+            .unwrap()
+        {
+            LoginOutcome::PasswordRequired(x) => x,
+            LoginOutcome::SignedIn(_) => panic!("expected a password-required outcome"),
+        }
+    }
+
+    async fn proof_for(db: &Db, subject: &str, email: &str) -> LinkProof {
+        proof_with(db, &open(), subject, email).await
+    }
+
+    fn is_proof_invalid(r: &AppResult<OAuthLogin>) -> bool {
+        matches!(r, Err(AppError::CodedConflict(CODE_LINK_PROOF_INVALID, _)))
     }
 
     /// 以 open 模式注册一个密码账户（已启用）。
@@ -427,7 +621,7 @@ mod tests {
         let a = sign_in(&db, &open(), "g-1", "dad@gmail.com").await.unwrap();
         let mut p = profile("g-1", "dad@gmail.com");
         p.name = Some("Father".into());
-        let b = login(&db, &open(), "google", &p, src(false)).await.unwrap();
+        let b = signed_in(login(&db, &open(), "google", &p, src(false)).await).unwrap();
         assert!(!b.created);
         assert_eq!(a.user.id, b.user.id);
         assert_eq!(b.user.username, "Father");
@@ -441,14 +635,16 @@ mod tests {
         let b = sign_in(&db, &open(), "g-2", "b@gmail.com").await.unwrap();
         assert_ne!(a.user.id, b.user.id);
         // 同一 subject 在另一家 provider 下是另一个身份，不会落到别人账户。
-        let c = login(
-            &db,
-            &open(),
-            "apple",
-            &profile("g-1", "c@icloud.com"),
-            src(false),
+        let c = signed_in(
+            login(
+                &db,
+                &open(),
+                "apple",
+                &profile("g-1", "c@icloud.com"),
+                src(false),
+            )
+            .await,
         )
-        .await
         .unwrap();
         assert_ne!(c.user.id, a.user.id);
     }
@@ -458,11 +654,11 @@ mod tests {
         let db = test_pool().await;
         let mut p = profile("g-1", "a@gmail.com");
         p.email_verified = false;
-        let r = login(&db, &open(), "google", &p, src(false)).await;
+        let r = signed_in(login(&db, &open(), "google", &p, src(false)).await);
         assert!(matches!(r, Err(AppError::BadRequest(_))));
         p.email = None;
         p.email_verified = true;
-        let r = login(&db, &open(), "google", &p, src(false)).await;
+        let r = signed_in(login(&db, &open(), "google", &p, src(false)).await);
         assert!(matches!(r, Err(AppError::BadRequest(_))));
     }
 
@@ -484,14 +680,16 @@ mod tests {
     async fn approval_mode_bootstraps_first_local_account_only() {
         let db = test_pool().await;
         let p = policy(RegistrationMode::Approval);
-        let first = login(&db, &p, "google", &profile("g-1", "a@gmail.com"), src(true))
-            .await
-            .unwrap();
+        let first = signed_in(
+            login(&db, &p, "google", &profile("g-1", "a@gmail.com"), src(true)).await,
+        )
+        .unwrap();
         assert_eq!(first.user.is_active, 1);
         assert_eq!(first.user.approval_decided_by.as_deref(), Some("bootstrap"));
-        let second = login(&db, &p, "google", &profile("g-2", "b@gmail.com"), src(true))
-            .await
-            .unwrap();
+        let second = signed_in(
+            login(&db, &p, "google", &profile("g-2", "b@gmail.com"), src(true)).await,
+        )
+        .unwrap();
         assert_eq!(second.user.is_active, 0);
     }
 
@@ -628,5 +826,164 @@ mod tests {
         assert_eq!(u.user.id, a.id);
         let bob_ids = user_service::identities(&db, &b.id).await.unwrap();
         assert!(bob_ids.iter().all(|i| i.provider != "google"));
+    }
+
+    #[tokio::test]
+    async fn unverified_match_issues_proof_and_changes_nothing() {
+        let db = test_pool().await;
+        let owner = password_user(&db, "owner", "dad@gmail.com").await;
+        let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
+        assert_eq!(proof.email, "dad@gmail.com");
+        let ids = user_service::identities(&db, &owner.id).await.unwrap();
+        assert!(ids.iter().all(|i| i.provider != "google"));
+        let email = ids.iter().find(|i| i.provider == "email").unwrap();
+        assert!(email.verified_at.is_none());
+        // 库里只存哈希。
+        let stored: (String,) = sqlx::query_as("SELECT token_hash FROM oauth_link_proofs")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_ne!(stored.0, proof.token);
+    }
+
+    #[tokio::test]
+    async fn correct_password_links_and_marks_email_verified() {
+        let db = test_pool().await;
+        let owner = password_user(&db, "owner", "dad@gmail.com").await;
+        let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
+        let r = confirm_link(&db, &proof.token, "password123").await.unwrap();
+        assert!(r.linked && !r.created);
+        assert_eq!(r.user.id, owner.id);
+        let ids = user_service::identities(&db, &owner.id).await.unwrap();
+        assert!(
+            ids.iter()
+                .any(|i| i.provider == "google" && i.identifier == "g-1")
+        );
+        let email = ids.iter().find(|i| i.provider == "email").unwrap();
+        assert!(email.verified_at.is_some());
+        // 之后直接用 Google 登录就进这个账户。
+        let again = sign_in(&db, &open(), "g-1", "dad@gmail.com").await.unwrap();
+        assert_eq!(again.user.id, owner.id);
+    }
+
+    #[tokio::test]
+    async fn takeover_wrong_password_never_links() {
+        let db = test_pool().await;
+        // 攻击者抢注了受害者的邮箱；受害者用 Google 登录拿到凭证，但不知道攻击者的密码。
+        let attacker = password_user(&db, "attacker", "victim@gmail.com").await;
+        let proof = proof_for(&db, "g-victim", "victim@gmail.com").await;
+        let r = confirm_link(&db, &proof.token, "guess-wrong").await;
+        assert!(matches!(r, Err(AppError::Unauthorized)));
+        let ids = user_service::identities(&db, &attacker.id).await.unwrap();
+        assert!(ids.iter().all(|i| i.provider != "google"));
+        let email = ids.iter().find(|i| i.provider == "email").unwrap();
+        assert!(email.verified_at.is_none());
+        // 登录仍然只会得到凭证，不会进攻击者的账户。
+        let r = sign_in(&db, &open(), "g-victim", "victim@gmail.com").await;
+        assert!(matches!(
+            r,
+            Err(AppError::CodedConflict(CODE_EMAIL_UNVERIFIED_LINK, _))
+        ));
+    }
+
+    #[tokio::test]
+    async fn proof_is_single_use() {
+        let db = test_pool().await;
+        password_user(&db, "owner", "dad@gmail.com").await;
+        let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
+        confirm_link(&db, &proof.token, "password123").await.unwrap();
+        let r = confirm_link(&db, &proof.token, "password123").await;
+        assert!(is_proof_invalid(&r));
+    }
+
+    #[tokio::test]
+    async fn proof_expires() {
+        let db = test_pool().await;
+        password_user(&db, "owner", "dad@gmail.com").await;
+        let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
+        sqlx::query("UPDATE oauth_link_proofs SET expires_at = '2000-01-01T00:00:00+00:00'")
+            .execute(&db)
+            .await
+            .unwrap();
+        let r = confirm_link(&db, &proof.token, "password123").await;
+        assert!(is_proof_invalid(&r));
+    }
+
+    #[tokio::test]
+    async fn proof_dies_after_max_wrong_attempts() {
+        let db = test_pool().await;
+        password_user(&db, "owner", "dad@gmail.com").await;
+        let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
+        for _ in 0..PROOF_MAX_ATTEMPTS {
+            let r = confirm_link(&db, &proof.token, "nope-nope").await;
+            assert!(matches!(r, Err(AppError::Unauthorized)));
+        }
+        // 次数用完后，即使密码对也不行。
+        let r = confirm_link(&db, &proof.token, "password123").await;
+        assert!(is_proof_invalid(&r));
+    }
+
+    #[tokio::test]
+    async fn unknown_proof_is_invalid() {
+        let db = test_pool().await;
+        let r = confirm_link(&db, "not-a-token", "password123").await;
+        assert!(is_proof_invalid(&r));
+    }
+
+    #[tokio::test]
+    async fn new_proof_replaces_the_previous_one() {
+        let db = test_pool().await;
+        password_user(&db, "owner", "dad@gmail.com").await;
+        let first = proof_for(&db, "g-1", "dad@gmail.com").await;
+        let second = proof_for(&db, "g-1", "dad@gmail.com").await;
+        let r = confirm_link(&db, &first.token, "password123").await;
+        assert!(is_proof_invalid(&r));
+        confirm_link(&db, &second.token, "password123")
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn pending_account_links_but_stays_pending() {
+        let db = test_pool().await;
+        let p = policy(RegistrationMode::Approval);
+        let (pending, _) = user_service::register(
+            &db,
+            &p,
+            NewAccount {
+                username: "pend",
+                password: "password123",
+                email: Some("dad@gmail.com"),
+                phone: None,
+            },
+            src(false),
+        )
+        .await
+        .unwrap();
+        assert_eq!(pending.is_active, 0);
+        let proof = proof_with(&db, &p, "g-1", "dad@gmail.com").await;
+        let r = confirm_link(&db, &proof.token, "password123").await;
+        assert!(matches!(r, Err(AppError::AccountPending)));
+        let u = user_service::get(&db, &pending.id).await.unwrap();
+        assert_eq!((u.is_active, u.approval_status.as_str()), (0, "pending"));
+    }
+
+    #[tokio::test]
+    async fn proof_cannot_take_an_identity_linked_elsewhere() {
+        let db = test_pool().await;
+        let owner = password_user(&db, "owner", "dad@gmail.com").await;
+        let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
+        // 凭证发出后，这个 Google 账号被别的账户绑走。
+        let other = password_user(&db, "other", "o@x.com").await;
+        link(&db, &other.id, "google", &profile("g-1", "o@x.com"))
+            .await
+            .unwrap();
+        let r = confirm_link(&db, &proof.token, "password123").await;
+        assert!(matches!(
+            r,
+            Err(AppError::CodedConflict(CODE_ACCOUNT_ALREADY_LINKED, _))
+        ));
+        let ids = user_service::identities(&db, &owner.id).await.unwrap();
+        assert!(ids.iter().all(|i| i.provider != "google"));
     }
 }

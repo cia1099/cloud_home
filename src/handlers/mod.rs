@@ -84,6 +84,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(firebase::web_config))
         .routes(routes!(firebase::login))
         .routes(routes!(firebase::link))
+        .routes(routes!(firebase::link_confirm))
         // 个人资料
         .routes(routes!(me::update_profile))
         .routes(routes!(me::change_password))

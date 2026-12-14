@@ -8,6 +8,7 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::http::request::Parts;
+use axum::Json;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -18,7 +19,7 @@ use crate::error::{ApiJson, AppResult, ErrorResponse};
 use crate::handlers::auth::sign_in;
 use crate::models::user::{AuthResponse, RegisterPendingResponse, UserResponse};
 use crate::openapi::ApiResponse;
-use crate::services::oauth_service::{self, OAuthLogin};
+use crate::services::oauth_service::{self, CODE_EMAIL_UNVERIFIED_LINK, LinkProof, LoginOutcome, OAuthLogin};
 use crate::services::user_service::{self, RegisterSource};
 use crate::state::AppState;
 
@@ -46,6 +47,47 @@ pub struct FirebaseWebConfig {
 pub struct IdTokenDto {
     /// Firebase Web SDK 登录成功后取得的 ID token（`user.getIdToken()`）。
     pub id_token: String,
+}
+
+/// `POST /auth/firebase/link-confirm` 请求体。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct LinkConfirmDto {
+    /// 登录时 409 `OAUTH_EMAIL_UNVERIFIED_LINK` 响应里的 `link_token`。
+    pub link_token: String,
+    /// 那个已有账户的密码。
+    pub password: String,
+}
+
+/// 409 `OAUTH_EMAIL_UNVERIFIED_LINK` 的响应体：沿用 `{error:{code,message}}` 信封，多带并入凭证。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LinkRequiredResponse {
+    pub error: LinkRequiredDetail,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LinkRequiredDetail {
+    /// 恒为 `OAUTH_EMAIL_UNVERIFIED_LINK`。
+    pub code: &'static str,
+    pub message: &'static str,
+    /// 把这次已验证的 Google 身份与那个账户绑在一起的凭证：10 分钟、单次、最多 5 次密码尝试。
+    pub link_token: String,
+    pub expires_at: String,
+    /// Google 已验证的邮箱，也就是那个账户的邮箱，供界面提示「请输入该账户的密码」。
+    pub email: String,
+}
+
+impl LinkRequiredResponse {
+    fn new(proof: LinkProof) -> Self {
+        Self {
+            error: LinkRequiredDetail {
+                code: CODE_EMAIL_UNVERIFIED_LINK,
+                message: "该邮箱已有一个尚未验证的账户；输入那个账户的密码即可绑定 Google 登录",
+                link_token: proof.token,
+                expires_at: proof.expires_at,
+                email: proof.email,
+            },
+        }
+    }
 }
 
 /// GET /auth/providers
@@ -100,7 +142,7 @@ pub async fn web_config(
         (status = 403, description = "REGISTRATION_CLOSED；或账户 ACCOUNT_PENDING / ACCOUNT_REJECTED", body = ErrorResponse),
         (status = 404, description = "未配置 Firebase", body = ErrorResponse),
         (status = 503, description = "SIGNIN_UNAVAILABLE：Google 公钥暂时不可用", body = ErrorResponse),
-        (status = 409, description = "OAUTH_EMAIL_UNVERIFIED_LINK：邮箱已属于一个本地邮箱尚未验证的账户，无法并入", body = ErrorResponse),
+        (status = 409, description = "OAUTH_EMAIL_UNVERIFIED_LINK：Google 已验证的邮箱属于一个本地邮箱尚未验证的账户，未并入；响应带 `link_token`，再用 `POST /auth/firebase/link-confirm` 提交该账户的密码才会并入", body = LinkRequiredResponse),
         (status = 429, description = "REGISTRATION_BUSY：待批准队列已满或同一来源注册过于频繁", body = ErrorResponse),
     )
 )]
@@ -133,11 +175,7 @@ pub async fn login(
         ip: ip.map(|i| i.to_string()),
         is_local: ip.is_some_and(super::admin::is_local),
     };
-    let OAuthLogin {
-        user,
-        created,
-        linked,
-    } = oauth_service::login(
+    let outcome = oauth_service::login(
         &state.db,
         &state.config.registration,
         PROVIDER,
@@ -145,6 +183,20 @@ pub async fn login(
         source,
     )
     .await?;
+    let OAuthLogin {
+        user,
+        created,
+        linked,
+    } = match outcome {
+        LoginOutcome::SignedIn(login) => login,
+        LoginOutcome::PasswordRequired(proof) => {
+            return Ok((
+                StatusCode::CONFLICT,
+                Json(LinkRequiredResponse::new(proof)),
+            )
+                .into_response());
+        }
+    };
     crate::audit!(
         info,
         "auth.oauth_login",
@@ -172,6 +224,45 @@ pub async fn login(
         StatusCode::OK,
         created,
         linked.then_some(PROVIDER),
+    )
+    .await
+}
+
+/// POST /auth/firebase/link-confirm — 用并入凭证 + 账户密码完成并入，然后登录。
+///
+/// 密码对：绑定 Google、本地邮箱标记为已验证，按常规登录流程出会话（新设备 / 审批规则不变，
+/// 聊天收到「新增了 Google 登录方式」）；账户待批准则仍是 403 `ACCOUNT_PENDING`。
+/// 密码错：401，不并入，凭证每次消耗一次尝试（共 5 次）。
+#[utoipa::path(
+    post,
+    path = "/auth/firebase/link-confirm",
+    tag = "auth",
+    request_body = LinkConfirmDto,
+    responses(
+        (status = 200, description = "已并入并登录，设置 auth_token 与 device_token Cookie", body = ApiResponse<AuthResponse>),
+        (status = 202, description = "新设备需在聊天里批准（`ApprovalPendingResponse`）；不签发 token", body = ApiResponse<crate::models::session::ApprovalPendingResponse>),
+        (status = 401, description = "密码错误：未并入，消耗一次尝试", body = ErrorResponse),
+        (status = 403, description = "ACCOUNT_PENDING / ACCOUNT_REJECTED：已并入，但账户未获批准", body = ErrorResponse),
+        (status = 404, description = "未配置 Firebase", body = ErrorResponse),
+        (status = 409, description = "LINK_PROOF_INVALID：凭证已过期、已使用、尝试次数用完或不存在；OAUTH_ACCOUNT_ALREADY_LINKED / OAUTH_PROVIDER_ALREADY_LINKED", body = ErrorResponse),
+    )
+)]
+pub async fn link_confirm(
+    State(state): State<AppState>,
+    parts: Parts,
+    ApiJson(dto): ApiJson<LinkConfirmDto>,
+) -> AppResult<Response> {
+    state.firebase.web_config()?;
+    let OAuthLogin { user, .. } =
+        oauth_service::confirm_link(&state.db, &dto.link_token, &dto.password).await?;
+    sign_in(
+        &state,
+        &parts,
+        user,
+        PROVIDER,
+        StatusCode::OK,
+        false,
+        Some(PROVIDER),
     )
     .await
 }
