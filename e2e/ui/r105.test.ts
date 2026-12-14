@@ -219,7 +219,7 @@ describe('Drive list view (A), desktop', () => {
       return e.scrollTop + e.clientHeight >= e.scrollHeight - 2
     })
     await page.mouse.up()
-    expect(await driveCount(page).textContent()).toBe(driveSelectedText(81))
+    expect(await driveCount(page).textContent()).toStartWith(`${driveSelectedText(81)} · Select `)
     await keepVideo(page, 'drive-list-box')
   })
 })
@@ -441,7 +441,7 @@ describe('Photos By Date (C), desktop', () => {
     expect((await ids(page)).length).toBe(0)
     await tile(page, 'day2-1.jpg').click()
     await page.keyboard.press('ControlOrMeta+a')
-    expect(await count(page).textContent()).toBe(selectedText(4)) // the four photos of the second day, not 79
+    expect(await count(page).textContent()).toStartWith(`${selectedText(4)} · `) // the four photos of the second day, not 79
     expect(await page.locator('.selbar button', { hasText: /select all/i }).count()).toBe(0)
   })
 })

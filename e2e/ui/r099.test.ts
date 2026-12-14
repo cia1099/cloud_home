@@ -585,6 +585,8 @@ async function gridIs(site: Site, page: Page, expected: string[]): Promise<void>
 }
 const inArea = (n: number) => t(n === 1 ? 'split.in_area.one' : 'split.in_area.other', { n })
 const selectedText = (n: number) => t(n === 1 ? 'photos.selected.one' : 'photos.selected.other', { n })
+/** The bar after Select All in This Area: the count, then the area as the group. */
+const areaSelectedText = (n: number) => t('sel.in_group', { count: selectedText(n), group: t('split.this_area') })
 const zoomIn = (page: Page) => page.getByRole('button', { name: t('map.zoom_in'), exact: true }).click()
 /** Drags the map as a finger or mouse would; the fake SDK pans while the pointer moves. */
 async function dragMap(page: Page, dx: number): Promise<void> {
@@ -737,7 +739,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     await zoomIn(page)
     await gridIs(withMaps, page, ['row-3.jpg', 'row-2.jpg'])
     await page.getByRole('button', { name: t('split.select_area') }).click()
-    expect(await barCount(page).textContent()).toBe(selectedText(2))
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(2))
     expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(2)
     expect(await page.getByRole('button', { name: t('split.select_area') }).count()).toBe(0) // everything in the area is selected
     expect(await page.locator('.sp-note').count()).toBe(0)
@@ -749,7 +751,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 }))
     expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(0)
     await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).click()
-    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(3))
     expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(1)
     expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 })) // the two from before are still outside
     expect(await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).count()).toBe(0) // and everything in this area is selected
@@ -758,7 +760,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     const zoomBefore = await lastZoom(page)
     await page.locator('.mp-wrap').click({ position: { x: 30, y: 200 } })
     await page.waitForTimeout(400)
-    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(3))
     expect(await lastZoom(page)).toBe(zoomBefore)
     await page.locator('.sp-note').getByRole('button', { name: t('split.outside.other', { n: 2 }) }).click()
     await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg']) // the fit is a whole zoom level: row-1 comes into view too
@@ -774,7 +776,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     await page.getByRole('button', { name: t('map.fit'), exact: true }).click()
     await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg'])
     await page.getByRole('button', { name: t('split.select_area') }).click()
-    expect(await barCount(page).textContent()).toBe(selectedText(4))
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(4))
   })
 
   test('the normal selection tools work in the grid: Cmd/Ctrl+A, the drag box, and a click opens the lightbox in the grid order', async () => {
@@ -783,7 +785,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     await gridIs(withMaps, page, AREA_ORDER)
     await tileOf(page, withMaps, 'paris-3.jpg').focus()
     await page.keyboard.press('ControlOrMeta+a')
-    expect(await barCount(page).textContent()).toBe(selectedText(AREA_ORDER.length))
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(AREA_ORDER.length))
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.querySelectorAll('.sp-sel').length === 0)
 
@@ -941,7 +943,7 @@ describe('Map split view, phone (map on top, draggable photo sheet)', () => {
     expect(await barCount(page).textContent()).toBe(selectedText(1))
     expect(await pinOfPhoto(page, withMaps, 'madrid-3.jpg').getAttribute('class')).toContain('sel')
     await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).click()
-    expect(await barCount(page).textContent()).toBe(selectedText(3))
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(3))
     await tileOf(page, withMaps, 'madrid-1.jpg').click() // a tap toggles while selecting
     expect(await barCount(page).textContent()).toBe(selectedText(2))
     await shot(page, 'phone-light-selected', 'R-099-split')
@@ -1024,7 +1026,7 @@ describe('Map split view, phone (map on top, draggable photo sheet)', () => {
       return e.scrollTop + e.clientHeight >= e.scrollHeight - 2
     })
     await page.mouse.up()
-    expect(await barCount(page).textContent()).toBe(selectedText(23)) // all 23, also Oslo below the fold
+    expect(await barCount(page).textContent()).toBe(areaSelectedText(23)) // all 23, also Oslo below the fold
   })
 
   test('dark scheme and Traditional Chinese on a phone, and the grid still follows the map', async () => {
