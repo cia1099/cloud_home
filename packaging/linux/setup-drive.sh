@@ -86,7 +86,7 @@ main() {
     echo "错误: $msg" >&2
     if [ "$FSTAB_CHANGED" = 1 ] && [ -n "$BACKUP" ]; then
       if cat "$BACKUP" > "$FSTAB"; then
-        echo "已把 $FSTAB 还原为备份 $BACKUP（改动前的内容）。" >&2
+        echo "已把 $FSTAB 还原为备份 ${BACKUP}（改动前的内容）。" >&2
       else
         echo "还原 $FSTAB 失败！请手动执行：cp $BACKUP $FSTAB" >&2
       fi
@@ -94,7 +94,7 @@ main() {
       echo "$FSTAB 未被修改。" >&2
     fi
     if [ "$MOUNTED_BY_US" = 1 ]; then
-      umount "$MP" >/dev/null 2>&1 && echo "已卸载 $MP（脚本刚挂上的）。" >&2
+      umount "$MP" >/dev/null 2>&1 && echo "已卸载 ${MP}（脚本刚挂上的）。" >&2
     fi
     if [ "$DROPIN_CREATED" = 1 ]; then
       rm -f "$SYSD/$UNIT.d/drive.conf"
@@ -102,7 +102,7 @@ main() {
       systemctl daemon-reload >/dev/null 2>&1
     fi
     if [ "$STOPPED" = 1 ]; then
-      systemctl start "$UNIT" >/dev/null 2>&1 && echo "已重新启动 $UNIT。" >&2
+      systemctl start "$UNIT" >/dev/null 2>&1 && echo "已重新启动 ${UNIT}。" >&2
     fi
     echo "没有格式化或改动硬盘上的数据。排查后可再次运行本脚本。" >&2
     exit 1
@@ -111,7 +111,7 @@ main() {
   # ---- 前置检查 ----
   [ "$(id -u)" = 0 ] || { echo "错误: 请用 root 运行（sudo bash setup-drive.sh …）" >&2; exit 1; }
   for c in lsblk findmnt mount umount; do
-    command -v "$c" >/dev/null 2>&1 || { echo "错误: 缺少命令 $c（需要 util-linux / mount 软件包）" >&2; exit 1; }
+    command -v "$c" >/dev/null 2>&1 || { echo "错误: 缺少命令 ${c}（需要 util-linux / mount 软件包）" >&2; exit 1; }
   done
   case "$MP" in
     /*) ;; *) echo "错误: 挂载点必须是绝对路径: $MP" >&2; exit 1 ;;
@@ -205,14 +205,14 @@ main() {
     real="$(readlink -f "$DRIVE" 2>/dev/null || true)"
     [ -n "$real" ] && ROW="$(row_by PATH "$real")"
   }
-  [ -n "${ROW:-}" ] || { echo "错误: 找不到设备 $DRIVE（用 lsblk -f 查看可用分区）。" >&2; exit 1; }
+  [ -n "${ROW:-}" ] || { echo "错误: 找不到设备 ${DRIVE}（用 lsblk -f 查看可用分区）。" >&2; exit 1; }
   DRIVE="$(f "$ROW" PATH)"
 
   local TYPE FSTYPE UUID LABEL CURMP
   TYPE="$(f "$ROW" TYPE)"; FSTYPE="$(f "$ROW" FSTYPE)"; UUID="$(f "$ROW" UUID)"
   LABEL="$(f "$ROW" LABEL)"; CURMP="$(f "$ROW" MOUNTPOINT)"
   case "$TYPE" in part | disk | loop) ;; *)
-    echo "错误: $DRIVE 不是分区（类型 $TYPE）。请指定带文件系统的分区，例如 /dev/sdb1。" >&2; exit 1 ;;
+    echo "错误: $DRIVE 不是分区（类型 ${TYPE}）。请指定带文件系统的分区，例如 /dev/sdb1。" >&2; exit 1 ;;
   esac
   [ -n "$FSTYPE" ] || { echo "错误: $DRIVE 上没有文件系统（可能是整块盘或未格式化）。本脚本不会格式化硬盘；请先在别处格式化，再指定其中的分区。" >&2; exit 1; }
   [ -n "$UUID" ] || { echo "错误: $DRIVE 没有 UUID，无法稳定识别。" >&2; exit 1; }
@@ -233,15 +233,15 @@ main() {
     ntfs | ntfs3) FSTYPE_OUT=ntfs3; OPTS="uid=$SVC_UID,gid=$SVC_GID,umask=027,$COMMON" ;;
     vfat) FSTYPE_OUT=vfat; OPTS="uid=$SVC_UID,gid=$SVC_GID,umask=027,$COMMON" ;;
     ext4 | xfs | btrfs) FSTYPE_OUT="$FSTYPE"; OPTS="defaults,$COMMON"; CHOWN=1 ;;
-    *) echo "错误: 不支持的文件系统 $FSTYPE（支持 exfat、ntfs、vfat、ext4、xfs、btrfs）。本脚本不会格式化硬盘；请换一块盘，或自行转换后再试。" >&2; exit 1 ;;
+    *) echo "错误: 不支持的文件系统 ${FSTYPE}（支持 exfat、ntfs、vfat、ext4、xfs、btrfs）。本脚本不会格式化硬盘；请换一块盘，或自行转换后再试。" >&2; exit 1 ;;
   esac
   local LINE="UUID=$UUID $MP $FSTYPE_OUT $OPTS 0 0 $MARK"
 
   say "将要做的事："
-  say "  硬盘      $DRIVE（卷标 ${LABEL:-无}，$(f "$ROW" SIZE)，$FSTYPE，UUID $UUID）"
+  say "  硬盘      ${DRIVE}（卷标 ${LABEL:-无}，$(f "$ROW" SIZE)，${FSTYPE}，UUID ${UUID}）"
   say "  挂载点    $MP"
   say "  fstab 行  $LINE"
-  say "  同时：写 $SYSD/$UNIT.d/drive.conf，重启 $UNIT。不会格式化硬盘，数据不动。"
+  say "  同时：写 $SYSD/$UNIT.d/drive.conf，重启 ${UNIT}。不会格式化硬盘，数据不动。"
   if [ "$YES" != 1 ]; then
     if ! { : < "$TTY"; } 2>/dev/null; then
       echo "错误: 没有终端可以确认。确认无误后请加 --yes 再运行。" >&2; exit 1
@@ -299,9 +299,9 @@ main() {
   if [ -n "$CURMP" ] && [ "$CURMP" != "$MP" ]; then
     case "$CURMP" in
       /media/* | /run/media/*)
-        say "桌面系统已把这块盘自动挂载在 $CURMP（cloudhome 读不了那里），先卸载它。"
-        umount "$CURMP" || fail "无法卸载 $CURMP：可能有程序或文件管理器正在使用，关闭后重试" ;;
-      *) fail "$DRIVE 已挂载在 $CURMP，请先手动 umount $CURMP 再重试（脚本只处理桌面自动挂载）" ;;
+        say "桌面系统已把这块盘自动挂载在 ${CURMP}（cloudhome 读不了那里），先卸载它。"
+        umount "$CURMP" || fail "无法卸载 ${CURMP}：可能有程序或文件管理器正在使用，关闭后重试" ;;
+      *) fail "$DRIVE 已挂载在 ${CURMP}，请先手动 umount $CURMP 再重试（脚本只处理桌面自动挂载）" ;;
     esac
   elif [ "$CURMP" = "$MP" ] && [ "$NEED_REMOUNT" = 1 ]; then
     if [ -f "$SYSD/$UNIT" ] && systemctl is-active --quiet "$UNIT" 2>/dev/null; then
@@ -316,7 +316,7 @@ main() {
   fi
   if [ "$CHOWN" = 1 ]; then
     chown "$SVC_USER:$SVC_USER" "$MP" || fail "无法把 $MP 的属主改为 $SVC_USER"
-    say "已把挂载点 $MP 的属主设为 $SVC_USER（盘里原有文件的属主不动；如服务读不了，请对相应目录 chown -R $SVC_USER:$SVC_USER）。"
+    say "已把挂载点 $MP 的属主设为 ${SVC_USER}（盘里原有文件的属主不动；如服务读不了，请对相应目录 chown -R $SVC_USER:${SVC_USER}）。"
   fi
 
   # ---- 以 cloudhome 身份验证读写 ----
@@ -347,20 +347,20 @@ main() {
     [ -e "$dropin" ] || DROPIN_CREATED=1
     mkdir -p "$SYSD/$UNIT.d" && printf '%s\n' "$want" > "$dropin" || fail "无法写入 $dropin"
   fi
-  say "已写 $dropin（RequiresMountsFor=$MP：硬盘没挂上时服务不会启动）。"
+  say "已写 ${dropin}（RequiresMountsFor=${MP}：硬盘没挂上时服务不会启动）。"
   systemctl daemon-reload || fail "systemctl daemon-reload 失败"
   DROPIN_CREATED=0
 
   if [ -f "$SYSD/$UNIT" ]; then
     if systemctl restart "$UNIT"; then
       STOPPED=0
-      say "已重启 $UNIT。"
+      say "已重启 ${UNIT}。"
     else
       echo "硬盘已设置好，但 $UNIT 没能启动。查看原因：journalctl -u cloud_home -n 50；修好后 systemctl restart cloud_home。fstab 不需要还原。" >&2
       exit 1
     fi
   else
-    say "没找到 $SYSD/$UNIT：先运行 install.sh 安装 Cloud Home，装好后服务会自动要求这块盘挂载。"
+    say "没找到 $SYSD/${UNIT}：先运行 install.sh 安装 Cloud Home，装好后服务会自动要求这块盘挂载。"
   fi
   say "完成。下一步：在浏览器打开 Cloud Home，应能看到这块硬盘。以后更换硬盘，再运行本脚本即可（会替换 fstab 里带 \"$MARK\" 的那一行）。"
 }
