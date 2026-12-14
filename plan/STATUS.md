@@ -1,10 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-14T09:00:00Z (UTC)._
+_Last updated: 2026-12-14T01:01:00Z (UTC)._
 
 ## Overall
-Cloud Home is a working product: 54 of 72 requirements are done, 9 are in review waiting for your Accept, 5 are todo, 3 blocked and 1 in progress (brand icon). The backend (accounts, files, trash, shares, search, Photos with albums/places/map, chat approvals, devices and sessions, Google sign-in through Firebase, signed OTA updates) and the web app (drive, Photos, preview/player, settings) are built and tested: cargo 318 + 83 + 12 + 7 tests, UI 419 tests, all green; clippy shows one known warning in a test file.
-Latest (2026-12-14): the LINE plan (R-068, A-018) was updated to LINE's current documentation. The free plan's 200 pushes a month are confirmed (from 2026-11-01 only the fees changed; 中用量 is NT$1,000 for 3,000). The box needs the channel ID + secret (stateless 15-minute token). Replies are only free within about 1 minute, so the box long-polls the relay. Recommendation unchanged: Option A. R-068 stays blocked and A-018 waits for you. Before that: R-106 (Approve New Devices on by default) is built and verified. Open: R-093 (password-confirmed account linking) is half built, R-025a/R-025 are owner calls, R-022/R-068/R-080 are blocked, R-040 (stable release) needs your approval.
+Cloud Home is a working product. Counted from SPEC.md on 2026-12-14 after the owner's 8 [OK] issues (#109-#116) were applied: 72 requirements, 62 done, 1 in review (R-103), 5 todo (R-025, R-025a, R-040, R-050, R-093), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14: cargo test --all-targets 420 passed (318 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 419 passed in 51 files, UI build ok, clippy --all-targets 1 warning (needless borrow in tests/approval_http.rs, no dead_code/unused), UI lint 0 errors and 25 warnings (React purity/refs in src/photos/Gallery.tsx and others). Team: no worker is running; no task worktree exists; the last delivered work is backend R-106 (2026-12-13), frontend/designer R-105 (2026-12-12), tester R-105 e2e (2026-12-11).
+Latest (2026-12-14): the owner accepted R-073, R-077, R-092, R-099, R-101, R-104, R-105 and R-106 (no notes); the issues are answered and closed. The LINE plan was rewritten as the full report 2026-12-14-1000-line-plan (the earlier short update was removed and 2026-12-11-0225-line-prep is restored to its first published text); A-018 points at the new report and is still open; R-068 stays blocked. Next: R-093 (password-confirmed account link).
 
 ## By area
 | Area | Done | Next |
@@ -12,12 +12,11 @@ Latest (2026-12-14): the LINE plan (R-068, A-018) was updated to LINE's current 
 | Backend | API, auth/approval, chat admin and member links, devices/sessions, Photos (albums, places, map data), ffmpeg/transcoding, Firebase sign-in, OTA updater and release pipeline, R-106 | R-093 password-confirmed link |
 | Frontend | web app (drive, Photos and map split view, player, previews, settings, devices), report site with Setup and Questions pages | R-093 UI; zh titles R-096..R-106 |
 | Design | design system, Photos/map/selection/security specs, brand rounds | brand icon decision (A-014); owner questions in plan/questions |
-| Tests | cargo 318 + 83 + 12 + 7, UI 419, browser e2e suites | click-through of Trash/Shared selection; real Google/AMap keys; real phone |
+| Tests | cargo 318 + 83 + 12 + 7 (420), UI 419, browser e2e suites | click-through of Trash/Shared selection; real Google/AMap keys; real phone |
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- 2026-12-14 (later) · Overview, A-018 and new report 2026-12-14-0900-line-update refreshed so the update is visible; redeployed. No workers active.
-- 2026-12-14 · LINE report 2026-12-11-0225-line-prep and A-018 updated to LINE docs (quota confirmed, channel ID + secret, reply-token path, limits); R-068 still blocked, A-018 open; redeployed. No workers active.
+- 2026-12-14 (session 41) · issues #109-#116 processed (8 requirements done); Overview rebuilt from fresh test runs; LINE report 2026-12-14-1000-line-plan written, old short report deleted, 2026-12-11 report restored; deploy, then R-093 (backend + frontend, then tester). No workers active yet.
 - 2026-12-13 (session 40) FINAL: R-106 verified (tests, migration, docs); SPEC statuses checked against code (R-077, R-073 to review; R-093 stays todo with the gap named; R-025 unchanged); Overview rewritten; report 2026-12-13-1300-status-check written. No workers active. Next: R-093 password-confirmed link (backend + UI + tester); tester click-through R-105 Trash/Shared; zh titles R-096..R-106.
 - 2026-12-12 (session 39) FINAL: all merged incl. Trash/Shared selection (ui 419 tests); report 2026-12-12-0030-maps-key-selection deployed (200). No workers active. Todo: tester click-through R-105 Trash/Shared + real Google restricted key; zh titles R-096..R-105. Details: MERGED: referrer header + R-099 key-rejected msg + R-105 answers (ui 413 tests, cargo ok); R-099 review. Delegated frontend Trash/Shared selection (agent/R-105-trash-shared). Then: report deploy. Earlier: issues #105-#108 processed, SPEC updated. Delegated: backend-engineer R-099 header (agent/R-099-referrer), frontend-engineer R-099 key-rejected msg + guide + R-105 answers (agent/R-105-answers). Next: verify, merge, report deploy.
 - 2026-12-11 (session 38) FINAL: R-105 polish merged (R1-R3 fixed; R4-R7 + phone list 'Color' header label open), tester: e2e/ui 186/0. Report 2026-12-11-1300-selection-model deployed (200). No workers active. Waiting on owner: accept R-105/R-099, Q-R105-designer-1/-2, others. Todo: zh titles R-095..R-105 in content/requirements.zh.json. Earlier: R-099 follow-ups MERGED (review; ui 400 tests, e2e r099 35/35 by worker); designer R-105 spec DONE (57fad8d). R-105 MERGED (review; ui 407 tests, build ok; e2e r105 16 + r099 35 by worker; 4 old e2e fail, stale: R-086 photos empty-click, R-087 lightbox backdrop, R-088 playback, collections phone-tab; shots/recordings plan/media/R-105; owner may rm /tmp/r105-dist-*). Running: tester (stale e2e) + designer (glossary rows, photos-map-spec line 16). Earlier: issues #102-#104 processed (answers recorded; R-099 reopened for: remember Map, outside-selection note fits map). Delegated: designer R-105 audit (main checkout), frontend-engineer R-099 changes (agent/R-099-map-followups). Next: verify+merge, frontend R-105, tester, report deploy.
@@ -167,33 +166,49 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-14T09:00:00Z",
+  "updated": "2026-12-14T01:01:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "54 of 72 done · 9 waiting for your Accept",
-      "zh": "72 项中 54 项完成 · 9 项等你验收"
+      "en": "62 of 72 done · 1 waiting for your Accept",
+      "zh": "72 项中 62 项完成 · 1 项等你验收"
     }
   },
   "headline": {
-    "en": "The product works end to end; review and polish remain. Updated 2026-12-14: the LINE plan (A-018) now matches LINE's current documentation.",
-    "zh": "产品已端到端可用，剩下验收与打磨。2026-12-14 更新：LINE 方案（A-018）已对照 LINE 最新文档。"
+    "en": "The product works end to end. You accepted 8 requirements today; R-103 is the only one left to accept. LINE (A-018) waits for your decision.",
+    "zh": "产品已端到端可用。你今天验收了 8 项需求，只剩 R-103 待验收。LINE（A-018）等你决定。"
   },
   "lede": {
-    "en": "Files, Photos with albums, places and a map, sharing, chat approvals, devices, Google sign-in and signed self-updates are built and tested. Nine requirements wait for your Accept; one gap is left in account linking (R-093). 2026-12-14: the LINE plan (R-068, A-018) was updated to LINE's current documentation: the free plan's 200 pushes a month are confirmed (from 2026-11-01 only fees changed; 中用量 is NT$1,000 for 3,000), the box needs the channel ID + secret (stateless 15-minute token), replies are only free within about 1 minute so the box long-polls the relay, and the recommendation is unchanged (Option A). A-018 still waits for you.",
-    "zh": "文件、带相册/地点/地图的照片、分享、聊天审批、设备管理、Google 登录和带签名的自动更新均已建成并测试。有 9 项等你验收；账户关联（R-093）还差一块。2026-12-14：LINE 方案（R-068、A-018）已按 LINE 最新文档更新：免费方案每月 200 条推送已确认（2026-11-01 起只有收费变化；中用量为 NT$1,000 / 3,000 条），设备需要 channel ID + secret（无状态 15 分钟令牌），回复只在约 1 分钟内免费，所以设备长轮询中转；建议不变（方案 A）。A-018 仍等你决定。"
+    "en": "Counted from SPEC.md: 62 done, 1 in review (R-103), 5 todo, 3 blocked, 1 doing (brand icon). Tests were re-run on 2026-12-14: 420 backend and 419 web app tests pass. No team member is working right now. Next up is R-093, the password-confirmed account link. The LINE plan was rewritten as a full report (2026-12-14-1000-line-plan) and A-018 asks for your answer.",
+    "zh": "按 SPEC.md 统计：62 项完成，1 项待验收（R-103），5 项待办，3 项阻塞，1 项进行中（品牌图标）。2026-12-14 已重新运行测试：420 个后端测试和 419 个网页应用测试全部通过。目前没有团队成员在工作。下一项是 R-093（需密码确认的账户关联）。LINE 方案已重写为完整报告（2026-12-14-1000-line-plan），A-018 等你回答。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
+    "manager": {
+      "working": true,
+      "task": {
+        "en": "Processing your 8 accepts, refreshing the Overview, publishing the LINE report; then R-093",
+        "zh": "处理你的 8 项验收、刷新总览、发布 LINE 报告；随后做 R-093"
+      },
+      "at": "2026-12-14T01:01:00Z"
+    },
+    "backend": {
+      "working": false,
+      "task": {
+        "en": "Idle · last delivered R-106, Approve New Devices on by default",
+        "zh": "空闲 · 最近交付 R-106 新设备批准默认开启"
+      },
+      "at": "2026-12-13T12:08:00Z"
+    },
     "frontend": {
       "working": false,
       "task": {
         "en": "Idle · last delivered Trash/Shared selection (R-105)",
         "zh": "空闲 · 最近交付回收站/共享页选择（R-105）"
       },
-      "at": "2026-12-12T00:30:00Z"
+      "at": "2026-12-12T15:35:00Z"
     },
     "designer": {
       "working": false,
@@ -202,6 +217,14 @@ The report site renders the Overview from this block. Every field is optional; w
         "zh": "空闲 · 最近交付选择模型审查（R-105）"
       },
       "at": "2026-12-11T13:00:00Z"
+    },
+    "tester": {
+      "working": false,
+      "task": {
+        "en": "Idle · last updated the browser tests for the R-105 selection model",
+        "zh": "空闲 · 最近更新 R-105 选择模型的浏览器测试"
+      },
+      "at": "2026-12-11T04:45:00Z"
     }
   },
   "checks": [
@@ -212,8 +235,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "318 unit + 83 + 12 + 7 passing",
-        "zh": "318 单元 + 83 + 12 + 7 全部通过"
+        "en": "420 passed (318 unit + 83 + 12 + 7), run 2026-12-14",
+        "zh": "420 项通过（318 单元 + 83 + 12 + 7），2026-12-14 运行"
       }
     },
     {
@@ -223,30 +246,30 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "419 passing",
-        "zh": "419 项通过"
+        "en": "419 passed in 51 files, build ok, run 2026-12-14",
+        "zh": "51 个文件共 419 项通过，构建成功，2026-12-14 运行"
       }
     },
     {
       "name": {
-        "en": "Lint",
-        "zh": "静态检查"
+        "en": "Rust lint (clippy, all targets)",
+        "zh": "Rust 静态检查（clippy，全部目标）"
       },
       "state": "warn",
       "detail": {
-        "en": "1 known clippy warning in tests/approval_http.rs",
-        "zh": "tests/approval_http.rs 中有 1 个已知 clippy 警告"
+        "en": "1 warning (needless borrow in tests/approval_http.rs); no dead-code or unused warnings",
+        "zh": "1 个警告（tests/approval_http.rs 中多余的借用）；没有死代码或未使用警告"
       }
     },
     {
       "name": {
-        "en": "R-106 Approve New Devices default",
-        "zh": "R-106 新设备批准默认开启"
+        "en": "Web app lint",
+        "zh": "网页应用静态检查"
       },
-      "state": "ok",
+      "state": "warn",
       "detail": {
-        "en": "Verified: link, re-link, toggle and migration tests pass",
-        "zh": "已验证：绑定、重新绑定、开关与迁移测试通过"
+        "en": "0 errors, 25 warnings (React purity/refs rules, mostly src/photos/Gallery.tsx)",
+        "zh": "0 个错误，25 个警告（React purity/refs 规则，主要在 src/photos/Gallery.tsx）"
       }
     },
     {

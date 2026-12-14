@@ -1,0 +1,344 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "LINE approvals (R-068), updated plan: what it takes and three answers I need",
+  "zh": "LINE 审批（R-068）更新方案：需要什么，以及我需要你的三个回答"
+ },
+ "summary": {
+  "en": "No code was written this round. On 2026-12-14 I re-read LINE's current documentation and rewrote the LINE plan (R-068, still blocked). It replaces the plan of 2026-12-11. The good news: the free monthly quota is now confirmed. In Taiwan the free plan still gives 200 messages a month, and from 2026-11-01 only the paid fees changed. Two things are different from the first plan. The box needs only the channel ID and the channel secret, and issues its own 15-minute access token, instead of storing a long-lived token. And replies are free only within about a minute, so the box long-polls the relay to answer button taps and /pair at once. The one real obstacle is unchanged: LINE cannot be polled, it only delivers to a public HTTPS webhook, and the box has no open port. I still recommend Option A, a free Cloudflare Worker that receives LINE's messages and that the box polls outbound. LINE-side setup is about 15 minutes of your time. A-018 asks the same three questions: when to start, one chat app or both on a box, and Option A or B.",
+  "zh": "本轮没有写代码。2026-12-14 我重新阅读了 LINE 当前文档并重写了 LINE 方案（R-068，仍阻塞），它取代 2026-12-11 的方案。好消息：每月免费额度现已确认。台湾免费方案仍是每月 200 条，2026-11-01 起只有付费方案的费用变了。与第一版相比有两处不同：设备只需要 channel ID 和 channel secret，并自己签发 15 分钟的访问令牌，不再保存长期令牌；回复只在约 1 分钟内免费，所以设备长轮询中转，以便立即响应按钮点击和 /pair。真正的障碍没变：LINE 不能轮询，只会推送到公开的 HTTPS webhook，而设备没有开放端口。我仍建议方案 A：用一个免费的 Cloudflare Worker 接收 LINE 的消息，设备从外向内轮询它。LINE 一侧的设置约需你 15 分钟。A-018 仍是同样三个问题：何时开始、一台设备用一个还是两个聊天应用、选方案 A 还是 B。"
+ },
+ "chip": {
+  "tone": "warn",
+  "icon": "check",
+  "text": {
+   "en": "R-068 blocked · A-018 open",
+   "zh": "R-068 阻塞 · A-018 待决"
+  }
+ },
+ "sections": [
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你的决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-018"
+    ]
+   }
+  },
+  {
+   "id": "changed",
+   "title": {
+    "en": "What changed since 2026-12-11",
+    "zh": "与 2026-12-11 相比有什么变化"
+   },
+   "intro": {
+    "en": "The first plan was written before I could read LINE's current pages. Everything below is checked against them.",
+    "zh": "第一版写成时我还没能读到 LINE 的最新页面。下面所有内容都已对照这些页面核实。"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Quota confirmed.** The number I could not confirm is now sourced: free plan 200 messages a month in Taiwan; from 2026-11-01 only the fees changed.",
+      "zh": "**额度已确认。** 上次无法确认的数字现已有出处：台湾免费方案每月 200 条；2026-11-01 起只有费用变化。"
+     },
+     {
+      "en": "**Secrets reduced.** Channel ID and channel secret are enough. The box issues a 15-minute stateless token itself; no long-lived token is stored.",
+      "zh": "**密钥减少。** 只需 channel ID 与 channel secret。设备自己签发 15 分钟的无状态令牌，不再保存长期令牌。"
+     },
+     {
+      "en": "**Replies are time-limited.** A reply token is single-use and only guaranteed for about 1 minute, so the box must long-poll the relay. This adds a reply path to our chat code.",
+      "zh": "**回复有时限。** reply token 只能用一次，且只保证约 1 分钟有效，所以设备必须长轮询中转。这会给我们的聊天代码增加一条回复路径。"
+     },
+     {
+      "en": "**Webhook details added:** one URL per channel (so one channel per box), redelivery switched on, and a retry key for pushes.",
+      "zh": "**补充了 webhook 细节：** 每个 channel 只有一个 URL（所以每台设备一个 channel），开启重发，推送使用重试键。"
+     },
+     {
+      "en": "**Unchanged:** LINE still has no polling API, the recommendation is still Option A, the estimate is still 3 to 4 team days.",
+      "zh": "**不变：** LINE 仍没有轮询接口，建议仍是方案 A，估算仍是 3 到 4 个团队工作日。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "needs",
+   "title": {
+    "en": "What you need to bring",
+    "zh": "你需要准备的东西"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "LINE Official Account",
+       "zh": "LINE 官方账号"
+      },
+      "value": 1,
+      "sub": {
+       "en": "created through LINE Official Account Manager; the free plan (200 messages a month) is enough",
+       "zh": "在 LINE Official Account Manager 中创建；免费方案（每月 200 条）即可"
+      }
+     },
+     {
+      "label": {
+       "en": "Secrets for the box",
+       "zh": "给设备的密钥"
+      },
+      "value": 2,
+      "sub": {
+       "en": "channel ID and channel secret; the box issues its own 15-minute access token, no long-lived token",
+       "zh": "channel ID 与 channel secret；设备自行签发 15 分钟访问令牌，不保存长期令牌"
+      }
+     },
+     {
+      "label": {
+       "en": "Public HTTPS URL",
+       "zh": "公开 HTTPS 地址"
+      },
+      "value": 1,
+      "sub": {
+       "en": "the webhook; publicly trusted certificate, TLS 1.2 or later, answers 200",
+       "zh": "即 webhook；公开受信任证书，TLS 1.2 或以上，返回 200"
+      }
+     },
+     {
+      "label": {
+       "en": "Free messages a month",
+       "zh": "每月免费消息"
+      },
+      "value": 200,
+      "sub": {
+       "en": "pushes; replies, the greeting message and 1:1 chat are free",
+       "zh": "推送；回复、欢迎消息和 1:1 聊天免费"
+      }
+     },
+     {
+      "label": {
+       "en": "Your time",
+       "zh": "你的时间"
+      },
+      "value": {
+       "en": "~15 min",
+       "zh": "约 15 分钟"
+      },
+      "sub": {
+       "en": "LINE-side setup, free",
+       "zh": "LINE 一侧设置，免费"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "line-side",
+   "title": {
+    "en": "Setup on the LINE side",
+    "zh": "LINE 一侧的设置"
+   },
+   "intro": {
+    "en": "You would do these once, when we start. A full guide with screenshots goes to the Setup page and the wiki then.",
+    "zh": "开工时由你做一次。届时带截图的完整指南会发布到“设置”页和 wiki。"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Create the channel from the Official Account.** A Messaging API channel is still created only by enabling the Messaging API in LINE Official Account Manager; the LINE Developers Console does not create one directly.",
+      "zh": "**从官方账号创建 channel。** Messaging API channel 仍然只能在 LINE Official Account Manager 中启用 Messaging API 来创建；LINE Developers Console 不能直接创建。"
+     },
+     {
+      "en": "**Copy two secrets** from the Developers Console: the channel ID and the channel secret. The box turns them into a channel access token with `POST https://api.line.me/oauth2/v3/token`; the token is stateless, lasts 15 minutes and there is no limit on how many are issued. LINE's guidelines advise against long-lived tokens, so none is stored. The secret also verifies `x-line-signature` (base64 HMAC-SHA256 of the raw body). Both go only into the box's private chat settings and the relay's secret store, never into the repo or this site.",
+      "zh": "**复制两个密钥**：从 Developers Console 取得 channel ID 和 channel secret。设备用 `POST https://api.line.me/oauth2/v3/token` 换取 channel access token；该令牌无状态、15 分钟有效、签发数量不限。LINE 的指南不建议使用长期令牌，所以不保存任何长期令牌。secret 同时用于校验 `x-line-signature`（对原始请求体做 HMAC-SHA256 再 base64）。两者只放进设备的私有聊天设置和中转的密钥存储，绝不进仓库或本网站。"
+     },
+     {
+      "en": "**Response settings:** turn the webhook on and turn on webhook redelivery, so an event is sent again if the relay was briefly down. Turn auto-reply off, otherwise LINE answers before the box does. The greeting message is free, so it may stay on.",
+      "zh": "**回应设置：** 开启 webhook 并开启 webhook 重发，这样中转短暂不可用时事件会再发一次。关闭自动回应，否则 LINE 会抢在设备之前回复。欢迎消息免费，可以保留。"
+     },
+     {
+      "en": "**Webhook URL:** one URL per channel, so one channel per box. Paste the address from the option you pick in A-018 and press Verify.",
+      "zh": "**Webhook URL：** 每个 channel 只有一个 URL，所以每台设备一个 channel。填入你在 A-018 中选定方案所给出的地址并点 Verify。"
+     },
+     {
+      "en": "**Pair:** add the bot as a friend and send `/pair <code>`, the same idea as in Telegram. The add-friend link is `https://line.me/R/ti/p/%40{basicId}`, with the basic ID read from `GET /v2/bot/info`. It cannot carry a code, so members type the code once after adding the bot. LINE's account-link flow (a 10-minute link token and an accountLink event) was considered and is not needed.",
+      "zh": "**配对：** 加机器人为好友并发送 `/pair <配对码>`，思路与 Telegram 相同。加好友链接是 `https://line.me/R/ti/p/%40{basicId}`，basicId 来自 `GET /v2/bot/info`。链接不能携带配对码，所以成员加好友后需手动输入一次。LINE 的账号关联流程（10 分钟 link token 加 accountLink 事件）已评估，不需要。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "webhook",
+   "title": {
+    "en": "The obstacle: how LINE reaches the box",
+    "zh": "障碍：LINE 如何联系到设备"
+   },
+   "intro": {
+    "en": "Telegram lets the box ask “anything new?”, so the box never has to be reachable. LINE still has no polling API, only a webhook that must be public HTTPS (a publicly trusted certificate, TLS 1.2 or later, answering 200). Your rules stand: no open port at home, nginx unchanged.",
+    "zh": "Telegram 允许设备主动询问“有新消息吗？”，所以设备不需要能被访问。LINE 仍然没有轮询接口，只有必须是公开 HTTPS 的 webhook（公开受信任证书，TLS 1.2 或以上，返回 200）。你的规则不变：家里不开端口，nginx 不改。"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Option A (recommended): free Cloudflare Worker relay",
+       "zh": "方案 A（推荐）：免费 Cloudflare Worker 中转"
+      },
+      "text": {
+       "en": "A small Worker with a free HTTPS address checks `x-line-signature` and queues the events. The box long-polls it outbound, so a button tap or `/pair` is answered inside the reply token's one-minute window, and the reply is free. Messages the box starts itself (alerts, reminders, reset codes) are pushes sent straight to LINE. No open port, no nginx change, no domain of your own. Needs a free Cloudflare account.",
+       "zh": "一个小型 Worker 拥有免费的 HTTPS 地址，校验 `x-line-signature` 并把事件排队。设备从外向内长轮询它，所以按钮点击或 `/pair` 能在 reply token 的一分钟窗口内得到回复，且回复免费。设备主动发起的消息（告警、提醒、重置码）是推送，直接发给 LINE。不开端口、不改 nginx、不需要自己的域名。需要一个免费的 Cloudflare 账号。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Option B: Cloudflare Tunnel on the box",
+       "zh": "方案 B：在设备上运行 Cloudflare Tunnel"
+      },
+      "text": {
+       "en": "Also no open port, and replies are as fast as a direct webhook. But LINE's requests reach the box itself, the tunnel is one more service to install and update on every box, and it needs a domain managed by Cloudflare.",
+       "zh": "同样不开端口，回复与直接 webhook 一样快。但 LINE 的请求会直接到达设备本身；每台设备要多装、多更新一个服务；还需要由 Cloudflare 管理的域名。"
+      }
+     },
+     {
+      "tone": "block",
+      "title": {
+       "en": "Ruled out",
+       "zh": "已排除"
+      },
+      "text": {
+       "en": "Port forwarding on the router, a change to nginx, and ngrok.",
+       "zh": "路由器端口转发、修改 nginx、ngrok。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "code",
+   "title": {
+    "en": "What changes in our code",
+    "zh": "我们的代码要改什么"
+   },
+   "intro": {
+    "en": "The chat core is provider-neutral, so pairing, approvals, reminders and alerts stay. LINE differs from Telegram here:",
+    "zh": "聊天核心与提供方无关，所以配对、审批、提醒和告警保持不变。LINE 与 Telegram 的差异："
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**A reply path.** The `ChatProvider` trait (`src/chat/provider.rs`) can only send messages today. It gets a way to answer an event with its reply token. A reply token is single-use and only guaranteed for about 1 minute; a redelivered event's token cannot be used once 20 minutes have passed since the event. The long-poll keeps the delay short, and a late event falls back to a push or is dropped.",
+      "zh": "**回复路径。** `ChatProvider` trait（`src/chat/provider.rs`）目前只能发送消息。它要增加用 reply token 回应事件的方式。reply token 只能用一次，且只保证约 1 分钟；重发事件的 token 在事件发生 20 分钟后不能再用。长轮询让延迟保持很短，迟到的事件改用推送或丢弃。"
+     },
+     {
+      "en": "**Relay and token.** A small Worker with tests, plus on the box a token issuer for the 15-minute channel token and a signature check.",
+      "zh": "**中转与令牌。** 一个带测试的小型 Worker；设备上增加 15 分钟 channel 令牌的签发器和签名校验。"
+     },
+     {
+      "en": "**No editing of sent messages.** Telegram turns the Approve/Deny message into “Approved by …”; LINE has no edit API, so the box sends a short follow-up. Old buttons do nothing because the request is already settled.",
+      "zh": "**不能编辑已发消息。** Telegram 会把批准/拒绝消息改成“已由……批准”；LINE 没有编辑接口，设备改为再发一条简短消息。旧按钮不起作用，因为该请求已处理。"
+     },
+     {
+      "en": "**Buttons template.** At most 4 actions, labels up to 20 characters, text up to 160 characters (60 with a title), postback data up to 300 characters, and `altText` is required. Approve/Deny fits easily. LINE has no button-acknowledge call, so that step is skipped; optionally the box shows the loading animation (`/v2/bot/chat/loading/start`) and marks the chat as read.",
+      "zh": "**按钮模板。** 最多 4 个动作，标签最长 20 个字符，正文最长 160 个字符（带标题时 60），postback data 最长 300 个字符，必须有 `altText`。批准/拒绝绰绰有余。LINE 没有按钮应答接口，该步骤省略；设备可选地显示加载动画（`/v2/bot/chat/loading/start`）并标记已读。"
+     },
+     {
+      "en": "**Outbox retries.** Pushes carry an `X-Line-Retry-Key` (a UUID, valid 24 hours), so a retry after a network error never delivers twice.",
+      "zh": "**发件箱重试。** 推送带 `X-Line-Retry-Key`（UUID，24 小时有效），网络出错后重试不会重复送达。"
+     },
+     {
+      "en": "**Settings:** `CHAT_PROVIDER` gains `line`, plus the channel ID, the secret and the relay address. Running both apps on one box is a larger change (question 2).",
+      "zh": "**设置：** `CHAT_PROVIDER` 新增 `line`，另加 channel ID、secret 与中转地址。一台设备同时运行两个应用改动更大（问题 2）。"
+     },
+     {
+      "en": "**Estimate:** about 3 to 4 team days (provider with the reply path, relay with tests, chat-link page, Setup guide), then a real test with your account.",
+      "zh": "**估算：** 约 3 到 4 个团队工作日（含回复路径的提供方、带测试的中转、聊天绑定页、设置指南），最后用你的账号做真实测试。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cost",
+   "title": {
+    "en": "Cost",
+    "zh": "费用"
+   },
+   "intro": {
+    "en": "Confirmed on 2026-12-14 from LINE's Taiwan price page (tw.linebiz.com/column/LINEOA-2026-Price-Plan/) and the developer documentation on pricing. From 2026-11-01 only the fees changed.",
+    "zh": "已于 2026-12-14 对照 LINE 台湾价格页（tw.linebiz.com/column/LINEOA-2026-Price-Plan/）和开发者文档的定价页确认。2026-11-01 起只有费用变化。"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Free plan (輕用量): NT$0",
+       "zh": "免费方案（輕用量）：NT$0"
+      },
+      "text": {
+       "en": "200 messages a month, no extra messages can be bought. Enough for a family box, which sends a few pushes a week.",
+       "zh": "每月 200 条，不能加购。对一台家庭设备足够，设备每周只推送几条。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Paid plans",
+       "zh": "付费方案"
+      },
+      "text": {
+       "en": "中用量 NT$1,000 a month for 3,000 messages, no extras. 高用量 NT$1,400 a month for 6,000 messages, with extra messages at NT$0.2 each (NT$0.15 above 50,000). A busy box with many members could need 中用量.",
+       "zh": "中用量每月 NT$1,000，3,000 条，不能加购。高用量每月 NT$1,400，6,000 条，超出部分每条 NT$0.2（超过 50,000 条后 NT$0.15）。成员很多的活跃设备可能需要中用量。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "What is free, what counts",
+       "zh": "哪些免费，哪些计数"
+      },
+      "text": {
+       "en": "Free: the Reply API, the greeting message and 1:1 chat from the Manager. Counted: push, multicast (per recipient), broadcast and narrowcast. Replies are free but time-limited, which is why the box long-polls.",
+       "zh": "免费：Reply API、欢迎消息和管理后台的 1:1 聊天。计数：push、multicast（按接收者）、broadcast、narrowcast。回复免费但有时限，所以设备要长轮询。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Warning before it runs out",
+       "zh": "用完前预警"
+      },
+      "text": {
+       "en": "`GET /v2/bot/message/quota` and `/quota/consumption` give the limit and the use this month, so the box can warn you in chat before the quota is gone. When it runs out, pushes fail until next month.",
+       "zh": "`GET /v2/bot/message/quota` 与 `/quota/consumption` 给出本月上限和已用量，设备可在额度用完前在聊天里提醒你。用完后推送会失败，直到下个月。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Cloudflare and the rest",
+       "zh": "Cloudflare 及其他"
+      },
+      "text": {
+       "en": "Option A uses the free Cloudflare Workers plan; nothing else costs money. LINE secrets stay on the box and in the Worker's secret store.",
+       "zh": "方案 A 使用 Cloudflare Workers 免费方案；其余都不花钱。LINE 密钥只留在设备和 Worker 的密钥存储中。"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
