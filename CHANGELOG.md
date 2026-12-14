@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Breaking
+- **Google sign-in onto an unverified password account now asks for that account's password (R-093).**
+  `POST /auth/firebase/login` still answers `409 OAUTH_EMAIL_UNVERIFIED_LINK` in this case, but the
+  error body now also carries `link_token`, `expires_at` and `email`; nothing is linked yet. The new
+  `POST /auth/firebase/link-confirm {link_token, password}` links Google, marks the email verified and signs in
+  (approval and new-device rules unchanged; a pending account is linked but still gets `403 ACCOUNT_PENDING`).
+  A wrong password answers 401 and never links; the token lives 10 minutes, works once and allows 5 attempts
+  (`409 LINK_PROOF_INVALID` afterwards). New table `oauth_link_proofs` (migration 24). The UI must handle the new response.
+
 - **Login tokens now belong to a server-side session (R-094).** The JWT carries a
   session id (`sid`) and every request checks that session, so tokens issued by an
   earlier version stop working and everybody signs in once more after the update.

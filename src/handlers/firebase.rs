@@ -5,10 +5,10 @@
 //! 一律 404。公钥取不到时 `providers` 报告 `unavailable`，登录 / 绑定回 503；
 //! 密码登录等其他功能不受影响。
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::http::request::Parts;
-use axum::Json;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -19,7 +19,9 @@ use crate::error::{ApiJson, AppResult, ErrorResponse};
 use crate::handlers::auth::sign_in;
 use crate::models::user::{AuthResponse, RegisterPendingResponse, UserResponse};
 use crate::openapi::ApiResponse;
-use crate::services::oauth_service::{self, CODE_EMAIL_UNVERIFIED_LINK, LinkProof, LoginOutcome, OAuthLogin};
+use crate::services::oauth_service::{
+    self, CODE_EMAIL_UNVERIFIED_LINK, LinkProof, LoginOutcome, OAuthLogin,
+};
 use crate::services::user_service::{self, RegisterSource};
 use crate::state::AppState;
 
@@ -190,11 +192,9 @@ pub async fn login(
     } = match outcome {
         LoginOutcome::SignedIn(login) => login,
         LoginOutcome::PasswordRequired(proof) => {
-            return Ok((
-                StatusCode::CONFLICT,
-                Json(LinkRequiredResponse::new(proof)),
-            )
-                .into_response());
+            return Ok(
+                (StatusCode::CONFLICT, Json(LinkRequiredResponse::new(proof))).into_response(),
+            );
         }
     };
     crate::audit!(

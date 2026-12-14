@@ -225,7 +225,8 @@ pub async fn confirm_link(db: &Db, token: &str, password_input: &str) -> AppResu
             "auth.oauth_link",
             "failure",
             reason = "proof_invalid",
-            "{}", crate::log_text!(OauthLinkProofInvalid)
+            "{}",
+            crate::log_text!(OauthLinkProofInvalid)
         );
         return Err(invalid_proof());
     };
@@ -680,16 +681,14 @@ mod tests {
     async fn approval_mode_bootstraps_first_local_account_only() {
         let db = test_pool().await;
         let p = policy(RegistrationMode::Approval);
-        let first = signed_in(
-            login(&db, &p, "google", &profile("g-1", "a@gmail.com"), src(true)).await,
-        )
-        .unwrap();
+        let first =
+            signed_in(login(&db, &p, "google", &profile("g-1", "a@gmail.com"), src(true)).await)
+                .unwrap();
         assert_eq!(first.user.is_active, 1);
         assert_eq!(first.user.approval_decided_by.as_deref(), Some("bootstrap"));
-        let second = signed_in(
-            login(&db, &p, "google", &profile("g-2", "b@gmail.com"), src(true)).await,
-        )
-        .unwrap();
+        let second =
+            signed_in(login(&db, &p, "google", &profile("g-2", "b@gmail.com"), src(true)).await)
+                .unwrap();
         assert_eq!(second.user.is_active, 0);
     }
 
@@ -851,7 +850,9 @@ mod tests {
         let db = test_pool().await;
         let owner = password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
-        let r = confirm_link(&db, &proof.token, "password123").await.unwrap();
+        let r = confirm_link(&db, &proof.token, "password123")
+            .await
+            .unwrap();
         assert!(r.linked && !r.created);
         assert_eq!(r.user.id, owner.id);
         let ids = user_service::identities(&db, &owner.id).await.unwrap();
@@ -891,7 +892,9 @@ mod tests {
         let db = test_pool().await;
         password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
-        confirm_link(&db, &proof.token, "password123").await.unwrap();
+        confirm_link(&db, &proof.token, "password123")
+            .await
+            .unwrap();
         let r = confirm_link(&db, &proof.token, "password123").await;
         assert!(is_proof_invalid(&r));
     }

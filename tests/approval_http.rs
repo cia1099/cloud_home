@@ -71,7 +71,7 @@ impl Server {
             .open(dir.join("stdout.log"))
             .unwrap();
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_cloud_home"));
-        cmd.current_dir(&dir) // 避免读到仓库里的 .env
+        cmd.current_dir(dir) // 避免读到仓库里的 .env
             .env_clear()
             .env("PATH", std::env::var("PATH").unwrap_or_default())
             .env("SERVER_HOST", "127.0.0.1")
