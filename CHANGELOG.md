@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0-rc.1] - 2026-12-14
+
 ### Breaking
 - **Google sign-in onto an unverified password account now asks for that account's password (R-093).**
   `POST /auth/firebase/login` still answers `409 OAUTH_EMAIL_UNVERIFIED_LINK` in this case, but the
@@ -686,6 +688,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.1...HEAD
+[0.4.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0-rc.1
+[0.3.1]: https://github.com/cia1099/cloud_home/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/cia1099/cloud_home/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cia1099/cloud_home/releases/tag/v0.2.0
