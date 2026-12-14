@@ -1,4 +1,4 @@
-import { callout } from '../render/components.ts';
+import { callout, copybox } from '../render/components.ts';
 import { esc, T } from '../render/html.ts';
 import type { Rendered } from '../render/pages.ts';
 import { NEVER } from './guides/common.ts';
@@ -22,6 +22,7 @@ const chip = (a: Availability): string => {
 
 const block = (b: Block, cx: Ctx): string => {
   if ('code' in b) return `<pre class="gcode" tabindex="0"><code>${b.code.map((l) => entities(esc(l))).join('\n')}</code></pre>`;
+  if ('copy' in b) return copybox(b.copy.map((c) => ({ label: c.label && { en: c.label[0], zh: c.label[1] }, text: c.text })));
   if ('list' in b) return `<ul class="glist">${b.list.map((li) => `<li>${tx(li, cx)}</li>`).join('')}</ul>`;
   return `<p>${tx(b, cx)}</p>`;
 };

@@ -6,7 +6,7 @@ Everything you set up yourself, kept after the decisions that asked for it are c
 
 | Page | State | What it covers |
 |---|---|---|
-| [Install on a device](Setup-Install-on-a-device) | Works today | Where the install steps are, and what to do after. Works today. |
+| [Install on a device](Setup-Install-on-a-device) | Works today | The one-line install for Linux and macOS, stable or beta, and what to do after. Works today. |
 | [Telegram: a bot for approvals, and pairing yourself as admin](Setup-Telegram) | Works today | A bot that messages you when someone signs up, and how to pair yourself as admin. Works today. |
 | [Firebase: “Continue with Google” on the box](Setup-Firebase) | Works today | The four public values for the box, the Google switch and the allowed addresses. Works today. |
 | [Settings files and how to load them](Setup-Env-files) | Works today | Which file holds what, how to lock it, and how to load it before starting. Works today. |
