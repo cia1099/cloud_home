@@ -292,6 +292,106 @@ async fn google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_noti
     h.shutdown.cancel();
 }
 
+/// 本地邮箱未验证时，用同邮箱的 Google 登录 → 409 并入凭证；返回凭证。
+async fn google_link_proof(h: &Harness) -> String {
+    let r = call(
+        h,
+        Method::POST,
+        "/auth/firebase/login",
+        Some(json!({ "id_token": "g-alice" })),
+        None,
+        Some(WIN),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    r.body["error"]["link_token"].as_str().unwrap().to_string()
+}
+
+async fn link_confirm(h: &Harness, proof: &str, password: &str) -> Resp {
+    call(
+        h,
+        Method::POST,
+        "/auth/firebase/link-confirm",
+        Some(json!({ "link_token": proof, "password": password })),
+        None,
+        Some(WIN),
+        None,
+    )
+    .await
+}
+
+#[tokio::test]
+async fn link_confirm_sends_the_method_added_message_and_not_me_undoes_it() {
+    let h = harness().await;
+    let (_, alice, _) = alice_with_chat(&h).await;
+    let proof = google_link_proof(&h).await;
+    // 没有并入就没有通知。
+    let wrong = link_confirm(&h, &proof, "wrong-password").await;
+    assert_eq!(wrong.status, 401);
+    settle().await;
+    assert!(latest_with_button(&h, CHAT, "Not me, remove it").is_none());
+    assert!(!has_google(&providers(&h, &alice).await));
+
+    let r = link_confirm(&h, &proof, PW).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(has_google(&providers(&h, &alice).await));
+
+    wait_for(|| async { latest_with_button(&h, CHAT, "Not me, remove it").is_some() }).await;
+    let (msg, remove) = latest_with_button(&h, CHAT, "Not me, remove it").unwrap();
+    // 「不是我」移除 Google，并登出刚并入时签发的那条会话。
+    press_as(&h, CHAT, msg, &remove);
+    wait_for(|| async { !has_google(&providers(&h, &alice).await) }).await;
+    assert_eq!(me_status(&h, &r.token()).await, 401);
+    assert_eq!(me_status(&h, &alice).await, 200);
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn link_confirm_for_a_rejected_account_is_403_account_rejected() {
+    let h = harness().await;
+    alice_with_chat(&h).await;
+    let proof = google_link_proof(&h).await;
+    sqlx::query("UPDATE users SET approval_status = 'rejected', is_active = 0")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let r = link_confirm(&h, &proof, PW).await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (403, Some("ACCOUNT_REJECTED"))
+    );
+    assert!(r.cookie("auth_token").is_none());
+    h.shutdown.cancel();
+}
+
+#[tokio::test]
+async fn unlink_rules_hold_after_a_link_confirm() {
+    let h = harness().await;
+    let (_, alice, _) = alice_with_chat(&h).await;
+    let proof = google_link_proof(&h).await;
+    assert_eq!(link_confirm(&h, &proof, PW).await.status, 200);
+    // 没绑的 provider 是 404。
+    assert_eq!(
+        authed(&h, Method::DELETE, "/me/identities/apple", &alice, None)
+            .await
+            .status,
+        404
+    );
+    // Google 成为最后一种方式时不能解除。
+    sqlx::query("DELETE FROM user_identities WHERE provider = 'password'")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let r = authed(&h, Method::DELETE, "/me/identities/google", &alice, None).await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (409, Some("LAST_SIGN_IN_METHOD"))
+    );
+    assert!(has_google(&providers(&h, &alice).await));
+    h.shutdown.cancel();
+}
+
 #[tokio::test]
 async fn not_me_never_removes_the_last_method_but_still_signs_the_session_out() {
     let h = harness().await;
