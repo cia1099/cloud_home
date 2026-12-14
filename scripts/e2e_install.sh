@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# R-021 runtime check: packaging/{linux,macos}/install.sh against a local mirror signed with a throwaway key,
-# using their documented test hooks (--no-system, UPDATE_ROOT, CLOUD_HOME_BASE_URL, CLOUD_HOME_PUBLIC_KEY).
+# R-021 / R-107 runtime check: packaging/{linux,macos}/install.sh against a local mirror signed with a throwaway key,
+# using their documented test hooks (--no-system, UPDATE_ROOT, CLOUD_HOME_BASE_URL, CLOUD_HOME_API_URL,
+# CLOUD_HOME_PUBLIC_KEY). The mirror imitates github.com/<repo>/releases: latest/download/, download/<tag>/,
+# plus a fake Release list (api/releases) for --channel beta.
 #
 #   scripts/e2e_install.sh
 #
@@ -26,7 +28,8 @@ trap cleanup EXIT
 
 VER=9.9.9
 MIRROR="$WORK/mirror"
-mkdir -p "$MIRROR"
+STABLE="$MIRROR/latest/download"
+mkdir -p "$STABLE" "$MIRROR/api"
 gen_key "$WORK/key-good"
 gen_key "$WORK/key-other"
 start_mirror "$MIRROR" "$WORK/mirror.log"
@@ -41,13 +44,38 @@ fake_binary() {
 # Sets OUT (output) and RC (exit code); the root is $WORK/root.
 install() {
   rm -rf "$WORK/root"
-  run_install "$1" "$2"
+  run_install "$@"
 }
 run_install() {
-  local env=(UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL")
-  [ -n "$2" ] && env+=(CLOUD_HOME_PUBLIC_KEY="$2")
-  OUT="$(env "${env[@]}" bash "$1" --no-system 2>&1)"
+  local script="$1" key="$2"
+  shift 2
+  local env=(UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL" CLOUD_HOME_API_URL="$URL/api/releases")
+  [ -n "$key" ] && env+=(CLOUD_HOME_PUBLIC_KEY="$key")
+  OUT="$(env "${env[@]}" bash "$script" --no-system "$@" 2>&1)"
   RC=$?
+}
+# run_piped <script> <key> [options]: like `curl ... | sudo bash -s -- <options>`, the script arrives on stdin.
+run_piped() {
+  local script="$1" key="$2"
+  shift 2
+  local env=(UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL" CLOUD_HOME_API_URL="$URL/api/releases")
+  [ -n "$key" ] && env+=(CLOUD_HOME_PUBLIC_KEY="$key")
+  OUT="$(cat "$script" | env "${env[@]}" bash -s -- --no-system "$@" 2>&1)"
+  RC=$?
+}
+mirror_requests() { wc -l < "$WORK/mirror.log" | tr -d ' '; }
+channel_of() { sed -n 's/^UPDATE_CHANNEL=//p' "$WORK/root/.env"; }
+# usage_error <description> <expected message fragment> [options]: the installer must exit 2, touch nothing, fetch nothing.
+usage_error() {
+  local desc="$1" frag="$2" before
+  shift 2
+  rm -rf "$WORK/root"
+  before="$(mirror_requests)"
+  run_install "$script" "$good" "$@"
+  expect "$desc: exit code" "$RC" 2
+  case "$OUT" in *"$frag"*) ok "$desc: says '$frag'" ;; *) bad "$desc: expected '$frag' in: $OUT" ;; esac
+  if [ ! -e "$WORK/root" ]; then ok "$desc: nothing created"; else bad "$desc: root created"; fi
+  expect "$desc: no network" "$(mirror_requests)" "$before"
 }
 refused() { # refused <description> <expected message fragment>
   if [ "$RC" != 0 ]; then ok "$1: installer exits non-zero"; else bad "$1: installer succeeded"; fi
@@ -65,7 +93,7 @@ suite() { # suite <name> <script> <target>
   echo "== $name ($script, target $target)"
   fake_binary "$WORK/bin" "$VER" "$target"
   make_pkg "$dist" "$VER" "$target" "$WORK/bin"
-  publish "$dist" "$VER" "$MIRROR" "$WORK/key-good/key.sec" "$URL"
+  publish "$dist" "$VER" "$STABLE" "$WORK/key-good/key.sec" "$URL/latest/download"
 
   install "$script" "$good"
   expect "happy: exit code" "$RC" 0
@@ -85,8 +113,123 @@ suite() { # suite <name> <script> <target>
     *) bad "rerun: expected the 'not overwritten' message, got: $OUT" ;;
   esac
 
+  echo "-- one-line forms and options"
+  local RC_VER=10.0.0-rc.1 dist_rc="$WORK/dist-rc-$name"
+  # download/v9.9.9 is the stable release; download/v10.0.0-rc.1 a newer pre-release; the Release list names the rc first.
+  mkdir -p "$MIRROR/download/v$VER" "$MIRROR/download/v$RC_VER"
+  publish "$dist" "$VER" "$MIRROR/download/v$VER" "$WORK/key-good/key.sec" "$URL/download/v$VER"
+  fake_binary "$WORK/bin-rc" "$RC_VER" "$target"
+  make_pkg "$dist_rc" "$RC_VER" "$target" "$WORK/bin-rc"
+  publish "$dist_rc" "$RC_VER" "$MIRROR/download/v$RC_VER" "$WORK/key-good/key.sec" "$URL/download/v$RC_VER"
+  cat > "$MIRROR/api/releases" <<JSON
+[
+  {
+    "url": "https://api.example/releases/2",
+    "tag_name": "v$RC_VER",
+    "draft": false,
+    "prerelease": true,
+    "author": { "login": "someone" },
+    "assets": [ { "name": "manifest.json" } ]
+  },
+  {
+    "tag_name": "v$VER",
+    "draft": false,
+    "prerelease": false
+  }
+]
+JSON
+
+  rm -rf "$WORK/root"
+  run_piped "$script" "$good"
+  expect "piped default: exit code" "$RC" 0
+  expect "piped default: installs the stable release" "$(readlink "$WORK/root/current")" "versions/$VER"
+  expect "piped default: UPDATE_CHANNEL" "$(channel_of)" stable
+
+  install "$script" "$good" --channel stable
+  expect "--channel stable: exit code" "$RC" 0
+  expect "--channel stable: installs the stable release" "$(readlink "$WORK/root/current")" "versions/$VER"
+  expect "--channel stable: UPDATE_CHANNEL" "$(channel_of)" stable
+
+  install "$script" "$good" --channel beta
+  expect "--channel beta: exit code" "$RC" 0
+  expect "--channel beta: picks the newer rc" "$(readlink "$WORK/root/current")" "versions/$RC_VER"
+  expect "--channel beta: UPDATE_CHANNEL" "$(channel_of)" beta
+  if [ -x "$WORK/root/versions/$RC_VER/cloud_home" ]; then ok "--channel beta: rc binary placed"; else bad "--channel beta: no rc binary ($OUT)"; fi
+
+  rm -rf "$WORK/root"
+  run_piped "$script" "$good" --channel beta
+  expect "piped --channel beta: exit code" "$RC" 0
+  expect "piped --channel beta: picks the newer rc" "$(readlink "$WORK/root/current")" "versions/$RC_VER"
+  expect "piped --channel beta: UPDATE_CHANNEL" "$(channel_of)" beta
+
+  install "$script" "$good" --channel=beta
+  expect "--channel=beta: picks the newer rc" "$(readlink "$WORK/root/current")" "versions/$RC_VER"
+
+  install "$script" "$good" --version "$VER"
+  expect "--version $VER: exit code" "$RC" 0
+  expect "--version $VER: installs that release" "$(readlink "$WORK/root/current")" "versions/$VER"
+  expect "--version $VER: UPDATE_CHANNEL" "$(channel_of)" stable
+
+  install "$script" "$good" --version "$RC_VER"
+  expect "--version $RC_VER: installs that release" "$(readlink "$WORK/root/current")" "versions/$RC_VER"
+  expect "--version $RC_VER: UPDATE_CHANNEL follows the pre-release" "$(channel_of)" beta
+
+  rm -rf "$WORK/root"
+  run_piped "$script" "$good" --version "v$VER"
+  expect "piped --version v$VER: installs that release" "$(readlink "$WORK/root/current")" "versions/$VER"
+
+  install "$script" "$good" --version 8.8.8
+  refused "--version of a release that does not exist" 下载清单失败
+
+  # A release whose signed manifest names another version than the one asked for.
+  mkdir -p "$MIRROR/download/v7.7.7"
+  cp "$MIRROR/download/v$RC_VER"/* "$MIRROR/download/v7.7.7"/
+  install "$script" "$good" --version 7.7.7
+  refused "--version against a manifest of another version" 不符
+
+  echo "-- bad usage"
+  usage_error "unknown option" 未知选项 --bogus
+  usage_error "--channel with an unknown value" "stable 或 beta" --channel gamma
+  usage_error "--channel without a value" "需要参数" --channel
+  usage_error "--version without a value" "需要参数" --version
+  usage_error "--version without patch part" "格式" --version 1.2
+  usage_error "--version with junk" "格式" --version "1.2.3; rm -rf /"
+  usage_error "--channel together with --version" "不能同时使用" --channel beta --version "$VER"
+
+  echo "-- truncated download runs nothing"
+  local total cut before
+  total="$(wc -l < "$script" | tr -d ' ')"
+  for cut in 25 60 $((total / 2)) $((total - 3)); do
+    head -n "$cut" "$script" > "$WORK/truncated.sh"
+    rm -rf "$WORK/root"
+    before="$(mirror_requests)"
+    run_piped "$WORK/truncated.sh" "$good" --channel beta
+    if [ "$RC" != 0 ]; then ok "truncated at line $cut: syntax error, exits non-zero"; else bad "truncated at line $cut: exited 0 ($OUT)"; fi
+    if [ ! -e "$WORK/root" ]; then ok "truncated at line $cut: nothing created"; else bad "truncated at line $cut: root created"; fi
+    expect "truncated at line $cut: no network" "$(mirror_requests)" "$before"
+  done
+  # Only the final `main "$@"` line missing: parses fine, defines the function, runs nothing.
+  sed '$d' "$script" > "$WORK/truncated.sh"
+  rm -rf "$WORK/root"
+  before="$(mirror_requests)"
+  run_piped "$WORK/truncated.sh" "$good" --channel beta
+  if [ ! -e "$WORK/root" ]; then ok "last line cut: nothing created"; else bad "last line cut: root created"; fi
+  expect "last line cut: no network" "$(mirror_requests)" "$before"
+
+  echo "-- signature still mandatory under beta and --version"
+  publish "$dist_rc" "$RC_VER" "$MIRROR/download/v$RC_VER" "$WORK/key-other/key.sec" "$URL/download/v$RC_VER"
+  install "$script" "$good" --channel beta
+  refused "beta, manifest signed with another key" 签名校验失败
+  install "$script" "$good" --version "$RC_VER"
+  refused "--version, manifest signed with another key" 签名校验失败
+  install "$script" "" --channel beta
+  refused "beta, throwaway signature against the built-in key" 签名校验失败
+  rm -f "$MIRROR/download/v$RC_VER/manifest.json.minisig"
+  install "$script" "$good" --version "$RC_VER"
+  refused "--version, signature file missing" 下载清单签名失败
+
   echo "-- refusals"
-  python3 -I - "$MIRROR/manifest.json" <<'PY'
+  python3 -I - "$STABLE/manifest.json" <<'PY'
 import sys
 p = sys.argv[1]
 s = open(p).read()
@@ -95,15 +238,15 @@ PY
   install "$script" "$good"
   refused "tampered manifest" 签名校验失败
 
-  publish "$dist" "$VER" "$MIRROR" "$WORK/key-other/key.sec" "$URL"
+  publish "$dist" "$VER" "$STABLE" "$WORK/key-other/key.sec" "$URL"
   install "$script" "$good"
   refused "manifest signed with another key" 签名校验失败
 
   install "$script" ""
   refused "throwaway signature against the built-in key" 签名校验失败
 
-  publish "$dist" "$VER" "$MIRROR" "$WORK/key-good/key.sec" "$URL"
-  python3 -I - "$MIRROR/cloud_home-$VER-$target.tar.gz" <<'PY'
+  publish "$dist" "$VER" "$STABLE" "$WORK/key-good/key.sec" "$URL"
+  python3 -I - "$STABLE/cloud_home-$VER-$target.tar.gz" <<'PY'
 import sys
 p = sys.argv[1]
 b = bytearray(open(p, "rb").read())
@@ -114,14 +257,14 @@ PY
   refused "tampered package" "sha256 不符"
 
   make_pkg "$WORK/dist-other" "$VER" some-other-target "$WORK/bin"
-  publish "$WORK/dist-other" "$VER" "$MIRROR" "$WORK/key-good/key.sec" "$URL"
+  publish "$WORK/dist-other" "$VER" "$STABLE" "$WORK/key-good/key.sec" "$URL"
   install "$script" "$good"
   refused "no package for this machine" "没有 $target 的安装包"
 
   fake_binary "$WORK/bin-bad" "0.0.1" "$target"
   rm -rf "$WORK/dist-bad"
   make_pkg "$WORK/dist-bad" "$VER" "$target" "$WORK/bin-bad"
-  publish "$WORK/dist-bad" "$VER" "$MIRROR" "$WORK/key-good/key.sec" "$URL"
+  publish "$WORK/dist-bad" "$VER" "$STABLE" "$WORK/key-good/key.sec" "$URL"
   install "$script" "$good"
   refused "binary whose self-test reports another version" 自检失败
 }

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **One-command install (R-107).** `curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash`
+  now works: both installers (`packaging/linux/install.sh`, `packaging/macos/install.sh`) run their whole body from one
+  function called on the last line, so a truncated download executes nothing, and they never read stdin.
+  New options: `--channel stable|beta` (beta = the newest release including `-rc` pre-releases, found through the GitHub
+  Release list without needing `jq`) and `--version X.Y.Z[-rc.N]` (exactly that release; cannot be combined with
+  `--channel`). The choice is written to the generated `.env` as `UPDATE_CHANNEL`. The minisign check of the manifest is
+  unchanged and mandatory for every option. Test hook `CLOUD_HOME_BASE_URL` now stands for the releases root
+  (`.../releases`), and `CLOUD_HOME_API_URL` replaces the Release list endpoint.
+- The release workflow attaches the installers to every GitHub Release as `install.sh` (Linux) and `install-macos.sh`.
+  `releases/latest/download/` skips pre-releases, so the stable one-liner works from the first stable release on;
+  until then use `--version` or `--channel beta`, see the wiki Installation page.
+- `scripts/e2e_install.sh` covers the piped form, both channels, `--version`, bad options, truncated scripts and bad
+  signatures under every option (212 checks).
+
 ## [0.4.0-rc.1] - 2026-12-14
 
 ### Breaking
