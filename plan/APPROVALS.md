@@ -214,3 +214,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低到中。每位用户会被登出一次。迁移（到第 24 个）会改动数据库；OTA 会备份数据库，并在新版本连续 3 次启动失败时回滚。真实的 Google 关联、真实手机和真实聊天机器人只有你亲自测试才能证明。
 - zh 经理建议: 等 rc.1 在你的设备上运行一两天（重新登录、绑定聊天、用验证码批准新设备、打开照片和地图），验收或驳回 R-093 和 R-103，再批准。如果发现问题，我会改出 `v0.4.0-rc.2`。
 - zh If approved: 我在测试过的提交上本地打 `v0.4.0` 标签（版本号与 CHANGELOG 已一致，否则用一次提交改好），更新概览，并提醒你执行 `git push origin v0.4.0`。 zh If denied: 不打稳定版标签；请告诉我要改什么，我修复后打下一个候选版。
+
+### A-020 [ ] Cut v0.4.0-rc.2 now so the Ubuntu install fixes can be installed (R-108) — 2026-12-14 — requested by manager
+- What: approve me to bump to `0.4.0-rc.2`, turn `[Unreleased]` into its section and tag `v0.4.0-rc.2` locally (not pushed). It carries the NTFS/FUSE exFAT detection, the clear unusable-drive error, the wait-for-drive behaviour on installed boxes, the guided `setup-drive.sh` (attached to the release) and the install wizard (R-107 install scripts too).
+- Why: the release rule does not fire by itself (2 requirements since rc.1, no Breaking entry), but without a tag `setup-drive.sh` is not a release asset and your box would run the old detector on update. You hit the problem in practice.
+- Risk: low. Only the installer scripts and the drive-selection code changed; an installed box without a drive now waits instead of using the SD card (data on an old `dev_drive` stays where it is; the Installation page explains moving it).
+- Manager recommendation: approve.
+- If approved: I cut the tag, tell you to run `git push origin main` then `git push origin v0.4.0-rc.2`. If denied: no tag; the fixes wait for the normal rule.
+- zh title: 现在打 v0.4.0-rc.2，让 Ubuntu 安装修复可以装上（R-108）
+- zh What: 批准我把版本升到 `0.4.0-rc.2`，把 `[Unreleased]` 变成对应小节，并在本地打 `v0.4.0-rc.2` 标签（不推送）。内容：NTFS / FUSE exFAT 识别、清晰的“硬盘不可用”错误、已安装设备等待硬盘、向导脚本 `setup-drive.sh`（作为发布附件）和安装向导（含 R-107 的安装脚本）。
+- zh Why: 按发布规则不会自动触发（自 rc.1 起 2 项需求，无破坏性条目），但没有标签，`setup-drive.sh` 就不是发布附件，你的设备更新后仍会用旧的探测代码。你已经在实际中遇到了这个问题。
+- zh Risk: 低。只改了安装脚本和选盘代码；没有硬盘的已安装设备现在会等待而不是用 SD 卡（旧 `dev_drive` 里的数据原地不动，Installation 页说明如何迁移）。
+- zh 经理建议: 批准。
+- zh If approved: 我打标签，并提醒你先 `git push origin main`，再 `git push origin v0.4.0-rc.2`。 zh If denied: 不打标签；修复等待常规规则。
