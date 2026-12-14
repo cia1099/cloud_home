@@ -4,7 +4,7 @@ _Last updated: 2026-12-14T17:00:00Z (UTC)._
 
 ## Overall
 Release state (2026-12-14): last tag v0.4.0-rc.1 (2026-12-14), LOCAL ONLY, on commit 4da550d = tip of main and agent/manager; 346 commits and 29 requirements (done or review) since v0.3.1, 0 commits since the tag. Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
-Cloud Home is a working product. Counted from SPEC.md on 2026-12-14: 72 requirements, 62 done, 2 in review (R-093, R-103), 4 todo (R-025, R-025a, R-040, R-050), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14 after R-093: cargo test --all-targets 437 passed (335 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 426 passed in 51 files, UI build ok, clippy --all-targets only 3 rustls deprecation warnings (no dead_code/unused), UI lint 0 errors and 25 warnings. Team: no worker is running and no task worktree exists; last delivered: R-093 (backend, frontend and tester, 2026-12-14).
+Cloud Home is a working product. Counted from SPEC.md on 2026-12-14: 72 requirements, 62 done, 3 in review (R-093, R-103, R-107), 4 todo (R-025, R-025a, R-040, R-050), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14 after R-093: cargo test --all-targets 437 passed (335 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 426 passed in 51 files, UI build ok, clippy --all-targets only 3 rustls deprecation warnings (no dead_code/unused), UI lint 0 errors and 25 warnings. Team: no worker is running and no task worktree exists; last delivered: R-093 (backend, frontend and tester, 2026-12-14).
 Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the password-confirmed Google link, is built (backend endpoint, dialog, chat notice, tests, 3-language browser e2e) and in review; real Google was not tried. The LINE plan is the corrected report 2026-12-14-1600-line-plan (owner feedback of 2026-12-14: every chat app at once, several apps per account; Option A relay on line.<your-domain> vs Option B tunnel; estimate 9 to 11 days); A-018 is reworded and open, R-068 stays blocked.
 
 ## By area
@@ -172,12 +172,12 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-14T06:00:00Z",
+  "updated": "2026-12-14T17:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.4.0-rc.1 tagged locally · 2 waiting for your Accept",
-      "zh": "v0.4.0-rc.1 已本地打标签 · 2 项等你验收"
+      "en": "v0.4.0-rc.1 tagged locally · 3 waiting for your Accept",
+      "zh": "v0.4.0-rc.1 已本地打标签 · 3 项等你验收"
     }
   },
   "headline": {
@@ -185,8 +185,8 @@ The report site renders the Overview from this block. Every field is optional; w
     "zh": "候选版 v0.4.0-rc.1 已在 main 上打标签（仅本地，未推送）。推送后用 beta 设备测试，再批准稳定版 v0.4.0（A-019）。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.1 (2026-12-14), local only; since v0.3.1 it holds 346 commits and 29 requirements, and 0 commits have landed since the tag. Counted from SPEC.md: 62 done, 2 in review (R-093, R-103), 4 todo, 3 blocked, 1 doing. Tests on the tagged commit: 437 backend, 426 web app, 189 browser e2e, 100 OTA e2e, all pass. No team member is working right now.",
-    "zh": "最新标签：v0.4.0-rc.1（2026-12-14），仅本地；自 v0.3.1 起包含 346 次提交和 29 项需求，标签之后新增 0 次提交。按 SPEC.md 统计：62 项完成，2 项待验收（R-093、R-103），4 项待办，3 项阻塞，1 项进行中。标签所在提交上的测试：437 个后端、426 个网页应用、189 项浏览器 e2e、100 项 OTA e2e，全部通过。目前没有团队成员在工作。"
+    "en": "Last tag: v0.4.0-rc.1 (2026-12-14), local only; since v0.3.1 it holds 346 commits and 29 requirements, and the one-line install (R-107) has landed since the tag. Counted from SPEC.md: 62 done, 2 in review (R-093, R-103), 4 todo, 3 blocked, 1 doing. Tests on the tagged commit: 437 backend, 426 web app, 189 browser e2e, 100 OTA e2e, all pass. No team member is working right now.",
+    "zh": "最新标签：v0.4.0-rc.1（2026-12-14），仅本地；自 v0.3.1 起包含 346 次提交和 29 项需求，标签之后合入了一条命令安装（R-107）。按 SPEC.md 统计：62 项完成，3 项待验收（R-093、R-103、R-107），4 项待办，3 项阻塞，1 项进行中。标签所在提交上的测试：437 个后端、426 个网页应用、189 项浏览器 e2e、100 项 OTA e2e，全部通过。目前没有团队成员在工作。"
   },
   "built_before_plan": {
     "backend": 10
