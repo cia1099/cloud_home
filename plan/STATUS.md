@@ -1,10 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-13T13:00:00Z (UTC)._
+_Last updated: 2026-12-14T09:00:00Z (UTC)._
 
 ## Overall
 Cloud Home is a working product: 54 of 72 requirements are done, 9 are in review waiting for your Accept, 5 are todo, 3 blocked and 1 in progress (brand icon). The backend (accounts, files, trash, shares, search, Photos with albums/places/map, chat approvals, devices and sessions, Google sign-in through Firebase, signed OTA updates) and the web app (drive, Photos, preview/player, settings) are built and tested: cargo 318 + 83 + 12 + 7 tests, UI 419 tests, all green; clippy shows one known warning in a test file.
-Latest: R-106 (Approve New Devices on by default) is built and verified. Open: R-093 (password-confirmed account linking) is half built, R-025a/R-025 are owner calls, R-022/R-068/R-080 are blocked, R-040 (stable release) needs your approval.
+Latest (2026-12-14): the LINE plan (R-068, A-018) was updated to LINE's current documentation. The free plan's 200 pushes a month are confirmed (from 2026-11-01 only the fees changed; 中用量 is NT$1,000 for 3,000). The box needs the channel ID + secret (stateless 15-minute token). Replies are only free within about 1 minute, so the box long-polls the relay. Recommendation unchanged: Option A. R-068 stays blocked and A-018 waits for you. Before that: R-106 (Approve New Devices on by default) is built and verified. Open: R-093 (password-confirmed account linking) is half built, R-025a/R-025 are owner calls, R-022/R-068/R-080 are blocked, R-040 (stable release) needs your approval.
 
 ## By area
 | Area | Done | Next |
@@ -16,6 +16,7 @@ Latest: R-106 (Approve New Devices on by default) is built and verified. Open: R
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
+- 2026-12-14 (later) · Overview, A-018 and new report 2026-12-14-0900-line-update refreshed so the update is visible; redeployed. No workers active.
 - 2026-12-14 · LINE report 2026-12-11-0225-line-prep and A-018 updated to LINE docs (quota confirmed, channel ID + secret, reply-token path, limits); R-068 still blocked, A-018 open; redeployed. No workers active.
 - 2026-12-13 (session 40) FINAL: R-106 verified (tests, migration, docs); SPEC statuses checked against code (R-077, R-073 to review; R-093 stays todo with the gap named; R-025 unchanged); Overview rewritten; report 2026-12-13-1300-status-check written. No workers active. Next: R-093 password-confirmed link (backend + UI + tester); tester click-through R-105 Trash/Shared; zh titles R-096..R-106.
 - 2026-12-12 (session 39) FINAL: all merged incl. Trash/Shared selection (ui 419 tests); report 2026-12-12-0030-maps-key-selection deployed (200). No workers active. Todo: tester click-through R-105 Trash/Shared + real Google restricted key; zh titles R-096..R-105. Details: MERGED: referrer header + R-099 key-rejected msg + R-105 answers (ui 413 tests, cargo ok); R-099 review. Delegated frontend Trash/Shared selection (agent/R-105-trash-shared). Then: report deploy. Earlier: issues #105-#108 processed, SPEC updated. Delegated: backend-engineer R-099 header (agent/R-099-referrer), frontend-engineer R-099 key-rejected msg + guide + R-105 answers (agent/R-105-answers). Next: verify, merge, report deploy.
@@ -166,7 +167,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-13T13:00:00Z",
+  "updated": "2026-12-14T09:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
@@ -175,12 +176,12 @@ The report site renders the Overview from this block. Every field is optional; w
     }
   },
   "headline": {
-    "en": "The product works end to end; review and polish remain.",
-    "zh": "产品已端到端可用，剩下验收与打磨。"
+    "en": "The product works end to end; review and polish remain. Updated 2026-12-14: the LINE plan (A-018) now matches LINE's current documentation.",
+    "zh": "产品已端到端可用，剩下验收与打磨。2026-12-14 更新：LINE 方案（A-018）已对照 LINE 最新文档。"
   },
   "lede": {
-    "en": "Files, Photos with albums, places and a map, sharing, chat approvals, devices, Google sign-in and signed self-updates are built and tested. Nine requirements wait for your Accept; one gap is left in account linking (R-093).",
-    "zh": "文件、带相册/地点/地图的照片、分享、聊天审批、设备管理、Google 登录和带签名的自动更新均已建成并测试。有 9 项等你验收；账户关联（R-093）还差一块。"
+    "en": "Files, Photos with albums, places and a map, sharing, chat approvals, devices, Google sign-in and signed self-updates are built and tested. Nine requirements wait for your Accept; one gap is left in account linking (R-093). 2026-12-14: the LINE plan (R-068, A-018) was updated to LINE's current documentation: the free plan's 200 pushes a month are confirmed (from 2026-11-01 only fees changed; 中用量 is NT$1,000 for 3,000), the box needs the channel ID + secret (stateless 15-minute token), replies are only free within about 1 minute so the box long-polls the relay, and the recommendation is unchanged (Option A). A-018 still waits for you.",
+    "zh": "文件、带相册/地点/地图的照片、分享、聊天审批、设备管理、Google 登录和带签名的自动更新均已建成并测试。有 9 项等你验收；账户关联（R-093）还差一块。2026-12-14：LINE 方案（R-068、A-018）已按 LINE 最新文档更新：免费方案每月 200 条推送已确认（2026-11-01 起只有收费变化；中用量为 NT$1,000 / 3,000 条），设备需要 channel ID + secret（无状态 15 分钟令牌），回复只在约 1 分钟内免费，所以设备长轮询中转；建议不变（方案 A）。A-018 仍等你决定。"
   },
   "built_before_plan": {
     "backend": 10
