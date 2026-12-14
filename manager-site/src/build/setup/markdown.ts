@@ -1,7 +1,7 @@
 import { NEVER } from './guides/common.ts';
 import { GUIDES } from './guides/index.ts';
 import { markdown } from './inline.ts';
-import { AFTER, FROM_SOURCE, INSTALLATION_INTRO, INSTALLER_NOTES, REACH, UNINSTALL } from './installation.ts';
+import { AFTER, FROM_SOURCE, INSTALLATION_INTRO, INSTALLER_NOTES, REACH } from './installation.ts';
 import type { Block, Guide, Section } from './types.ts';
 
 /** The wiki is English only, like every other page in wiki/. */
@@ -70,7 +70,7 @@ function installation(): string {
   if (!g) throw new Error('the install guide is missing');
   current = g;
   const sections = g.sections.filter((s) => s.id !== 'next').map(section);
-  return `${[GENERATED, '# Installation', INSTALLATION_INTRO, ...sections, INSTALLER_NOTES, REACH, AFTER, FROM_SOURCE, UNINSTALL].join('\n\n')}\n`;
+  return `${[GENERATED, '# Installation', INSTALLATION_INTRO, ...sections, INSTALLER_NOTES, REACH, AFTER, FROM_SOURCE].join('\n\n')}\n`;
 }
 
 /** wiki page name (without .md) -> Markdown, for every generated page. */

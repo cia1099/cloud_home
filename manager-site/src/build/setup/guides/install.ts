@@ -36,6 +36,7 @@ export const INSTALL: Guide = {
             ['[Check it works](here:check), with the output you should see', '[检查是否正常](here:check)，附上应当看到的输出'],
             ['[Troubleshooting](here:troubleshooting): find your problem by the line in the log', '[排错](here:troubleshooting)：按日志里的那一行找到你的问题'],
             ['[Moving data off the system disk](here:migrate) and [macOS](here:macos)', '[把数据从系统盘搬到硬盘上](here:migrate)和 [macOS](here:macos)'],
+            ['[Uninstall](here:uninstall): keep or delete your data, move the drive, or do it by hand', '[卸载](here:uninstall)：保留或删除数据、换设备、手动卸载'],
           ],
         },
       ],
@@ -369,6 +370,107 @@ export const INSTALL: Guide = {
         {
           title: ['Recommended beta test path', '推荐的测试版试用路径'],
           body: [['If you already use Cloud Home: install the stable release, switch it to beta as above, and let the online update bring in the beta build. That is the same path your family’s box will take, so it tests the update as well.', '如果你已经在用 Cloud Home：先装稳定版，按上面的办法切换到测试版，再让在线更新装上测试版。这和家人的设备将走的路径一样，所以连更新本身也一并测到了。']],
+        },
+      ],
+    },
+    {
+      id: 'uninstall',
+      title: ['Uninstall', '卸载'],
+      blocks: [
+        ['Uninstalling removes Cloud Home from the box. By default it never touches your files: `cloud_home_data` on the external drive (files, database, trash) stays where it is.', '卸载会把 Cloud Home 从设备上移除。默认不会动你的文件：外接硬盘上的 `cloud_home_data`（文件、数据库、回收站）原样保留。'],
+      ],
+      steps: [
+        {
+          id: 'uninstall-script',
+          title: ['With the installer (recommended)', '用安装脚本卸载（推荐）'],
+          body: [
+            ['Run the installer you used, with `--uninstall`:', '运行当初安装用的脚本，加上 `--uninstall`：'],
+            {
+              copy: [
+                { label: ['Linux', 'Linux'], text: `curl -fsSL ${RELEASES}/install.sh | sudo bash -s -- --uninstall` },
+                { label: ['macOS', 'macOS'], text: `curl -fsSL ${RELEASES}/install-macos.sh | sudo bash -s -- --uninstall` },
+              ],
+            },
+            ['If you already have the script (or cloned the repository), run `sudo bash install.sh --uninstall` instead. Until the first release that carries the scripts exists, fetch the script from the repository as described under [Install with one command](here:commands).', '如果你手上已经有脚本（或克隆了仓库），改用 `sudo bash install.sh --uninstall`。在第一个带安装脚本的发布出现之前，请按[一条命令安装](here:commands)里的说明从仓库取脚本。'],
+            ['What it removes:', '它会删除：'],
+            {
+              list: [
+                ['The service: stopped and disabled; on Linux its unit and the drop-in folder `/etc/systemd/system/cloud_home.service.d`, on macOS the launchd service and its plist.', '服务：停止并禁用；Linux 上还有它的 unit 和 drop-in 目录 `/etc/systemd/system/cloud_home.service.d`，macOS 上是 launchd 服务和它的 plist。'],
+                ['`/opt/cloud_home` with everything in it: `versions/`, `update/`, `logs/` and `.env`.', '`/opt/cloud_home` 及其中全部内容：`versions/`、`update/`、`logs/` 和 `.env`。'],
+                ['On Linux, the line in `/etc/fstab` marked `# cloud_home` (written by the drive setup) and its mount point folder.', 'Linux 上，`/etc/fstab` 里标有 `# cloud_home` 的那一行（由硬盘设置写入）以及它的挂载点目录。'],
+                ['On Linux, the user and the group `cloudhome`.', 'Linux 上，用户和用户组 `cloudhome`。'],
+              ],
+            },
+            ['What it keeps: `cloud_home_data` on the external drive. A copy of your `.env` is saved before it is deleted, and the script prints where.', '它会保留：外接硬盘上的 `cloud_home_data`。删除 `.env` 之前会先存一份副本，脚本会打印副本的位置。'],
+          ],
+        },
+        {
+          id: 'uninstall-purge',
+          title: ['Also delete your data (--purge-data)', '连数据一起删除（--purge-data）'],
+          body: [
+            ['Add `--purge-data` to delete `cloud_home_data` from the drive as well:', '加上 `--purge-data`，会连硬盘上的 `cloud_home_data` 一起删除：'],
+            { copy: [{ text: 'sudo bash install.sh --uninstall --purge-data' }] },
+            ['It asks you to type the drive label or `DELETE` before it deletes anything, and it refuses to run without a terminal to ask in, so a pipe or a script cannot trigger it by accident. This cannot be undone: the files, the database and the trash are gone for good.', '删除之前它会要求你输入硬盘的卷标或 `DELETE`；没有可以交互的终端时它会直接拒绝，所以管道或脚本不会误触发。这无法撤销：文件、数据库和回收站都会永久消失。'],
+          ],
+        },
+        {
+          id: 'uninstall-reinstall',
+          title: ['Reinstall and keep your data', '重新安装并保留数据'],
+          body: [
+            ['Uninstall without `--purge-data` and leave the drive plugged in. Then run the installer again and the drive setup (see [Prepare the external drive](here:drive)). The new install finds the existing `cloud_home_data` and picks up your accounts, files and trash. Copy back what you need from the saved `.env`.', '不加 `--purge-data` 卸载，硬盘保持插着。然后重新运行安装脚本和硬盘设置（见[准备外接硬盘](here:drive)）。新安装会找到已有的 `cloud_home_data`，接上你的账号、文件和回收站。需要的设置可以从保存的 `.env` 副本里抄回来。'],
+          ],
+        },
+        {
+          id: 'uninstall-move',
+          title: ['Move the drive to another box', '把硬盘换到另一台设备'],
+          body: [
+            ['Uninstall as above (or stop the service), unmount the drive cleanly so nothing is half-written, unplug it, plug it into the other box and install Cloud Home there, with the drive setup. The data comes with the drive. On macOS, eject the drive in Finder instead of running `umount`.', '按上文卸载（或先停止服务），干净地卸载硬盘，确保没有写到一半的数据，拔下来插到另一台设备上，在那里安装 Cloud Home 并做硬盘设置。数据随硬盘一起带走。macOS 上请在访达里推出硬盘，而不是运行 `umount`。'],
+            { copy: [{ text: 'sudo umount /media/cloud_home' }] },
+          ],
+        },
+        {
+          id: 'uninstall-manual',
+          title: ['By hand, without the script', '不用脚本，手动卸载'],
+          body: [
+            ['Every command here can be pasted as it is; none needs an editor. On Linux, in this order. First the service:', '这里每条命令都可以直接粘贴，都不需要编辑器。Linux 按这个顺序。先处理服务：'],
+            {
+              copy: [
+                { text: 'sudo systemctl disable --now cloud_home' },
+                { text: 'sudo rm -f /etc/systemd/system/cloud_home.service' },
+                { text: 'sudo rm -rf /etc/systemd/system/cloud_home.service.d' },
+                { text: 'sudo systemctl daemon-reload' },
+              ],
+            },
+            ['If you want your files gone for good, delete `cloud_home_data` now, while the drive is still mounted. Check the path twice: there is no undo. Skip this to keep your data.', '如果想把文件永久删除，趁硬盘还挂着，现在删除 `cloud_home_data`。请反复核对路径：删除无法撤销。想保留数据就跳过这一条。'],
+            { copy: [{ label: ['Optional, cannot be undone', '可选，无法撤销'], text: 'sudo rm -rf /media/cloud_home/cloud_home_data' }] },
+            ['Then the drive’s line in `/etc/fstab` (back it up first), the check, and the mount point. The drive setup mounts at `/media/cloud_home` unless you chose another folder with `--mount-point`; use that folder instead if you did. `rmdir` only removes an empty folder, so it cannot delete your files.', '然后是 `/etc/fstab` 里硬盘那一行（先备份）、检查，以及挂载点。硬盘设置默认挂在 `/media/cloud_home`，除非你用 `--mount-point` 选了别的目录；选了的话请改用那个目录。`rmdir` 只会删除空目录，所以不会删掉你的文件。'],
+            {
+              copy: [
+                { text: 'sudo cp -p /etc/fstab /etc/fstab.cloud_home.bak.manual' },
+                { text: "sudo sed -i '/# cloud_home$/d' /etc/fstab" },
+                { text: 'sudo findmnt --verify' },
+                { text: 'sudo umount /media/cloud_home' },
+                { text: 'sudo rmdir /media/cloud_home' },
+              ],
+            },
+            ['Last, the service user and group and the program folder:', '最后是服务用户、用户组和程序目录：'],
+            { copy: [{ text: 'sudo userdel cloudhome' }, { text: 'sudo groupdel cloudhome' }, { text: 'sudo rm -rf /opt/cloud_home' }] },
+            ['On macOS: stop the service, remove its plist, then the program folder. Your files stay on the drive under `/Volumes`.', 'macOS：停止服务，删除它的 plist，再删除程序目录。你的文件仍留在 `/Volumes` 下的硬盘上。'],
+            {
+              copy: [
+                { text: 'sudo launchctl bootout system/com.cloudhome.server' },
+                { text: 'sudo rm -f /Library/LaunchDaemons/com.cloudhome.server.plist' },
+                { text: 'sudo rm -rf /opt/cloud_home' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'uninstall-devdrive',
+          title: ['Test data in dev_drive', 'dev_drive 里的测试数据'],
+          body: [
+            ['If you ran Cloud Home without an external drive, it may have kept test files in `/opt/cloud_home/dev_drive`. That folder is removed together with `/opt/cloud_home`, so copy out what you want to keep before you uninstall.', '如果你没有接外接硬盘就运行过 Cloud Home，测试文件可能放在 `/opt/cloud_home/dev_drive` 里。这个文件夹会随 `/opt/cloud_home` 一起删除，所以卸载之前请先把想留的内容拷出来。'],
+          ],
         },
       ],
     },

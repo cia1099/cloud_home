@@ -34,22 +34,3 @@ cargo build --release           # the release build embeds ui/dist
 \`\`\`
 
 The release build refuses to compile when \`ui/dist/index.html\` is missing or its version differs from \`Cargo.toml\`. A copy that is not run from an install folder is a development run: without an external drive it falls back to the folder in \`DEV_DRIVE_PATH\`, then to \`./dev_drive\`, and it never updates itself. (An installed appliance never falls back; it waits for its drive.)`;
-
-export const UNINSTALL = `## Uninstalling
-
-On Linux, stop and remove the service and the drive setting, then delete the program folder. Your files stay on the external drive in \`cloud_home_data\`.
-
-\`\`\`sh
-sudo systemctl disable --now cloud_home
-sudo rm -r /etc/systemd/system/cloud_home.service /etc/systemd/system/cloud_home.service.d
-sudo systemctl daemon-reload
-sudo rm -r /opt/cloud_home
-\`\`\`
-
-If you used the drive setup, also remove its line from \`/etc/fstab\` (every line it wrote ends in \`# cloud_home\`; this keeps a backup):
-
-\`\`\`sh
-sudo cp -p /etc/fstab /etc/fstab.bak && sudo sed -i '/# cloud_home$/d' /etc/fstab
-\`\`\`
-
-On macOS: \`sudo launchctl bootout system/com.cloudhome.server\`, delete \`/Library/LaunchDaemons/com.cloudhome.server.plist\`, then delete \`/opt/cloud_home\`.`;

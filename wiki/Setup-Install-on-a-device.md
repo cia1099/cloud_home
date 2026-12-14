@@ -14,6 +14,7 @@ One path from a bare Ubuntu box to a working Cloud Home: install, prepare the ex
 - [Check it works](#check-it-works), with the output you should see
 - [Troubleshooting](#troubleshooting): find your problem by the line in the log
 - [Moving data off the system disk](#moving-data-off-the-system-disk) and [macOS](#macos-and-external-drives)
+- [Uninstall](#uninstall): keep or delete your data, move the drive, or do it by hand
 
 ## What you need
 
@@ -539,6 +540,141 @@ sudo systemctl restart cloud_home
 ### 2. Recommended beta test path
 
 If you already use Cloud Home: install the stable release, switch it to beta as above, and let the online update bring in the beta build. That is the same path your family’s box will take, so it tests the update as well.
+
+## Uninstall
+
+Uninstalling removes Cloud Home from the box. By default it never touches your files: `cloud_home_data` on the external drive (files, database, trash) stays where it is.
+
+### 1. With the installer (recommended)
+
+Run the installer you used, with `--uninstall`:
+
+**Linux**
+
+```sh
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --uninstall
+```
+
+**macOS**
+
+```sh
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --uninstall
+```
+
+If you already have the script (or cloned the repository), run `sudo bash install.sh --uninstall` instead. Until the first release that carries the scripts exists, fetch the script from the repository as described under [Install with one command](#install-with-one-command).
+
+What it removes:
+
+- The service: stopped and disabled; on Linux its unit and the drop-in folder `/etc/systemd/system/cloud_home.service.d`, on macOS the launchd service and its plist.
+- `/opt/cloud_home` with everything in it: `versions/`, `update/`, `logs/` and `.env`.
+- On Linux, the line in `/etc/fstab` marked `# cloud_home` (written by the drive setup) and its mount point folder.
+- On Linux, the user and the group `cloudhome`.
+
+What it keeps: `cloud_home_data` on the external drive. A copy of your `.env` is saved before it is deleted, and the script prints where.
+
+### 2. Also delete your data (--purge-data)
+
+Add `--purge-data` to delete `cloud_home_data` from the drive as well:
+
+```sh
+sudo bash install.sh --uninstall --purge-data
+```
+
+It asks you to type the drive label or `DELETE` before it deletes anything, and it refuses to run without a terminal to ask in, so a pipe or a script cannot trigger it by accident. This cannot be undone: the files, the database and the trash are gone for good.
+
+### 3. Reinstall and keep your data
+
+Uninstall without `--purge-data` and leave the drive plugged in. Then run the installer again and the drive setup (see [Prepare the external drive](#prepare-the-external-drive)). The new install finds the existing `cloud_home_data` and picks up your accounts, files and trash. Copy back what you need from the saved `.env`.
+
+### 4. Move the drive to another box
+
+Uninstall as above (or stop the service), unmount the drive cleanly so nothing is half-written, unplug it, plug it into the other box and install Cloud Home there, with the drive setup. The data comes with the drive. On macOS, eject the drive in Finder instead of running `umount`.
+
+```sh
+sudo umount /media/cloud_home
+```
+
+### 5. By hand, without the script
+
+Every command here can be pasted as it is; none needs an editor. On Linux, in this order. First the service:
+
+```sh
+sudo systemctl disable --now cloud_home
+```
+
+```sh
+sudo rm -f /etc/systemd/system/cloud_home.service
+```
+
+```sh
+sudo rm -rf /etc/systemd/system/cloud_home.service.d
+```
+
+```sh
+sudo systemctl daemon-reload
+```
+
+If you want your files gone for good, delete `cloud_home_data` now, while the drive is still mounted. Check the path twice: there is no undo. Skip this to keep your data.
+
+**Optional, cannot be undone**
+
+```sh
+sudo rm -rf /media/cloud_home/cloud_home_data
+```
+
+Then the drive’s line in `/etc/fstab` (back it up first), the check, and the mount point. The drive setup mounts at `/media/cloud_home` unless you chose another folder with `--mount-point`; use that folder instead if you did. `rmdir` only removes an empty folder, so it cannot delete your files.
+
+```sh
+sudo cp -p /etc/fstab /etc/fstab.cloud_home.bak.manual
+```
+
+```sh
+sudo sed -i '/# cloud_home$/d' /etc/fstab
+```
+
+```sh
+sudo findmnt --verify
+```
+
+```sh
+sudo umount /media/cloud_home
+```
+
+```sh
+sudo rmdir /media/cloud_home
+```
+
+Last, the service user and group and the program folder:
+
+```sh
+sudo userdel cloudhome
+```
+
+```sh
+sudo groupdel cloudhome
+```
+
+```sh
+sudo rm -rf /opt/cloud_home
+```
+
+On macOS: stop the service, remove its plist, then the program folder. Your files stay on the drive under `/Volumes`.
+
+```sh
+sudo launchctl bootout system/com.cloudhome.server
+```
+
+```sh
+sudo rm -f /Library/LaunchDaemons/com.cloudhome.server.plist
+```
+
+```sh
+sudo rm -rf /opt/cloud_home
+```
+
+### 6. Test data in dev_drive
+
+If you ran Cloud Home without an external drive, it may have kept test files in `/opt/cloud_home/dev_drive`. That folder is removed together with `/opt/cloud_home`, so copy out what you want to keep before you uninstall.
 
 ## After the install
 
