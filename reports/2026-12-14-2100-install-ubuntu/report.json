@@ -73,8 +73,8 @@
             "zh": "`setup-drive.sh`：列出 USB 硬盘、卸载桌面自动挂载、按 exfat / ntfs3 / vfat / ext4 / xfs / btrfs 写 fstab 行（数字 uid/gid）、用 `findmnt --verify` 检查、挂载、写 `RequiresMountsFor` drop-in、重启并以 `cloudhome` 身份试写。可重复运行，绝不格式化，任何失败都会还原 fstab 备份。"
           },
           {
-            "en": "`install.sh` now offers (interactive only) to set `ADMIN_PASSWORD`, `SERVER_HOST=0.0.0.0` and run the drive setup; `--no-prompt` skips them. The release workflow attaches `setup-drive.sh` and its signature.",
-            "zh": "`install.sh` 现在（仅交互时）会询问是否设置 `ADMIN_PASSWORD`、`SERVER_HOST=0.0.0.0` 并运行硬盘向导；`--no-prompt` 可跳过。发布流程会附带 `setup-drive.sh` 及其签名。"
+            "en": "`install.sh` now offers (interactive only) to set the admin password, `SERVER_HOST=0.0.0.0` and run the drive setup; `--no-prompt` skips them. The release workflow attaches `setup-drive.sh` and its signature.",
+            "zh": "`install.sh` 现在（仅交互时）会询问是否设置 管理员密码、`SERVER_HOST=0.0.0.0` 并运行硬盘向导；`--no-prompt` 可跳过。发布流程会附带 `setup-drive.sh` 及其签名。"
           },
           {
             "en": "Docs: the wiki Installation page and Setup \"Install on a device\" come from one source: what you need, one-line install, Prepare the external drive (guided and manual, no editor), `.env` basics, first sign-in, checks with expected output, troubleshooting keyed on real log lines, moving data off `dev_drive`, macOS.",
