@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Uninstall (R-109).** Both installers take `--uninstall` (piped: `curl -fsSL .../install.sh | sudo bash -s -- --uninstall`);
+  it is safe to run twice and on a half-installed box. Linux: stops and removes the service and the
+  `cloud_home.service.d` drop-in, saves `.env` as `/root/cloud_home.env.bak-<time>` (mode 600, only the path is printed),
+  backs up `/etc/fstab`, removes only the lines ending in `# cloud_home` (checked with `findmnt --verify`, backup restored
+  on failure) and unmounts the drive, removes the mount point only if `setup-drive.sh` created it and it is empty, removes
+  `/opt/cloud_home` and the `cloudhome` user and group. macOS: unloads and removes the LaunchDaemon, saves `.env` in the
+  service user's home, removes `/opt/cloud_home`. The `cloud_home_data` folder on the external drive is never touched by
+  default (its location is printed; reinstalling on the same drive picks it up). `--purge-data` deletes it too, but only
+  after the drive label (macOS: volume name) or `DELETE` is typed at the terminal (`/dev/tty`, so the piped form works);
+  without a terminal it refuses and deletes nothing. A drive is never formatted. `--help` now documents all options, and
+  `setup-drive.sh` records the mount points it created (`cloud_home.service.d/created-mount-points`). Covered by
+  `scripts/e2e_install.sh` (install, uninstall, reinstall with data kept, twice, purge refusals, fstab backup and restore).
 - **Guided external-drive setup on Linux (R-108).** New `setup-drive.sh`, attached (signed with the release key) to every
   release: `curl -fsSL .../setup-drive.sh | sudo bash`, or with `--drive /dev/sdb2`, `--mount-point DIR`, `--yes`.
   It lists external drives, unmounts a desktop automount under `/media/<user>/`, backs up `/etc/fstab` and writes one
@@ -47,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   waiting (no database yet).
 
 ### Fixed
+- The macOS installer's final message wrote `$LABEL` directly in front of a full-width bracket, which macOS's bash 3.2 reads as part of the variable name (`unbound variable` under `set -u`); it is now `${LABEL}`.
 - **NTFS and FUSE exFAT drives are detected (R-108).** `ntfs3` is accepted; `fuseblk`, `fuse.exfat` and `exfat-fuse`
   are accepted only after the device is confirmed NTFS or exFAT (boot-sector signature, or udev data when the
   service user cannot read the device). Other FUSE mounts (sshfs, rclone, gvfs) are still refused.

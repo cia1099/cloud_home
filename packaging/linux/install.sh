@@ -217,11 +217,11 @@ USAGE_EOF
       if [ "$NO_SYSTEM" = 0 ]; then
         systemctl disable --now "$UNIT" >/dev/null 2>&1 || true
         if systemctl is-active --quiet "$UNIT" 2>/dev/null; then
-          die "无法停止 $UNIT。请先 systemctl stop cloud_home 再重试；没有删除任何东西。"
+          die "无法停止 ${UNIT}。请先 systemctl stop cloud_home 再重试；没有删除任何东西。"
         fi
       fi
       rm -f "$SYSD/$UNIT"
-      echo "已停止并停用服务，删除 $SYSD/$UNIT。"
+      echo "已停止并停用服务，删除 $SYSD/${UNIT}。"
       DID=1
     fi
 
@@ -254,9 +254,9 @@ USAGE_EOF
     if [ ${#MPS[@]} -gt 0 ]; then
       bak="$FSTAB.cloud_home.bak.$(date +%Y%m%d-%H%M%S)"
       [ ! -e "$bak" ] || bak="$bak-$$"
-      cp -p "$FSTAB" "$bak" || die "无法备份 $FSTAB；没有改动它"
+      cp -p "$FSTAB" "$bak" || die "无法备份 ${FSTAB}；没有改动它"
       grep -v "[[:space:]]$MARK\$" "$FSTAB" > "$TMP/fstab.new" || true
-      cat "$TMP/fstab.new" > "$FSTAB" || { cat "$bak" > "$FSTAB"; die "无法写入 $FSTAB，已还原"; }
+      cat "$TMP/fstab.new" > "$FSTAB" || { cat "$bak" > "$FSTAB"; die "无法写入 ${FSTAB}，已还原"; }
       if ! findmnt --verify --tab-file "$FSTAB" >"$TMP/verify.out" 2>&1; then
         if findmnt --verify --tab-file "$bak" >/dev/null 2>&1; then
           cat "$bak" > "$FSTAB" || echo "还原 $FSTAB 失败！请手动执行：cp $bak $FSTAB" >&2
@@ -310,12 +310,12 @@ USAGE_EOF
     fi
     if [ "$NO_SYSTEM" = 0 ]; then
       if id "$SVC_USER" >/dev/null 2>&1; then
-        userdel "$SVC_USER" || die "无法删除用户 $SVC_USER（它名下还有进程？）。处理后重新运行本命令。"
+        userdel "$SVC_USER" || die "无法删除用户 ${SVC_USER}（它名下还有进程？）。处理后重新运行本命令。"
         echo "已删除用户 ${SVC_USER}。"
         DID=1
       fi
       if getent group "$SVC_USER" >/dev/null 2>&1; then
-        groupdel "$SVC_USER" || die "无法删除组 $SVC_USER。"
+        groupdel "$SVC_USER" || die "无法删除组 ${SVC_USER}。"
         echo "已删除组 ${SVC_USER}。"
         DID=1
       fi

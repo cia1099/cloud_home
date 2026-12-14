@@ -178,7 +178,7 @@ USAGE_EOF
       if [ "$NO_SYSTEM" = 0 ]; then
         launchctl bootout "system/$LABEL" >/dev/null 2>&1 || true
         if launchctl print "system/$LABEL" >/dev/null 2>&1; then
-          die "无法停止 $LABEL。请先 sudo launchctl bootout system/$LABEL 再重试；没有删除任何东西。"
+          die "无法停止 ${LABEL}。请先 sudo launchctl bootout system/$LABEL 再重试；没有删除任何东西。"
         fi
       fi
       rm -f "$PLIST"
@@ -355,7 +355,7 @@ PLIST_EOF
 
   launchctl bootout "system/$LABEL" >/dev/null 2>&1 || true
   launchctl bootstrap system "$PLIST"
-  echo "完成：cloud_home 已安装并启动（launchctl print system/$LABEL），配置在 $ROOT/.env。"
+  echo "完成：cloud_home 已安装并启动（launchctl print system/${LABEL}），配置在 $ROOT/.env。"
   echo "提示：若服务读不了外接硬盘（日志里出现 Operation not permitted），到 系统设置 → 隐私与安全性 → 完全磁盘访问权限，"
   echo "      添加 ${ROOT}/current/cloud_home，然后运行：sudo launchctl kickstart -k system/${LABEL}"
 }

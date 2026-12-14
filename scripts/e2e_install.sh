@@ -146,6 +146,224 @@ wiz_run() {
   RC=$?
 }
 
+# ---- uninstall (R-109) ----
+# Stubs for the one system command the --no-system uninstall still calls (findmnt) plus lsblk (volume label).
+SHIMS="$WORK/shims"
+mkdir -p "$SHIMS"
+shim() { printf '#!/bin/sh\n%s\n' "$2" > "$SHIMS/$1"; chmod +x "$SHIMS/$1"; }
+# findmnt --verify fails on a tab file without a "# cloud_home" line when FAKE_VERIFY_FAIL is set (the file the
+# uninstall writes) and passes on the backup; findmnt -rno SOURCE <dir> reports a mounted drive when FAKE_MOUNTED is set.
+shim findmnt 'case "$1" in
+  --verify) [ -n "$FAKE_VERIFY_FAIL" ] && ! grep -q "# cloud_home" "$3" && { echo "fake: bad line"; exit 1; }; exit 0 ;;
+  *) [ -n "$FAKE_MOUNTED" ] && echo /dev/fake1; exit 0 ;;
+esac'
+shim lsblk '[ -n "$FAKE_LABEL" ] && echo "$FAKE_LABEL"; exit 0'
+UN_FSTAB_BASE='# /etc/fstab
+UUID=sys-uuid-0000 / ext4 errors=remount-ro 0 1
+/dev/other /srv/cloud_home_backup ext4 defaults 0 0'
+UN_ENV=(PATH="$SHIMS:$PATH" UPDATE_ROOT="$WORK/root" FSTAB_FILE="$WORK/etc/fstab" SYSTEMD_DIR="$WORK/etc/systemd"
+  UNINSTALL_BACKUP_DIR="$WORK/bak" LAUNCHD_DIR="$WORK/launchd" VOLUMES_DIR="$WORK/vols")
+# un_run <script> [options]: --uninstall --no-system against $WORK; answers come from $UN_TTY (default: no terminal).
+un_run() {
+  local script="$1"
+  shift
+  OUT="$(env "${UN_ENV[@]}" INSTALL_TTY="${UN_TTY:-$WORK/no-such-tty}" bash "$script" --no-system --uninstall "$@" 2>&1)"
+  RC=$?
+}
+# un_piped <script> [options]: the same as `curl ... | sudo bash -s -- --uninstall [options]`.
+un_piped() {
+  local script="$1"
+  shift
+  OUT="$(cat "$script" | env "${UN_ENV[@]}" INSTALL_TTY="${UN_TTY:-$WORK/no-such-tty}" bash -s -- --no-system --uninstall "$@" 2>&1)"
+  RC=$?
+}
+un_count() { find "$WORK/bak" -type f 2>/dev/null | wc -l | tr -d ' '; }
+un_exists() { if [ -e "$2" ]; then ok "$1"; else bad "$1 (missing: $2)"; fi; }
+un_gone() { if [ ! -e "$2" ]; then ok "$1"; else bad "$1 (still there: $2)"; fi; }
+
+# un_world <name> <script> <good key>: fresh install plus what the system part would have written.
+# Linux: fstab line "# cloud_home", unit, drop-in, created-mount-points, and a drive with data at $UN_MP.
+# macOS: plist and a volume with data under $WORK/vols.
+un_world() {
+  local name="$1" script="$2" good="$3"
+  install "$script" "$good"
+  [ "$RC" = 0 ] || die "un_world: install failed: $OUT"
+  cp "$WORK/root/.env" "$WORK/env.orig"
+  rm -rf "$WORK/etc" "$WORK/bak" "$WORK/launchd" "$WORK/vols" "$WORK/mnt"
+  if [ "$name" = linux ]; then
+    UN_MP="$WORK/mnt/cloud_home"
+    UN_DATA="$UN_MP/cloud_home_data"
+    mkdir -p "$WORK/etc/systemd/cloud_home.service.d" "$UN_DATA"
+    printf '%s\nUUID=AAAA-1111 %s exfat defaults,nofail 0 0 # cloud_home\n' "$UN_FSTAB_BASE" "$UN_MP" > "$WORK/etc/fstab"
+    cp "$WORK/etc/fstab" "$WORK/fstab.orig"
+    echo unit > "$WORK/etc/systemd/cloud_home.service"
+    printf '[Unit]\nRequiresMountsFor=%s\n' "$UN_MP" > "$WORK/etc/systemd/cloud_home.service.d/drive.conf"
+    printf '%s\n' "$UN_MP" > "$WORK/etc/systemd/cloud_home.service.d/created-mount-points"
+  else
+    UN_MP="$WORK/vols/Expansion"
+    UN_DATA="$UN_MP/cloud_home_data"
+    mkdir -p "$WORK/launchd" "$UN_DATA"
+    echo plist > "$WORK/launchd/com.cloudhome.server.plist"
+  fi
+  echo "family photo" > "$UN_DATA/photo.bin"
+}
+un_service_gone() { # <name>
+  if [ "$1" = linux ]; then
+    un_gone "unit file removed" "$WORK/etc/systemd/cloud_home.service"
+    un_gone "drop-in directory removed" "$WORK/etc/systemd/cloud_home.service.d"
+  else
+    un_gone "LaunchDaemon plist removed" "$WORK/launchd/com.cloudhome.server.plist"
+  fi
+}
+un_untouched() { # <name> <description>: a refused or cancelled purge changed nothing
+  un_exists "$2: install root intact" "$WORK/root/current"
+  un_exists "$2: data intact" "$UN_DATA/photo.bin"
+  if [ "$1" = linux ]; then
+    un_exists "$2: unit intact" "$WORK/etc/systemd/cloud_home.service"
+    expect "$2: fstab unchanged" "$(cmp -s "$WORK/etc/fstab" "$WORK/fstab.orig" && echo same || echo changed)" same
+  else
+    un_exists "$2: plist intact" "$WORK/launchd/com.cloudhome.server.plist"
+  fi
+  expect "$2: no .env backup written" "$(un_count)" 0
+}
+
+uninstall_tests() { # uninstall_tests <name> <script> <good key>
+  local name="$1" script="$2" good="$3" before secret ans
+  echo "-- uninstall"
+  FAKE_MOUNTED=1
+  export FAKE_MOUNTED
+  unset FAKE_VERIFY_FAIL FAKE_LABEL
+
+  un_world "$name" "$script" "$good"
+  secret="$(sed -n 's/^JWT_SECRET=//p' "$WORK/env.orig")"
+  un_run "$script"
+  expect "uninstall: exit code" "$RC" 0
+  un_gone "uninstall: install root removed" "$WORK/root"
+  un_service_gone "$name"
+  expect "uninstall: one .env backup" "$(un_count)" 1
+  expect "uninstall: .env backup is a copy of the original" "$(cat "$WORK"/bak/cloud_home.env.bak-* | cmp - "$WORK/env.orig" && echo same)" same
+  expect "uninstall: .env backup mode" "$(perms "$(ls "$WORK"/bak/cloud_home.env.bak-* | head -1)")" 600
+  case "$OUT" in *"$WORK/bak/cloud_home.env.bak-"*) ok "uninstall: prints where the .env copy went" ;; *) bad "uninstall: backup path not printed: $OUT" ;; esac
+  case "$OUT" in *"$secret"*) bad "uninstall: JWT_SECRET leaked into the output" ;; *) ok "uninstall: JWT_SECRET not printed" ;; esac
+  un_exists "uninstall: drive data kept by default" "$UN_DATA/photo.bin"
+  case "$OUT" in *"$UN_DATA"*) ok "uninstall: says where the data is" ;; *) bad "uninstall: data location not printed: $OUT" ;; esac
+  case "$OUT" in *"在同一块硬盘上重新安装"*) ok "uninstall: says a reinstall on the same drive picks the data up" ;; *) bad "uninstall: no reinstall hint: $OUT" ;; esac
+  if [ "$name" = linux ]; then
+    expect "uninstall: no marked fstab line left" "$(grep -c '# cloud_home$' "$WORK/etc/fstab")" 0
+    expect "uninstall: other fstab lines (even ones mentioning cloud_home) untouched" \
+      "$(cat "$WORK/etc/fstab")" "$UN_FSTAB_BASE"
+    expect "uninstall: fstab backup is the original" "$(cat "$WORK"/etc/fstab.cloud_home.bak.* | cmp - "$WORK/fstab.orig" && echo same)" same
+    un_exists "uninstall: non-empty mount point kept" "$UN_MP"
+    case "$OUT" in *"不是空的"*) ok "uninstall: says the mount point is kept because it is not empty" ;; *) bad "uninstall: no mount-point message: $OUT" ;; esac
+  fi
+
+  # Twice: nothing left, nothing to do, no new backup, still exit 0.
+  before="$(un_count)"
+  un_run "$script"
+  expect "uninstall twice: exit code" "$RC" 0
+  case "$OUT" in *无事可做*) ok "uninstall twice: says there is nothing to do" ;; *) bad "uninstall twice: expected 无事可做, got: $OUT" ;; esac
+  expect "uninstall twice: no new backup" "$(un_count)" "$before"
+  un_exists "uninstall twice: drive data still there" "$UN_DATA/photo.bin"
+
+  # Reinstall on the same drive: the data is still there for the new install to find.
+  install "$script" "$good"
+  expect "reinstall after uninstall: exit code" "$RC" 0
+  expect "reinstall after uninstall: current link" "$(readlink "$WORK/root/current")" "versions/$VER"
+  un_exists "reinstall after uninstall: drive data still there" "$UN_DATA/photo.bin"
+
+  # Half-installed: a root without current/.env, nothing else.
+  rm -rf "$WORK/root" "$WORK/etc" "$WORK/bak" "$WORK/launchd"
+  mkdir -p "$WORK/root/versions/0.0.1"
+  un_run "$script"
+  expect "half-installed box: exit code" "$RC" 0
+  un_gone "half-installed box: root removed" "$WORK/root"
+  un_run "$script"
+  case "$OUT" in *无事可做*) ok "half-installed box, second run: nothing to do" ;; *) bad "half-installed box, second run: $OUT" ;; esac
+
+  echo "-- uninstall --purge-data"
+  # No terminal: refuse, delete nothing, exit non-zero (also in the piped form).
+  un_world "$name" "$script" "$good"
+  un_run "$script" --purge-data
+  if [ "$RC" != 0 ]; then ok "purge without terminal: exits non-zero"; else bad "purge without terminal: exit 0"; fi
+  case "$OUT" in *"没有可用的终端"*) ok "purge without terminal: says why" ;; *) bad "purge without terminal: $OUT" ;; esac
+  un_untouched "$name" "purge without terminal"
+  un_piped "$script" --purge-data
+  if [ "$RC" != 0 ]; then ok "piped purge without terminal: exits non-zero"; else bad "piped purge without terminal: exit 0"; fi
+  un_untouched "$name" "piped purge without terminal"
+
+  # Wrong answers cancel before anything is touched.
+  for ans in "" "no" "delete" "yes"; do
+    printf '%s\n' "$ans" > "$WORK/tty"
+    UN_TTY="$WORK/tty" un_run "$script" --purge-data
+    if [ "$RC" != 0 ]; then ok "purge answered '$ans': exits non-zero"; else bad "purge answered '$ans': exit 0"; fi
+    un_untouched "$name" "purge answered '$ans'"
+  done
+  : > "$WORK/tty"
+  UN_TTY="$WORK/tty" un_run "$script" --purge-data
+  un_untouched "$name" "purge with an empty tty"
+
+  # --purge-data alone, or --uninstall with --channel, is a usage error.
+  OUT="$(env "${UN_ENV[@]}" bash "$script" --no-system --purge-data 2>&1)"; RC=$?
+  expect "--purge-data without --uninstall: exit code" "$RC" 2
+  OUT="$(env "${UN_ENV[@]}" bash "$script" --no-system --uninstall --channel beta 2>&1)"; RC=$?
+  expect "--uninstall with --channel: exit code" "$RC" 2
+  un_untouched "$name" "usage errors"
+
+  # DELETE: only cloud_home_data goes; the rest of the drive stays.
+  echo "not ours" > "$UN_MP/vacation.mov"
+  printf 'DELETE\n' > "$WORK/tty"
+  UN_TTY="$WORK/tty" un_run "$script" --purge-data
+  expect "purge DELETE: exit code" "$RC" 0
+  un_gone "purge DELETE: cloud_home_data removed" "$UN_DATA"
+  un_exists "purge DELETE: other files on the drive kept" "$UN_MP/vacation.mov"
+  un_gone "purge DELETE: install root removed" "$WORK/root"
+  case "$OUT" in *"永久删除"*) ok "purge DELETE: says it deleted" ;; *) bad "purge DELETE: $OUT" ;; esac
+
+  # Piped, answered with the drive label / volume name; an emptied drive loses the mount point setup-drive created.
+  un_world "$name" "$script" "$good"
+  FAKE_LABEL=Expansion
+  export FAKE_LABEL
+  printf 'Expansion\n' > "$WORK/tty"
+  UN_TTY="$WORK/tty" un_piped "$script" --purge-data
+  unset FAKE_LABEL
+  expect "piped purge with the label: exit code" "$RC" 0
+  un_gone "piped purge with the label: cloud_home_data removed" "$UN_DATA"
+  un_gone "piped purge with the label: install root removed" "$WORK/root"
+  if [ "$name" = linux ]; then un_gone "purge: empty mount point created by setup-drive removed" "$UN_MP"; fi
+
+  if [ "$name" = linux ]; then
+    echo "-- uninstall: fstab restore"
+    un_world "$name" "$script" "$good"
+    FAKE_VERIFY_FAIL=1
+    export FAKE_VERIFY_FAIL
+    un_run "$script"
+    if [ "$RC" != 0 ]; then ok "bad fstab: exits non-zero"; else bad "bad fstab: exit 0"; fi
+    case "$OUT" in *"还原为备份"*) ok "bad fstab: says it restored the backup" ;; *) bad "bad fstab: $OUT" ;; esac
+    expect "bad fstab: fstab restored byte for byte" "$(cmp -s "$WORK/etc/fstab" "$WORK/fstab.orig" && echo same || echo changed)" same
+    un_exists "bad fstab: install root not removed" "$WORK/root/current"
+    un_exists "bad fstab: data intact" "$UN_DATA/photo.bin"
+    unset FAKE_VERIFY_FAIL
+    un_run "$script"
+    expect "bad fstab fixed, rerun: exit code" "$RC" 0
+    expect "bad fstab fixed, rerun: marked line removed" "$(grep -c '# cloud_home$' "$WORK/etc/fstab")" 0
+    un_gone "bad fstab fixed, rerun: install root removed" "$WORK/root"
+
+    # Drive not mounted: --purge-data cannot see the data, so it refuses instead of silently skipping.
+    un_world "$name" "$script" "$good"
+    unset FAKE_MOUNTED
+    printf 'DELETE\n' > "$WORK/tty"
+    UN_TTY="$WORK/tty" un_run "$script" --purge-data
+    if [ "$RC" != 0 ]; then ok "purge, drive not mounted: exits non-zero"; else bad "purge, drive not mounted: exit 0"; fi
+    un_untouched "$name" "purge, drive not mounted"
+  fi
+  unset FAKE_MOUNTED FAKE_VERIFY_FAIL FAKE_LABEL
+
+  echo "-- --help"
+  OUT="$(bash "$script" --help 2>&1)"; RC=$?
+  expect "--help: exit code" "$RC" 0
+  case "$OUT" in *--uninstall*--purge-data*) ok "--help documents --uninstall and --purge-data" ;; *) bad "--help lacks the uninstall options: $OUT" ;; esac
+}
+
 suite() { # suite <name> <script> <target>
   local name="$1" script="$2" target="$3" good dist="$WORK/dist-$1"
   good="$(cat "$WORK/key-good/pubkey.txt")"
@@ -173,6 +391,8 @@ suite() { # suite <name> <script> <target>
   esac
 
   [ "$name" = linux ] && wizard
+
+  uninstall_tests "$name" "$script" "$good"
 
   echo "-- one-line forms and options"
   local RC_VER=10.0.0-rc.1 dist_rc="$WORK/dist-rc-$name"
