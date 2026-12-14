@@ -66,4 +66,10 @@ The release build refuses to compile when `ui/dist/index.html` is missing or its
 
 ## Uninstalling
 
-Stop and remove the service (`systemctl disable --now cloud_home` and delete `/etc/systemd/system/cloud_home.service` on Linux; `launchctl bootout system/com.cloudhome.server` and delete `/Library/LaunchDaemons/com.cloudhome.server.plist` on macOS), then delete `/opt/cloud_home`. Your files stay on the external drive in `cloud_home_data`.
+One command removes the service, `/opt/cloud_home`, and on Linux the `fstab` line, mount point and `cloudhome` user, and keeps your files on the drive:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh | sudo bash -s -- --uninstall
+```
+
+(`sudo bash install.sh --uninstall` if you already have the script; on macOS use the macOS script.) Add `--purge-data` to delete `cloud_home_data` as well. That asks for confirmation and cannot be undone. Reinstalling on the same drive, moving the drive to another box and the manual steps are in [Setup: Install on a device](Setup-Install-on-a-device#uninstall).
