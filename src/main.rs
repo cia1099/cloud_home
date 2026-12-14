@@ -22,7 +22,6 @@ mod util;
 mod version;
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
@@ -73,7 +72,8 @@ async fn main() -> anyhow::Result<()> {
     let drive_manager = DriveManager::new(config.drive_data_dir.clone());
 
     // 1. 侦测外接硬盘，确定数据盘挂载点。
-    let mount = select_mount(&config)?;
+    let managed = update::is_managed(&config.update_root);
+    let mount = drive::select::acquire_mount(&config, managed).await?;
     tracing::info!(mount = %mount.display(), "{}", crate::log_text!(DriveInUse));
 
     // 2. 准备硬盘目录结构。
@@ -89,12 +89,7 @@ async fn main() -> anyhow::Result<()> {
     // 3. 初始化数据库连接池并运行迁移。
     let db_path = path_resolver::db_path(&data_root);
     // 启动守卫必须在迁移之前：新版本若反复起不来，要在它再次改动数据库前回滚（并还原备份）。
-    update::boot_guard::run(
-        &config.update_root,
-        update::is_managed(&config.update_root),
-        version::VERSION,
-        &db_path,
-    )?;
+    update::boot_guard::run(&config.update_root, managed, version::VERSION, &db_path)?;
     let pool = db::init_pool(&db_path).await.context("初始化数据库失败")?;
     db::run_migrations(&pool).await.context("运行迁移失败")?;
 
@@ -229,29 +224,6 @@ async fn main() -> anyhow::Result<()> {
     }
     tracing::info!("{}", crate::log_text!(ServerStopped));
     Ok(())
-}
-
-/// 选择数据盘挂载点：
-/// 1. 侦测到的外接硬盘（优先含 marker 者）；
-/// 2. 环境变量 `DEV_DRIVE_PATH`（开发环境无外接硬盘时使用）；
-/// 3. 当前目录下的 `./dev_drive`（最后兜底，便于本地开发/测试）。
-fn select_mount(config: &Config) -> anyhow::Result<PathBuf> {
-    let detected = detector::scan(&config.volumes_watch_path, &config.drive_data_dir);
-    if let Some(first) = detected.into_iter().next() {
-        return Ok(first);
-    }
-
-    if let Ok(dev) = std::env::var("DEV_DRIVE_PATH") {
-        let path = PathBuf::from(dev);
-        std::fs::create_dir_all(&path).context("创建 DEV_DRIVE_PATH 失败")?;
-        tracing::warn!(path = %path.display(), "{}", crate::log_text!(DriveFallbackEnv));
-        return Ok(path);
-    }
-
-    let fallback = std::env::current_dir()?.join("dev_drive");
-    std::fs::create_dir_all(&fallback).context("创建 dev_drive 兜底目录失败")?;
-    tracing::warn!(path = %fallback.display(), "{}", crate::log_text!(DriveFallbackDev));
-    Ok(fallback)
 }
 
 /// 将数据盘登记到 drives 表；已存在则更新 last_seen_at，返回 drive_id。
