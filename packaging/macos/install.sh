@@ -25,7 +25,20 @@
 #   --channel stable|beta   发布通道，默认 stable；beta = 最新的 Release（含 -rc 预发布）。写入 .env 的 UPDATE_CHANNEL
 #   --version X.Y.Z[-rc.N]  安装指定版本（可带前缀 v），与 --channel 互斥；带预发布后缀的版本把 UPDATE_CHANNEL 写成 beta，否则 stable
 #   --no-system             只布置目录与文件，不写 launchd（测试用，可非 root）
-# 环境变量（测试用，生产勿设）：UPDATE_ROOT、CLOUD_HOME_BASE_URL、CLOUD_HOME_API_URL、CLOUD_HOME_PUBLIC_KEY（含义同 Linux 版）
+#   --uninstall             卸载（见下文「卸载」），不能与 --channel/--version 同用；可重复运行
+#   --purge-data            只与 --uninstall 一起用：连外接硬盘上的 cloud_home_data 一起永久删除（须在终端里确认）
+#   --help                  显示用法
+#
+# 卸载（--uninstall，需 root；管道形式：curl -fsSL <脚本地址> | sudo bash -s -- --uninstall）：
+#   bootout 并删除 LaunchDaemon plist → 把 .env 另存为服务用户主目录下的 cloud_home.env.bak-<时间>（权限 600，含密钥；
+#   只打印路径，不打印内容）→ 删除 /opt/cloud_home（versions/ update/ logs/ .env dev_drive）。本安装器只建这两样东西：
+#   macOS 上没有 fstab、没有专用用户，所以没有别的要清理。
+#   默认绝不删外接硬盘上的 cloud_home_data（文件、数据库、回收站）：只打印它的位置；在同一块硬盘上重装就会接上。
+#   --purge-data 才会删它，且必须先在终端（读 /dev/tty，管道形式也行）输入卷名或 DELETE；没有终端就拒绝，什么都不删。
+#   绝不格式化硬盘。没装、装了一半、已经卸载过，都会成功退出并说明「无事可做」。
+# 环境变量（测试用，生产勿设）：UPDATE_ROOT、CLOUD_HOME_BASE_URL、CLOUD_HOME_API_URL、CLOUD_HOME_PUBLIC_KEY（含义同 Linux 版）；
+# 卸载另有：INSTALL_TTY（代替 /dev/tty）、LAUNCHD_DIR（代替 /Library/LaunchDaemons）、VOLUMES_DIR（代替 /Volumes）、
+# UNINSTALL_BACKUP_DIR（代替服务用户主目录，存放 .env 备份）。--uninstall 与 --no-system 同用时不检查 root、不调用 launchctl。
 set -euo pipefail
 
 main() {
@@ -35,17 +48,43 @@ main() {
   API_URL="${CLOUD_HOME_API_URL:-https://api.github.com/repos/cia1099/cloud_home/releases?per_page=10}"
   ROOT="${UPDATE_ROOT:-/opt/cloud_home}"
   LABEL="com.cloudhome.server"
-  PLIST="/Library/LaunchDaemons/$LABEL.plist"
+  PLIST="${LAUNCHD_DIR:-/Library/LaunchDaemons}/$LABEL.plist"
   TARGET=aarch64-apple-darwin
   VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
 
   die() { echo "错误: $*" >&2; exit 1; }
   need() { command -v "$1" >/dev/null 2>&1 || die "缺少命令 $1（$2）"; }
 
-  local NO_SYSTEM=0 CHANNEL="" WANT_VERSION=""
+  usage() {
+    cat <<'USAGE_EOF'
+Cloud Home 安装脚本（macOS，Apple 芯片，需 root）
+
+用法：curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- [选项]
+      或  sudo bash install.sh [选项]
+
+安装选项：
+  --channel stable|beta   发布通道，默认 stable；beta = 最新的 Release（含 -rc 预发布）
+  --version X.Y.Z[-rc.N]  安装指定版本，与 --channel 互斥
+  --no-system             只布置目录与文件，不写 launchd（测试用）
+
+卸载：
+  --uninstall             停止并删除 LaunchDaemon 与 /opt/cloud_home；.env 先另存为服务用户主目录下的
+                          cloud_home.env.bak-<时间>。默认不删外接硬盘上的 cloud_home_data，在同一块硬盘上重装会接上。
+                          可重复运行。
+  --purge-data            与 --uninstall 一起用：连 cloud_home_data 一起永久删除；须在终端输入卷名或 DELETE
+                          确认，没有终端就拒绝。绝不格式化硬盘。
+
+  --help                  显示本说明
+USAGE_EOF
+  }
+
+  local NO_SYSTEM=0 UNINSTALL=0 PURGE=0 CHANNEL="" WANT_VERSION=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-system) NO_SYSTEM=1 ;;
+      --uninstall) UNINSTALL=1 ;;
+      --purge-data) PURGE=1 ;;
+      --help | -h) usage; exit 0 ;;
       --channel)
         [ $# -ge 2 ] || { echo "--channel 需要参数（stable 或 beta）" >&2; exit 2; }
         CHANNEL="$2"; shift ;;
@@ -54,10 +93,16 @@ main() {
         [ $# -ge 2 ] || { echo "--version 需要参数（如 0.4.0 或 0.4.0-rc.1）" >&2; exit 2; }
         WANT_VERSION="$2"; shift ;;
       --version=*) WANT_VERSION="${1#--version=}" ;;
-      *) echo "未知选项: $1（可用：--channel stable|beta、--version X.Y.Z[-rc.N]、--no-system）" >&2; exit 2 ;;
+      *) echo "未知选项: $1（用 --help 查看用法）" >&2; exit 2 ;;
     esac
     shift
   done
+  if [ "$PURGE" = 1 ] && [ "$UNINSTALL" = 0 ]; then
+    echo "--purge-data 只能与 --uninstall 一起使用" >&2; exit 2
+  fi
+  if [ "$UNINSTALL" = 1 ] && { [ -n "$CHANNEL" ] || [ -n "$WANT_VERSION" ]; }; then
+    echo "--uninstall 不能与 --channel、--version 同时使用" >&2; exit 2
+  fi
   if [ -n "$CHANNEL" ] && [ -n "$WANT_VERSION" ]; then
     echo "--channel 与 --version 不能同时使用：--version 已经指定了确切的发布" >&2; exit 2
   fi
@@ -75,6 +120,127 @@ main() {
   fi
 
   local SVC_USER="${SUDO_USER:-$(id -un)}"
+
+  # ---- 卸载（--uninstall）。每一步只在确有东西可删时才动手并说明；删不干净就中止、非零退出，再运行一次即可接着做 ----
+  do_uninstall() {
+    local TTY_DEV="${INSTALL_TTY:-/dev/tty}" VOLS="${VOLUMES_DIR:-/Volumes}" DATA_DIR=cloud_home_data
+    local DID=0 d v ans bak home
+    local TARGETS=() KEPT=() CONFIRMED=()
+
+    if [ "$NO_SYSTEM" = 0 ]; then
+      [ "$(id -u)" = 0 ] || die "请用 root 运行（curl -fsSL <脚本地址> | sudo bash -s -- --uninstall）"
+      [ "$(uname -s)" = Darwin ] || die "本脚本只支持 macOS；Linux 见 packaging/linux/"
+    fi
+    case "$ROOT" in
+      / | /Applications | /Library | /System | /Users | /Volumes | /bin | /etc | /opt | /private | /sbin | /tmp | /usr | /var | "")
+        die "安装目录不安全，拒绝删除: ${ROOT:-（空）}" ;;
+      /*) ;;
+      *) die "安装目录必须是绝对路径: $ROOT" ;;
+    esac
+
+    # 硬盘上的数据目录名随 .env 的 DRIVE_DATA_DIR（默认 cloud_home_data）。
+    if [ -f "$ROOT/.env" ]; then
+      v="$(sed -n 's/^DRIVE_DATA_DIR=//p' "$ROOT/.env" | tail -1 | tr -d "'\"")"
+      if [ -n "$v" ]; then DATA_DIR="$v"; fi
+    fi
+    case "$DATA_DIR" in
+      */* | . | ..) die "$ROOT/.env 里的 DRIVE_DATA_DIR 不是单层目录名，拒绝继续: $DATA_DIR" ;;
+    esac
+
+    # 外接卷在 /Volumes/<卷名>；/Volumes 里指向启动盘的符号链接不算。
+    for d in "$VOLS"/*; do
+      if [ -d "$d" ] && [ ! -L "$d" ] && [ -d "$d/$DATA_DIR" ]; then TARGETS+=("$d"); fi
+    done
+
+    # --purge-data：先问清楚再动手。读 /dev/tty（管道形式也行）；没有终端就拒绝。
+    if [ "$PURGE" = 1 ] && [ ${#TARGETS[@]} -gt 0 ]; then
+      if ! { : < "$TTY_DEV"; } 2>/dev/null; then
+        echo "--purge-data 要在终端里输入确认，但没有可用的终端（管道里也需要能读 /dev/tty）。已拒绝，什么都没删。" >&2
+        echo "不带 --purge-data 可以卸载并保留硬盘上的数据。" >&2
+        exit 1
+      fi
+      exec 3< "$TTY_DEV"
+      for d in "${TARGETS[@]}"; do
+        echo "即将永久删除 ${d}/${DATA_DIR}（所有用户的文件、数据库、回收站），无法恢复。" >&2
+        printf '确认请输入卷名 %s 或 DELETE（其它输入一律取消）: ' "$(basename "$d")" >&2
+        IFS= read -r ans <&3 || ans=""
+        if [ "$ans" = DELETE ] || [ "$ans" = "$(basename "$d")" ]; then
+          CONFIRMED+=("$d")
+        else
+          echo "已取消，没有改动任何东西。" >&2
+          exit 1
+        fi
+      done
+    fi
+
+    # 1. 服务
+    if [ -f "$PLIST" ]; then
+      if [ "$NO_SYSTEM" = 0 ]; then
+        launchctl bootout "system/$LABEL" >/dev/null 2>&1 || true
+        if launchctl print "system/$LABEL" >/dev/null 2>&1; then
+          die "无法停止 $LABEL。请先 sudo launchctl bootout system/$LABEL 再重试；没有删除任何东西。"
+        fi
+      fi
+      rm -f "$PLIST"
+      echo "已停止服务并删除 ${PLIST}。"
+      DID=1
+    fi
+
+    # 2. 配置另存（含 JWT_SECRET 等密钥：只打印路径，权限 600；属主给服务用户，好让他自己读到）。
+    if [ -f "$ROOT/.env" ]; then
+      home="${UNINSTALL_BACKUP_DIR:-}"
+      if [ -z "$home" ]; then
+        home="$(dscl . -read "/Users/$SVC_USER" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+        [ -n "$home" ] || home="/var/root"
+      fi
+      bak="$home/cloud_home.env.bak-$(date +%Y%m%d-%H%M%S)"
+      [ ! -e "$bak" ] || bak="$bak-$$"
+      mkdir -p "$home" && ( umask 077; cp "$ROOT/.env" "$bak" ) \
+        || die "无法把 $ROOT/.env 另存到 ${bak}；没有删除安装目录"
+      chmod 600 "$bak"
+      if [ "$(id -u)" = 0 ] && [ "$SVC_USER" != root ]; then chown "$SVC_USER" "$bak"; fi
+      echo "已把配置另存为 ${bak}（权限 600，含密钥，请妥善保管）。重装后把它复制回 ${ROOT}/.env 即可沿用原来的口令与登录状态。"
+      DID=1
+    fi
+
+    # 3. 硬盘上的数据：默认不动；--purge-data 且已确认才删。
+    for d in ${TARGETS[@]+"${TARGETS[@]}"}; do
+      if [ "$PURGE" = 1 ]; then
+        rm -rf "${d:?}/${DATA_DIR:?}"
+        echo "已永久删除 ${d}/${DATA_DIR}。"
+        DID=1
+      else
+        KEPT+=("$d/$DATA_DIR")
+      fi
+    done
+
+    # 4. 安装目录（外接盘在 /Volumes 下，不在这里面）。
+    if [ -e "$ROOT" ] || [ -L "$ROOT" ]; then
+      rm -rf "${ROOT:?}"
+      echo "已删除 ${ROOT}（versions、update、logs、.env、dev_drive）。"
+      DID=1
+    fi
+
+    if [ "$DID" = 0 ]; then
+      echo "没有需要卸载的东西（Cloud Home 没装，或已经卸载干净），无事可做。"
+      return 0
+    fi
+    echo "卸载完成。"
+    if [ "$PURGE" = 1 ] && [ ${#CONFIRMED[@]} -gt 0 ]; then
+      echo "外接硬盘上的数据已按你的确认永久删除。"
+    elif [ ${#KEPT[@]} -gt 0 ]; then
+      for v in "${KEPT[@]}"; do echo "硬盘上的数据原样保留（文件、数据库、回收站）：$v"; done
+      echo "在同一块硬盘上重新安装 Cloud Home，会自动接上这些数据；要彻底删除请用 --uninstall --purge-data。"
+    else
+      echo "外接硬盘上的 ${DATA_DIR} 文件夹没有被删除（卸载不碰硬盘上的数据）。在同一块硬盘上重新安装会自动接上。"
+    fi
+  }
+
+  if [ "$UNINSTALL" = 1 ]; then
+    do_uninstall
+    return 0
+  fi
+
   if [ "$NO_SYSTEM" = 0 ]; then
     [ "$(id -u)" = 0 ] || die "请用 root 运行（curl -fsSL <脚本地址> | sudo bash）"
     [ "$(uname -s)" = Darwin ] || die "本脚本只支持 macOS；Linux 见 packaging/linux/"
