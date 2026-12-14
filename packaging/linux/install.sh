@@ -15,6 +15,9 @@
 #   --version X.Y.Z[-rc.N]  安装指定版本（可带前缀 v），与 --channel 互斥；带预发布后缀的版本把 UPDATE_CHANNEL 写成 beta，否则 stable
 #   --no-system             只布置目录与文件，不建用户、不写 systemd（测试用，可非 root）
 #   --no-prompt             全新安装结束后不做交互询问（脚本化安装用；没有终端时本来就不询问）
+#   --uninstall             卸载（见下文「卸载」），不能与 --channel/--version 同用；可重复运行
+#   --purge-data            只与 --uninstall 一起用：连外接硬盘上的 cloud_home_data 一起永久删除（须在终端里确认）
+#   --help                  显示用法
 #
 # 交互向导（仅全新安装、且有终端时；读 /dev/tty 而不是 stdin，所以 curl ... | sudo bash 也能用；每项默认「否」）：
 #   1. 设置管理员口令 ADMIN_PASSWORD（read -s 输入两遍，不回显、不进命令行参数、不打印；.env 保持 600）
@@ -23,12 +26,26 @@
 #      验签通过才运行（等价于 sudo bash setup-drive.sh，不带参数）。1、2 在服务启动前写进 .env；
 #      3 在服务启动后运行（它会重启服务）。以后随时可单独运行 setup-drive.sh。
 # .env 里已有的键会被替换，不会重复。
+#
+# 卸载（--uninstall，需 root；管道形式：curl -fsSL <脚本地址> | sudo bash -s -- --uninstall）：
+#   停止并停用服务 → 把 .env 另存为 /root/cloud_home.env.bak-<时间>（权限 600，含密钥；只打印路径，不打印内容）
+#   → 备份 /etc/fstab，只删行尾标记 "# cloud_home" 的行（setup-drive.sh 写的），findmnt --verify 不通过就还原备份
+#   → 卸载该挂载点；挂载点目录只有 setup-drive.sh 当初新建、且现在是空的才删 → 删除 /opt/cloud_home
+#   （versions/ update/ logs/ .env dev_drive）→ 删 systemd 服务文件与 drop-in cloud_home.service.d → 删用户与组 cloudhome
+#   → daemon-reload。
+#   默认绝不删外接硬盘上的 cloud_home_data（文件、数据库、回收站）：只打印它的位置；在同一块硬盘上重装就会接上。
+#   --purge-data 才会删它，且必须先在终端（读 /dev/tty，管道形式也行）输入硬盘卷标或 DELETE；没有终端就拒绝，什么都不删。
+#   绝不格式化硬盘。没装、装了一半、已经卸载过，都会成功退出并说明「无事可做」。
 # 环境变量（测试用，生产勿设）：
 #   UPDATE_ROOT            安装根目录，默认 /opt/cloud_home（与程序的同名配置一致）
 #   CLOUD_HOME_BASE_URL    代替 https://github.com/cia1099/cloud_home/releases（其下为 latest/download、download/<tag>）
 #   CLOUD_HOME_API_URL     代替 GitHub 的 Release 列表接口（--channel beta 用）
 #   CLOUD_HOME_PUBLIC_KEY  覆盖内置公钥
-#   INSTALL_TTY            代替 /dev/tty 作为交互输入（配合 --no-system 可在测试里触发向导）
+#   INSTALL_TTY            代替 /dev/tty 作为交互输入（配合 --no-system 可在测试里触发向导；卸载的确认也读它）
+#   FSTAB_FILE             代替 /etc/fstab（卸载用）
+#   SYSTEMD_DIR            代替 /etc/systemd/system（卸载用）
+#   UNINSTALL_BACKUP_DIR   代替 /root，存放 .env 备份（卸载用）
+# --uninstall 与 --no-system 同用时：不检查 root，不调用 systemctl / umount / userdel / groupdel，只处理上面几个路径与安装目录。
 set -euo pipefail
 
 main() {
@@ -47,11 +64,38 @@ main() {
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
   }
 
-  local NO_SYSTEM=0 NO_PROMPT=0 CHANNEL="" WANT_VERSION=""
+  usage() {
+    cat <<'USAGE_EOF'
+Cloud Home 安装脚本（Linux，需 root）
+
+用法：curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- [选项]
+      或  sudo bash install.sh [选项]
+
+安装选项：
+  --channel stable|beta   发布通道，默认 stable；beta = 最新的 Release（含 -rc 预发布）
+  --version X.Y.Z[-rc.N]  安装指定版本，与 --channel 互斥
+  --no-prompt             全新安装结束后不做交互询问
+  --no-system             只布置目录与文件，不建用户、不写 systemd（测试用）
+
+卸载：
+  --uninstall             停止并删除服务、/opt/cloud_home、fstab 里标记 "# cloud_home" 的行、用户 cloudhome；
+                          .env 先另存为 /root/cloud_home.env.bak-<时间>。默认不删外接硬盘上的 cloud_home_data，
+                          在同一块硬盘上重装会接上。可重复运行。
+  --purge-data            与 --uninstall 一起用：连 cloud_home_data 一起永久删除；须在终端输入硬盘卷标或 DELETE
+                          确认，没有终端就拒绝。绝不格式化硬盘。
+
+  --help                  显示本说明
+USAGE_EOF
+  }
+
+  local NO_SYSTEM=0 NO_PROMPT=0 UNINSTALL=0 PURGE=0 CHANNEL="" WANT_VERSION=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-system) NO_SYSTEM=1 ;;
       --no-prompt) NO_PROMPT=1 ;;
+      --uninstall) UNINSTALL=1 ;;
+      --purge-data) PURGE=1 ;;
+      --help | -h) usage; exit 0 ;;
       --channel)
         [ $# -ge 2 ] || { echo "--channel 需要参数（stable 或 beta）" >&2; exit 2; }
         CHANNEL="$2"; shift ;;
@@ -60,10 +104,16 @@ main() {
         [ $# -ge 2 ] || { echo "--version 需要参数（如 0.4.0 或 0.4.0-rc.1）" >&2; exit 2; }
         WANT_VERSION="$2"; shift ;;
       --version=*) WANT_VERSION="${1#--version=}" ;;
-      *) echo "未知选项: $1（可用：--channel stable|beta、--version X.Y.Z[-rc.N]、--no-prompt、--no-system）" >&2; exit 2 ;;
+      *) echo "未知选项: $1（用 --help 查看用法）" >&2; exit 2 ;;
     esac
     shift
   done
+  if [ "$PURGE" = 1 ] && [ "$UNINSTALL" = 0 ]; then
+    echo "--purge-data 只能与 --uninstall 一起使用" >&2; exit 2
+  fi
+  if [ "$UNINSTALL" = 1 ] && { [ -n "$CHANNEL" ] || [ -n "$WANT_VERSION" ]; }; then
+    echo "--uninstall 不能与 --channel、--version 同时使用" >&2; exit 2
+  fi
   if [ -n "$CHANNEL" ] && [ -n "$WANT_VERSION" ]; then
     echo "--channel 与 --version 不能同时使用：--version 已经指定了确切的发布" >&2; exit 2
   fi
@@ -78,6 +128,218 @@ main() {
       || { echo "--version 格式应为 X.Y.Z 或 X.Y.Z-rc.N，收到: $WANT_VERSION" >&2; exit 2; }
     # 带预发布后缀的版本，后续更新也要能收到预发布。
     case "$WANT_VERSION" in *-*) CHANNEL=beta ;; esac
+  fi
+
+  # ---- 卸载（--uninstall）。每一步只在确有东西可删时才动手并说明；删不干净就中止、非零退出，再运行一次即可接着做 ----
+  do_uninstall() {
+    local FSTAB="${FSTAB_FILE:-/etc/fstab}" SYSD="${SYSTEMD_DIR:-/etc/systemd/system}"
+    local UNIT=cloud_home.service MARK="# cloud_home" TTY_DEV="${INSTALL_TTY:-/dev/tty}"
+    local BACKUP_DIR="${UNINSTALL_BACKUP_DIR:-/root}" DATA_DIR=cloud_home_data
+    local DID=0 l mp src label ans v bak ts created
+    local MPS=() TARGETS=() KEPT=()
+
+    if [ "$NO_SYSTEM" = 0 ]; then
+      [ "$(id -u)" = 0 ] || die "请用 root 运行（curl -fsSL <脚本地址> | sudo bash -s -- --uninstall）"
+      [ "$(uname -s)" = Linux ] || die "本脚本只支持 Linux；macOS 见 packaging/macos/"
+      need systemctl "需要 systemd"
+    fi
+    case "$ROOT" in
+      / | /bin | /boot | /dev | /etc | /home | /lib | /opt | /proc | /root | /run | /sbin | /sys | /tmp | /usr | /var | "")
+        die "安装目录不安全，拒绝删除: ${ROOT:-（空）}" ;;
+      /*) ;;
+      *) die "安装目录必须是绝对路径: $ROOT" ;;
+    esac
+    TMP="$(mktemp -d)"
+    trap 'rm -rf "$TMP"' EXIT
+
+    # 硬盘上的数据目录名随 .env 的 DRIVE_DATA_DIR（默认 cloud_home_data）。
+    if [ -f "$ROOT/.env" ]; then
+      v="$(sed -n 's/^DRIVE_DATA_DIR=//p' "$ROOT/.env" | tail -1 | tr -d "'\"")"
+      if [ -n "$v" ]; then DATA_DIR="$v"; fi
+    fi
+    case "$DATA_DIR" in
+      */* | . | ..) die "$ROOT/.env 里的 DRIVE_DATA_DIR 不是单层目录名，拒绝继续: $DATA_DIR" ;;
+    esac
+
+    # setup-drive.sh 写的 fstab 行（行尾标记 "# cloud_home"）→ 挂载点。
+    if [ -f "$FSTAB" ]; then
+      while IFS= read -r l; do
+        mp="$(printf '%s\n' "$l" | awk '{print $2}')"
+        case "$mp" in
+          / | "") ;;
+          /*) MPS+=("$mp") ;;
+        esac
+      done < <(grep -E "[[:space:]]$MARK\$" "$FSTAB" || true)
+    fi
+
+    # 硬盘上现存的数据目录：只有挂着才看得见。--purge-data 要删的是挂着的那些。
+    for mp in ${MPS[@]+"${MPS[@]}"}; do
+      src="$(findmnt -rno SOURCE "$mp" 2>/dev/null || true)"
+      if [ -n "$src" ] && [ -d "$mp/$DATA_DIR" ]; then
+        TARGETS+=("$mp")
+      elif [ "$PURGE" = 1 ] && [ -z "$src" ]; then
+        echo "硬盘还没挂载在 ${mp}，看不到上面的 ${DATA_DIR}。请接好硬盘、mount $mp 后重试，或去掉 --purge-data（不删数据）。没有改动任何东西。" >&2
+        exit 1
+      fi
+    done
+
+    # --purge-data：先问清楚再动手。读 /dev/tty（管道形式也行）；没有终端就拒绝。
+    local CONFIRMED=()
+    if [ "$PURGE" = 1 ] && [ ${#TARGETS[@]} -gt 0 ]; then
+      if ! { : < "$TTY_DEV"; } 2>/dev/null; then
+        echo "--purge-data 要在终端里输入确认，但没有可用的终端（管道里也需要能读 /dev/tty）。已拒绝，什么都没删。" >&2
+        echo "不带 --purge-data 可以卸载并保留硬盘上的数据。" >&2
+        exit 1
+      fi
+      exec 3< "$TTY_DEV"
+      for mp in "${TARGETS[@]}"; do
+        src="$(findmnt -rno SOURCE "$mp" 2>/dev/null || true)"
+        label=""
+        if command -v lsblk >/dev/null 2>&1; then label="$(lsblk -no LABEL "$src" 2>/dev/null | head -1 || true)"; fi
+        echo "即将永久删除 ${mp}/${DATA_DIR}（所有用户的文件、数据库、回收站），无法恢复。" >&2
+        if [ -n "$label" ]; then
+          printf '确认请输入硬盘卷标 %s 或 DELETE（其它输入一律取消）: ' "$label" >&2
+        else
+          printf '确认请输入 DELETE（其它输入一律取消）: ' >&2
+        fi
+        IFS= read -r ans <&3 || ans=""
+        if [ "$ans" = DELETE ] || { [ -n "$label" ] && [ "$ans" = "$label" ]; }; then
+          CONFIRMED+=("$mp")
+        else
+          echo "已取消，没有改动任何东西。" >&2
+          exit 1
+        fi
+      done
+    fi
+
+    # 1. 服务
+    if [ -f "$SYSD/$UNIT" ]; then
+      if [ "$NO_SYSTEM" = 0 ]; then
+        systemctl disable --now "$UNIT" >/dev/null 2>&1 || true
+        if systemctl is-active --quiet "$UNIT" 2>/dev/null; then
+          die "无法停止 ${UNIT}。请先 systemctl stop cloud_home 再重试；没有删除任何东西。"
+        fi
+      fi
+      rm -f "$SYSD/$UNIT"
+      echo "已停止并停用服务，删除 $SYSD/${UNIT}。"
+      DID=1
+    fi
+
+    # 2. 配置另存（含 JWT_SECRET 等密钥：只打印路径，权限 600）。
+    if [ -f "$ROOT/.env" ]; then
+      ts="$(date +%Y%m%d-%H%M%S)"
+      bak="$BACKUP_DIR/cloud_home.env.bak-$ts"
+      [ ! -e "$bak" ] || bak="$bak-$$"
+      mkdir -p "$BACKUP_DIR" && ( umask 077; cp "$ROOT/.env" "$bak" ) \
+        || die "无法把 $ROOT/.env 另存到 ${bak}；没有删除安装目录"
+      chmod 600 "$bak"
+      echo "已把配置另存为 ${bak}（权限 600，含密钥，请妥善保管）。重装后把它复制回 ${ROOT}/.env 即可沿用原来的口令与登录状态。"
+      DID=1
+    fi
+
+    # 3. 硬盘上的数据：默认不动；--purge-data 且已确认才删。
+    for mp in ${TARGETS[@]+"${TARGETS[@]}"}; do
+      if [ "$PURGE" = 1 ]; then
+        rm -rf "${mp:?}/${DATA_DIR:?}"
+        echo "已永久删除 ${mp}/${DATA_DIR}。"
+        DID=1
+      else
+        KEPT+=("$mp/$DATA_DIR")
+      fi
+    done
+
+    # 4. fstab：先备份，只删带标记的行，findmnt --verify 不通过就还原；再卸载。
+    created=""
+    if [ -f "$SYSD/$UNIT.d/created-mount-points" ]; then created="$(cat "$SYSD/$UNIT.d/created-mount-points")"; fi
+    if [ ${#MPS[@]} -gt 0 ]; then
+      bak="$FSTAB.cloud_home.bak.$(date +%Y%m%d-%H%M%S)"
+      [ ! -e "$bak" ] || bak="$bak-$$"
+      cp -p "$FSTAB" "$bak" || die "无法备份 ${FSTAB}；没有改动它"
+      grep -v "[[:space:]]$MARK\$" "$FSTAB" > "$TMP/fstab.new" || true
+      cat "$TMP/fstab.new" > "$FSTAB" || { cat "$bak" > "$FSTAB"; die "无法写入 ${FSTAB}，已还原"; }
+      if ! findmnt --verify --tab-file "$FSTAB" >"$TMP/verify.out" 2>&1; then
+        if findmnt --verify --tab-file "$bak" >/dev/null 2>&1; then
+          cat "$bak" > "$FSTAB" || echo "还原 $FSTAB 失败！请手动执行：cp $bak $FSTAB" >&2
+          echo "findmnt --verify 对新 fstab 的报告：" >&2
+          sed 's/^/  /' "$TMP/verify.out" >&2
+          die "删掉 cloud_home 行后的 fstab 没通过 findmnt --verify，已把 $FSTAB 还原为备份 ${bak}。没有继续卸载。"
+        fi
+        echo "提示：$FSTAB 里本来就有 findmnt --verify 报告的问题（与本脚本无关），无法用它判断结果，继续。"
+      fi
+      echo "已备份 $FSTAB → ${bak}，并删掉其中标记 \"$MARK\" 的 ${#MPS[@]} 行。"
+      DID=1
+      for mp in "${MPS[@]}"; do
+        if [ "$NO_SYSTEM" = 0 ] && [ -n "$(findmnt -rno SOURCE "$mp" 2>/dev/null || true)" ]; then
+          if ! umount "$mp"; then
+            cat "$bak" > "$FSTAB" || echo "还原 $FSTAB 失败！请手动执行：cp $bak $FSTAB" >&2
+            die "无法卸载 ${mp}：有程序（或文件管理器）在使用。已把 $FSTAB 还原为备份，关掉占用后重新运行本命令。"
+          fi
+          echo "已卸载 ${mp}。"
+        fi
+      done
+    fi
+
+    # 5. 挂载点目录：只删 setup-drive.sh 当初新建的、且现在是空的（rmdir 本身就不删非空目录）。
+    for mp in $created; do
+      [ -d "$mp" ] || continue
+      if [ "$NO_SYSTEM" = 0 ] && [ -n "$(findmnt -rno SOURCE "$mp" 2>/dev/null || true)" ]; then continue; fi
+      if rmdir "$mp" 2>/dev/null; then echo "已删除空的挂载点目录 ${mp}。"; DID=1
+      else echo "挂载点目录 $mp 不是空的，保留。"; fi
+    done
+
+    # 6. 安装目录。若硬盘还挂在里面，绝不递归删除。
+    for mp in ${MPS[@]+"${MPS[@]}"}; do
+      case "$mp/" in
+        "$ROOT"/*)
+          if [ -n "$(findmnt -rno SOURCE "$mp" 2>/dev/null || true)" ]; then
+            die "$mp 仍挂载在安装目录 $ROOT 里，拒绝递归删除（会误删硬盘数据）。请先 umount $mp 再重试。"
+          fi ;;
+      esac
+    done
+    if [ -e "$ROOT" ] || [ -L "$ROOT" ]; then
+      rm -rf "${ROOT:?}"
+      echo "已删除 ${ROOT}（versions、update、logs、.env、dev_drive）。"
+      DID=1
+    fi
+
+    # 7. systemd drop-in 与服务用户
+    if [ -d "$SYSD/$UNIT.d" ]; then
+      rm -rf "${SYSD:?}/$UNIT.d"
+      echo "已删除 $SYSD/$UNIT.d。"
+      DID=1
+    fi
+    if [ "$NO_SYSTEM" = 0 ]; then
+      if id "$SVC_USER" >/dev/null 2>&1; then
+        userdel "$SVC_USER" || die "无法删除用户 ${SVC_USER}（它名下还有进程？）。处理后重新运行本命令。"
+        echo "已删除用户 ${SVC_USER}。"
+        DID=1
+      fi
+      if getent group "$SVC_USER" >/dev/null 2>&1; then
+        groupdel "$SVC_USER" || die "无法删除组 ${SVC_USER}。"
+        echo "已删除组 ${SVC_USER}。"
+        DID=1
+      fi
+      if [ "$DID" = 1 ]; then systemctl daemon-reload; fi
+    fi
+
+    if [ "$DID" = 0 ]; then
+      echo "没有需要卸载的东西（Cloud Home 没装，或已经卸载干净），无事可做。"
+      return 0
+    fi
+    echo "卸载完成。"
+    if [ "$PURGE" = 1 ] && [ ${#CONFIRMED[@]} -gt 0 ]; then
+      echo "外接硬盘上的数据已按你的确认永久删除。"
+    elif [ ${#KEPT[@]} -gt 0 ]; then
+      for v in "${KEPT[@]}"; do echo "硬盘上的数据原样保留（文件、数据库、回收站）：$v"; done
+      echo "在同一块硬盘上重新安装 Cloud Home 并运行 setup-drive.sh，会自动接上这些数据；要彻底删除请用 --uninstall --purge-data。"
+    else
+      echo "外接硬盘上的 ${DATA_DIR} 文件夹没有被删除（卸载不碰硬盘上的数据）。在同一块硬盘上重新安装并运行 setup-drive.sh 会自动接上。"
+    fi
+  }
+
+  if [ "$UNINSTALL" = 1 ]; then
+    do_uninstall
+    return 0
   fi
 
   if [ "$NO_SYSTEM" = 0 ]; then

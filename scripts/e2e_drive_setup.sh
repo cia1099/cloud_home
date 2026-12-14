@@ -114,6 +114,12 @@ expect "drop-in 内容" "$(cat "$WORK/etc/systemd/cloud_home.service.d/drive.con
 RequiresMountsFor=$MP"
 has "daemon-reload 与重启" "$(cat "$CALLS")" "systemctl daemon-reload"
 has "重启服务" "$(cat "$CALLS")" "systemctl restart cloud_home.service"
+expect "记下挂载点是脚本新建的（卸载据此删空目录）" "$(cat "$WORK/etc/systemd/cloud_home.service.d/created-mount-points")" "$MP"
+run -- --drive /dev/sdb1 --mount-point "$MP" --yes
+expect "再运行不重复记录" "$(grep -c . "$WORK/etc/systemd/cloud_home.service.d/created-mount-points")" 1
+new_env; lsblk_with exfat ""; mkdir -p "$MP"
+run -- --drive /dev/sdb1 --mount-point "$MP" --yes
+if [ ! -e "$WORK/etc/systemd/cloud_home.service.d/created-mount-points" ]; then ok "挂载点本来就在：不记录，卸载时不会删它"; else bad "挂载点本来就在却被记成新建"; fi
 new_env; lsblk_with exfat ""
 run -- --drive /dev/sdb1 --mount-point "$MP" --yes
 case "$(cat "$CALLS")" in *"restart"*) bad "没有 unit 文件却重启" ;; *) ok "没有 unit 文件则不重启" ;; esac
@@ -193,6 +199,7 @@ has "cloudhome 写不进去: 打印失败的命令" "$OUT" "失败的命令: sud
 unchanged "cloudhome 写不进去"
 has "cloudhome 写不进去: 卸载刚挂的盘" "$(cat "$CALLS")" "umount $MP"
 if [ ! -e "$WORK/etc/systemd/cloud_home.service.d/drive.conf" ]; then ok "失败时没有留下 drop-in"; else bad "失败后仍有 drop-in"; fi
+if [ ! -e "$MP" ]; then ok "失败时删掉刚建的空挂载点"; else bad "失败后留下了刚建的挂载点"; fi
 
 echo "== 交互选盘"
 new_env; lsblk_with exfat ""

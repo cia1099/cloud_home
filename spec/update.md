@@ -63,6 +63,16 @@ Linux 脚本在全新安装且有终端时（读 `/dev/tty`，管道安装也行
 让 `cloudhome` 用户可读写）。`install.sh` 的向导会下载它并**验签通过才运行**；也可单独
 `curl -fsSL <release>/setup-drive.sh | sudo bash -s -- --drive /dev/sdb2`。它不属于 OTA 更新内容，更新器不碰它。
 测试：`scripts/e2e_drive_setup.sh`（桩）与 `scripts/e2e_install.sh`。
+setup-drive.sh 新建挂载点目录时，把路径记进 `cloud_home.service.d/created-mount-points`（一行一个），卸载据此判断哪些空目录可删。
+
+卸载：两个安装脚本都支持 `--uninstall`（管道：`curl -fsSL <脚本地址> | sudo bash -s -- --uninstall`），可重复运行。
+Linux：停用并删除服务与 drop-in 目录 → `.env` 另存为 `/root/cloud_home.env.bak-<时间>`（600，只打印路径）→ 备份 `/etc/fstab`
+（`/etc/fstab.cloud_home.bak.<时间>`），只删行尾 `# cloud_home` 的行，`findmnt --verify` 不通过就还原 → 卸载该挂载点；挂载点目录仅当
+`created-mount-points` 里有它且为空才删 → 删 `/opt/cloud_home` → 删用户与组 `cloudhome` → daemon-reload。macOS：bootout 并删 plist →
+`.env` 另存到服务用户主目录的 `cloud_home.env.bak-<时间>` → 删 `/opt/cloud_home`（没有 fstab、没有专用用户）。
+默认不碰外接硬盘上的 `cloud_home_data`，只打印位置；`--purge-data` 才删，且须在终端输入硬盘卷标（macOS：卷名）或 `DELETE`，
+没有终端就拒绝，什么都不删。绝不格式化硬盘。测试钩子：`FSTAB_FILE`、`SYSTEMD_DIR`、`UNINSTALL_BACKUP_DIR`、`INSTALL_TTY`、
+macOS 另有 `LAUNCHD_DIR`、`VOLUMES_DIR`；`--no-system` 下不调用 systemctl/umount/userdel/launchctl。
 数据库备份在数据盘 `backups/`（保留最近 2 份）。
 
 ## 配置（.env）

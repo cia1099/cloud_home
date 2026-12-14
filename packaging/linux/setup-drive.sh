@@ -74,7 +74,7 @@ main() {
     esac
   done
 
-  local LINES_FILE="" TMP BACKUP="" FSTAB_CHANGED=0 STOPPED=0 MOUNTED_BY_US=0 DROPIN_CREATED=0
+  local LINES_FILE="" TMP BACKUP="" FSTAB_CHANGED=0 STOPPED=0 MOUNTED_BY_US=0 DROPIN_CREATED=0 MP_CREATED=0
   TMP="$(mktemp -d)" || { echo "错误: 无法创建临时目录" >&2; exit 1; }
   trap 'rm -rf "$TMP"' EXIT
 
@@ -96,6 +96,7 @@ main() {
     if [ "$MOUNTED_BY_US" = 1 ]; then
       umount "$MP" >/dev/null 2>&1 && echo "已卸载 ${MP}（脚本刚挂上的）。" >&2
     fi
+    if [ "$MP_CREATED" = 1 ]; then rmdir "$MP" 2>/dev/null; fi
     if [ "$DROPIN_CREATED" = 1 ]; then
       rm -f "$SYSD/$UNIT.d/drive.conf"
       rmdir "$SYSD/$UNIT.d" 2>/dev/null
@@ -271,6 +272,7 @@ main() {
   if [ -s "$TMP/fstab.new" ] && [ -n "$(tail -c1 "$TMP/fstab.new")" ]; then printf '\n' >> "$TMP/fstab.new"; fi
   printf '%s\n' "$LINE" >> "$TMP/fstab.new"
 
+  if [ ! -d "$MP" ]; then MP_CREATED=1; fi
   mkdir -p "$MP" || fail "无法创建挂载点 $MP"
 
   local NEED_REMOUNT=0
@@ -350,6 +352,10 @@ main() {
   say "已写 ${dropin}（RequiresMountsFor=${MP}：硬盘没挂上时服务不会启动）。"
   systemctl daemon-reload || fail "systemctl daemon-reload 失败"
   DROPIN_CREATED=0
+  # 记下「挂载点目录是本脚本新建的」，install.sh --uninstall 据此决定要不要删这个（空）目录。
+  if [ "$MP_CREATED" = 1 ] && ! grep -qxF "$MP" "$SYSD/$UNIT.d/created-mount-points" 2>/dev/null; then
+    printf '%s\n' "$MP" >> "$SYSD/$UNIT.d/created-mount-points" || fail "无法写入 $SYSD/$UNIT.d/created-mount-points"
+  fi
 
   if [ -f "$SYSD/$UNIT" ]; then
     if systemctl restart "$UNIT"; then
