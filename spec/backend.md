@@ -1071,8 +1071,10 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | 项目 | 说明 |
 |------|------|
 | 扫描根目录 | `/media/` 和 `/run/media/`（udisks2 自动挂载位置） |
-| 挂载验证 | 解析 `/proc/mounts`，过滤外部存储文件系统类型 |
-| 允许的文件系统类型 | `vfat`、`ntfs`、`exfat`、`ext4`、`btrfs`、`xfs` |
+| 挂载验证 | 解析 `/proc/mounts`（解析与 IO 分离，`src/drive/linux_mounts.rs`），只认 `/media`、`/run/media` 之下 1–2 层的挂载点 |
+| 直接接受的文件系统类型 | `vfat`、`ntfs`、`ntfs3`（内核 NTFS 驱动）、`exfat`、`ext4`、`btrfs`、`xfs` |
+| 需确认的 FUSE 类型 | `fuseblk`、`fuse.exfat`、`exfat-fuse`：设备必须是 `/dev/` 块设备，且读得到首扇区时偏移 3 处为 `NTFS    ` / `EXFAT   `；服务用户读不了设备时改看 `/run/udev/data/b<主>:<次>` 的 `ID_FS_TYPE=ntfs|exfat`；都无法确认则拒绝。其余 FUSE（sshfs、rclone、gvfs 等）一律拒绝 |
+| 可用性校验 | 通过上述判定的挂载点还要对服务用户 `access(R|W|X)` 通过；看得见但用不了的挂载点、读不了的 `/media/<user>` 等目录，记 `error` 日志（失败路径 + OS 错误 + 指向 wiki Installation 页 “Prepare the external drive” 一节），不再静默跳过 |
 | 实时监控 | `notify::RecommendedWatcher`（inotify）监控 `/media/` 和 `/run/media/` |
 
 ### 共同行为
@@ -1080,6 +1082,9 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 - `DriveManager` 持有 `Arc<RwLock<Option<PathBuf>>>`，卸载时设为 None
 - 硬盘不可用时所有写操作返回 `503 DRIVE_UNAVAILABLE`
 - 多个外接硬盘同时挂载时，优先使用含 `.cloud_home_marker` 的硬盘
+- **启动选盘**（`src/drive/select.rs`）：
+  - 开发（`UPDATE_ROOT/current` 不是符号链接）：侦测不到时用 `DEV_DRIVE_PATH`，再不行用 `./dev_drive`（仅开发）。
+  - 一体机（`UPDATE_ROOT/current` 是符号链接）：**绝不**回退到 `DEV_DRIVE_PATH` 或 `./dev_drive`。进程等待硬盘：每 5 秒重扫，每 30 秒最多一条 `warn`（首条立即输出，附带每个不可用硬盘的 `error`）；等待期间在 `SERVER_HOST:SERVER_PORT` 上由一个极小监听器对所有请求回 `503 DRIVE_UNAVAILABLE`（统一错误信封，带 `Connection: close`），硬盘出现后释放端口并走正常启动。数据库在硬盘上，所以等待期间没有数据库、没有聊天服务，**无法发送聊天告警**（硬盘缺失只体现在日志与 503 上）。
 
 ### 硬盘目录结构
 

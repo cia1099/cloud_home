@@ -224,6 +224,8 @@ catalog! {
     ServerStopped, "main.stopped", "Cloud Home backend stopped", "Cloud Home 后端已停止";
     DriveFallbackEnv, "main.drive_fallback_env", "No external drive detected, using DEV_DRIVE_PATH", "未侦测到外接硬盘，使用 DEV_DRIVE_PATH";
     DriveFallbackDev, "main.drive_fallback_dev", "No external drive detected, falling back to ./dev_drive (development only)", "未侦测到外接硬盘，使用 ./dev_drive 兜底（仅供开发）";
+    DriveUnusable, "main.drive_unusable", "A drive is visible but the service user cannot use it (needs read, write and access); see the wiki Installation page, section 'Prepare the external drive': https://github.com/cia1099/cloud_home/wiki/Installation", "看得到硬盘但服务用户无法使用（需要可读、可写、可进入）；见 wiki Installation 页的 'Prepare the external drive' 一节：https://github.com/cia1099/cloud_home/wiki/Installation";
+    DriveWaiting, "main.drive_waiting", "No usable external drive yet: waiting for one (installed appliance never falls back to ./dev_drive); answering 503 DRIVE_UNAVAILABLE meanwhile", "还没有可用的外接硬盘：等待中（已安装的一体机绝不回退到 ./dev_drive）；期间所有请求返回 503 DRIVE_UNAVAILABLE";
 
     // 账户审批
     AccountApproved, "user.approval.approved", "Account approval: approved", "账户审批：approved";

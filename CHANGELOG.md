@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+<<<<<<< HEAD
 ### Added
 - **One-command install (R-107).** `curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash`
   now works: both installers (`packaging/linux/install.sh`, `packaging/macos/install.sh`) run their whole body from one
@@ -21,6 +22,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   until then use `--version` or `--channel beta`, see the wiki Installation page.
 - `scripts/e2e_install.sh` covers the piped form, both channels, `--version`, bad options, truncated scripts and bad
   signatures under every option (212 checks).
+=======
+### Changed
+- **An installed appliance now waits for its drive instead of running on the system disk (R-108).**
+  When `UPDATE_ROOT/current` is a symlink and no usable drive is found, the server never falls back to
+  `DEV_DRIVE_PATH` or `./dev_drive`. It rescans every 5 s, logs one warning every 30 s, and answers every request
+  with `503 DRIVE_UNAVAILABLE` (the usual error envelope) until a drive appears, then starts normally.
+  Development runs (no `current` symlink) keep both fallbacks. Not marked Breaking: the 503 error code already
+  existed, and no endpoint answer changes once the server is up. The drive-missing chat alert is not sent while
+  waiting (no database yet).
+
+### Fixed
+- **NTFS and FUSE exFAT drives are detected (R-108).** `ntfs3` is accepted; `fuseblk`, `fuse.exfat` and `exfat-fuse`
+  are accepted only after the device is confirmed NTFS or exFAT (boot-sector signature, or udev data when the
+  service user cannot read the device). Other FUSE mounts (sshfs, rclone, gvfs) are still refused.
+- **A visible drive the service user cannot use is reported, not skipped silently (R-108).** A mount or directory
+  under `/media` or `/run/media` that is unreadable or unwritable now logs an error with the path, the OS error and
+  a pointer to the wiki Installation page, section "Prepare the external drive".
+>>>>>>> agent/R-108-drive-detect
 
 ## [0.4.0-rc.1] - 2026-12-14
 
