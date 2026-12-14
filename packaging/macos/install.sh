@@ -4,6 +4,17 @@
 # 服务用 launchd LaunchDaemon（KeepAlive），以执行 sudo 的登录用户运行（不另建系统用户）。
 # 需要 minisign：brew install minisign。已安装（current 存在）则不覆盖。
 #
+# 外接硬盘与权限（R-108 调研结论，未在带外接盘的真机上逐项验证，如与实测不符请以实测为准）：
+#   - 不存在 Linux 那种「桌面自动挂载给了别的用户」的问题：服务以 sudo 的调用用户（通常就是登录用户）运行，
+#     macOS 把外接盘挂在 /Volumes/<卷名>，exFAT/FAT/NTFS 等无 Unix 属主的卷对登录用户本来就可读写，
+#     APFS/HFS+ 外接卷默认「忽略属主」。所以不需要 fstab、也没有等价的 setup-drive 脚本。
+#   - 真正可能挡住的是 TCC（隐私保护）：访问「可移除卷宗」受系统隐私控制。LaunchDaemon 没有图形会话，
+#     不会弹出授权询问（旧提示里说的「弹窗允许」对守护进程并不成立），无授权时表现为读写外接盘报
+#     「Operation not permitted」。解法：系统设置 → 隐私与安全性 → 完全磁盘访问权限，把 /opt/cloud_home/current/cloud_home
+#     加进去（点 + 后用 Cmd+Shift+G 输入路径），再 sudo launchctl kickstart -k system/com.cloudhome.server。
+#   - 在线更新会换 versions/<ver>/ 下的二进制；授权是否跨版本保留取决于 macOS 对该路径/签名的记录，更新后若
+#     又读不了外接盘，需重新授权一次。文档页应写明这一点。
+#
 # 选项：--no-system  只布置目录与文件，不写 launchd（测试用，可非 root）
 # 环境变量（测试用，生产勿设）：UPDATE_ROOT、CLOUD_HOME_BASE_URL、CLOUD_HOME_PUBLIC_KEY（含义同 Linux 版）
 set -euo pipefail
@@ -87,7 +98,7 @@ else
 fi
 
 if [ "$NO_SYSTEM" = 1 ]; then
-  echo "完成（--no-system）：已布置 $ROOT，未写 launchd。"
+  echo "完成（--no-system）：已布置 ${ROOT}，未写 launchd。"
   exit 0
 fi
 
@@ -119,5 +130,6 @@ chmod 644 "$PLIST"
 
 launchctl bootout "system/$LABEL" >/dev/null 2>&1 || true
 launchctl bootstrap system "$PLIST"
-echo "完成：cloud_home 已安装并启动（launchctl print system/$LABEL），配置在 $ROOT/.env。"
-echo "提示：首次访问外接硬盘时 macOS 可能弹出「可移除卷宗」权限询问，需允许。"
+echo "完成：cloud_home 已安装并启动（launchctl print system/${LABEL}），配置在 $ROOT/.env。"
+echo "提示：若服务读不了外接硬盘（日志里出现 Operation not permitted），到 系统设置 → 隐私与安全性 → 完全磁盘访问权限，"
+echo "      添加 $ROOT/current/cloud_home，然后运行：sudo launchctl kickstart -k system/$LABEL"

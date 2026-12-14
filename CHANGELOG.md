@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Guided external-drive setup on Linux (R-108).** New `setup-drive.sh`, attached (signed with the release key) to every
+  release: `curl -fsSL .../setup-drive.sh | sudo bash`, or with `--drive /dev/sdb2`, `--mount-point DIR`, `--yes`.
+  It lists external drives, unmounts a desktop automount under `/media/<user>/`, backs up `/etc/fstab` and writes one
+  UUID-keyed line (exfat, ntfs via ntfs3, vfat, ext4, xfs, btrfs; numeric `uid`/`gid` of `cloudhome`), mounts it, checks
+  that `cloudhome` can create and delete a file, and adds a systemd drop-in `RequiresMountsFor=` so the service never
+  starts without the drive. It never formats a drive, is safe to run twice, and restores the fstab backup on any failure.
+  `install.sh` now offers, on a fresh interactive install, to set the admin password (`ADMIN_PASSWORD`), allow LAN access
+  (`SERVER_HOST=0.0.0.0`) and run the drive setup (downloaded and signature-checked first); `--no-prompt` turns this off.
+  macOS needs no equivalent; its install script now documents the Full Disk Access step for external volumes.
+
 ## [0.4.0-rc.1] - 2026-12-14
 
 ### Breaking

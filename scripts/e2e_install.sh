@@ -59,6 +59,58 @@ refused() { # refused <description> <expected message fragment>
 }
 perms() { stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1"; }
 
+# wizard: the Linux installer's interactive wizard; answers come from a file standing in
+# for /dev/tty (INSTALL_TTY). The signed setup-drive.sh is served by the mirror; run as non-root it stops at
+# "请用 root", which proves it was fetched, verified and executed.
+wizard() {
+  local pw="s3cret-pass-word" env_file="$WORK/root/.env"
+  cp "$REPO/packaging/linux/setup-drive.sh" "$MIRROR/setup-drive.sh"
+  minisign -S -s "$WORK/key-good/key.sec" -m "$MIRROR/setup-drive.sh" -x "$MIRROR/setup-drive.sh.minisig" >/dev/null || die "sign failed"
+
+  echo "-- wizard"
+  wiz_run 'y\n%s\n%s\ny\ny\n' "$pw" "$pw"
+  expect "wizard: exit code" "$RC" 0
+  expect "wizard: ADMIN_PASSWORD written once" "$(grep -c '^ADMIN_PASSWORD=' "$env_file")" 1
+  expect "wizard: ADMIN_PASSWORD value" "$(sed -n 's/^ADMIN_PASSWORD=//p' "$env_file")" "'$pw'"
+  expect "wizard: SERVER_HOST replaced, not duplicated" "$(grep -c '^SERVER_HOST=' "$env_file")" 1
+  expect "wizard: SERVER_HOST value" "$(sed -n 's/^SERVER_HOST=//p' "$env_file")" 0.0.0.0
+  expect "wizard: .env mode" "$(perms "$env_file")" 600
+  expect "wizard: JWT_SECRET kept" "$(grep -c '^JWT_SECRET=' "$env_file")" 1
+  case "$OUT" in *"$pw"*) bad "wizard: password leaked into the output" ;; *) ok "wizard: password not printed" ;; esac
+  case "$OUT" in *"请用 root"*) ok "wizard: setup-drive.sh fetched, verified and run" ;; *) bad "wizard: setup-drive.sh did not run: $OUT" ;; esac
+
+  wiz_run 'y\nshort\nlong-enough-1\nlong-enough-2\nlong-enough-3\nlong-enough-3\nn\nn\n'
+  expect "wizard retry: password finally set" "$(sed -n 's/^ADMIN_PASSWORD=//p' "$env_file")" "'long-enough-3'"
+  expect "wizard retry: LAN not enabled on 'n'" "$(sed -n 's/^SERVER_HOST=//p' "$env_file")" 127.0.0.1
+  case "$OUT" in *"至少 8 位"*) ok "wizard retry: short password rejected" ;; *) bad "wizard retry: no length message" ;; esac
+  case "$OUT" in *"两次不一致"*) ok "wizard retry: mismatch rejected" ;; *) bad "wizard retry: no mismatch message" ;; esac
+
+  wiz_run 'n\nn\nn\n'
+  expect "wizard: all 'n' leaves .env without ADMIN_PASSWORD" "$(grep -c '^ADMIN_PASSWORD=' "$env_file")" 0
+
+  minisign -S -s "$WORK/key-other/key.sec" -m "$MIRROR/setup-drive.sh" -x "$MIRROR/setup-drive.sh.minisig" >/dev/null || die "sign failed"
+  wiz_run 'n\nn\ny\n'
+  case "$OUT" in *"setup-drive.sh 签名校验失败"*) ok "wizard: setup-drive.sh signed by another key is refused" ;; *) bad "wizard: bad signature not caught: $OUT" ;; esac
+  case "$OUT" in *"请用 root"*) bad "wizard: unverified setup-drive.sh was run" ;; *) ok "wizard: unverified script not executed" ;; esac
+
+  wiz_run 'y\ny\ny\n' --no-prompt
+  expect "no-prompt: .env has no ADMIN_PASSWORD" "$(grep -c '^ADMIN_PASSWORD=' "$env_file")" 0
+  case "$OUT" in *"[y/N]"*) bad "no-prompt: still asked" ;; *) ok "no-prompt: asks nothing" ;; esac
+  rm -f "$MIRROR/setup-drive.sh" "$MIRROR/setup-drive.sh.minisig"
+}
+# wiz_run <printf format of the answers> [printf args... | --no-prompt]: fresh root, answers via INSTALL_TTY; sets OUT, RC.
+wiz_run() {
+  local fmt="$1" extra=()
+  shift
+  [ "${1:-}" = --no-prompt ] && { extra=(--no-prompt); shift; }
+  rm -rf "$WORK/root"
+  # shellcheck disable=SC2059
+  printf "$fmt" "$@" > "$WORK/tty"
+  OUT="$(INSTALL_TTY="$WORK/tty" UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL" \
+    CLOUD_HOME_PUBLIC_KEY="$(cat "$WORK/key-good/pubkey.txt")" bash "$REPO/packaging/linux/install.sh" --no-system ${extra[@]+"${extra[@]}"} 2>&1)"
+  RC=$?
+}
+
 suite() { # suite <name> <script> <target>
   local name="$1" script="$2" target="$3" good dist="$WORK/dist-$1"
   good="$(cat "$WORK/key-good/pubkey.txt")"
@@ -84,6 +136,8 @@ suite() { # suite <name> <script> <target>
     *不覆盖*) ok "rerun: existing install is not overwritten" ;;
     *) bad "rerun: expected the 'not overwritten' message, got: $OUT" ;;
   esac
+
+  [ "$name" = linux ] && wizard
 
   echo "-- refusals"
   python3 -I - "$MIRROR/manifest.json" <<'PY'

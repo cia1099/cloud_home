@@ -5,10 +5,20 @@
 # 布局与在线更新器完全一致（spec/update.md），装好后更新器自动启用。已安装（current 存在）则不覆盖。
 #
 # 选项：--no-system  只布置目录与文件，不建用户、不写 systemd（测试用，可非 root）
+#       --no-prompt  全新安装结束后不做交互询问（脚本化安装用；没有终端时本来就不询问）
+#
+# 交互向导（仅全新安装、且有终端时；读 /dev/tty，所以 curl ... | sudo bash 也能用；每项默认「否」）：
+#   1. 设置管理员口令 ADMIN_PASSWORD（read -s 输入两遍，不回显、不进命令行参数、不打印；.env 保持 600）
+#   2. 允许局域网访问：SERVER_HOST=0.0.0.0（默认只监听本机）
+#   3. 设置外接硬盘：从同一个发布下载 setup-drive.sh 与 setup-drive.sh.minisig，用与清单相同的公钥
+#      验签通过才运行（等价于 sudo bash setup-drive.sh，不带参数）。1、2 在服务启动前写进 .env；
+#      3 在服务启动后运行（它会重启服务）。以后随时可单独运行 setup-drive.sh。
+# .env 里已有的键会被替换，不会重复。
 # 环境变量（测试用，生产勿设）：
 #   UPDATE_ROOT            安装根目录，默认 /opt/cloud_home（与程序的同名配置一致）
 #   CLOUD_HOME_BASE_URL    用本地镜像代替 GitHub 最新发布
 #   CLOUD_HOME_PUBLIC_KEY  覆盖内置公钥
+#   INSTALL_TTY            代替 /dev/tty 作为交互输入（配合 --no-system 可在测试里触发向导）
 set -euo pipefail
 
 # 必须与 src/update/mod.rs 的 PUBLIC_KEY 一致（有单元测试守护）。
@@ -18,9 +28,11 @@ ROOT="${UPDATE_ROOT:-/opt/cloud_home}"
 SVC_USER="cloudhome"
 
 NO_SYSTEM=0
+NO_PROMPT=0
 for arg in "$@"; do
   case "$arg" in
     --no-system) NO_SYSTEM=1 ;;
+    --no-prompt) NO_PROMPT=1 ;;
     *) echo "未知选项: $arg" >&2; exit 2 ;;
   esac
 done
@@ -51,6 +63,71 @@ sha256_of() {
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# ---- 交互向导的辅助函数（只在全新安装且有终端时用到）----
+TTY_DEV="${INSTALL_TTY:-/dev/tty}"
+PROMPTS=0
+# --no-system 是测试模式：只有显式给了 INSTALL_TTY 才询问，免得测试脚本在开发者的终端上弹提示。
+if [ "$NO_PROMPT" = 0 ] && { [ "$NO_SYSTEM" = 0 ] || [ -n "${INSTALL_TTY:-}" ]; } && { : < "$TTY_DEV"; } 2>/dev/null; then
+  PROMPTS=1
+  exec 3< "$TTY_DEV" # 只打开一次，之后都从 fd 3 读（测试里的答案文件才会逐行前进）
+fi
+ask_yes() { # ask_yes <问题>：默认否
+  local a=""
+  printf '%s [y/N] ' "$1" >&2
+  IFS= read -r a <&3 || a=""
+  case "$a" in y | Y | yes | YES) return 0 ;; *) return 1 ;; esac
+}
+# set_env_key <键> <值>：替换 .env 里的该键（没有则追加）。值只经环境变量传给 awk，不进命令行参数；
+# 写回用重定向到原文件，保持其属主与 600 权限。
+set_env_key() {
+  ENV_KEY="$1" ENV_VAL="$2" awk '
+    BEGIN { k = ENVIRON["ENV_KEY"]; v = ENVIRON["ENV_VAL"] }
+    index($0, k "=") == 1 { if (!done) { print k "=" v; done = 1 } next }
+    { print }
+    END { if (!done) print k "=" v }
+  ' "$ROOT/.env" > "$TMP/env.new" && cat "$TMP/env.new" > "$ROOT/.env"
+  local rc=$?
+  rm -f "$TMP/env.new"
+  return $rc
+}
+prompt_admin_password() {
+  local p1="" p2=""
+  while :; do
+    printf '管理员口令（至少 8 位，不含单引号和反斜杠；直接回车跳过）: ' >&2
+    IFS= read -rs p1 <&3 || p1=""
+    echo >&2
+    if [ -z "$p1" ]; then
+      echo "已跳过，未设置管理员口令（之后可在 $ROOT/.env 里添加 ADMIN_PASSWORD）。"
+      return 0
+    fi
+    case "$p1" in
+      *"'"* | *'\'*) echo "口令不能含单引号或反斜杠，请重输。" >&2; continue ;;
+    esac
+    if [ "${#p1}" -lt 8 ]; then echo "至少 8 位，请重输。" >&2; continue; fi
+    printf '再输一遍确认: ' >&2
+    IFS= read -rs p2 <&3 || p2=""
+    echo >&2
+    if [ "$p1" != "$p2" ]; then echo "两次不一致，请重输。" >&2; continue; fi
+    set_env_key ADMIN_PASSWORD "'$p1'" || die "写入 $ROOT/.env 失败"
+    echo "已设置管理员口令（保存在 $ROOT/.env，权限 600）。"
+    return 0
+  done
+}
+# 下载 setup-drive.sh 与签名，验签通过才运行；失败只提示，不影响已完成的安装。
+run_drive_setup() {
+  if curl -fsSL "$BASE_URL/setup-drive.sh" -o "$TMP/setup-drive.sh" \
+    && curl -fsSL "$BASE_URL/setup-drive.sh.minisig" -o "$TMP/setup-drive.sh.minisig"; then
+    if minisign -Vm "$TMP/setup-drive.sh" -x "$TMP/setup-drive.sh.minisig" -P "$PUBLIC_KEY" >/dev/null; then
+      bash "$TMP/setup-drive.sh" || echo "硬盘设置没有完成（原因见上）。修好后可再运行：sudo bash setup-drive.sh" >&2
+    else
+      echo "setup-drive.sh 签名校验失败，已跳过硬盘设置。" >&2
+    fi
+  else
+    echo "无法从 $BASE_URL 下载 setup-drive.sh，已跳过硬盘设置。" >&2
+  fi
+}
+
+FRESH=0
 if [ -L "$ROOT/current" ]; then
   echo "已安装（current -> $(readlink "$ROOT/current")），升级请用在线更新；不覆盖。"
 else
@@ -95,14 +172,26 @@ else
       } > "$ROOT/.env"
     )
   fi
+  FRESH=1
+
+  # 6. 交互向导（口令、局域网）：在服务启动前写进 .env。
+  if [ "$PROMPTS" = 1 ]; then
+    echo
+    if ask_yes "现在设置管理员口令 ADMIN_PASSWORD（用于在线更新等运维操作）？"; then prompt_admin_password; fi
+    if ask_yes "允许局域网内的其它设备访问（SERVER_HOST=0.0.0.0）？默认只监听本机"; then
+      set_env_key SERVER_HOST 0.0.0.0 || die "写入 $ROOT/.env 失败"
+      echo "已设置 SERVER_HOST=0.0.0.0。"
+    fi
+  fi
 fi
 
 if [ "$NO_SYSTEM" = 1 ]; then
-  echo "完成（--no-system）：已布置 $ROOT，未建用户、未写服务。"
+  echo "完成（--no-system）：已布置 ${ROOT}，未建用户、未写服务。"
+  if [ "$FRESH" = 1 ] && [ "$PROMPTS" = 1 ] && ask_yes "现在设置外接硬盘？"; then run_drive_setup; fi
   exit 0
 fi
 
-# 6. 系统用户、属主、服务。更新器要在安装目录里写 versions/ 与 update/，所以整个目录归 cloudhome。
+# 7. 系统用户、属主、服务。更新器要在安装目录里写 versions/ 与 update/，所以整个目录归 cloudhome。
 id "$SVC_USER" >/dev/null 2>&1 \
   || useradd --system --home-dir "$ROOT" --shell /usr/sbin/nologin "$SVC_USER"
 chown -R "$SVC_USER:$SVC_USER" "$ROOT"
@@ -129,4 +218,14 @@ UNIT_EOF
 systemctl daemon-reload
 systemctl enable --now cloud_home.service
 echo "完成：cloud_home 已安装并启动（systemctl status cloud_home），配置在 $ROOT/.env。"
-echo "提示：服务以 $SVC_USER 运行，外接硬盘的挂载点须对该用户可写（如 exFAT 用 uid= 挂载选项）。"
+echo "提示：服务以 $SVC_USER 运行，外接硬盘的挂载点须对该用户可写。"
+if [ "$FRESH" = 1 ] && [ "$PROMPTS" = 1 ]; then
+  echo
+  if ask_yes "现在设置外接硬盘（引导式，不会格式化硬盘）？"; then
+    run_drive_setup
+  else
+    echo "以后随时可运行：curl -fsSL $BASE_URL/setup-drive.sh | sudo bash"
+  fi
+else
+  echo "外接硬盘设置：curl -fsSL $BASE_URL/setup-drive.sh | sudo bash"
+fi

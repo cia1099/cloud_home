@@ -97,6 +97,9 @@ jobs:
           umask 077
           printf '%s\n' "$MINISIGN_SECRET_KEY" > "$RUNNER_TEMP/minisign.key"
           minisign -S -s "$RUNNER_TEMP/minisign.key" -m dist/manifest.json
+          # setup-drive.sh (R-108): install.sh downloads it and refuses to run it without this signature.
+          cp packaging/linux/setup-drive.sh dist/setup-drive.sh
+          minisign -S -s "$RUNNER_TEMP/minisign.key" -m dist/setup-drive.sh
           rm -f "$RUNNER_TEMP/minisign.key"
           ls -l dist
 
@@ -111,4 +114,5 @@ jobs:
           case "$GITHUB_REF_NAME" in *-*) flags="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" $flags \
             --title "$GITHUB_REF_NAME" --notes-file notes.md \
-            dist/*.tar.gz dist/manifest.json dist/manifest.json.minisig
+            dist/*.tar.gz dist/manifest.json dist/manifest.json.minisig \
+            dist/setup-drive.sh dist/setup-drive.sh.minisig

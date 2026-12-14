@@ -43,7 +43,15 @@ $UPDATE_ROOT (默认 /opt/cloud_home)
 目标的 sha256 校验 `cloud_home-<ver>-<target>.tar.gz`，只解出 `cloud_home`、跑 `--self-test`，然后布置上述目录并
 生成 `.env`（随机 `JWT_SECRET`）。整个安装目录归服务用户所有，因为更新器要在其中写 `versions/` 与 `update/`。
 脚本解析清单依赖 `scripts/make_manifest.py` 的 `json.dumps(indent=2)` 输出格式。已有 `current` 时脚本不覆盖。
-测试用钩子：`--no-system`、`UPDATE_ROOT`、`CLOUD_HOME_BASE_URL`、`CLOUD_HOME_PUBLIC_KEY`，生产勿设。
+测试用钩子：`--no-system`、`UPDATE_ROOT`、`CLOUD_HOME_BASE_URL`、`CLOUD_HOME_PUBLIC_KEY`、`INSTALL_TTY`，生产勿设。
+Linux 脚本在全新安装且有终端时（`--no-prompt` 可关）还会询问：管理员口令（`ADMIN_PASSWORD`）、局域网访问
+（`SERVER_HOST=0.0.0.0`）、外接硬盘设置。
+
+发布资产除安装包与 `manifest.json(.minisig)` 外还有 `setup-drive.sh` 与 `setup-drive.sh.minisig`（由 release 工作流用
+同一把密钥签名）：Linux 外接硬盘向导（`packaging/linux/setup-drive.sh`，写 `/etc/fstab` 一行与
+`cloud_home.service.d/drive.conf` 的 `RequiresMountsFor`，让 `cloudhome` 用户可读写）。`install.sh` 的向导会下载它并
+**验签通过才运行**；也可单独 `curl -fsSL <release>/setup-drive.sh | sudo bash -s -- --drive /dev/sdb2`。
+它不属于 OTA 更新内容，更新器不碰它。测试：`scripts/e2e_drive_setup.sh`（桩）与 `scripts/e2e_install.sh`。
 数据库备份在数据盘 `backups/`（保留最近 2 份）。
 
 ## 配置（.env）

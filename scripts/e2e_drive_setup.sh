@@ -101,8 +101,8 @@ for spec in "exfat exfat $OPT_FAT" "ntfs ntfs3 $OPT_FAT" "vfat vfat $OPT_FAT" "e
   has "$1: 挂载了" "$(cat "$CALLS")" "mount $MP"
   has "$1: 输出 OK" "$OUT" "OK："
   case "$1" in
-    ext4 | xfs | btrfs) has "$1: chown 挂载点" "$OUT" "属主设为 cloudhome" ;;
-    *) case "$OUT" in *属主设为*) bad "$1: 不该 chown" ;; *) ok "$1: 不 chown（属主由挂载选项决定）" ;; esac ;;
+    ext4 | xfs | btrfs) has "$1: chown 挂载点" "$(cat "$CALLS")" "chown cloudhome:cloudhome $MP" ;;
+    *) case "$(cat "$CALLS")" in *chown*) bad "$1: 不该 chown" ;; *) ok "$1: 不 chown（属主由挂载选项决定）" ;; esac ;;
   esac
 done
 
