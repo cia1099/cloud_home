@@ -86,6 +86,8 @@ Components and their `data`:
 | `tests` | `note?`; from the report's own `tests.json` (waffle, one square per test) |
 | `timeline` | `limit?` (default 8); newest commits and releases up to the report time |
 | `callouts` | `items: [{tone: "risk|block|info", title, text}]` |
+| `table` | `columns: [text]`, `rows: [[text, ...]]` (every row has exactly as many cells as `columns`, else the build fails), `first_col_header?` (default true: the first cell of a row is its header). Real `<table>` in a sideways-scrolling box; `code` and **bold** allowed in cells |
+| `copybox` | `items: [{label?: {en,zh}, text: string}]`; `text` is plain (HTML-escaped, line breaks kept, one language only). Each box has a Copy button (clipboard API, falls back to select + `execCommand`) that shows "Copied" for 2 s |
 | `gallery` | `shots: [{src, alt, title, build?, theme?, language?, wide?}]` with `src` relative to the report folder (png, jpeg, webp, svg); lightbox included |
 | `compare` | `before, after` (images), `before_label, after_label, alt` |
 | `walkthrough` | `steps: [{title, caption, media: {src, poster?, alt?}}]`, `duration_ms?`; `src` may be an animated WebP/PNG or `.mp4`/`.webm` (the server must answer `Range`) |

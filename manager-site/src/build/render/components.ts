@@ -5,6 +5,7 @@ import type { Approval } from '../approvals.ts';
 import type { Report } from '../reports.ts';
 import { planned, type Area, type Counts, type Requirement } from '../spec.ts';
 import type { EventType, Site, SiteEvent } from '../site.ts';
+import { asArray, asBi, asObject, asString, optBi } from '../util.ts';
 import { al, alBi, bi, D, esc, fmt, plainBi, t, T } from './html.ts';
 
 /** Segments in the order they fill a ring or bar, with the chart colour token each one uses. */
@@ -96,6 +97,52 @@ export function checks(items: { name: Bi; state: 'ok' | 'warn' | 'neutral'; deta
 export function callout(tone: 'risk' | 'block' | 'info', title: Bi, text: Bi, i = 0): string {
   const icon: IconName = tone === 'block' ? 'lock' : tone === 'risk' ? 'warn' : 'info';
   return `<div class="callout ${tone} rv" style="--rd:${i}">${ic(icon)}<div><h4>${bi(title)}</h4><p>${bi(text)}</p></div></div>`;
+}
+
+export interface TableData {
+  columns: Bi[];
+  rows: Bi[][];
+  firstColHeader: boolean;
+}
+
+export function parseTable(d: Record<string, unknown>, w: string): TableData {
+  const columns = asArray(d.columns, `${w}: columns`).map((c, i) => asBi(c, `${w}.columns[${i}]`));
+  if (!columns.length) throw new Error(`${w}: columns must not be empty`);
+  const rows = asArray(d.rows, `${w}: rows`).map((r, i) => {
+    const cells = asArray(r, `${w}.rows[${i}]`).map((c, j) => asBi(c, `${w}.rows[${i}][${j}]`));
+    if (cells.length !== columns.length) throw new Error(`${w}.rows[${i}]: has ${cells.length} cells but there are ${columns.length} columns`);
+    return cells;
+  });
+  if (d.first_col_header !== undefined && typeof d.first_col_header !== 'boolean') throw new Error(`${w}: first_col_header must be true or false`);
+  return { columns, rows, firstColHeader: d.first_col_header !== false };
+}
+
+/** A real table in a horizontally scrollable wrapper; cells wrap, the first column is a row header. */
+export function dataTable(tb: TableData): string {
+  const head = tb.columns.map((c) => `<th scope="col">${bi(c)}</th>`).join('');
+  const body = tb.rows.map((r) => `<tr>${r.map((c, j) => (j === 0 && tb.firstColHeader ? `<th scope="row">${bi(c)}</th>` : `<td>${bi(c)}</td>`)).join('')}</tr>`).join('');
+  return `<div class="dtable rv" tabindex="0" role="region" ${al('ui.table')}><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+export interface CopyItem {
+  label?: Bi;
+  text: string;
+}
+
+export function parseCopybox(d: Record<string, unknown>, w: string): CopyItem[] {
+  const items = asArray(d.items, `${w}: items`).map((x, i) => {
+    const o = asObject(x, `${w}.items[${i}]`);
+    return { label: optBi(o.label, `${w}.items[${i}].label`), text: asString(o.text, `${w}.items[${i}].text`) };
+  });
+  if (!items.length) throw new Error(`${w}: items must not be empty`);
+  return items;
+}
+
+/** Plain text in a readable box with a Copy button; src/client/copybox.ts does the copying. */
+export function copybox(items: CopyItem[]): string {
+  return `<div class="stack">${items
+    .map((it, i) => `<div class="copybox rv" style="--rd:${i}">${it.label ? `<div class="cb-l">${plainBi(it.label)}</div>` : ''}<div class="cb-t">${esc(it.text)}</div><button class="btn btn-neutral cb-b" type="button" data-copy>${ic('copy')}<span aria-live="polite"><span class="cb-a">${t('action.copy')}</span><span class="cb-d">${t('action.copied')}</span></span></button></div>`)
+    .join('')}</div>`;
 }
 
 export function emptyFrame(title: Bi, text: Bi, extra = ''): string {

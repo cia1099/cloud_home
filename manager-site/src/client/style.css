@@ -242,6 +242,18 @@ details.tbl table { margin-top:8px; font-size:0.8125rem; border-collapse:collaps
 .rcard h3 { font-size:1.1875rem; line-height:1.25; letter-spacing:-.018em; } .rcard p { margin:0; color:var(--text-2); font-size:0.9375rem; line-height:1.45; }
 .rcard .more { margin-top:auto; padding-top:8px; color:var(--accent); font-size:0.875rem; font-weight:500; display:flex; align-items:center; gap:4px; }
 
+/* table */
+.dtable { margin-top:16px; overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:var(--r-l); background:var(--surface); box-shadow:var(--sh-1); }
+.dtable table { width:100%; min-width:560px; border-collapse:collapse; font-size:0.9375rem; }
+.dtable th, .dtable td { padding:12px 16px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.dtable thead th { background:var(--surface-2); color:var(--text-2); font-size:0.8125rem; font-weight:600; }
+.dtable tbody tr:last-child > * { border-bottom:0; }
+.dtable tbody th { font-weight:600; background:var(--surface); position:sticky; left:0; min-width:7.5rem; }
+/* copybox */
+.copybox { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:16px 18px; border-radius:var(--r-l); background:var(--surface); box-shadow:var(--sh-1); }
+.cb-l { font-size:0.8125rem; font-weight:600; color:var(--text-2); }
+.cb-t { align-self:stretch; padding:12px 14px; border-radius:var(--r-m); background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; font-size:0.9375rem; line-height:1.55; }
+.cb-d { display:none; } .cb-b[data-done] .cb-a { display:none; } .cb-b[data-done] .cb-d { display:inline; }
 /* callout */
 .callout { display:flex; gap:14px; padding:18px 20px; border-radius:var(--r-l); background:var(--co-bg); color:var(--text); box-shadow: inset 3px 0 0 var(--co-fg); }
 .callout .ic { color:var(--co-fg); margin-top:2px; } .callout h4 { font-size:0.9375rem; font-weight:600; margin-bottom:2px; } .callout p { margin:0; font-size:0.9375rem; color:var(--text); text-wrap:pretty; }
