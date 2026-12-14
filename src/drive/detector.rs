@@ -2,17 +2,39 @@
 //!
 //! macOS 扫描 `/Volumes/`，Linux 扫描 `/media/` 与 `/run/media/`。
 //! 对外暴露统一接口 [`scan`] 和 [`watch_roots`]。
+//!
+//! Linux 的挂载表解析与文件系统判定在 `linux_mounts`；服务用户读不了或写不了的硬盘
+//! 不会被静默忽略，而是作为 [`DriveProblem`] 随扫描结果返回，由调用方记录。
 
 use std::path::{Path, PathBuf};
+
+#[cfg(target_os = "linux")]
+use super::linux_mounts;
 
 /// 硬盘上用于标记 Cloud Home 数据盘的文件名。
 pub const DRIVE_MARKER: &str = ".cloud_home_marker";
 
+/// 看得见、但服务用户用不了的硬盘或目录（权限不足等）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DriveProblem {
+    pub path: PathBuf,
+    /// 系统返回的错误文本（含 os error 码）。
+    pub error: String,
+}
+
+/// 一次扫描的结果：可用的挂载点与不可用的问题。
+#[derive(Debug, Default)]
+pub struct Scan {
+    pub drives: Vec<PathBuf>,
+    pub problems: Vec<DriveProblem>,
+}
+
 /// 扫描当前系统上所有可用的外接硬盘挂载点。
 ///
 /// 若多个硬盘同时挂载，含有 [`DRIVE_MARKER`] 的硬盘会排在最前。
-pub fn scan(volumes_watch_path: &Path, data_dir: &str) -> Vec<PathBuf> {
-    let mut drives = scan_platform(volumes_watch_path);
+pub fn scan(volumes_watch_path: &Path, data_dir: &str) -> Scan {
+    let mut scan = scan_platform(volumes_watch_path);
+    let drives = &mut scan.drives;
 
     // 优先使用已初始化过（含 marker 或数据目录）的硬盘。
     drives.sort_by_key(|p| {
@@ -22,7 +44,7 @@ pub fn scan(volumes_watch_path: &Path, data_dir: &str) -> Vec<PathBuf> {
         !has_marker
     });
 
-    drives
+    scan
 }
 
 /// 需要实时监控（挂载/卸载）的根目录列表。
@@ -47,14 +69,14 @@ pub fn watch_roots(volumes_watch_path: &Path) -> Vec<PathBuf> {
 }
 
 #[cfg(target_os = "macos")]
-fn scan_platform(volumes_watch_path: &Path) -> Vec<PathBuf> {
+fn scan_platform(volumes_watch_path: &Path) -> Scan {
     const EXCLUDED: [&str; 5] = ["Macintosh HD", "Recovery", "Preboot", "VM", "Update"];
 
     let Ok(entries) = std::fs::read_dir(volumes_watch_path) else {
-        return Vec::new();
+        return Scan::default();
     };
 
-    entries
+    let drives = entries
         .filter_map(|e| e.ok())
         .map(|e| e.path())
         .filter(|p| p.is_dir())
@@ -63,7 +85,11 @@ fn scan_platform(volumes_watch_path: &Path) -> Vec<PathBuf> {
             !EXCLUDED.iter().any(|ex| name.contains(ex))
         })
         .filter(|p| is_local_mount(p))
-        .collect()
+        .collect();
+    Scan {
+        drives,
+        problems: Vec::new(),
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -85,70 +111,14 @@ fn is_local_mount(path: &Path) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-fn scan_platform(_volumes_watch_path: &Path) -> Vec<PathBuf> {
-    const ROOTS: [&str; 2] = ["/media", "/run/media"];
-    let allowed = mounted_external_paths();
-
-    let mut drives = Vec::new();
-    for root in ROOTS {
-        // 布局为 /media/<user>/<label> 或 /media/<label>，向下扫描两层。
-        collect_mount_candidates(Path::new(root), 2, &allowed, &mut drives);
-    }
-    drives
-}
-
-/// 解析 `/proc/mounts`，返回外部存储文件系统类型对应的挂载点集合。
-#[cfg(target_os = "linux")]
-fn mounted_external_paths() -> std::collections::HashSet<PathBuf> {
-    const ALLOWED_FS: [&str; 6] = ["vfat", "ntfs", "exfat", "ext4", "btrfs", "xfs"];
-
-    let mut set = std::collections::HashSet::new();
-    let Ok(content) = std::fs::read_to_string("/proc/mounts") else {
-        return set;
-    };
-    for line in content.lines() {
-        let mut cols = line.split_whitespace();
-        let _device = cols.next();
-        let Some(mount_point) = cols.next() else {
-            continue;
-        };
-        let Some(fs_type) = cols.next() else {
-            continue;
-        };
-        if ALLOWED_FS.contains(&fs_type) {
-            // /proc/mounts 用八进制转义空格为 \040。
-            set.insert(PathBuf::from(mount_point.replace("\\040", " ")));
-        }
-    }
-    set
-}
-
-#[cfg(target_os = "linux")]
-fn collect_mount_candidates(
-    dir: &Path,
-    depth: usize,
-    allowed: &std::collections::HashSet<PathBuf>,
-    out: &mut Vec<PathBuf>,
-) {
-    if allowed.contains(dir) {
-        out.push(dir.to_path_buf());
-        return;
-    }
-    if depth == 0 {
-        return;
-    }
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.filter_map(|e| e.ok()) {
-        let path = entry.path();
-        if path.is_dir() {
-            collect_mount_candidates(&path, depth - 1, allowed, out);
-        }
-    }
+fn scan_platform(_volumes_watch_path: &Path) -> Scan {
+    let roots: Vec<PathBuf> = ["/media", "/run/media"].map(PathBuf::from).to_vec();
+    // /proc/mounts 读不了几乎不可能；真读不了就当没有挂载，由上层按「没有硬盘」处理并报警。
+    let mounts = std::fs::read_to_string("/proc/mounts").unwrap_or_default();
+    linux_mounts::scan_with(&roots, &mounts, linux_mounts::confirm_real)
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn scan_platform(_volumes_watch_path: &Path) -> Vec<PathBuf> {
-    Vec::new()
+fn scan_platform(_volumes_watch_path: &Path) -> Scan {
+    Scan::default()
 }

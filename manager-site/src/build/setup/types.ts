@@ -1,8 +1,14 @@
 /** Two texts of one string: [English, 简体中文]. Inline markup: `code` and [label](target), see inline.ts. */
 export type Bi2 = [string, string];
 
-/** A paragraph, a code block, or a bullet list. */
-export type Block = Bi2 | { code: string[] } | { list: Bi2[] };
+/** One command in a copy box: an optional label and the text the Copy button copies. */
+export interface CopyCmd {
+  label?: Bi2;
+  text: string;
+}
+
+/** A paragraph, a code block, copyable commands, or a bullet list. */
+export type Block = Bi2 | { code: string[] } | { copy: CopyCmd[] } | { list: Bi2[] };
 
 export interface Step {
   /** Anchor on the page, so another page can link straight to this step. */
@@ -16,8 +22,8 @@ export interface Section {
   title: Bi2;
   blocks?: Block[];
   steps?: Step[];
-  /** Question and answer pairs of the "If it fails" kind. */
-  faq?: [Bi2, Bi2][];
+  /** Question and answer pairs of the "If it fails" kind. An answer can carry more blocks (commands) after its paragraph. */
+  faq?: [Bi2, Bi2, Block[]?][];
   /** Adds the "keep it secret" notice under the section. */
   secret?: boolean;
 }

@@ -1,0 +1,205 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c1",
+    "icon": "tag"
+  },
+  "title": {
+    "en": "One-line install and beta channel (R-107)",
+    "zh": "一条命令安装与测试版通道（R-107）"
+  },
+  "summary": {
+    "en": "You asked why the installer has to be downloaded first, and whether `curl … | sudo bash` works. It does now. Both install scripts are safe to pipe (the whole body runs from one function called on the last line, so a cut-off download does nothing), and they take `--channel stable|beta` and `--version X.Y.Z[-rc.N]`. The channel is written into the box's `.env` as `UPDATE_CHANNEL`, so a beta box keeps getting release candidates by online update. The release workflow will attach both scripts to every release. The wiki Installation page and the Setup page \"Install on a device\" now lead with the one-line commands. Built and tested here (212 installer checks pass), but the one-liner has not been run against real GitHub, because no release carries the script yet. This is in review, waiting for your Accept. It does not trigger rc.2 by itself.",
+    "zh": "你问过为什么安装脚本要先下载、能不能用一条 `curl … | sudo bash`。现在可以了。两个安装脚本都能安全地管道执行（整个脚本体放在一个函数里，在最后一行才调用，所以下载被截断时什么都不会执行），并支持 `--channel stable|beta` 与 `--version X.Y.Z[-rc.N]`。所选通道会写入设备的 `.env` 里的 `UPDATE_CHANNEL`，所以测试版设备会继续通过在线更新收到候选版。发布流程会把两个脚本附加到每个发布。wiki 的 Installation 页和 Setup 页“安装到设备上”现在都先给出一条命令的写法。已构建并测试（安装脚本 212 项检查通过），但这条命令还没有对真实的 GitHub 跑过，因为还没有任何发布带着这个脚本。状态为待验收，等你点 Accept。它本身不会触发 rc.2。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "tag",
+    "text": {
+      "en": "R-107 in review",
+      "zh": "R-107 待验收"
+    }
+  },
+  "sections": [
+    {
+      "id": "today",
+      "title": {
+        "en": "Install rc.1 today (current script)",
+        "zh": "今天怎么装 rc.1（用现有脚本）"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "rc.1 carries no install script, and GitHub's `latest` link skips pre-releases, so the new one-liners cannot reach it yet. Two cases. If `main` on GitHub is still the old script (you have not pushed this work), use the first command in the box below. Once you have pushed `main` with this work, the old override no longer applies; use the `--version 0.4.0-rc.1` command in the second box instead.",
+            "zh": "rc.1 没有附带安装脚本，而且 GitHub 的 `latest` 链接会跳过预发布版，所以新的一条命令还够不到它。分两种情况：如果 GitHub 上的 `main` 还是旧脚本（你还没推送这次的工作），用下面第一个框里的第一条命令；推送了带这次工作的 `main` 之后，旧的覆盖方式不再适用，请改用第二个框里的 `--version 0.4.0-rc.1` 命令。"
+          },
+          {
+            "en": "Then switch the box to beta so it keeps receiving release candidates: set `UPDATE_CHANNEL=beta` in `/opt/cloud_home/.env` and run `sudo systemctl restart cloud_home`.",
+            "zh": "然后把设备切到测试版，这样它会继续收到候选版：在 `/opt/cloud_home/.env` 里设置 `UPDATE_CHANNEL=beta`，再运行 `sudo systemctl restart cloud_home`。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cmd1",
+      "title": {
+        "en": "Command for rc.1 now",
+        "zh": "现在装 rc.1 的命令"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Linux, current script on main",
+              "zh": "Linux，main 上现有脚本"
+            },
+            "text": "curl -fsSL https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh | sudo CLOUD_HOME_BASE_URL=https://github.com/cia1099/cloud_home/releases/download/v0.4.0-rc.1 bash"
+          },
+          {
+            "label": {
+              "en": "Switch to beta, then restart",
+              "zh": "切换到测试版并重启"
+            },
+            "text": "sudo sed -i 's/^UPDATE_CHANNEL=.*/UPDATE_CHANNEL=beta/' /opt/cloud_home/.env && grep -q '^UPDATE_CHANNEL=' /opt/cloud_home/.env || echo 'UPDATE_CHANNEL=beta' | sudo tee -a /opt/cloud_home/.env\nsudo systemctl restart cloud_home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "after",
+      "title": {
+        "en": "After this lands on main (and in the next release)",
+        "zh": "合入 main 之后（以及下个发布之后）"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "rc.1, from the script on main",
+              "zh": "用 main 上的脚本装 rc.1"
+            },
+            "text": "curl -fsSL https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh | sudo bash -s -- --version 0.4.0-rc.1"
+          },
+          {
+            "label": {
+              "en": "Beta, once a release carries the script",
+              "zh": "发布带上脚本之后：测试版"
+            },
+            "text": "curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --channel beta"
+          },
+          {
+            "label": {
+              "en": "Stable, once a stable release exists",
+              "zh": "有稳定版之后：稳定版"
+            },
+            "text": "curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash"
+          }
+        ]
+      }
+    },
+    {
+      "id": "built",
+      "title": {
+        "en": "What was built",
+        "zh": "做了什么"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**Pipe-safe scripts** (Linux and macOS): whole body in `main`, called on the last line; nothing reads stdin; a script cut at several points runs nothing and makes no request.",
+            "zh": "**可管道执行的脚本**（Linux 和 macOS）：整个脚本体在 `main` 里，最后一行才调用；不读标准输入；在多处截断的脚本什么都不执行、也不发请求。"
+          },
+          {
+            "en": "**Options:** `--channel stable|beta` (beta takes the newest release from the GitHub release list, including rc), `--version X.Y.Z[-rc.N]` (the signed manifest must name exactly that version). Both cannot be combined; bad options exit 2 before any network. The signature check is unchanged and mandatory. `--version` with an `-rc` suffix writes `beta` into `UPDATE_CHANNEL`, otherwise the box would never get the next rc (this is my rule; tell me if you want it otherwise).",
+            "zh": "**选项：**`--channel stable|beta`（测试版取 GitHub 发布列表里最新的一个，含 rc）、`--version X.Y.Z[-rc.N]`（已签名清单必须正好是该版本）。两者不能同时用；错误选项在任何网络请求之前以退出码 2 结束。验签不变且必须。带 `-rc` 后缀的 `--version` 会把 `UPDATE_CHANNEL` 写成 `beta`，否则设备永远收不到下一个 rc（这是我定的规则，若想不同请告诉我）。"
+          },
+          {
+            "en": "**Release workflow** attaches `install.sh` (Linux) and `install-macos.sh` to every release. `CLOUD_HOME_BASE_URL` stays test-only; a new test-only `CLOUD_HOME_API_URL` stands in for the release list.",
+            "zh": "**发布流程**会把 `install.sh`（Linux）和 `install-macos.sh` 附加到每个发布。`CLOUD_HOME_BASE_URL` 仍只用于测试；新增仅测试用的 `CLOUD_HOME_API_URL` 代替发布列表。"
+          },
+          {
+            "en": "**Docs:** wiki Installation rewritten; Setup page \"Install on a device\" (site and wiki, English and Chinese) leads with the one-line commands, the read-first alternative, not overwriting an existing install, switching to beta, the stable → beta → online update test path, and not unpacking the tarball by hand. CHANGELOG `[Unreleased]` updated (Added, not Breaking).",
+            "zh": "**文档：**wiki 的 Installation 已重写；Setup 页“安装到设备上”（站点与 wiki，中英文）先给出一条命令、先读后运行的做法、不覆盖已有安装、切换到测试版、稳定版 → 测试版 → 在线更新的测试路径，以及不要手动解压安装包。CHANGELOG `[Unreleased]` 已更新（新增，不是破坏性变更）。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "verified",
+      "title": {
+        "en": "What was verified",
+        "zh": "验证了什么"
+      },
+      "component": "kpis",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Installer checks (e2e_install.sh, Linux and macOS scripts)",
+              "zh": "安装脚本检查（Linux 与 macOS 脚本）"
+            },
+            "value": "212 / 212"
+          },
+          {
+            "label": {
+              "en": "Report-site tests",
+              "zh": "报告站点测试"
+            },
+            "value": "29 / 29"
+          },
+          {
+            "label": {
+              "en": "Installer public-key guard test",
+              "zh": "安装脚本公钥守护测试"
+            },
+            "value": "1 / 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits",
+      "title": {
+        "en": "Not covered, and risks",
+        "zh": "未覆盖与风险"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "The real systemd and launchd parts (user, unit file, service start) are skipped by `--no-system` and not tested; the one-liner has not been run against real GitHub. Please try it on your Ubuntu server and tell me what happens.",
+            "zh": "真实的 systemd 与 launchd 部分（用户、服务文件、启动服务）被 `--no-system` 跳过，没有测试；这条命令也没有对真实 GitHub 跑过。请在你的 Ubuntu 服务器上试一下并告诉我结果。"
+          },
+          {
+            "en": "The new Setup page was checked as built HTML, not looked at in a browser (no screenshots this round).",
+            "zh": "新的 Setup 页只检查了生成的 HTML，没有在浏览器里看过（本轮没有截图）。"
+          },
+          {
+            "en": "The script itself is not covered by the signed manifest: only the program it downloads is signature-checked. Reading the script first (the two-step way) is the cautious route.",
+            "zh": "脚本本身不在已签名清单的保护范围内：只有它下载的程序被验签。想谨慎的话，用“先下载、读一遍、再运行”的两步法。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "What is next",
+        "zh": "下一步"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "You push `main`, test rc.1 with the command above, and Accept R-107 (or tell me what to change). Release rule: 1 requirement since v0.4.0-rc.1 and no Breaking entry, so rc.2 is not due yet; I cut it when the rule holds. Still waiting on you: Accept R-093 and R-103, A-018 (LINE), A-019 (stable v0.4.0).",
+            "zh": "你推送 `main`，用上面的命令测试 rc.1，并验收 R-107（或告诉我要改什么）。发布规则：自 v0.4.0-rc.1 以来只有 1 个需求、没有破坏性条目，所以还不到 rc.2；条件满足时我会打。仍在等你：验收 R-093 和 R-103、回答 A-018（LINE）、A-019（稳定版 v0.4.0）。"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -24,7 +24,7 @@ bun run build:examples # builds examples/ (sample reports of every component) in
 
 ## Setup pages (R-100)
 
-`/setup/` and one page per integration are written once, in `src/build/setup/guides/*.ts` (each text is `[English, 简体中文]`; inline markup is `` `code` `` and `[label](setup:slug | wiki:Page | id:A-005 | https://…)`). The same source generates the site pages (`src/build/setup/render.ts`) and the English wiki pages (`src/build/setup/markdown.ts`). After changing a guide run `bun run build:wiki`, which rewrites `wiki/Setup*.md`; a test fails when the committed wiki pages differ from what the sources generate. Placeholders only: never a real value.
+`/setup/` and one page per integration are written once, in `src/build/setup/guides/*.ts` (each text is `[English, 简体中文]`; inline markup is `` `code` `` and `[label](setup:slug | wiki:Page | id:A-005 | https://…)`). The same source generates the site pages (`src/build/setup/render.ts`) and the English wiki pages (`src/build/setup/markdown.ts`). The install guide also generates the wiki page `Installation` (its wiki-only parts are in `src/build/setup/installation.ts`). After changing a guide run `bun run build:wiki`, which rewrites `wiki/Setup*.md` and `wiki/Installation.md`; a test fails when the committed wiki pages differ from what the sources generate. Placeholders only: never a real value.
 
 ## Data the manager maintains
 

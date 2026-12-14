@@ -1,0 +1,167 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c1",
+    "icon": "tag"
+  },
+  "title": {
+    "en": "Installing on Ubuntu: NTFS drives, drive permissions, guided setup (R-108)",
+    "zh": "在 Ubuntu 上安装：NTFS 硬盘、硬盘权限、向导式设置（R-108）"
+  },
+  "summary": {
+    "en": "You found the install really hard on your Ubuntu box. Three real faults were behind it. (1) The desktop mounted the drive under your own user folder, which the service user cannot read, so Cloud Home silently ran on the SD card. (2) NTFS drives were never recognised, because Ubuntu reports them as `ntfs3` or `fuseblk`. (3) The docs expected hand-edited fstab and `systemctl edit`. All three are fixed in code and docs: NTFS (and FUSE exFAT, after checking the real filesystem) is detected; an unusable drive is logged with its path and a pointer to the wiki; an installed box never falls back to the system disk again and instead waits for its drive, answering `503 DRIVE_UNAVAILABLE`; and a new guided script `setup-drive.sh` does the fstab line, mount and systemd drop-in for you. The wiki Installation page and the Setup page are rewritten as one copy-paste path. Tested with stubs on a Mac, not on a real Ubuntu drive yet: that is your test. Status: review.",
+    "zh": "你在 Ubuntu 上装得很吃力，背后有三个真实问题。（1）桌面把硬盘挂在你自己的用户目录下，服务用户读不了，于是 Cloud Home 悄悄跑在 SD 卡上。（2）NTFS 硬盘一直没被识别，因为 Ubuntu 把它报告为 `ntfs3` 或 `fuseblk`。（3）文档要求手改 fstab 和用 `systemctl edit`。三者都已在代码和文档里修好：能识别 NTFS（以及经核对真实文件系统的 FUSE exFAT）；用不了的硬盘会记录路径并指向 wiki；已安装的设备不再退回系统盘，而是等待硬盘并返回 `503 DRIVE_UNAVAILABLE`；新的向导脚本 `setup-drive.sh` 替你写 fstab 行、挂载并写 systemd drop-in。wiki 的 Installation 页和 Setup 页重写为一条可复制粘贴的路径。目前只在 Mac 上用替身命令测试过，还没在真实 Ubuntu 硬盘上跑：那需要你来测。状态：待验收。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "tag",
+    "text": {
+      "en": "R-108 in review",
+      "zh": "R-108 待验收"
+    }
+  },
+  "sections": [
+    {
+      "id": "cmd",
+      "title": {
+        "en": "The drive setup command",
+        "zh": "硬盘向导命令"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Guided drive setup (after the release carries it)",
+              "zh": "硬盘向导（待发布附带该脚本后）"
+            },
+            "text": "curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-drive.sh | sudo bash"
+          },
+          {
+            "label": {
+              "en": "Check the service user can write",
+              "zh": "检查服务用户能写入"
+            },
+            "text": "sudo -u cloudhome ls /media/cloud_home"
+          }
+        ]
+      }
+    },
+    {
+      "id": "built",
+      "title": {
+        "en": "What changed",
+        "zh": "改了什么"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "NTFS: `ntfs3` accepted; `fuseblk`, `fuse.exfat` and `exfat-fuse` accepted only after the boot sector (or udev data) says NTFS or exFAT. sshfs, rclone and other FUSE mounts stay refused.",
+            "zh": "NTFS：接受 `ntfs3`；`fuseblk`、`fuse.exfat`、`exfat-fuse` 只有在引导扇区（或 udev 数据）确认是 NTFS 或 exFAT 后才接受。sshfs、rclone 等其它 FUSE 挂载仍被拒绝。"
+          },
+          {
+            "en": "A visible but unusable drive is logged with the failing path, the OS error and the wiki section \"Prepare the external drive\".",
+            "zh": "看得见却用不了的硬盘会记录出错的路径、系统错误和 wiki 小节“Prepare the external drive”。"
+          },
+          {
+            "en": "Installed box (`current` symlink): never uses `./dev_drive`; rescans every 5 s, warns every 30 s, answers `503 DRIVE_UNAVAILABLE` until the drive is there. Not Breaking: the error code already existed. Limit: no chat alert while waiting, because the chat needs the database, which is on the drive.",
+            "zh": "已安装的设备（有 `current` 符号链接）：不再使用 `./dev_drive`；每 5 秒重扫，每 30 秒警告一次，硬盘出现前一律返回 `503 DRIVE_UNAVAILABLE`。不算破坏性变更：该错误码本来就有。限制：等待期间无法发聊天提醒，因为聊天需要数据库，而数据库在硬盘上。"
+          },
+          {
+            "en": "`setup-drive.sh`: lists USB drives, unmounts the desktop automount, writes the fstab line for exfat / ntfs3 / vfat / ext4 / xfs / btrfs (numeric uid/gid), checks with `findmnt --verify`, mounts, writes the `RequiresMountsFor` drop-in, restarts, tests a write as `cloudhome`. Rerun-safe, never formats, restores the fstab backup on any failure.",
+            "zh": "`setup-drive.sh`：列出 USB 硬盘、卸载桌面自动挂载、按 exfat / ntfs3 / vfat / ext4 / xfs / btrfs 写 fstab 行（数字 uid/gid）、用 `findmnt --verify` 检查、挂载、写 `RequiresMountsFor` drop-in、重启并以 `cloudhome` 身份试写。可重复运行，绝不格式化，任何失败都会还原 fstab 备份。"
+          },
+          {
+            "en": "`install.sh` now offers (interactive only) to set the admin password, `SERVER_HOST=0.0.0.0` and run the drive setup; `--no-prompt` skips them. The release workflow attaches `setup-drive.sh` and its signature.",
+            "zh": "`install.sh` 现在（仅交互时）会询问是否设置 管理员密码、`SERVER_HOST=0.0.0.0` 并运行硬盘向导；`--no-prompt` 可跳过。发布流程会附带 `setup-drive.sh` 及其签名。"
+          },
+          {
+            "en": "Docs: the wiki Installation page and Setup \"Install on a device\" come from one source: what you need, one-line install, Prepare the external drive (guided and manual, no editor), `.env` basics, first sign-in, checks with expected output, troubleshooting keyed on real log lines, moving data off `dev_drive`, macOS.",
+            "zh": "文档：wiki 的 Installation 页与 Setup“安装到设备上”出自同一个源：所需条件、一行安装、准备外接硬盘（向导与手动，无需编辑器）、`.env` 基础、首次登录、带预期输出的检查、按真实日志行排查、把数据从 `dev_drive` 迁走、macOS。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "verified",
+      "title": {
+        "en": "What was verified",
+        "zh": "验证了什么"
+      },
+      "component": "kpis",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Backend tests",
+              "zh": "后端测试"
+            },
+            "value": "453 / 453"
+          },
+          {
+            "label": {
+              "en": "Drive setup checks (stubbed)",
+              "zh": "硬盘向导检查（替身命令）"
+            },
+            "value": "122 / 122"
+          },
+          {
+            "label": {
+              "en": "Installer checks",
+              "zh": "安装脚本检查"
+            },
+            "value": "231 / 231"
+          },
+          {
+            "label": {
+              "en": "Report-site tests",
+              "zh": "报告站点测试"
+            },
+            "value": "32 / 32"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits",
+      "title": {
+        "en": "Not verified / limits",
+        "zh": "未验证 / 限制"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Nothing ran against a real Ubuntu drive: the dev machine is a Mac, so the mount, fstab and permission steps are tested with fake `lsblk`/`mount` commands. The Linux-only detector code was not compiled here. Please test the guided setup on your box; the manual loop-device check is in the script header.",
+            "zh": "没有任何东西在真实 Ubuntu 硬盘上跑过：开发机是 Mac，挂载、fstab 和权限步骤用的是模拟的 `lsblk`/`mount` 命令；仅限 Linux 的探测代码在这里也没编译过。请在你的设备上测试向导；真机回环设备检查写在脚本头部。"
+          },
+          {
+            "en": "`setup-drive.sh` only exists as a release asset after the next tag; until then the page shows the raw-from-`main` fallback (not signature-checked).",
+            "zh": "`setup-drive.sh` 要等下一个标签发布后才会成为发布附件；在此之前页面给出从 `main` 直接获取的备用方式（无签名校验）。"
+          },
+          {
+            "en": "macOS: the Full Disk Access finding for removable volumes is written up but unverified.",
+            "zh": "macOS：可移动卷需要“完全磁盘访问”的结论已写入文档，但未经验证。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "What is next",
+        "zh": "下一步"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Your decision: A-020, cut `v0.4.0-rc.2` now so the drive setup script and the NTFS fix reach a real release (rule count: 2 requirements since rc.1, so it is not automatic). Then: test on your box and Accept R-107 and R-108.",
+            "zh": "需要你决定：A-020，现在打 `v0.4.0-rc.2`，让硬盘向导脚本和 NTFS 修复进入真实发布（按规则自 rc.1 起只有 2 项需求，不会自动触发）。之后：在你的设备上测试，并验收 R-107 和 R-108。"
+          }
+        ]
+      }
+    }
+  ]
+}
