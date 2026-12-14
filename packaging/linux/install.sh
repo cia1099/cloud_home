@@ -42,11 +42,11 @@ main() {
     case "$1" in
       --no-system) NO_SYSTEM=1 ;;
       --channel)
-        [ $# -ge 2 ] || die "--channel 需要参数（stable 或 beta）"
+        [ $# -ge 2 ] || { echo "--channel 需要参数（stable 或 beta）" >&2; exit 2; }
         CHANNEL="$2"; shift ;;
       --channel=*) CHANNEL="${1#--channel=}" ;;
       --version)
-        [ $# -ge 2 ] || die "--version 需要参数（如 0.4.0 或 0.4.0-rc.1）"
+        [ $# -ge 2 ] || { echo "--version 需要参数（如 0.4.0 或 0.4.0-rc.1）" >&2; exit 2; }
         WANT_VERSION="$2"; shift ;;
       --version=*) WANT_VERSION="${1#--version=}" ;;
       *) echo "未知选项: $1（可用：--channel stable|beta、--version X.Y.Z[-rc.N]、--no-system）" >&2; exit 2 ;;
@@ -97,7 +97,7 @@ main() {
     if [ -n "$WANT_VERSION" ]; then
       BASE_URL="$RELEASES_URL/download/v$WANT_VERSION"
     elif [ "$CHANNEL" = beta ]; then
-      curl -fsSL "$API_URL" -o "$TMP/releases.json" </dev/null || die "取不到 Release 列表（$API_URL）"
+      curl -fsSL "$API_URL" -o "$TMP/releases.json" </dev/null || die "取不到 Release 列表（${API_URL}）"
       # 列表按时间新到旧；不依赖 jq：取第一个 tag_name（与在线更新器的选法一致）。
       TAG="$(grep -o '"tag_name": *"[^"]*"' "$TMP/releases.json" | head -1 | sed 's/.*: *"\(.*\)"/\1/')"
       printf '%s' "${TAG#v}" | grep -Eq "$VERSION_RE" || die "Release 列表里没有可用的版本标签: $TAG"
@@ -158,7 +158,7 @@ main() {
   fi
 
   if [ "$NO_SYSTEM" = 1 ]; then
-    echo "完成（--no-system）：已布置 $ROOT，未建用户、未写服务。"
+    echo "完成（--no-system）：已布置 ${ROOT}，未建用户、未写服务。"
     return 0
   fi
 
