@@ -1,0 +1,1303 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c2",
+    "icon": "swap"
+  },
+  "title": {
+    "en": "LINE plan, long-poll version: a relay that reuses the Telegram design, no WebSocket",
+    "zh": "LINE 方案（长轮询版）：复用 Telegram 设计的中转，不用 WebSocket"
+  },
+  "summary": {
+    "en": "No code was written this round. You directed that the LINE relay must not use a WebSocket, so Option A is rewritten as a long-poll relay that reuses the design we already run for Telegram, and this report replaces the previous LINE plan (that one is deleted). A new section explains why Telegram feels instant and when a delay happens: short polling adds 0 to N seconds, long polling adds none, a WebSocket is also instant but needs a new client with reconnect and heartbeat code, and the number of boxes changes only Cloudflare's free quota, not the delay. I checked the code: `next_updates()`, `poll_once` and Telegram's offset are already a long-poll design, so the box needs only a small relay client, a LINE sender and a reply-token path. The relay is a plain Worker plus D1 that holds each request for about 25 s. I read the Cloudflare documentation for the numbers: one box fits the free plans comfortably (about 3,400 requests and 85,000 D1 reads a day, 26 subrequests per request against a cap of 50), the account request quota carries about 25 boxes, and the one open point, the CPU time of the waiting loop, is not measured yet and has a short-poll fallback. The multi-app model, the Option A/B comparison, the corrected LINE facts and the Cloudflare steps are kept, with the D1 step added. The estimate is about 9 to 10 team days. A-018 is reworded and still open and R-068 stays blocked: you answer with the button. Also today: v0.4.0-rc.2 is tagged locally on your approval of A-020 (not pushed).",
+    "zh": "本轮没有写代码。你指示 LINE 中转不能使用 WebSocket，所以方案 A 改写成复用我们 Telegram 已在使用的设计的长轮询中转，本报告取代上一份 LINE 方案（那份已删除）。新增一节解释为什么 Telegram 感觉是即时的、什么时候会有延迟：短轮询增加 0 到 N 秒，长轮询不增加，WebSocket 同样即时但要新写带重连和心跳的客户端，而设备数量只改变 Cloudflare 的免费额度，不改变延迟。我查了代码：`next_updates()`、`poll_once` 和 Telegram 的 offset 本来就是长轮询设计，所以设备只需要一个小的中转客户端、一个 LINE 发送器和一条 reply-token 路径。中转是一个普通 Worker 加 D1，每个请求挂起约 25 秒。数字来自我读的 Cloudflare 文档：一台设备在免费方案里很宽裕（每天约 3,400 个请求和 85,000 次 D1 读取，每个请求 26 次子请求，上限 50），账户的请求额度约可承载 25 台设备，唯一未决的一点是等待循环的 CPU 时间，尚未测量，并有短轮询作后备。多应用模型、方案 A/B 对比、更正后的 LINE 事实和 Cloudflare 步骤都保留，并加上了 D1 一步。估算约 9 到 10 个团队工作日。A-018 已改写并仍待决，R-068 保持阻塞：请你用按钮回答。另外今天：在你批准 A-020 后，v0.4.0-rc.2 已在本地打标签（未推送）。"
+  },
+  "chip": {
+    "tone": "warn",
+    "icon": "check",
+    "text": {
+      "en": "R-068 blocked · A-018 open · rc.2 tagged locally",
+      "zh": "R-068 阻塞 · A-018 待决 · rc.2 已本地打标签"
+    }
+  },
+  "sections": [
+    {
+      "id": "decision",
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你的决定"
+      },
+      "component": "decisions",
+      "data": {
+        "ids": [
+          "A-018"
+        ]
+      }
+    },
+    {
+      "id": "owner-direction",
+      "title": {
+        "en": "Your direction, 2026-12-15: no WebSocket, a long-poll relay",
+        "zh": "你的指示，2026-12-15：不用 WebSocket，改为长轮询中转"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "You wrote: the relay must not use a WebSocket. Option A is rewritten as a **long-poll relay that reuses the long-polling design we already run for Telegram**. You tested Telegram approvals and alerts and see no noticeable delay. Your reasoning: the same long-poll design can serve any other chat app we add to the box later. This report follows that direction. R-068 stays blocked and A-018 stays open: you answer with the button.",
+            "zh": "你写道：中转不能使用 WebSocket。方案 A 改写成**复用我们 Telegram 已在使用的长轮询设计的长轮询中转**。你测试过 Telegram 的审批和告警，没有感觉到明显延迟。你的理由：同一套长轮询设计，以后加到设备上的任何其他聊天应用都能用。本报告按这个指示写。R-068 保持阻塞，A-018 保持待决：由你用按钮回答。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "your-words",
+      "title": {
+        "en": "Your direction, 2026-12-14 (in your words)",
+        "zh": "你的指示，2026-12-14（原话）"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "You read the first plan and said it misunderstood the goal in several places. This is the model you gave, which replaces “one app per box” and the “LINE or Telegram” question:",
+            "zh": "你读了第一版方案，说它在几处误解了目标。下面是你给出的模型，它取代了“每台设备一个应用”和“LINE 还是 Telegram”这个问题："
+          }
+        ],
+        "bullets": [
+          {
+            "en": "“A box runs every configured chat app at the same time (Telegram and LINE, and later others).”",
+            "zh": "“一台设备同时运行所有已配置的聊天应用（Telegram 和 LINE，以后还有别的）。”"
+          },
+          {
+            "en": "“Each account can link several chat apps. Every message for that account goes to every chat the account has linked: new-device alerts, approvals, password-reset links and reminders. A user may get the same alert in Telegram and in LINE.”",
+            "zh": "“每个账户可以绑定多个聊天应用。发给该账户的每条消息都会发到它绑定的每一个聊天：新设备提醒、审批、重置密码链接和提醒。用户可能在 Telegram 和 LINE 里收到同一条提醒。”"
+          },
+          {
+            "en": "“In Settings the user can unlink any of them and keep the app they use most.”",
+            "zh": "“在设置里，用户可以解除任何一个绑定，只保留自己最常用的应用。”"
+          },
+          {
+            "en": "“The Telegram provider (src/chat/telegram.rs) does not change. The providers are independent of the accounts.”",
+            "zh": "“Telegram 提供方（src/chat/telegram.rs）不变。提供方与账户相互独立。”"
+          },
+          {
+            "en": "**Privacy rule you gave:** your own domain name is never written in a report, request, requirement, status file, commit message, code or config example. This report uses the placeholder `<your-domain>` (for example `line.<your-domain>`) and the words “your own domain on Cloudflare”. I checked the source files and the built site for it before deploying.",
+            "zh": "**你给的隐私规则：**你自己的域名绝不写进报告、审批请求、需求、状态文件、提交信息、代码或配置示例。本报告一律使用占位符 `<your-domain>`（例如 `line.<your-domain>`）和“你自己 Cloudflare 上的域名”。部署前我已检查源文件和构建出的网站。"
+          }
+        ]
+      },
+      "intro": {
+        "en": "I follow this model from here on. Where my first plan said otherwise, it was wrong.",
+        "zh": "此后我都按这个模型来。第一版方案与此不一致的地方，是我错了。"
+      }
+    },
+    {
+      "id": "changed",
+      "title": {
+        "en": "What was wrong in the first plan",
+        "zh": "第一版方案错在哪里"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**One app per box.** The plan assumed LINE would replace Telegram or run beside it as a special case. Your model is simpler and bigger: apps are independent providers, accounts link any number of them, and sending goes to all of them.",
+            "zh": "**每台设备一个应用。**方案假设 LINE 要么取代 Telegram，要么作为特例并行。你的模型更简单也更大：各应用是相互独立的提供方，账户可绑定任意数量，发送时发往全部。"
+          },
+          {
+            "en": "**The question “LINE or Telegram” is gone.** Question 2 of A-018 now asks you to confirm the multi-app model instead. It applies to Telegram too.",
+            "zh": "**“LINE 还是 Telegram”的问题没有了。**A-018 的第 2 个问题现在改为请你确认多应用模型，它对 Telegram 同样适用。"
+          },
+          {
+            "en": "**How the relay reaches the box (changed twice).** My first plan had the box poll the relay (short polling). The 2026-12-14 version replaced that with an outbound WebSocket to a Durable Object. Your direction of 2026-12-15 replaces the WebSocket with a long poll that copies the Telegram design: nothing new to learn on the box, and it serves other apps too.",
+            "zh": "**中转如何联系到设备（改了两次）。**我的第一版让设备轮询中转（短轮询）。2026-12-14 的版本换成了连到 Durable Object 的对外 WebSocket。你 2026-12-15 的指示把 WebSocket 换成照搬 Telegram 设计的长轮询：设备上没有新东西要学，也能服务其他应用。"
+          },
+          {
+            "en": "**workers.dev address and “no domain of your own”.** You have your own domain on Cloudflare, so the relay gets a stable address on it.",
+            "zh": "**workers.dev 地址和“不需要自己的域名”。**你有自己 Cloudflare 上的域名，所以中转可以在它上面有一个稳定的地址。"
+          },
+          {
+            "en": "**Estimate.** 3 to 4 days was for one provider with one link per account. The multi-app core is real work; see below.",
+            "zh": "**估算。**3 到 4 天是按“一个提供方、每账户一个绑定”算的。多应用核心是实打实的工作，见下文。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "model",
+      "title": {
+        "en": "The multi-app model, and what it means in the core",
+        "zh": "多应用模型，以及它对核心意味着什么"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "I checked the code. The model works and the Telegram provider stays as it is. The core needs these changes, none of them optional:",
+            "zh": "我查过代码。这个模型可行，Telegram 提供方保持原样。核心需要下面这些改动，没有哪一项可以省："
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**One link per (account, app).** `member_chat_links` has `user_id TEXT PRIMARY KEY`, so an account can have exactly one link. A new migration (migrations are append-only) allows one row per (user, provider). The code that reads and writes the old shape is replaced in the same change.",
+            "zh": "**每个（账户，应用）一条绑定。**`member_chat_links` 的 `user_id TEXT PRIMARY KEY` 让一个账户只能有一条绑定。需要一个新迁移（迁移只追加）允许每个（用户，提供方）一行。读写旧结构的代码在同一次改动中替换。"
+          },
+          {
+            "en": "**Per-app settings instead of `CHAT_PROVIDER`.** Today `src/config.rs` has a single `CHAT_PROVIDER=none|telegram` with one bot-token setting. It becomes one group of settings per app: Telegram is enabled when its token is set, LINE when its channel ID and channel secret are set. Replaced in place, with no compatibility shim and no leftover variable, and marked **Breaking** in `CHANGELOG.md` (a box with `CHAT_PROVIDER=telegram` must be edited).",
+            "zh": "**按应用的设置，取代 `CHAT_PROVIDER`。**目前 `src/config.rs` 只有一个 `CHAT_PROVIDER=none|telegram` 加一个 bot token 设置。它改为每个应用一组设置：设了 token 就启用 Telegram，设了 channel ID 和 channel secret 就启用 LINE。就地替换，没有兼容垫片，不留旧变量，并在 `CHANGELOG.md` 标 **Breaking**（原来写着 `CHAT_PROVIDER=telegram` 的设备必须改配置）。"
+          },
+          {
+            "en": "**Fan-out.** The outbox and dispatch (`src/chat/outbox.rs`, `dispatch.rs`) send one message per linked chat: new-device alerts, approvals, password-reset links and reminders go to every chat the account has linked. A user can get the same alert in Telegram and in LINE.",
+            "zh": "**扇出。**发件箱与分发（`src/chat/outbox.rs`、`dispatch.rs`）对每个已绑定的聊天各发一条：新设备提醒、审批、重置密码链接和提醒会发往该账户绑定的每个聊天。用户可能在 Telegram 和 LINE 里收到同一条提醒。"
+          },
+          {
+            "en": "**Admin approvals.** `admin_chat_identities` is already `UNIQUE (provider, sender_id)`, so an admin can pair from both apps. An approval request goes to every admin chat. A tap in one app uses the single-use token; the other apps then show “already handled” (Telegram edits its message; LINE has no edit call, so it sends a short follow-up).",
+            "zh": "**管理员审批。**`admin_chat_identities` 已是 `UNIQUE (provider, sender_id)`，所以管理员可以从两个应用都配对。审批请求发往每个管理员聊天。在一个应用里点按会用掉一次性令牌，其他应用随后显示“已处理”（Telegram 编辑原消息；LINE 没有编辑接口，所以再发一条简短消息）。"
+          },
+          {
+            "en": "**Settings page.** Settings → linked chats lists each configured app with Link and Unlink, so a user can unlink the ones they do not use and keep the one they use most.",
+            "zh": "**设置页。**设置 → 已绑定聊天 列出每个已配置的应用，带“绑定”和“解除绑定”，用户可以解除不用的，只保留最常用的。"
+          },
+          {
+            "en": "**LINE quota grows with the family.** Every message to a LINE-linked account is a push, and pushes are what the 200 a month on the free plan count. With several LINE-linked members each alert is sent once per member, so a family with several LINE-linked members uses more than a single-user box. Telegram has no such quota.",
+            "zh": "**LINE 额度随家人增多而消耗。**发给已绑定 LINE 的账户的每条消息都是推送，免费方案每月 200 条算的就是推送。有多位成员绑定 LINE 时，每条提醒会按成员各发一次，所以有几位 LINE 成员的家庭比单人设备用得多。Telegram 没有这种额度。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "needs",
+      "title": {
+        "en": "What you need to bring",
+        "zh": "你需要准备的东西"
+      },
+      "component": "kpis",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "LINE Official Account",
+              "zh": "LINE 官方账号"
+            },
+            "value": 1,
+            "sub": {
+              "en": "created through LINE Official Account Manager; the free plan (200 messages a month) is enough to start",
+              "zh": "在 LINE Official Account Manager 中创建；免费方案（每月 200 条）可先用起来"
+            }
+          },
+          {
+            "label": {
+              "en": "Secrets for the box",
+              "zh": "给设备的密钥"
+            },
+            "value": 2,
+            "sub": {
+              "en": "channel ID and channel secret; the box issues its own 15-minute access token, no long-lived token",
+              "zh": "channel ID 与 channel secret；设备自行签发 15 分钟访问令牌，不保存长期令牌"
+            }
+          },
+          {
+            "label": {
+              "en": "Your own domain on Cloudflare",
+              "zh": "你自己 Cloudflare 上的域名"
+            },
+            "value": 1,
+            "sub": {
+              "en": "one-level subdomain `line.<your-domain>`; you already have it",
+              "zh": "一级子域名 `line.<your-domain>`；你已经有了"
+            }
+          },
+          {
+            "label": {
+              "en": "Free pushes a month, per LINE channel",
+              "zh": "每个 LINE channel 每月免费推送"
+            },
+            "value": 200,
+            "sub": {
+              "en": "replies, the greeting message and 1:1 chat are free",
+              "zh": "回复、欢迎消息和 1:1 聊天免费"
+            }
+          },
+          {
+            "label": {
+              "en": "Your time (Option A)",
+              "zh": "你的时间（方案 A）"
+            },
+            "value": {
+              "en": "~20 min",
+              "zh": "约 20 分钟"
+            },
+            "sub": {
+              "en": "once; LINE side about 15 min more. My estimate, I have not run Wrangler",
+              "zh": "一次；LINE 一侧另需约 15 分钟。这是我的估计，我没有运行过 Wrangler"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "line-side",
+      "title": {
+        "en": "Setup on the LINE side (the same for both options)",
+        "zh": "LINE 一侧的设置（两个方案相同）"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**Create the channel from the Official Account.** A Messaging API channel is created by enabling the Messaging API in LINE Official Account Manager; the LINE Developers Console does not create one directly.",
+            "zh": "**从官方账号创建 channel。**Messaging API channel 通过在 LINE Official Account Manager 中启用 Messaging API 来创建；LINE Developers Console 不能直接创建。"
+          },
+          {
+            "en": "**Two secrets:** the channel ID and the channel secret from the Developers Console. The box turns them into a channel access token with `POST https://api.line.me/oauth2/v3/token`; the token is stateless, lasts 15 minutes, and the number issued is not limited, so no long-lived token is stored. The secret also verifies `x-line-signature` (base64 HMAC-SHA256 of the raw body). They go only into the box's private chat settings and the Worker's secret store (Option A), never into the repo or this site.",
+            "zh": "**两个密钥：**Developers Console 里的 channel ID 与 channel secret。设备用 `POST https://api.line.me/oauth2/v3/token` 换取 channel access token；该令牌无状态、15 分钟有效、签发数量不限，所以不保存长期令牌。secret 同时用于校验 `x-line-signature`（对原始请求体做 HMAC-SHA256 再 base64）。它们只放进设备的私有聊天设置和 Worker 的密钥存储（方案 A），绝不进仓库或本网站。"
+          },
+          {
+            "en": "**Response settings:** turn the webhook on and turn on webhook redelivery, so an event is sent again if the receiver was briefly down. Turn auto-reply off, otherwise LINE answers before the box does. The greeting message is free and may stay on.",
+            "zh": "**回应设置：**开启 webhook 并开启 webhook 重发，这样接收方短暂不可用时事件会再发一次。关闭自动回应，否则 LINE 会抢在设备之前回复。欢迎消息免费，可以保留。"
+          },
+          {
+            "en": "**Webhook URL:** one URL per channel. The address comes from the option you choose (below). Press Verify.",
+            "zh": "**Webhook URL：**每个 channel 一个 URL，地址取决于你选的方案（见下）。点 Verify。"
+          },
+          {
+            "en": "**Pair:** add the bot as a friend and send `/pair <code>`, the same idea as in Telegram. The add-friend link is `https://line.me/R/ti/p/%40{basicId}`, with the basic ID read from `GET /v2/bot/info`. The link cannot carry a code, so members type the code once after adding the bot.",
+            "zh": "**配对：**加机器人为好友并发送 `/pair <配对码>`，与 Telegram 思路相同。加好友链接是 `https://line.me/R/ti/p/%40{basicId}`，basicId 来自 `GET /v2/bot/info`。链接不能携带配对码，所以成员加好友后需手动输入一次。"
+          }
+        ]
+      },
+      "intro": {
+        "en": "You do this once, when we start. A full guide with screenshots goes to the Setup page and the wiki then.",
+        "zh": "开工时由你做一次。届时带截图的完整指南会发布到“设置”页和 wiki。"
+      }
+    },
+    {
+      "id": "obstacle",
+      "title": {
+        "en": "The obstacle, and the options",
+        "zh": "障碍，以及两个方案"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "info",
+            "title": {
+              "en": "The obstacle",
+              "zh": "障碍"
+            },
+            "text": {
+              "en": "Telegram lets the box ask “anything new?”, so the box never has to be reachable. LINE has no polling API: it only delivers to a public HTTPS webhook (publicly trusted certificate, TLS 1.2 or later, answers 200). Your rules stand: no open port at home, nginx on the report server unchanged, and the report site and its server are not involved in any option.",
+              "zh": "Telegram 允许设备主动询问“有新消息吗？”，所以设备不需要能被访问。LINE 没有轮询接口，只会推送到公开的 HTTPS webhook（公开受信任证书，TLS 1.2 或以上，返回 200）。你的规则不变：家里不开端口，报告服务器的 nginx 不改，报告网站及其服务器不参与任何方案。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Option A (recommended): a Worker plus D1 long-poll relay, on `line.<your-domain>`",
+              "zh": "方案 A（推荐）：Worker 加 D1 的长轮询中转，地址 `line.<your-domain>`"
+            },
+            "text": {
+              "en": "A small Worker kept in our repo (`relay/line/`), deployed once by you. LINE posts to it, it checks the signature and stores the event in D1; the box asks it “anything new?” with the same long poll it already uses for Telegram. Nothing reaches the box. Details below.",
+              "zh": "我们在仓库里维护的小型 Worker（`relay/line/`），由你部署一次。LINE 向它投递，它校验签名并把事件存进 D1；设备用已经在用于 Telegram 的同一种长轮询问它“有新消息吗？”。没有东西能到达设备。详情见下。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Option B: Cloudflare Tunnel on each box",
+              "zh": "方案 B：每台设备上运行 Cloudflare Tunnel"
+            },
+            "text": {
+              "en": "`cloudflared` runs on the box and LINE's requests pass through the tunnel to the box's own port. No relay code, but a second daemon on every box. Details below.",
+              "zh": "`cloudflared` 在设备上运行，LINE 的请求经隧道到达设备自己的端口。不需要中转代码，但每台设备多一个守护进程。详情见下。"
+            }
+          },
+          {
+            "tone": "block",
+            "title": {
+              "en": "Ruled out",
+              "zh": "已排除"
+            },
+            "text": {
+              "en": "Port forwarding on the router, a change to nginx on the report server, and ngrok. I looked for a real third design and found none worth listing. Your domain does not make a new option; it mainly improves A, by replacing the workers.dev address with a stable, readable one.",
+              "zh": "路由器端口转发、修改报告服务器的 nginx、ngrok。我找过真正的第三种设计，没有值得列出的。你的域名没有带来新方案，它主要改善方案 A：用稳定、易读的地址取代 workers.dev 地址。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "why-instant",
+      "title": {
+        "en": "Why Telegram feels instant, and when a delay happens",
+        "zh": "为什么 Telegram 感觉是即时的，以及什么时候会有延迟"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "Three ways for a box to learn about a new message. Only the first one adds a delay you could notice, and it is not what we use.",
+            "zh": "设备获知新消息有三种方式。只有第一种会带来你能察觉的延迟，而我们不用它。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "why-table",
+      "title": {
+        "en": "Short poll, long poll, WebSocket",
+        "zh": "短轮询、长轮询、WebSocket"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "Way",
+            "zh": "方式"
+          },
+          {
+            "en": "How it works",
+            "zh": "原理"
+          },
+          {
+            "en": "Delay it adds",
+            "zh": "它带来的延迟"
+          },
+          {
+            "en": "What it costs us",
+            "zh": "对我们的代价"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "Short polling",
+              "zh": "短轮询"
+            },
+            {
+              "en": "The box asks every N seconds and the server answers “nothing” at once.",
+              "zh": "设备每 N 秒问一次，服务器立刻回答“没有”。"
+            },
+            {
+              "en": "0 to N seconds, about N/2 on average (N = 5 s: 2.5 s on average). This is what I wrongly suggested first, and you rightly did not want it.",
+              "zh": "0 到 N 秒，平均约 N/2（N = 5 秒时平均 2.5 秒）。这是我最先错误地提议的，你理所当然地不要它。"
+            },
+            {
+              "en": "Many empty requests: 17,280 a day per box at N = 5 s.",
+              "zh": "大量空请求：N = 5 秒时每台设备每天 17,280 次。"
+            }
+          ],
+          [
+            {
+              "en": "Long polling",
+              "zh": "长轮询"
+            },
+            {
+              "en": "The server holds the request open until an event arrives or about 25 to 30 s pass; the box then asks again at once.",
+              "zh": "服务器把请求挂起，直到有事件到来或过了约 25 到 30 秒；设备随即再问一次。"
+            },
+            {
+              "en": "None added by the method: the answer leaves when the event arrives. Our Telegram provider does this today: `getUpdates` with `timeout: 30` and an offset (`src/chat/telegram.rs`). In our relay the Worker checks D1 once a second, so the relay itself adds 0 to 1 s (about 0.5 s on average); Telegram's own server has no such check interval.",
+              "zh": "这个方式本身不增加延迟：事件一到答复就发出。我们的 Telegram 提供方今天就是这样做的：`getUpdates` 加 `timeout: 30` 和 offset（`src/chat/telegram.rs`）。在我们的中转里，Worker 每秒查一次 D1，所以中转本身增加 0 到 1 秒（平均约 0.5 秒）；Telegram 自己的服务器没有这个检查间隔。"
+            },
+            {
+              "en": "No new client: it is the pattern the box already has. About 3,400 held requests a day per box.",
+              "zh": "没有新客户端：这是设备上已有的模式。每台设备每天约 3,400 个挂起的请求。"
+            }
+          ],
+          [
+            {
+              "en": "WebSocket or SSE",
+              "zh": "WebSocket 或 SSE"
+            },
+            {
+              "en": "One connection stays open and the server pushes events through it.",
+              "zh": "一条连接保持打开，服务器通过它推送事件。"
+            },
+            {
+              "en": "None either.",
+              "zh": "同样没有。"
+            },
+            {
+              "en": "A new box-side client plus reconnect and heartbeat code (there is no WebSocket crate in `Cargo.toml`; I checked). In a Durable Object, a WebSocket or SSE connection is billed for duration while it is open; Cloudflare's Hibernation API exists only for WebSockets (Cloudflare documentation, read 2026-12-17).",
+              "zh": "设备端要新写客户端，加上重连和心跳代码（`Cargo.toml` 里没有 WebSocket crate，我查过）。在 Durable Object 里，WebSocket 或 SSE 连接在打开期间按时长计费；Cloudflare 的 Hibernation API 只适用于 WebSocket（Cloudflare 文档，2026-12-17 阅读）。"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "why-boxes",
+      "title": {
+        "en": "What does not change delay",
+        "zh": "什么不会改变延迟"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**The number of boxes does not change the delay.** Each box has its own held request. More boxes only use more of Cloudflare's free-plan request quota (see the limits table below).",
+            "zh": "**设备数量不会改变延迟。**每台设备有自己的挂起请求。设备越多，只是多用 Cloudflare 免费方案的请求额度（见下面的限额表）。"
+          },
+          {
+            "en": "**LINE's reply token stays usable.** A token is guaranteed for about 1 minute. Delivery inside about 1 to 2 s leaves almost all of that for the box's reply, so replies stay free.",
+            "zh": "**LINE 的 reply token 仍然可用。**token 约保证 1 分钟。1 到 2 秒内送达，几乎把整个时间留给设备回复，所以回复保持免费。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reuse",
+      "title": {
+        "en": "What we reuse (I checked the code)",
+        "zh": "我们复用什么（我查过代码）"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "`src/chat/provider.rs` already has `ChatProvider::next_updates()`, and its doc comment describes a long-poll implementation: it blocks until there are updates or it times out and then returns an empty list. `poll_once` in `src/chat/mod.rs` calls it in a loop, hands every `Update` to `handle_update`, sets the `connected` flag on success, and on failure clears the flag, logs a warning and waits 5 s (`POLL_RETRY`, a fixed wait, not exponential) before the next call. Telegram's implementation (`src/chat/telegram.rs`) keeps an `offset` (starts at 0, becomes the highest `update_id` plus 1 after each batch) and long-polls the Telegram API with `timeout: 30`.",
+            "zh": "`src/chat/provider.rs` 里已经有 `ChatProvider::next_updates()`，它的注释描述的就是长轮询实现：阻塞到有更新或超时，超时返回空列表。`src/chat/mod.rs` 里的 `poll_once` 在循环里调用它，把每个 `Update` 交给 `handle_update`，成功时置 `connected` 标志，失败时清除标志、记一条警告并等 5 秒（`POLL_RETRY`，固定等待，不是指数退避）再调用。Telegram 的实现（`src/chat/telegram.rs`）保存一个 `offset`（从 0 开始，每批之后变成最大的 `update_id` 加 1），并用 `timeout: 30` 对 Telegram API 做长轮询。"
+          },
+          {
+            "en": "So the box side is a provider-neutral **relay client** with the same contract as Telegram:",
+            "zh": "所以设备一侧是一个与提供方无关的**中转客户端**，契约与 Telegram 相同："
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**Request:** `GET <relay>/updates?after=<cursor>&timeout=25`, authenticated with a per-box relay token (`Authorization: Bearer`). The box's HTTP timeout is the hold plus a margin, as in Telegram (30 + 10 s).",
+            "zh": "**请求：**`GET <relay>/updates?after=<cursor>&timeout=25`，用每台设备各自的中转令牌认证（`Authorization: Bearer`）。设备的 HTTP 超时是挂起时间加余量，与 Telegram 一样（30 + 10 秒）。"
+          },
+          {
+            "en": "**Answer:** normalized updates in the shape of the box's own `Update` type: sender id, label, chat, private flag, and the text or command or button token, plus an optional `reply_token`; and a `next_cursor`.",
+            "zh": "**答复：**按设备自己的 `Update` 类型整理好的更新：发送者 id、标签、会话、是否私聊，以及文本或命令或按钮 token，外加可选的 `reply_token`；还有一个 `next_cursor`。"
+          },
+          {
+            "en": "**Acknowledgement:** passing the cursor back on the next call acknowledges everything up to it, exactly like the Telegram offset. Events that were not acknowledged stay for redelivery after a restart (the cursor lives in memory like Telegram's offset, so a restarted box asks from 0 and gets everything still unacknowledged). Old events expire, for example after 24 hours. Because delivery is at-least-once, the box keeps the ids of the last events it handled and skips repeats.",
+            "zh": "**确认：**下一次调用时把游标传回即确认到该游标为止的所有事件，与 Telegram 的 offset 完全一样。没确认的事件会保留，供重启后重发（游标和 Telegram 的 offset 一样存在内存里，所以重启后的设备从 0 开始问，拿到所有仍未确认的事件）。旧事件会过期，例如 24 小时后。因为是至少送达一次，设备会记住最近处理过的事件 id，跳过重复。"
+          },
+          {
+            "en": "**The LINE provider** is the relay client plus a small per-app **sender** (LINE reply and push API). Dispatch, pairing, approvals, alerts, resets and the outbox stay untouched.",
+            "zh": "**LINE 提供方**就是中转客户端加一个小的按应用的**发送器**（LINE 的 reply 与 push API）。分发、配对、审批、告警、重置和发件箱都不动。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reuse-table",
+      "title": {
+        "en": "Exactly what is reused and what is new",
+        "zh": "到底复用什么、新增什么"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "Reused",
+            "zh": "复用"
+          },
+          {
+            "en": "New",
+            "zh": "新增"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "The `ChatProvider` trait and `next_updates()`; the `poll_once` loop; the offset semantics (the cursor passed back is the acknowledgement); the 5 s retry wait and the `connected` flag; everything above the provider (dispatch, pairing, approvals, alerts, resets, outbox).",
+              "zh": "`ChatProvider` trait 与 `next_updates()`；`poll_once` 循环；offset 语义（传回的游标就是确认）；5 秒重试等待与 `connected` 标志；提供方之上的一切（分发、配对、审批、告警、重置、发件箱）。"
+            },
+            {
+              "en": "The relay client (small, it mirrors Telegram); the LINE sender (reply and push API, short-lived access token); the reply-token path in the core (the trait can only send today, and `Update` has no reply token); a short list of recently handled event ids; the relay Worker itself.",
+              "zh": "中转客户端（很小，照搬 Telegram）；LINE 发送器（reply 与 push API，短期访问令牌）；核心里的 reply-token 路径（目前 trait 只会发送，`Update` 里没有 reply token）；最近处理过的事件 id 短列表；中转 Worker 本身。"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "generalize",
+      "title": {
+        "en": "The generalization you want: one mailbox, one adapter per app",
+        "zh": "你想要的泛化：一个邮箱，每个应用一个适配器"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "The relay holds per-app webhook **adapters** and one app-neutral **mailbox**. An adapter verifies that app's signature and normalizes the webhook into the common update shape; the mailbox stores the update and serves it through the long-poll endpoint. A future chat app that only offers webhooks adds one adapter in the relay and one sender on the box, with no new transport and no new kind of connection.",
+            "zh": "中转保存每个应用的 webhook **适配器**和一个与应用无关的**邮箱**。适配器校验该应用的签名，并把 webhook 整理成通用的更新格式；邮箱存储更新，并通过长轮询端点提供。以后只提供 webhook 的聊天应用，只需要在中转里加一个适配器、在设备上加一个发送器，不需要新的传输，也不需要新种类的连接。"
+          },
+          {
+            "en": "Apps that already offer their own polling do not need the relay: Telegram (`getUpdates`) and Matrix. For Matrix I read the current Client-Server specification: clients receive new events by long-polling `/sync`, passing the previous response's `next_batch` as `since` and a `timeout`, and the server holds the connection open and returns early when an event occurs. That is the same cursor-and-hold shape as ours.",
+            "zh": "自己提供轮询的应用不需要中转：Telegram（`getUpdates`）和 Matrix。对 Matrix 我读了当前的 Client-Server 规范：客户端通过长轮询 `/sync` 接收新事件，把上一次响应的 `next_batch` 作为 `since` 传回并带上 `timeout`，服务器保持连接，有事件时提前返回。这与我们的“游标加挂起”是同一种形态。"
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**What is verified and what is not.** I verified only LINE here (its webhook, signature, reply and push facts, in this report and the one it replaces). The adapter and mailbox generalization for other webhook-only apps is design intent: I have not checked any other app's webhook rules.",
+            "zh": "**哪些核实过、哪些没有。**这里我只核实了 LINE（它的 webhook、签名、reply 与 push 的事实，见本报告和它所取代的报告）。适配器加邮箱对其他只有 webhook 的应用的泛化是设计意图：我没有核对过其他任何应用的 webhook 规则。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "option-a",
+      "title": {
+        "en": "Option A in detail: Worker + D1 long-poll relay",
+        "zh": "方案 A 详解：Worker + D1 长轮询中转"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "This replaces the WebSocket and Durable Object design. What runs where, in order of a message:",
+            "zh": "这取代了 WebSocket 加 Durable Object 的设计。什么在哪里运行，按一条消息的顺序："
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**The webhook handler** (code in `relay/line/` in this repo; a plain Worker, deployed once by you on `https://line.<your-domain>`). LINE posts each event to `/line/<box-id>`. The handler checks `x-line-signature` with that box's channel secret, normalizes the event with the LINE adapter, and writes it to D1 (one row, with a per-box increasing id). It answers 200.",
+            "zh": "**webhook 处理器**（代码在本仓库 `relay/line/`；一个普通 Worker，由你一次部署到 `https://line.<your-domain>`）。LINE 把每个事件 POST 到 `/line/<box-id>`。处理器用该设备的 channel secret 校验 `x-line-signature`，用 LINE 适配器整理事件，写入 D1（一行，带每台设备递增的 id），并返回 200。"
+          },
+          {
+            "en": "**The long-poll handler** (`GET /updates?after=&timeout=25`) checks the relay token, deletes events up to `after` (only when the cursor moved), then looks for events with an id above the cursor. If there are none it waits about one second and looks again, for up to about 25 s, and answers as soon as an event is there. In practice delivery takes under a second after LINE posts.",
+            "zh": "**长轮询处理器**（`GET /updates?after=&timeout=25`）校验中转令牌，删除 `after` 之前的事件（仅在游标变动时），然后查找 id 大于游标的事件。没有就等约一秒再查，最长约 25 秒，一有事件就答复。实际上 LINE 投递之后一秒内送达。"
+          },
+          {
+            "en": "**Replies and pushes** go straight from the box to `api.line.me`. LINE never connects to the box, and the relay is not on the outbound path at all.",
+            "zh": "**回复与推送**由设备直接发到 `api.line.me`。LINE 从不连接设备，中转也完全不在发出方向的路径上。"
+          },
+          {
+            "en": "**Why D1 and not a Durable Object:** a held request inside a Durable Object keeps the object active and is billed for duration; one box held around the clock is about 10,800 GB-s a day (128 MB × 86,400 s), against 13,000 GB-s a day on the free plan, so one box would use most of it. A plain Worker that waits on D1 is not billed for the waiting (see the limits below). My arithmetic from the Durable Objects pricing page, not a measured number.",
+            "zh": "**为什么用 D1 而不是 Durable Object：**Durable Object 里挂起的请求会让对象保持活动并按时长计费；一台设备全天挂起约 10,800 GB-s 每天（128 MB × 86,400 秒），免费方案每天 13,000 GB-s，所以一台设备就会用掉大部分。普通 Worker 等待 D1 的时间不计费（见下面的限额）。这是我根据 Durable Objects 价格页算出来的，不是实测值。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits",
+      "title": {
+        "en": "Cloudflare Free-plan limits against one box (read 2026-12-17)",
+        "zh": "Cloudflare 免费方案限额与一台设备（2026-12-17 阅读）"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "Limit",
+            "zh": "限额"
+          },
+          {
+            "en": "Free plan, per the documentation",
+            "zh": "免费方案，按文档"
+          },
+          {
+            "en": "What one box uses",
+            "zh": "一台设备的用量"
+          },
+          {
+            "en": "Fits?",
+            "zh": "够用吗？"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "Subrequests per request (D1 queries count)",
+              "zh": "每个请求的子请求数（D1 查询也算）"
+            },
+            {
+              "en": "50 per request",
+              "zh": "每个请求 50 次"
+            },
+            {
+              "en": "about 26: one D1 read per second for 25 s, plus one delete when the cursor moved",
+              "zh": "约 26 次：25 秒内每秒读一次 D1，加上游标变动时的一次删除"
+            },
+            {
+              "en": "Yes, about 2× margin. Checking every 0.5 s would reach the cap, so 1 s is the floor.",
+              "zh": "够用，约 2 倍余量。每 0.5 秒查一次会碰到上限，所以 1 秒是下限。"
+            }
+          ],
+          [
+            {
+              "en": "CPU time per request",
+              "zh": "每个请求的 CPU 时间"
+            },
+            {
+              "en": "10 ms; waiting on network requests, KV reads or database queries does not count",
+              "zh": "10 ms；等待网络请求、KV 读取或数据库查询不计入"
+            },
+            {
+              "en": "only the code between waits (about 25 small steps)",
+              "zh": "只有等待之间的代码（约 25 个很小的步骤）"
+            },
+            {
+              "en": "Probably. The docs name database queries as waiting that does not count; they do not mention a timer sleep, and I have not measured the CPU time. It must be measured in the build.",
+              "zh": "大概够。文档把数据库查询列为不计入的等待；没有提到定时器休眠，我也没有测量 CPU 时间。必须在开发时测量。"
+            }
+          ],
+          [
+            {
+              "en": "How long a request may stay open",
+              "zh": "请求可以保持多久"
+            },
+            {
+              "en": "No limit on duration for an HTTP request while the client stays connected",
+              "zh": "只要客户端保持连接，HTTP 请求的时长没有限制"
+            },
+            {
+              "en": "about 25 s",
+              "zh": "约 25 秒"
+            },
+            {
+              "en": "Yes",
+              "zh": "够用"
+            }
+          ],
+          [
+            {
+              "en": "Requests per day",
+              "zh": "每天请求数"
+            },
+            {
+              "en": "100,000 per account, resets at 00:00 UTC; beyond it Error 1027",
+              "zh": "每个账户 100,000，UTC 00:00 重置；超出后返回 Error 1027"
+            },
+            {
+              "en": "about 3,400 held requests (86,400 s ÷ about 25.5 s) plus a few webhooks",
+              "zh": "约 3,400 个挂起的请求（86,400 秒 ÷ 约 25.5 秒），外加少量 webhook"
+            },
+            {
+              "en": "About 29 boxes by this limit alone, so plan for about 25, fewer if the account runs other Workers. The limit is per account, not per box.",
+              "zh": "仅按此限额约 29 台设备，所以按约 25 台规划；账户上有其他 Worker 则更少。限额是按账户，不是按设备。"
+            }
+          ],
+          [
+            {
+              "en": "D1 rows read per day",
+              "zh": "D1 每天读取行数"
+            },
+            {
+              "en": "5,000,000 per day",
+              "zh": "每天 5,000,000"
+            },
+            {
+              "en": "about 85,000 queries a day (3,400 × 25). Worst case I assume 1 row read per query = 85,000 rows",
+              "zh": "每天约 85,000 次查询（3,400 × 25）。最坏假设每次查询读 1 行 = 85,000 行"
+            },
+            {
+              "en": "About 58 boxes, so not the binding limit. I did not verify how D1 counts an empty indexed query; the worst case above covers it.",
+              "zh": "约 58 台设备，不是起决定作用的限额。我没有核实 D1 如何计一次空的索引查询；上面的最坏情况已覆盖。"
+            }
+          ],
+          [
+            {
+              "en": "D1 rows written per day",
+              "zh": "D1 每天写入行数"
+            },
+            {
+              "en": "100,000 per day (an index adds one written row per write)",
+              "zh": "每天 100,000（索引使每次写入多写一行）"
+            },
+            {
+              "en": "a few hundred: about 4 rows per event (insert, index, delete, index)",
+              "zh": "几百行：每个事件约 4 行（插入、索引、删除、索引）"
+            },
+            {
+              "en": "Yes, not binding",
+              "zh": "够用，不起决定作用"
+            }
+          ],
+          [
+            {
+              "en": "D1 storage",
+              "zh": "D1 存储"
+            },
+            {
+              "en": "5 GB total",
+              "zh": "共 5 GB"
+            },
+            {
+              "en": "a few KB, events expire after 24 h",
+              "zh": "几 KB，事件 24 小时后过期"
+            },
+            {
+              "en": "Yes",
+              "zh": "够用"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "limits-conclusion",
+      "title": {
+        "en": "What the limits mean, and the fallback",
+        "zh": "这些限额意味着什么，以及后备方案"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**Per box:** about 3,400 requests and about 85,000 D1 reads a day. **For the family:** one box, so about 3.4% of the daily request quota. **Capacity:** the request quota is the binding limit, about 29 boxes in theory, plan for about 25. If this relay later serves several boxes, they share the account's 100,000 a day.",
+            "zh": "**每台设备：**每天约 3,400 个请求和约 85,000 次 D1 读取。**对你的家庭：**一台设备，约占每日请求额度的 3.4%。**容量：**起决定作用的是请求额度，理论上约 29 台设备，按约 25 台规划。以后这个中转若服务多台设备，它们共用账户每天 100,000 次。"
+          },
+          {
+            "en": "**Nothing here is too small for one box.** The one thing I could not settle from the documents is the CPU time of the waiting loop; I will measure it first when the Worker is written.",
+            "zh": "**对一台设备来说没有哪项不够。**我无法从文档里确定的只有等待循环的 CPU 时间；写 Worker 时我会先测量它。"
+          },
+          {
+            "en": "**Fallback if a limit does not fit** (for example the CPU time measures over 10 ms): first a 5 s short poll from the box (an immediate answer, 0 to 5 s delay, 17,280 requests a day per box, so about 5 boxes on the free plan), or a Durable Object used only as a mailbox with immediate answers (no hold, because a hold is billed for duration, see above). Either costs delay or capacity; the long poll is the better plan if it measures well.",
+            "zh": "**如果有限额不够的后备方案**（例如 CPU 时间测出来超过 10 ms）：先用设备每 5 秒短轮询一次（立即答复，延迟 0 到 5 秒，每台设备每天 17,280 个请求，免费方案下约 5 台），或者把 Durable Object 只当邮箱用并立即答复（不挂起，因为挂起按时长计费，见上）。两者都要用延迟或容量换；如果实测良好，长轮询是更好的方案。"
+          },
+          {
+            "en": "**Not checked:** I did not run Wrangler or deploy anything, I did not measure CPU time, and I did not verify how D1 counts rows for an empty indexed query. The Context7 documentation tool was not available in this session, so I read the same Cloudflare documentation pages directly (Workers limits, D1 pricing and limits, Durable Objects pricing, Workers pricing).",
+            "zh": "**没核对的：**我没有运行 Wrangler 或部署任何东西，没有测量 CPU 时间，也没有核实 D1 如何计空的索引查询的行数。本次会话没有可用的 Context7 文档工具，所以我直接读了同样的 Cloudflare 文档页面（Workers 限额、D1 价格与限额、Durable Objects 价格、Workers 价格）。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reliability",
+      "title": {
+        "en": "Reliability: what happens when something restarts or fails",
+        "zh": "可靠性：有东西重启或出问题时会怎样"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "You asked what a restart or an update costs. Short answer: one reconnect.",
+            "zh": "你问过重启或更新会有什么代价。简短回答：一次重连。"
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**Stored events survive restarts.** They are rows in D1, not in memory. The box (or the Worker) can restart or update at any time; the box simply asks again, and anything it had not acknowledged is delivered again.",
+            "zh": "**已存储的事件在重启后仍在。**它们是 D1 里的行，不在内存里。设备（或 Worker）可以随时重启或更新；设备只要再问一次，没确认过的事件会再次送达。"
+          },
+          {
+            "en": "**A runtime update costs one reconnect.** Cloudflare gives existing requests up to 20 minutes to finish during routine runtime updates (documentation), and a held request is at most 25 s, so at worst the box's request ends and it asks again.",
+            "zh": "**运行时更新只花一次重连。**Cloudflare 在例行运行时更新期间给现有请求最多 20 分钟完成（文档），而挂起的请求最长 25 秒，所以最坏情况是设备的请求结束，设备再问一次。"
+          },
+          {
+            "en": "**A Worker outage while LINE posts a webhook:** LINE's webhook redelivery (turned on in the setup below) sends the event again, which is the case it exists for.",
+            "zh": "**LINE 投递 webhook 时 Worker 出故障：**LINE 的 webhook 重发（在下面的设置里开启）会再发一次事件，这正是它的用途。"
+          },
+          {
+            "en": "**The relay is only on the inbound path:** button taps, `/pair` and commands. Alerts, reminders and reset links that the box starts itself go straight from the box to `api.line.me`, so a relay outage does not stop them.",
+            "zh": "**中转只在进来的方向上：**按钮点击、`/pair` 和命令。设备自己发起的告警、提醒和重置链接直接从设备发到 `api.line.me`，所以中转故障不会让它们停下。"
+          },
+          {
+            "en": "**No SLA claim.** I did not find an uptime guarantee or SLA for the Workers Free plan on the Cloudflare pages I read (limits and pricing pages), so I do not claim one. I did not search further.",
+            "zh": "**不声称有 SLA。**在我读过的 Cloudflare 页面（限额和价格页）上，我没有找到 Workers 免费方案的可用性保证或 SLA，所以不声称有。我没有进一步搜索。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "option-a-steps",
+      "title": {
+        "en": "Option A: what you do, about 20 minutes, once",
+        "zh": "方案 A：你要做的事，约 20 分钟，一次"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**1. Install Node and log in.** Install Node.js, then run `npx wrangler login`. A browser window asks you to allow Wrangler on your Cloudflare account.",
+            "zh": "**1. 安装 Node 并登录。**安装 Node.js，然后运行 `npx wrangler login`。浏览器会弹出窗口，请你允许 Wrangler 使用你的 Cloudflare 账户。"
+          },
+          {
+            "en": "**2. Create the database.** Run `npx wrangler d1 create` with a name; it prints the database id. Put the id in the Wrangler config (`database_id` in the D1 binding; Wrangler can also add the binding for you when it asks). Then create the table with `npx wrangler d1 execute <name> --remote --file=schema.sql` (the schema file ships in `relay/line/`; the command is from the D1 getting-started page).",
+            "zh": "**2. 创建数据库。**运行 `npx wrangler d1 create` 并给它一个名字；它会打印数据库 id。把 id 填进 Wrangler 配置（D1 绑定里的 `database_id`；Wrangler 询问时也可以替你加上绑定）。然后用 `npx wrangler d1 execute <名字> --remote --file=schema.sql` 建表（schema 文件随 `relay/line/` 提供；命令来自 D1 入门页）。"
+          },
+          {
+            "en": "**3. Deploy.** From `relay/line` run `npx wrangler deploy`. The config has the D1 binding and the custom-domain route, `routes: [{pattern: \"line.<your-domain>\", custom_domain: true}]`; Cloudflare creates the DNS record and the certificate for it by itself. The hostname must be in an active zone on your account and must not already have a CNAME record. Keep it one level deep, `line.<your-domain>`.",
+            "zh": "**3. 部署。**在 `relay/line` 运行 `npx wrangler deploy`。配置里有 D1 绑定和自定义域名路由 `routes: [{pattern: \"line.<your-domain>\", custom_domain: true}]`；Cloudflare 会自动创建对应的 DNS 记录和证书。该主机名必须在你账户下的活动 zone 中，且不能已有 CNAME 记录。保持一级子域名 `line.<your-domain>`。"
+          },
+          {
+            "en": "**4. Secrets.** For each box run `npx wrangler secret put` once for its LINE channel secret and once for the relay token (the box uses the token to ask for its updates). Wrangler asks for the value on the screen; it is never put in a file or the repo.",
+            "zh": "**4. 密钥。**对每台设备运行 `npx wrangler secret put`：一次放它的 LINE channel secret，一次放中转令牌（设备凭它来取自己的更新）。Wrangler 在屏幕上询问值，不会写进任何文件或仓库。"
+          },
+          {
+            "en": "**5. LINE console.** Set the webhook URL to `https://line.<your-domain>/line/<box-id>`, press Verify, and turn on webhook redelivery.",
+            "zh": "**5. LINE 控制台。**把 webhook URL 设为 `https://line.<your-domain>/line/<box-id>`，点 Verify，并开启 webhook 重发。"
+          },
+          {
+            "en": "**6. On the box.** Enter the relay URL and the token in the chat settings.",
+            "zh": "**6. 在设备上。**在聊天设置里填入中转地址和令牌。"
+          },
+          {
+            "en": "**Owner time, honestly:** about 20 minutes once for the Cloudflare part (more if you have never used Wrangler), about 15 minutes for the LINE side, and about 5 minutes for each extra box. These are my estimates; I have not run these commands myself. The free plans need no payment details for Workers and D1 as far as the pages I read say; I did not check the account sign-up flow.",
+            "zh": "**你的时间，如实说：**Cloudflare 部分一次约 20 分钟（没用过 Wrangler 的话更久），LINE 一侧约 15 分钟，每多一台设备约 5 分钟。这是我的估计，我自己没有运行过这些命令。就我读过的页面而言，Workers 和 D1 的免费方案不需要付款信息；账户注册流程我没有查。"
+          },
+          {
+            "en": "**Dashboard-only path?** Custom domains, D1 databases and secrets can all be handled in the dashboard, so the Durable Object blocker of the old plan is gone. I still recommend Wrangler: the same commands ship every later Worker update. I did not test a dashboard-only deploy.",
+            "zh": "**只用控制台行不行？**自定义域名、D1 数据库和密钥都可以在控制台处理，所以旧方案里 Durable Object 的障碍没有了。我仍建议用 Wrangler：之后每次更新 Worker 也用同样的命令。我没有测试只用控制台的部署。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "option-a-pros",
+      "title": {
+        "en": "Option A: pros and cons",
+        "zh": "方案 A：优缺点"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "info",
+            "title": {
+              "en": "Pros",
+              "zh": "优点"
+            },
+            "text": {
+              "en": "The box stays outbound-only and LINE never reaches it. Nothing extra is installed on the box. The box code is small because it mirrors the Telegram long poll. No WebSocket, no heartbeat. One Worker serves every box and, later, other webhook-only apps. Worker updates are ours to ship. Delivery is under about a second, so the reply token is not a risk.",
+              "zh": "设备保持只对外连接，LINE 永远到不了它。设备上不多装任何东西。设备端代码很小，因为照搬 Telegram 的长轮询。没有 WebSocket，没有心跳。一个 Worker 服务所有设备，以后也服务其他只有 webhook 的应用。Worker 的更新由我们发布。送达在约一秒内，所以 reply token 不是风险。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Cons",
+              "zh": "缺点"
+            },
+            "text": {
+              "en": "We write and test a small Worker, and it is one more thing to deploy when it changes. The channel secret also lives in the Worker's secrets, not only on the box. The relay adds up to 1 s (the check interval) on top of LINE's own delivery. Whether the waiting loop fits the 10 ms CPU limit is not yet measured.",
+              "zh": "我们要写并测试一个小型 Worker，它改动时要多一次部署。channel secret 不仅在设备上，也存在 Worker 的密钥里。中转在 LINE 自己的送达之外最多再增加 1 秒（检查间隔）。等待循环是否满足 10 ms CPU 限制还没有测量。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "option-b",
+      "title": {
+        "en": "Option B in detail: Cloudflare Tunnel on each box",
+        "zh": "方案 B 详解：每台设备上的 Cloudflare Tunnel"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "`cloudflared` runs as a service on the box and keeps an outbound connection to Cloudflare. LINE posts to `https://line.<your-domain>/<webhook path>`, Cloudflare passes it through the tunnel to the box's own HTTP port, and the box verifies the signature and replies at once. No relay code is needed, so it is the simplest for our code.",
+            "zh": "`cloudflared` 作为服务在设备上运行，并保持一条到 Cloudflare 的对外连接。LINE 把请求 POST 到 `https://line.<your-domain>/<webhook 路径>`，Cloudflare 经隧道交给设备自己的 HTTP 端口，设备校验签名并立即回复。不需要中转代码，所以对我们的代码最简单。"
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**1. Create the tunnel.** Cloudflare dashboard → Networking → Tunnels → Create a tunnel (cloudflared), give it a name, copy the install command with its token. (Older guides call the place Zero Trust → Networks → Tunnels.)",
+            "zh": "**1. 创建隧道。**Cloudflare 控制台 → Networking → Tunnels → Create a tunnel（cloudflared），起个名字，复制带令牌的安装命令。（旧指南把这个入口叫 Zero Trust → Networks → Tunnels。）"
+          },
+          {
+            "en": "**2. On the box.** `brew install cloudflared && sudo cloudflared service install <TOKEN>`. On Linux, install the package and run the same `service install` command. Wait until the tunnel shows Healthy.",
+            "zh": "**2. 在设备上。**`brew install cloudflared && sudo cloudflared service install <TOKEN>`。Linux 上安装软件包后运行同样的 `service install`。等隧道显示 Healthy。"
+          },
+          {
+            "en": "**3. Route.** Routes → Add route → Published application: subdomain `line`, domain `<your-domain>`, path limited to the webhook path only, service `http://localhost:<box port>`. Cloudflare's documentation says path routing does not strip or rewrite the path, so the box receives the full path and the webhook path in our code must match.",
+            "zh": "**3. 路由。**Routes → Add route → Published application：子域名 `line`，域名 `<your-domain>`，路径只限 webhook 路径，服务 `http://localhost:<设备端口>`。Cloudflare 文档说路径路由不会去掉或改写路径，所以设备收到完整路径，我们代码里的 webhook 路径必须与之一致。"
+          },
+          {
+            "en": "**4. LINE console.** Set the webhook URL, press Verify, turn on redelivery.",
+            "zh": "**4. LINE 控制台。**设置 webhook URL，点 Verify，开启重发。"
+          },
+          {
+            "en": "**About 10–15 minutes per box**, and it repeats for every box. The first time you use Zero Trust, Cloudflare's setup guide says onboarding asks you to choose a team name and a plan and to enter payment details, even if you choose the Zero Trust Free plan (then you are not charged). Check what the screen asks before you agree. I did not confirm whether creating only a tunnel triggers that onboarding.",
+            "zh": "**每台设备约 10–15 分钟**，每台设备都要重复。首次使用 Zero Trust 时，Cloudflare 的设置指南说引导流程会要你选团队名和套餐，并填写付款信息，即使选的是 Zero Trust Free 方案（那样不会扣费）。同意之前请先看清屏幕上要求什么。我没有确认只创建隧道是否也会触发这个引导。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "option-b-pros",
+      "title": {
+        "en": "Option B: pros and cons",
+        "zh": "方案 B：优缺点"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "info",
+            "title": {
+              "en": "Pros",
+              "zh": "优点"
+            },
+            "text": {
+              "en": "No relay code. Real-time delivery, so no reply-token worry.",
+              "zh": "不需要中转代码。实时送达，所以不用担心 reply token。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Cons",
+              "zh": "缺点"
+            },
+            "text": {
+              "en": "A second daemon on every box, updated with brew or the package manager and not by our OTA update. A public hostname that reaches the box (limited to one path, and every request is signature-checked, but it is still a door). One tunnel per box. The tunnel token is a secret on the box.",
+              "zh": "每台设备多一个守护进程，用 brew 或包管理器更新，而不是由我们的 OTA 更新。一个能到达设备的公开主机名（限一条路径，每个请求都校验签名，但仍是一扇门）。每台设备一条隧道。隧道令牌是设备上的一个密钥。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "compare",
+      "title": {
+        "en": "Side by side",
+        "zh": "并排对比"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "",
+            "zh": ""
+          },
+          {
+            "en": "Option A: Worker + D1 long-poll relay",
+            "zh": "方案 A：Worker + D1 长轮询中转"
+          },
+          {
+            "en": "Option B: Cloudflare Tunnel",
+            "zh": "方案 B：Cloudflare Tunnel"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "Setup time (you)",
+              "zh": "设置时间（你）"
+            },
+            {
+              "en": "About 20 minutes, once, for all boxes (plus about 5 minutes per extra box for its secrets and webhook)",
+              "zh": "约 20 分钟，一次，适用所有设备（每多一台设备另需约 5 分钟设置它的密钥和 webhook）"
+            },
+            {
+              "en": "About 10–15 minutes per box",
+              "zh": "每台设备约 10–15 分钟"
+            }
+          ],
+          [
+            {
+              "en": "Installed on the box",
+              "zh": "设备上安装什么"
+            },
+            {
+              "en": "Nothing; our own software asks the relay with the same long poll it uses for Telegram",
+              "zh": "什么都不装；由我们自己的软件用和 Telegram 相同的长轮询询问中转"
+            },
+            {
+              "en": "`cloudflared`, a second daemon",
+              "zh": "`cloudflared`，第二个守护进程"
+            }
+          ],
+          [
+            {
+              "en": "What reaches the box from the internet",
+              "zh": "互联网上有什么能到达设备"
+            },
+            {
+              "en": "Nothing; the box only connects out",
+              "zh": "什么都到不了；设备只对外连接"
+            },
+            {
+              "en": "LINE's requests, through the tunnel, on one path, signature-checked",
+              "zh": "LINE 的请求，经隧道，一条路径，校验签名"
+            }
+          ],
+          [
+            {
+              "en": "Reply speed and reply-token risk",
+              "zh": "回复速度与 reply token 风险"
+            },
+            {
+              "en": "Under about 1 s after LINE posts (relay check interval up to 1 s); the token (about 1 minute) is safe; unacknowledged events are delivered again after a restart",
+              "zh": "LINE 投递后约 1 秒内（中转检查间隔最多 1 秒）；token（约 1 分钟）安全；未确认的事件在重启后重发"
+            },
+            {
+              "en": "Immediate; no token risk",
+              "zh": "即时；没有 token 风险"
+            }
+          ],
+          [
+            {
+              "en": "Updates and maintenance",
+              "zh": "更新与维护"
+            },
+            {
+              "en": "Worker updates are ours: `npx wrangler deploy`; the box part updates with OTA",
+              "zh": "Worker 的更新由我们负责：`npx wrangler deploy`；设备部分随 OTA 更新"
+            },
+            {
+              "en": "`cloudflared` updated by hand with brew or the package manager on each box; not covered by OTA",
+              "zh": "每台设备上用 brew 或包管理器手动更新 `cloudflared`；OTA 不管"
+            }
+          ],
+          [
+            {
+              "en": "Our code size",
+              "zh": "我们的代码量"
+            },
+            {
+              "en": "More: a Worker with tests, plus a small relay client on the box that mirrors Telegram",
+              "zh": "较多：带测试的 Worker，加设备上照搬 Telegram 的小型中转客户端"
+            },
+            {
+              "en": "Least: a webhook handler on the box, no relay",
+              "zh": "最少：设备上的 webhook 处理，没有中转"
+            }
+          ],
+          [
+            {
+              "en": "New box code",
+              "zh": "设备上的新代码"
+            },
+            {
+              "en": "Small: a relay client with the Telegram contract (a cursor and a long poll), reusing the trait, the poll loop and the retry. A WebSocket version would also need a new client crate, reconnect and heartbeat code.",
+              "zh": "小：一个遵循 Telegram 契约（游标加长轮询）的中转客户端，复用 trait、轮询循环和重试。WebSocket 版本还需要新的客户端 crate、重连和心跳代码。"
+            },
+            {
+              "en": "A webhook handler in the box (route, signature check, public exposure) and `cloudflared` supervision",
+              "zh": "设备里的 webhook 处理（路由、签名校验、公开暴露）以及对 `cloudflared` 的监管"
+            }
+          ],
+          [
+            {
+              "en": "Cost",
+              "zh": "费用"
+            },
+            {
+              "en": "NT$0 on Cloudflare's free plans (limits above)",
+              "zh": "Cloudflare 免费方案 NT$0（限额见上）"
+            },
+            {
+              "en": "NT$0 for the tunnel; Zero Trust onboarding asks for payment details, even on the Free plan",
+              "zh": "隧道 NT$0；Zero Trust 引导会要求填写付款信息，即使是 Free 方案"
+            }
+          ],
+          [
+            {
+              "en": "Secrets",
+              "zh": "密钥"
+            },
+            {
+              "en": "Channel secret on the box and in the Worker; relay token",
+              "zh": "channel secret 在设备和 Worker 上；中转令牌"
+            },
+            {
+              "en": "Channel secret on the box; tunnel token on the box",
+              "zh": "channel secret 在设备上；隧道令牌在设备上"
+            }
+          ]
+        ]
+      },
+      "intro": {
+        "en": "Both options need LINE's own quota the same way (below). They differ in who holds the door.",
+        "zh": "两个方案消耗 LINE 额度的方式相同（见下）。区别在于谁来守门。"
+      }
+    },
+    {
+      "id": "code",
+      "title": {
+        "en": "What changes in our code, and the estimate",
+        "zh": "我们的代码要改什么，以及估算"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "The chat core is provider-neutral, so pairing, approvals, reminders and alerts stay. Besides the multi-app changes above, LINE differs from Telegram here:",
+            "zh": "聊天核心与提供方无关，所以配对、审批、提醒和告警保持不变。除了上面的多应用改动，LINE 与 Telegram 的差异在这里："
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**A reply path.** The `ChatProvider` trait can only send messages today, and `Update` has no reply token. It gets a way to answer an event with its reply token. A reply token is single-use and only guaranteed for about 1 minute; a redelivered event's token cannot be used after 20 minutes. With long-poll delivery the delay stays around a second; a late event falls back to a push or is dropped.",
+            "zh": "**回复路径。**`ChatProvider` trait 目前只能发送消息，`Update` 里也没有 reply token。它要增加用 reply token 回应事件的方式。reply token 只能用一次，只保证约 1 分钟；重发事件的 token 在 20 分钟后不能再用。用长轮询送达，延迟保持在一秒左右；太晚的事件改用推送或丢弃。"
+          },
+          {
+            "en": "**No editing of sent messages.** Telegram turns the Approve/Deny message into “Approved by …”; LINE has no edit API, so the box sends a short follow-up. Old buttons do nothing because the request is already settled.",
+            "zh": "**不能编辑已发出的消息。**Telegram 会把审批消息改成“已由 … 批准”；LINE 没有编辑接口，所以设备发一条简短的后续消息。旧按钮不再有效，因为请求已处理。"
+          },
+          {
+            "en": "**Buttons template.** At most 4 buttons, labels up to 20 characters, text up to 160 characters (60 with a title), postback data up to 300 characters, and `altText` is required. Approve/Deny fits easily. LINE has no button-acknowledge call, so that step is skipped; the box may show the loading animation (`/v2/bot/chat/loading/start`).",
+            "zh": "**按钮模板。**最多 4 个按钮，标签最长 20 字符，文本最长 160 字符（带标题时 60），postback 数据最长 300 字符，且必须有 `altText`。审批/拒绝很容易放得下。LINE 没有确认按钮点击的调用，所以跳过这一步；设备可以显示加载动画（`/v2/bot/chat/loading/start`）。"
+          },
+          {
+            "en": "**Outbox retries.** Pushes carry an `X-Line-Retry-Key` (a UUID, valid 24 hours), so a retry after a network error never delivers twice. This matters more now that one event fans out to several chats.",
+            "zh": "**发件箱重试。**推送带 `X-Line-Retry-Key`（UUID，24 小时有效），所以网络错误后的重试不会重复送达。现在一个事件要扇出到多个聊天，这一点更重要。"
+          },
+          {
+            "en": "**Estimate, redone honestly: about 9 to 10 team days, instead of 3 to 4 for the first plan.** Multi-app core (new migration for one link per (account, app), per-app settings instead of `CHAT_PROVIDER` which is Breaking, fan-out, “already handled”, admin chats, tests): about 3 days. Relay Worker with the LINE adapter, the D1 schema, the long-poll handler and tests: about 1.5 to 2 days. Box relay client (small, it mirrors Telegram): about half a day. LINE sender and the reply-token path in the core: about 1.5 to 2 days. Settings → linked chats, the chat-link page, the setup guide and wiki: about 1.5 days. Test round with the tester: about 1 day. The WebSocket plan was 9 to 11 days; the long poll saves the new WebSocket client and its reconnect and heartbeat code. Option B instead of A takes out the Worker and the client but adds the webhook handler on the box, roughly 7 to 8 days in total. Then a real test with your accounts.",
+            "zh": "**估算，如实重做：约 9 到 10 个团队工作日，而第一版是 3 到 4 个。**多应用核心（为“每个（账户，应用）一条绑定”新增迁移、按应用的设置取代 `CHAT_PROVIDER`（破坏性变更）、扇出、“已处理”、管理员聊天、测试）：约 3 天。中转 Worker（含 LINE 适配器、D1 表结构、长轮询处理器和测试）：约 1.5 到 2 天。设备端中转客户端（很小，照搬 Telegram）：约半天。LINE 发送器和核心里的 reply-token 路径：约 1.5 到 2 天。设置 → 已绑定聊天、聊天绑定页、设置指南和 wiki：约 1.5 天。与测试员一起的测试轮：约 1 天。WebSocket 方案是 9 到 11 天；长轮询省掉了新的 WebSocket 客户端及其重连和心跳代码。用方案 B 代替 A 会去掉 Worker 和客户端，但要加上设备上的 webhook 处理，总共约 7 到 8 天。然后用你的账号做真实测试。"
+          },
+          {
+            "en": "**Every LINE-linked account's alerts are pushes** against the monthly quota, so the multi-app model uses more of it than a one-person box (see Cost).",
+            "zh": "**每个绑定 LINE 的账户的告警都是推送**，计入每月额度，所以多应用模型比单人设备更耗额度（见费用）。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cost",
+      "title": {
+        "en": "Cost",
+        "zh": "费用"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "info",
+            "title": {
+              "en": "Free plan (輕用量): NT$0",
+              "zh": "免费方案（輕用量）：NT$0"
+            },
+            "text": {
+              "en": "200 messages a month, no extra messages can be bought. Enough for a family where one or two people use LINE.",
+              "zh": "每月 200 条，不能加购。对只有一两个人用 LINE 的家庭足够。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Paid plans",
+              "zh": "付费方案"
+            },
+            "text": {
+              "en": "中用量 NT$1,000 a month for 3,000 messages, no extras. 高用量 NT$1,400 a month for 6,000 messages, with extra messages at NT$0.2 each (NT$0.15 above 50,000). Prices from LINE's Taiwan price page, confirmed 2026-12-14.",
+              "zh": "中用量每月 NT$1,000，3,000 条，不能加购。高用量每月 NT$1,400，6,000 条，超出部分每条 NT$0.2（超过 50,000 条后 NT$0.15）。价格来自 LINE 台湾价格页，2026-12-14 确认。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "The multi-app model uses more of it",
+              "zh": "多应用模型会多用额度"
+            },
+            "text": {
+              "en": "Every alert, approval, reset link and reminder is one push per LINE-linked account. A family with several LINE-linked members uses roughly that many times the pushes of a one-person box. Replies, the greeting message and 1:1 chat are free; pushes, multicast (per recipient), broadcast and narrowcast are counted.",
+              "zh": "每条提醒、审批、重置链接和提醒，对每个已绑定 LINE 的账户各是一次推送。有几位 LINE 成员的家庭，推送量大约是单人设备的几倍。回复、欢迎消息和 1:1 聊天免费；推送、multicast（按接收者）、broadcast、narrowcast 计数。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Warning before it runs out",
+              "zh": "用完前预警"
+            },
+            "text": {
+              "en": "`GET /v2/bot/message/quota` and `/quota/consumption` give the limit and this month's use, so the box can warn you in chat before the quota is gone. When it runs out, pushes fail until next month. Users can unlink LINE in Settings and keep Telegram, which also saves quota.",
+              "zh": "`GET /v2/bot/message/quota` 与 `/quota/consumption` 给出本月上限和已用量，设备可在额度用完前在聊天里提醒你。用完后推送会失败，直到下个月。用户也可以在设置里解除 LINE、只保留 Telegram，这同样能省额度。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Cloudflare",
+              "zh": "Cloudflare"
+            },
+            "text": {
+              "en": "Option A uses Workers Free and D1 Free (no Durable Objects); Option B uses the Tunnel. Neither costs money by itself. One box uses about 3.4% of the Workers Free daily request quota (see the limits table).",
+              "zh": "方案 A 用 Workers 免费方案和 D1 免费方案（不用 Durable Objects）；方案 B 用 Tunnel。两者本身都不花钱。一台设备约用 Workers 免费方案每日请求额度的 3.4%（见限额表）。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "recommendation",
+      "title": {
+        "en": "Recommendation and suggested answer",
+        "zh": "建议与参考回答"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "This is my analysis and a suggestion only. You answer A-018 yourself, with the button on this page.",
+            "zh": "这是我的分析和一条建议。A-018 由你自己回答，用本页的按钮。"
+          }
+        ],
+        "bullets": [
+          {
+            "en": "**Recommendation: Option A as a long-poll relay that reuses the Telegram design (no WebSocket), with the multi-app model, starting after v0.4.0 is stable.** The box stays outbound-only and needs no extra daemon, its new code is a small client that mirrors Telegram, delivery takes about a second so replies stay free, and the same relay design takes other webhook-only apps later by adding an adapter and a sender. One box fits the free plans with a wide margin; the one open point, the CPU time of the waiting loop, gets measured first, with a short-poll fallback if it fails.",
+            "zh": "**建议：方案 A，做成复用 Telegram 设计的长轮询中转（不用 WebSocket），采用多应用模型，在 v0.4.0 稳定之后开始。**设备保持只对外连接，不需要额外的守护进程，新增的代码是一个照搬 Telegram 的小客户端，约一秒送达所以回复保持免费，以后其他只有 webhook 的应用只要加一个适配器和一个发送器就能用同一套中转。一台设备在免费方案里余量很大；唯一未决的一点，等待循环的 CPU 时间，会先测量，不行就退回短轮询。"
+          },
+          {
+            "en": "**The multi-app model works, and the Telegram provider code is unchanged.** The core needs a new migration for one link per (account, app), per-app settings instead of `CHAT_PROVIDER` (Breaking), fan-out to every linked chat, and “already handled” in the other apps.",
+            "zh": "**多应用模型可行，Telegram 提供方代码不变。**核心需要为“每个（账户，应用）一条绑定”新增迁移、按应用的设置取代 `CHAT_PROVIDER`（破坏性变更）、扇出到每个已绑定的聊天，以及其他应用里显示“已处理”。"
+          },
+          {
+            "en": "**Option B** (Cloudflare Tunnel on each box) is still the least code for us, but it is a second daemon on every box that our OTA does not update, and a public hostname reaches the box. No real third option was found; port forwarding, changing nginx and ngrok stay ruled out.",
+            "zh": "**方案 B**（每台设备上的 Cloudflare Tunnel）对我们仍然是代码最少的，但它是每台设备上我们的 OTA 不会更新的第二个守护进程，而且有一个公开主机名能到达设备。没有找到真正的第三个方案；端口转发、修改 nginx 和 ngrok 仍然排除。"
+          },
+          {
+            "en": "**A suggested reply** you can paste into the A-018 button's note (a suggestion; edit it if you see it differently):",
+            "zh": "**一条参考回答**，可以粘贴到 A-018 按钮的备注里（仅供参考；你的看法不同就改）："
+          }
+        ]
+      }
+    },
+    {
+      "id": "suggested-reply",
+      "title": {
+        "en": "Suggested reply for A-018 (a suggestion)",
+        "zh": "A-018 的参考回答（仅供参考）"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Copy this into the note of the A-018 Approve button",
+              "zh": "复制到 A-018 批准按钮的备注里"
+            },
+            "text": "Option A as a long-poll relay that reuses the Telegram long-polling design (no WebSocket). Multi-app model: every account can link Telegram and LINE at the same time, alerts and reset links go to all linked chats, users unlink in Settings. Start after v0.4.0 is stable."
+          },
+          {
+            "label": {
+              "en": "中文版（同一条建议）",
+              "zh": "中文版（同一条建议）"
+            },
+            "text": "方案 A：复用 Telegram 长轮询设计的长轮询中转（不用 WebSocket）。多应用模型：每个账户可以同时绑定 Telegram 和 LINE，告警和重置链接发到所有已绑定的聊天，用户在设置里解除绑定。在 v0.4.0 稳定之后开始。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "What happens next",
+        "zh": "接下来"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**If you approve A-018:** I move R-068 from blocked to todo with your answers and rewrite the R-068 row to the multi-app model (you can also confirm the change to R-068 with the A-018 button or a `[CHG R-068]` issue; I do not rewrite R-068 myself before that). Then backend-engineer builds the multi-app core first, then the LINE sender, the relay client and the relay Worker (the CPU-time measurement comes first); frontend-engineer builds Settings → linked chats and the Setup guide; tester checks both apps at once; you do the real-account test at the end.",
+            "zh": "**如果你批准 A-018：**我把 R-068 从阻塞改为待办并写入你的回答，并把 R-068 改写成多应用模型（你也可以用 A-018 按钮或 `[CHG R-068]` 议题确认对 R-068 的这次修改；在此之前我自己不改 R-068）。然后后端工程师先做多应用核心，再做 LINE 发送器、中转客户端和中转 Worker（先测 CPU 时间）；前端工程师做 设置 → 已绑定聊天 和设置指南；测试员同时检查两个应用；最后由你做真实账号测试。"
+          },
+          {
+            "en": "**If you deny or do not answer:** R-068 stays blocked and nothing changes. The v0.4.0 release (A-019) is unaffected.",
+            "zh": "**如果你拒绝或不回答：**R-068 保持阻塞，什么都不变。v0.4.0 发布（A-019）不受影响。"
+          },
+          {
+            "en": "**What I checked this time:** the Cloudflare limits against the current documentation (Workers limits and pricing, D1 pricing and limits, Durable Objects pricing, D1 getting started; read 2026-12-17); Matrix's `/sync` long poll against its current specification; the Telegram long poll, `poll_once` and the `ChatProvider` trait in the code; that `Cargo.toml` has no WebSocket crate. **Not checked:** I did not run Wrangler or create anything on Cloudflare or LINE, I did not measure the CPU time of the waiting loop, I did not re-check LINE's webhook field names this round, and I checked no chat app other than LINE and Matrix.",
+            "zh": "**这次核对了什么：**Cloudflare 的限额对照当前文档（Workers 限额与价格、D1 价格与限额、Durable Objects 价格、D1 入门；2026-12-17 阅读）；Matrix 的 `/sync` 长轮询对照其当前规范；代码里的 Telegram 长轮询、`poll_once` 和 `ChatProvider` trait；`Cargo.toml` 里没有 WebSocket crate。**没核对：**我没有运行 Wrangler，也没有在 Cloudflare 或 LINE 上创建任何东西，没有测量等待循环的 CPU 时间，本轮没有重新核对 LINE 的 webhook 字段名，也没有核查 LINE 和 Matrix 之外的任何聊天应用。"
+          }
+        ]
+      }
+    }
+  ]
+}

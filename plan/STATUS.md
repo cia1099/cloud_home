@@ -1,11 +1,11 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-14T17:00:00Z (UTC)._
+_Last updated: 2026-12-17T10:30:00Z (UTC)._
 
 ## Overall
-Release state (2026-12-14): last tag v0.4.0-rc.1 (2026-12-14), LOCAL ONLY, on commit 4da550d = tip of main and agent/manager; 346 commits and 29 requirements (done or review) since v0.3.1, 0 commits since the tag. Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
-Cloud Home is a working product. Counted from SPEC.md on 2026-12-14: 73 requirements, 62 done, 4 in review (R-093, R-103, R-107, R-108), 4 todo (R-025, R-025a, R-040, R-050), 3 blocked (R-022, R-068, R-080) and 1 doing (R-072 brand). Fresh runs on 2026-12-14 after R-093: cargo test --all-targets 453 passed (351 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), UI vitest 426 passed in 51 files, UI build ok, clippy --all-targets only 3 rustls deprecation warnings (no dead_code/unused), UI lint 0 errors and 25 warnings. Team: no worker is running and no task worktree exists; last delivered: R-093 (backend, frontend and tester, 2026-12-14).
-Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the password-confirmed Google link, is built (backend endpoint, dialog, chat notice, tests, 3-language browser e2e) and in review; real Google was not tried. The LINE plan is the corrected report 2026-12-14-1600-line-plan (owner feedback of 2026-12-14: every chat app at once, several apps per account; Option A relay on line.<your-domain> vs Option B tunnel; estimate 9 to 11 days); A-018 is reworded and open, R-068 stays blocked.
+Release state (2026-12-17): last tag v0.4.0-rc.2 (2026-12-17), LOCAL ONLY, on commit a0e2b45 (v0.4.0-rc.1 is still the last tag the owner may not have pushed; push order: main, then rc.1 if not yet pushed, then rc.2). 38 commits and 3 requirements (R-107, R-108, R-109) since rc.1; 0 commits of code since the tag (only plan/report files). Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
+Cloud Home is a working product. Counted from SPEC.md on 2026-12-17: 75 requirements, 62 done, 5 in review (R-093, R-103, R-107, R-108, R-109), 3 todo (R-025, R-025a, R-050), 3 blocked (R-022, R-068, R-080) and 2 doing (R-072 brand, R-040 release rule). Fresh runs on 2026-12-17 on the tagged code: cargo test --all-targets 453 passed (351 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), clippy --all-targets no warnings, UI vitest 426 passed in 51 files, UI build ok. e2e scripts were not re-run this session; last runs 2026-12-15 (e2e_install 404, e2e_drive_setup 126) on the same code. Team: no worker is running and no task worktree exists.
+Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged locally (not pushed). The owner directed that the LINE relay must not use a WebSocket: the LINE plan is rewritten as a long-poll relay (Worker + D1) that reuses the Telegram long-polling design, report 2026-12-17-1000-line-plan-longpoll (the 2026-12-14-1600 report is deleted); A-018 is reworded and open, R-068 stays blocked. Cloudflare limits were read from the docs (Context7 was not permitted in this session); the CPU time of the relay's waiting loop is not measured.
 
 ## By area
 | Area | Done | Next |
@@ -17,14 +17,15 @@ Latest (2026-12-14): the owner accepted 8 requirements (#109-#116). R-093, the p
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
+- 2026-12-17 (session 48) · issue #117 processed (A-020 approved, rc.2 tagged locally on a0e2b45). LINE plan rewritten as long-poll relay: report 2026-12-17-1000-line-plan-longpoll (old 2026-12-14-1600-line-plan deleted, A-018 and the r093 report re-pointed). Next: privacy grep, build site, deploy, live check, commit, ff main. No workers active.
 - 2026-12-15 (session 47) · R-109 MERGED and verified (e2e_install 404, e2e_drive_setup 126, cargo ok, site tests 32); status review; report 2026-12-15-0900-uninstall deployed, live check passed; wiki synced to cloud_home.wiki/ (owner pushes). Real Ubuntu/macOS uninstall untested (owner's test). No workers active. (Was:) R-109 DELEGATED (resume found no work done in the old worktree): backend-engineer agent/R-109-uninstall, frontend-engineer agent/R-109-uninstall-docs, both running. Next: verify, merge, sync wiki, report, deploy. (Earlier note:) R-109 uninstall added to SPEC (owner request). Delegating in parallel: backend-engineer (agent/R-109-uninstall: install.sh --uninstall on Linux+macOS, e2e_install) and frontend-engineer (agent/R-109-uninstall-docs: wiki + Setup page Uninstall section, source manager-site/src/build/setup/guides/install.ts). Next: verify, merge, sync wiki, report, deploy.
 - 2026-12-14 (session 45) · R-108 added (owner: install on Ubuntu was hard, NTFS bug). Delegated in parallel: backend-engineer A Rust (agent/R-108-drive-detect: ntfs3/fuseblk, permission message, no dev_drive fallback on appliance), backend-engineer B packaging (agent/R-108-drive-setup: guided drive-setup script, install.sh prompts, e2e). Then frontend-engineer docs (site Setup page + wiki), then tester. Rust part MERGED (cargo 351+83+12+7; chat alert not possible while waiting, no DB). Packaging MERGED (setup-drive.sh, install.sh wizard; e2e_drive_setup 122, e2e_install 231). Docs MERGED (wiki Installation + Setup page from one source; site tests 32, links ok). R-108 review. Tester skipped (no UI change; scripted tests stubbed on macOS, real Ubuntu test is the owner's). A-020 (rc.2) asked. Report 2026-12-14-2100-install-ubuntu DEPLOYED, live check passed (report, /decisions/ A-020, /setup/install/ 200). Last tag v0.4.0-rc.1; 2 requirements since (R-107, R-108), rc.2 not automatic, asked as A-020. Wiki synced to cloud_home.wiki/ (owner pushes it). No workers active.
 - 2026-12-14 (session 44) · R-107 merged and verified (e2e_install 212/212 re-run by manager, site tests 29, cargo install_scripts_embed ok); status `review`. Report 2026-12-14-1700-one-line-install deployed, live check passed (site, /setup/install/, report listed). Not viewed in a browser. Wiki synced to cloud_home.wiki/ (owner pushes it). No workers active. rc.2 not due (1 requirement since v0.4.0-rc.1, no Breaking). Next: owner accepts R-107 after trying it on Ubuntu.
-- 2026-12-14 (session 43) · report 2026-12-14-1600-line-plan written (corrects the LINE plan per owner feedback; old 1000 report deleted), A-018 reworded, report components `table`/`copybox` merged (frontend, not browser-checked). Next: deploy, live check, commit, ff main. No workers active.
+- 2026-12-14 (session 43) · the 2026-12-14 LINE report (superseded by 2026-12-17-1000-line-plan-longpoll) written (corrects the LINE plan per owner feedback; old 1000 report deleted), A-018 reworded, report components `table`/`copybox` merged (frontend, not browser-checked). Next: deploy, live check, commit, ff main. No workers active.
 - 2026-12-14 (session 42) FINAL: R-040 rewritten and committed with manager.md; v0.4.0-rc.1 cut (commit 4da550d, tag local only, main fast-forwarded); A-019 added; report 2026-12-14-1500-release-v040-rc1 written. No workers active. Next: owner pushes main and v0.4.0-rc.1, tests on a beta box, answers A-019; accepts R-093/R-103; A-018.
 - 2026-12-14 (session 42) · R-040 rule committed; v0.4.0-rc.1 prepared UNCOMMITTED (Cargo.toml bump, CHANGELOG section, A-019). Checks green: cargo 437, clippy clean, ui 426, e2e_update 100/100, e2e_install ok. e2e_ui NOT green: 6 fails (test text expects `N selected`, UI now says `· Select 3` / `· in this area`, R-105) + collections.test.ts browser-closed cascade. Delegated: tester fixes the e2e tests only (main checkout). next: rerun e2e_ui, commit rc bump, tag v0.4.0-rc.1, report, deploy.
 - 2026-12-14 (session 41) FINAL: R-093 merged (backend + UI + tests), report 2026-12-14-1230-r093-password-link. No workers active. Next: R-103/R-093 accepts and A-018 are the owner\'s; nothing else is actionable (R-025/R-025a/R-040 need the owner, R-022/R-068/R-080 blocked).
-- 2026-12-14 (session 41) · issues #109-#116 processed (8 requirements done); Overview rebuilt from fresh test runs; LINE report 2026-12-14-1600-line-plan written, old short report deleted, 2026-12-11 report restored; deploy, then R-093 (backend + frontend, then tester). No workers active yet.
+- 2026-12-14 (session 41) · issues #109-#116 processed (8 requirements done); Overview rebuilt from fresh test runs; the 2026-12-14 LINE report (superseded by 2026-12-17-1000-line-plan-longpoll) written, old short report deleted, 2026-12-11 report restored; deploy, then R-093 (backend + frontend, then tester). No workers active yet.
 - 2026-12-13 (session 40) FINAL: R-106 verified (tests, migration, docs); SPEC statuses checked against code (R-077, R-073 to review; R-093 stays todo with the gap named; R-025 unchanged); Overview rewritten; report 2026-12-13-1300-status-check written. No workers active. Next: R-093 password-confirmed link (backend + UI + tester); tester click-through R-105 Trash/Shared; zh titles R-096..R-106.
 - 2026-12-12 (session 39) FINAL: all merged incl. Trash/Shared selection (ui 419 tests); report 2026-12-12-0030-maps-key-selection deployed (200). No workers active. Todo: tester click-through R-105 Trash/Shared + real Google restricted key; zh titles R-096..R-105. Details: MERGED: referrer header + R-099 key-rejected msg + R-105 answers (ui 413 tests, cargo ok); R-099 review. Delegated frontend Trash/Shared selection (agent/R-105-trash-shared). Then: report deploy. Earlier: issues #105-#108 processed, SPEC updated. Delegated: backend-engineer R-099 header (agent/R-099-referrer), frontend-engineer R-099 key-rejected msg + guide + R-105 answers (agent/R-105-answers). Next: verify, merge, report deploy.
 - 2026-12-11 (session 38) FINAL: R-105 polish merged (R1-R3 fixed; R4-R7 + phone list 'Color' header label open), tester: e2e/ui 186/0. Report 2026-12-11-1300-selection-model deployed (200). No workers active. Waiting on owner: accept R-105/R-099, Q-R105-designer-1/-2, others. Todo: zh titles R-095..R-105 in content/requirements.zh.json. Earlier: R-099 follow-ups MERGED (review; ui 400 tests, e2e r099 35/35 by worker); designer R-105 spec DONE (57fad8d). R-105 MERGED (review; ui 407 tests, build ok; e2e r105 16 + r099 35 by worker; 4 old e2e fail, stale: R-086 photos empty-click, R-087 lightbox backdrop, R-088 playback, collections phone-tab; shots/recordings plan/media/R-105; owner may rm /tmp/r105-dist-*). Running: tester (stale e2e) + designer (glossary rows, photos-map-spec line 16). Earlier: issues #102-#104 processed (answers recorded; R-099 reopened for: remember Map, outside-selection note fits map). Delegated: designer R-105 audit (main checkout), frontend-engineer R-099 changes (agent/R-099-map-followups). Next: verify+merge, frontend R-105, tester, report deploy.
@@ -174,21 +175,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-14T17:00:00Z",
+  "updated": "2026-12-17T10:30:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.4.0-rc.1 tagged locally · 4 waiting for your Accept",
-      "zh": "v0.4.0-rc.1 已本地打标签 · 4 项等你验收"
+      "en": "v0.4.0-rc.2 tagged locally · LINE plan rewritten (A-018 open)",
+      "zh": "v0.4.0-rc.2 已本地打标签 · LINE 方案已重写（A-018 待决）"
     }
   },
   "headline": {
-    "en": "Release candidate v0.4.0-rc.1 is tagged on main (local, not pushed). Push it to test on a beta box, then approve the stable v0.4.0 (A-019).",
-    "zh": "候选版 v0.4.0-rc.1 已在 main 上打标签（仅本地，未推送）。推送后用 beta 设备测试，再批准稳定版 v0.4.0（A-019）。"
+    "en": "v0.4.0-rc.2 is tagged locally (not pushed) with the Ubuntu install fixes. The LINE plan is now a long-poll relay with no WebSocket; A-018 waits for your answer.",
+    "zh": "v0.4.0-rc.2 已在本地打标签（未推送），含 Ubuntu 安装修复。LINE 方案改为不用 WebSocket 的长轮询中转；A-018 等你回答。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.1 (2026-12-14), local only; since v0.3.1 it holds 346 commits and 29 requirements, and the one-line install (R-107) has landed since the tag. Counted from SPEC.md: 62 done, 3 in review (R-093, R-103, R-107, R-108), 4 todo, 3 blocked, 1 doing. Tests on the tagged commit: 453 backend (current main), 426 web app, 189 browser e2e, 100 OTA e2e, all pass. No team member is working right now.",
-    "zh": "最新标签：v0.4.0-rc.1（2026-12-14），仅本地；自 v0.3.1 起包含 346 次提交和 29 项需求，标签之后合入了一条命令安装（R-107）。按 SPEC.md 统计：62 项完成，3 项待验收（R-093、R-103、R-107），4 项待办，3 项阻塞，1 项进行中。标签所在提交上的测试：437 个后端、426 个网页应用、189 项浏览器 e2e、100 项 OTA e2e，全部通过。目前没有团队成员在工作。"
+    "en": "Last tag: v0.4.0-rc.2 (2026-12-17), local only; since rc.1 it holds 38 commits and 3 requirements (R-107, R-108, R-109). Counted from SPEC.md: 62 done, 5 in review (R-093, R-103, R-107, R-108, R-109), 3 todo, 3 blocked, 2 doing. Tests on the tagged code: 453 backend, 426 web app, clippy clean, all pass. No team member is working right now.",
+    "zh": "最新标签：v0.4.0-rc.2（2026-12-17），仅本地；自 rc.1 起包含 38 次提交和 3 项需求（R-107、R-108、R-109）。按 SPEC.md 统计：62 项完成，5 项待验收（R-093、R-103、R-107、R-108、R-109），3 项待办，3 项阻塞，2 项进行中。标签所在代码上的测试：453 个后端、426 个网页应用，clippy 无警告，全部通过。目前没有团队成员在工作。"
   },
   "built_before_plan": {
     "backend": 10
@@ -197,10 +198,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "Idle · cut v0.4.0-rc.1 and published its report",
-        "zh": "空闲 · 已打 v0.4.0-rc.1 并发布报告"
+        "en": "Idle · cut v0.4.0-rc.2 and rewrote the LINE plan as a long-poll relay",
+        "zh": "空闲 · 已打 v0.4.0-rc.2 并把 LINE 方案改写为长轮询中转"
       },
-      "at": "2026-12-14T06:00:00Z"
+      "at": "2026-12-17T10:30:00Z"
     },
     "backend": {
       "working": false,
@@ -243,8 +244,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.4.0-rc.1 tagged locally on 4da550d, not pushed; 0 commits since the tag; stable v0.4.0 waits for A-019",
-        "zh": "v0.4.0-rc.1 已在 4da550d 本地打标签，未推送；标签后 0 次提交；稳定版 v0.4.0 等待 A-019"
+        "en": "v0.4.0-rc.2 tagged locally on a0e2b45, not pushed; stable v0.4.0 waits for A-019",
+        "zh": "v0.4.0-rc.2 已在 a0e2b45 本地打标签，未推送；稳定版 v0.4.0 等待 A-019"
       }
     },
     {
@@ -254,8 +255,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "437 passed (335 unit + 83 + 12 + 7), run 2026-12-14",
-        "zh": "437 项通过（335 单元 + 83 + 12 + 7），2026-12-14 运行"
+        "en": "453 passed (351 unit + 83 + 12 + 7), run 2026-12-17",
+        "zh": "453 项通过（351 单元 + 83 + 12 + 7），2026-12-17 运行"
       }
     },
     {
@@ -265,8 +266,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "426 passed in 51 files, build ok, run 2026-12-14",
-        "zh": "51 个文件共 426 项通过，构建成功，2026-12-14 运行"
+        "en": "426 passed in 51 files, build ok, run 2026-12-17",
+        "zh": "51 个文件共 426 项通过，构建成功，2026-12-17 运行"
       }
     },
     {
@@ -276,8 +277,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "189 browser e2e pass (6 stale test expectations fixed first), OTA update e2e 100 of 100, install e2e pass",
-        "zh": "189 项浏览器 e2e 通过（先修了 6 处过时的测试期望），OTA 更新 e2e 100/100，安装 e2e 通过"
+        "en": "Not re-run this session; last runs: 189 browser e2e and OTA update e2e 100 of 100 (rc.1), install e2e 404 and drive-setup e2e 126 (2026-12-15)",
+        "zh": "本次会话未重跑；最近一次：189 项浏览器 e2e 与 OTA 更新 e2e 100/100（rc.1），安装 e2e 404 与硬盘设置 e2e 126（2026-12-15）"
       }
     },
     {
@@ -287,8 +288,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "No warnings (no dead-code or unused), run 2026-12-14 on the rc commit",
-        "zh": "没有警告（没有死代码或未使用），2026-12-14 在候选版提交上运行"
+        "en": "No warnings (no dead-code or unused), run 2026-12-17 on the rc.2 code",
+        "zh": "没有警告（没有死代码或未使用），2026-12-17 在 rc.2 代码上运行"
       }
     },
     {
