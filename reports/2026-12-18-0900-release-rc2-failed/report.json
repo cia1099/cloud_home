@@ -1,0 +1,201 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c1",
+    "icon": "tag"
+  },
+  "title": {
+    "en": "v0.4.0-rc.2 was not published: GitHub had no macOS runner",
+    "zh": "v0.4.0-rc.2 没有发布成功：GitHub 没有可用的 macOS 运行器"
+  },
+  "summary": {
+    "en": "The release workflow for v0.4.0-rc.2 failed, so no GitHub Release exists for it (not for macOS, not for Linux; boxes on the beta channel cannot see it). Both Linux builds passed. The macOS build (aarch64-apple-darwin on macos-latest) was cancelled after 15 minutes with no steps and no log: GitHub could not give the job a macOS arm64 hosted runner, and `publish` needs every build, so it was skipped. It is infrastructure capacity, not our code, and nobody noticed for about 9 hours. Recovery needs you: run `gh run rerun 50082497888 --failed` (A-021). I changed nothing in the release workflow yet, because the useful change (publish when only macOS is missing) alters what gets published; you choose in A-022. I added a read-only release check to my own Sync step so a failed release shows at the top of the Overview next time. Not fixed yet: the release does not exist until the re-run succeeds.",
+    "zh": "v0.4.0-rc.2 的发布工作流失败，所以它没有任何 GitHub Release（macOS 没有，Linux 也没有；beta 通道的设备看不到它）。两个 Linux 构建都成功了。macOS 构建（macos-latest 上的 aarch64-apple-darwin）等了 15 分钟后被取消，没有任何步骤和日志：GitHub 没能给这个任务分配到 macOS arm64 托管运行器，而 `publish` 依赖所有构建，于是被跳过。这是基础设施容量问题，不是我们的代码，而且约 9 小时没人发现。恢复需要你操作：运行 `gh run rerun 50082497888 --failed`（A-021）。我暂时没有改发布工作流，因为有用的改法（只缺 macOS 时也发布）会改变发布内容，需要你在 A-022 里选择。我在自己的同步步骤里加了只读的发布检查，下次发布失败会显示在概览顶部。尚未修复：重跑成功之前，这个发布并不存在。"
+  },
+  "chip": {
+    "tone": "warn",
+    "icon": "tag",
+    "text": {
+      "en": "Release failed · needs you",
+      "zh": "发布失败 · 需要你"
+    }
+  },
+  "sections": [
+    {
+      "id": "recover",
+      "title": {
+        "en": "Recovery command (you run it)",
+        "zh": "恢复命令（由你执行）"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Re-run only the cancelled macOS job, then publish",
+              "zh": "只重跑被取消的 macOS 任务，然后发布"
+            },
+            "text": "gh run rerun 50082497888 --failed"
+          },
+          {
+            "label": {
+              "en": "Check the result",
+              "zh": "检查结果"
+            },
+            "text": "gh run list -w release -L 3 && gh release view v0.4.0-rc.2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "evidence",
+      "title": {
+        "en": "What happened (evidence)",
+        "zh": "发生了什么（证据）"
+      },
+      "component": "table",
+      "data": {
+        "rows": [
+          [
+            {
+              "en": "build aarch64-unknown-linux-musl",
+              "zh": "build aarch64-unknown-linux-musl"
+            },
+            {
+              "en": "success, 4m16s",
+              "zh": "成功，4m16s"
+            }
+          ],
+          [
+            {
+              "en": "build x86_64-unknown-linux-musl",
+              "zh": "build x86_64-unknown-linux-musl"
+            },
+            {
+              "en": "success, 4m57s",
+              "zh": "成功，4m57s"
+            }
+          ],
+          [
+            {
+              "en": "build aarch64-apple-darwin (macos-latest)",
+              "zh": "build aarch64-apple-darwin (macos-latest)"
+            },
+            {
+              "en": "cancelled after 15m, no steps, no log: \"The job was not acquired by Runner of type hosted even after multiple attempts\"; notice: \"Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.\"",
+              "zh": "15 分钟后被取消，无步骤无日志：\"The job was not acquired by Runner of type hosted even after multiple attempts\"；提示：\"Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.\""
+            }
+          ],
+          [
+            {
+              "en": "publish",
+              "zh": "publish"
+            },
+            {
+              "en": "skipped (needs: build)",
+              "zh": "已跳过（needs: build）"
+            }
+          ],
+          [
+            {
+              "en": "For comparison: rc.1 macOS job (run 49302603200)",
+              "zh": "For comparison: rc.1 macOS job (run 49302603200)"
+            },
+            {
+              "en": "passed on 2026-12-14",
+              "zh": "2026-12-14 通过"
+            }
+          ]
+        ],
+        "columns": [
+          {
+            "en": "Job (run 50082497888, tag pushed 2026-12-17 14:59 UTC)",
+            "zh": "任务（运行 50082497888，标签推送于 2026-12-17 14:59 UTC）"
+          },
+          {
+            "en": "Result",
+            "zh": "结果"
+          }
+        ]
+      }
+    },
+    {
+      "id": "changed",
+      "title": {
+        "en": "What I changed, and what I did not",
+        "zh": "改了什么、没改什么"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Changed: my Sync step (`.claude/agents/manager.md`) now checks the latest release run and release read-only, and puts a failed or cancelled run, or a pushed tag without a Release, at the top of the Overview with the run id, job and annotation. It never re-runs, pushes, tags or publishes.",
+            "zh": "已改：我的同步步骤（`.claude/agents/manager.md`）现在会只读地检查最新的发布运行和发布；若运行失败或被取消，或已推送的标签没有 Release，就把运行编号、任务和提示文字放到概览顶部。它绝不重跑、推送、打标签或发布。"
+          },
+          {
+            "en": "Not changed: `.github/workflows/release.yml`, no tag, nothing pushed. The options are in A-022: (1) keep all-or-nothing, (2) pin macos-14/15 (I could not verify it has separate capacity; an Intel cross-build would lose the on-runner `--self-test` and is not recommended), (3) publish when only macOS is missing, with the missing target stated in the notes and summary, the run still red, and a `workflow_dispatch` input to attach the macOS build later. Variant 3 is my recommendation.",
+            "zh": "未改：`.github/workflows/release.yml`、没有打标签、没有推送任何东西。选项在 A-022：(1) 保持“全成功才发布”，(2) 固定 macos-14/15（我无法证实它有独立容量；在 Intel 上交叉编译会失去运行器上的 `--self-test`，不推荐），(3) 只缺 macOS 时也发布，在说明和摘要里写明缺少的目标，运行仍显示红色，并加 `workflow_dispatch` 输入事后补上 macOS 构建。我推荐方案 3。"
+          },
+          {
+            "en": "Why it waits: variant 3 changes what gets published, and you asked me to ask first. The CHANGELOG is unchanged because no workflow or installer changed.",
+            "zh": "为什么等待：方案 3 会改变发布内容，你要求先问你。没有工作流或安装脚本改动，所以 CHANGELOG 没变。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "verified",
+      "title": {
+        "en": "Verified and not verified",
+        "zh": "已验证与未验证"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Verified: the run's jobs, results and annotations match your findings (`gh run view 50082497888`); the run list shows rc.2 failed and rc.1, v0.3.1 succeeded. Manifest dry-run: `make_manifest.py` with only the two Linux tarballs wrote a manifest with exactly those two targets. The updater's NoPackage branch (target missing from the manifest) has a unit test, `min_from_and_missing_target`; its fixture has the reverse shape (only a macOS entry, Linux box asks), the same code path but not this exact case. The macOS installer stops with \"清单里没有 aarch64-apple-darwin 的安装包\" when the manifest has no entry.",
+            "zh": "已验证：运行的任务、结果和提示与你的发现一致（`gh run view 50082497888`）；运行列表显示 rc.2 失败，rc.1 与 v0.3.1 成功。清单演练：只含两个 Linux 安装包时，`make_manifest.py` 写出的清单恰好只有这两个目标。更新程序的 NoPackage 分支（清单缺少本机目标）有单元测试 `min_from_and_missing_target`；其测试数据是相反的形状（只有 macOS 条目、Linux 设备询问），同一代码路径但不是完全相同的情形。清单里没有该目标时，macOS 安装脚本会报错“清单里没有 aarch64-apple-darwin 的安装包”。"
+          },
+          {
+            "en": "Not verified: that the re-run will succeed (it depends on GitHub's macOS capacity); that GitHub has no Release for rc.2 (my read-only `gh release view` was refused in this session; I rely on your check and on `publish` having been skipped); any workflow change, since only a real tag push exercises GitHub Actions and `actionlint` is not installed here; whether another macOS label has separate capacity; the GitHub Actions documentation through Context7 (the tool was not permitted in this session).",
+            "zh": "未验证：重跑是否会成功（取决于 GitHub 的 macOS 容量）；GitHub 上是否确实没有 rc.2 的 Release（本次会话里我的只读 `gh release view` 被拒绝；我依据你的检查和 `publish` 被跳过这一事实）；任何工作流改动，因为只有真实的标签推送才能运行 GitHub Actions，这里也没有安装 `actionlint`；另一个 macOS 标签是否有独立容量；通过 Context7 查询 GitHub Actions 文档（本次会话未获该工具权限）。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你的决定"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "block",
+            "title": {
+              "en": "A-021: re-run the failed macOS job",
+              "zh": "A-021：重跑失败的 macOS 任务"
+            },
+            "text": {
+              "en": "Run `gh run rerun 50082497888 --failed`. Until it succeeds there is no rc.2 release. I will confirm only after I see the run pass and the release exist.",
+              "zh": "运行 `gh run rerun 50082497888 --failed`。成功之前没有 rc.2 发布。我只有看到运行通过且发布存在后才会确认。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "A-022: how fragile should the workflow stay?",
+              "zh": "A-022：工作流要不要更能容错？"
+            },
+            "text": {
+              "en": "Pick variant 1, 2 or 3 in the issue note. Recommended: 3 (partial publish plus attach-later input).",
+              "zh": "在议题备注里选方案 1、2 或 3。推荐：3（部分发布加事后补上的输入）。"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

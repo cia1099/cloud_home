@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-17T10:30:00Z (UTC)._
+_Last updated: 2026-12-18T09:00:00Z (UTC)._
 
 ## Overall
+RELEASE FAILED (2026-12-18): v0.4.0-rc.2 has NO GitHub Release. Run 50082497888 (tag push 2026-12-17 14:59 UTC): both Linux builds passed; build (aarch64-apple-darwin, macos-latest) cancelled after 15 min, no steps, annotation "The job was not acquired by Runner of type hosted even after multiple attempts" + "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times"; publish skipped. Owner recovery: `gh run rerun 50082497888 --failed` (A-021). Workflow hardening waits for the owner's choice (A-022). Not fixed until a run succeeds and the release exists.
 Release state (2026-12-17): last tag v0.4.0-rc.2 (2026-12-17), LOCAL ONLY, on commit a0e2b45 (v0.4.0-rc.1 is still the last tag the owner may not have pushed; push order: main, then rc.1 if not yet pushed, then rc.2). 38 commits and 3 requirements (R-107, R-108, R-109) since rc.1; 0 commits of code since the tag (only plan/report files). Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
 Cloud Home is a working product. Counted from SPEC.md on 2026-12-17: 75 requirements, 62 done, 5 in review (R-093, R-103, R-107, R-108, R-109), 3 todo (R-025, R-025a, R-050), 3 blocked (R-022, R-068, R-080) and 2 doing (R-072 brand, R-040 release rule). Fresh runs on 2026-12-17 on the tagged code: cargo test --all-targets 453 passed (351 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), clippy --all-targets no warnings, UI vitest 426 passed in 51 files, UI build ok. e2e scripts were not re-run this session; last runs 2026-12-15 (e2e_install 404, e2e_drive_setup 126) on the same code. Team: no worker is running and no task worktree exists.
 Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged locally (not pushed). The owner directed that the LINE relay must not use a WebSocket: the LINE plan is rewritten as a long-poll relay (Worker + D1) that reuses the Telegram long-polling design, report 2026-12-17-1000-line-plan-longpoll (the 2026-12-14-1600 report is deleted); A-018 is reworded and open, R-068 stays blocked. Cloudflare limits were read from the docs (Context7 was not permitted in this session); the CPU time of the relay's waiting loop is not measured.
@@ -175,17 +176,17 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-17T10:30:00Z",
+  "updated": "2026-12-18T09:00:00Z",
   "chip": {
-    "tone": "accent",
+    "tone": "warn",
     "text": {
-      "en": "v0.4.0-rc.2 tagged locally · LINE plan rewritten (A-018 open)",
-      "zh": "v0.4.0-rc.2 已本地打标签 · LINE 方案已重写（A-018 待决）"
+      "en": "v0.4.0-rc.2 release FAILED (macOS runner) · A-021, A-022 open",
+      "zh": "v0.4.0-rc.2 发布失败（macOS 运行器）· A-021、A-022 待决"
     }
   },
   "headline": {
-    "en": "v0.4.0-rc.2 is tagged locally (not pushed) with the Ubuntu install fixes. The LINE plan is now a long-poll relay with no WebSocket; A-018 waits for your answer.",
-    "zh": "v0.4.0-rc.2 已在本地打标签（未推送），含 Ubuntu 安装修复。LINE 方案改为不用 WebSocket 的长轮询中转；A-018 等你回答。"
+    "en": "The GitHub release for v0.4.0-rc.2 was not published: run 50082497888, job build (aarch64-apple-darwin, macos-latest) was cancelled after 15 min — \"The job was not acquired by Runner of type hosted even after multiple attempts\" — so publish was skipped. Recovery: gh run rerun 50082497888 --failed (A-021).",
+    "zh": "v0.4.0-rc.2 的 GitHub Release 没有发布：运行 50082497888 中 build (aarch64-apple-darwin, macos-latest) 等了 15 分钟后被取消 —— “The job was not acquired by Runner of type hosted even after multiple attempts” —— 因此 publish 被跳过。恢复方法：gh run rerun 50082497888 --failed（A-021）。"
   },
   "lede": {
     "en": "Last tag: v0.4.0-rc.2 (2026-12-17), local only; since rc.1 it holds 38 commits and 3 requirements (R-107, R-108, R-109). Counted from SPEC.md: 62 done, 5 in review (R-093, R-103, R-107, R-108, R-109), 3 todo, 3 blocked, 2 doing. Tests on the tagged code: 453 backend, 426 web app, clippy clean, all pass. No team member is working right now.",
