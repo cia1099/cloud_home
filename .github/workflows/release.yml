@@ -17,6 +17,8 @@ jobs:
         include:
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04, cross: true }
           - { target: x86_64-unknown-linux-musl,  os: ubuntu-24.04, cross: true }
+          # macos-latest, not macos-14: a pinned older image is retired sooner, and a tag would then fail to release.
+          # "All three platforms or no release" is enforced by packaging/check_manifest.py in `publish`, whatever image is used.
           - { target: aarch64-apple-darwin,       os: macos-latest, cross: false }
     runs-on: ${{ matrix.os }}
     steps:
@@ -93,6 +95,9 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           python3 scripts/make_manifest.py "$VERSION" "$GITHUB_REPOSITORY" dist
+          # R-116: fail (and sign nothing) unless the manifest lists exactly the three supported targets, each with its tarball.
+          python3 -I packaging/test_check_manifest.py
+          python3 -I packaging/check_manifest.py dist
           # Key is generated passwordless (`minisign -G -W`) and stored as a secret.
           umask 077
           printf '%s\n' "$MINISIGN_SECRET_KEY" > "$RUNNER_TEMP/minisign.key"

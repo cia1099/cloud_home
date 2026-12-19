@@ -303,7 +303,7 @@ pub struct Config {
     pub registration: RegistrationPolicy,
     /// 管理员聊天集成。
     pub chat: ChatConfig,
-    /// 地图服务商（来自 `~/.config/cloud_home/maps.env`，可选）。
+    /// 地图服务商（`MAPS_*`，可选）。
     pub maps: crate::maps::MapsConfig,
 }
 
@@ -414,7 +414,7 @@ impl Config {
                 pending_expire_days: env_parse("PENDING_EXPIRE_DAYS", 14)?,
             },
             chat: ChatConfig::from_env()?,
-            maps: crate::maps::MapsConfig::load(),
+            maps: crate::maps::MapsConfig::from_env(),
         })
     }
 

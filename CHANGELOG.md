@@ -13,6 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   phone can open the files straight away. A folder in the selection, 1 GB or more, or 11 or more files still become an
   archive. The files start one after the other with a short pause; a list of them stays open with a Download button for
   each, for any file the browser blocked without telling the page. Copy in English, Simplified and Traditional Chinese.
+- **First run works behind a proxy and out of the box (R-110).** A new `.env` written by `install.sh` (Linux and macOS) now
+  has `REGISTRATION_MODE=open`, so the first family members can register and sign in without an approval step; the
+  installer prints one line on switching to `approval` once everyone has registered. An existing `.env` is never touched,
+  and the program default stays `approval`. Behaviour change: with `TRUST_PROXY_HEADERS=true` the client address is now the
+  **last** `X-Forwarded-For` hop (the one your proxy appended), then `X-Real-IP`, instead of the first one, which a client
+  could forge to pass the local-caller check of the admin endpoints and of first-account approval. A proxy must therefore
+  write the real peer (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). The new `.env` also carries commented
+  `MAPS_*` placeholders.
+- **Breaking: map keys live in the main `.env` (R-115).** `MAPS_GOOGLE_API_KEY`, `MAPS_GOOGLE_MAP_ID`, `MAPS_AMAP_KEY` and
+  `MAPS_AMAP_SECURITY_CODE` are read from the environment like every other setting. `~/.config/cloud_home/maps.env` is no
+  longer read: move its lines into `.env` (installed service: `/opt/cloud_home/.env`) and restart. The AMap security code
+  still stays on the server and is never returned or logged.
+- **Release needs all three packages (R-116).** The release workflow now fails before uploading unless `manifest.json` lists
+  exactly `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` and `aarch64-apple-darwin`, each with its tarball. `packaging/check_manifest.py` (tested by `packaging/test_check_manifest.py`, which the workflow runs first) does the check; the macOS runner stays `macos-latest`.
 
 ### Fixed
 - **Google Maps blank on first open (R-114).** The Google map is built after its maps library arrives, which on the first

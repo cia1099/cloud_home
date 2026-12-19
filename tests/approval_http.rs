@@ -698,3 +698,64 @@ fn logs_hold_no_secret_and_no_unmasked_identifier() {
         assert!(!log.contains(ident), "日志含有未打码标识 {ident:?}");
     }
 }
+
+// ---- R-110：反向代理在前时的首次运行 ----
+// 测试客户端从 127.0.0.1 连进来，扮演「本机上的 nginx」；公网用户的地址由它写进 X-Forwarded-For。
+
+/// 复现车主的卡住场景：经代理从公网注册 → pending，而批准动作也来自公网 → 被拒，
+/// 只有直接在本机（或内网 / SSH 隧道）调用才能批准。
+#[test]
+fn behind_trusted_proxy_a_public_first_user_stays_pending_and_cannot_be_approved_remotely() {
+    let srv = Server::start(&[]); // TRUST_PROXY_HEADERS=true
+    let r = srv.register("Owner", "owner@far.test", Some(REMOTE));
+    assert_eq!(r.status, 202, "公网来源的首个账户不引导批准");
+    assert_eq!(srv.user("owner@far.test")["approval_status"], "pending");
+
+    let remote_admin = srv.call(
+        "POST",
+        "/admin/users/approve",
+        &[("X-Admin-Password", ADMIN_PW), ("X-Forwarded-For", REMOTE)],
+        Some(&json!({"identifier": "owner@far.test"})),
+    );
+    assert_eq!(remote_admin.status, 403, "管理端点只认本机 / 内网来源");
+    assert_eq!(srv.user("owner@far.test")["approval_status"], "pending");
+
+    // 从本机（不经代理 / SSH 隧道到 127.0.0.1）批准才行。
+    assert_eq!(srv.admin_post("approve", "owner@far.test").status, 200);
+    assert_eq!(srv.user("owner@far.test")["approval_status"], "approved");
+}
+
+/// 未开 TRUST_PROXY_HEADERS：对端永远是代理的回环地址，公网首个用户被当成「本机」自动批准，
+/// 公网请求也能通过管理端点的来源检查（只剩口令一道关）。这就是必须开启该开关的原因。
+#[test]
+fn behind_untrusted_proxy_every_public_caller_looks_local() {
+    let srv = Server::start(&[("TRUST_PROXY_HEADERS", "false")]);
+    let r = srv.register("Owner", "owner@far.test", Some(REMOTE));
+    assert_eq!(r.status, 201, "对端是回环地址，公网首个用户被引导批准");
+
+    let remote_admin = srv.call(
+        "GET",
+        "/admin/users",
+        &[("X-Admin-Password", ADMIN_PW), ("X-Forwarded-For", REMOTE)],
+        None,
+    );
+    assert_eq!(remote_admin.status, 200, "来源检查被代理的回环地址架空");
+}
+
+/// 客户端自带 `X-Forwarded-For: 127.0.0.1`，nginx 在后面追加真实地址：只认最后一跳，
+/// 伪造的前缀既不能引导批准，也不能通过管理端点的来源检查。
+#[test]
+fn forged_leading_forwarded_for_entry_does_not_pass_the_local_check() {
+    let srv = Server::start(&[]);
+    let forged = format!("127.0.0.1, {REMOTE}");
+    let r = srv.register("Intruder", "intruder@far.test", Some(&forged));
+    assert_eq!(r.status, 202);
+
+    let admin = srv.call(
+        "GET",
+        "/admin/users",
+        &[("X-Admin-Password", ADMIN_PW), ("X-Forwarded-For", &forged)],
+        None,
+    );
+    assert_eq!(admin.status, 403);
+}
