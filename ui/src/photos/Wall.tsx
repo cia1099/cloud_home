@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
+import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
 import { errorKey } from '../api/errors'
 import { setAlbumCover, type Album } from '../api/collections'
 import type { Photo } from '../api/photos'
@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
+import { useSeparateDownloads } from '../files/useSeparateDownloads'
 import { usePreference } from '../files/prefs'
 import { SlideHint } from '../files/SlideHint'
 import { INTL_TAGS } from '../i18n/locale'
@@ -368,9 +369,11 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
 
   const showInFolder = (photo: Photo) => void navigate(`/files${photo.folder_id ? `/${encodeURIComponent(photo.folder_id)}` : ''}?select=${encodeURIComponent(photo.id)}`)
 
+  const separate = useSeparateDownloads()
   const startDownload = (targets: readonly Photo[]) => {
-    if (targets.length === 1) downloadFile(targets[0].id)
-    else setDownloading(true)
+    if (planDownload(targets) === 'archive') setDownloading(true)
+    else if (targets.length === 1) downloadFile(targets[0].id)
+    else separate.start(targets.map((photo) => ownFile(photo.id, photo.name)))
   }
 
   const downloadSelection = async (format: ArchiveFormat) => {
@@ -614,6 +617,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
           }}
         />
       )}
+      {separate.panel}
       {downloading && selectedPhotos.length > 0 && <DownloadDialog count={selectedPhotos.length} onDownload={downloadSelection} onClose={() => setDownloading(false)} />}
     </div>
   )

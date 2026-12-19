@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
+import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
 import { hideFolderFromPhotos } from '../api/collections'
 import { createFolder, renameFile, restoreFromTrash, trashFile, type FileItem } from '../api/files'
 import { ApiError } from '../api/client'
@@ -11,6 +11,7 @@ import { StateView } from '../components/StateView'
 import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
 import { DownloadDialog, MoveDialog } from '../files/Dialogs'
+import { useSeparateDownloads } from '../files/useSeparateDownloads'
 import { PLACEHOLDER_ID } from '../files/dnd'
 import { SlideHint } from '../files/SlideHint'
 import { useDragSession } from '../files/dragSession'
@@ -293,10 +294,12 @@ export function FilesPage() {
     [refresh, t],
   )
 
-  /** One plain file downloads directly; folders and multiple items ask for an archive format. */
+  const separate = useSeparateDownloads()
+  /** One plain file, or a few small ones, download as they are; folders and big selections ask for an archive format. */
   const startDownload = (targets: readonly FileItem[]) => {
-    if (targets.length === 1 && targets[0].file_type === 'file') downloadFile(targets[0].id)
-    else setDialog('download')
+    if (planDownload(targets) === 'archive') setDialog('download')
+    else if (targets.length === 1) downloadFile(targets[0].id)
+    else separate.start(targets.map((item) => ownFile(item.id, item.name)))
   }
 
   const downloadSelection = async (format: ArchiveFormat) => {
@@ -611,6 +614,7 @@ export function FilesPage() {
       {dialog === 'download' && selectedItems.length > 0 && (
         <DownloadDialog count={selectedItems.length} onDownload={downloadSelection} onClose={() => setDialog(null)} />
       )}
+      {separate.panel}
       {dialog === 'move' && (
         <MoveDialog
           moving={selectedItems}
