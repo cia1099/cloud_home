@@ -1,12 +1,9 @@
 // R-099 Photos "By Place" and the Map split view (map plus a grid of the photos in the visible area) in a real browser
 // against the real server, with a FAKE map provider:
 // the Google Maps script request is answered by the test (a tiny stand-in SDK), so no network and no key are needed.
-// The server reads its provider list from $HOME/.config/cloud_home/maps.env: server A gets a throwaway HOME with a fake key,
-// server B has no HOME at all (no provider configured).
+// The server reads its provider list from MAPS_* environment variables: server A gets a fake Google key,
+// server B none (no provider configured), the AMap server a fake AMap key and security code.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { LOCALES, translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
@@ -115,8 +112,6 @@ interface Site {
 
 let browser: Browser
 let bases: Buffer[]
-let home: string
-let amapHome: string
 let withMaps: Site
 let noMaps: Site
 let amap: Site
@@ -159,19 +154,9 @@ async function mapPoints(server: Server, who: Account, query = ''): Promise<Poin
 beforeAll(async () => {
   browser = await launch()
   bases = await baseJpegs(browser)
-  home = mkdtempSync(join(tmpdir(), 'ch-maps-home-'))
-  mkdirSync(join(home, '.config', 'cloud_home'), { recursive: true })
-  const env = join(home, '.config', 'cloud_home', 'maps.env')
-  writeFileSync(env, 'MAPS_GOOGLE_API_KEY=FAKE_BROWSER_KEY\n')
-  chmodSync(env, 0o600)
-  withMaps = await seed(await startServer({ HOME: home }), { alice: ALICE, bob: BOB, carol: CAROL, dana: DANA, erin: ERIN, frank: FRANK })
+  withMaps = await seed(await startServer({ MAPS_GOOGLE_API_KEY: 'FAKE_BROWSER_KEY' }), { alice: ALICE, bob: BOB, carol: CAROL, dana: DANA, erin: ERIN, frank: FRANK })
   noMaps = await seed(await startServer(), { alice: ALICE })
-  amapHome = mkdtempSync(join(tmpdir(), 'ch-amap-home-'))
-  mkdirSync(join(amapHome, '.config', 'cloud_home'), { recursive: true })
-  const amapEnv = join(amapHome, '.config', 'cloud_home', 'maps.env')
-  writeFileSync(amapEnv, 'MAPS_AMAP_KEY=FAKE_AMAP_KEY\nMAPS_AMAP_SECURITY_CODE=FAKE_CODE\n')
-  chmodSync(amapEnv, 0o600)
-  amap = await seed(await startServer({ HOME: amapHome }), { alice: ASIA })
+  amap = await seed(await startServer({ MAPS_AMAP_KEY: 'FAKE_AMAP_KEY', MAPS_AMAP_SECURITY_CODE: 'FAKE_CODE' }), { alice: ASIA })
 }, 120_000)
 
 const opened: BrowserContext[] = []
@@ -183,7 +168,6 @@ afterAll(async () => {
   withMaps?.server.stop()
   noMaps?.server.stop()
   amap?.server.stop()
-  for (const dir of [home, amapHome]) if (dir) rmSync(dir, { recursive: true, force: true })
 })
 
 interface Opts {

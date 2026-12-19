@@ -88,48 +88,68 @@ describe('language and appearance choices', () => {
   })
 })
 
-describe('admin update page with an update available (API answers are stubbed)', () => {
-  // A dev run cannot update itself, so the real server only shows the "not available" state
-  // (covered by the journey). Here the admin endpoint is stubbed to show the other states.
-  test.each(LOCALES)('shows version, offers Install and follows the install (%s)', async (locale) => {
+describe('System Update page with an update available (API answers are stubbed)', () => {
+  // A dev run cannot update itself, so the real server only shows the "off" state (covered by the journey).
+  // Here the member endpoints /update* are stubbed to show the other states; the administrator password is the real one.
+  test.each(LOCALES)('a member sees the version, installs, and the settings need the administrator password (%s)', async (locale) => {
     const { ctx, page: p } = await page(locale === 'en' ? 'en-US' : locale === 'zh-Hans' ? 'zh-CN' : 'zh-TW', 'dark')
+    // The page treats a different running version as "installed, reload", so the stub reports the version this build really is.
+    const current = ((await (await fetch(server.url + '/api/v1/health')).json()) as { version: string }).version
     const status = {
       enabled: true,
       phase: 'idle',
-      current_version: '0.3.1',
+      current_version: current,
       available: { version: '0.4.0', notes_url: 'https://example.test/notes', size: 12_345_678 },
       last_checked_at: new Date().toISOString(),
       last_error: null,
       settings: { mode: 'manual', window: '03:00-05:00', channel: 'stable', check_interval_hours: 6 },
+      started_by: null,
+      last_installed_by: null,
+      last_installed_at: null,
+      busy_transfers: 0,
     }
     const installs: unknown[] = []
-    await p.route('**/api/v1/admin/update**', async (route) => {
+    const saves: { password: string | undefined; body: unknown }[] = []
+    await p.route('**/api/v1/update**', async (route) => {
       const req = route.request()
       if (req.method() === 'POST' && req.url().endsWith('/install')) {
         installs.push(req.postDataJSON())
         status.phase = 'downloading'
       }
-      if (req.method() === 'PUT') Object.assign(status.settings, req.postDataJSON())
+      if (req.method() === 'PUT') {
+        saves.push({ password: req.headers()['x-admin-password'], body: req.postDataJSON() })
+        Object.assign(status.settings, req.postDataJSON())
+      }
       await route.fulfill({ json: { data: status } })
     })
 
     await p.goto(server.url + '/register')
-    await p.getByRole('textbox').first().fill(`Admin ${locale}`)
-    await p.locator('input[type=email]').fill(`admin-${locale}@example.test`)
+    await p.getByRole('textbox').first().fill(`Member ${locale}`)
+    await p.locator('input[type=email]').fill(`member-${locale}@example.test`)
     await p.locator('input[type=password]').fill(USER_PASSWORD)
     await p.locator('form button[type=submit]').click()
     await p.getByText(t(locale, 'files.empty.title')).waitFor()
-    await p.goto(server.url + '/admin')
-    await p.getByLabel(t(locale, 'admin.password')).fill(ADMIN_PASSWORD)
-    await p.getByRole('button', { name: t(locale, 'admin.continue') }).click()
-    await p.getByText(`${t(locale, 'admin.update_available')}: v0.4.0`).waitFor()
-    await p.getByText(`${t(locale, 'admin.current_version')} v0.3.1`).waitFor()
+    // The entry is in the navigation for every member, and the Administration page does not hold the update any more.
+    await p.getByRole('link', { name: t(locale, 'nav.update') }).first().click()
+    await p.getByRole('heading', { name: t(locale, 'up.title') }).waitFor()
+    await p.getByRole('heading', { name: t(locale, 'up.avail', { v: '0.4.0' }) }).waitFor()
+    await p.getByText(t(locale, 'up.avail_x', { v: current })).waitFor()
     await shot(p, `update-available-${locale}`)
 
-    await p.getByRole('button', { name: t(locale, 'admin.automatic'), exact: true }).click()
-    await p.getByText(t(locale, 'admin.saved')).waitFor()
-    await p.getByRole('button', { name: t(locale, 'admin.install'), exact: true }).first().click()
-    await p.getByText(t(locale, 'admin.phase.downloading')).first().waitFor()
+    // Settings are read-only until the administrator password is entered.
+    await p.getByText(t(locale, 'up.locked')).waitFor()
+    expect(await p.getByRole('button', { name: t(locale, 'up.auto'), exact: true }).count()).toBe(0)
+    await p.getByRole('button', { name: t(locale, 'up.unlock') }).click()
+    await p.getByRole('textbox', { name: t(locale, 'pw.title') }).fill(ADMIN_PASSWORD)
+    await p.getByRole('button', { name: t(locale, 'pw.go'), exact: true }).click()
+    await p.getByRole('button', { name: t(locale, 'up.auto'), exact: true }).click()
+    await p.getByText(t(locale, 'up.saved')).waitFor()
+    expect(saves).toEqual([{ password: ADMIN_PASSWORD, body: { mode: 'auto' } }])
+
+    // Install needs no password: confirm, then the page follows the install.
+    await p.getByRole('button', { name: t(locale, 'up.install'), exact: true }).click()
+    await p.getByRole('button', { name: t(locale, 'up.install_short'), exact: true }).click()
+    await p.getByRole('heading', { name: t(locale, 'up.working', { v: '0.4.0' }) }).waitFor()
     expect(installs).toEqual([{ force: false }])
     await ctx.close()
   })

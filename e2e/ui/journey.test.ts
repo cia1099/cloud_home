@@ -45,7 +45,7 @@ async function newContext(locale: Locale, scheme: Scheme, record: string | null)
 
 describe.each(LOCALES)('journey in %s', (locale) => {
   describe.each(SCHEMES)('%s scheme', (scheme) => {
-    test('register, upload, browse, preview, download, trash, restore, share, settings, admin', async () => {
+    test('register, upload, browse, preview, download, trash, restore, share, settings, administration, system update', async () => {
       const t = tr(locale)
       const tag = `${locale}-${scheme}`
       const key = `${locale}/${scheme}`
@@ -173,7 +173,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       await page.getByRole('option', { name: new RegExp(folder) }).dblclick()
       await page.getByRole('option', { name: /notes\.txt/ }).waitFor()
 
-      // --- shared list shows the link; settings; admin update page
+      // --- shared list shows the link; settings; administration; system update
       await page.getByRole('link', { name: t('nav.shared') }).first().click()
       await page.getByText(photo).waitFor()
       await shot(page, `${tag}-10-shared`)
@@ -181,14 +181,18 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       await page.getByRole('heading', { name: t('settings.title') }).waitFor()
       await shot(page, `${tag}-11-settings`)
       await page.getByRole('link', { name: t('nav.admin') }).click()
-      await page.getByRole('heading', { name: t('admin.gate.title') }).waitFor() // Settings has an admin-password field too: wait until the gate replaced it
-      await page.getByLabel(t('admin.password')).fill(ADMIN_PASSWORD)
-      await page.getByRole('button', { name: t('admin.continue') }).click()
-      await page.getByText(t('admin.software_update')).waitFor()
-      // a dev run is not inside an install folder, so the page says updating is unavailable
-      await page.getByText(t('admin.disabled.title')).waitFor()
+      await page.getByRole('heading', { name: t('pw.title') }).waitFor() // Settings has an admin-password field too: wait until the gate replaced it
+      await page.getByRole('textbox', { name: t('pw.title') }).fill(ADMIN_PASSWORD)
+      await page.getByRole('button', { name: t('pw.go') }).click()
+      await page.getByRole('heading', { name: t('ad.storage') }).waitFor()
+      await page.getByText(new RegExp(`^${t('ad.members')} · \\d+$`)).waitFor() // the server is shared, so the count varies
+      await shot(page, `${tag}-12-admin`)
+      // System Update is its own page for every member; a dev run is not inside an install folder, so it says updating is off
+      await page.getByRole('link', { name: t('nav.update') }).first().click()
+      await page.getByRole('heading', { name: t('up.title') }).waitFor()
+      await page.getByText(t('up.off'), { exact: true }).waitFor()
       await page.waitForTimeout(1500)
-      await shot(page, `${tag}-12-admin-update`)
+      await shot(page, `${tag}-13-system-update`)
 
       expect(errors).toEqual([])
       await ctx.close()
