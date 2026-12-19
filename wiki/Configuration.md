@@ -50,7 +50,7 @@ An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_D
 
 ## Updates
 
-These are the starting values. The Administration page can change mode, window and channel later, and the page's choice is stored and then wins over `.env`. See [Updates and rollback](Updates-and-rollback).
+These are the starting values. The System Update page can change mode, window and channel later (with `ADMIN_PASSWORD`), and the page's choice is stored and then wins over `.env`. See [Updates and rollback](Updates-and-rollback).
 
 | Key | Default | Meaning |
 |---|---|---|
