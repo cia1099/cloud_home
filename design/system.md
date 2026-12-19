@@ -515,3 +515,22 @@ The lightbox is dark in both themes, so the small map in its info panel always t
 | **Small map** `.mini` | 160 px high, 12 px radius, one 36 px thumbnail pin, not interactive, one button | map, off (card with *Show on Map*), absent |
 | **Switch** `.sw` | 51 x 31 px, 27 px knob, on = `#34c759`, knob moves 20 px (`--ease-spring`, `--d1`) | off, on, focus |
 | **Marquee** `#mq` | see `marquee-spec.md` section 3 | dragging, fading out |
+
+## 26. System Update and Administration (R-111, R-112)
+
+Spec and states: `design/admin-update-spec.md`; mockup `design/mockups/admin-update.html` (the `.au-*` classes are in its `<style>`); strings: glossary table K. No new colour tokens: everything uses the existing ones (`--accent-fill` bars and dot, `--warn-bg`/`--warn` notices, `--err-bg`/`--err` for the erase notice, `--surface-2` lock row, `--track` bar track). New measurements and parts:
+
+| Component | Spec | States |
+|---|---|---|
+| **Sidebar System group** | group label 12/600 `--text-2` ("System"; becomes a 1 px `--line` rule in the 76 px rail); items System Update (icon `update`) and Administration (`shield`) after Settings; the same two as a cell group *Settings > System* on phone | current, hover, focus, dot |
+| **Update dot** `.au-dot` | 9 px circle `--accent-fill` (4.54:1 light, 4.66:1 dark), accessible name "Update available"; trailing in the sidebar, top-end of the rail icon, top of the Settings tab and the cell | shown while an update is available |
+| **Icon `update`** | circle r 8.5 with a 7 px down arrow, 24 px grid, 1.75 px stroke, round caps (path in the mockup, `CUSTOM.update`) | |
+| **Update hero** `.au-hero` | `--surface` card, radius 20, padding 24 (18 on phone); 72 px mark tile (blue gradient, 20 px radius, optional 24 px status badge: green check or amber alert) + title 24/700 + sub 15/400 `--text-2` + action; stacks and centres on phone | all phases of spec 2.1 |
+| **Version path** `.au-path` | mono 13/600: two nodes 10 px joined by a 2 px gradient line; the target node has a 4 px accent halo | |
+| **Progress** `.au-prog` / `.indet` | 8 px bar, determinate fills with `--d2` ease, indeterminate uses the existing `.indet` (full width); caption row 13/400 `--text-2` | determinate, indeterminate, reduced motion (static) |
+| **Notice** `.au-note` | radius 12, padding 14/16, amber (`--warn-bg`/`--warn`, 6.2:1) or blue info (`--accent-tint`/`--accent`), icon 20 px, optional locked secondary button inside | |
+| **Lock row** `.au-lockrow` | last row of a cell list, `--surface-2`, 32 px tile (grey lock, green when unlocked) + text + *Unlock…* tint button or *Lock* text button | locked, unlocked |
+| **Storage card** `.au-stor` | headline 36/700 tabular + 15/400 `--text-2`; bar 16 px, radius 8, 2 px gaps: Files `--accent-fill`, Trash 135 degree hatch (2 px `--accent-fill` / 3 px 30 % tint), Other `--k-other`, rest `--track`; legend 4 columns (2 on phone), swatch 10 px radius 3 | normal, low space (amber notice above), loading skeleton |
+| **Member row** `.au-row` | min 72 px; columns 40 px avatar, flexible name (16/600, truncates, chip after it) + subline 13/400 `--text-2`, 240 px storage column (bold size, percent of the whole drive, 8 px two-segment bar, 0.6 % minimum), actions; below 900 px the column is 190 px; on phone it wraps to three rows; deleted/rejected rows desaturate the avatar | pending, approved, you, rejected, deleted (files kept / removed) |
+| **Typed confirmation** | label "Type {name} to confirm" with the name in mono 600, text field (no autocorrect/capitalize), red button disabled until the text matches (case-insensitive, trim); Enter does not submit | empty, matching |
+| **Disclosure group** `details.au-more` | summary row 44 px, 13/600 `--text-2`, chevron rotates 90 degrees (`--d1`) | open (default), closed |
