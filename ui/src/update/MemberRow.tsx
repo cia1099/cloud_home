@@ -98,7 +98,7 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
         </div>
         <div className="sub">{sub}</div>
       </div>
-      {showBar ? (
+      {showBar && (
         <div className="au-mb">
           <div className="sz">
             <b>{bytes(used)}</b>
@@ -112,10 +112,8 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
             label={t('ad.bar_label', { name: account.username, used: bytes(used), files: bytes(account.bytes_files), trash: bytes(account.bytes_trash) })}
           />
         </div>
-      ) : (
-        <span />
       )}
-      <div className="au-acts">
+      <div className={pending || rejected ? 'au-acts inl' : 'au-acts'}>
         {(pending || rejected) && (
           <>
             <button type="button" className={pending ? 'btn primary' : 'btn tint'} disabled={disabled} onClick={() => actions.approve(account)}>
