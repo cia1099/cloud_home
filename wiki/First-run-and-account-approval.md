@@ -37,7 +37,7 @@ curl -X POST "$BASE/admin/users/approve" -H "X-Admin-Password: $ADMIN_PASSWORD" 
   -H 'Content-Type: application/json' -d '{"identifier":"member@example.com"}'
 ```
 
-`/admin/users/reject` takes the same body. The same password unlocks the **Administration** page of the web app (software updates, see [Updates and rollback](Updates-and-rollback)).
+`/admin/users/reject` takes the same body. The same password unlocks the **Administration** page of the web app, where you approve or reject requests, remove and restore members, empty a member's Trash for good, and see how much of the drive each member uses. Software updates are on the separate **System Update** page, open to every member (see [Updates and rollback](Updates-and-rollback)).
 
 ## Everyday admin tasks
 

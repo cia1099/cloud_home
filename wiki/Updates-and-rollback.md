@@ -14,7 +14,7 @@ The previous version is kept next to the current one (`/opt/cloud_home/versions/
 
 ## Installing an update
 
-- **Administration page** (needs `ADMIN_PASSWORD`): *Software Update* shows the installed version and, when there is one, **Update available** with an **Install Update** button. The page also sets the mode, the time window and the channel.
+- **System Update page** (any signed-in, approved member): shows the installed version and, when there is one, **Update available** with an **Install Update** button, plus a **Check now** button. Changing the mode, the time window or the channel, and forcing an install while other members are transferring files, ask for `ADMIN_PASSWORD` and only work from the box itself or your home network.
 - **From the chat**: the update alert has an **Install now** button ([Chat approvals with Telegram](Chat-approvals-with-Telegram)).
 - **Automatic**: set the mode to `auto`. The update then installs inside the update window (`03:00-05:00` local time by default) and only when no upload or download is running.
 
