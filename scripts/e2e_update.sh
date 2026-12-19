@@ -48,7 +48,6 @@ VER_E=7.7.10
 TARGET="$(rustc -vV | sed -n 's/^host: //p')"
 ROOT="$WORK/root"
 MIRROR="$WORK/mirror"
-ADMIN_PW=e2e-admin-pw
 mkdir -p "$ROOT/versions" "$MIRROR" "$WORK/volumes/E2E Drive" "$WORK/logs"
 
 echo "== setup: keys, UI, patched build copy, five release builds (A=$VER_A B=$VER_B C=$VER_C D=$VER_D E=$VER_E, target $TARGET)"
@@ -158,7 +157,7 @@ cat > "$WORK/supervise.sh" <<SUP
 #!/usr/bin/env bash
 cd "$ROOT" || exit 1
 export UPDATE_ROOT="$ROOT" UPDATE_BASE_URL="$MIRROR_URL" LOG_DIR="$WORK/logs"
-export JWT_SECRET=e2e-throwaway-secret SERVER_PORT=$APP_PORT SERVER_HOST=127.0.0.1 ADMIN_PASSWORD=$ADMIN_PW
+export JWT_SECRET=e2e-throwaway-secret SERVER_PORT=$APP_PORT SERVER_HOST=127.0.0.1
 export REGISTRATION_MODE=open LOG_FILE_ENABLED=false VOLUMES_WATCH_PATH="$WORK/volumes"
 while :; do
   "$ROOT/current/cloud_home"
@@ -180,11 +179,12 @@ wait_until() { # wait_until <seconds> <command...>
   return 1
 }
 version_is() { [ "$(running_version)" = "$1" ]; }
-admin() { # admin <method> <path>
-  curl -s --max-time 70 -X "$1" -H "X-Admin-Password: $ADMIN_PW" "$API$2"
+# The update endpoints take a member session (R-111): TOKEN is the owner's, registered below.
+api() { # api <method> <path>
+  curl -s --max-time 70 -X "$1" -H "Authorization: Bearer $TOKEN" "$API$2"
 }
-admin_code() { curl -s -o /dev/null -w '%{http_code}' -X "$1" -H "X-Admin-Password: $ADMIN_PW" "$API$2"; }
-snap() { admin GET /admin/update | jq -r "$1"; }
+api_code() { curl -s -o /dev/null -w '%{http_code}' -X "$1" -H "Authorization: Bearer $TOKEN" "$API$2"; }
+snap() { api GET /update | jq -r "$1"; }
 link() { readlink "$ROOT/$1"; }
 state() { jq -r "($1) // \"none\"" "$ROOT/update/state.json" 2>/dev/null || echo none; }
 link_is() { [ "$(link "$1")" = "$2" ]; }
@@ -211,36 +211,36 @@ ui_check() { # ui_check <description> <label> <other>: GET / and its assets belo
 published_count() { grep -c "GET /cloud_home-$1-" "$WORK/mirror.log"; }
 
 wait_until 60 version_is "$VER_A" || { tail -5 "$WORK/server.log" | cut -c1-300; die "server A did not come up"; }
+# Some data that must survive an update and a rollback (and the member session that drives the API).
+TOKEN="$(curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"username":"owner","email":"owner@example.com","password":"correct-horse-battery"}' "$API/auth/register" | jq -r '.data.token')"
+[ -n "$TOKEN" ] && [ "$TOKEN" != null ] || die "could not register the owner account"
 expect "A runs and the updater is enabled" "$(snap '.data.enabled')" true
-
-# Some data that must survive an update and a rollback.
-curl -s -o /dev/null -X POST -H 'Content-Type: application/json' \
-  -d '{"username":"owner","email":"owner@example.com","password":"correct-horse-battery"}' "$API/auth/register"
 expect "setup: one account exists before any update" "$(db 'SELECT COUNT(*) FROM users')" 1
 ui_check "A running" A B
 
 echo "== scenario: tampered manifest (valid signature broken by editing the manifest)"
 publish "$WORK/dist-b" "$VER_B" "$MIRROR" "$WORK/key-good/key.sec" "$MIRROR_URL"
 sed -i.bak "s/\"size\": [0-9]*/\"size\": 1/" "$MIRROR/manifest.json" && rm -f "$MIRROR/manifest.json.bak"
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "tampered manifest: nothing offered" "$(snap '.data.available')" null
 case "$(snap '.data.last_error')" in
   *签名校验失败*) ok "tampered manifest: rejected on the signature" ;;
   *) bad "tampered manifest: expected a signature error, got $(snap '.data.last_error')" ;;
 esac
 expect "tampered manifest: install refused" \
-  "$(admin POST /admin/update/install | jq -r '.error.code')" UPDATE_NOT_AVAILABLE
+  "$(api POST /update/install | jq -r '.error.code')" UPDATE_NOT_AVAILABLE
 
 echo "== scenario: wrong signing key"
 publish "$WORK/dist-b" "$VER_B" "$MIRROR" "$WORK/key-other/key.sec" "$MIRROR_URL"
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "wrong key: nothing offered" "$(snap '.data.available')" null
 case "$(snap '.data.last_error')" in
   *签名校验失败*) ok "wrong key: rejected on the signature" ;;
   *) bad "wrong key: expected a signature error, got $(snap '.data.last_error')" ;;
 esac
 expect "wrong key: install refused" \
-  "$(admin POST /admin/update/install | jq -r '.error.code')" UPDATE_NOT_AVAILABLE
+  "$(api POST /update/install | jq -r '.error.code')" UPDATE_NOT_AVAILABLE
 
 echo "== scenario: tampered package (signed manifest, package bytes changed, same size)"
 publish "$WORK/dist-b" "$VER_B" "$MIRROR" "$WORK/key-good/key.sec" "$MIRROR_URL"
@@ -251,9 +251,9 @@ b = bytearray(open(p, "rb").read())
 b[len(b) // 2] ^= 0xFF
 open(p, "wb").write(b)
 PY
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "tampered package: manifest itself is fine, update offered" "$(snap '.data.available.version')" "$VER_B"
-expect "tampered package: install accepted for processing" "$(admin_code POST /admin/update/install)" 202
+expect "tampered package: install accepted for processing" "$(api_code POST /update/install)" 202
 wait_until 30 phase_is failed
 expect "tampered package: updater ends in failed" "$(snap '.data.phase')" failed
 case "$(snap '.data.last_error')" in
@@ -270,9 +270,9 @@ echo "== scenario: release with a broken embedded UI is refused by --self-test b
 for broken in "$VER_D:d:index.html references a missing asset" "$VER_E:e:UI version differs from the binary"; do
   IFS=: read -r bv bl bdesc <<<"$broken"
   publish "$WORK/dist-$bl" "$bv" "$MIRROR" "$WORK/key-good/key.sec" "$MIRROR_URL"
-  admin POST /admin/update/check >/dev/null
+  api POST /update/check >/dev/null
   expect "broken UI ($bdesc): offered, it is a validly signed newer release" "$(snap '.data.available.version')" "$bv"
-  expect "broken UI ($bdesc): install accepted for processing" "$(admin_code POST /admin/update/install)" 202
+  expect "broken UI ($bdesc): install accepted for processing" "$(api_code POST /update/install)" 202
   wait_until 30 phase_is failed
   expect "broken UI ($bdesc): updater ends in failed" "$(snap '.data.phase')" failed
   case "$(snap '.data.last_error')" in
@@ -288,9 +288,9 @@ done
 
 echo "== scenario: happy path (A -> B)"
 publish "$WORK/dist-b" "$VER_B" "$MIRROR" "$WORK/key-good/key.sec" "$MIRROR_URL"
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "happy: B offered" "$(snap '.data.available.version')" "$VER_B"
-expect "happy: install accepted" "$(admin_code POST /admin/update/install)" 202
+expect "happy: install accepted" "$(api_code POST /update/install)" 202
 wait_until 60 version_is "$VER_B"
 expect "happy: the daemon now runs B" "$(running_version)" "$VER_B"
 expect "happy: current -> B" "$(link current)" "versions/$VER_B"
@@ -307,9 +307,9 @@ expect "happy: update committed after stable run" "$(state '.pending')" none
 echo "== scenario: crash -> rollback with database restore (B -> C, C wipes users then crashes)"
 publish "$WORK/dist-c" "$VER_C" "$MIRROR" "$WORK/key-good/key.sec" "$MIRROR_URL"
 : > "$WORK/mirror.log"
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "crash: C offered" "$(snap '.data.available.version')" "$VER_C"
-admin POST /admin/update/install >/dev/null
+api POST /update/install >/dev/null
 wait_until 30 link_is current "versions/$VER_C"
 expect "crash: switched to C" "$(link current)" "versions/$VER_C"
 wait_until 60 link_is current "versions/$VER_B"
@@ -326,16 +326,16 @@ expect "crash: C ran 3 times before the 4th start rolled back" \
   "$(grep -c 'e2e: simulated crash' "$WORK/server.log")" 3
 
 echo "== scenario: no reinstall loop (C is still the newest release on the mirror)"
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "loop: rolled-back C is not offered again" "$(snap '.data.available')" null
-expect "loop: install refused" "$(admin POST /admin/update/install | jq -r '.error.code')" UPDATE_NOT_AVAILABLE
+expect "loop: install refused" "$(api POST /update/install | jq -r '.error.code')" UPDATE_NOT_AVAILABLE
 sleep 5
 expect "loop: still on B after waiting" "$(running_version)" "$VER_B"
 expect "loop: C's package was downloaded exactly once" "$(published_count "$VER_C")" 1
 
 echo "== scenario: no downgrade or replay (mirror re-serves the equal version B)"
 publish "$WORK/dist-b" "$VER_B" "$MIRROR" "$WORK/key-good/key.sec" "$MIRROR_URL"
-admin POST /admin/update/check >/dev/null
+api POST /update/check >/dev/null
 expect "no downgrade: equal version not offered" "$(snap '.data.available')" null
 
 summary

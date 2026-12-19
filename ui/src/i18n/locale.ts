@@ -53,6 +53,13 @@ export function formatDate(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium', timeStyle: 'short' }).format(time)
 }
 
+/** Month and day only ("Dec 20", "12月20日"). */
+export function formatShortDate(locale: Locale, iso: string): string {
+  const time = Date.parse(iso)
+  if (Number.isNaN(time)) return ''
+  return new Intl.DateTimeFormat(INTL_TAGS[locale], { month: 'short', day: 'numeric' }).format(time)
+}
+
 /** Messages that come as `<base>.one` / `<base>.other`; the form is picked with the locale's plural rules. */
 export type PluralBase = MessageKey extends infer K ? (K extends `${infer B}.one` ? B : never) : never
 

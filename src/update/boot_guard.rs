@@ -15,6 +15,13 @@ pub const MAX_ATTEMPTS: u32 = 3;
 /// 服务持续运行多久后视为健康，提交本次更新。
 pub const COMMIT_AFTER: Duration = Duration::from_secs(120);
 
+/// 一次安装的留痕：谁触发的（成员用户名；自动更新为 `None`）与何时开始。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstallRecord {
+    pub by: Option<String>,
+    pub at: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UpdateState {
     /// 已安装但尚未被提交的版本。
@@ -29,6 +36,12 @@ pub struct UpdateState {
     /// 曾回滚过的版本——检查器不再重复安装它，避免「装→崩→回滚」死循环。
     #[serde(default)]
     pub last_failed: Option<String>,
+    /// `pending` 那次安装的留痕；版本被提交后转为 `last_installed`，回滚则丢弃。
+    #[serde(default)]
+    pub pending_record: Option<InstallRecord>,
+    /// 最近一次成功生效（已提交）的安装，供成员在更新页看到「谁装的、何时」。
+    #[serde(default)]
+    pub last_installed: Option<InstallRecord>,
 }
 
 impl UpdateState {
@@ -78,6 +91,7 @@ pub fn decide(state: &mut UpdateState, my_version: &str) -> Decision {
         Some(_) => {
             // pending 指向别的版本：说明已被回滚或人为换过版本，这条记录过期了。
             state.pending = None;
+            state.pending_record = None;
             state.attempts = 0;
             Decision::Proceed
         }
@@ -122,6 +136,7 @@ pub fn rollback(root: &Path, db_path: &Path, state: &mut UpdateState) -> anyhow:
 
     set_link(root, "current", &previous)?;
     state.last_failed = state.pending.take();
+    state.pending_record = None;
     state.attempts = 0;
     state.save(root)?;
     Ok(())
@@ -169,13 +184,22 @@ pub fn run(root: &Path, enabled: bool, my_version: &str, db_path: &Path) -> anyh
     }
 }
 
+/// 纯状态转移：`pending` 正是当前版本则提交它（安装留痕转为 `last_installed`），返回是否有改动。
+fn commit(state: &mut UpdateState, my_version: &str) -> bool {
+    if state.pending.as_deref() != Some(my_version) {
+        return false;
+    }
+    state.pending = None;
+    state.last_installed = state.pending_record.take();
+    state.attempts = 0;
+    true
+}
+
 /// 服务稳定运行 [`COMMIT_AFTER`] 后清除 `pending`，更新正式生效。
 pub async fn commit_after_health(root: PathBuf, my_version: String) {
     tokio::time::sleep(COMMIT_AFTER).await;
     let mut state = UpdateState::load(&root);
-    if state.pending.as_deref() == Some(my_version.as_str()) {
-        state.pending = None;
-        state.attempts = 0;
+    if commit(&mut state, &my_version) {
         match state.save(&root) {
             Ok(()) => {
                 crate::audit!(info, "update.commit", "success", version = %my_version, "{}", crate::log_text!(UpdateCommitted))
@@ -210,6 +234,23 @@ mod tests {
                 failed: "0.4.0".into()
             }
         );
+    }
+
+    #[test]
+    fn commit_turns_the_pending_record_into_the_last_install() {
+        let rec = InstallRecord {
+            by: Some("Ming".into()),
+            at: "2026-01-01T00:00:00Z".into(),
+        };
+        let mut s = UpdateState {
+            pending_record: Some(rec.clone()),
+            ..pending("0.4.0", 1)
+        };
+        assert!(!commit(&mut s, "0.3.0"), "别的版本不提交");
+        assert_eq!(s.last_installed, None);
+        assert!(commit(&mut s, "0.4.0"));
+        assert_eq!((s.pending, s.pending_record), (None, None));
+        assert_eq!(s.last_installed, Some(rec));
     }
 
     #[test]
@@ -252,6 +293,11 @@ mod tests {
             attempts: 4,
             backup: Some(backup),
             last_failed: None,
+            pending_record: Some(InstallRecord {
+                by: Some("Ming".into()),
+                at: "2026-01-01T00:00:00Z".into(),
+            }),
+            last_installed: None,
         };
         rollback(&root, &db, &mut s).unwrap();
 
@@ -266,6 +312,9 @@ mod tests {
         assert!(!root.join("cloud_home.sqlite-wal").exists());
         assert_eq!(s.last_failed.as_deref(), Some("0.4.0"));
         assert_eq!(s.pending, None);
+        // 回滚的安装不算「最近一次安装」。
+        assert_eq!(s.pending_record, None);
+        assert_eq!(s.last_installed, None);
         // 状态已落盘
         assert_eq!(
             UpdateState::load(&root).last_failed.as_deref(),

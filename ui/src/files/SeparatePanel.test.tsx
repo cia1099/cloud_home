@@ -10,6 +10,7 @@ const i18n = (locale: Locale): I18n => ({
   t: (key, params) => translate(locale, key, params),
   bytes: String,
   date: String,
+  shortDate: String,
   tn: (base, n, params) => translate(locale, pluralKey(locale, base, n), { n, ...params }),
 })
 

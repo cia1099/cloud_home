@@ -11,8 +11,9 @@ import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
 import { useStreamStatus } from '../sse/useEventStream'
 import { AdminProvider } from '../update/AdminProvider'
+import { UpdateDot } from '../update/UpdateDot'
+import { UpdateProvider } from '../update/UpdateProvider'
 import { UpdateWatcher } from '../update/UpdateWatcher'
-import { useAdmin } from '../update/useAdmin'
 import { UploadPanel } from '../upload/UploadPanel'
 import { UploadProvider } from '../upload/UploadProvider'
 import { ChatUnlinkedNotice } from './ChatUnlinkedNotice'
@@ -33,7 +34,7 @@ interface NavItem {
   end?: boolean
 }
 
-// Administration is added for callers the box lets in (see useAdmin).
+// System Update and Administration are in the sidebar for every signed-in member; Administration explains itself when the box refuses the caller.
 const DRIVE_NAV: NavItem[] = [
   { to: '/files', icon: 'folder', label: 'nav.files', tab: true },
   { to: '/photos', icon: 'image', label: 'nav.photos', tab: true, tabOnly: true },
@@ -41,6 +42,8 @@ const DRIVE_NAV: NavItem[] = [
   { to: '/trash', icon: 'trash', label: 'nav.trash', tab: true },
   { to: '/storage', icon: 'drive', label: 'nav.storage', tab: false },
   { to: '/settings', icon: 'sliders', label: 'nav.settings', tab: true },
+  { to: '/update', icon: 'update', label: 'nav.update', tab: false, group: 'nav.system' },
+  { to: '/admin', icon: 'shield', label: 'nav.admin', tab: false, group: 'nav.system' },
 ]
 
 // Photos: the three tabs, the Library group and the upload settings; the phone tab bar swaps the group for one Library entry.
@@ -56,10 +59,8 @@ const PHOTOS_NAV: NavItem[] = [
   { to: '/settings#photos', icon: 'sliders', label: 'nav.photo_settings', tab: false },
 ]
 
-const ADMIN_ITEM: NavItem = { to: '/admin', icon: 'shield', label: 'nav.admin', tab: false }
-
 /** One entry of the sidebar or tab bar. In the sidebar, Files is also a drop target: dragged items go to the root of the drive. */
-function NavEntry({ item, className, dropRoot }: { item: NavItem; className: string; dropRoot: boolean }) {
+function NavEntry({ item, className, dropRoot, tabs }: { item: NavItem; className: string; dropRoot: boolean; tabs: boolean }) {
   const { t } = useI18n()
   const drop = useDropTarget({ id: null, name: t('nav.files') })
   const target = dropRoot && item.to === '/files'
@@ -67,6 +68,7 @@ function NavEntry({ item, className, dropRoot }: { item: NavItem; className: str
     <NavLink to={item.to} end={item.end} draggable={false} className={target && drop.over === 'ok' ? `${className} drop-ok` : className} {...(target ? drop.props : {})}>
       <Icon name={item.icon} size={22} />
       <span>{t(item.label)}</span>
+      {(tabs ? item.to === '/settings' : item.to === '/update') && <UpdateDot />}
       {target && <DropTip over={drop.over} name={t('nav.files')} at={drop.at} />}
     </NavLink>
   )
@@ -74,16 +76,15 @@ function NavEntry({ item, className, dropRoot }: { item: NavItem; className: str
 
 function NavItems({ className, mode, tabs = false }: { className: string; mode: Mode; tabs?: boolean }) {
   const { t } = useI18n()
-  const { access } = useAdmin()
   let items: NavItem[]
   if (mode === 'photos') {
     items = [...PHOTOS_NAV, { to: lastPath('drive'), icon: 'drive', label: 'mode.drive', tab: true, tabOnly: true }]
-  } else items = access.state === 'locked' || access.state === 'unlocked' ? [...DRIVE_NAV, ADMIN_ITEM] : DRIVE_NAV
+  } else items = DRIVE_NAV
   const shown = items.filter((item) => (tabs ? item.tab : !item.tabOnly))
   return shown.map((item, i) => (
     <Fragment key={item.label}>
       {!tabs && item.group && shown[i - 1]?.group !== item.group && <div className="navgroup">{t(item.group)}</div>}
-      <NavEntry item={item} className={className} dropRoot={!tabs && mode === 'drive'} />
+      <NavEntry item={item} className={className} dropRoot={!tabs && mode === 'drive'} tabs={tabs} />
     </Fragment>
   ))
 }
@@ -136,6 +137,7 @@ export function AppShell() {
   return (
     <UploadProvider>
     <AdminProvider>
+    <UpdateProvider>
     <div className="app">
       <a className="skip" href="#content">
         {t('a11y.skip')}
@@ -176,6 +178,7 @@ export function AppShell() {
       <UploadPanel />
       <UpdateWatcher />
     </div>
+    </UpdateProvider>
     </AdminProvider>
     </UploadProvider>
   )

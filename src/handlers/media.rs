@@ -42,7 +42,7 @@ pub async fn capabilities(
 
 /// POST /admin/media/ffmpeg/install
 ///
-/// 所有者（`ADMIN_PASSWORD` + 内网来源，与 `/admin/update` 同一道 `AdminGuard`）安装固定版本的完整 ffmpeg。
+/// 所有者（`ADMIN_PASSWORD` + 内网来源，与 `PUT /update/settings` 同一道 `AdminGuard`）安装固定版本的完整 ffmpeg。
 /// 立即返回 202，下载与自检在后台进行；用 `GET /media/capabilities` 的 `install.phase` 观察。
 /// 这个端点只动进程级的 ffmpeg 安装目录，不碰用户数据，因此不涉及账户隔离。
 #[utoipa::path(

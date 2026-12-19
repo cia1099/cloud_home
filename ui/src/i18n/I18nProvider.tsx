@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { setApiLanguage } from '../api/client'
-import { formatBytes, formatDate, initialLocale, pluralKey, rememberLocale, translate, type Locale } from './locale'
+import { formatBytes, formatDate, formatShortDate, initialLocale, pluralKey, rememberLocale, translate, type Locale } from './locale'
 import { I18nContext, type I18n } from './useI18n'
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -28,6 +28,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       t: (key, params) => translate(locale, key, params),
       bytes: (n) => formatBytes(locale, n),
       date: (iso) => formatDate(locale, iso),
+      shortDate: (iso) => formatShortDate(locale, iso),
       tn: (base, n, params) => translate(locale, pluralKey(locale, base, n), { n, ...params }),
     }),
     [locale, setLocale],

@@ -112,7 +112,7 @@ impl FirebaseAuth {
 }
 
 fn unavailable() -> AppError {
-    AppError::BadBody(
+    AppError::Coded(
         StatusCode::SERVICE_UNAVAILABLE,
         "SIGNIN_UNAVAILABLE",
         "Google 登录暂时不可用，请改用密码登录".into(),
@@ -661,7 +661,7 @@ mod tests {
         let far = now_secs() + 2 * MAX_TTL.as_secs();
         assert!(!v.store.fresh(far));
         match v.verify_at(&sign(&claims()), far) {
-            Err(AppError::BadBody(StatusCode::SERVICE_UNAVAILABLE, "SIGNIN_UNAVAILABLE", _)) => {}
+            Err(AppError::Coded(StatusCode::SERVICE_UNAVAILABLE, "SIGNIN_UNAVAILABLE", _)) => {}
             other => panic!("{other:?}"),
         }
     }

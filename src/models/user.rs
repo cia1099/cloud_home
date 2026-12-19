@@ -274,6 +274,14 @@ pub struct AdminUserItem {
     pub registered_ip: Option<String>,
     /// 该账户绑定了聊天（管理页据此显示「已绑定聊天」与「解除聊天」按钮）。
     pub chat_linked: bool,
+    /// 该账户未进回收站的文件占用字节数（已删除账户为 0，全部在 `bytes_trash`）。
+    pub bytes_files: i64,
+    /// 该账户回收站占用字节数。
+    pub bytes_trash: i64,
+    /// 该账户未进回收站的文件个数（不含文件夹）。
+    pub file_count: i64,
+    /// 仅已删除账户且回收站里还有东西时给出：随删除一起进回收站的文件保留到何时（RFC 3339）。
+    pub trash_expires_at: Option<String>,
     pub identities: Vec<IdentityResponse>,
 }
 
@@ -281,6 +289,10 @@ pub struct AdminUserItem {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AdminUserListResponse {
     pub items: Vec<AdminUserItem>,
+    /// 整盘容量（字节）；与「存储」页同源（`GET /usage/breakdown`）。硬盘不可用时为 0。
+    pub drive_total_bytes: i64,
+    /// 整盘可用空间（字节）。
+    pub drive_free_bytes: i64,
 }
 
 /// 管理端删除 / 还原的结果。

@@ -47,7 +47,7 @@ async fn tick(updater: &Updater) {
         return;
     }
     // 不强制：有传输进行中就留到下一轮，绝不打断用户的上传/下载。
-    match updater.install(false).await {
+    match updater.install(false, None).await {
         Ok(()) | Err(UpdateError::Busy(_)) => {}
         Err(e) => tracing::warn!(error = %e, "{}", crate::log_text!(UpdateAutoInstallFailed)),
     }

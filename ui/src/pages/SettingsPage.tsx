@@ -7,7 +7,7 @@ import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
 import { APPEARANCES, type Appearance } from '../theme/theme'
 import { useTheme } from '../theme/useTheme'
-import { AdminLink } from '../update/AdminLink'
+import { UpdateDot } from '../update/UpdateDot'
 import { useToast } from '../toast/useToast'
 import { ChatCell } from '../settings/ChatCell'
 import { MediaSection } from '../settings/MediaSection'
@@ -124,7 +124,20 @@ export function SettingsPage() {
             <span className="lbl">{t('nav.storage')}</span>
             <Icon name="chevR" size={16} />
           </Link>
-          <AdminLink />
+        </div>
+      </section>
+      <section className="phone-only">
+        <h2 className="group-label">{t('nav.system')}</h2>
+        <div className="cell-list">
+          <Link className="cell" to="/update">
+            <span className="lbl">{t('nav.update')}</span>
+            <UpdateDot />
+            <Icon name="chevR" size={16} />
+          </Link>
+          <Link className="cell" to="/admin">
+            <span className="lbl">{t('nav.admin')}</span>
+            <Icon name="chevR" size={16} />
+          </Link>
         </div>
       </section>
       <section>

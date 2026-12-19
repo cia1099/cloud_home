@@ -1,13 +1,34 @@
-import { api } from './client'
+import { ApiError, api } from './client'
+
+export interface AdminIdentity {
+  provider: string
+  identifier: string
+}
 
 export interface AdminAccount {
   id: string
   username: string
   is_active: boolean
+  /** Set once the account was deleted (soft delete: it can be restored). */
   deleted_at: string | null
+  created_at: string
   approval_status: 'pending' | 'approved' | 'rejected'
+  approval_decided_at: string | null
   /** The account has a connected chat. */
   chat_linked: boolean
+  /** Bytes of files in use (0 for a deleted account: everything is in the Trash). */
+  bytes_files: number
+  bytes_trash: number
+  file_count: number
+  /** A deleted account whose Trash still holds files: when they are removed for good. */
+  trash_expires_at: string | null
+  identities: AdminIdentity[]
+}
+
+export interface AdminOverview {
+  items: AdminAccount[]
+  drive_total_bytes: number
+  drive_free_bytes: number
 }
 
 export interface ResetLink {
@@ -17,8 +38,44 @@ export interface ResetLink {
   chat_notified: boolean
 }
 
-export const listAccounts = (password: string, signal?: AbortSignal) =>
-  api<{ items: AdminAccount[] }>('/admin/users', { adminPassword: password, signal }).then((r) => r.items)
+/** Why the box refuses the administration endpoints to this caller, before any password is looked at. */
+export type AdminRefusal = { kind: 'disabled' } | { kind: 'remote'; clientIp: string | null }
+
+/** The refusal an error carries (`ADMIN_DISABLED`, `ADMIN_NOT_LOCAL`), or null for any other error. */
+export function adminRefusal(error: unknown): AdminRefusal | null {
+  if (!(error instanceof ApiError)) return null
+  if (error.code === 'ADMIN_DISABLED') return { kind: 'disabled' }
+  if (error.code !== 'ADMIN_NOT_LOCAL') return null
+  const details = error.extra.details
+  const ip = typeof details === 'object' && details !== null && 'client_ip' in details ? (details as { client_ip: unknown }).client_ip : null
+  return { kind: 'remote', clientIp: typeof ip === 'string' ? ip : null }
+}
+
+export const isPasswordError = (error: unknown): boolean => error instanceof ApiError && (error.code === 'ADMIN_PASSWORD_INVALID' || error.code === 'ADMIN_PASSWORD_REQUIRED')
+
+/** The people this box has, with their storage, and the drive's own figures. */
+export const fetchOverview = (password: string, signal?: AbortSignal) => api<AdminOverview>('/admin/users', { adminPassword: password, signal })
+
+/**
+ * Asks the box about the administration endpoints with `password` (a cheap, empty query). Resolves when
+ * they are open to this caller with it; rejects with the refusal or the wrong-password error otherwise.
+ */
+export const verifyAdmin = (password: string, signal?: AbortSignal) =>
+  api<unknown>('/admin/users?status=pending', { adminPassword: password, signal }).then(() => undefined)
+
+/** The account as the person-selecting field of the admin endpoints wants it (one of its identities). */
+const target = (account: AdminAccount) => {
+  const identity = account.identities[0]
+  return identity ? { identifier: identity.identifier, provider: identity.provider } : { identifier: account.username }
+}
+
+const act = <T>(path: string, password: string, account: AdminAccount) => api<T>(path, { method: 'POST', adminPassword: password, body: target(account) })
+
+export const approveAccount = (password: string, account: AdminAccount) => act<unknown>('/admin/users/approve', password, account)
+export const rejectAccount = (password: string, account: AdminAccount) => act<unknown>('/admin/users/reject', password, account)
+export const deleteAccount = (password: string, account: AdminAccount) => act<unknown>('/admin/users/delete', password, account)
+export const restoreAccount = (password: string, account: AdminAccount) => act<unknown>('/admin/users/restore', password, account)
+export const purgeTrash = (password: string, account: AdminAccount) => act<{ deleted_count: number; freed_bytes: number }>('/admin/trash/purge', password, account)
 
 export const createResetLink = (password: string, id: string) =>
   api<ResetLink>(`/admin/users/${encodeURIComponent(id)}/reset-link`, { method: 'POST', adminPassword: password })

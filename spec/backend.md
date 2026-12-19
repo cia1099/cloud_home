@@ -109,6 +109,7 @@ cloud_home/
     │   ├── auth.rs       # /auth/*
     │   ├── me.rs         # /me/*（显示名、密码、标识增改删与验证）
     │   ├── admin.rs      # /admin/users*（共享口令 + 内网限制，AdminGuard 提取器）
+│   ├── update.rs     # /update*（成员会话；改设置与 force 要 AdminGuard）
     │   ├── admin_chat.rs # /admin/chat*（配对码、状态、取消配对）
     │   ├── me_chat.rs    # /me/chat*（成员聊天绑定：签发码、状态、解除）
     │   ├── sessions.rs   # /me/sessions*、PUT /me/settings、/auth/approval/*（设备、会话、新设备审批与数字码，R-094 / R-103）
@@ -905,7 +906,7 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
 
 ### ffmpeg 安装（R-076d，审批 A-007）
 
-`POST /admin/media/ffmpeg/install`：**只有所有者**——与 `/admin/update` 同一道 `AdminGuard`（`X-Admin-Password` + 本机 / 内网
+`POST /admin/media/ffmpeg/install`：**只有所有者**——与 `PUT /update/settings` 同一道 `AdminGuard`（`X-Admin-Password` + 本机 / 内网
 来源；登录令牌不够）。不涉及用户数据，因此不涉及账户隔离。成功受理返回 202 与最新的能力报告，安装在后台进行：
 
 1. 依次从 `url`、`mirrors` 下载（流式、边收边算 sha256、大小必须等于 `size_bytes`、两个数据块之间最多停 60 秒），
@@ -1136,7 +1137,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）|
+| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
 | DELETE | /admin/users/{id}/chat | 解除该账户的聊天绑定（R-103），与成员自己的 `DELETE /me/chat` 是同一个断开（「新设备需批准」随之关闭），审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
@@ -1147,22 +1148,41 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | POST | /admin/chat/pairing  | 签发一次性聊天配对码 `{code, expires_at}`（8 位，10 分钟，单次；`CHAT_PROVIDER=none` 时 `409`） |
 | GET  | /admin/chat          | `{provider, connected, admins:[{id, label, paired_at}]}`；`connected` = 最近一次拉取更新成功 |
 | DELETE | /admin/chat/admins/{id} | 取消某管理员的配对，立即生效；返回 `{id, label}`，不存在 `404` |
-| GET  | /admin/update           | 在线更新状态：当前版本、可用新版本、阶段、设置、最近错误 |
-| POST | /admin/update/check     | 立即检查一次更新 |
-| POST | /admin/update/install   | 安装已发现的新版本（有传输在进行时 409，除非 `force`） |
-| PUT  | /admin/update/settings  | 修改更新设置并持久化 |
 
 **这不是权限系统**：没有管理员角色，只有一个共享口令加一层来源限制。三道关卡按序执行，
 且都在读取请求体之前（`AdminGuard` 提取器）：
 
-1. 未配置 `ADMIN_PASSWORD` → `404`（功能没开，就当这条路由不存在）；
-2. 调用方 IP 非回环 / 内网 → `403`，并记 `reason="remote_caller"`；
-3. `X-Admin-Password` 缺失或不符 → `401`（定长比较，避免按字节提前返回泄露前缀）。
+1. 未配置 `ADMIN_PASSWORD` → `404 ADMIN_DISABLED`（功能没开，就当这条路由不存在；仍用 404 而非 403，
+   保持既有行为与「没开就像没有」，由错误码让前端区分「路由不存在」）；
+2. 调用方 IP 非回环 / 内网 → `403 ADMIN_NOT_LOCAL`，并记 `reason="remote_caller"`；响应
+   `error.details.client_ip` 是 Cloud Home 看到的调用方地址（调用方自己的地址，便于排查反向代理）；
+3. `X-Admin-Password` 缺失 → `401 ADMIN_PASSWORD_REQUIRED`，不符 → `401 ADMIN_PASSWORD_INVALID`
+   （定长比较，避免按字节提前返回泄露前缀）。
+
+错误响应体在个别错误码上多一个可选的 `error.details`（其余没有这个字段）。
+
+**账户占用**（`GET /admin/users`）：由 `usage_service::breakdown` 的**一条 GROUP BY 聚合**算出（与「存储」页
+`GET /usage/breakdown` 同源，没有逐账户扫描），按账户 id 对号入座，绝不串账户。每项 `bytes_files`
+（未进回收站的文件字节）、`bytes_trash`（回收站字节）、`file_count`（未进回收站的文件个数，不含文件夹）；
+已删除账户的文件整体在回收站里，故 `bytes_files = 0`、`bytes_trash` 为全部，`trash_expires_at` =
+`deleted_at` + `TRASH_RETENTION_DAYS`（回收站已空或账户未删除则为 `null`）。顶层 `drive_total_bytes`、
+`drive_free_bytes` 是整盘容量与可用量（硬盘不可用时为 0）。
 
 口令与请求头的值**绝不写入日志**，`Config` 的手写 `Debug` 也对其脱敏。
 
-**在线更新端点**（`handlers/admin_update.rs`，同一道 `AdminGuard`；机制见 `spec/update.md`）。
-它们只读写进程级更新器状态与 `update/settings.json`，不碰用户数据，故无账户隔离问题。
+**在线更新端点**（`handlers/update.rs`；机制见 `spec/update.md`，R-111）。状态 / 检查 / 安装走**成员会话**
+（`AuthUser`：Cookie 或 `Authorization: Bearer`；未登录、待批准、已拒绝、已停用的账户一律 `401`），
+任何已批准成员可用，并按用户 id 记审计；改设置与 `force` 会影响所有成员，仍由 `AdminGuard` 把守。
+它们只读写进程级更新器状态与 `update/settings.json`，不碰用户数据，故无账户隔离问题；
+成员只看得到有几个传输在跑，看不到是谁的。
+
+| 方法 | 路径 | 认证 | 说明 |
+|---|---|---|---|
+| GET  | /update | 成员会话 | 在线更新状态（见下） |
+| POST | /update/check | 成员会话 | 立即检查一次更新 |
+| POST | /update/install | 成员会话；`force: true` 另需 `X-Admin-Password` + 内网来源 | 安装已发现的新版本（有传输在进行时 409，除非 `force`） |
+| PUT  | /update/settings | `AdminGuard`（不要求成员会话） | 修改更新设置并持久化 |
+
 所有成功响应体都是 `{"data": <status>}`，`<status>` 为：
 
 ```json
@@ -1174,23 +1194,33 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
   "available": {"version": "0.4.0", "notes_url": "https://…", "size": 12345678},  // 无则 null
   "last_checked_at": "2025-01-01T00:00:00Z",   // 或 null
   "last_error": null,              // 最近一次检查/安装失败的原因
-  "settings": {"mode": "manual", "window": "03:00-05:00", "channel": "stable", "check_interval_hours": 6}
+  "settings": {"mode": "manual", "window": "03:00-05:00", "channel": "stable", "check_interval_hours": 6},  // 成员只读
+  "started_by": null,              // 安装进行中：触发者的用户名（自动更新 / 没有安装在跑为 null）
+  "last_installed_by": "Ming",     // 最近一次已生效的更新是谁装的（用户名；自动更新 / 从未更新为 null）
+  "last_installed_at": "2026-12-01T03:00:00+00:00",  // 或 null
+  "busy_transfers": 0              // 正在进行的上传 / 下载个数（不含是谁的）
 }
 ```
 
-- `POST /admin/update/check`：同步检查（最长约一分钟）。检查本身失败（网络、验签）仍是 `200`，
+- `POST /update/check`：同步检查（最长约一分钟）。检查本身失败（网络、验签）仍是 `200`，
   原因在 `last_error`；`UPDATE_DISABLED` / `UPDATE_IN_PROGRESS` 为 `409`。
-- `POST /admin/update/install`，体可省略或 `{"force": bool}`：前置检查同步完成，通过则 `202`，
-  安装在后台任务里进行（不绑在请求上，客户端断开不会留下半截状态），用 `GET /admin/update` 观察
+- `POST /update/install`，体可省略或 `{"force": bool}`：前置检查同步完成，通过则 `202`，
+  安装在后台任务里进行（不绑在请求上，客户端断开不会留下半截状态），用 `GET /update` 观察
   `phase`：downloading → installing → restarting（进程随后重启），失败为 `failed` 并带 `last_error`。
   `409` 的错误码：`UPDATE_DISABLED`、`UPDATE_NOT_AVAILABLE`（还没检查到新版本）、
   `UPDATE_IN_PROGRESS`、`UPDATE_TRANSFERS_ACTIVE`（有上传 / 下载在进行；`force: true` 可强制，会中断它们）。
-- `PUT /admin/update/settings`：字段 `mode`(`manual|auto`)、`window`(`HH:MM-HH:MM`，可跨午夜，起止不同)、
+  `force: true` 会中断他人的传输，故还要运维口令：缺失 / 错误是 **`403`**（`ADMIN_PASSWORD_REQUIRED` /
+  `ADMIN_PASSWORD_INVALID`，刻意不用 401，免得前端当成成员会话失效），非内网 `403 ADMIN_NOT_LOCAL`，
+  未配置口令 `404 ADMIN_DISABLED`；这些都在安装开始之前拒绝。
+- `PUT /update/settings`：字段 `mode`(`manual|auto`)、`window`(`HH:MM-HH:MM`，可跨午夜，起止不同)、
   `channel`(`stable|beta`)、`check_interval_hours`(1..=720)，**只改给出的字段**，未知字段拒绝；
   校验失败 `400`；通过后原子写入 `update/settings.json` 并立即生效（覆盖 `.env` 默认值）。
-- 审计事件：`admin.update.check`、`admin.update.install`（`accepted`，含 `version`、`force`）、
-  `admin.update.settings`；更新器自身另记 `update.check` / `update.install`。
-- 状态变化也通过 SSE `update` 事件（发现新版本）推送，但阶段进度需轮询 `GET /admin/update`。
+- 审计事件：`update.manual_check`、`update.install_requested`（`accepted`，含 `user_id`、`version`、`force`）、
+  `update.settings`（运维口令，无用户 id）；更新器自身另记 `update.check` / `update.install`。
+  成员发起的检查 / 安装的审计都带 `user_id`。
+- 谁装的：安装开始时把触发者用户名写进 `update/state.json` 的 `pending_record`，新版本稳定运行后
+  （提交）转为 `last_installed`；回滚则丢弃。聊天告警里的「立即安装」记为 `chat`，自动更新记为空。
+- 状态变化也通过 SSE `update` 事件（发现新版本）推送，但阶段进度需轮询 `GET /update`。
 
 > 来源限制的局限要正视：反向代理在前、未开 `TRUST_PROXY_HEADERS` 时，对端 IP 就是网关自己的
 > 回环地址，内网判定形同虚设（公网来访者也像「本机」）。开启后取 `X-Forwarded-For` 的**最后一跳**

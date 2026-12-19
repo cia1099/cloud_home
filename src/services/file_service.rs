@@ -22,7 +22,7 @@ pub async fn set_folder_color(
     if let Some(c) = color
         && !FOLDER_COLORS.contains(&c)
     {
-        return Err(AppError::BadBody(
+        return Err(AppError::Coded(
             axum::http::StatusCode::BAD_REQUEST,
             "INVALID_FOLDER_COLOR",
             format!("颜色必须是 {} 之一", FOLDER_COLORS.join("/")),

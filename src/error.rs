@@ -62,9 +62,15 @@ pub enum AppError {
     #[error("硬盘剩余空间不足")]
     InsufficientStorage,
 
-    /// 请求体 JSON 提取失败（语法、类型、Content-Type、过大），由 `ApiJson` 产生。
+    /// 任意状态码 + 稳定错误码 + 可读原因：请求体 JSON 提取失败（`ApiJson`）、
+    /// 管理口令缺失 / 错误等，前端据 `code` 区分。
     #[error("{2}")]
-    BadBody(StatusCode, &'static str, String),
+    Coded(StatusCode, &'static str, String),
+
+    /// 403：管理端点只允许本机 / 内网调用。携带 Cloud Home 看到的调用方地址，
+    /// 放进响应 `error.details.client_ip`（那是调用方自己的地址，便于排查反向代理）。
+    #[error("管理端点仅允许本机或内网调用")]
+    AdminNotLocal { client_ip: String },
 
     #[error("资源冲突: {0}")]
     Conflict(String),
@@ -131,10 +137,13 @@ impl AppError {
             | AppError::PreconditionRequired
             | AppError::InsufficientStorage
             | AppError::BadGateway
-            | AppError::BadBody(..) => {
+            | AppError::Coded(..) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
             }
-            AppError::Unauthorized | AppError::Forbidden | AppError::ForbiddenReason(_) => {}
+            AppError::Unauthorized
+            | AppError::Forbidden
+            | AppError::ForbiddenReason(_)
+            | AppError::AdminNotLocal { .. } => {}
         }
     }
 
@@ -161,7 +170,8 @@ impl AppError {
             AppError::InsufficientStorage => {
                 (StatusCode::INSUFFICIENT_STORAGE, "INSUFFICIENT_STORAGE")
             }
-            AppError::BadBody(status, code, _) => (*status, code),
+            AppError::Coded(status, code, _) => (*status, code),
+            AppError::AdminNotLocal { .. } => (StatusCode::FORBIDDEN, "ADMIN_NOT_LOCAL"),
             AppError::Conflict(_) => (StatusCode::CONFLICT, "CONFLICT"),
             AppError::CodedConflict(code, _) => (StatusCode::CONFLICT, code),
             AppError::Gone => (StatusCode::GONE, "GONE"),
@@ -186,10 +196,17 @@ impl IntoResponse for AppError {
             other => other.to_string(),
         };
 
+        let details = match &self {
+            AppError::AdminNotLocal { client_ip } => {
+                Some(serde_json::json!({ "client_ip": client_ip }))
+            }
+            _ => None,
+        };
         let body = Json(ErrorResponse {
             error: ErrorDetail {
                 code: code.to_string(),
                 message,
+                details,
             },
         });
 
@@ -218,7 +235,7 @@ impl From<JsonRejection> for AppError {
             }
             _ => ("INVALID_BODY", "无法读取请求体"),
         };
-        AppError::BadBody(rej.status(), code, message.to_string())
+        AppError::Coded(rej.status(), code, message.to_string())
     }
 }
 
@@ -276,7 +293,7 @@ mod tests {
             (AppError::TooManyRequests("x".into()), 429, "RATE_LIMITED"),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
-                AppError::BadBody(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),
+                AppError::Coded(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),
                 400,
                 "INVALID_JSON",
             ),
@@ -292,6 +309,9 @@ mod tests {
 pub struct ErrorDetail {
     pub code: String,
     pub message: String,
+    /// 个别错误码附带的结构化信息（如 `ADMIN_NOT_LOCAL` 的 `client_ip`）；多数错误没有。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
 }
 
 /// 统一错误响应体：`{ "error": { "code": "...", "message": "..." } }`。

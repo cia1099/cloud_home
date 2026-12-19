@@ -1,88 +1,52 @@
-import { useId, useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
-import { ApiError } from '../api/client'
-import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
-import { AccountsPanel } from '../update/AccountsPanel'
-import { UpdatePanel } from '../update/UpdatePanel'
+import { AdminContent } from '../update/AdminContent'
+import { PasswordForm } from '../update/PasswordGate'
+import { RefusedState } from '../update/RefusedState'
 import { useAdmin } from '../update/useAdmin'
+import { useToast } from '../toast/useToast'
+import '../update/update.css'
 
-/** The shared administrator password is asked for here; it is kept in memory for this tab only. */
-function PasswordGate() {
-  const { t } = useI18n()
-  const { unlock } = useAdmin()
-  const id = useId()
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
-    setError(null)
-    unlock(password).catch((cause: unknown) => {
-      setBusy(false)
-      setError(cause instanceof ApiError && cause.status === 401 ? t('admin.password_wrong') : t(errorKey(cause)))
-    })
-  }
-
-  return (
-    <form className="upd-gate" onSubmit={submit}>
-      <span className="upd-logo" aria-hidden="true">
-        <Icon name="shield" size={34} />
-      </span>
-      <h2>{t('admin.gate.title')}</h2>
-      <p className="hint">{t('admin.gate.text')}</p>
-      <div className="field">
-        <label htmlFor={id}>{t('admin.password')}</label>
-        <input
-          id={id}
-          className="input"
-          type="password"
-          autoComplete="off"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-err` : undefined}
-          required
-          autoFocus
-        />
-        {error && (
-          <p id={`${id}-err`} className="hint err" role="alert">
-            <Icon name="alert" size={14} />
-            {error}
-          </p>
-        )}
-      </div>
-      <button type="submit" className="btn primary lg block" disabled={busy || password === ''}>
-        {t('admin.continue')}
-      </button>
-    </form>
-  )
-}
-
-/** Administration (design/app-spec.md section 9): one product version, install, mode, window, channel. */
+/** Administration (R-112): storage and members. Opens with the shared administrator password, or says why the box refuses this caller. */
 export function AdminPage() {
   const { t } = useI18n()
-  const { access } = useAdmin()
+  const toast = useToast()
+  const { access, unlock, lock, recheck } = useAdmin()
 
-  if (access.state === 'unavailable') return <Navigate to="/settings" replace />
   return (
-    <div className="page">
-      <h1 className="h1">{t('admin.title')}</h1>
+    <div className="page wide">
+      <div className="au-top">
+        <h1 className="h1">{t('admin.title')}</h1>
+        {access.state === 'unlocked' && (
+          <button
+            type="button"
+            className="btn plain"
+            onClick={() => {
+              lock()
+              toast({ text: t('ad.locked_toast') })
+            }}
+          >
+            <Icon name="lock" size={16} />
+            {t('ad.lock')}
+          </button>
+        )}
+      </div>
       {access.state === 'checking' && (
         <div className="centered" role="status" aria-label={t('loading')}>
           <Icon name="spinner" size={32} className="spin" />
         </div>
       )}
-      {access.state === 'locked' && <PasswordGate />}
-      {access.state === 'unlocked' && (
-        <>
-          <UpdatePanel password={access.password} first={access.first} />
-          <AccountsPanel password={access.password} />
-        </>
+      {(access.state === 'disabled' || access.state === 'remote') && <RefusedState access={access} onRetry={recheck} />}
+      {access.state === 'locked' && (
+        <div className="au-state">
+          <span className="au-tile" aria-hidden="true">
+            <Icon name="shield" size={30} />
+          </span>
+          <h2>{t('pw.title')}</h2>
+          <PasswordForm text="pw.x_admin" onSubmit={unlock} />
+        </div>
       )}
+      {access.state === 'unlocked' && <AdminContent password={access.password} />}
     </div>
   )
 }

@@ -4,7 +4,7 @@ pub mod admin;
 pub mod admin_chat;
 #[cfg(test)]
 mod admin_chat_tests;
-pub mod admin_update;
+
 pub mod albums;
 pub mod auth;
 pub mod drives;
@@ -35,6 +35,7 @@ mod sessions_tests;
 pub mod shares;
 pub mod subtitles;
 pub mod trash;
+pub mod update;
 pub mod usage;
 pub mod users;
 
@@ -117,11 +118,12 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin_chat::create_pairing))
         .routes(routes!(admin_chat::status))
         .routes(routes!(admin_chat::unpair))
-        .routes(routes!(admin_update::status))
-        .routes(routes!(admin_update::check))
-        .routes(routes!(admin_update::install))
         .routes(routes!(media::install_ffmpeg))
-        .routes(routes!(admin_update::put_settings))
+        // 在线更新：状态 / 检查 / 安装走成员会话，改设置与 force 要运维口令
+        .routes(routes!(update::status))
+        .routes(routes!(update::check))
+        .routes(routes!(update::install))
+        .routes(routes!(update::put_settings))
         // 硬盘
         .routes(routes!(drives::list))
         // 文件
