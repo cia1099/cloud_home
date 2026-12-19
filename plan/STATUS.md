@@ -1,11 +1,12 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-19T22:10:00Z (UTC)._
+_Last updated: 2026-12-19T23:20:00Z (UTC)._
 
 ## Overall
-2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115; R-116 release check too). v0.4.0-rc.2 release recovered (run 50082497888 green). Last tag v0.4.0-rc.2 (2026-12-17), local tag pushed by the owner; 50 commits and 8 requirements since. rc.3 is due by the rule but waits for a green scripts/e2e_ui.sh (187/222, 35 stale tests after R-111/R-112/R-115, tester fixing).
-SPEC 2026-12-20: 82 requirements, 62 done, 12 review, 3 todo, 3 blocked, 2 doing. Tests on b5c8a5f: cargo 464 (357+85+15+7), clippy clean, ui 468/57 files, build ok, e2e_update 100/100, e2e_install 416/416, e2e_drive_setup 126/126.
-Open for the owner: Q-R110/R111/R113-manager-1, Q-R111-designer-1/2, Q-R112-designer-1/2/3; A-014, A-018, A-019.
+2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115, plus R-116). Release: v0.4.0-rc.3 tagged LOCALLY on 78eda13 (not pushed; owner pushes main, then the tag); 51 commits and 8 requirements since rc.2. Stable v0.4.0 waits for A-019 (updated to rc.3). main = agent/manager = 78eda13+.
+SPEC 2026-12-20: 82 requirements, 62 done, 12 review, 3 todo (standing process rows R-025, R-025a, R-050), 3 blocked, 2 doing (R-040 rule, R-072 brand). Tests on the tag: cargo 464 (357+85+15+7), clippy clean, ui 468/57 files, build ok, e2e_ui 222/222, e2e_update 100/100, e2e_install 416/416, e2e_drive_setup 126/126.
+Open for the owner: Q-R110/R111/R113-manager-1, Q-R111-designer-1/2, Q-R112-designer-1/2/3; A-014, A-018, A-019. Report 2026-12-19-2135-owner-improvements published.
+Known flake (tester, once): journey tests saw the New button disabled (`!online`) in 3 of 6 runs of one full suite; not seen in 4 later runs.
 
 ## By area
 | Area | Done | Next |
@@ -17,15 +18,7 @@ Open for the owner: Q-R110/R111/R113-manager-1, Q-R111-designer-1/2, Q-R112-desi
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- 2026-12-20 (session 50) · resumed after the usage limit. Sync: no open issues; rc.2 release run 50082497888 green.
-- R-110+R-115+R-116 · MERGED 5f418ba / docs fa084ea · review
-- R-111+R-112 UI · MERGED e7fffe6; e2e_update.sh 100/100 on the merged tree
-- R-113+R-114 browser checks + B-015 · tester · DONE a5d0a96, 0f9e605 (r113 25/25, r114 8/8 Chromium+WebKit desktop+phone; e2e_update 100/100 before the R-111 merge)
-- R-112 trash_file_count + wiki docs · MERGED cabc046 (cargo 464, clippy clean); main fast-forwarded to cabc046
-- R-112/R-111 UI polish · MERGED b5c8a5f (ui 468, build ok, lint baseline 23); worktree removed
-- e2e_ui.sh on b5c8a5f: 187 pass, 35 FAIL (stale tests after R-111/R-112/R-115: journey admin.gate.title, admin update page stubs on /admin/update, r099/place card maps.env setup, isolation) · tester · main checkout · state: delegated · next: green run, then rc.3 decision, report 2026-12-19-2135-owner-improvements (written, not deployed), deploy
-- R-111/R-112 design doc · designer · DONE 034ee84
-- R-111+R-112 design · DONE eeb234b
+_none_ (2026-12-20 session 50: R-110..R-116 merged and in review; v0.4.0-rc.3 tagged locally; no worker or task worktree running)
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
@@ -86,12 +79,12 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-19T22:10:00Z",
+  "updated": "2026-12-19T23:20:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "6 owner items in review · browser e2e 35 stale tests being fixed",
-      "zh": "6 项改进待验收 · 浏览器 e2e 有 35 项过时测试正在修复"
+      "en": "v0.4.0-rc.3 tagged locally · 6 owner items in review · 8 questions for you",
+      "zh": "已本地打 v0.4.0-rc.3 · 6 项改进待验收 · 8 个问题待你回答"
     }
   },
   "headline": {
@@ -99,20 +92,20 @@ The report site renders the Overview from this block. Every field is optional; w
     "zh": "你测试 rc.2 后提出的六项改进都已完成并待验收（R-110 至 R-115）：新安装开放注册、代理下安全的管理员检查、所有成员可用的系统更新页、带存储用量和成员删除/恢复的管理页、多个文件逐个下载、修复 Google 地图空白、地图密钥放进主 .env。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.2 (2026-12-17); since then 50 commits and 8 requirements (R-110 to R-116). Counted from SPEC.md: 82 requirements, 62 done, 12 in review, 3 todo, 3 blocked, 2 doing. Tests on the merged code: 464 backend, 468 web app, OTA e2e 100, installer e2e 416, drive setup e2e 126 all pass; browser e2e 187 of 222 (35 old tests not yet updated to the new pages). rc.3 is cut once the browser e2e is green. 8 questions and 3 approvals wait for you.",
-    "zh": "最新标签：v0.4.0-rc.2（2026-12-17）；此后 50 次提交、8 项需求（R-110 至 R-116）。按 SPEC.md 统计：82 项需求，62 项完成，12 项待验收，3 项待办，3 项阻塞，2 项进行中。合并后代码的测试：后端 464、网页应用 468、在线更新 e2e 100、安装 e2e 416、硬盘向导 e2e 126 全部通过；浏览器 e2e 222 项中 187 项通过（35 项旧测试尚未按新页面更新）。浏览器 e2e 通过后打 rc.3。有 8 个问题和 3 项批准等你处理。"
+    "en": "Last tag: v0.4.0-rc.3 (2026-12-20), LOCAL ONLY, not pushed; it holds 51 commits and 8 requirements since rc.2 (R-110 to R-116). Counted from SPEC.md: 82 requirements, 62 done, 12 in review, 3 todo, 3 blocked, 2 doing. All checks on the tagged code pass: 464 backend, 468 web app, 222 browser e2e, OTA e2e 100, installer e2e 416, drive setup e2e 126. No team member is working now; 8 questions and 3 approvals (stable v0.4.0 = A-019) wait for you.",
+    "zh": "最新标签：v0.4.0-rc.3（2026-12-20），仅本地，未推送；自 rc.2 起包含 51 次提交和 8 项需求（R-110 至 R-116）。按 SPEC.md 统计：82 项需求，62 项完成，12 项待验收，3 项待办，3 项阻塞，2 项进行中。标签代码上的检查全部通过：后端 464、网页应用 468、浏览器 e2e 222、在线更新 e2e 100、安装 e2e 416、硬盘向导 e2e 126。目前没有团队成员在工作；8 个问题和 3 项批准（稳定版 v0.4.0 = A-019）等你处理。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Verifying and merging the six owner items; report published",
-        "zh": "正在验证并合并六项改进；报告已发布"
+        "en": "Idle · tagged v0.4.0-rc.3 and published the report on your six requests",
+        "zh": "空闲 · 已打 v0.4.0-rc.3 并发布六项改进的报告"
       },
-      "at": "2026-12-19T22:10:00Z"
+      "at": "2026-12-19T23:20:00Z"
     },
     "backend": {
       "working": false,
@@ -139,12 +132,12 @@ The report site renders the Overview from this block. Every field is optional; w
       "at": "2026-12-19T22:10:00Z"
     },
     "tester": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Updating 35 browser e2e tests to the new pages and the .env map keys",
-        "zh": "正在按新页面和 .env 地图密钥更新 35 项浏览器 e2e 测试"
+        "en": "Idle · updated 35 browser e2e tests to the new pages (222 of 222)",
+        "zh": "空闲 · 已按新页面更新 35 项浏览器 e2e 测试（222/222）"
       },
-      "at": "2026-12-19T22:10:00Z"
+      "at": "2026-12-19T23:20:00Z"
     }
   },
   "checks": [
@@ -153,10 +146,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Release",
         "zh": "发布"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "v0.4.0-rc.2 published (all three packages); rc.3 due (8 requirements) but waits for a green browser e2e",
-        "zh": "v0.4.0-rc.2 已发布（三个平台齐全）；应打 rc.3（8 项需求），但需等浏览器 e2e 通过"
+        "en": "v0.4.0-rc.3 tagged locally on 78eda13, not pushed; push main, then the tag; stable v0.4.0 waits for A-019",
+        "zh": "v0.4.0-rc.3 已在 78eda13 本地打标签，未推送；先推 main 再推标签；稳定版 v0.4.0 等待 A-019"
       }
     },
     {
@@ -197,10 +190,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Browser e2e",
         "zh": "浏览器 e2e"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "187 of 222 pass; 35 old tests still use the removed maps.env and the old Administration page; tester updating",
-        "zh": "222 项中 187 项通过；35 项旧测试仍使用已删除的 maps.env 和旧管理页；测试员正在更新"
+        "en": "222 of 222 pass (manager run on the tagged code, 2026-12-20)",
+        "zh": "222 项全部通过（经理在标签代码上运行，2026-12-20）"
       }
     }
   ]

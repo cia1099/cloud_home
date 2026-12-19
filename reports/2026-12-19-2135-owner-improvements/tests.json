@@ -1,13 +1,58 @@
 {
   "suites": [
-    { "name": "cargo test (unit)", "passed": 357, "failed": 0, "skipped": 0 },
-    { "name": "cargo test (api_http)", "passed": 85, "failed": 0, "skipped": 0 },
-    { "name": "cargo test (approval_http)", "passed": 15, "failed": 0, "skipped": 0 },
-    { "name": "cargo test (share_recipients_http)", "passed": 7, "failed": 0, "skipped": 0 },
-    { "name": "web app (vitest)", "passed": 468, "failed": 0, "skipped": 0 },
-    { "name": "e2e_update.sh", "passed": 100, "failed": 0, "skipped": 0 },
-    { "name": "e2e_install.sh", "passed": 416, "failed": 0, "skipped": 0 },
-    { "name": "e2e_drive_setup.sh", "passed": 126, "failed": 0, "skipped": 0 },
-    { "name": "browser R-113 + R-114", "passed": 33, "failed": 0, "skipped": 0 }
+    {
+      "name": "cargo test (unit)",
+      "passed": 357,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "cargo test (api_http)",
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "cargo test (approval_http)",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "cargo test (share_recipients_http)",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "web app (vitest)",
+      "passed": 468,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "e2e_update.sh",
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "e2e_install.sh",
+      "passed": 416,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "e2e_drive_setup.sh",
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "browser e2e (e2e_ui.sh)",
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0
+    }
   ]
 }

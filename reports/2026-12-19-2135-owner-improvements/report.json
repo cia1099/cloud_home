@@ -16,8 +16,8 @@
     "tone": "accent",
     "icon": "check",
     "text": {
-      "en": "6 owner items in review",
-      "zh": "6 项改进待验收"
+      "en": "6 owner items in review · v0.4.0-rc.3 tagged locally",
+      "zh": "6 项改进待验收 · 已本地打 v0.4.0-rc.3"
     }
   },
   "sections": [
@@ -43,6 +43,13 @@
               "zh": "网页应用测试"
             },
             "value": "468 / 468"
+          },
+          {
+            "label": {
+              "en": "Browser e2e",
+              "zh": "浏览器 e2e"
+            },
+            "value": "222 / 222"
           },
           {
             "label": {
@@ -741,12 +748,20 @@
       "data": {
         "bullets": [
           {
-            "en": "Last tag: `v0.4.0-rc.2` (2026-12-17), published on GitHub after the macOS job was re-run. Since then: 8 requirements reached review (R-110 to R-116), 2 of them with **Breaking** changes (update API paths, map keys in `.env`).",
-            "zh": "最新标签：`v0.4.0-rc.2`（2026-12-17），macOS 任务重跑后已在 GitHub 发布。此后：8 项需求进入待验收（R-110 至 R-116），其中 2 项有**破坏性**变更（更新 API 路径、地图密钥移入 `.env`）。"
+            "en": "New release candidate: `v0.4.0-rc.3`, tagged **locally only, not pushed**, on commit 78eda13 (version and CHANGELOG bumped in that commit). It holds R-110 to R-116 on top of rc.2: 51 commits, 8 requirements. Every check passed on it: backend 464, web app 468, browser e2e 222 of 222, OTA update 100, installer 416, drive setup 126.",
+            "zh": "新的候选版：`v0.4.0-rc.3`，**仅本地打标签，未推送**，提交 78eda13（版本号和 CHANGELOG 在该提交中更新）。在 rc.2 之上包含 R-110 至 R-116：51 次提交、8 项需求。所有检查都在其上通过：后端 464、网页应用 468、浏览器 e2e 222/222、在线更新 100、安装 416、硬盘向导 126。"
           },
           {
-            "en": "The rule says cut a new release candidate now (5 or more requirements). Not yet: the full browser e2e suite has **35 of 222 tests failing** on the merged code. The ones looked at so far are old tests that still use the removed `maps.env` file and the old Administration page. The tester is updating them; when the suite is green I tag `v0.4.0-rc.3` locally (not pushed) and update this report. You then push it to get an installable build.",
-            "zh": "按规则现在应打新的候选版（5 项以上需求）。暂未打：合并后的代码上完整浏览器 e2e 有 **222 项中 35 项失败**。目前查看过的失败都是仍使用已删除的 `maps.env` 文件和旧管理页的旧测试。测试员正在更新；套件通过后我会在本地打 `v0.4.0-rc.3`（不推送）并更新本报告。之后由你推送，得到可安装的版本。"
+            "en": "The browser e2e had 35 old tests failing after the merge (they still used the removed `maps.env` and the old Administration page). The tester updated them (tests only, no product change, no product bug found) and my own run was 222 of 222. One flaky moment seen once by the tester (the New button briefly disabled in 3 journey tests) did not come back in 4 later runs; it is noted.",
+            "zh": "合并后浏览器 e2e 有 35 项旧测试失败（仍使用已删除的 `maps.env` 和旧管理页）。测试员已更新这些测试（只改测试，不改产品，没发现产品缺陷），我自己运行为 222/222。测试员曾遇到一次偶发情况（3 项流程测试中“新建”按钮短暂不可用），之后 4 次运行都没再出现，已记录。"
+          },
+          {
+            "en": "To install it: `git push origin main`, then `git push origin v0.4.0-rc.3`. The release workflow then builds all three packages (it refuses to publish with fewer, R-116); your box picks it up on the beta channel. Before restarting, move the `MAPS_*` lines into `/opt/cloud_home/.env` and fix the two nginx lines.",
+            "zh": "安装方法：`git push origin main`，再 `git push origin v0.4.0-rc.3`。发布流程会构建三个平台的包（少于三个就拒绝发布，R-116）；你的设备通过 beta 渠道收到。重启前把 `MAPS_*` 几行移到 `/opt/cloud_home/.env`，并改好 nginx 的两行。"
+          },
+          {
+            "en": "Stable `v0.4.0`: A-019 now asks for your approval after you have tested rc.3.",
+            "zh": "稳定版 `v0.4.0`：A-019 现在请你在测试 rc.3 之后批准。"
           }
         ]
       }
