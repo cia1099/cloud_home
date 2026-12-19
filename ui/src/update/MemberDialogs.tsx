@@ -49,7 +49,7 @@ export function DeleteMemberDialog({ account, expiresAt, onConfirm, onClose }: {
 
 /** Emptying a Trash for good: the exact amount, then the one typed confirmation of the product (the member's name; Enter never submits). */
 export function EraseDialog({ account, onConfirm, onClose }: { account: AdminAccount; onConfirm: () => Promise<void>; onClose: () => void }) {
-  const { t, bytes } = useI18n()
+  const { t, tn, bytes } = useI18n()
   const field = useId()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -59,7 +59,7 @@ export function EraseDialog({ account, onConfirm, onClose }: { account: AdminAcc
     <Dialog title={t(deleted ? 'ad.purge_t' : 'ad.trash_t', { name })} alert onClose={onClose}>
       <p className="au-note err">
         <Icon name="alert" size={18} />
-        <span className="grow">{t('ad.purge_x', { size: bytes(account.bytes_trash) })}</span>
+        <span className="grow">{tn('ad.purge_x', account.trash_file_count, { size: bytes(account.bytes_trash) })}</span>
       </p>
       <p className="hint">{t(deleted ? 'ad.purge_del' : 'ad.purge_act')}</p>
       <div className="field">

@@ -79,6 +79,8 @@
 .au-fine { font-size: 13px; color: var(--text-2); text-wrap: pretty; }
 .au-val { color: var(--text-2); font-size: 15px; text-align: end; }
 .au-lockrow { background: var(--surface-2); }
+/* The tinted pill on the grey row is under 4.5:1 in both themes; on the plain surface it is 5.8:1 (light) and 6.4:1 (dark). */
+.au-lockrow .btn.tint { background: var(--surface); }
 .au-tile { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--surface-3); color: var(--text-2); }
 .au-tile.ok { background: var(--ok-bg); color: var(--ok); }
 .au-sk { display: block; height: 18px; border-radius: 6px; background: var(--surface-3); animation: au-sk 1.4s ease-in-out infinite; }
@@ -138,6 +140,9 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
   .au-leg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .au-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 12px 4px 12px 12px; }
   .au-row .au-mb { grid-column: 2 / -1; grid-row: 2; }
+  /* The Pending chip drops under the name, so the whole name shows (on two lines if it must). */
+  .au-row .nm.pend { flex-wrap: wrap; row-gap: 4px; }
+  .au-row .nm.pend .trunc { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
   .au-acts { grid-column: 3; grid-row: 1; }
   .au-acts.inl { grid-column: 2 / -1; grid-row: 2; justify-content: stretch; }
   .au-acts.inl .btn { flex: 1; min-height: 44px; }

@@ -51,7 +51,7 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
   const used = account.bytes_files + account.bytes_trash
   const percent = (fraction: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
   const items = menuItems(account, self, t, actions)
-  const showBar = !pending && !rejected && used > 0
+  const showBar = !pending && !rejected
 
   let sub: string
   if (pending) sub = t('ad.requested', { d: shortDate(account.created_at) })
@@ -74,7 +74,7 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
         {Array.from(account.username)[0]?.toUpperCase()}
       </span>
       <div className="mid">
-        <div className="nm">
+        <div className={pending ? 'nm pend' : 'nm'}>
           <span className="trunc">{account.username}</span>
           {self && <span className="chip">{t('ad.you')}</span>}
           {pending && (

@@ -76,7 +76,8 @@ export function formatBytes(locale: Locale, bytes: number): string {
   return new Intl.NumberFormat(INTL_TAGS[locale], {
     style: 'unit',
     unit: UNITS[exp],
-    unitDisplay: 'short',
+    // Intl's short form of "byte" never takes a plural ("10 byte"); the long form does ("10 bytes").
+    unitDisplay: exp === 0 ? 'long' : 'short',
     maximumFractionDigits: exp === 0 || value >= 100 ? 0 : 1,
   }).format(value)
 }
