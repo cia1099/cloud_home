@@ -11,7 +11,9 @@
 # make that possible), C (7.7.8, patched to wreck the database and then crash after boot).
 # Every build embeds the real ui/dist (built here with bun when absent) plus a per-release marker
 # (index.html comment + assets/e2e-marker-<label>.js), so the UI of A, B and C is visibly different.
-# A tiny supervisor loop plays systemd's Restart=always.
+# A tiny supervisor loop plays systemd's Restart=always. An installed appliance (current is a symlink) waits for a real
+# external drive (R-108), so the harness mounts a fake one: a directory under VOLUMES_WATCH_PATH (what the macOS detector
+# accepts; the Linux detector reads /proc/mounts under /media, so this script runs on macOS).
 #
 # Scenarios: tampered manifest, tampered package, wrong signing key, releases with a broken UI
 # (refused by --self-test before the switch), happy path (+ commit; GET / serves B's UI), crash ->
@@ -47,7 +49,7 @@ TARGET="$(rustc -vV | sed -n 's/^host: //p')"
 ROOT="$WORK/root"
 MIRROR="$WORK/mirror"
 ADMIN_PW=e2e-admin-pw
-mkdir -p "$ROOT/versions" "$MIRROR" "$WORK/drive" "$WORK/logs"
+mkdir -p "$ROOT/versions" "$MIRROR" "$WORK/volumes/E2E Drive" "$WORK/logs"
 
 echo "== setup: keys, UI, patched build copy, five release builds (A=$VER_A B=$VER_B C=$VER_C D=$VER_D E=$VER_E, target $TARGET)"
 if [ ! -f "$REPO/ui/dist/index.html" ]; then
@@ -155,9 +157,9 @@ API="http://127.0.0.1:$APP_PORT/api/v1"
 cat > "$WORK/supervise.sh" <<SUP
 #!/usr/bin/env bash
 cd "$ROOT" || exit 1
-export UPDATE_ROOT="$ROOT" UPDATE_BASE_URL="$MIRROR_URL" DEV_DRIVE_PATH="$WORK/drive" LOG_DIR="$WORK/logs"
+export UPDATE_ROOT="$ROOT" UPDATE_BASE_URL="$MIRROR_URL" LOG_DIR="$WORK/logs"
 export JWT_SECRET=e2e-throwaway-secret SERVER_PORT=$APP_PORT SERVER_HOST=127.0.0.1 ADMIN_PASSWORD=$ADMIN_PW
-export REGISTRATION_MODE=open LOG_FILE_ENABLED=false VOLUMES_WATCH_PATH="$WORK/no-volumes"
+export REGISTRATION_MODE=open LOG_FILE_ENABLED=false VOLUMES_WATCH_PATH="$WORK/volumes"
 while :; do
   "$ROOT/current/cloud_home"
   sleep 1
@@ -188,7 +190,7 @@ state() { jq -r "($1) // \"none\"" "$ROOT/update/state.json" 2>/dev/null || echo
 link_is() { [ "$(link "$1")" = "$2" ]; }
 state_is() { [ "$(state "$1")" = "$2" ]; }
 phase_is() { [ "$(snap .data.phase)" = "$1" ]; }
-db() { sqlite3 "$(find "$WORK/drive" -name cloud_home.db | head -1)" "$1"; }
+db() { sqlite3 "$(find "$WORK/volumes" -name cloud_home.db | head -1)" "$1"; }
 ui_check() { # ui_check <description> <label> <other>: GET / and its assets belong to UI <label>, not <other>
   local d="$1" l="$2" o="$3" root="http://127.0.0.1:$APP_PORT" html js
   html="$(curl -s --max-time 5 "$root/")"
