@@ -23,7 +23,7 @@ Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged l
 - R-111+R-112 UI · MERGED e7fffe6; e2e_update.sh 100/100 on the merged tree
 - R-113+R-114 browser checks + B-015 · tester · DONE a5d0a96, 0f9e605 (r113 25/25, r114 8/8 Chromium+WebKit desktop+phone; e2e_update 100/100 before the R-111 merge)
 - R-112 trash_file_count + wiki docs · MERGED cabc046 (cargo 464, clippy clean); main fast-forwarded to cabc046
-- R-112/R-111 UI polish · frontend-engineer · branch agent/R-112-ui-polish · worktree · state: delegated · purge file count, designer follow-ups 1-4 (admin-update-spec section 9), "10 byte" plural
+- R-112/R-111 UI polish · MERGED b5c8a5f (ui 468, build ok, lint baseline 23); worktree removed · manager running scripts/e2e_ui.sh on b5c8a5f · next: rc decision, report 2026-12-19-2135-owner-improvements, deploy
 - R-111/R-112 design doc · designer · DONE 034ee84
 - R-111+R-112 design · DONE eeb234b
 
