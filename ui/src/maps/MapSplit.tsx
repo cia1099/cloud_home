@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
-import { downloadArchive, downloadFile, type ArchiveFormat } from '../api/download'
+import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
 import { errorKey } from '../api/errors'
 import { batchTrash } from '../api/collections'
 import type { Bounds, MapPoint } from '../api/photos'
@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
 import { StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
+import { useSeparateDownloads } from '../files/useSeparateDownloads'
 import { usePreference } from '../files/prefs'
 import { useI18n } from '../i18n/useI18n'
 import type { PickMode } from '../photos/Gallery'
@@ -258,9 +259,13 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
     })
   }
   const single = selection.size === 1 ? [...selection][0] : null
+  const separate = useSeparateDownloads()
   const download = () => {
-    if (single) downloadFile(single)
-    else setDownloading(true)
+    const picked = [...selection].flatMap((id) => items.get(id) ?? [])
+    // A photo whose details are not loaded has no known size: the archive is the safe way.
+    if (picked.length < selection.size || planDownload(picked) === 'archive') setDownloading(true)
+    else if (single) downloadFile(single)
+    else separate.start(picked.map((photo) => ownFile(photo.id, photo.name)))
   }
   const downloadSelection = async (format: ArchiveFormat) => {
     const { finished } = await downloadArchive([...selection], format, PHOTOS_FOLDER)
@@ -459,6 +464,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
           }}
         />
       )}
+      {separate.panel}
       {downloading && selection.size > 0 && <DownloadDialog count={selection.size} onDownload={downloadSelection} onClose={() => setDownloading(false)} />}
     </div>
   )

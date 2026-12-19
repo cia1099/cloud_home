@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Several files download one by one (R-113).** A selection of files only, fewer than 1 GB in total and at most 10 files
+  (My Files, Photos, the Photos map and Shared with you) now saves each file as it is instead of one ZIP or tar.gz, so a
+  phone can open the files straight away. A folder in the selection, 1 GB or more, or 11 or more files still become an
+  archive. The files start one after the other with a short pause; a list of them stays open with a Download button for
+  each, for any file the browser blocked without telling the page. Copy in English, Simplified and Traditional Chinese.
+
+### Fixed
+- **Google Maps blank on first open (R-114).** The Google map is built after its maps library arrives, which on the first
+  open is a network fetch; a map view that was re-created in that window (a re-render, a changed look, a second reply of
+  `GET /maps/config` handing out a new provider object) left a stale map in the same box under the live one, and a map built
+  in a box that had no size yet was never told to lay out again. A destroyed handle now builds nothing, the map follows its
+  box with a resize observer, and the provider is rebuilt only when the provider settings really change. The lightbox
+  mini map uses the same code. Needs a check with a real Google key.
+
 ## [0.4.0-rc.2] - 2026-12-17
 
 ### Added

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { setMapsProvider } from '../api/collections'
-import { fetchMapsConfig, type MapsConfig, type ProviderId } from '../api/maps'
+import { fetchMapsConfig, type MapsConfig, type ProviderConfig, type ProviderId } from '../api/maps'
 import type { Locale } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { amapProvider } from './amap'
@@ -55,7 +55,12 @@ export function useMaps(): Maps {
   const config = loaded?.locale === locale ? loaded.config : null
   const enabled = useSyncExternalStore(subscribe, () => localStorage.getItem(ENABLED_KEY) === '1')
   const effective = config?.providers.find((c) => c.id === config.effective_provider) ?? null
-  const provider = useMemo(() => (effective ? (effective.id === 'google' ? googleProvider(effective, locale) : amapProvider(effective)) : null), [effective, locale])
+  // Every fetch of the config (each screen asks on first use) yields new objects: only a real change of provider or key builds a new provider, which would re-create the open map.
+  const identity = effective ? JSON.stringify(effective) : null
+  const provider = useMemo(() => {
+    const settings = identity ? (JSON.parse(identity) as ProviderConfig) : null
+    return settings ? (settings.id === 'google' ? googleProvider(settings, locale) : amapProvider(settings)) : null
+  }, [identity, locale])
   const setEnabled = useCallback((on: boolean) => {
     if (on) localStorage.setItem(ENABLED_KEY, '1')
     else localStorage.removeItem(ENABLED_KEY)

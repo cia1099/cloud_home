@@ -11,7 +11,9 @@ import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
 import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
+import { startFile } from '../api/download'
 import { FileGlyph } from '../files/FileGlyph'
+import { useSeparateDownloads } from '../files/useSeparateDownloads'
 import { SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
 import { mediaKind, type MediaSource } from '../preview/model'
@@ -23,8 +25,6 @@ import { useToast } from '../toast/useToast'
 const ROW_HEIGHT = 76
 const NO_OWN: OwnShare[] = []
 const NO_RECEIVED: ReceivedShare[] = []
-/** A pause between the downloads of one selection, so the browser takes them as separate user-started files. */
-const DOWNLOAD_GAP_MS = 250
 
 const ownKey = (entry: OwnShare) => entry.share.id
 const receivedKey = (item: ReceivedShare) => item.id
@@ -200,15 +200,13 @@ export function SharedPage() {
   const picked = pickedOwn.length + pickedReceived.length
   const downloadable = pickedReceived.filter(canDownload)
 
-  const downloadPicked = async () => {
-    for (const item of downloadable) {
-      const link = document.createElement('a')
-      link.href = receivedDownloadUrl(item.id, item.file_id)
-      link.download = ''
-      link.click()
-      if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
-      await new Promise((resolve) => window.setTimeout(resolve, DOWNLOAD_GAP_MS))
-    }
+  const separate = useSeparateDownloads()
+  /** Received files have no archive: one file starts at once, several go one by one with a list to start any the browser blocked. */
+  const downloadPicked = () => {
+    for (const item of downloadable) if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
+    const files = downloadable.map((item) => ({ name: item.name, href: receivedDownloadUrl(item.id, item.file_id) }))
+    if (files.length === 1) startFile(files[0].href)
+    else separate.start(files)
   }
   let body
   if (active.state.status === 'loading') body = <ListSkeleton />
@@ -233,7 +231,7 @@ export function SharedPage() {
         <div className="bar sel">
           <SelectionBar count={picked} group={selection.all ? t(tab === 'with' ? 'shared.tab.with' : 'shared.tab.by') : undefined} quiet={selection.dragging} onClear={selection.clear}>
             {tab === 'with' ? (
-              <button type="button" className="abtn" disabled={downloadable.length === 0} onClick={() => void downloadPicked()}>
+              <button type="button" className="abtn" disabled={downloadable.length === 0} onClick={downloadPicked}>
                 <Icon name="download" size={18} />
                 {t('shared.download')}
               </button>
@@ -277,6 +275,7 @@ export function SharedPage() {
           source={previewSource}
         />
       )}
+      {separate.panel}
       {stopping && (
         <ConfirmDialog
           title={stopping.length === 1 ? t('shared.stop.title', { name: stopping[0].file.name }) : t('shared.stop_many.title', { n: stopping.length })}

@@ -7,14 +7,46 @@ interface SaveFilePicker {
   showSaveFilePicker?: (options: { suggestedName: string }) => Promise<{ createWritable: () => Promise<WritableStream<Uint8Array>> }>
 }
 
-/** Single file: a real navigation download, so the browser streams it to disk. */
-export function downloadFile(id: string): void {
+/** A selection of files below this total goes out one file at a time; the owner's rule is 1 GB (1024^3 bytes). */
+export const SEPARATE_BYTES_LIMIT = 1024 ** 3
+/** More files than this become one archive: browsers ask or block after several automatic downloads. */
+export const MAX_SEPARATE_FILES = 10
+/** Pause between the downloads of one tap, so the browser sees separate downloads and not a burst. */
+const GAP_MS = 400
+
+export interface Pickable {
+  size_bytes: number
+  /** Photos are always files. */
+  file_type?: 'file' | 'folder'
+}
+
+/** Files only, fewer than 1 GB in total and at most 10 of them go one by one; a folder, 1 GB or more, or 11 files become an archive. */
+export function planDownload(items: readonly Pickable[]): 'files' | 'archive' {
+  if (items.length > MAX_SEPARATE_FILES || items.some((item) => item.file_type === 'folder')) return 'archive'
+  return items.reduce((total, item) => total + item.size_bytes, 0) < SEPARATE_BYTES_LIMIT ? 'files' : 'archive'
+}
+
+/** A file to save: its name (to list it if the browser did not start it) and its download address. */
+export interface SeparateFile {
+  name: string
+  href: string
+}
+
+export const ownFile = (id: string, name: string): SeparateFile => ({ name, href: `${API_BASE}/files/${encodeURIComponent(id)}/download` })
+
+/** A real navigation download, so the browser streams the file to disk. */
+export function startFile(href: string): void {
   const link = document.createElement('a')
-  link.href = `${API_BASE}/files/${encodeURIComponent(id)}/download`
+  link.href = href
   link.download = ''
   document.body.append(link)
   link.click()
   link.remove()
+}
+
+/** Single file. */
+export function downloadFile(id: string): void {
+  startFile(ownFile(id, '').href)
 }
 
 /** The archive endpoint takes a JSON body, which a plain form cannot send, so it is fetched. */
@@ -79,6 +111,26 @@ export function subscribeDownloads(notify: () => void): () => void {
   watchers.add(notify)
   return () => {
     watchers.delete(notify)
+  }
+}
+
+/**
+ * Starts the files one after the other with a short pause (what phones and Chromium tolerate best). A browser may still
+ * block some of them without telling the page, so the caller lists them for the person to start by hand. Counted as a
+ * download in progress while it runs.
+ */
+export async function downloadSeparately(files: readonly SeparateFile[], started?: (file: SeparateFile) => void): Promise<void> {
+  running += 1
+  changed()
+  try {
+    for (const [index, file] of files.entries()) {
+      if (index > 0) await new Promise((resolve) => window.setTimeout(resolve, GAP_MS))
+      startFile(file.href)
+      started?.(file)
+    }
+  } finally {
+    running -= 1
+    changed()
   }
 }
 
