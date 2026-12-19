@@ -385,7 +385,7 @@ Tokens: all from `system.md` (R-099 and R-098 section); new in this change: none
 
 ## 10. Backend gaps (the current `/docs` does not give this)
 
-1. **`GET /maps/config`** (authenticated): `{ "providers": [{ "id": "google" | "amap", "browser_key": "…" }] }` empty when `maps.env` is missing. The browser key is public by nature; AMap's security code is not returned: it goes through a server proxy path the config names.
+1. **`GET /maps/config`** (authenticated): `{ "providers": [{ "id": "google" | "amap", "browser_key": "…" }] }` empty when no `MAPS_*` key is set in `.env` (R-115). The browser key is public by nature; AMap's security code is not returned: it goes through a server proxy path the config names.
 2. **`GET /photos/locations`**: all geotagged photos of the **calling account only**: compact `{ "ids": [], "lat": [], "lng": [], "taken": [] }` (about 30 bytes a photo, 20,000 photos is under 1 MB; ETag). Needed for clustering without paging the whole library.
 3. **`GET /photos/places`**: country, city, count and newest photo id (for the section headers, the scrubber and the sort by count), names localized to the UI language (`Accept-Language`), plus a filter on `GET /photos` (`place=` and `no_location=1`). Photos need `country`, `city` on the item. Localized names for Traditional (zh-Hant) need their own data.
 4. **Per-account maps preference** (`map_enabled`, `map_provider`) in the account settings, so the choice follows the person across devices.
