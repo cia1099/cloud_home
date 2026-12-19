@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Cloud Home · System Update and Administration (R-111, R-112)</title>
+<link rel="stylesheet" href="app/assets/app.css">
+<script>
+/* before paint: ?lang= ?theme= ?dev= (same switches as the app mockup) */
+(function () {
+  var q = new URLSearchParams(location.search), s = function (k) { try { return localStorage.getItem('chapp.' + k); } catch (e) { return null; } };
+  var l = q.get('lang') || s('lang'), n = (navigator.language || 'en').toLowerCase();
+  if (l === 'zh') l = 'zh-Hans';
+  if (['en', 'zh-Hans', 'zh-Hant'].indexOf(l) < 0) l = /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-Hant' : /^zh/.test(n) ? 'zh-Hans' : 'en';
+  var t = q.get('theme') || s('theme') || 'auto';
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  var d = document.documentElement; d.lang = l; d.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* R-111 / R-112 additions. Everything else (tokens, shell, buttons, chips, cells, dialog, toast, menu, states) comes from app/assets/app.css. */
+.au-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-fill); flex: none; margin-inline-start: auto; box-shadow: 0 0 0 2px var(--bg); }
+.navi .au-dot { box-shadow: none; }
+.tabs a .au-dot { display: none; }
+.au-grp { padding: 14px 10px 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--text-2); }
+.au-sep { display: none; height: 1px; background: var(--line); margin: 8px 12px; }
+@container stage (max-width: 1099px) {
+  .au-grp { display: none; } .au-sep { display: block; }
+  .navi .au-dot { position: absolute; top: 8px; inset-inline-end: 12px; margin: 0; }
+}
+@container stage (max-width: 699px) { .tabs a .au-dot { display: block; position: absolute; top: 6px; inset-inline-start: calc(50% + 8px); margin: 0; } }
+
+/* ---------- System Update ---------- */
+.au-hero { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 24px; display: grid; gap: 20px; }
+.au-hero-top { display: flex; gap: 20px; align-items: center; }
+.au-mark { width: 72px; height: 72px; border-radius: 20px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, #5eb2ff, #0071e3 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 6px 18px rgba(0,113,227,.28); position: relative; }
+.au-mark.ok::after, .au-mark.warn::after { content: ""; position: absolute; inset-inline-end: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--surface); }
+.au-mark .tick, .au-mark .bang { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; z-index: 1; box-shadow: 0 0 0 3px var(--surface); }
+.au-mark .tick { background: var(--ok); } .au-mark .bang { background: var(--warn-dot); }
+.au-mark.ok::after, .au-mark.warn::after { display: none; }
+.au-mark.gray { background: linear-gradient(160deg, #a1a1a6, #6e6e73); box-shadow: none; }
+.au-hero-tx { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.au-hero-tx h2 { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
+.au-hero-tx p { color: var(--text-2); font-size: 15px; text-wrap: pretty; }
+.au-act { display: flex; gap: 10px; align-items: center; flex: none; }
+.au-path { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text-2); }
+.au-path .n { display: inline-flex; align-items: center; gap: 8px; }
+.au-path .n::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+.au-path .n.to { color: var(--accent); } .au-path .n.to::before { background: var(--accent-fill); box-shadow: 0 0 0 4px var(--accent-tint-2); }
+.au-path .ln { flex: 1; max-width: 140px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--line-strong), var(--accent-fill)); }
+.au-prog { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.au-prog i { display: block; height: 100%; border-radius: 4px; background: var(--accent-fill); transition: width var(--d2) var(--ease); }
+.au-prog-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.au-note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-m); font-size: 14px; background: var(--warn-bg); color: var(--warn); }
+.au-note.acc { background: var(--accent-tint); color: var(--accent); }
+.au-note .grow { flex: 1; min-width: 0; display: grid; gap: 8px; justify-items: start; }
+.au-card { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 20px 24px; display: grid; gap: 12px; }
+.au-card h3 { font-size: 17px; font-weight: 600; letter-spacing: -.012em; }
+.au-link { display: inline-flex; gap: 4px; align-items: center; font-weight: 500; }
+.au-fine { font-size: 13px; color: var(--text-2); text-wrap: pretty; }
+.au-val { color: var(--text-2); font-size: 15px; text-align: end; display: inline-flex; align-items: center; gap: 6px; }
+.au-lockrow { background: var(--surface-2); }
+.cell.au-lockrow::before { display: none; }
+.au-sk { height: 18px; border-radius: 6px; background: var(--surface-3); animation: auSk 1.4s ease-in-out infinite; } @keyframes auSk { 50% { opacity: .5; } }
+.au-sel { height: 38px; width: 170px; font-size: 15px; }
+
+/* ---------- Administration ---------- */
+.au-top { display: flex; align-items: center; gap: 12px; }
+.au-top .h1 { flex: 1; min-width: 0; }
+.au-stor { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 22px 24px 20px; display: grid; gap: 16px; }
+.au-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.au-big b { font-size: 36px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.au-big span { color: var(--text-2); font-size: 15px; }
+.au-bar { height: 16px; border-radius: 8px; background: var(--track); display: flex; gap: 2px; overflow: hidden; }
+.au-bar i { display: block; height: 100%; min-width: 3px; transition: width var(--d3) var(--ease); }
+.au-bar i.f { background: var(--accent-fill); }
+.au-bar i.t { background: repeating-linear-gradient(135deg, var(--accent-fill) 0 2px, color-mix(in srgb, var(--accent-fill) 30%, var(--surface)) 2px 5px); }
+.au-bar i.o { background: var(--k-other); }
+.au-leg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.au-leg div { display: grid; gap: 2px; font-size: 13px; color: var(--text-2); }
+.au-leg b { font-size: 16px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.au-leg .k { display: inline-flex; align-items: center; gap: 6px; }
+.au-leg .k::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--accent-fill); flex: none; }
+.au-leg .t .k::before { background: repeating-linear-gradient(135deg, var(--accent-fill) 0 2px, color-mix(in srgb, var(--accent-fill) 30%, var(--surface)) 2px 5px); }
+.au-leg .o .k::before { background: var(--k-other); } .au-leg .z .k::before { background: var(--track); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.au-gl { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 8px 16px; min-height: 40px; }
+.au-gl .group-label { padding: 0; }
+.au-gl .btn.text { white-space: nowrap; }
+details.au-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--text-2); border-radius: 10px; }
+details.au-more > summary::-webkit-details-marker { display: none; }
+details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } details.au-more[open] > summary .ic { transform: rotate(90deg); }
+.au-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 240px auto; gap: 8px 16px; align-items: center; min-height: 72px; padding: 12px 8px 12px 16px; position: relative; }
+.au-row + .au-row::before { content: ""; position: absolute; top: 0; inset-inline: 72px 0; height: 1px; background: var(--line); }
+.au-row .avatar { width: 40px; height: 40px; font-size: 16px; }
+.au-row.gone .avatar { filter: grayscale(.9); opacity: .7; }
+.au-row .nm { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 600; }
+.au-row .nm .trunc { flex: 0 1 auto; }
+.au-row .sub { font-size: 13px; color: var(--text-2); margin-top: 2px; text-wrap: pretty; }
+.au-mb { display: grid; gap: 6px; min-width: 0; }
+.au-mb .sz { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.au-mb .sz b { color: var(--text); font-weight: 600; }
+.au-mb .au-bar { height: 8px; border-radius: 4px; }
+.au-acts { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.au-row .mid { min-width: 0; }
+.au-eff { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 15px; }
+.au-eff li { display: flex; gap: 12px; align-items: flex-start; } .au-eff .ic { color: var(--text-2); margin-top: 1px; }
+.au-code { font-family: var(--mono); font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--surface-2); text-align: start; }
+.au-typed { font-family: var(--mono); font-weight: 600; }
+.au-tg { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+@container stage (max-width: 899px) { .au-row { grid-template-columns: 40px minmax(0, 1fr) 190px auto; } }
+@container stage (max-width: 699px) {
+  .au-leg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .au-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 12px 4px 12px 12px; }
+  .au-row .au-mb { grid-column: 2 / -1; grid-row: 2; }
+  .au-row .au-acts.inl { grid-column: 2 / -1; grid-row: 3; justify-content: stretch; } .au-row .au-acts.inl .btn { flex: 1; }
+  .au-row + .au-row::before { inset-inline-start: 64px; }
+  .au-hero-top { flex-direction: column; text-align: center; } .au-hero-tx { justify-items: center; } .au-act { width: 100%; flex-direction: column; } .au-act .btn { width: 100%; }
+  .au-path { justify-content: center; }
+  .au-big b { font-size: 32px; }
+  .au-hero, .au-card, .au-stor { padding-inline: 18px; }
+  .au-sel { width: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .au-sk { animation: none; } .au-bar i, .au-prog i { transition: none; } }
+</style>
+</head>
+<body>
+<div id="stage-wrap" data-dev="auto"><div id="stage"></div></div>
+<button id="dock-btn" aria-expanded="false" aria-controls="dock"></button>
+<div id="dock" hidden></div>
+<script src="app/assets/icons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var stage = document.getElementById('stage'), wrap = document.getElementById('stage-wrap');
+  var LANGS = [['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文']];
+  function store(k) { try { return localStorage.getItem('chapp.' + k); } catch (e) { return null; } }
+  function put(k, v) { try { localStorage.setItem('chapp.' + k, v); } catch (e) {} }
+  var set = { lang: document.documentElement.lang, theme: store('theme') || 'auto', dev: new URLSearchParams(location.search).get('dev') || store('dev') || 'auto' };
+
+  /* ---------- strings: [English, 简体中文, 繁體中文 (Taiwan wording)]; same keys as design/glossary.md section L ---------- */
+  var K = {
+    'nav.files': ['Files', '文件', '檔案'], 'nav.shared': ['Shared', '已分享', '已分享'], 'nav.trash': ['Trash', '回收站', '垃圾桶'],
+    'nav.storage': ['Storage', '存储空间', '儲存空間'], 'nav.settings': ['Settings', '设置', '設定'],
+    'nav.system': ['System', '系统', '系統'], 'nav.update': ['System Update', '系统更新', '系統更新'], 'nav.admin': ['Administration', '管理', '管理'],
+    'nav.sidebar': ['Sidebar', '侧边栏', '側邊欄'], 'nav.main': ['Main navigation', '主导航', '主要導覽'],
+    'update_dot': ['Update available', '有可用更新', '有可用的更新'],
+    'cancel': ['Cancel', '取消', '取消'], 'done': ['Done', '完成', '完成'], 'retry': ['Try Again', '重试', '重試'], 'undo': ['Undo', '撤销', '復原'], 'restore': ['Restore', '恢复', '還原'],
+    'copy': ['Copy', '复制', '複製'], 'copied': ['Copied', '已复制', '已複製'], 'loading': ['Loading…', '正在载入…', '載入中…'], 'password': ['Password', '密码', '密碼'], 'reload': ['Reload', '重新载入', '重新載入'],
+    'offline_short': ['Offline. Changes will wait.', '无网络连接，更改将等待。', '沒有網路連線，變更會等待。'],
+    'stub': ['This screen is not part of this mockup.', '此画面不在本原型中。', '這個畫面不在本原型中。'], 'stub_go': ['Open the app mockup', '打开应用原型', '開啟 App 原型'],
+    /* System Update */
+    'up.title': ['System Update', '系统更新', '系統更新'],
+    'up.uptodate': ['Cloud Home is up to date', 'Cloud Home 已是最新版本', 'Cloud Home 已是最新版本'],
+    'up.version_checked': ['Version {v} · Last checked {t}', '版本 {v} · 上次检查：{t}', '版本 {v} ・ 上次檢查：{t}'],
+    'up.check': ['Check for Updates', '检查更新', '檢查更新'],
+    'up.checking': ['Checking for updates…', '正在检查更新…', '正在檢查更新…'],
+    'up.checking_x': ['You have version {v}.', '当前版本 {v}。', '目前版本 {v}。'],
+    'up.avail': ['Cloud Home {v} is ready to install', 'Cloud Home {v} 可供安装', 'Cloud Home {v} 可供安裝'],
+    'up.avail_x': ['You have version {v}.', '当前版本 {v}。', '目前版本 {v}。'],
+    'up.install': ['Install Update', '安装更新', '安裝更新'],
+    'up.whats_new': ['What’s New', '更新内容', '更新內容'],
+    'up.notes_link': ['Read the Release Notes', '查看发行说明', '查看版本資訊'],
+    'up.covers': ['One version covers the server and this web app. Both update together.', '服务器与此网页应用是同一个版本，会一起更新。', '伺服器與這個網頁 App 是同一個版本，會一併更新。'],
+    'up.last': ['Last update installed by {name} on {date}.', '上次更新由 {name} 于 {date} 安装。', '上次更新由 {name} 於 {date} 安裝。'],
+    'up.confirm_t': ['Install {v} now?', '现在安装 {v}？', '現在安裝 {v}？'],
+    'up.confirm_x': ['Cloud Home restarts for about a minute, for everyone. No uploads or downloads are running right now.', 'Cloud Home 会重新启动，约需一分钟，所有成员都会受到影响。目前没有正在进行的上传或下载。', 'Cloud Home 會重新啟動，約需一分鐘，所有成員都會受到影響。目前沒有進行中的上傳或下載。'],
+    'up.install_short': ['Install', '安装', '安裝'],
+    'up.busy_t': ['Transfers are running', '正在传输文件', '正在傳輸檔案'],
+    'up.busy_x': ['{n} uploads or downloads are in progress. Install when they finish, so nobody loses work.', '有 {n} 个上传或下载正在进行。请等它们完成后再安装，以免任何人的传输中断。', '有 {n} 個上傳或下載正在進行。請等它們完成後再安裝，以免任何人的傳輸中斷。'],
+    'up.busy_force': ['Install Anyway…', '仍然安装…', '仍要安裝…'], 'up.busy_force_hint': ['Needs the administrator password.', '需要管理员密码。', '需要管理員密碼。'],
+    'up.force_t': ['Install anyway?', '仍然安装？', '要仍然安裝嗎？'], 'up.force_x': ['{n} transfers are running. Installing will interrupt them.', '有 {n} 个传输正在进行，安装会中断它们。', '有 {n} 個傳輸正在進行，安裝會中斷它們。'], 'up.force_go': ['Install Anyway', '仍然安装', '仍要安裝'],
+    'up.dl': ['Downloading {pct}%', '正在下载 {pct}%', '正在下載 {pct}%'], 'up.ins': ['Verifying and installing', '正在验证并安装', '正在驗證並安裝'], 'up.rst': ['Restarting', '正在重新启动', '正在重新啟動'],
+    'up.working': ['Installing {v}', '正在安装 {v}', '正在安裝 {v}'], 'up.by': ['Started by {name}', '由 {name} 发起', '由 {name} 啟動'],
+    'up.keep': ['You can keep using Cloud Home until it restarts. If anything goes wrong, it goes back to the version that worked.', '重新启动之前你可以继续使用 Cloud Home。如果出现问题，会自动回到可正常运行的版本。', '重新啟動之前你可以繼續使用 Cloud Home。若發生問題，會自動回到可正常運作的版本。'],
+    'up.reconnect': ['Updating, reconnecting…', '正在更新，正在重新连接…', '正在更新，重新連線中…'],
+    'up.reconnect_x': ['Cloud Home is restarting with the new version. This usually takes under a minute.', 'Cloud Home 正在以新版本重新启动，通常不到一分钟。', 'Cloud Home 正以新版本重新啟動，通常不到一分鐘。'],
+    'up.retry_in': ['Trying again in {s} s', '{s} 秒后重试', '{s} 秒後重試'],
+    'up.done': ['Updated to {v}', '已更新到 {v}', '已更新至 {v}'], 'up.done_x': ['Installed by {name}. Reload to start using it.', '由 {name} 安装。重新载入即可开始使用。', '由 {name} 安裝。重新載入即可開始使用。'],
+    'up.fail': ['The update didn’t finish', '更新未能完成', '更新未能完成'], 'up.fail_x': ['Cloud Home went back to the version that worked. Nothing was lost.', 'Cloud Home 已回到可正常运行的旧版本，没有丢失任何内容。', 'Cloud Home 已回到可正常運作的舊版本，沒有遺失任何內容。'],
+    'up.err': ['Can’t check for updates', '无法检查更新', '無法檢查更新'], 'up.err_x': ['Cloud Home couldn’t reach the update server. Your files are fine. Try again in a moment.', 'Cloud Home 无法连接到更新服务器，你的文件不受影响。请稍后再试。', 'Cloud Home 無法連線到更新伺服器，你的檔案不受影響。請稍後再試。'],
+    'up.off': ['Updates are turned off', '更新已关闭', '更新已關閉'], 'up.off_x': ['This Cloud Home was set up without updates. Ask the administrator.', '这台 Cloud Home 设置为不接收更新。请联系管理员。', '這台 Cloud Home 設定為不接收更新。請聯絡管理員。'],
+    'up.offline_x': ['You’re offline. Check and Install are available again when the connection returns.', '你已离线。恢复连接后即可检查和安装。', '你已離線。連線恢復後即可檢查與安裝。'],
+    'up.settings': ['Update Settings', '更新设置', '更新設定'], 'up.mode': ['Update mode', '更新方式', '更新方式'], 'up.manual': ['Manual', '手动', '手動'], 'up.auto': ['Automatic', '自动', '自動'],
+    'up.window': ['Update window', '更新时段', '更新時段'], 'up.window_hint': ['Automatic updates only start in this window.', '自动更新只会在此时段开始。', '自動更新只會在這個時段開始。'],
+    'up.channel': ['Channel', '渠道', '發行管道'], 'up.stable': ['Stable', '稳定版', '穩定版'], 'up.pre': ['Pre-release', '预发布版', '預先發行版'], 'up.channel_hint': ['Pre-release builds arrive sooner and may have rough edges.', '预发布版更早到达，但可能不够完善。', '預先發行版較早推出，但可能不夠完善。'],
+    'up.locked': ['Only the administrator can change these.', '只有管理员可以更改这些设置。', '只有管理員可以變更這些設定。'], 'up.unlock': ['Unlock…', '解锁…', '解鎖…'],
+    'up.unlocked': ['Unlocked in this tab', '已在此标签页解锁', '已在此分頁解鎖'], 'up.relock': ['Lock', '锁定', '鎖定'], 'up.saved': ['Saved', '已保存', '已儲存'],
+    /* administrator password sheet */
+    'pw.title': ['Administrator Password', '管理员密码', '管理員密碼'], 'pw.x_settings': ['Enter it to change the update settings. Cloud Home stays unlocked in this tab until you lock it or close the tab.', '输入后即可更改更新设置。在你锁定或关闭此标签页之前，Cloud Home 会保持解锁。', '輸入後即可變更更新設定。在你鎖定或關閉此分頁之前，Cloud Home 會保持解鎖。'],
+    'pw.x_admin': ['Enter the administrator password to manage members and storage. Cloud Home stays unlocked in this tab until you lock it or close the tab.', '输入管理员密码即可管理成员和存储空间。在你锁定或关闭此标签页之前，Cloud Home 会保持解锁。', '輸入管理員密碼即可管理成員與儲存空間。在你鎖定或關閉此分頁之前，Cloud Home 會保持解鎖。'],
+    'pw.x_force': ['Enter it to install while transfers are running.', '输入后即可在传输进行时安装。', '輸入後即可在傳輸進行時安裝。'],
+    'pw.wrong': ['That password is not right.', '密码不正确。', '密碼不正確。'], 'pw.go': ['Unlock', '解锁', '解鎖'], 'pw.ask': ['Ask whoever set up Cloud Home for the administrator password.', '请向设置这台 Cloud Home 的人索取管理员密码。', '請向設定這台 Cloud Home 的人索取管理員密碼。'],
+    /* Administration */
+    'ad.storage': ['Storage', '存储空间', '儲存空間'],
+    'ad.free_big': ['{free} free', '剩余 {free}', '剩餘 {free}'], 'ad.of': ['of {total}', '共 {total}', '共 {total}'],
+    'ad.k_files': ['Files', '文件', '檔案'], 'ad.k_trash': ['Trash', '回收站', '垃圾桶'], 'ad.k_other': ['Other on the drive', '磁盘上的其他内容', '磁碟上的其他內容'], 'ad.k_free': ['Free', '可用', '可用'],
+    'ad.low': ['Less than 10% of the drive is free.', '磁盘剩余空间不足 10%。', '磁碟剩餘空間不足 10%。'],
+    'ad.members': ['Members', '成员', '成員'], 'ad.waiting': ['Waiting for Approval', '等待批准', '等待核准'], 'ad.inactive': ['Rejected and Deleted', '已拒绝和已删除', '已拒絕與已刪除'],
+    'ad.sort': ['Sort by', '排序方式', '排序方式'], 'ad.s_used': ['Storage Used', '已用空间', '已用空間'], 'ad.s_name': ['Name', '名称', '名稱'], 'ad.s_files': ['Number of Files', '文件数量', '檔案數量'],
+    'ad.you': ['You', '你', '你'], 'ad.pending': ['Pending', '待批准', '待核准'], 'ad.rejected': ['Rejected', '已拒绝', '已拒絕'], 'ad.deleted': ['Deleted', '已删除', '已刪除'],
+    'ad.n_files': ['{n} files', '{n} 个文件', '{n} 個檔案'], 'ad.trash_sz': ['Trash {size}', '回收站 {size}', '垃圾桶 {size}'],
+    'ad.bar_label': ['{name}: {used}, {files} in files and {trash} in Trash', '{name}：{used}，文件 {files}，回收站 {trash}', '{name}：{used}，檔案 {files}，垃圾桶 {trash}'],
+    'ad.requested': ['Requested {d}', '{d} 申请', '{d} 申請'], 'ad.rejected_on': ['Rejected {d}', '{d} 已拒绝', '{d} 已拒絕'],
+    'ad.deleted_keep': ['Deleted {d}. Files are kept until {u}.', '{d} 删除。文件保留到 {u}。', '{d} 刪除。檔案保留至 {u}。'],
+    'ad.deleted_gone': ['Deleted {d}. The files were removed, so restoring brings back an empty account.', '{d} 删除。文件已清除，恢复后将得到一个空账户。', '{d} 刪除。檔案已清除，還原後會得到一個空的帳號。'],
+    'ad.approve': ['Approve', '批准', '核准'], 'ad.reject': ['Reject', '拒绝', '拒絕'], 'ad.more': ['More actions for {name}', '{name} 的更多操作', '{name} 的更多動作'],
+    'ad.reset': ['Create Reset Link…', '创建重设链接…', '建立重設連結…'], 'ad.unlink': ['Remove Chat Link', '移除聊天连接', '移除聊天連接'],
+    'ad.empty_trash': ['Empty Trash…', '清空回收站…', '清空垃圾桶…'], 'ad.erase': ['Erase Files Permanently…', '永久清除文件…', '永久清除檔案…'],
+    'ad.delete': ['Delete Member…', '删除成员…', '刪除成員…'], 'ad.delete_self': ['You can’t delete the account you’re signed in with.', '不能删除你当前登录的账户。', '無法刪除你目前登入的帳號。'],
+    'ad.no_trash': ['Trash is empty.', '回收站是空的。', '垃圾桶是空的。'],
+    'ad.del_t': ['Delete {name}?', '删除 {name}？', '要刪除 {name} 嗎？'],
+    'ad.del_1': ['{name} can no longer sign in.', '{name} 将无法再登录。', '{name} 將無法再登入。'],
+    'ad.del_2': ['{n} files ({size}) move to Trash and are removed for good after 7 days.', '{n} 个文件（{size}）会移到回收站，7 天后永久删除。', '{n} 個檔案（{size}）會移到垃圾桶，7 天後永久刪除。'],
+    'ad.del_3': ['Their share links stop working, and come back if you restore the account.', '他们的分享链接会失效，恢复账户后自动重新生效。', '他們的分享連結會失效，還原帳號後自動恢復。'],
+    'ad.del_foot': ['You can restore {name} until {u}. After that the account still comes back, but empty.', '在 {u} 之前可以恢复 {name}；之后账户仍可恢复，但内容为空。', '在 {u} 之前都可以還原 {name}；之後帳號仍可還原，但內容會是空的。'],
+    'ad.del_go': ['Delete Member', '删除成员', '刪除成員'],
+    'ad.deleted_toast': ['{name} was deleted', '已删除 {name}', '已刪除 {name}'], 'ad.restored_toast': ['{name} was restored', '已恢复 {name}', '已還原 {name}'],
+    'ad.approved_toast': ['{name} was approved and can sign in now', '已批准 {name}，对方现在可以登录', '已核准 {name}，對方現在可以登入'], 'ad.rejected_toast': ['{name} was rejected', '已拒绝 {name}', '已拒絕 {name}'],
+    'ad.purge_t': ['Erase {name}’s files permanently?', '永久清除 {name} 的文件？', '要永久清除 {name} 的檔案嗎？'],
+    'ad.trash_t': ['Empty {name}’s Trash permanently?', '永久清空 {name} 的回收站？', '要永久清空 {name} 的垃圾桶嗎？'],
+    'ad.purge_x': ['This removes {size} ({n} files) from the drive right away. It can’t be undone.', '这会立即从磁盘上清除 {size}（{n} 个文件），无法撤销。', '這會立即從磁碟上清除 {size}（{n} 個檔案），無法復原。'],
+    'ad.purge_del': ['The account stays deleted. If you restore it later, it will be empty.', '账户仍保持已删除状态。之后恢复时，账户将是空的。', '帳號仍維持已刪除狀態。之後還原時，帳號會是空的。'],
+    'ad.purge_act': ['Their files in use are not touched.', '正在使用的文件不受影响。', '使用中的檔案不受影響。'],
+    'ad.type_to': ['Type {name} to confirm', '输入 {name} 以确认', '輸入 {name} 以確認'], 'ad.purge_go': ['Erase Permanently', '永久清除', '永久清除'], 'ad.purged_toast': ['Freed {size}', '已释放 {size}', '已釋放 {size}'],
+    'ad.reset_t': ['Create a reset link for {name}?', '为 {name} 创建重设链接？', '要為 {name} 建立重設連結嗎？'],
+    'ad.reset_x': ['You get a one-time link to pass on, for example in person. You never see or choose their password.', '你会得到一个一次性链接，可以当面转交。你不会看到，也不会设置对方的密码。', '你會得到一個一次性連結，可以當面轉交。你不會看到，也不會設定對方的密碼。'],
+    'ad.reset_go': ['Create Link', '创建链接', '建立連結'],
+    'ad.err': ['Couldn’t load the members', '无法载入成员', '無法載入成員'], 'ad.err_x': ['Your files are fine. Try again in a moment.', '你的文件不受影响，请稍后再试。', '你的檔案不受影響，請稍後再試。'],
+    'ad.offline_x': ['You’re offline. Showing what was loaded; changes are paused.', '你已离线。显示的是已载入的内容，更改已暂停。', '你已離線。顯示的是已載入的內容，變更已暫停。'],
+    'ad.remote_t': ['Administration isn’t available from here', '无法在此处使用管理功能', '無法從這裡使用管理功能'],
+    'ad.remote_x': ['For safety, Cloud Home only opens Administration to devices on your home network, and this connection looks like it comes from outside. If you are at home, a proxy in front of Cloud Home may be hiding your address.', '为了安全，Cloud Home 只向家庭网络内的设备开放管理功能，而此连接看起来来自网络之外。如果你在家，可能是 Cloud Home 前面的代理隐藏了你的地址。', '為了安全，Cloud Home 只對家用網路內的裝置開放管理功能，而這個連線看起來來自網路之外。如果你在家，可能是 Cloud Home 前方的代理伺服器隱藏了你的位址。'],
+    'ad.remote_ip': ['Cloud Home sees this connection as {ip}.', 'Cloud Home 看到的此连接地址是 {ip}。', 'Cloud Home 看到的這個連線位址是 {ip}。'],
+    'ad.off_t': ['Administration is turned off', '管理功能已关闭', '管理功能已關閉'],
+    'ad.off_x': ['No administrator password is set for this Cloud Home. Add this line to its settings file, then restart Cloud Home and come back.', '这台 Cloud Home 还没有设置管理员密码。请把下面这一行加入它的设置文件，然后重新启动 Cloud Home 再回来。', '這台 Cloud Home 尚未設定管理員密碼。請把下面這一行加入它的設定檔，然後重新啟動 Cloud Home 再回來。'],
+    'ad.help': ['Open Setup Help', '打开设置帮助', '開啟設定說明'], 'ad.lock': ['Lock', '锁定', '鎖定'], 'ad.locked_toast': ['Administration locked', '已锁定管理', '已鎖定管理']
+  };
+  var LI = { 'en': 0, 'zh-Hans': 1, 'zh-Hant': 2 };
+  function t(k, v) { var e = K[k], s = e ? e[LI[set.lang]] : k; if (v) for (var x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var CUSTOM = { update: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v7M8.9 12.2l3.1 3.1 3.1-3.1"/>' };
+  function I(n, s, c) {
+    if (CUSTOM[n]) return '<svg class="ic' + (c ? ' ' + c : '') + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + CUSTOM[n] + '</svg>';
+    return window.ICON(n, s, c);
+  }
+  function loc() { return set.lang; }
+  function num(n) { return new Intl.NumberFormat(loc()).format(n); }
+  function sz(gb) { if (gb >= 1000) return new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(gb / 1000) + ' TB'; if (gb >= 100) return Math.round(gb) + ' GB'; if (gb === 0) return '0 GB'; return new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(gb) + ' GB'; }
+  function dt(m, d) { return new Intl.DateTimeFormat(loc(), { month: 'short', day: 'numeric' }).format(new Date(2026, m - 1, d)); }
+
+  /* ---------- sample data (original; no real people) ---------- */
+  var COLORS = ['#b08cf0,#6a5bd6', '#ffb35e,#ee7d1a', '#7bd88f,#2fa84f', '#8fb8ff,#3478f6', '#ff9bb5,#e0527a', '#9bd3e8,#2e8fb5', '#c9c9ce,#8e8e93', '#e5a76a,#a45f2a'];
+  var DRIVE = { total: 2000, free: 1120, other: 96.7 };
+  var MEM0 = [
+    { id: 'mei', name: 'Mei Chen', st: 'approved', me: true, files: 412, trash: 18, n: 48210, chat: true },
+    { id: 'ming', name: 'Ming Li', st: 'approved', files: 268, trash: 2.1, n: 31044, chat: true },
+    { id: 'rose', name: 'Aunt Rose', st: 'approved', files: 61, trash: 0, n: 9870, chat: false },
+    { id: 'alex', name: 'Alexandria Konstantinopoulou-Papadimitriou', st: 'approved', files: 9.4, trash: 0.2, n: 1204, chat: false },
+    { id: 'wen', name: 'Grandpa Wen', st: 'approved', files: 3.2, trash: 0.4, n: 214, chat: false },
+    { id: 'zhou', name: '周小雨', st: 'pending', d: [12, 19] },
+    { id: 'guest', name: 'Visitor 7', st: 'rejected', d: [12, 14] },
+    { id: 'tom', name: 'Tom Lin', st: 'deleted', files: 0, trash: 18.6, n: 5120, d: [12, 18], u: [12, 25], keep: true },
+    { id: 'lan', name: '林蘭', st: 'deleted', files: 0, trash: 0, n: 0, d: [12, 2], keep: false }
+  ];
+
+  /* ---------- state ---------- */
+  var R = { name: 'update', q: {} }, ST = {}, timers = {};
+  function parse() { var h = location.hash.replace(/^#\/?/, ''), q = {}, i = h.indexOf('?'); if (i >= 0) { new URLSearchParams(h.slice(i + 1)).forEach(function (v, k) { q[k] = v; }); h = h.slice(0, i); } return { name: h || 'update', q: q }; }
+  function H(p) { return '#/' + p; }
+  function clearTimers() { Object.keys(timers).forEach(function (k) { clearTimeout(timers[k]); clearInterval(timers[k]); delete timers[k]; }); }
+  function init() {
+    clearTimers();
+    var q = R.q, s = q.s || '';
+    var keepUnlock = ST.unlocked;
+    ST = { unlocked: q.u === '1' || keepUnlock || false, mem: JSON.parse(JSON.stringify(MEM0)), sort: 'used', menu: null, dlg: null, toast: null, pct: 0, retry: 8, typed: '', pwErr: false, mode: 'manual', channel: 'stable', win: '02:00 – 04:00', busyN: 2 };
+    if (q.u === '0') ST.unlocked = false;
+    if (R.name === 'update') {
+      ST.phase = { current: 'idle', checking: 'checking', available: 'available', busy: 'busy', downloading: 'downloading', installing: 'installing', restarting: 'restarting', reconnecting: 'reconnecting', done: 'done', failed: 'failed', error: 'error', off: 'off', loading: 'loading', other: 'downloading' }[s] || 'idle';
+      if (ST.phase === 'downloading') ST.pct = 62;
+      if (s === 'other') ST.by = 'Ming Li';
+      if (s === 'reconnecting') startReconnect();
+      if (q.d === 'confirm') ST.dlg = { type: 'confirm' };
+      if (q.d === 'unlock') ST.dlg = { type: 'pw', for: 'settings' };
+      if (q.d === 'unlock-wrong') { ST.dlg = { type: 'pw', for: 'settings' }; ST.pwErr = true; }
+      if (q.d === 'force') ST.dlg = { type: 'pw', for: 'force' };
+      if (q.d === 'force-go') { ST.unlocked = true; ST.dlg = { type: 'force' }; }
+    }
+    if (R.name === 'admin') {
+      ST.view = s || (ST.unlocked ? 'populated' : 'locked');
+      if (['populated', 'low', 'loading', 'error', 'offline', 'remote', 'off'].indexOf(s) >= 0 && s !== '') ST.unlocked = true;
+      if (s === 'locked') ST.unlocked = false;
+      if (q.d === 'delete') ST.dlg = { type: 'del', id: 'ming' };
+      if (q.d === 'delete-self') ST.menu = { id: 'mei' };
+      if (q.d === 'purge') ST.dlg = { type: 'purge', id: 'tom' };
+      if (q.d === 'purge-active') ST.dlg = { type: 'purge', id: 'ming' };
+      if (q.d === 'reset') ST.dlg = { type: 'reset', id: 'ming' };
+      if (q.d === 'unlock') { ST.unlocked = false; ST.dlg = { type: 'pw', for: 'admin' }; }
+      if (q.m) ST.menu = { id: q.m };
+      if (q.sortmenu) ST.menu = { sort: true };
+      if (q.d === 'deleted-toast') { setStatus('ming', 'deleted'); ST.toast = { msg: t('ad.deleted_toast', { name: 'Ming Li' }), act: 'undo-del', id: 'ming' }; }
+    }
+  }
+  function mem(id) { return ST.mem.filter(function (m) { return m.id === id; })[0]; }
+  function setStatus(id, st) { var m = mem(id); m.st = st; if (st === 'deleted') { m.prev = { files: m.files, trash: m.trash, keep: m.keep }; m.d = [12, 20]; m.u = [12, 27]; m.keep = true; m.trash = (m.trash || 0) + (m.files || 0); m.files = 0; } }
+  function showToast(o) { ST.toast = o; clearTimeout(timers.toast); timers.toast = setTimeout(function () { ST.toast = null; render(); }, 4500); }
+
+  /* ---------- shell ---------- */
+  function navi(ico, label, href, cur, dot, ext) {
+    return '<a class="navi" href="' + href + '"' + (cur ? ' aria-current="page"' : '') + ' title="' + esc(label) + '">' + I(ico, 22) + '<span class="lbl">' + esc(label) + '</span><span class="lbl2" aria-hidden="true">' + esc(label) + '</span>' + (dot || '') + '</a>';
+  }
+  function tab(ico, label, href, cur, dot) { return '<a href="' + href + '"' + (cur ? ' aria-current="page"' : '') + '>' + I(ico, 24) + '<span>' + esc(label) + '</span>' + (dot || '') + '</a>'; }
+  var APP = 'app/index.html#/';
+  function updDot() { return R.name === 'update' && ['idle', 'checking', 'done', 'off', 'loading'].indexOf(ST.phase) >= 0 ? '' : '<span class="au-dot" role="img" aria-label="' + esc(t('update_dot')) + '"></span>'; }
+  function shell(active, bar, content, extra) {
+    var side = '<aside class="side" aria-label="' + t('nav.sidebar') + '"><div class="brand"><span class="logo">' + I('cloud', 18) + '</span><span>Cloud Home</span></div><nav aria-label="' + t('nav.main') + '" style="display:grid;gap:2px">' +
+      navi('folder', t('nav.files'), APP + 'files?state=populated') + navi('share', t('nav.shared'), APP + 'shared') + navi('trash', t('nav.trash'), APP + 'trash') + navi('drive', t('nav.storage'), APP + 'storage') + navi('sliders', t('nav.settings'), H('settings'), active === 'settings') +
+      '<div class="au-grp" aria-hidden="true">' + t('nav.system') + '</div><div class="au-sep" aria-hidden="true"></div>' +
+      navi('update', t('nav.update'), H('update?s=available'), active === 'update', updDot()) + navi('shield', t('nav.admin'), H('admin'), active === 'admin') +
+      '</nav><div class="side-sp"></div><button class="me"><span class="avatar" aria-hidden="true">M</span><span class="who trunc" style="font-weight:500">Mei Chen</span></button></aside>';
+    var tabs = '<nav class="tabs" aria-label="' + t('nav.main') + '">' + tab('folder', t('nav.files'), APP + 'files?state=populated') + tab('share', t('nav.shared'), APP + 'shared') + tab('trash', t('nav.trash'), APP + 'trash') + tab('sliders', t('nav.settings'), H('settings'), ['settings', 'update', 'admin'].indexOf(active) >= 0, updDot()) + '</nav>';
+    var strip = R.q.off === '1' || ST.view === 'offline' ? '<div class="offline-strip" role="status">' + I('wifioff', 16) + t('offline_short') + '</div>' : '';
+    return '<div class="app">' + side + '<main class="main" id="main">' + bar + strip + '<div class="content" id="content" tabindex="-1">' + content + '</div></main>' + tabs + '</div>' + (extra || '');
+  }
+  function bar(title, right) { return '<header class="bar"><div class="title-bar trunc" aria-hidden="true" style="opacity:1">' + esc(title) + '</div><span style="flex:1"></span>' + (right || '') + '</header>'; }
+
+  /* ---------- System Update ---------- */
+  var V0 = '0.4.0', V1 = '0.4.1';
+  function offline() { return R.q.off === '1'; }
+  function notes() {
+    return '<div class="au-card"><h3>' + t('up.whats_new') + '</h3><ul class="notes"><li>' + ['System Update has its own page for every member', '系统更新现在是独立页面，每位成员都能使用', '系統更新現在是獨立頁面，每位成員都能使用'][LI[set.lang]] + '</li><li>' + ['Faster folder loading', '文件夹载入更快', '資料夾載入更快'][LI[set.lang]] + '</li><li>' + ['Fixes for uploads of very large files', '修复超大文件上传的问题', '修正超大檔案上傳的問題'][LI[set.lang]] + '</li></ul><a class="au-link" href="#/update" data-act="noop">' + t('up.notes_link') + I('chevR', 14) + '</a></div>';
+  }
+  function steps(idx) {
+    var names = [t('up.dl', { pct: idx === 0 ? ST.pct : 100 }), t('up.ins'), t('up.rst')];
+    return '<div class="steps" style="box-shadow:none;padding:0;background:none">' + names.map(function (n, i) { return '<div class="s ' + (i < idx ? 'done' : i === idx ? 'now' : '') + '"' + (i === idx ? ' aria-current="step"' : '') + '><span class="n">' + (i < idx ? I('check', 16) : i + 1) + '</span>' + n + '</div>'; }).join('') + '</div>';
+  }
+  function hero(mark, title, sub, action, extra, tone) {
+    return '<div class="au-hero"><div class="au-hero-top"><span class="au-mark ' + (tone || '') + '">' + I(mark, 36) + (tone === 'ok' ? '<span class="tick">' + I('check', 14) + '</span>' : tone === 'warn' ? '<span class="bang">' + I('alert', 14) + '</span>' : '') + '</span><div class="au-hero-tx"><h2>' + title + '</h2><p>' + sub + '</p></div>' + (action ? '<div class="au-act">' + action + '</div>' : '') + '</div>' + (extra || '') + '</div>';
+  }
+  function updPage() {
+    var p = ST.phase, off = offline(), dis = off ? ' disabled' : '', by = ST.by ? esc(ST.by) : 'Mei Chen', body = '', showSettings = true, extra = '';
+    var path = '<div class="au-path" aria-label="' + V0 + ' → ' + V1 + '"><span class="n">' + V0 + '</span><span class="ln"></span><span class="n to">' + V1 + '</span></div>';
+    if (p === 'loading') { body = '<div class="au-hero" role="status" aria-label="' + t('loading') + '"><div class="au-hero-top"><span class="au-mark gray"></span><div class="au-hero-tx"><div class="au-sk" style="width:60%;height:26px"></div><div class="au-sk" style="width:40%"></div></div></div></div>'; showSettings = false; }
+    else if (p === 'idle') body = hero('cloud', t('up.uptodate'), t('up.version_checked', { v: V0, t: new Intl.DateTimeFormat(loc(), { hour: '2-digit', minute: '2-digit' }).format(new Date(2026, 11, 20, 9, 12)) }), '<button class="btn plain"' + dis + ' data-act="check">' + t('up.check') + '</button>', '', 'ok');
+    else if (p === 'checking') body = hero('cloud', t('up.checking'), t('up.checking_x', { v: V0 }), '<span role="status" aria-label="' + t('up.checking') + '">' + I('spinner', 26, 'spin') + '</span>');
+    else if (p === 'available') body = hero('cloud', t('up.avail', { v: V1 }), t('up.avail_x', { v: V0 }), '<button class="btn primary lg"' + dis + ' data-act="ask-install">' + I('download', 18) + t('up.install') + '</button>', path) + notes();
+    else if (p === 'busy') body = hero('cloud', t('up.avail', { v: V1 }), t('up.avail_x', { v: V0 }), '<button class="btn primary lg" disabled>' + I('download', 18) + t('up.install') + '</button>', path +
+      '<div class="au-note" role="status">' + I('alert', 20) + '<div class="grow"><div><b>' + t('up.busy_t') + '</b><br>' + t('up.busy_x', { n: ST.busyN }) + '</div><button class="btn plain" data-act="force-ask">' + I('lock', 16) + t('up.busy_force') + '</button><span class="au-fine" style="color:inherit">' + t('up.busy_force_hint') + '</span></div></div>') + notes();
+    else if (p === 'downloading' || p === 'installing' || p === 'restarting') {
+      var idx = p === 'downloading' ? 0 : p === 'installing' ? 1 : 2;
+      body = hero('cloud', t('up.working', { v: V1 }), ST.by ? t('up.by', { name: by }) : t('up.keep'), '',
+        (p === 'downloading' ? '<div><div class="au-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + ST.pct + '" aria-label="' + t('up.dl', { pct: ST.pct }) + '"><i style="width:' + ST.pct + '%"></i></div><div class="au-prog-row"><span>' + t('up.dl', { pct: ST.pct }) + '</span><span class="num">' + V0 + ' → ' + V1 + '</span></div></div>' : '<div class="indet" style="width:100%" role="progressbar" aria-label="' + t(p === 'installing' ? 'up.ins' : 'up.rst') + '"></div>') + steps(idx));
+      if (ST.by) body += '<p class="au-fine" style="padding:0 16px">' + t('up.keep') + '</p>';
+    }
+    else if (p === 'done') body = hero('cloud', t('up.done', { v: V1 }), t('up.done_x', { name: by }), '<button class="btn primary lg" data-act="reload">' + t('reload') + '</button>', '', 'ok');
+    else if (p === 'failed') body = hero('cloud', t('up.fail'), t('up.fail_x'), '<button class="btn primary"' + dis + ' data-act="ask-install">' + t('retry') + '</button>', '', 'warn');
+    else if (p === 'error') body = hero('cloud', t('up.err'), t('up.err_x'), '<button class="btn primary"' + dis + ' data-act="check">' + t('retry') + '</button>', '', 'warn');
+    else if (p === 'off') { body = hero('cloud', t('up.off'), t('up.off_x'), '', '', 'gray'); showSettings = false; }
+    if (off) body += '<div class="au-note acc" role="status">' + I('wifioff', 20) + '<div class="grow">' + t('up.offline_x') + '</div></div>';
+    var foot = '<p class="au-fine" style="padding:0 16px">' + t('up.covers') + ' ' + t('up.last', { name: 'Mei Chen', date: dt(12, 12) }) + '</p>';
+    return shell('update', bar(t('up.title')), '<div class="page"><h1 class="h1">' + t('up.title') + '</h1><div style="display:grid;gap:14px">' + body + '</div>' + (showSettings ? settingsGroup() : '') + (p === 'loading' || p === 'off' ? '' : foot) + '</div>', dialogs());
+  }
+  function settingsGroup() {
+    var u = ST.unlocked, win = ['02:00 – 04:00', '00:00 – 02:00', '04:00 – 06:00'];
+    function seg(items, cur, act) { return '<div class="seg" role="group">' + items.map(function (i) { return '<button data-act="' + act + '" data-v="' + i[0] + '" aria-pressed="' + (cur === i[0]) + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' + i[1] + '</button>'; }).join('') + '</div>'; }
+    var modeV = t(ST.mode === 'manual' ? 'up.manual' : 'up.auto'), chV = t(ST.channel === 'stable' ? 'up.stable' : 'up.pre');
+    var rows = '<div class="cell"><span class="grow lbl">' + t('up.mode') + '</span>' + (u ? seg([['manual', t('up.manual')], ['auto', t('up.auto')]], ST.mode, 'mode') : '<span class="au-val">' + modeV + '</span>') + '</div>' +
+      '<div class="cell" style="flex-wrap:wrap"><span class="grow"><span class="lbl" style="display:block">' + t('up.window') + '</span><span class="sub">' + t('up.window_hint') + '</span></span>' + (u ? '<select class="input au-sel" aria-label="' + t('up.window') + '">' + win.map(function (w) { return '<option>' + w + '</option>'; }).join('') + '</select>' : '<span class="au-val">' + ST.win + '</span>') + '</div>' +
+      '<div class="cell"><span class="grow"><span class="lbl" style="display:block">' + t('up.channel') + '</span><span class="sub">' + t('up.channel_hint') + '</span></span>' + (u ? seg([['stable', t('up.stable')], ['pre', t('up.pre')]], ST.channel, 'channel') : '<span class="au-val">' + chV + '</span>') + '</div>';
+    var foot = u ? '<div class="cell au-lockrow"><span class="tile-ic green">' + I('lock', 18) + '</span><span class="grow lbl" style="font-size:15px">' + t('up.unlocked') + '</span><button class="btn text" data-act="relock">' + t('up.relock') + '</button></div>'
+      : '<div class="cell au-lockrow"><span class="tile-ic gray">' + I('lock', 18) + '</span><span class="grow lbl" style="font-size:15px">' + t('up.locked') + '</span><button class="btn tint" data-act="unlock-settings">' + t('up.unlock') + '</button></div>';
+    return '<section aria-labelledby="us"><div class="group-label" id="us">' + t('up.settings') + '</div><div class="cell-list">' + rows + foot + '</div></section>';
+  }
+
+  /* ---------- Settings (phone entry point) ---------- */
+  function settingsPage() {
+    var cells = '<div class="group-label">' + t('nav.system') + '</div><div class="cell-list"><a class="cell" href="' + H('update?s=available') + '" style="color:inherit"><span class="tile-ic blue">' + I('update', 18) + '</span><span class="grow lbl">' + t('nav.update') + '</span><span class="au-dot" style="margin:0" role="img" aria-label="' + esc(t('update_dot')) + '"></span>' + I('chevR', 18) + '</a>' +
+      '<a class="cell" href="' + H('admin') + '" style="color:inherit"><span class="tile-ic gray">' + I('shield', 18) + '</span><span class="grow lbl">' + t('nav.admin') + '</span><span class="badge">1</span>' + I('chevR', 18) + '</a></div>';
+    return shell('settings', bar(t('nav.settings')), '<div class="page"><h1 class="h1">' + t('nav.settings') + '</h1><div><div class="cell-list"><div class="cell"><span class="tile-ic purple">' + I('user', 18) + '</span><span class="grow lbl">Mei Chen</span>' + I('chevR', 18) + '</div></div></div><div>' + cells + '</div></div>');
+  }
+
+  /* ---------- Administration ---------- */
+  function sortList(list) {
+    var k = ST.sort;
+    return list.slice().sort(function (a, b) { if (k === 'name') return a.name.localeCompare(b.name, loc()); if (k === 'files') return (b.n || 0) - (a.n || 0); return ((b.files || 0) + (b.trash || 0)) - ((a.files || 0) + (a.trash || 0)); });
+  }
+  function pct(g) { return g > 0 ? Math.max(g / DRIVE.total * 100, .6) : 0; }
+  function stor() {
+    var low = ST.view === 'low', free = low ? 150 : DRIVE.free, fS = 0, tS = 0;
+    ST.mem.forEach(function (m) { fS += m.files || 0; tS += m.trash || 0; });
+    var other = Math.max(DRIVE.total - free - fS - tS, 0);
+    var big = '<div class="au-big"><b>' + t('ad.free_big', { free: sz(free) }) + '</b><span>' + t('ad.of', { total: sz(DRIVE.total) }) + '</span></div>';
+    var bar = '<div class="au-bar" role="img" aria-label="' + esc(t('ad.k_files') + ' ' + sz(fS) + ', ' + t('ad.k_trash') + ' ' + sz(tS) + ', ' + t('ad.k_other') + ' ' + sz(other) + ', ' + t('ad.k_free') + ' ' + sz(free)) + '"><i class="f" style="width:' + pct(fS) + '%"></i><i class="t" style="width:' + pct(tS) + '%"></i><i class="o" style="width:' + pct(other) + '%"></i></div>';
+    var leg = '<div class="au-leg"><div class="f"><span class="k">' + t('ad.k_files') + '</span><b>' + sz(fS) + '</b></div><div class="t"><span class="k">' + t('ad.k_trash') + '</span><b>' + sz(tS) + '</b></div><div class="o"><span class="k">' + t('ad.k_other') + '</span><b>' + sz(other) + '</b></div><div class="z"><span class="k">' + t('ad.k_free') + '</span><b>' + sz(free) + '</b></div></div>';
+    return '<section aria-labelledby="as"><div class="group-label" id="as">' + t('ad.storage') + '</div><div class="au-stor">' + (low ? '<div class="au-note" role="status">' + I('alert', 20) + '<div class="grow">' + t('ad.low') + '</div></div>' : '') + big + bar + leg + '</div></section>';
+  }
+  function chip(m) {
+    if (m.me) return '<span class="chip">' + t('ad.you') + '</span>';
+    return { pending: '<span class="chip warn">' + I('clock', 13) + t('ad.pending') + '</span>', rejected: '<span class="chip err">' + I('x', 13) + t('ad.rejected') + '</span>', deleted: '<span class="chip">' + I('trash', 13) + t('ad.deleted') + '</span>' }[m.st] || '';
+  }
+  function avatar(m, i) { var c = COLORS[i % COLORS.length]; return '<span class="avatar" aria-hidden="true" style="background:linear-gradient(160deg,' + c + ')">' + esc(Array.from(m.name)[0]) + '</span>'; }
+  function row(m) {
+    var i = MEM0.map(function (x) { return x.id; }).indexOf(m.id), ds = m.d ? dt(m.d[0], m.d[1]) : '', sub = '', mid = '', acts = '', inl = false;
+    var more = '<button class="ibtn" data-act="menu" data-id="' + m.id + '" aria-haspopup="menu" aria-label="' + esc(t('ad.more', { name: m.name })) + '">' + I('more', 20) + '</button>';
+    if (m.st === 'pending') { sub = t('ad.requested', { d: ds }); acts = '<button class="btn primary" data-act="approve" data-id="' + m.id + '">' + t('ad.approve') + '</button><button class="btn plain" data-act="reject" data-id="' + m.id + '">' + t('ad.reject') + '</button>'; inl = true; }
+    else if (m.st === 'rejected') { sub = t('ad.rejected_on', { d: ds }); acts = '<button class="btn tint" data-act="approve" data-id="' + m.id + '">' + t('ad.approve') + '</button>' + more; }
+    else {
+      if (m.st === 'deleted') { sub = m.keep ? t('ad.deleted_keep', { d: ds, u: dt(m.u[0], m.u[1]) }) : t('ad.deleted_gone', { d: ds }); acts = '<button class="btn tint" data-act="restore" data-id="' + m.id + '">' + t('restore') + '</button>' + (m.keep ? more : ''); }
+      else { sub = t('ad.n_files', { n: num(m.n) }) + (m.trash ? ' · ' + t('ad.trash_sz', { size: sz(m.trash) }) : ''); acts = more; }
+      if (m.st === 'deleted' && !m.keep) mid = '';
+      else { var used = (m.files || 0) + (m.trash || 0); mid = '<div class="au-mb"><div class="sz"><b>' + sz(used) + '</b><span>' + (used / DRIVE.total * 100 < 1 ? '< 1%' : Math.round(used / DRIVE.total * 100) + '%') + '</span></div><div class="au-bar" role="img" aria-label="' + esc(t('ad.bar_label', { name: m.name, used: sz(used), files: sz(m.files || 0), trash: sz(m.trash || 0) })) + '"><i class="f" style="width:' + pct(m.files || 0) + '%"></i><i class="t" style="width:' + pct(m.trash || 0) + '%"></i></div></div>'; }
+    }
+    if (m.st === 'deleted' && m.keep) sub += ' · ' + t('ad.n_files', { n: num(m.n) });
+    return '<div class="au-row' + (m.st === 'deleted' || m.st === 'rejected' ? ' gone' : '') + '" data-ctx="' + m.id + '" role="group" aria-label="' + esc(m.name + ', ' + (m.st === 'approved' ? t('ad.members') : t('ad.' + (m.st === 'pending' ? 'pending' : m.st)))) + '">' + avatar(m, i) + '<div class="mid"><div class="nm"><span class="trunc">' + esc(m.name) + '</span>' + chip(m) + '</div><div class="sub">' + sub + '</div></div>' + (mid || '<span></span>') + '<div class="au-acts' + (inl ? ' inl' : '') + '">' + acts + '</div></div>';
+  }
+  function refusal() {
+    var v = ST.view;
+    if (v === 'remote') return '<div class="state" role="status"><div class="big warn">' + I('shield', 44) + '</div><h2>' + t('ad.remote_t') + '</h2><p>' + t('ad.remote_x') + '</p><p class="au-fine num">' + t('ad.remote_ip', { ip: '203.0.113.24' }) + '</p><div class="au-tg" style="margin-top:10px"><a class="btn primary" href="#/admin?s=remote" data-act="help">' + I('info', 16) + t('ad.help') + '</a><button class="btn plain" data-act="again">' + t('retry') + '</button></div></div>';
+    return '<div class="state" role="status"><div class="big gray">' + I('lock', 44) + '</div><h2>' + t('ad.off_t') + '</h2><p>' + t('ad.off_x') + '</p><div class="au-code" style="width:min(360px,100%)"><span>ADMIN_PASSWORD=…</span><button class="btn text" data-act="copycode">' + t('copy') + '</button></div><div class="au-tg" style="margin-top:10px"><a class="btn primary" href="#/admin?s=off" data-act="help">' + I('info', 16) + t('ad.help') + '</a></div></div>';
+  }
+  function gate() {
+    return '<div class="state" style="padding-top:40px"><div class="big">' + I('shield', 44) + '</div><h2>' + t('pw.title') + '</h2><p>' + t('pw.x_admin') + '</p><form data-form="gate" style="display:grid;gap:10px;width:min(340px,100%);margin-top:6px"><input class="input" type="password" autocomplete="off" aria-label="' + t('pw.title') + '" placeholder="' + t('password') + '"' + (ST.pwErr ? ' aria-invalid="true"' : '') + ' required><button class="btn primary lg block" type="submit">' + t('pw.go') + '</button></form>' + (ST.pwErr ? '<p class="hint err" role="alert">' + I('alert', 16) + t('pw.wrong') + '</p>' : '') + '<p class="au-fine" style="margin-top:6px">' + t('pw.ask') + '</p></div>';
+  }
+  function adminPage() {
+    var v = ST.view, body = '', top = '<div class="au-top"><h1 class="h1">' + t('nav.admin') + '</h1>' + (ST.unlocked && ['remote', 'off', 'locked'].indexOf(v) < 0 ? '<button class="btn plain" data-act="lock">' + I('lock', 16) + t('ad.lock') + '</button>' : '') + '</div>';
+    if (v === 'locked' || !ST.unlocked) body = gate();
+    else if (v === 'remote' || v === 'off') body = refusal();
+    else if (v === 'loading') body = '<div role="status" aria-label="' + t('loading') + '" style="display:grid;gap:28px"><div class="au-stor"><div class="au-sk" style="width:40%;height:34px"></div><div class="au-sk" style="height:16px"></div></div><div class="cell-list">' + [0, 1, 2, 3].map(function () { return '<div class="au-row"><span class="au-sk" style="width:40px;height:40px;border-radius:50%"></span><div style="display:grid;gap:8px"><div class="au-sk" style="width:50%"></div><div class="au-sk" style="width:35%;height:13px"></div></div><div class="au-sk"></div><span></span></div>'; }).join('') + '</div></div>';
+    else if (v === 'error') body = '<div class="state" role="alert"><div class="big err">' + I('alert', 44) + '</div><h2>' + t('ad.err') + '</h2><p>' + t('ad.err_x') + '</p><button class="btn primary" data-act="again">' + t('retry') + '</button></div>';
+    else {
+      var pend = ST.mem.filter(function (m) { return m.st === 'pending'; }), act = sortList(ST.mem.filter(function (m) { return m.st === 'approved'; })), ina = ST.mem.filter(function (m) { return m.st === 'rejected' || m.st === 'deleted'; });
+      ina.sort(function (a, b) { return (a.st === 'deleted' ? 0 : 1) - (b.st === 'deleted' ? 0 : 1); });
+      var sortLbl = { used: t('ad.s_used'), name: t('ad.s_name'), files: t('ad.s_files') }[ST.sort];
+      body = stor() +
+        (pend.length ? '<section aria-labelledby="aw"><div class="group-label" id="aw">' + t('ad.waiting') + ' · ' + pend.length + '</div><div class="cell-list">' + pend.map(row).join('') + '</div></section>' : '') +
+        '<section aria-labelledby="am"><div class="au-gl"><div class="group-label" id="am">' + t('ad.members') + ' · ' + act.length + '</div><button class="btn text" data-act="sortmenu" aria-haspopup="menu">' + I('sort', 16) + t('ad.sort') + ': ' + sortLbl + I('chevD', 14) + '</button></div><div class="cell-list">' + act.map(row).join('') + '</div></section>' +
+        (ina.length ? '<details class="au-more" open><summary>' + I('chevR', 14) + t('ad.inactive') + ' · ' + ina.length + '</summary><div class="cell-list">' + ina.map(row).join('') + '</div></details>' : '');
+    }
+    return shell('admin', bar(t('nav.admin')), '<div class="page wide">' + top + body + '</div>', dialogs() + menuHTML());
+  }
+
+  /* ---------- menus, dialogs, toast ---------- */
+  function menuHTML() {
+    var m = ST.menu; if (!m) return '';
+    var items = '';
+    if (m.sort) items = [['used', 'ad.s_used'], ['files', 'ad.s_files'], ['name', 'ad.s_name']].map(function (x) { return '<button role="menuitemradio" aria-checked="' + (ST.sort === x[0]) + '" data-act="sort" data-v="' + x[0] + '"><span style="width:16px;display:inline-grid">' + (ST.sort === x[0] ? I('check', 16) : '') + '</span>' + t(x[1]) + '</button>'; }).join('');
+    else {
+      var x = mem(m.id); if (!x) return '';
+      var live = x.st === 'approved';
+      if (live) items += '<button role="menuitem" data-act="reset" data-id="' + x.id + '">' + I('key', 18) + t('ad.reset') + '</button>';
+      if (live && x.chat) items += '<button role="menuitem" data-act="unlink" data-id="' + x.id + '">' + I('link', 18) + t('ad.unlink') + '</button>';
+      if ((live && x.trash > 0) || x.st === 'deleted' && x.keep) items += '<button role="menuitem" class="dng" data-act="purge" data-id="' + x.id + '">' + I('trash', 18) + (x.st === 'deleted' ? t('ad.erase') : t('ad.empty_trash')) + '</button>';
+      if (x.st === 'rejected') items += '<button role="menuitem" data-act="approve" data-id="' + x.id + '">' + I('check', 18) + t('ad.approve') + '</button>';
+      if (x.st !== 'deleted') items += '<hr>' + (x.me ? '<button role="menuitem" class="dng" disabled aria-disabled="true" style="opacity:.45;height:auto;min-height:36px;padding:8px 10px;align-items:flex-start">' + I('trash', 18) + '<span style="text-align:start">' + t('ad.delete') + '<br><small style="font-size:12px;color:var(--text-2)">' + t('ad.delete_self') + '</small></span></button>' : '<button role="menuitem" class="dng" data-act="delete" data-id="' + x.id + '">' + I('user', 18) + t('ad.delete') + '</button>');
+    }
+    return '<div class="menu" role="menu" data-menu style="left:' + (ST.menuPos ? ST.menuPos.x : 40) + 'px;top:' + (ST.menuPos ? ST.menuPos.y : 200) + 'px;width:' + (m.sort ? 220 : 270) + 'px">' + items + '</div>';
+  }
+  function dlgWrap(title, inner, actions, k) { return '<div class="scrim" data-scrim><div class="dialog ' + (k || '') + '" role="' + (k === 'alert' ? 'alertdialog' : 'dialog') + '" aria-modal="true" aria-labelledby="dt"><span class="grab"></span><h2 id="dt">' + title + '</h2>' + inner + '<div class="row-end">' + actions + '</div></div></div>'; }
+  function dialogs() {
+    var d = ST.dlg; if (!d) return toastHTML() + overlay();
+    var out = '', x;
+    if (d.type === 'confirm') out = dlgWrap(t('up.confirm_t', { v: V1 }), '<p>' + t('up.confirm_x') + '</p>', '<button class="btn plain" data-af data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" data-act="install">' + t('up.install_short') + '</button>');
+    else if (d.type === 'pw') out = dlgWrap(t('pw.title'), '<p>' + t(d.for === 'force' ? 'pw.x_force' : d.for === 'admin' ? 'pw.x_admin' : 'pw.x_settings') + '</p><form data-form="pw" id="pwf"><div class="field"><input class="input" type="password" autocomplete="off" data-af aria-label="' + t('pw.title') + '" placeholder="' + t('password') + '"' + (ST.pwErr ? ' aria-invalid="true"' : '') + '>' + (ST.pwErr ? '<p class="hint err" role="alert">' + I('alert', 16) + t('pw.wrong') + '</p>' : '') + '</div></form><p class="au-fine">' + t('pw.ask') + '</p>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" type="submit" form="pwf">' + t('pw.go') + '</button>');
+    else if (d.type === 'force') out = dlgWrap(t('up.force_t'), '<div class="phase" style="background:var(--warn-bg);color:var(--warn);padding:14px">' + I('alert', 22) + '<span>' + t('up.force_x', { n: ST.busyN }) + '</span></div>', '<button class="btn danger-fill" data-act="forceinstall">' + t('up.force_go') + '</button><button class="btn plain" data-af data-act="closedlg">' + t('cancel') + '</button>', 'alert');
+    else if (d.type === 'del') { x = mem(d.id); out = dlgWrap(t('ad.del_t', { name: esc(x.name) }), '<ul class="au-eff"><li>' + I('lock', 20) + '<span>' + t('ad.del_1', { name: esc(x.name) }) + '</span></li><li>' + I('trash', 20) + '<span>' + t('ad.del_2', { n: num(x.n), size: sz(x.files) }) + '</span></li><li>' + I('share', 20) + '<span>' + t('ad.del_3') + '</span></li></ul><p class="small">' + t('ad.del_foot', { name: esc(x.name), u: dt(12, 27) }) + '</p>', '<button class="btn plain" data-af data-act="closedlg">' + t('cancel') + '</button><button class="btn danger-fill" data-act="dodelete" data-id="' + x.id + '">' + t('ad.del_go') + '</button>'); }
+    else if (d.type === 'purge') { x = mem(d.id); var del = x.st === 'deleted', ok = ST.typed.trim().toLowerCase() === x.name.toLowerCase(); out = dlgWrap(t(del ? 'ad.purge_t' : 'ad.trash_t', { name: esc(x.name) }), '<div class="phase" style="background:var(--err-bg);color:var(--err);padding:14px">' + I('alert', 22) + '<span>' + t('ad.purge_x', { size: sz(x.trash), n: num(x.n) }) + '</span></div><p class="small">' + t(del ? 'ad.purge_del' : 'ad.purge_act') + '</p><div class="field"><label for="typed">' + t('ad.type_to', { name: '<span class="au-typed">' + esc(x.name) + '</span>' }) + '</label><input id="typed" class="input" data-af data-typed autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(ST.typed) + '"></div>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn danger-fill" id="purgego" data-act="dopurge" data-id="' + x.id + '"' + (ok ? '' : ' disabled') + '>' + t('ad.purge_go') + '</button>'); }
+    else if (d.type === 'reset') { x = mem(d.id); out = dlgWrap(t('ad.reset_t', { name: esc(x.name) }), '<p class="small">' + t('ad.reset_x') + '</p>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" data-act="closedlg">' + t('ad.reset_go') + '</button>'); }
+    return out + toastHTML() + overlay();
+  }
+  function toastHTML() { var o = ST.toast; return o ? '<div class="toast" role="status">' + esc(o.msg) + (o.act ? '<button class="btn" data-act="' + o.act + '" data-id="' + (o.id || '') + '">' + t('undo') + '</button>' : '') + '</div>' : ''; }
+  function overlay() {
+    if (R.name === 'update' && ST.phase === 'reconnecting') return '<div class="updating" role="status" aria-live="polite"><div class="box"><span class="logo" style="width:72px;height:72px;border-radius:20px">' + I('cloud', 40) + '</span><h2>' + t('up.reconnect') + '</h2><p style="font-size:16px;color:var(--text-2)">' + t('up.reconnect_x') + '</p><div class="indet"></div><span class="small num">' + t('up.retry_in', { s: ST.retry }) + '</span></div></div>';
+    return '';
+  }
+
+  /* ---------- flow: install animation ---------- */
+  function startInstall() {
+    ST.dlg = null; ST.phase = 'downloading'; ST.pct = 0; ST.by = null;
+    clearInterval(timers.dl); timers.dl = setInterval(function () { ST.pct = Math.min(ST.pct + 5, 100); if (ST.pct >= 100) { clearInterval(timers.dl); setTimeout(function () { ST.phase = 'installing'; render(); timers.a = setTimeout(function () { ST.phase = 'restarting'; render(); timers.b = setTimeout(function () { ST.phase = 'reconnecting'; startReconnect(); render(); }, 1400); }, 1600); }, 300); } render(); }, 160);
+  }
+  function startReconnect() { ST.retry = 8; clearInterval(timers.rc); timers.rc = setInterval(function () { ST.retry--; if (ST.retry <= 0) { clearInterval(timers.rc); ST.phase = 'done'; } render(); }, 700); }
+
+  /* ---------- render and events ---------- */
+  function render() {
+    var typedKeep = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute('data-typed');
+    var sc = stage.querySelector('.content'), top = sc ? sc.scrollTop : 0;
+    stage.innerHTML = R.name === 'admin' ? adminPage() : R.name === 'settings' ? settingsPage() : updPage();
+    var c = stage.querySelector('.content'); if (c) c.scrollTop = top;
+    var af = stage.querySelector('[data-af]'); if (af && !ST.noFocus) { af.focus(); if (typedKeep || af.hasAttribute('data-typed')) { var l = af.value.length; af.setSelectionRange(l, l); } }
+    document.title = (R.name === 'admin' ? t('nav.admin') : R.name === 'settings' ? t('nav.settings') : t('up.title')) + ' · Cloud Home';
+    if (ST.menu && !ST.menuPos && !ST.menu.placed) { placeMenu(); }
+  }
+  function placeMenu() {
+    var sr = stage.getBoundingClientRect(), btn = ST.menu.sort ? stage.querySelector('[data-act=sortmenu]') : stage.querySelector('[data-act=menu][data-id="' + ST.menu.id + '"]'), w = ST.menu.sort ? 220 : 270;
+    var x = 40, y = 200; if (btn) { var r = btn.getBoundingClientRect(); x = ST.menu.sort ? r.left - sr.left : r.right - sr.left - w; y = r.bottom - sr.top + 4; }
+    x = Math.max(8, Math.min(x, sr.width - w - 8)); if (y > sr.height - 300) y = Math.max(8, (btn ? btn.getBoundingClientRect().top - sr.top : y) - (ST.menu.sort ? 150 : 230));
+    ST.menuPos = { x: x, y: y }; render();
+  }
+  function closeLayer() { if (ST.dlg) { ST.dlg = null; ST.typed = ''; ST.pwErr = false; } else if (ST.menu) { ST.menu = null; ST.menuPos = null; } else return false; return true; }
+  function openMenu(id, sort) { ST.menu = sort ? { sort: true } : { id: id }; ST.menuPos = null; render(); }
+  stage.addEventListener('click', function (e) {
+    var sc = e.target.closest('[data-scrim]');
+    if (sc && e.target === sc) { var d = ST.dlg; if (d && d.type === 'pw' && d.dirty) return; closeLayer(); return render(); }
+    if (ST.menu && !e.target.closest('[data-menu]') && !e.target.closest('[data-act=menu],[data-act=sortmenu]')) { ST.menu = null; ST.menuPos = null; render(); }
+    var b = e.target.closest('[data-act]'); if (!b) return; var a = b.getAttribute('data-act'), id = b.getAttribute('data-id'), v = b.getAttribute('data-v');
+    if (a === 'noop' || a === 'help') { e.preventDefault(); showToast({ msg: ['Opens the setup help page', '会打开设置帮助页面', '會開啟設定說明頁面'][LI[set.lang]] }); return render(); }
+    if (a === 'menu') { return openMenu(id); }
+    if (a === 'sortmenu') { return openMenu(null, true); }
+    if (a === 'sort') { ST.sort = v; ST.menu = null; ST.menuPos = null; return render(); }
+    ST.menu = ST.menu && ['delete', 'purge', 'reset', 'unlink', 'approve', 'restore'].indexOf(a) >= 0 ? null : ST.menu; ST.menuPos = null;
+    switch (a) {
+      case 'closedlg': closeLayer(); break;
+      case 'check': ST.phase = 'checking'; clearTimeout(timers.chk); timers.chk = setTimeout(function () { ST.phase = 'available'; render(); }, 1400); break;
+      case 'ask-install': ST.dlg = { type: 'confirm' }; break;
+      case 'install': startInstall(); break;
+      case 'force-ask': ST.dlg = ST.unlocked ? { type: 'force' } : { type: 'pw', for: 'force' }; break;
+      case 'forceinstall': startInstall(); break;
+      case 'unlock-settings': ST.dlg = { type: 'pw', for: 'settings' }; break;
+      case 'relock': case 'lock': ST.unlocked = false; if (R.name === 'admin') { ST.view = 'locked'; showToast({ msg: t('ad.locked_toast') }); } break;
+      case 'mode': ST.mode = v; showToast({ msg: t('up.saved') }); break;
+      case 'channel': ST.channel = v; showToast({ msg: t('up.saved') }); break;
+      case 'reload': location.reload(); break;
+      case 'again': ST.view = 'populated'; break;
+      case 'copycode': showToast({ msg: t('copied') }); break;
+      case 'approve': var m1 = mem(id); m1.st = 'approved'; m1.files = 0; m1.trash = 0; m1.n = 0; m1.chat = false; showToast({ msg: t('ad.approved_toast', { name: m1.name }) }); break;
+      case 'reject': mem(id).st = 'rejected'; mem(id).d = [12, 20]; showToast({ msg: t('ad.rejected_toast', { name: mem(id).name }) }); break;
+      case 'delete': ST.dlg = { type: 'del', id: id }; break;
+      case 'dodelete': var m2 = mem(id); setStatus(id, 'deleted'); ST.dlg = null; showToast({ msg: t('ad.deleted_toast', { name: m2.name }), act: 'undo-del', id: id }); break;
+      case 'undo-del': case 'restore': var m3 = mem(id); restoreMember(m3); ST.toast = null; showToast({ msg: t('ad.restored_toast', { name: m3.name }) }); break;
+      case 'purge': ST.dlg = { type: 'purge', id: id }; ST.typed = ''; break;
+      case 'dopurge': var m4 = mem(id), freed = m4.trash; m4.trash = 0; if (m4.st === 'deleted') { m4.keep = false; m4.n = 0; } ST.dlg = null; ST.typed = ''; showToast({ msg: t('ad.purged_toast', { size: sz(freed) }) }); break;
+      case 'reset': ST.dlg = { type: 'reset', id: id }; break;
+      case 'unlink': showToast({ msg: ['Chat link removed for ', '已移除聊天连接：', '已移除聊天連接：'][LI[set.lang]] + mem(id).name }); mem(id).chat = false; break;
+    }
+    render();
+  });
+  function restoreMember(m) { if (m.prev) { m.files = m.prev.files; m.trash = m.prev.trash; m.keep = m.prev.keep; m.prev = null; } else if (m.keep) { m.files = m.trash; m.trash = 0; } m.st = 'approved'; }
+  stage.addEventListener('contextmenu', function (e) { var r = e.target.closest('[data-ctx]'); if (!r) return; e.preventDefault(); var id = r.getAttribute('data-ctx'), x = mem(id); if (x.st === 'pending') return; ST.menu = { id: id }; ST.menuPos = null; var sr = stage.getBoundingClientRect(); render(); var w = 270; ST.menuPos = { x: Math.max(8, Math.min(e.clientX - sr.left, sr.width - w - 8)), y: Math.min(e.clientY - sr.top, sr.height - 280) }; render(); });
+  stage.addEventListener('input', function (e) { if (e.target.hasAttribute('data-typed')) { ST.typed = e.target.value; var x = mem(ST.dlg.id), ok = ST.typed.trim().toLowerCase() === x.name.toLowerCase(); var g = document.getElementById('purgego'); if (g) g.disabled = !ok; } });
+  stage.addEventListener('submit', function (e) {
+    e.preventDefault(); var f = e.target.getAttribute('data-form'), val = e.target.querySelector('input').value;
+    if (val.toLowerCase() === 'wrong' || val === '') { ST.pwErr = true; return render(); }
+    ST.pwErr = false; var d = ST.dlg; ST.unlocked = true; ST.dlg = null;
+    if (f === 'gate') ST.view = 'populated';
+    if (d && d.type === 'pw' && d.for === 'admin') ST.view = 'populated';
+    if (d && d.for === 'force') ST.dlg = { type: 'force' };
+    render();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && closeLayer()) { e.preventDefault(); render(); }
+    if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-typed')) e.preventDefault();
+  });
+  stage.addEventListener('scroll', function () { if (ST.menu) { ST.menu = null; ST.menuPos = null; render(); } }, true);
+  window.addEventListener('hashchange', function () { R = parse(); init(); render(); });
+  window.addEventListener('pagehide', clearTimers);
+
+  /* ---------- review dock (mockup chrome, not product) ---------- */
+  var DOCK = [
+    ['System Update (R-111), a member', [['Up to date', 'update?s=current'], ['Checking', 'update?s=checking'], ['Update available', 'update?s=available'], ['Confirm install', 'update?s=available&d=confirm'], ['Downloading', 'update?s=downloading'], ['Installing', 'update?s=installing'], ['Restarting', 'update?s=restarting'], ['Updating, reconnecting', 'update?s=reconnecting'], ['Updated', 'update?s=done'], ['Failed, rolled back', 'update?s=failed'], ['Someone else installing', 'update?s=other'], ['Transfers running', 'update?s=busy'], ['Install anyway: password', 'update?s=busy&d=force'], ['Install anyway: confirm', 'update?s=busy&d=force-go'], ['Settings locked: password', 'update?s=available&d=unlock'], ['Wrong password', 'update?s=available&d=unlock-wrong'], ['Settings unlocked', 'update?s=available&u=1'], ['Can’t check', 'update?s=error'], ['Updates off', 'update?s=off'], ['Loading', 'update?s=loading'], ['Offline', 'update?s=available&off=1'], ['Phone entry: Settings', 'settings']]],
+    ['Administration (R-112)', [['Locked', 'admin?s=locked'], ['Password sheet', 'admin?s=locked&d=unlock'], ['Members and storage', 'admin?s=populated'], ['Low free space', 'admin?s=low'], ['Sort menu', 'admin?s=populated&sortmenu=1'], ['Member menu', 'admin?s=populated&m=ming'], ['Own account', 'admin?s=populated&d=delete-self'], ['Deleted member menu', 'admin?s=populated&m=tom'], ['Delete Member', 'admin?s=populated&d=delete'], ['Deleted, with Undo', 'admin?s=populated&d=deleted-toast'], ['Erase files (deleted)', 'admin?s=populated&d=purge'], ['Empty Trash (active)', 'admin?s=populated&d=purge-active'], ['Reset link', 'admin?s=populated&d=reset'], ['Loading', 'admin?s=loading'], ['Load error', 'admin?s=error'], ['Offline', 'admin?s=offline'], ['Refused: not on home network', 'admin?s=remote'], ['Refused: no admin password', 'admin?s=off']]]
+  ];
+  function paintDock() {
+    var d = document.getElementById('dock'), cur = location.hash.replace(/^#\//, '');
+    d.innerHTML = '<div><h3>Language</h3><div class="row">' + LANGS.map(function (l) { return '<button class="pill" lang="' + l[0] + '" data-d="lang" data-v="' + l[0] + '" aria-pressed="' + (set.lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div><h3>Appearance</h3><div class="row">' + [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (x) { return '<button class="pill" data-d="theme" data-v="' + x[0] + '" aria-pressed="' + (set.theme === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div><h3>Device frame</h3><div class="row">' + [['auto', 'Window'], ['phone', 'Phone 390'], ['tablet', 'Tablet 834']].map(function (x) { return '<button class="pill" data-d="dev" data-v="' + x[0] + '" aria-pressed="' + (set.dev === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      DOCK.map(function (g) { return '<div><h3>' + g[0] + '</h3><div class="row">' + g[1].map(function (i) { return '<a class="pill" href="#/' + i[1] + '" aria-current="' + (cur === i[1]) + '">' + i[0] + '</a>'; }).join('') + '</div></div>'; }).join('') +
+      '<p class="dock-note">Mockup chrome, not part of the product. Sample data only. Any password unlocks except “wrong”. The wide sidebar links to the app mockup for the other screens.</p>';
+    var b = document.getElementById('dock-btn'); b.innerHTML = I('sliders', 16) + 'Review'; b.setAttribute('aria-expanded', !d.hidden);
+  }
+  document.getElementById('dock-btn').addEventListener('click', function () { var d = document.getElementById('dock'); d.hidden = !d.hidden; paintDock(); });
+  document.getElementById('dock').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-d]'); if (!b) return; var k = b.getAttribute('data-d'), v = b.getAttribute('data-v');
+    if (k === 'lang') { set.lang = v; put('lang', v); document.documentElement.lang = v; }
+    if (k === 'theme') { set.theme = v; put('theme', v); document.documentElement.setAttribute('data-theme', v === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v); }
+    if (k === 'dev') { set.dev = v; put('dev', v); wrap.setAttribute('data-dev', v); ST.menuPos = null; }
+    render(); paintDock(); var again = document.querySelector('#dock [data-d="' + k + '"][data-v="' + v + '"]'); if (again) again.focus();
+  });
+  wrap.setAttribute('data-dev', set.dev);
+  if (!location.hash) location.hash = H('update?s=available');
+  R = parse(); init(); render(); paintDock();
+})();
+</script>
+</body>
+</html>

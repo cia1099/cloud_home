@@ -9,6 +9,7 @@ One source for UI wording, shared with the frontend engineer. Add a term here be
 | A. Report site | `manager-site/` (public report site, R-001) | English, 简体中文 only |
 | B, C, D | the web app in `ui/` (R-005, R-006 to R-013, R-062): the first, shorter draft | English, 简体中文, 繁體中文 |
 | **E** | **the web app: the complete string table of the R-002 screens, same keys as `design/mockups/app/assets/i18n.js`. Where E and B/C/D differ, E wins** (it was written against the real screens) | English, 简体中文, 繁體中文 |
+| **K** | System Update and Administration (R-111, R-112): `design/mockups/admin-update.html` | English, 简体中文, 繁體中文 |
 | **J** | Photos by place and map and the marquee selection (R-099, R-098): `design/mockups/media/assets/map-i18n.js` | English, 简体中文, 繁體中文 |
 
 Rules
@@ -1351,3 +1352,163 @@ Keys `split.*` of `map-i18n.js`. Taiwan wording is written, not converted: 選�
 | sel.hint_slide_items | Slide across items to select more | 滑过项目即可继续选择 | 滑過項目即可繼續選取 |
 
 Shown once per device on touch after the first press-and-hold select (`sel.hint_slide` in Photos and the Map grid, `sel.hint_slide_items` in Drive). Longest: the English string, about 250 px at 15 px, fits one line on a 390 px phone with the close button.
+
+## K. System Update and Administration (R-111, R-112)
+
+Source: `design/mockups/admin-update.html` (every key below is in its `K` table). Spec: `design/admin-update-spec.md`. Reused unchanged from earlier tables: `restore`, `undo`, `cancel`, `retry`, `reload`, `approval.*`, `cs.ad.*` (reset link dialog), `admin.acct.unlink*` (chat link). Taiwan terms: 儲存空間, 磁碟, 檔案, 垃圾桶, 核准, 還原, 復原, 設定說明, 管理員密碼, 解鎖, 鎖定. Longest strings to test at 390 px in each language: `up.busy_x`, `ad.remote_x`, `ad.off_x`, `ad.del_foot`, `ad.deleted_gone`, `ad.purge_x`, `up.keep`, and the member name "Alexandria Konstantinopoulou-Papadimitriou".
+
+| Key | English | 简体中文 | 繁體中文 | Note |
+|---|---|---|---|---|
+| nav.files | Files | 文件 | 檔案 |  |
+| nav.shared | Shared | 已分享 | 已分享 |  |
+| nav.trash | Trash | 回收站 | 垃圾桶 |  |
+| nav.storage | Storage | 存储空间 | 儲存空間 |  |
+| nav.settings | Settings | 设置 | 設定 |  |
+| nav.system | System | 系统 | 系統 | Group label above System Update and Administration |
+| nav.update | System Update | 系统更新 | 系統更新 | Sidebar (Drive mode), Settings > System on phone; TW 系統更新 (iOS TW says 軟體更新, kept for the older admin card `software_update`, now removed) |
+| nav.admin | Administration | 管理 | 管理 |  |
+| nav.sidebar | Sidebar | 侧边栏 | 側邊欄 |  |
+| nav.main | Main navigation | 主导航 | 主要導覽 |  |
+| update_dot | Update available | 有可用更新 | 有可用的更新 |  |
+| cancel | Cancel | 取消 | 取消 |  |
+| done | Done | 完成 | 完成 |  |
+| retry | Try Again | 重试 | 重試 |  |
+| undo | Undo | 撤销 | 復原 |  |
+| restore | Restore | 恢复 | 還原 |  |
+| copy | Copy | 复制 | 複製 |  |
+| copied | Copied | 已复制 | 已複製 |  |
+| loading | Loading… | 正在载入… | 載入中… |  |
+| password | Password | 密码 | 密碼 |  |
+| reload | Reload | 重新载入 | 重新載入 |  |
+| offline_short | Offline. Changes will wait. | 无网络连接，更改将等待。 | 沒有網路連線，變更會等待。 |  |
+| up.title | System Update | 系统更新 | 系統更新 |  |
+| up.uptodate | Cloud Home is up to date | Cloud Home 已是最新版本 | Cloud Home 已是最新版本 |  |
+| up.version_checked | Version {v} · Last checked {t} | 版本 {v} · 上次检查：{t} | 版本 {v} ・ 上次檢查：{t} |  |
+| up.check | Check for Updates | 检查更新 | 檢查更新 |  |
+| up.checking | Checking for updates… | 正在检查更新… | 正在檢查更新… |  |
+| up.checking_x | You have version {v}. | 当前版本 {v}。 | 目前版本 {v}。 |  |
+| up.avail | Cloud Home {v} is ready to install | Cloud Home {v} 可供安装 | Cloud Home {v} 可供安裝 |  |
+| up.avail_x | You have version {v}. | 当前版本 {v}。 | 目前版本 {v}。 |  |
+| up.install | Install Update | 安装更新 | 安裝更新 |  |
+| up.whats_new | What’s New | 更新内容 | 更新內容 |  |
+| up.notes_link | Read the Release Notes | 查看发行说明 | 查看版本資訊 |  |
+| up.covers | One version covers the server and this web app. Both update together. | 服务器与此网页应用是同一个版本，会一起更新。 | 伺服器與這個網頁 App 是同一個版本，會一併更新。 |  |
+| up.last | Last update installed by {name} on {date}. | 上次更新由 {name} 于 {date} 安装。 | 上次更新由 {name} 於 {date} 安裝。 |  |
+| up.confirm_t | Install {v} now? | 现在安装 {v}？ | 現在安裝 {v}？ |  |
+| up.confirm_x | Cloud Home restarts for about a minute, for everyone. No uploads or downloads are running right now. | Cloud Home 会重新启动，约需一分钟，所有成员都会受到影响。目前没有正在进行的上传或下载。 | Cloud Home 會重新啟動，約需一分鐘，所有成員都會受到影響。目前沒有進行中的上傳或下載。 |  |
+| up.install_short | Install | 安装 | 安裝 |  |
+| up.busy_t | Transfers are running | 正在传输文件 | 正在傳輸檔案 |  |
+| up.busy_x | {n} uploads or downloads are in progress. Install when they finish, so nobody loses work. | 有 {n} 个上传或下载正在进行。请等它们完成后再安装，以免任何人的传输中断。 | 有 {n} 個上傳或下載正在進行。請等它們完成後再安裝，以免任何人的傳輸中斷。 |  |
+| up.busy_force | Install Anyway… | 仍然安装… | 仍要安裝… | Shows a lock icon; opens the password sheet |
+| up.busy_force_hint | Needs the administrator password. | 需要管理员密码。 | 需要管理員密碼。 |  |
+| up.force_t | Install anyway? | 仍然安装？ | 要仍然安裝嗎？ |  |
+| up.force_x | {n} transfers are running. Installing will interrupt them. | 有 {n} 个传输正在进行，安装会中断它们。 | 有 {n} 個傳輸正在進行，安裝會中斷它們。 |  |
+| up.force_go | Install Anyway | 仍然安装 | 仍要安裝 |  |
+| up.dl | Downloading {pct}% | 正在下载 {pct}% | 正在下載 {pct}% |  |
+| up.ins | Verifying and installing | 正在验证并安装 | 正在驗證並安裝 |  |
+| up.rst | Restarting | 正在重新启动 | 正在重新啟動 |  |
+| up.working | Installing {v} | 正在安装 {v} | 正在安裝 {v} |  |
+| up.by | Started by {name} | 由 {name} 发起 | 由 {name} 啟動 |  |
+| up.keep | You can keep using Cloud Home until it restarts. If anything goes wrong, it goes back to the version that worked. | 重新启动之前你可以继续使用 Cloud Home。如果出现问题，会自动回到可正常运行的版本。 | 重新啟動之前你可以繼續使用 Cloud Home。若發生問題，會自動回到可正常運作的版本。 |  |
+| up.reconnect | Updating, reconnecting… | 正在更新，正在重新连接… | 正在更新，重新連線中… |  |
+| up.reconnect_x | Cloud Home is restarting with the new version. This usually takes under a minute. | Cloud Home 正在以新版本重新启动，通常不到一分钟。 | Cloud Home 正以新版本重新啟動，通常不到一分鐘。 |  |
+| up.retry_in | Trying again in {s} s | {s} 秒后重试 | {s} 秒後重試 |  |
+| up.done | Updated to {v} | 已更新到 {v} | 已更新至 {v} | TW 更新至 as in `phase.done` |
+| up.done_x | Installed by {name}. Reload to start using it. | 由 {name} 安装。重新载入即可开始使用。 | 由 {name} 安裝。重新載入即可開始使用。 |  |
+| up.fail | The update didn’t finish | 更新未能完成 | 更新未能完成 |  |
+| up.fail_x | Cloud Home went back to the version that worked. Nothing was lost. | Cloud Home 已回到可正常运行的旧版本，没有丢失任何内容。 | Cloud Home 已回到可正常運作的舊版本，沒有遺失任何內容。 |  |
+| up.err | Can’t check for updates | 无法检查更新 | 無法檢查更新 |  |
+| up.err_x | Cloud Home couldn’t reach the update server. Your files are fine. Try again in a moment. | Cloud Home 无法连接到更新服务器，你的文件不受影响。请稍后再试。 | Cloud Home 無法連線到更新伺服器，你的檔案不受影響。請稍後再試。 |  |
+| up.off | Updates are turned off | 更新已关闭 | 更新已關閉 |  |
+| up.off_x | This Cloud Home was set up without updates. Ask the administrator. | 这台 Cloud Home 设置为不接收更新。请联系管理员。 | 這台 Cloud Home 設定為不接收更新。請聯絡管理員。 |  |
+| up.offline_x | You’re offline. Check and Install are available again when the connection returns. | 你已离线。恢复连接后即可检查和安装。 | 你已離線。連線恢復後即可檢查與安裝。 |  |
+| up.settings | Update Settings | 更新设置 | 更新設定 |  |
+| up.mode | Update mode | 更新方式 | 更新方式 |  |
+| up.manual | Manual | 手动 | 手動 |  |
+| up.auto | Automatic | 自动 | 自動 |  |
+| up.window | Update window | 更新时段 | 更新時段 |  |
+| up.window_hint | Automatic updates only start in this window. | 自动更新只会在此时段开始。 | 自動更新只會在這個時段開始。 |  |
+| up.channel | Channel | 渠道 | 發行管道 | TW 發行管道 (as in the existing admin string) |
+| up.stable | Stable | 稳定版 | 穩定版 |  |
+| up.pre | Pre-release | 预发布版 | 預先發行版 |  |
+| up.channel_hint | Pre-release builds arrive sooner and may have rough edges. | 预发布版更早到达，但可能不够完善。 | 預先發行版較早推出，但可能不夠完善。 |  |
+| up.locked | Only the administrator can change these. | 只有管理员可以更改这些设置。 | 只有管理員可以變更這些設定。 |  |
+| up.unlock | Unlock… | 解锁… | 解鎖… |  |
+| up.unlocked | Unlocked in this tab | 已在此标签页解锁 | 已在此分頁解鎖 |  |
+| up.relock | Lock | 锁定 | 鎖定 |  |
+| up.saved | Saved | 已保存 | 已儲存 |  |
+| pw.title | Administrator Password | 管理员密码 | 管理員密碼 | Same words as the old `admin.gate.title` |
+| pw.x_settings | Enter it to change the update settings. Cloud Home stays unlocked in this tab until you lock it or close the tab. | 输入后即可更改更新设置。在你锁定或关闭此标签页之前，Cloud Home 会保持解锁。 | 輸入後即可變更更新設定。在你鎖定或關閉此分頁之前，Cloud Home 會保持解鎖。 |  |
+| pw.x_admin | Enter the administrator password to manage members and storage. Cloud Home stays unlocked in this tab until you lock it or close the tab. | 输入管理员密码即可管理成员和存储空间。在你锁定或关闭此标签页之前，Cloud Home 会保持解锁。 | 輸入管理員密碼即可管理成員與儲存空間。在你鎖定或關閉此分頁之前，Cloud Home 會保持解鎖。 |  |
+| pw.x_force | Enter it to install while transfers are running. | 输入后即可在传输进行时安装。 | 輸入後即可在傳輸進行時安裝。 |  |
+| pw.wrong | That password is not right. | 密码不正确。 | 密碼不正確。 |  |
+| pw.go | Unlock | 解锁 | 解鎖 |  |
+| pw.ask | Ask whoever set up Cloud Home for the administrator password. | 请向设置这台 Cloud Home 的人索取管理员密码。 | 請向設定這台 Cloud Home 的人索取管理員密碼。 |  |
+| ad.storage | Storage | 存储空间 | 儲存空間 |  |
+| ad.free_big | {free} free | 剩余 {free} | 剩餘 {free} |  |
+| ad.of | of {total} | 共 {total} | 共 {total} |  |
+| ad.k_files | Files | 文件 | 檔案 |  |
+| ad.k_trash | Trash | 回收站 | 垃圾桶 |  |
+| ad.k_other | Other on the drive | 磁盘上的其他内容 | 磁碟上的其他內容 | TW 磁碟 not 磁盤 |
+| ad.k_free | Free | 可用 | 可用 |  |
+| ad.low | Less than 10% of the drive is free. | 磁盘剩余空间不足 10%。 | 磁碟剩餘空間不足 10%。 |  |
+| ad.members | Members | 成员 | 成員 |  |
+| ad.waiting | Waiting for Approval | 等待批准 | 等待核准 |  |
+| ad.inactive | Rejected and Deleted | 已拒绝和已删除 | 已拒絕與已刪除 |  |
+| ad.sort | Sort by | 排序方式 | 排序方式 | Menu button label, then the chosen option |
+| ad.s_used | Storage Used | 已用空间 | 已用空間 |  |
+| ad.s_name | Name | 名称 | 名稱 |  |
+| ad.s_files | Number of Files | 文件数量 | 檔案數量 |  |
+| ad.you | You | 你 | 你 | Chip on the row of the signed-in account |
+| ad.pending | Pending | 待批准 | 待核准 |  |
+| ad.rejected | Rejected | 已拒绝 | 已拒絕 |  |
+| ad.deleted | Deleted | 已删除 | 已刪除 |  |
+| ad.n_files | {n} files | {n} 个文件 | {n} 個檔案 |  |
+| ad.trash_sz | Trash {size} | 回收站 {size} | 垃圾桶 {size} |  |
+| ad.bar_label | {name}: {used}, {files} in files and {trash} in Trash | {name}：{used}，文件 {files}，回收站 {trash} | {name}：{used}，檔案 {files}，垃圾桶 {trash} |  |
+| ad.requested | Requested {d} | {d} 申请 | {d} 申請 |  |
+| ad.rejected_on | Rejected {d} | {d} 已拒绝 | {d} 已拒絕 |  |
+| ad.deleted_keep | Deleted {d}. Files are kept until {u}. | {d} 删除。文件保留到 {u}。 | {d} 刪除。檔案保留至 {u}。 | {d} and {u} are short dates (Dec 20 / 12月20日) |
+| ad.deleted_gone | Deleted {d}. The files were removed, so restoring brings back an empty account. | {d} 删除。文件已清除，恢复后将得到一个空账户。 | {d} 刪除。檔案已清除，還原後會得到一個空的帳號。 |  |
+| ad.approve | Approve | 批准 | 核准 | Same as `approval.approve` (TW 核准) |
+| ad.reject | Reject | 拒绝 | 拒絕 | Same as `approval.reject` |
+| ad.more | More actions for {name} | {name} 的更多操作 | {name} 的更多動作 |  |
+| ad.reset | Create Reset Link… | 创建重设链接… | 建立重設連結… |  |
+| ad.unlink | Remove Chat Link | 移除聊天连接 | 移除聊天連接 |  |
+| ad.empty_trash | Empty Trash… | 清空回收站… | 清空垃圾桶… |  |
+| ad.erase | Erase Files Permanently… | 永久清除文件… | 永久清除檔案… | Only for a deleted member; for an active member the same action is `ad.empty_trash` |
+| ad.delete | Delete Member… | 删除成员… | 刪除成員… |  |
+| ad.delete_self | You can’t delete the account you’re signed in with. | 不能删除你当前登录的账户。 | 無法刪除你目前登入的帳號。 |  |
+| ad.no_trash | Trash is empty. | 回收站是空的。 | 垃圾桶是空的。 |  |
+| ad.del_t | Delete {name}? | 删除 {name}？ | 要刪除 {name} 嗎？ | Dialog title; the zh-Hant form uses 要…嗎？ like the other confirmations |
+| ad.del_1 | {name} can no longer sign in. | {name} 将无法再登录。 | {name} 將無法再登入。 |  |
+| ad.del_2 | {n} files ({size}) move to Trash and are removed for good after 7 days. | {n} 个文件（{size}）会移到回收站，7 天后永久删除。 | {n} 個檔案（{size}）會移到垃圾桶，7 天後永久刪除。 |  |
+| ad.del_3 | Their share links stop working, and come back if you restore the account. | 他们的分享链接会失效，恢复账户后自动重新生效。 | 他們的分享連結會失效，還原帳號後自動恢復。 |  |
+| ad.del_foot | You can restore {name} until {u}. After that the account still comes back, but empty. | 在 {u} 之前可以恢复 {name}；之后账户仍可恢复，但内容为空。 | 在 {u} 之前都可以還原 {name}；之後帳號仍可還原，但內容會是空的。 |  |
+| ad.del_go | Delete Member | 删除成员 | 刪除成員 |  |
+| ad.deleted_toast | {name} was deleted | 已删除 {name} | 已刪除 {name} |  |
+| ad.restored_toast | {name} was restored | 已恢复 {name} | 已還原 {name} |  |
+| ad.approved_toast | {name} was approved and can sign in now | 已批准 {name}，对方现在可以登录 | 已核准 {name}，對方現在可以登入 |  |
+| ad.rejected_toast | {name} was rejected | 已拒绝 {name} | 已拒絕 {name} |  |
+| ad.purge_t | Erase {name}’s files permanently? | 永久清除 {name} 的文件？ | 要永久清除 {name} 的檔案嗎？ |  |
+| ad.trash_t | Empty {name}’s Trash permanently? | 永久清空 {name} 的回收站？ | 要永久清空 {name} 的垃圾桶嗎？ |  |
+| ad.purge_x | This removes {size} ({n} files) from the drive right away. It can’t be undone. | 这会立即从磁盘上清除 {size}（{n} 个文件），无法撤销。 | 這會立即從磁碟上清除 {size}（{n} 個檔案），無法復原。 |  |
+| ad.purge_del | The account stays deleted. If you restore it later, it will be empty. | 账户仍保持已删除状态。之后恢复时，账户将是空的。 | 帳號仍維持已刪除狀態。之後還原時，帳號會是空的。 |  |
+| ad.purge_act | Their files in use are not touched. | 正在使用的文件不受影响。 | 使用中的檔案不受影響。 |  |
+| ad.type_to | Type {name} to confirm | 输入 {name} 以确认 | 輸入 {name} 以確認 |  |
+| ad.purge_go | Erase Permanently | 永久清除 | 永久清除 |  |
+| ad.purged_toast | Freed {size} | 已释放 {size} | 已釋放 {size} |  |
+| ad.reset_t | Create a reset link for {name}? | 为 {name} 创建重设链接？ | 要為 {name} 建立重設連結嗎？ |  |
+| ad.reset_x | You get a one-time link to pass on, for example in person. You never see or choose their password. | 你会得到一个一次性链接，可以当面转交。你不会看到，也不会设置对方的密码。 | 你會得到一個一次性連結，可以當面轉交。你不會看到，也不會設定對方的密碼。 |  |
+| ad.reset_go | Create Link | 创建链接 | 建立連結 |  |
+| ad.err | Couldn’t load the members | 无法载入成员 | 無法載入成員 |  |
+| ad.err_x | Your files are fine. Try again in a moment. | 你的文件不受影响，请稍后再试。 | 你的檔案不受影響，請稍後再試。 |  |
+| ad.offline_x | You’re offline. Showing what was loaded; changes are paused. | 你已离线。显示的是已载入的内容，更改已暂停。 | 你已離線。顯示的是已載入的內容，變更已暫停。 |  |
+| ad.remote_t | Administration isn’t available from here | 无法在此处使用管理功能 | 無法從這裡使用管理功能 |  |
+| ad.remote_x | For safety, Cloud Home only opens Administration to devices on your home network, and this connection looks like it comes from outside. If you are at home, a proxy in front of Cloud Home may be hiding your address. | 为了安全，Cloud Home 只向家庭网络内的设备开放管理功能，而此连接看起来来自网络之外。如果你在家，可能是 Cloud Home 前面的代理隐藏了你的地址。 | 為了安全，Cloud Home 只對家用網路內的裝置開放管理功能，而這個連線看起來來自網路之外。如果你在家，可能是 Cloud Home 前方的代理伺服器隱藏了你的位址。 |  |
+| ad.remote_ip | Cloud Home sees this connection as {ip}. | Cloud Home 看到的此连接地址是 {ip}。 | Cloud Home 看到的這個連線位址是 {ip}。 |  |
+| ad.off_t | Administration is turned off | 管理功能已关闭 | 管理功能已關閉 |  |
+| ad.off_x | No administrator password is set for this Cloud Home. Add this line to its settings file, then restart Cloud Home and come back. | 这台 Cloud Home 还没有设置管理员密码。请把下面这一行加入它的设置文件，然后重新启动 Cloud Home 再回来。 | 這台 Cloud Home 尚未設定管理員密碼。請把下面這一行加入它的設定檔，然後重新啟動 Cloud Home 再回來。 |  |
+| ad.help | Open Setup Help | 打开设置帮助 | 開啟設定說明 | TW 說明 not 帮助 |
+| ad.lock | Lock | 锁定 | 鎖定 |  |
+| ad.locked_toast | Administration locked | 已锁定管理 | 已鎖定管理 |  |
