@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ADMIN_PASSWORD_INVALID` (both were `UNAUTHORIZED`). Error bodies may now carry an optional `error.details`.
 
 ### Added
-- **`GET /admin/users` shows storage (R-112).** Each account has `bytes_files`, `bytes_trash`, `file_count` and, for
+- **`GET /admin/users` shows storage (R-112).** Each account has `bytes_files`, `bytes_trash`, `file_count`, `trash_file_count` (files in the trash, for the purge confirmation) and, for
   deleted accounts with files still in the trash, `trash_expires_at`; the list has `drive_total_bytes` and
   `drive_free_bytes` (same source as the Storage page). Computed by one grouped query, never per account.
 

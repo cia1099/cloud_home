@@ -280,6 +280,8 @@ pub struct AdminUserItem {
     pub bytes_trash: i64,
     /// 该账户未进回收站的文件个数（不含文件夹）。
     pub file_count: i64,
+    /// 该账户回收站里的文件个数（不含文件夹；清除确认时显示「将清除 N 个文件」）。
+    pub trash_file_count: i64,
     /// 仅已删除账户且回收站里还有东西时给出：随删除一起进回收站的文件保留到何时（RFC 3339）。
     pub trash_expires_at: Option<String>,
     pub identities: Vec<IdentityResponse>,

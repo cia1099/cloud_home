@@ -1137,7 +1137,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
+| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
 | DELETE | /admin/users/{id}/chat | 解除该账户的聊天绑定（R-103），与成员自己的 `DELETE /me/chat` 是同一个断开（「新设备需批准」随之关闭），审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
@@ -1163,7 +1163,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 **账户占用**（`GET /admin/users`）：由 `usage_service::breakdown` 的**一条 GROUP BY 聚合**算出（与「存储」页
 `GET /usage/breakdown` 同源，没有逐账户扫描），按账户 id 对号入座，绝不串账户。每项 `bytes_files`
-（未进回收站的文件字节）、`bytes_trash`（回收站字节）、`file_count`（未进回收站的文件个数，不含文件夹）；
+（未进回收站的文件字节）、`bytes_trash`（回收站字节）、`file_count`（未进回收站的文件个数，不含文件夹）、`trash_file_count`（回收站里的文件个数，不含文件夹；清除确认用）；
 已删除账户的文件整体在回收站里，故 `bytes_files = 0`、`bytes_trash` 为全部，`trash_expires_at` =
 `deleted_at` + `TRASH_RETENTION_DAYS`（回收站已空或账户未删除则为 `null`）。顶层 `drive_total_bytes`、
 `drive_free_bytes` 是整盘容量与可用量（硬盘不可用时为 0）。

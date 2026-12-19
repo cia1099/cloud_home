@@ -6476,6 +6476,13 @@ fn admin_users_list_reports_per_account_bytes_and_never_mixes_accounts() {
         ),
         (Some(7000), Some(0), Some(1))
     );
+    assert_eq!(
+        (
+            a["trash_file_count"].as_i64(),
+            b["trash_file_count"].as_i64()
+        ),
+        (Some(1), Some(0))
+    );
     assert!(a["trash_expires_at"].is_null(), "未删除的账户没有保留期限");
     let total = r.body["data"]["drive_total_bytes"].as_i64().unwrap();
     let free = r.body["data"]["drive_free_bytes"].as_i64().unwrap();
@@ -6497,6 +6504,13 @@ fn admin_users_list_reports_per_account_bytes_and_never_mixes_accounts() {
         ),
         (Some(0), Some(7000), Some(0))
     );
+    assert_eq!(
+        (
+            b2["trash_file_count"].as_i64(),
+            a2["trash_file_count"].as_i64()
+        ),
+        (Some(1), Some(1))
+    );
     let deleted_at =
         chrono::DateTime::parse_from_rfc3339(b2["deleted_at"].as_str().unwrap()).unwrap();
     let expires =
@@ -6516,6 +6530,8 @@ fn admin_users_list_reports_per_account_bytes_and_never_mixes_accounts() {
     let r = list(&srv);
     let (a3, b3) = (find(&r, &alice.id), find(&r, &bob.id));
     assert_eq!(b3["bytes_trash"].as_i64(), Some(0));
+    assert_eq!(b3["trash_file_count"].as_i64(), Some(0));
+    assert_eq!(a3["trash_file_count"].as_i64(), Some(1));
     assert!(b3["trash_expires_at"].is_null());
     assert_eq!(a3["bytes_trash"].as_i64(), Some(400));
 }

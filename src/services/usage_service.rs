@@ -39,11 +39,12 @@ pub async fn breakdown(db: &Db, dm: &DriveManager) -> AppResult<UsageBreakdownRe
         });
     };
 
-    let rows: Vec<(String, String, i64, i64, i64)> = sqlx::query_as(
+    let rows: Vec<(String, String, i64, i64, i64, i64)> = sqlx::query_as(
         "SELECT u.id, u.username, \
                 COALESCE(SUM(CASE WHEN f.is_deleted = 0 THEN f.size_bytes ELSE 0 END), 0) AS used, \
                 COALESCE(SUM(CASE WHEN f.is_deleted = 1 THEN f.size_bytes ELSE 0 END), 0) AS trashed, \
-                COALESCE(SUM(CASE WHEN f.is_deleted = 0 THEN 1 ELSE 0 END), 0) AS file_count \
+                COALESCE(SUM(CASE WHEN f.is_deleted = 0 THEN 1 ELSE 0 END), 0) AS file_count, \
+                COALESCE(SUM(CASE WHEN f.is_deleted = 1 THEN 1 ELSE 0 END), 0) AS trash_file_count \
          FROM users u \
          LEFT JOIN files f ON f.owner_id = u.id AND f.file_type = 'file' \
          GROUP BY u.id, u.username \
@@ -58,7 +59,7 @@ pub async fn breakdown(db: &Db, dm: &DriveManager) -> AppResult<UsageBreakdownRe
     let items = rows
         .into_iter()
         .map(
-            |(user_id, username, used_bytes, trashed_bytes, file_count)| {
+            |(user_id, username, used_bytes, trashed_bytes, file_count, trash_file_count)| {
                 accounted_bytes += used_bytes + trashed_bytes;
                 let percent_of_volume = if volume_total_bytes > 0 {
                     ((used_bytes + trashed_bytes) as f64 / volume_total_bytes as f64
@@ -75,6 +76,7 @@ pub async fn breakdown(db: &Db, dm: &DriveManager) -> AppResult<UsageBreakdownRe
                     used_bytes,
                     trashed_bytes,
                     file_count,
+                    trash_file_count,
                     percent_of_volume,
                 }
             },
