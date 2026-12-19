@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionContext, type SessionApi } from '../session/useSession'
-import { i18n } from '../update/testHarness'
+import { i18n } from '../update/testSupport'
 import { I18nContext } from '../i18n/useI18n'
 import type { Locale } from '../i18n/locale'
 import { AppShell } from './AppShell'

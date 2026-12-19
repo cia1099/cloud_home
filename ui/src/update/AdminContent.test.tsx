@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminAccount, AdminOverview } from '../api/admin'
 import { AdminContent } from './AdminContent'
-import { makeHarness, Providers, stubDialog } from './testHarness'
+import { Providers } from './testHarness'
+import { makeHarness, stubDialog } from './testSupport'
 
 const GB = 1e9
 const account = (over: Partial<AdminAccount> & Pick<AdminAccount, 'id' | 'username'>): AdminAccount => ({

@@ -1,16 +1,8 @@
-/* Administration / update page and the "follow updates" banner and overlay (design/mockups/app: adminPage, banner, updating). */
-.upd-stack { display: grid; gap: 14px; }
-.upd-card { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 18px; }
-.upd-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.upd-hero-text { flex: 1 1 200px; min-width: 0; }
-.upd-hero-text h2 { font-size: 19px; font-weight: 700; letter-spacing: -.015em; overflow-wrap: anywhere; }
-.upd-hero-text .hint { margin-top: 2px; overflow-wrap: anywhere; }
+/* System Update page, Administration page, and the "follow updates" banner and overlay (design/admin-update-spec.md). */
 .upd-logo { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; flex: none; background: var(--accent-fill); color: #fff; }
 .upd-logo.warn { background: var(--warn-bg); color: var(--warn-dot); }
 .upd-logo.big { width: 72px; height: 72px; border-radius: 20px; }
 .upd-spin { color: var(--accent-fill); }
-.upd-notes, .upd-progress { display: grid; gap: 12px; }
-.upd-notes a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; justify-self: start; }
 .upd-grow { flex: 1 1 200px; min-width: 0; }
 .upd-block { display: block; }
 .upd-select { width: 170px; height: 40px; font-size: 15px; }
@@ -27,9 +19,6 @@
 .upd-steps .now .n { background: var(--accent-fill); color: #fff; }
 .upd-steps .done .n { background: var(--ok-bg); color: var(--ok); }
 
-.upd-gate { display: grid; gap: 14px; max-width: 420px; justify-items: stretch; }
-.upd-gate .upd-logo { justify-self: start; }
-.upd-gate h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 
 .upd-banner { position: fixed; z-index: 80; top: 12px; inset-inline: 0; margin-inline: auto; width: min(560px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 18px; background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); animation: upd-slide var(--d2) var(--ease); }
 @keyframes upd-slide { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }

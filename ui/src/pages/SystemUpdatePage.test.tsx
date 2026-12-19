@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UpdateStatus } from '../api/update'
-import { makeHarness, Providers, stubDialog, type Harness } from '../update/testHarness'
+import { Providers } from '../update/testHarness'
+import { makeHarness, stubDialog, type Harness } from '../update/testSupport'
 import type { AdminApi } from '../update/useAdmin'
 import { SystemUpdatePage } from './SystemUpdatePage'
 
