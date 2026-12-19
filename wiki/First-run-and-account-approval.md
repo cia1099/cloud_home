@@ -2,7 +2,7 @@
 
 ## The first account
 
-On a fresh database, with `REGISTRATION_MODE=approval` (the default), the **first account** is approved automatically, but only when the person registering is on the same machine or the home network. That is your administrator account in practice: register it yourself, right after the install, from a device at home.
+On a fresh database, with `REGISTRATION_MODE=approval` (the default), the **first account** is approved automatically, but only when the person registering is on the same machine or the home network. That is your administrator account in practice: register it yourself, right after the install, from a device at home. A new install made by the installer starts with `REGISTRATION_MODE=open` instead, so everyone can register at once; switch to `approval` when the family is in. Behind a reverse proxy, see [Installation](Installation#behind-a-reverse-proxy-nginx) if the first account stays pending.
 
 1. Open the box's address in a browser and choose **Create account**.
 2. Enter a name (a display name, not unique, you can change it later), an email address or a phone number, and a password. You sign in with the email or phone, not with the name.

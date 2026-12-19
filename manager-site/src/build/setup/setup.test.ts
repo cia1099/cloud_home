@@ -99,19 +99,19 @@ describe('setup guides', () => {
     for (const [name, text] of wikiPages()) expect(readFileSync(join(WIKI_DIR, `${name}.md`), 'utf8'), `${name}.md is out of date`).toBe(text);
   });
 
-  test('the Maps guide names every key and log message the box really reads and writes', () => {
+  test('the Maps guide names every key the box really reads, and no removed log message', () => {
     const maps = GUIDES.find((g) => g.slug === 'maps');
     expect(maps?.availability).toBe('works');
     const text = maps ? texts(maps).map(([en]) => en).join('\n') : '';
     const root = join(import.meta.dir, '..', '..', '..', '..');
     const rust = readFileSync(join(root, 'src', 'maps.rs'), 'utf8');
-    const keys = [...rust.matchAll(/"(MAPS_[A-Z_]+)" =>/g)].map((m) => m[1] ?? '');
+    const keys = [...rust.matchAll(/get\("(MAPS_[A-Z_]+)"\)/g)].map((m) => m[1] ?? '');
     expect(keys.length).toBe(4);
     for (const key of keys) expect(text, key).toContain(key);
     const logs = readFileSync(join(root, 'src', 'logmsg.rs'), 'utf8');
     for (const id of ['maps.config_loaded', 'maps.config_unsafe_mode', 'maps.config_unreadable']) {
-      expect(logs, id).toContain(`"${id}"`);
-      expect(text, id).toContain(id);
+      expect(logs, id).not.toContain(`"${id}"`);
+      expect(text, id).not.toContain(id);
     }
     expect(text).not.toMatch(/placeholder|to-be-fixed|coming soon|not wired/i);
   });
@@ -136,7 +136,7 @@ describe('setup guides', () => {
   test('the install guide holds placeholders only: no UUID, host name, user name or private domain', () => {
     const all = JSON.stringify(GUIDES.find((x) => x.slug === 'install'));
     expect(all).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-    expect(all).not.toMatch(/\/home\/|\/media\/(?!cloud_home|<)|cloudns|@/);
+    expect(all).not.toMatch(/\/home\/|\/media\/(?!cloud_home|<)|cloudns|@(?<!<user>@)/);
   });
 
   test('no generated wiki page carries a secret value or a local path', () => {

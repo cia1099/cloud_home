@@ -33,6 +33,7 @@ export const INSTALL: Guide = {
             ['[What you need](here:before) and [the one-line install](here:commands)', '[需要什么](here:before)和[一行命令安装](here:commands)'],
             ['[Prepare the external drive](here:drive): the guided setup or the manual way', '[准备外接硬盘](here:drive)：引导式设置，或手动设置'],
             ['[Settings you will likely change](here:env) and [your first sign-in](here:signin)', '[常改的设置](here:env)和[首次登录](here:signin)'],
+            ['[Behind a reverse proxy (nginx)](here:proxy): reach the box from outside, and the admin page', '[在反向代理（nginx）后面](here:proxy)：从外网访问设备，以及管理页面'],
             ['[Check it works](here:check), with the output you should see', '[检查是否正常](here:check)，附上应当看到的输出'],
             ['[Troubleshooting](here:troubleshooting): find your problem by the line in the log', '[排错](here:troubleshooting)：按日志里的那一行找到你的问题'],
             ['[Moving data off the system disk](here:migrate) and [macOS](here:macos)', '[把数据从系统盘搬到硬盘上](here:migrate)和 [macOS](here:macos)'],
@@ -235,8 +236,71 @@ export const INSTALL: Guide = {
       blocks: [
         ['Find the box’s address on your network, then open `http://<server-ip>:8080/` from a device on the same network (replace `<server-ip>` with it). This works from other devices once `SERVER_HOST=0.0.0.0` is set; on the box itself `http://127.0.0.1:8080/` always works.', '找到设备在你网络里的地址，然后在同一网络里的设备上打开 `http://<server-ip>:8080/`（把 `<server-ip>` 换成它）。设置了 `SERVER_HOST=0.0.0.0` 之后，其他设备才能打开；在设备本机上，`http://127.0.0.1:8080/` 始终可用。'],
         { copy: [{ text: 'hostname -I' }] },
-        ['Choose **Create account** and register yourself first, from a device at home. On a fresh database the first account is approved automatically, but only when it registers from the box itself or the home network; it becomes your administrator account in practice. Everyone else waits for your approval. [First run and account approval](wiki:First-run-and-account-approval) has the details and how to let family members in.', '选择“创建账号”，先用家里的设备为自己注册。在全新的数据库上，第一个账号会自动批准，但前提是它从设备本机或家庭网络注册；实际上它就是你的管理员账号。其他人都要等你批准。详细做法以及怎样让家人加入，见 [First run and account approval](wiki:First-run-and-account-approval)。'],
+        ['Choose **Create account** and register yourself first, from a device at home. A new install is set up with `REGISTRATION_MODE=open` (the installer writes it into a new `.env`), so every account is active as soon as it registers; once the whole family has registered, switch to `approval` as described in [Registration mode](here:proxy). If you change it back to the program default `approval`, then on a fresh database the first account is approved automatically, but only when it registers from the box itself or the home network, and everyone else waits for your approval. [First run and account approval](wiki:First-run-and-account-approval) has the details and how to let family members in.', '选择“创建账号”，先用家里的设备为自己注册。新安装的设备设为 `REGISTRATION_MODE=open`（安装脚本会写进新的 `.env`），所以每个账号注册后立即可用；全家都注册完以后，按[注册模式](here:proxy)里的说明切换到 `approval`。如果改回程序默认的 `approval`，在全新的数据库上，第一个账号会自动批准，但前提是它从设备本机或家庭网络注册，其他人都要等你批准。详细做法以及怎样让家人加入，见 [First run and account approval](wiki:First-run-and-account-approval)。'],
+        ['Open it as `http://<lan-ip>:<port>/` only while `PUBLIC_BASE_URL` does not start with `https`. If it does, the box marks the sign-in cookie `Secure`, a browser drops that cookie over plain `http://`, and sign-in then seems to do nothing: see [the Secure cookie](here:proxy).', '只有 `PUBLIC_BASE_URL` 不以 `https` 开头时，才能用 `http://<lan-ip>:<port>/` 打开。如果它以 `https` 开头，设备会给登录 cookie 加 `Secure` 标记，浏览器在普通 `http://` 下会丢弃这个 cookie，于是登录好像没有任何反应：见 [Secure cookie](here:proxy)。'],
         ['If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](here:troubleshooting).', '如果打开的不是登录页，而是带 `DRIVE_UNAVAILABLE` 的错误，说明 Cloud Home 在等硬盘：见[排错](here:troubleshooting)。'],
+      ],
+    },
+    {
+      id: 'proxy',
+      title: ['Behind a reverse proxy (nginx)', '在反向代理（nginx）后面'],
+      blocks: [
+        ['Only needed to reach the box from outside your home, or over HTTPS. Setting up the network, the certificate and the proxy is your part. The box needs three things from the proxy: the real address of each visitor, uploads that are not size-limited, and a connection that stays open for live updates.', '只有要从家外面访问、或者要用 HTTPS 时才需要。网络、证书和代理由你自己设置。设备需要代理做到三件事：告诉它每个访客的真实地址、不限制上传大小、让实时更新的连接保持打开。'],
+        ['Use this in the `server` block of your site, with your own certificate lines. Replace `<port>` with the box’s port (`8080` unless you set `SERVER_PORT`):', '在你站点的 `server` 块里使用下面这段，证书那几行用你自己的。把 `<port>` 换成设备的端口（除非你设置了 `SERVER_PORT`，否则是 `8080`）：'],
+        { code: [
+          'server {',
+          '    listen 443 ssl;',
+          '    server_name <your-domain>;',
+          '    # ssl_certificate and ssl_certificate_key: your own',
+          '',
+          '    client_max_body_size 0;                       # no limit, large uploads',
+          '',
+          '    location / {',
+          '        proxy_pass http://127.0.0.1:<port>;',
+          '        proxy_http_version 1.1;',
+          '        proxy_set_header Host $host;',
+          '        proxy_set_header X-Forwarded-Proto $scheme;',
+          '        proxy_set_header X-Forwarded-For $remote_addr;',
+          '        proxy_set_header X-Real-IP $remote_addr;',
+          '        proxy_buffering off;                      # streams and live updates',
+          '        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events',
+          '    }',
+          '}',
+        ] },
+        ['Then, in `/opt/cloud_home/.env`, set the public address and tell the box to believe the proxy, and restart:', '然后在 `/opt/cloud_home/.env` 里设置公开地址，并让设备信任这个代理，再重启：'],
+        { copy: [{ text: setKey('PUBLIC_BASE_URL', 'https://<your-domain>') }, { text: setKey('TRUST_PROXY_HEADERS', 'true') }, { text: 'sudo systemctl restart cloud_home' }] },
+        ['Why `$remote_addr` and not `$proxy_add_x_forwarded_for`: the latter appends to whatever the visitor sent, so a client can put made-up addresses at the front. The box reads the last entry of `X-Forwarded-For` (the one your proxy added), then `X-Real-IP`, then the connection itself, so even that setting would still give the right answer; `$remote_addr` is simply the clearest, because the header then holds exactly one address.', '为什么用 `$remote_addr` 而不是 `$proxy_add_x_forwarded_for`：后者会把内容追加在访客自己发来的值后面，客户端可以在前面塞假地址。设备读取 `X-Forwarded-For` 的最后一项（也就是你的代理加的那一项），然后是 `X-Real-IP`，最后才是连接本身，所以即使用了那个设置结果也仍然正确；`$remote_addr` 只是最清楚，因为这样头里正好只有一个地址。'],
+        ['Do not turn `TRUST_PROXY_HEADERS` on without such a proxy, and always turn it on with one. Off behind a local proxy, every public visitor looks like `127.0.0.1`, which is “the box itself”: the first public registrant would be approved automatically and the administrator check (loopback or private network only) would let everyone through. On, a public visitor counts as public.', '没有这样的代理时不要开 `TRUST_PROXY_HEADERS`，有代理时一定要开。在本机代理后面不开的话，每个公网访客看起来都是 `127.0.0.1`，也就是“设备本机”：第一个公网注册者会被自动批准，管理员检查（只允许回环或内网）也会放所有人过去。开了以后，公网访客就按公网地址判定。'],
+      ],
+      steps: [
+        {
+          id: 'proxy-admin',
+          title: ['Reach the administrator page', '访问管理页面'],
+          body: [
+            ['The administrator endpoints need `ADMIN_PASSWORD` and a caller on the box itself or a private network. With trust on, a visitor who comes in through the public address does not qualify, by design. Two ways in:', '管理员端点需要 `ADMIN_PASSWORD`，并且调用方要来自设备本机或内网。开启信任之后，从公开地址进来的访客不符合条件，这是有意的设计。有两种进入方式：'],
+            { list: [
+              ['From a device on your home network, through the proxy’s HTTPS address (the proxy sees your private address and, with trust on, the box does too), or directly at `http://<lan-ip>:<port>/` if the box listens on the network.', '用家庭网络里的设备，通过代理的 HTTPS 地址（代理看到的是你的内网地址，开启信任后设备也是），或者在设备监听网络时直接打开 `http://<lan-ip>:<port>/`。'],
+              ['From anywhere, through an SSH tunnel to the box. Run this on your own computer and leave it open, then open `http://127.0.0.1:8080` in its browser:', '从任何地方，通过到设备的 SSH 隧道。在你自己的电脑上运行下面的命令并保持打开，然后在它的浏览器里打开 `http://127.0.0.1:8080`：'],
+            ] },
+            { copy: [{ text: 'ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>' }] },
+          ],
+        },
+        {
+          id: 'proxy-registration',
+          title: ['Registration mode', '注册模式'],
+          body: [
+            ['A new install starts with `REGISTRATION_MODE=open`, because the installer writes it into a new `.env` (an existing `.env` is never touched). Every family member can register and use the box at once. The program’s own default, when the setting is absent, is `approval`.', '新安装的设备以 `REGISTRATION_MODE=open` 开始，因为安装脚本会把它写进新的 `.env`（已有的 `.env` 不会被动）。每位家人注册后立即可用。设置缺失时，程序自己的默认值是 `approval`。'],
+            ['Once everyone who should have an account has registered, switch to `approval`, so that a stranger who finds the address waits for you instead of getting in. The installer prints this hint too.', '所有该有账号的人都注册完以后，切换到 `approval`，这样偶然找到地址的陌生人就要等你批准，而不是直接进来。安装脚本也会打印这条提示。'],
+            { copy: [{ text: setKey('REGISTRATION_MODE', 'approval') }, { text: 'sudo systemctl restart cloud_home' }] },
+          ],
+        },
+        {
+          id: 'proxy-secure',
+          title: ['The Secure cookie', 'Secure cookie'],
+          body: [
+            ['When `PUBLIC_BASE_URL` starts with `https`, the sign-in cookie is marked `Secure`. A browser keeps such a cookie only over HTTPS (and on `localhost`). Opening the box as `http://<lan-ip>:<port>` while `PUBLIC_BASE_URL` is `https://...` therefore signs you in on the server, but the browser throws the cookie away, so sign-in seems to do nothing. At home use the HTTPS address, or the SSH tunnel (`http://127.0.0.1:8080`, which counts as `localhost`).', '`PUBLIC_BASE_URL` 以 `https` 开头时，登录 cookie 会带 `Secure` 标记。浏览器只在 HTTPS（以及 `localhost`）下保留这样的 cookie。所以当 `PUBLIC_BASE_URL` 是 `https://...` 时，用 `http://<lan-ip>:<port>` 打开设备，服务器那边登录成功了，但浏览器会丢掉 cookie，于是登录好像没有任何反应。在家里请用 HTTPS 地址，或者 SSH 隧道（`http://127.0.0.1:8080`，浏览器把它当作 `localhost`）。'],
+          ],
+        },
       ],
     },
     {
@@ -301,6 +365,14 @@ export const INSTALL: Guide = {
         [
           ['Other devices cannot open Cloud Home, but the box itself can', '其他设备打不开 Cloud Home，设备本机却可以'],
           ['Cause: `SERVER_HOST` is still `127.0.0.1`. Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](here:env). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.', '原因：`SERVER_HOST` 还是 `127.0.0.1`。解决：按[常改的设置](here:env)把它改成 `0.0.0.0` 并重启。还要确认地址确实是设备的（`hostname -I`），并且没有防火墙挡住 8080 端口。'],
+        ],
+        [
+          ['My first account is stuck in “waiting for approval” (pending), and I cannot approve it', '我的第一个账号一直“等待批准”（pending），而且我无法批准它'],
+          ['Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix, either way: (1) set `REGISTRATION_MODE=open` in `/opt/cloud_home/.env`, restart, and register again (or sign in, if the account is now active), then switch back to `approval` when the family is in; or (2) open an SSH tunnel as in [Reach the administrator page](here:proxy) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](wiki:First-run-and-account-approval).', '原因：设备在反向代理后面且设置了 `TRUST_PROXY_HEADERS=true`，所以你的注册来自公网地址，没有被自动批准；而批准需要 `ADMIN_PASSWORD` 加上来自设备本机或内网的调用，你当时没有这样的路径。解决，二选一：（1）在 `/opt/cloud_home/.env` 里设置 `REGISTRATION_MODE=open`，重启，再注册一次（如果账号现在已启用就直接登录），全家都进来后再改回 `approval`；或者（2）按[访问管理页面](here:proxy)建立 SSH 隧道，在 `http://127.0.0.1:8080` 的管理页面里用 `ADMIN_PASSWORD` 批准该账号。批准的步骤见 [First run and account approval](wiki:First-run-and-account-approval)。'],
+        ],
+        [
+          ['I click Sign in on `http://<lan-ip>:<port>` and nothing happens', '我在 `http://<lan-ip>:<port>` 上点“登录”，没有任何反应'],
+          ['Cause: `PUBLIC_BASE_URL` starts with `https`, so the cookie is `Secure` and the browser drops it over plain `http://`. Fix: open the HTTPS address instead, or use the SSH tunnel: see [the Secure cookie](here:proxy).', '原因：`PUBLIC_BASE_URL` 以 `https` 开头，所以 cookie 带 `Secure`，浏览器在普通 `http://` 下会丢弃它。解决：改用 HTTPS 地址，或者使用 SSH 隧道：见 [Secure cookie](here:proxy)。'],
         ],
         [['The installer says minisign is missing', '安装脚本提示缺少 minisign'], ['Install it (`sudo apt install -y minisign`, or `brew install minisign` on a Mac) and run the command again. The installer will not continue without the signature check.', '先安装它（`sudo apt install -y minisign`，Mac 上用 `brew install minisign`），再运行一遍命令。没有签名校验，安装脚本不会继续。']],
         [['The installer says the signature check failed', '安装脚本提示签名校验失败'], ['Do not go on. The download is incomplete or has been changed on the way. Run the command again on a different network; if it fails again, ask for help and do not install by hand.', '不要继续。下载不完整，或在途中被改动过。换一个网络再运行一次；仍然失败就求助，不要手动安装。']],
