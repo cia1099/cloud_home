@@ -20,8 +20,10 @@ Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged l
 ## Active tasks
 - 2026-12-20 (session 50) · resumed after the usage limit. Sync: no open issues; rc.2 release run 50082497888 green.
 - R-110+R-115+R-116 · MERGED 5f418ba / docs fa084ea · review
-- R-111+R-112 UI · frontend-engineer · DONE on agent/R-111-ui-2 e7b155a (verified: ui 458 tests/55 files, build ok, lint 23 old warnings none new, cargo 356+84+12+7, clippy clean on committed lock) · worktree .claude/worktrees/agent-a92b7bf59a62d5343 · state: verified, merge waits for the tester to commit scripts/e2e_update.sh (both touch it) · next: merge, tester re-runs e2e_update on merged code
-- R-113+R-114 browser checks + B-015 e2e_update harness · tester · main checkout (its WIP e2e/ui/r113.test.ts, r114.test.ts, harness.ts was left uncommitted by the interrupted session) · state: re-delegated · next: verify, commit
+- R-111+R-112 UI · MERGED e7fffe6 (conflicts resolved; cargo 357+85+15+7=464, clippy clean, ui 468/57 files, build ok); worktree removed · manager running e2e_update.sh on the merged tree
+- R-113+R-114 browser checks + B-015 · tester · DONE a5d0a96, 0f9e605 (r113 25/25, r114 8/8 Chromium+WebKit desktop+phone; e2e_update 100/100 before the R-111 merge)
+- R-112 follow-up · backend-engineer · branch agent/R-112-trash-count · worktree · state: delegated · trash_file_count per account + wiki Updates-and-rollback / API-overview / First-run admin text for R-111/R-112
+- R-111/R-112 design doc · designer · main checkout · state: delegated · design/app-spec.md admin/update sections match the shipped pages
 - R-111+R-112 design · DONE eeb234b
 
 ## Waiting on the owner
