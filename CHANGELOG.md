@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `MAPS_AMAP_SECURITY_CODE` are read from the environment like every other setting. `~/.config/cloud_home/maps.env` is no
   longer read: move its lines into `.env` (installed service: `/opt/cloud_home/.env`) and restart. The AMap security code
   still stays on the server and is never returned or logged.
+- **Release needs all three packages (R-116).** The release workflow now fails before uploading unless `manifest.json` lists
+  exactly `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` and `aarch64-apple-darwin`, each with its tarball. `packaging/check_manifest.py` (tested by `packaging/test_check_manifest.py`, which the workflow runs first) does the check; the macOS runner stays `macos-latest`.
 
 ## [0.4.0-rc.2] - 2026-12-17
 
