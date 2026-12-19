@@ -20,8 +20,10 @@ Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged l
 ## Active tasks
 - 2026-12-20 (session 49) · Sync done: issues #118-#120 processed (A-020/A-021/A-022 recorded, R-116 added), rc.2 release recovered (run 50082497888 green). Owner improvements captured (plan/proposals/2026-12-20-owner-improvements.md) as R-110..R-115; questions Q-R110/R111/R113-manager-1.
 - R-110+R-115+R-116 backend · MERGED 5f418ba (cargo 352+84+15+7=458, clippy clean, e2e_install 416/416, check_manifest 7/7); worktree removed; run_dev.sh maps.env line removed (owner file, untracked)
-- R-110(d)+R-115 docs · frontend-engineer · branch agent/R-110-docs · worktree · state: delegated · next: verify, merge, sync wiki, deploy
-- R-111+R-112 API · backend-engineer · branch agent/R-111-update-admin-api · worktree · state: delegated · next: verify, merge, then frontend UI
+- R-110(d)+R-115 docs · MERGED (site tests 32, links ok, build ok); wiki synced to cloud_home.wiki/ (owner pushes); worktree removed
+- R-111+R-112 API · backend-engineer · DONE on agent/R-111-update-admin-api (cargo 356+84+12+7 ok in worktree; Breaking) · NOT merged alone: merges together with the UI
+- R-111+R-112 UI · frontend-engineer · branch agent/R-111-ui (contains the API branch) · worktree · state: delegated · next: verify, merge both, tester
+- e2e_update.sh reported broken since 05539d1 (R-108: installed box waits for a real drive) · manager re-running on agent/manager to confirm · next: tester fixes the harness
 - R-113+R-114 · frontend-engineer · MERGED 9148e23 (ui 436 tests, build ok, lint 25 old warnings, none new); worktree removed · tester running browser checks (main checkout) · next: tester result, report
 - R-111+R-112 design · designer · DONE eeb234b (spec, mockup, glossary K; 5 owner questions); mockup not viewed by anyone yet
 
