@@ -20,6 +20,8 @@ export interface AdminAccount {
   bytes_files: number
   bytes_trash: number
   file_count: number
+  /** Files in the Trash (what erasing it removes for good). */
+  trash_file_count: number
   /** A deleted account whose Trash still holds files: when they are removed for good. */
   trash_expires_at: string | null
   identities: AdminIdentity[]

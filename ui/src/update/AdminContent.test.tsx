@@ -17,6 +17,7 @@ const account = (over: Partial<AdminAccount> & Pick<AdminAccount, 'id' | 'userna
   bytes_files: 0,
   bytes_trash: 0,
   file_count: 0,
+  trash_file_count: 0,
   trash_expires_at: null,
   identities: [{ provider: 'email', identifier: `${over.username.toLowerCase()}@example.com` }],
   ...over,
@@ -27,7 +28,7 @@ const overview = (): AdminOverview => ({
   drive_free_bytes: 1120 * GB,
   items: [
     account({ id: 'u1', username: 'Mei', bytes_files: 100 * GB, bytes_trash: 10 * GB, file_count: 48210 }),
-    account({ id: 'u2', username: 'Ming', bytes_files: 300 * GB, bytes_trash: 18 * GB, file_count: 9000, chat_linked: true }),
+    account({ id: 'u2', username: 'Ming', bytes_files: 300 * GB, bytes_trash: 18 * GB, file_count: 9000, trash_file_count: 1234, chat_linked: true }),
     account({ id: 'u3', username: 'Waiting', approval_status: 'pending' }),
     account({ id: 'u4', username: 'Gone', deleted_at: '2026-12-18T00:00:00Z', bytes_trash: 4 * GB, trash_expires_at: '2026-12-25T00:00:00Z' }),
     account({ id: 'u5', username: 'Nope', approval_status: 'rejected', approval_decided_at: '2026-12-14T00:00:00Z' }),
@@ -163,6 +164,7 @@ describe('erasing files for good', () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Ming' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Empty Trash…' }))
+    expect(screen.getByText(/This removes 18 GB \(1234 files\) from the drive/, { exact: false })).toBeTruthy()
     const go = screen.getByRole('button', { name: 'Erase Permanently', hidden: true }) as HTMLButtonElement
     expect(go.disabled).toBe(true)
     const field = screen.getByLabelText('Type Ming to confirm', { selector: 'input' })

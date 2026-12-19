@@ -62,7 +62,10 @@ describe('formatDate', () => {
 
 describe('formatBytes', () => {
   it('uses decimal units and the locale number format', () => {
-    expect(formatBytes('en', 0)).toBe('0 byte')
+    expect(formatBytes('en', 0)).toBe('0 bytes')
+    expect(formatBytes('en', 1)).toBe('1 byte')
+    expect(formatBytes('en', 10)).toBe('10 bytes')
+    expect(formatBytes('en', 11)).toBe('11 bytes')
     expect(formatBytes('en', 1_500_000)).toBe('1.5 MB')
     expect(formatBytes('en', 3_600_000_000)).toBe('3.6 GB')
     expect(formatBytes('zh-Hans', 2_000_000_000)).toMatch(/^2\s?GB$/)
