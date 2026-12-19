@@ -353,8 +353,8 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | Component | Anatomy and variants | States |
 |---|---|---|
 | **App shell** `.app` | Sidebar / rail / tab bar + main (toolbar `.bar` + scrolling `.content`). Skip link first. Large title scrolls into the toolbar (`.bar.scrolled`). | normal, with banner, with offline/reconnect strip |
-| **Sidebar** `.side`, `.navi` | Brand, items Files, Shared, Trash, Storage, Settings, Administration (admin only, amber count badge of pending accounts), storage mini card, account button (opens menu: language, Settings, Sign Out). Icons use accent blue. Max one level. | current (`aria-current=page`), hover, focus, badge |
-| **Tab bar** `.tabs` (phone) | Files, Shared, Trash, Settings; 24 px icon + 11 px label; Settings holds Storage and Administration. Tabs navigate, never act. | current, badge |
+| **Sidebar** `.side`, `.navi` | Brand, items Files, Shared, Trash, Storage, Settings, then a System group with System Update (accent dot when a version is ready) and Administration (amber count badge of pending accounts; both for every member, `admin-update-spec.md`), storage mini card, account button (opens menu: language, Settings, Sign Out). Icons use accent blue. Max one level. | current (`aria-current=page`), hover, focus, badge |
+| **Tab bar** `.tabs` (phone) | Files, Shared, Trash, Settings; 24 px icon + 11 px label; Settings holds Storage, System Update and Administration. Tabs navigate, never act. | current, badge |
 | **Toolbar** `.bar` | Breadcrumb (`.crumbs`; phone: back chevron + current folder only), search, view segmented control, sort menu, Upload (menu: Upload Files, Upload Folder, New Folder). Phone: view toggle and a `+` icon button; search field is a row at the top of the list. | default, selection (`.bar.sel`, accent tint: count, Download, Share, Move, Rename (1 item), Move to Trash, Deselect; on phone the actions move to a floating bar above the tab bar), scrolled |
 | **Breadcrumb** | Files > folder > folder; each ancestor is a link; current is `aria-current=page` and truncates; long paths collapse on phone to back + current. | link, hover, current |
 | **File tile** `.tile` | 4:3 thumbnail (image/video: real pixels, video has a play badge; folder icon; other kinds: tile glyph), name (2 lines), meta (size or item count). Selection tick top-start. | rest, hover (lift, tick appears), focus, selected (accent ring 3 px + tint), drop target (blue ring), loading skeleton |
@@ -398,7 +398,8 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | `#/public` | Public share page (no account) | default, view only, link gone |
 | `#/storage` | Storage usage | normal, low space |
 | `#/settings` | Account settings | default, one-time-code dialog (send, enter), change password |
-| `#/admin` | Administration / Software Update | idle, checking, available, downloading, installing, restarting, waiting, done, failed, busy, plus accounts waiting for approval |
+| `/update` | System Update (R-111, every member) | idle, checking, available, downloading, installing, restarting, done, failed, busy, locked settings |
+| `/admin` | Administration (R-112) | locked, refused (not local / disabled), storage overview, member groups, delete/restore/purge dialogs |
 | any | R-027 | new version banner, banner while uploading, updating overlay, live-link-lost strip |
 
 ## 21. Language, theme and device handling

@@ -159,3 +159,24 @@ Existing and used: `GET /update/status` (phase, current, available, last_checked
 - New: sidebar items (`NavItems`: add `SYSTEM_ITEMS` after `settings`, with the group label), the `update` icon path from the mockup (`CUSTOM.update`), `UpdateDot`, `StorageBar` (props: files, trash, other, total; used twice with two sizes), `MemberRow`, `MemberMenu`, `TypedConfirmDialog`. All class names are `.au-*` in the mockup; rename freely, keep the tokens and measurements.
 - Update status for members and settings for admins use different auth (member session vs `X-Admin-Password`); the Settings group sends the password only when unlocked.
 - i18n keys: glossary table K; keep the `{placeholders}`. Dates use `Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })`; sizes use the existing size formatter (TB from 1000 GB).
+
+## 9. As built (merge e7fffe6, 2026-12-20)
+
+Endpoints now: `GET /update`, `POST /update/check`, `POST /update/install`, `PUT /update/settings` (member session; settings and `force` keep the administrator password). Section 7 above names `GET /update/status`; read it as `GET /update`. Defaults taken for Q-R112-designer-1 (item always shown) and Q-R112-designer-2 (Setup help opens the wiki Setup page) shipped as designed.
+
+**Accepted deviations**
+- Byte sizes use the app formatter ("1.1 TB", one decimal), not two decimals. One formatter everywhere beats a special case.
+- Tablet rail hides the "System" group label and has no hairline. The 76 px rail has no room for the label and the icons (update, shield) are distinct enough; accepted.
+- Setup help links to the wiki Setup page (a non-blocking default; revisit if the box is used offline).
+
+**Accepted for now, open follow-up**
+- Install progress bar is indeterminate because the status has no percentage. Accepted; if the backend adds `progress`, switch to determinate (the bar already has both modes, section 6).
+- Purge confirmation shows no file count until the backend adds `trash_file_count`; then the dialog reads "Delete N files permanently".
+
+**Design follow-ups from the screenshots** (`reports/media/R-111-*`, `R-112-*`; ui/ not changed)
+1. Administration, storage card: the "Storage" eyebrow sits about 14 px right of the headline and the bar (text x 338 vs 324 on desktop). Align it to the card's inner padding.
+2. System Update, locked settings footer: the "Unlock..." pill is light-blue text on a light-blue fill. Check it reaches 4.5:1 (`--accent` text on the tint); if not, use `--accent` text on `--fill-2` grey or a solid fill.
+3. Administration desktop: a member with no storage (lee) shows no bar while the others do, so the right column looks ragged. Show an empty track with "0 byte".
+4. Phone, Waiting for Approval row: the name truncates ("Alexandria Konstantin...") because the "Pending" chip sits on the name line. On phone move the chip under the name, next to the date, so the full name can wrap to two lines.
+5. Phone tab bar now has five tabs (Files, Photos, Shared, Trash, Settings). That follows the Photos mode switch; it is the maximum, and no further tab may be added. System Update and Administration stay in Settings.
+6. The sidebar update dot and the Administration badge are the only attention marks; keep them out of the tab bar except on Settings (dot or count), so a member sees there is something to do.
