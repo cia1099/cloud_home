@@ -20,10 +20,11 @@ Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged l
 ## Active tasks
 - 2026-12-20 (session 50) · resumed after the usage limit. Sync: no open issues; rc.2 release run 50082497888 green.
 - R-110+R-115+R-116 · MERGED 5f418ba / docs fa084ea · review
-- R-111+R-112 UI · MERGED e7fffe6 (conflicts resolved; cargo 357+85+15+7=464, clippy clean, ui 468/57 files, build ok); worktree removed · manager running e2e_update.sh on the merged tree
+- R-111+R-112 UI · MERGED e7fffe6; e2e_update.sh 100/100 on the merged tree
 - R-113+R-114 browser checks + B-015 · tester · DONE a5d0a96, 0f9e605 (r113 25/25, r114 8/8 Chromium+WebKit desktop+phone; e2e_update 100/100 before the R-111 merge)
-- R-112 follow-up · backend-engineer · branch agent/R-112-trash-count · worktree · state: delegated · trash_file_count per account + wiki Updates-and-rollback / API-overview / First-run admin text for R-111/R-112
-- R-111/R-112 design doc · designer · main checkout · state: delegated · design/app-spec.md admin/update sections match the shipped pages
+- R-112 trash_file_count + wiki docs · MERGED cabc046 (cargo 464, clippy clean); main fast-forwarded to cabc046
+- R-112/R-111 UI polish · frontend-engineer · branch agent/R-112-ui-polish · worktree · state: delegated · purge file count, designer follow-ups 1-4 (admin-update-spec section 9), "10 byte" plural
+- R-111/R-112 design doc · designer · DONE 034ee84
 - R-111+R-112 design · DONE eeb234b
 
 ## Waiting on the owner
