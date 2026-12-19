@@ -5,7 +5,7 @@ import type { AdminRefusal } from '../api/admin'
  * checking: probing. disabled / remote: the box refuses this caller before any password (no administrator
  * password set, or the caller is not on the home network). locked: the password is needed. unlocked: it was accepted.
  */
-export type AdminAccess = { state: 'checking' | 'locked' | 'disabled' } | { state: 'remote'; clientIp: string | null } | { state: 'unlocked'; password: string }
+export type AdminAccess = { state: 'checking' } | { state: 'locked' } | { state: 'disabled' } | { state: 'remote'; clientIp: string | null } | { state: 'unlocked'; password: string }
 
 /** What the password sheet explains it is for. */
 export type UnlockReason = 'settings' | 'force'

@@ -3,6 +3,9 @@ import type { AdminAccount } from '../api/admin'
 export type MemberSort = 'used' | 'files' | 'name'
 export const MEMBER_SORTS: readonly MemberSort[] = ['used', 'files', 'name']
 
+/** Days a deleted member's files stay in the Trash (spec/backend.md). */
+export const RETENTION_DAYS = 7
+
 const SORT_KEY = 'ch.admin.sort'
 
 /** The sort choice, remembered per device. */

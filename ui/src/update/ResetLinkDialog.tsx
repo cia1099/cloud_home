@@ -13,14 +13,23 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [link, setLink] = useState<ResetLink | null>(null)
+  // `time` is how long the link lives, worked out when it was created.
+  const [link, setLink] = useState<(ResetLink & { time: string }) | null>(null)
   const [copied, setCopied] = useState(false)
   const [warn, setWarn] = useState(false)
 
   const create = () => {
     setBusy(true)
     setError(null)
-    createResetLink(password, account.id).then(setLink, (cause: unknown) => setError(t(errorKey(cause)))).finally(() => setBusy(false))
+    createResetLink(password, account.id)
+      .then(
+        (created) => {
+          const { value, unit } = lifetime(created.expires_at, Date.now())
+          setLink({ ...created, time: new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value) })
+        },
+        (cause: unknown) => setError(t(errorKey(cause))),
+      )
+      .finally(() => setBusy(false))
   }
 
   const copy = () => {
@@ -43,8 +52,8 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
 
   if (!link) {
     return (
-      <Dialog title={t('ad.reset_t', { name: account.username })} onClose={onClose}>
-        <p className="hint">{t('ad.reset_x')}</p>
+      <Dialog title={t('admin.acct.dlg_t', { name: account.username })} onClose={onClose}>
+        <p className="hint">{t('admin.acct.dlg_x')}</p>
         {error && (
           <p className="hint err" role="alert">
             <Icon name="alert" size={14} />
@@ -56,18 +65,16 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
             {t('files.cancel')}
           </button>
           <button type="button" className="btn primary" disabled={busy} onClick={create}>
-            {t('ad.reset_go')}
+            {t('admin.acct.create')}
           </button>
         </div>
       </Dialog>
     )
   }
 
-  const { value, unit } = lifetime(link.expires_at, Date.now())
-  const time = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
   return (
     <Dialog title={t('admin.acct.ready_t')} onClose={dismiss}>
-      <p className="hint">{t('admin.acct.ready_x', { time, name: account.username })}</p>
+      <p className="hint">{t('admin.acct.ready_x', { time: link.time, name: account.username })}</p>
       <code className="reset-url" tabIndex={0}>
         {link.url}
       </code>

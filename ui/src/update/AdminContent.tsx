@@ -16,7 +16,7 @@ import { errorKey } from '../api/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
-import { LoadError } from '../components/StateView'
+import { StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
 import { useOnline } from '../shell/useOnline'
@@ -25,13 +25,13 @@ import { DeleteMemberDialog, EraseDialog } from './MemberDialogs'
 import { MemberRow, type MemberActions } from './MemberRow'
 import { ResetLinkDialog } from './ResetLinkDialog'
 import { StorageBar } from './StorageBar'
-import { groupAccounts, loadSort, MEMBER_SORTS, saveSort, type MemberSort } from './members'
+import { groupAccounts, loadSort, MEMBER_SORTS, RETENTION_DAYS, saveSort, type MemberSort } from './members'
 import { storageFigures } from './storage'
 import { useAdmin } from './useAdmin'
 
 const SORT_LABEL = { used: 'ad.s_used', files: 'ad.s_files', name: 'ad.s_name' } as const
 
-type Dialog = { kind: 'delete' | 'erase' | 'reset' | 'unlink'; account: AdminAccount } | null
+type Dialog = { kind: 'delete'; account: AdminAccount; expiresAt: string } | { kind: 'erase' | 'reset' | 'unlink'; account: AdminAccount } | null
 
 function Skeleton() {
   const { t } = useI18n()
@@ -85,13 +85,18 @@ export function AdminContent({ password }: { password: string }) {
 
   const load = useCallback(
     (signal?: AbortSignal) => {
-      setError(null)
-      fetchOverview(password, signal).then(setData, (cause: unknown) => {
+      fetchOverview(password, signal).then(
+        (next) => {
+          setData(next)
+          setError(null)
+        },
+        (cause: unknown) => {
         if (signal?.aborted) return
         // The box stopped opening administration to this caller, or the password changed: show the state that explains it.
         if (isPasswordError(cause) || adminRefusal(cause)) recheck()
         else setError(cause)
-      })
+        },
+      )
     },
     [password, recheck],
   )
@@ -131,14 +136,30 @@ export function AdminContent({ password }: { password: string }) {
     reset: (a) => setDialog({ kind: 'reset', account: a }),
     unlink: (a) => setDialog({ kind: 'unlink', account: a }),
     emptyTrash: (a) => setDialog({ kind: 'erase', account: a }),
-    remove: (a) => setDialog({ kind: 'delete', account: a }),
+    remove: (a) => setDialog({ kind: 'delete', account: a, expiresAt: new Date(Date.now() + RETENTION_DAYS * 86_400_000).toISOString() }),
   }
 
-  if (data === null) return error ? <LoadError error={error} onRetry={() => load()} /> : <Skeleton />
+  if (data === null) {
+    return error ? (
+      <StateView icon="alert" tone="err" title={t('ad.err')} text={t('ad.err_x')}>
+        <button
+          type="button"
+          className="btn plain"
+          onClick={() => {
+            setError(null)
+            load()
+          }}
+        >
+          {t('retry')}
+        </button>
+      </StateView>
+    ) : (
+      <Skeleton />
+    )
+  }
 
   const figures = storageFigures(data.items, data.drive_total_bytes, data.drive_free_bytes)
   const groups = groupAccounts(data.items, sort, locale)
-  const percent = (fraction: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
   const overviewLabel = `${t('ad.k_files')} ${bytes(figures.files)}, ${t('ad.k_trash')} ${bytes(figures.trash)}, ${t('ad.k_other')} ${bytes(figures.other)}, ${t('ad.k_free')} ${bytes(figures.free)}`
   const row = (account: AdminAccount) => (
     <MemberRow key={account.id} account={account} self={account.id === selfId} total={figures.total} disabled={busy || !online} actions={actions} />
@@ -240,7 +261,7 @@ export function AdminContent({ password }: { password: string }) {
       {dialog?.kind === 'delete' && (
         <DeleteMemberDialog
           account={dialog.account}
-          expiresAt={new Date(Date.now() + RETENTION_DAYS * 86_400_000).toISOString()}
+          expiresAt={dialog.expiresAt}
           onClose={() => setDialog(null)}
           onConfirm={() =>
             run(
@@ -276,7 +297,6 @@ export function AdminContent({ password }: { password: string }) {
         />
       )}
       {dialog?.kind === 'reset' && <ResetLinkDialog password={password} account={dialog.account} onClose={() => setDialog(null)} />}
-      {percent.length === 0 && null}
     </>
   )
 }

@@ -184,7 +184,7 @@ describe('password-confirmed link (R-093)', () => {
   it('the dialog names the email, offers Link and Cancel, and sends nothing until Link', () => {
     const onConfirm = vi.fn()
     const html = renderToStaticMarkup(
-      <I18nContext value={{ locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, tn: (base) => base }}>
+      <I18nContext value={{ locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, shortDate: String, tn: (base) => base }}>
         <LinkConfirmDialog proof={{ token: 'abc', email: 'dad@gmail.com' }} onConfirm={onConfirm} onFail={() => undefined} onClose={() => undefined} />
       </I18nContext>,
     )

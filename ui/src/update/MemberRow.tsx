@@ -29,7 +29,7 @@ function menuItems(account: AdminAccount, self: boolean, t: ReturnType<typeof us
     items.push({ label: t('ad.approve'), icon: 'check', onSelect: () => actions.approve(account) })
   } else if (account.approval_status === 'approved') {
     items.push({ label: t('ad.reset'), icon: 'link', onSelect: () => actions.reset(account) })
-    if (account.chat_linked) items.push({ label: t('ad.unlink'), icon: 'chat', onSelect: () => actions.unlink(account) })
+    if (account.chat_linked) items.push({ label: t('admin.acct.unlink'), icon: 'chat', onSelect: () => actions.unlink(account) })
     if (account.bytes_trash > 0) items.push({ label: t('ad.empty_trash'), icon: 'trash', danger: true, onSelect: () => actions.emptyTrash(account) })
   }
   items.push(

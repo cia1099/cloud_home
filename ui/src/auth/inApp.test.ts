@@ -13,7 +13,7 @@ const i18n: I18n = {
   setLocale: () => undefined,
   t: (key, params) => translate('en', key, params),
   bytes: String,
-  date: String,
+  date: String, shortDate: String,
   tn: () => '',
 }
 

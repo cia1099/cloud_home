@@ -50,7 +50,7 @@ describe('By Place sections', () => {
   })
 })
 
-const i18n: I18n = { locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, tn: (base) => base }
+const i18n: I18n = { locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, shortDate: String, tn: (base) => base }
 const render = (map: boolean) => renderToStaticMarkup(<I18nContext value={i18n}><ViewControl view="place" map={map} onChange={() => undefined} /></I18nContext>)
 
 describe('ViewControl', () => {

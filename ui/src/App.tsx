@@ -6,6 +6,7 @@ import { ResetPage } from './auth/ResetPage'
 import { SignInPage } from './auth/SignInPage'
 import { I18nProvider } from './i18n/I18nProvider'
 import { AdminPage } from './pages/AdminPage'
+import { SystemUpdatePage } from './pages/SystemUpdatePage'
 import { AlbumPage } from './pages/AlbumPage'
 import { AlbumsPage } from './pages/AlbumsPage'
 import { DuplicatesPage, LargestPage } from './pages/CleanupPages'
@@ -61,6 +62,7 @@ export function App() {
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/settings/chat" element={<ChatPage />} />
                   <Route path="/settings/devices" element={<DevicesPage />} />
+                  <Route path="/update" element={<SystemUpdatePage />} />
                   <Route path="/admin" element={<AdminPage />} />
                 </Route>
               </Route>

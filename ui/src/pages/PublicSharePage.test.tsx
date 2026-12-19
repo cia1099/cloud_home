@@ -11,7 +11,7 @@ vi.mock('../player/Player', () => ({
   Player: ({ kind, src, embed }: { kind: string; src: string; embed: boolean }) => <div data-player={kind} data-src={src} data-embed={embed} />,
 }))
 
-const i18n: I18n = { locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, tn: (base) => base }
+const i18n: I18n = { locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, shortDate: String, tn: (base) => base }
 
 const share = (name: string, mime_type: string | null, over: Partial<PublicShare> = {}): PublicShare => ({
   name,

@@ -163,7 +163,7 @@ export function SystemUpdatePage() {
     hero = (
       <Hero
         badge="tick"
-        title={t('up.done', { v: current })}
+        title={t('update.done', { v: current })}
         sub={installerText(t, status.last_installed_by, { member: 'up.done_x', chat: 'up.done_chat', auto: 'up.done_auto' })}
         action={
           <button type="button" className="btn primary lg" onClick={() => reloadForUpdate(current)}>
@@ -176,7 +176,7 @@ export function SystemUpdatePage() {
     const version = available?.version ?? current
     const step = away ? 2 : Math.max(0, STEPS.indexOf(status.phase as (typeof STEPS)[number]))
     hero = (
-      <Hero title={t('up.working', { v: version })} sub={away ? t('up.reconnect_x') : t('up.keep')}>
+      <Hero title={t('up.working', { v: version })} sub={away ? t('update.updating_text') : t('up.keep')}>
         <div className="au-prog-wrap">
           <div className="upd-indet" role="progressbar" aria-label={t('up.working', { v: version })} />
           <div className="au-prog-row">
