@@ -4,7 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { chromium, type Browser } from 'playwright-core'
+import { chromium, webkit, type Browser } from 'playwright-core'
 
 export const REPO = resolve(import.meta.dir, '../..')
 export const ADMIN_PASSWORD = 'e2e-admin-pw-1234'
@@ -73,6 +73,9 @@ async function freePort(): Promise<number> {
   return port
 }
 
-export async function launch(): Promise<Browser> {
-  return chromium.launch({ headless: true })
+export type Engine = 'chromium' | 'webkit'
+export const ENGINES: readonly Engine[] = ['chromium', 'webkit']
+
+export async function launch(engine: Engine = 'chromium'): Promise<Browser> {
+  return (engine === 'webkit' ? webkit : chromium).launch({ headless: true })
 }
