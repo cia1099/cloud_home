@@ -151,6 +151,12 @@ pub fn make_span<B>(req: &Request<B>, trust_proxy: bool) -> Span {
 /// 解析客户端 IP：仅在信任反向代理时读取 `X-Forwarded-For` / `X-Real-IP`，
 /// 否则用 TCP 对端地址（`ConnectInfo`）。默认不信任，防伪造。
 ///
+/// `X-Forwarded-For` 取**最后一跳**：那是被信任的反向代理自己追加的（对端地址），
+/// 而前面的条目是客户端自带或更外层转发来的，可以随意伪造
+/// （nginx 的 `$proxy_add_x_forwarded_for` 会保留客户端自带的头）。
+/// 因此要求代理把真实对端写进最后一跳（`proxy_set_header X-Forwarded-For $remote_addr;`
+/// 或 `$proxy_add_x_forwarded_for`），再回退到 `X-Real-IP`，最后才是 TCP 对端。
+///
 /// 取 headers/extensions 而非整个 `Request`，好让请求提取器（`Parts`）
 /// 也能复用同一份判定——「客户端 IP 是什么」只此一处定义，不会各写各的。
 pub(crate) fn client_ip(
@@ -159,11 +165,11 @@ pub(crate) fn client_ip(
     trust_proxy: bool,
 ) -> Option<IpAddr> {
     if trust_proxy {
-        if let Some(first) = headers
+        if let Some(last) = headers
             .get("x-forwarded-for")
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.split(',').next())
-            && let Ok(ip) = first.trim().parse::<IpAddr>()
+            .and_then(|v| v.rsplit(',').next())
+            && let Ok(ip) = last.trim().parse::<IpAddr>()
         {
             return Some(ip);
         }
@@ -252,7 +258,66 @@ pub fn git_rename_notation(old: &str, new: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::git_rename_notation;
+    use super::{client_ip, git_rename_notation};
+    use axum::extract::ConnectInfo;
+    use axum::http::{Extensions, HeaderMap, HeaderValue};
+    use std::net::{IpAddr, SocketAddr};
+
+    fn ext(peer: &str) -> Extensions {
+        let mut e = Extensions::new();
+        e.insert(ConnectInfo(SocketAddr::new(peer.parse().unwrap(), 5000)));
+        e
+    }
+
+    fn hdr(pairs: &[(&'static str, &str)]) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        for (k, v) in pairs {
+            h.insert(*k, HeaderValue::from_str(v).unwrap());
+        }
+        h
+    }
+
+    fn ip(s: &str) -> Option<IpAddr> {
+        Some(s.parse().unwrap())
+    }
+
+    #[test]
+    fn one_proxy_hop_is_the_client() {
+        let h = hdr(&[("x-forwarded-for", "8.8.8.8")]);
+        assert_eq!(client_ip(&h, &ext("127.0.0.1"), true), ip("8.8.8.8"));
+    }
+
+    #[test]
+    fn forged_leading_entry_is_ignored() {
+        // 客户端自带 `X-Forwarded-For: 127.0.0.1`，代理在后面追加了真实对端 8.8.8.8。
+        let h = hdr(&[("x-forwarded-for", "127.0.0.1, 8.8.8.8")]);
+        assert_eq!(client_ip(&h, &ext("127.0.0.1"), true), ip("8.8.8.8"));
+    }
+
+    #[test]
+    fn missing_forwarded_header_falls_back_to_real_ip_then_peer() {
+        let h = hdr(&[("x-real-ip", "9.9.9.9")]);
+        assert_eq!(client_ip(&h, &ext("127.0.0.1"), true), ip("9.9.9.9"));
+        assert_eq!(
+            client_ip(&HeaderMap::new(), &ext("192.168.1.5"), true),
+            ip("192.168.1.5")
+        );
+    }
+
+    #[test]
+    fn unparsable_last_hop_falls_back() {
+        let h = hdr(&[
+            ("x-forwarded-for", "8.8.8.8, garbage"),
+            ("x-real-ip", "9.9.9.9"),
+        ]);
+        assert_eq!(client_ip(&h, &ext("127.0.0.1"), true), ip("9.9.9.9"));
+    }
+
+    #[test]
+    fn headers_are_ignored_without_trust() {
+        let h = hdr(&[("x-forwarded-for", "8.8.8.8"), ("x-real-ip", "9.9.9.9")]);
+        assert_eq!(client_ip(&h, &ext("127.0.0.1"), false), ip("127.0.0.1"));
+    }
 
     #[test]
     fn same_dir_rename() {

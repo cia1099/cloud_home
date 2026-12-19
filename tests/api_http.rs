@@ -6249,19 +6249,11 @@ fn place_names_are_localized_by_accept_language_with_english_fallback() {
 
 #[test]
 fn maps_provider_choice_is_per_account_and_config_reports_the_effective_provider() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = std::env::temp_dir().join(format!("ch-api-{}", uuid::Uuid::new_v4()));
-    let cfg = dir.join("home/.config/cloud_home");
-    std::fs::create_dir_all(&cfg).unwrap();
-    let f = cfg.join("maps.env");
-    std::fs::write(
-        &f,
-        "MAPS_GOOGLE_API_KEY=g-key\nMAPS_AMAP_KEY=a-key\nMAPS_AMAP_SECURITY_CODE=SECRET-CODE\n",
-    )
-    .unwrap();
-    std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let home = dir.join("home");
-    let srv = Server::start_in(dir, &[("HOME", home.to_str().unwrap())]);
+    let srv = Server::start_with(&[
+        ("MAPS_GOOGLE_API_KEY", "g-key"),
+        ("MAPS_AMAP_KEY", "a-key"),
+        ("MAPS_AMAP_SECURITY_CODE", "SECRET-CODE"),
+    ]);
     let alice = srv.signup("alice");
     let bob = srv.signup("bob");
 
@@ -6339,18 +6331,8 @@ fn maps_provider_choice_is_per_account_and_config_reports_the_effective_provider
 
 #[test]
 fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
-    use std::os::unix::fs::PermissionsExt;
-    let make = |mode: u32, text: Option<&str>| {
-        let dir = std::env::temp_dir().join(format!("ch-api-{}", uuid::Uuid::new_v4()));
-        let cfg = dir.join("home/.config/cloud_home");
-        std::fs::create_dir_all(&cfg).unwrap();
-        if let Some(text) = text {
-            let f = cfg.join("maps.env");
-            std::fs::write(&f, text).unwrap();
-            std::fs::set_permissions(&f, std::fs::Permissions::from_mode(mode)).unwrap();
-        }
-        let home = dir.join("home");
-        let srv = Server::start_in(dir, &[("HOME", home.to_str().unwrap())]);
+    let make = |env: &[(&str, &str)]| {
+        let srv = Server::start_with(env);
         let who = srv.signup("alice");
         (srv, who)
     };
@@ -6362,7 +6344,7 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     };
 
     // 没有文件：正常启动，没有服务商，代理 404。
-    let (srv, who) = make(0o600, None);
+    let (srv, who) = make(&[]);
     assert!(providers(&srv, &who).is_empty());
     assert!(srv.get(&who, "/maps/config").data()["effective_provider"].is_null());
     assert_eq!(
@@ -6371,9 +6353,13 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     );
     assert_eq!(srv.call(None, "GET", "/maps/config", None).status, 401);
 
-    // 600 的文件：两家都配置好。
-    let text = "MAPS_GOOGLE_API_KEY=g-key\nMAPS_GOOGLE_MAP_ID=g-map\nMAPS_AMAP_KEY=a-key\nMAPS_AMAP_SECURITY_CODE=SECRET-CODE\n";
-    let (srv, who) = make(0o600, Some(text));
+    // 环境变量里（`.env`）配置：两家都配置好。
+    let (srv, who) = make(&[
+        ("MAPS_GOOGLE_API_KEY", "g-key"),
+        ("MAPS_GOOGLE_MAP_ID", "g-map"),
+        ("MAPS_AMAP_KEY", "a-key"),
+        ("MAPS_AMAP_SECURITY_CODE", "SECRET-CODE"),
+    ]);
     let p = providers(&srv, &who);
     assert_eq!(p.len(), 2);
     assert_eq!(p[0]["id"], "google");
@@ -6391,10 +6377,7 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     assert_eq!(srv.get(&who, "/maps/amap/service/v3/a%20b").status, 400);
 
     // 没有安全密钥的高德 Key 不算配置好；只剩谷歌。
-    let (srv, who) = make(
-        0o600,
-        Some("MAPS_GOOGLE_API_KEY=g-key\nMAPS_AMAP_KEY=a-key\n"),
-    );
+    let (srv, who) = make(&[("MAPS_GOOGLE_API_KEY", "g-key"), ("MAPS_AMAP_KEY", "a-key")]);
     let p = providers(&srv, &who);
     assert_eq!(p.len(), 1);
     assert_eq!(p[0]["id"], "google");
@@ -6416,7 +6399,26 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     assert_eq!(r.data()["choice"], "amap");
     assert_eq!(r.data()["effective_provider"], "google");
 
-    // 别人读得到的文件整份忽略，服务照常启动。
-    let (srv, who) = make(0o644, Some(text));
+    // 空值等同没配置。
+    let (srv, who) = make(&[("MAPS_GOOGLE_API_KEY", "  "), ("MAPS_AMAP_KEY", "")]);
     assert!(providers(&srv, &who).is_empty());
+}
+
+/// 高德安全密钥只在服务端：不在任何响应、不在任何日志行（含请求路径与代理失败的日志）。
+#[test]
+fn amap_security_code_never_reaches_a_response_or_a_log() {
+    let srv = Server::start_with(&[
+        ("MAPS_AMAP_KEY", "a-key"),
+        ("MAPS_AMAP_SECURITY_CODE", "SECRET-CODE"),
+    ]);
+    let who = srv.signup("alice");
+    let cfg = srv.get(&who, "/maps/config");
+    assert!(!cfg.body.to_string().contains("SECRET-CODE"));
+    // 代理请求（上游可能不可达，状态不重要）：响应与日志都不得带出密钥。
+    let r = srv.get(
+        &who,
+        "/maps/amap/service/v3/geocode/regeo?jscode=SECRET-CODE&key=a-key",
+    );
+    assert!(!r.body.to_string().contains("SECRET-CODE"), "{}", r.body);
+    assert!(!srv.log_text().contains("SECRET-CODE"));
 }

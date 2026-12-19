@@ -487,8 +487,16 @@ USAGE_EOF
           echo "LOG_DIR=$ROOT/logs"
           echo "# 在线更新通道：stable 或 beta（beta 同时接收 -rc 预发布）；改后重启服务生效"
           echo "UPDATE_CHANNEL=$CHANNEL"
+          echo "# 注册模式：首次安装用 open（注册即可用，家人先各自注册）；注册完后改成 approval 再重启服务，新账户就要管理员批准"
+          echo "REGISTRATION_MODE=open"
+          echo "# 照片地图（可选）：填入浏览器 Key 后重启服务；高德安全密钥只留在服务端"
+          echo "# MAPS_GOOGLE_API_KEY="
+          echo "# MAPS_GOOGLE_MAP_ID="
+          echo "# MAPS_AMAP_KEY="
+          echo "# MAPS_AMAP_SECURITY_CODE="
         } > "$ROOT/.env"
       )
+      echo "已写入 REGISTRATION_MODE=open：家人注册后即可使用；都注册完后把 ${ROOT}/.env 里的 REGISTRATION_MODE 改成 approval 并重启服务，之后新账户需管理员批准。"
     fi
     FRESH=1
 

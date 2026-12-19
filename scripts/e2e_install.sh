@@ -383,6 +383,20 @@ suite() { # suite <name> <script> <target>
     *) ok "happy: JWT_SECRET not printed" ;;
   esac
 
+  expect "happy: REGISTRATION_MODE=open written" "$(sed -n 's/^REGISTRATION_MODE=//p' "$WORK/root/.env")" open
+  expect "happy: MAPS_* keys only as commented placeholders" "$(grep -c '^MAPS_' "$WORK/root/.env")/$(grep -c '^# MAPS_' "$WORK/root/.env")" 0/4
+  case "$OUT" in *REGISTRATION_MODE=open*approval*) ok "happy: prints how to switch to approval" ;; *) bad "happy: no approval hint: $OUT" ;; esac
+
+  # An existing .env is never overwritten, not even for the new default.
+  rm -rf "$WORK/root"
+  mkdir -p "$WORK/root"
+  printf 'JWT_SECRET=keep-me\nREGISTRATION_MODE=approval\n' > "$WORK/root/.env"
+  run_install "$script" "$good"
+  expect "existing .env: exit code" "$RC" 0
+  expect "existing .env: kept byte for byte" "$(cat "$WORK/root/.env")" "$(printf 'JWT_SECRET=keep-me\nREGISTRATION_MODE=approval')"
+  case "$OUT" in *REGISTRATION_MODE=open*) bad "existing .env: still printed the open-mode hint" ;; *) ok "existing .env: no open-mode hint" ;; esac
+  install "$script" "$good"
+
   run_install "$script" "$good"
   expect "rerun: exit code" "$RC" 0
   case "$OUT" in

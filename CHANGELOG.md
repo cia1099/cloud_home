@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **First run works behind a proxy and out of the box (R-110).** A new `.env` written by `install.sh` (Linux and macOS) now
+  has `REGISTRATION_MODE=open`, so the first family members can register and sign in without an approval step; the
+  installer prints one line on switching to `approval` once everyone has registered. An existing `.env` is never touched,
+  and the program default stays `approval`. Behaviour change: with `TRUST_PROXY_HEADERS=true` the client address is now the
+  **last** `X-Forwarded-For` hop (the one your proxy appended), then `X-Real-IP`, instead of the first one, which a client
+  could forge to pass the local-caller check of the admin endpoints and of first-account approval. A proxy must therefore
+  write the real peer (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). The new `.env` also carries commented
+  `MAPS_*` placeholders.
+- **Breaking: map keys live in the main `.env` (R-115).** `MAPS_GOOGLE_API_KEY`, `MAPS_GOOGLE_MAP_ID`, `MAPS_AMAP_KEY` and
+  `MAPS_AMAP_SECURITY_CODE` are read from the environment like every other setting. `~/.config/cloud_home/maps.env` is no
+  longer read: move its lines into `.env` (installed service: `/opt/cloud_home/.env`) and restart. The AMap security code
+  still stays on the server and is never returned or logged.
+
 ## [0.4.0-rc.2] - 2026-12-17
 
 ### Added

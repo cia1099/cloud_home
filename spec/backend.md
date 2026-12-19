@@ -84,7 +84,7 @@ cloud_home/
 └── src/
     ├── main.rs           # 入口：组装 AppState、启动服务和 trash_cleaner 任务
     ├── config.rs         # 从 .env 加载的配置结构体
-    ├── maps.rs           # ~/.config/cloud_home/maps.env 里的地图服务商配置（R-099，可选）
+    ├── maps.rs           # MAPS_* 地图服务商配置（读进程环境 / .env，R-099、R-115，可选）
     ├── error.rs          # AppError 枚举，实现 IntoResponse
     ├── logging.rs        # 日志初始化（双路输出）、audit! 宏、git 风格改名记法
     ├── state.rs          # AppState { db, config, drive_manager }
@@ -777,8 +777,8 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
 （公开的标准近似公式，纯计算）；粗矩形还盖住日本西部、台湾、港澳，所以再用离线地点排除：已知附近城市不属于 `CN` 就不偏移。
 测试：北京天安门偏移约 +0.0013° 纬度、+0.0061° 经度，巴黎 / 东京 / 大阪 / 台北 / 香港不偏移。
 
-**地图配置（可选）：** 浏览器 Key 读自 `~/.config/cloud_home/maps.env`（`$HOME/.config/cloud_home/maps.env`，权限必须是 600，
-否则整份忽略并记一条 warn 日志；文件不存在则什么都不发生，服务照常启动）：
+**地图配置（可选）：** 浏览器 Key 与其它设置一样读自进程环境（主 `.env`，R-115；安装版是 `/opt/cloud_home/.env`），
+未配置或空白值都当没有，服务照常启动。不再读 `~/.config/cloud_home/` 下的任何文件：
 
 | 键 | 含义 |
 |----|------|
@@ -1192,8 +1192,10 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
   `admin.update.settings`；更新器自身另记 `update.check` / `update.install`。
 - 状态变化也通过 SSE `update` 事件（发现新版本）推送，但阶段进度需轮询 `GET /admin/update`。
 
-> 来源限制的局限要正视：反向代理在前时，对端 IP 就是网关自己的回环地址，内网判定会
-> 形同虚设，除非开启 `TRUST_PROXY_HEADERS` 并信任 `X-Forwarded-For`。它是给局域网机器
+> 来源限制的局限要正视：反向代理在前、未开 `TRUST_PROXY_HEADERS` 时，对端 IP 就是网关自己的
+> 回环地址，内网判定形同虚设（公网来访者也像「本机」）。开启后取 `X-Forwarded-For` 的**最后一跳**
+> （受信代理追加的），再退到 `X-Real-IP`；公网来源会被拒绝，须从内网或 SSH 隧道（`127.0.0.1:端口`）调用。
+> 代理必须写入真实对端（`proxy_set_header X-Forwarded-For $remote_addr;`）。它是给局域网机器
 > 加的一层防护，不能替代口令本身。
 
 **审批语义**（`approval_service::decide`，一条带条件的 UPDATE，两人同时操作恰好一个生效）：
@@ -1264,7 +1266,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 - `request_id`
 - `method`
 - `route`：**路由模板**（如 `/api/v1/public/shares/{token}`），**绝不用原始路径**——分享 token 等敏感值出现在路径中，写入外发日志文件等同泄露
-- `client_ip`：`TRUST_PROXY_HEADERS=true` 时取 `X-Forwarded-For`/`X-Real-IP` 首跳，否则取 TCP 对端地址（`ConnectInfo`，默认 `false`，防伪造）
+- `client_ip`：`TRUST_PROXY_HEADERS=true` 时取 `X-Forwarded-For` 的**最后一跳**（受信代理追加的那个；前面的条目客户端可伪造）、再退到 `X-Real-IP`，否则取 TCP 对端地址（`ConnectInfo`，默认 `false`，防伪造）
 - `user_id`、`username`：初始为空，由 `AuthUser` 提取器在验证 JWT 成功后用 `Span::current().record(...)` 回填
 
 JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改动前签发的旧 token，7 天内自然过期淘汰），使得同一请求内的所有日志行——包括 `error.rs` 中原本拿不到用户上下文的一条——都自动带上可读身份，无需每个调用点手动传递。
@@ -1365,7 +1367,7 @@ LOG_LANGUAGE=en
 LOG_FILE_ENABLED=true
 # 单个日志文件大小上限（MB），超过即滚动，保留 1 个备份（cloud_home.log.1）
 LOG_MAX_SIZE_MB=1
-# 是否信任反向代理的 X-Forwarded-For / X-Real-IP（生产上 nginx/Caddy 之后再开启）
+# 是否信任反向代理的 X-Forwarded-For（取最后一跳）/ X-Real-IP（生产上 nginx/Caddy 之后再开启）
 TRUST_PROXY_HEADERS=false
 # 运维端点（/admin/users）的共享口令；留空 = 这些端点一律 404（功能关闭）。
 # 另有一层「调用方须来自回环或内网」的限制，注意其在反向代理之后会失效。
@@ -1379,7 +1381,8 @@ FIREBASE_APP_ID=
 # Google 签名公钥（JWK）的地址，默认是官方地址；只在需要镜像时设置。
 # FIREBASE_KEYS_URL=
 
-# 注册模式：open（注册即启用）| approval（默认，须管理员批准）| closed（关闭注册）
+# 注册模式：open（注册即启用）| approval（程序默认，须管理员批准）| closed（关闭注册）
+# install.sh 首次生成 .env 时写入 open（首次运行不卡在审批），并提示家人注册完后改成 approval；已有 .env 不动
 REGISTRATION_MODE=approval
 REGISTER_RATE_PER_IP_PER_HOUR=5
 PENDING_MAX=20
@@ -1405,7 +1408,8 @@ CHAT_MASK_IDENTIFIERS=true
 # TRANSCODE_MAX_JOBS=1
 ```
 
-地图服务商的 Key **不在 `.env`**，而在 `~/.config/cloud_home/maps.env`（权限 600，见「地点分组与地图（R-099）」）。
+地图服务商的 Key（`MAPS_GOOGLE_API_KEY`、`MAPS_GOOGLE_MAP_ID`、`MAPS_AMAP_KEY`、`MAPS_AMAP_SECURITY_CODE`，均可选）
+同样写在 `.env`，见「地点分组与地图（R-099）」；`install.sh` 在新 `.env` 里把它们写成注释占位行。
 
 > `DATABASE_URL` 由程序在运行时根据侦测到的硬盘路径自动构造，无需在 .env 中写死。
 
