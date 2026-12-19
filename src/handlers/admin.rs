@@ -154,7 +154,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
         ("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）"),
     ),
     responses(
-        (status = 200, description = "账户列表（含 approval_status、registered_ip、每账户的占用 bytes_files / bytes_trash / file_count、已删除账户的 trash_expires_at），外加整盘 drive_total_bytes / drive_free_bytes", body = ApiResponse<AdminUserListResponse>),
+        (status = 200, description = "账户列表（含 approval_status、registered_ip、每账户的占用 bytes_files / bytes_trash / file_count / trash_file_count、已删除账户的 trash_expires_at），外加整盘 drive_total_bytes / drive_free_bytes", body = ApiResponse<AdminUserListResponse>),
         (status = 400, description = "status 取值无效", body = ErrorResponse),
         (status = 401, description = "口令缺失或错误", body = ErrorResponse),
         (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
@@ -179,20 +179,32 @@ pub async fn list_users(
     let linked = state.chat.linked_user_ids().await?;
     // 一次 GROUP BY 聚合出全部账户的占用，再按 id 对号入座（没有逐账户扫描）。
     let usage = usage_service::breakdown(&state.db, &state.drive_manager).await?;
-    let mut per_user: HashMap<String, (i64, i64, i64)> = usage
+    let mut per_user: HashMap<String, (i64, i64, i64, i64)> = usage
         .items
         .into_iter()
-        .map(|i| (i.user_id, (i.used_bytes, i.trashed_bytes, i.file_count)))
+        .map(|i| {
+            (
+                i.user_id,
+                (
+                    i.used_bytes,
+                    i.trashed_bytes,
+                    i.file_count,
+                    i.trash_file_count,
+                ),
+            )
+        })
         .collect();
     let items = rows
         .into_iter()
         .map(|(u, ids)| {
-            let (bytes_files, bytes_trash, file_count) = per_user.remove(&u.id).unwrap_or_default();
+            let (bytes_files, bytes_trash, file_count, trash_file_count) =
+                per_user.remove(&u.id).unwrap_or_default();
             AdminUserItem {
                 chat_linked: linked.contains(&u.id),
                 bytes_files,
                 bytes_trash,
                 file_count,
+                trash_file_count,
                 trash_expires_at: trash_expires_at(
                     u.deleted_at.as_deref(),
                     bytes_trash,

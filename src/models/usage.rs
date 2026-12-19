@@ -28,6 +28,8 @@ pub struct UserUsageItem {
     pub used_bytes: i64,
     pub trashed_bytes: i64,
     pub file_count: i64,
+    /// 回收站中的文件个数（不含文件夹）。
+    pub trash_file_count: i64,
     /// (used_bytes + trashed_bytes) / volume_total_bytes * 100，保留两位小数。
     pub percent_of_volume: f64,
 }
