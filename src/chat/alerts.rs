@@ -283,7 +283,7 @@ impl ChatService {
         Ok(claimed.map(|(v,)| v))
     }
 
-    /// 点击「立即安装」：只有令牌里的版本仍是当前可装版本才安装，走与 `/admin/update/install`
+    /// 点击「立即安装」：只有令牌里的版本仍是当前可装版本才安装，走与 `POST /update/install`
     /// 相同的前置检查（有传输进行中时拒绝，不强制）。
     pub(super) async fn install_from_chat(&self, admin: &Identity, sender_id: &str, version: &str) {
         use crate::update::UpdateError;
@@ -295,7 +295,7 @@ impl ChatService {
             self.reply(&admin.chat_id, texts.update_gone()).await;
             return;
         }
-        let text = match updater.install_in_background(false) {
+        let text = match updater.install_in_background(false, "chat") {
             Ok(()) => {
                 crate::audit!(
                     info,

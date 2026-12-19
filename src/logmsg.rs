@@ -125,10 +125,10 @@ catalog! {
     AdminRemoteCaller, "admin.auth.remote_caller", "Admin endpoint refused a non-local caller", "管理端点拒绝非本地调用";
     AdminPasswordMissing, "admin.auth.password_missing", "Admin endpoint called without the password", "管理端点缺少口令";
     AdminPasswordWrong, "admin.auth.password_wrong", "Admin endpoint password incorrect", "管理端点口令错误";
-    AdminUpdateCheck, "admin.update.check", "Operator checked for updates manually", "运维手动检查更新";
-    AdminUpdateCheckFailed, "admin.update.check_failed", "Operator's manual update check failed", "运维手动检查更新失败";
-    AdminUpdateInstall, "admin.update.install", "Operator triggered an update install", "运维触发安装更新";
-    AdminUpdateSettings, "admin.update.settings", "Operator changed the update settings", "运维修改更新设置";
+    UpdateManualCheck, "update.manual_check", "A member checked for updates manually", "成员手动检查更新";
+    UpdateManualCheckFailed, "update.manual_check_failed", "A member's manual update check failed", "成员手动检查更新失败";
+    UpdateInstallRequested, "update.install_requested", "A member triggered an update install", "成员触发安装更新";
+    UpdateSettingsChanged, "update.settings_changed", "Operator changed the update settings", "运维修改更新设置";
     AdminUserDeleted, "admin.user.deleted", "Operator deleted an account", "运维删除账户";
     AdminUserRestored, "admin.user.restored", "Operator restored an account", "运维还原账户";
     AdminTrashPurged, "admin.trash.purged", "Operator emptied an account's trash", "运维清空账户回收站";

@@ -64,7 +64,7 @@ pub struct AdminEnv {
     pub drive_manager: DriveManager,
     pub events: ChangeNotifier,
     pub trash_retention_days: i64,
-    /// 告警里「安装」按钮走的更新器（与 `/admin/update/install` 是同一个）。
+    /// 告警里「安装」按钮走的更新器（与 `POST /update/install` 是同一个）。
     pub updater: crate::update::Updater,
     /// 对外基地址（`PUBLIC_BASE_URL`），用来拼重置链接。
     pub public_base_url: String,

@@ -1598,14 +1598,20 @@ fn closed_registration_and_admin_endpoints_are_gated() {
         404,
         "未配置口令 = 路由不存在"
     );
+    let r = off.admin("/admin/users/delete", &json!({"identifier": "x@y.test"}));
+    assert_eq!(
+        r.code(),
+        "ADMIN_DISABLED",
+        "带稳定错误码，前端据此与「路由不存在」区分"
+    );
     drop(off);
 
     let (srv, alice, _bob) = two();
     let body = json!({"identifier": alice.email});
+    let r = srv.call(None, "POST", "/admin/users/delete", Some(&body));
     assert_eq!(
-        srv.call(None, "POST", "/admin/users/delete", Some(&body))
-            .status,
-        401,
+        (r.status, r.code()),
+        (401, "ADMIN_PASSWORD_REQUIRED"),
         "缺口令"
     );
     assert_eq!(
@@ -1616,10 +1622,16 @@ fn closed_registration_and_admin_endpoints_are_gated() {
             Some(&body),
             &[("X-Admin-Password", "wrong")]
         )
-        .status,
-        401
+        .code(),
+        "ADMIN_PASSWORD_INVALID"
     );
     let remote = [("X-Admin-Password", ADMIN_PW), ("X-Forwarded-For", REMOTE)];
+    let r = srv.call_h(None, "GET", "/admin/users", None, &remote);
+    assert_eq!((r.status, r.code()), (403, "ADMIN_NOT_LOCAL"));
+    assert_eq!(
+        r.body["error"]["details"]["client_ip"], REMOTE,
+        "带上服务端看到的调用方地址"
+    );
     assert_eq!(
         srv.call_h(None, "POST", "/admin/users/delete", Some(&body), &remote)
             .status,
@@ -6419,4 +6431,89 @@ fn maps_config_lists_only_configured_providers_and_never_the_security_code() {
     // 别人读得到的文件整份忽略，服务照常启动。
     let (srv, who) = make(0o644, Some(text));
     assert!(providers(&srv, &who).is_empty());
+}
+
+/// `GET /admin/users` 的占用数字（R-112）：每个账户的文件 / 回收站字节数与文件个数各算各的、
+/// 绝不串账户；删除账户后文件整体进回收站并给出保留期限；整盘总量 / 可用量一并返回。
+#[test]
+fn admin_users_list_reports_per_account_bytes_and_never_mixes_accounts() {
+    let (srv, alice, bob) = two();
+    srv.upload(&alice, None, "a1.bin", &[1u8; 1000]);
+    srv.upload(&alice, None, "a2.bin", &[2u8; 2000]);
+    let gone = srv.upload(&alice, None, "a3.bin", &[3u8; 400]);
+    srv.delete_file(&alice, &gone);
+    srv.upload(&bob, None, "b1.bin", &[4u8; 7000]);
+
+    let list = |srv: &Server| {
+        srv.call_h(
+            None,
+            "GET",
+            "/admin/users",
+            None,
+            &[("X-Admin-Password", ADMIN_PW)],
+        )
+    };
+    let find = |r: &Resp, id: &str| r.items().iter().find(|u| u["id"] == id).unwrap().clone();
+
+    let r = list(&srv);
+    assert_eq!(r.status, 200, "{}", r.body);
+    let (a, b) = (find(&r, &alice.id), find(&r, &bob.id));
+    assert_eq!(
+        (
+            a["bytes_files"].as_i64(),
+            a["bytes_trash"].as_i64(),
+            a["file_count"].as_i64()
+        ),
+        (Some(3000), Some(400), Some(2))
+    );
+    assert_eq!(
+        (
+            b["bytes_files"].as_i64(),
+            b["bytes_trash"].as_i64(),
+            b["file_count"].as_i64()
+        ),
+        (Some(7000), Some(0), Some(1))
+    );
+    assert!(a["trash_expires_at"].is_null(), "未删除的账户没有保留期限");
+    let total = r.body["data"]["drive_total_bytes"].as_i64().unwrap();
+    let free = r.body["data"]["drive_free_bytes"].as_i64().unwrap();
+    assert!(total > 0 && free > 0 && free <= total, "{total} {free}");
+    // 与「存储」页同源。
+    let usage = srv.get(&alice, "/usage");
+    assert_eq!(usage.data()["volume_total_bytes"].as_i64().unwrap(), total);
+
+    // 删除 Bob：他的文件全部进回收站；Alice 的数字不变。
+    let d = srv.admin("/admin/users/delete", &json!({"identifier": bob.email}));
+    assert_eq!(d.status, 200, "{}", d.body);
+    let r = list(&srv);
+    let (a2, b2) = (find(&r, &alice.id), find(&r, &bob.id));
+    assert_eq!(
+        (
+            b2["bytes_files"].as_i64(),
+            b2["bytes_trash"].as_i64(),
+            b2["file_count"].as_i64()
+        ),
+        (Some(0), Some(7000), Some(0))
+    );
+    let deleted_at =
+        chrono::DateTime::parse_from_rfc3339(b2["deleted_at"].as_str().unwrap()).unwrap();
+    let expires =
+        chrono::DateTime::parse_from_rfc3339(b2["trash_expires_at"].as_str().unwrap()).unwrap();
+    assert_eq!((expires - deleted_at).num_days(), 7);
+    assert_eq!(
+        (
+            a2["bytes_files"].as_i64(),
+            a2["bytes_trash"].as_i64(),
+            a2["file_count"].as_i64()
+        ),
+        (Some(3000), Some(400), Some(2))
+    );
+
+    // 清空 Bob 的回收站：他的占用归零，期限消失；Alice 仍不变。
+    srv.admin("/admin/trash/purge", &json!({"identifier": bob.email}));
+    let r = list(&srv);
+    let (a3, b3) = (find(&r, &alice.id), find(&r, &bob.id));
+    assert_eq!(b3["bytes_trash"].as_i64(), Some(0));
+    assert!(b3["trash_expires_at"].is_null());
+    assert_eq!(a3["bytes_trash"].as_i64(), Some(400));
 }

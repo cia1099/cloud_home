@@ -6,7 +6,7 @@ use utoipa::ToSchema;
 use crate::update::Snapshot;
 use crate::update::settings::{Channel, Mode, Settings};
 
-/// `GET /admin/update` 等端点的响应：更新器当前状态 + 生效的设置。
+/// `GET /update` 等端点的响应：更新器当前状态 + 生效的设置。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct UpdateStatusResponse {
     /// 是否由安装目录运行。`false`（开发机 `cargo run`）时检查 / 安装 / 改设置都会 409。
@@ -16,9 +16,15 @@ pub struct UpdateStatusResponse {
     #[serde(flatten)]
     pub snapshot: Snapshot,
     pub settings: Settings,
+    /// 最近一次成功生效的更新是谁装的（成员用户名）；自动更新、从未更新过或旧版本留下的记录为 `null`。
+    pub last_installed_by: Option<String>,
+    /// 最近一次成功生效的更新的开始时间（RFC 3339）；从未更新过为 `null`。
+    pub last_installed_at: Option<String>,
+    /// 当前有几个上传 / 下载在进行（只给个数，不说是谁的）。大于 0 时安装会 409，除非 `force`。
+    pub busy_transfers: usize,
 }
 
-/// `POST /admin/update/install` 请求体。整个体可省略。
+/// `POST /update/install` 请求体。整个体可省略。
 #[derive(Debug, Default, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct InstallUpdateDto {
@@ -27,7 +33,7 @@ pub struct InstallUpdateDto {
     pub force: bool,
 }
 
-/// `PUT /admin/update/settings` 请求体：只改给出的字段，其余保持不变。
+/// `PUT /update/settings` 请求体：只改给出的字段，其余保持不变。
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct UpdateSettingsDto {

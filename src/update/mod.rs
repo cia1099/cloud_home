@@ -56,6 +56,8 @@ pub struct Snapshot {
     pub available: Option<Available>,
     pub last_checked_at: Option<String>,
     pub last_error: Option<String>,
+    /// 安装进行中（及重启前）：谁触发的（成员用户名）；自动更新或没有安装在跑时为 `None`。
+    pub started_by: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -133,6 +135,7 @@ impl Updater {
                     available: None,
                     last_checked_at: None,
                     last_error: None,
+                    started_by: None,
                 }),
                 manifest: RwLock::new(None),
                 last_check: Mutex::new(None),
@@ -169,6 +172,11 @@ impl Updater {
         new.save(&self.inner.root)?;
         *self.inner.settings.write().unwrap() = new;
         Ok(())
+    }
+
+    /// 最近一次成功生效的安装（谁、何时），来自 `update/state.json`；从未更新过则为 `None`。
+    pub fn last_installed(&self) -> Option<boot_guard::InstallRecord> {
+        boot_guard::UpdateState::load(&self.inner.root).last_installed
     }
 
     fn set_phase(&self, phase: Phase) {
@@ -350,12 +358,14 @@ impl Updater {
     /// 管理端点用：同步做前置检查（失败即返回对应错误），通过后在后台任务里安装并立刻返回。
     /// 安装要下载整个安装包，不能绑在 HTTP 请求上——客户端断开会取消请求 future，
     /// 把更新器留在「下载中」的半截状态。进度与结果通过 [`Updater::snapshot`] 观察。
-    pub fn install_in_background(&self, force: bool) -> Result<(), UpdateError> {
+    /// `by` 是触发者的用户名（记入状态与安装留痕）。
+    pub fn install_in_background(&self, force: bool, by: &str) -> Result<(), UpdateError> {
         self.preflight(force)?;
         let this = self.clone();
+        let by = by.to_string();
         tokio::spawn(async move {
             // 失败已由 install 记入审计与 last_error；重复触发（InProgress）无需再报。
-            if let Err(e) = this.install(force).await {
+            if let Err(e) = this.install(force, Some(&by)).await {
                 tracing::debug!(error = %e, "{}", crate::log_text!(UpdateBackgroundInstallSkipped));
             }
         });
@@ -363,8 +373,8 @@ impl Updater {
     }
 
     /// 安装已发现的新版本。成功后触发优雅关停，由守护进程拉起新版本。
-    /// `force = false` 时若有传输进行中则拒绝。
-    pub async fn install(&self, force: bool) -> Result<(), UpdateError> {
+    /// `force = false` 时若有传输进行中则拒绝。`by` 是触发者用户名，自动更新为 `None`。
+    pub async fn install(&self, force: bool, by: Option<&str>) -> Result<(), UpdateError> {
         let _lock = self
             .inner
             .install_lock
@@ -373,7 +383,8 @@ impl Updater {
         let m = self.preflight(force)?;
 
         crate::audit!(info, "update.install", "started", version = %m.version, force, "{}", crate::log_text!(UpdateInstallStarted));
-        match self.install_inner(&m).await {
+        self.inner.status.write().unwrap().started_by = by.map(str::to_string);
+        match self.install_inner(&m, by).await {
             Ok(()) => {
                 self.set_phase(Phase::Restarting);
                 crate::audit!(info, "update.install", "success", version = %m.version, "{}", crate::log_text!(UpdateInstallReady));
@@ -384,13 +395,14 @@ impl Updater {
                 crate::audit!(error, "update.install", "failure", version = %m.version, error = %format!("{e:#}"), "{}", crate::log_text!(UpdateInstallFailed));
                 let mut st = self.inner.status.write().unwrap();
                 st.phase = Phase::Failed;
+                st.started_by = None;
                 st.last_error = Some(format!("{e:#}"));
                 Err(UpdateError::Other(e))
             }
         }
     }
 
-    async fn install_inner(&self, m: &Manifest) -> anyhow::Result<()> {
+    async fn install_inner(&self, m: &Manifest, by: Option<&str>) -> anyhow::Result<()> {
         let target = crate::version::TARGET;
         let entry = m.targets.get(target).context("清单没有本机目标的安装包")?;
         manifest::check_sha256_format(&entry.sha256)?;
@@ -431,12 +443,18 @@ impl Updater {
         let backup =
             installer::backup_db(&self.inner.db, &data_root, crate::version::VERSION).await?;
 
-        let prev_failed = boot_guard::UpdateState::load(root).last_failed;
+        let prev = boot_guard::UpdateState::load(root);
+        let (prev_failed, prev_installed) = (prev.last_failed, prev.last_installed);
         let state = boot_guard::UpdateState {
             pending: Some(m.version.clone()),
             attempts: 0,
             backup: Some(backup),
             last_failed: prev_failed,
+            pending_record: Some(boot_guard::InstallRecord {
+                by: by.map(str::to_string),
+                at: crate::util::now_rfc3339(),
+            }),
+            last_installed: prev_installed,
         };
         state.save(root)?;
         if let Err(e) = installer::activate(root, &m.version) {

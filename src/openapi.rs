@@ -39,6 +39,7 @@ impl<T: Serialize> IntoResponse for ApiResponse<T> {
     tags(
         (name = "me", description = "个人资料：显示名、密码、邮箱 / 手机号的增改删与验证"),
         (name = "admin", description = "运维操作：由共享口令 ADMIN_PASSWORD 与内网来源限制保护，非角色权限系统"),
+        (name = "update", description = "在线更新：状态 / 检查 / 安装对所有已批准成员开放；改设置与强制安装要运维口令"),
     )
 )]
 pub struct ApiDoc;
