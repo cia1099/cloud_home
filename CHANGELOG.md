@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0-rc.3] - 2026-12-20
+
 ### Changed
 - **Several files download one by one (R-113).** A selection of files only, fewer than 1 GB in total and at most 10 files
   (My Files, Photos, the Photos map and Shared with you) now saves each file as it is instead of one ZIP or tar.gz, so a
@@ -798,7 +800,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.2...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...HEAD
+[0.4.0-rc.3]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.2...v0.4.0-rc.3
 [0.4.0-rc.2]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.1...v0.4.0-rc.2
 [0.4.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0-rc.1
 [0.3.1]: https://github.com/cia1099/cloud_home/compare/v0.3.0...v0.3.1
