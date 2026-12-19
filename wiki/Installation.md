@@ -9,6 +9,7 @@ There are two ways to run Cloud Home: the **appliance install** (recommended, on
 - [What you need](#what-you-need) and [the one-line install](#install-with-one-command)
 - [Prepare the external drive](#prepare-the-external-drive): the guided setup or the manual way
 - [Settings you will likely change](#settings-you-will-likely-change) and [your first sign-in](#first-sign-in)
+- [Behind a reverse proxy (nginx)](#behind-a-reverse-proxy-nginx): reach the box from outside, and the admin page
 - [Check it works](#check-it-works), with the output you should see
 - [Troubleshooting](#troubleshooting): find your problem by the line in the log
 - [Moving data off the system disk](#moving-data-off-the-system-disk) and [macOS](#macos-and-external-drives)
@@ -316,9 +317,85 @@ Find the box’s address on your network, then open `http://<server-ip>:8080/` f
 hostname -I
 ```
 
-Choose **Create account** and register yourself first, from a device at home. On a fresh database the first account is approved automatically, but only when it registers from the box itself or the home network; it becomes your administrator account in practice. Everyone else waits for your approval. [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+Choose **Create account** and register yourself first, from a device at home. A new install is set up with `REGISTRATION_MODE=open` (the installer writes it into a new `.env`), so every account is active as soon as it registers; once the whole family has registered, switch to `approval` as described in [Registration mode](#behind-a-reverse-proxy-nginx). If you change it back to the program default `approval`, then on a fresh database the first account is approved automatically, but only when it registers from the box itself or the home network, and everyone else waits for your approval. [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+
+Open it as `http://<lan-ip>:<port>/` only while `PUBLIC_BASE_URL` does not start with `https`. If it does, the box marks the sign-in cookie `Secure`, a browser drops that cookie over plain `http://`, and sign-in then seems to do nothing: see [the Secure cookie](#behind-a-reverse-proxy-nginx).
 
 If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](#troubleshooting).
+
+## Behind a reverse proxy (nginx)
+
+Only needed to reach the box from outside your home, or over HTTPS. Setting up the network, the certificate and the proxy is your part. The box needs three things from the proxy: the real address of each visitor, uploads that are not size-limited, and a connection that stays open for live updates.
+
+Use this in the `server` block of your site, with your own certificate lines. Replace `<port>` with the box’s port (`8080` unless you set `SERVER_PORT`):
+
+```sh
+server {
+    listen 443 ssl;
+    server_name <your-domain>;
+    # ssl_certificate and ssl_certificate_key: your own
+
+    client_max_body_size 0;                       # no limit, large uploads
+
+    location / {
+        proxy_pass http://127.0.0.1:<port>;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_buffering off;                      # streams and live updates
+        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events
+    }
+}
+```
+
+Then, in `/opt/cloud_home/.env`, set the public address and tell the box to believe the proxy, and restart:
+
+```sh
+sudo sed -i '/^PUBLIC_BASE_URL=/d' /opt/cloud_home/.env && echo 'PUBLIC_BASE_URL=https://<your-domain>' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+```sh
+sudo sed -i '/^TRUST_PROXY_HEADERS=/d' /opt/cloud_home/.env && echo 'TRUST_PROXY_HEADERS=true' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+Why `$remote_addr` and not `$proxy_add_x_forwarded_for`: the latter appends to whatever the visitor sent, so a client can put made-up addresses at the front. The box reads the last entry of `X-Forwarded-For` (the one your proxy added), then `X-Real-IP`, then the connection itself, so even that setting would still give the right answer; `$remote_addr` is simply the clearest, because the header then holds exactly one address.
+
+Do not turn `TRUST_PROXY_HEADERS` on without such a proxy, and always turn it on with one. Off behind a local proxy, every public visitor looks like `127.0.0.1`, which is “the box itself”: the first public registrant would be approved automatically and the administrator check (loopback or private network only) would let everyone through. On, a public visitor counts as public.
+
+### 1. Reach the administrator page
+
+The administrator endpoints need `ADMIN_PASSWORD` and a caller on the box itself or a private network. With trust on, a visitor who comes in through the public address does not qualify, by design. Two ways in:
+
+- From a device on your home network, through the proxy’s HTTPS address (the proxy sees your private address and, with trust on, the box does too), or directly at `http://<lan-ip>:<port>/` if the box listens on the network.
+- From anywhere, through an SSH tunnel to the box. Run this on your own computer and leave it open, then open `http://127.0.0.1:8080` in its browser:
+
+```sh
+ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>
+```
+
+### 2. Registration mode
+
+A new install starts with `REGISTRATION_MODE=open`, because the installer writes it into a new `.env` (an existing `.env` is never touched). Every family member can register and use the box at once. The program’s own default, when the setting is absent, is `approval`.
+
+Once everyone who should have an account has registered, switch to `approval`, so that a stranger who finds the address waits for you instead of getting in. The installer prints this hint too.
+
+```sh
+sudo sed -i '/^REGISTRATION_MODE=/d' /opt/cloud_home/.env && echo 'REGISTRATION_MODE=approval' | sudo tee -a /opt/cloud_home/.env >/dev/null
+```
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+### 3. The Secure cookie
+
+When `PUBLIC_BASE_URL` starts with `https`, the sign-in cookie is marked `Secure`. A browser keeps such a cookie only over HTTPS (and on `localhost`). Opening the box as `http://<lan-ip>:<port>` while `PUBLIC_BASE_URL` is `https://...` therefore signs you in on the server, but the browser throws the cookie away, so sign-in seems to do nothing. At home use the HTTPS address, or the SSH tunnel (`http://127.0.0.1:8080`, which counts as `localhost`).
 
 ## Check it works
 
@@ -434,6 +511,14 @@ tail -n 5 /etc/fstab
 **Other devices cannot open Cloud Home, but the box itself can**
 
 Cause: `SERVER_HOST` is still `127.0.0.1`. Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](#settings-you-will-likely-change). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.
+
+**My first account is stuck in “waiting for approval” (pending), and I cannot approve it**
+
+Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix, either way: (1) set `REGISTRATION_MODE=open` in `/opt/cloud_home/.env`, restart, and register again (or sign in, if the account is now active), then switch back to `approval` when the family is in; or (2) open an SSH tunnel as in [Reach the administrator page](#behind-a-reverse-proxy-nginx) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](First-run-and-account-approval).
+
+**I click Sign in on `http://<lan-ip>:<port>` and nothing happens**
+
+Cause: `PUBLIC_BASE_URL` starts with `https`, so the cookie is `Secure` and the browser drops it over plain `http://`. Fix: open the HTTPS address instead, or use the SSH tunnel: see [the Secure cookie](#behind-a-reverse-proxy-nginx).
 
 **The installer says minisign is missing**
 
@@ -683,8 +768,8 @@ If you cloned the repository, run `sudo bash packaging/linux/install.sh` or `sud
 ## Reaching it from other devices and from outside
 
 - By default the program listens on `127.0.0.1` only. Set `SERVER_HOST=0.0.0.0` (see "Settings you will likely change") to serve your home network.
-- The browser only keeps the login cookie with the `Secure` flag when `PUBLIC_BASE_URL` starts with `https`. For access outside your home, put a reverse proxy with HTTPS in front (Caddy and nginx both work), set `PUBLIC_BASE_URL` to the public address (for example `https://<your-domain>`) and `TRUST_PROXY_HEADERS=true`. Setting up the network and the certificate is your part; Cloud Home does not do it for you.
-- The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy, which is why `TRUST_PROXY_HEADERS` matters.
+- For access outside your home, put a reverse proxy with HTTPS in front (nginx and Caddy both work), set `PUBLIC_BASE_URL` to the public address (for example `https://<your-domain>`) and `TRUST_PROXY_HEADERS=true`. A complete nginx example, the administrator page, the `Secure` login cookie and the "first account stuck in pending" fix are in [Behind a reverse proxy (nginx)](#behind-a-reverse-proxy-nginx) above.
+- The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy unless `TRUST_PROXY_HEADERS` is on.
 
 ## After the install
 

@@ -5,10 +5,10 @@ export const MAPS: Guide = {
   wiki: 'Setup-Maps',
   title: ['Maps: where your photos were taken', '地图：照片拍摄地点'],
   lede: [
-    'Photos has a Map view that shows where pictures were taken, and a By Place grouping. By Place needs nothing. The Map needs a browser key from a map provider (Google Maps or AMap), kept in one small file on the box. This page tells you what to get, where to put it and how to check it. The box and its tests were run against stand-in map services only; a run with your real keys has not been done yet, so wherever a step below could not be confirmed live it says so.',
-    '“照片”有一个“地图”视图，显示照片在哪里拍的，还有“按地点”分组。“按地点”不需要任何设置。“地图”需要地图服务商（Google 地图或高德地图）的浏览器密钥，放在设备上的一个小文件里。本页讲该准备什么、放在哪里、怎么检查。设备及其测试只用模拟的地图服务跑过，还没有用你的真实密钥实际运行过；下面凡是无法实机确认的步骤，都会注明。',
+    'Photos has a Map view that shows where pictures were taken, and a By Place grouping. By Place needs nothing. The Map needs a browser key from a map provider (Google Maps or AMap), kept in the box’s own settings file (`.env`). This page tells you what to get, where to put it and how to check it. The box and its tests were run against stand-in map services only; a run with your real keys has not been done yet, so wherever a step below could not be confirmed live it says so.',
+    '“照片”有一个“地图”视图，显示照片在哪里拍的，还有“按地点”分组。“按地点”不需要任何设置。“地图”需要地图服务商（Google 地图或高德地图）的浏览器密钥，写在设备自己的设置文件（`.env`）里。本页讲该准备什么、放在哪里、怎么检查。设备及其测试只用模拟的地图服务跑过，还没有用你的真实密钥实际运行过；下面凡是无法实机确认的步骤，都会注明。',
   ],
-  blurb: ['Map keys for the Photos Map view: the file, the four settings, the key restrictions and a check. Works once keys are in; real providers not tested live yet.', '“照片”地图视图所需的密钥：文件、四个设置、密钥限制和检查方法。配好密钥就能用；真实服务商尚未实机测试。'],
+  blurb: ['Map keys for the Photos Map view: the four settings in `.env`, the key restrictions and a check. Works once keys are in; real providers not tested live yet.', '“照片”地图视图所需的密钥：`.env` 里的四个设置、密钥限制和检查方法。配好密钥就能用；真实服务商尚未实机测试。'],
   availability: 'works',
   approvedBy: ['A-016', 'R-099'],
   sections: [
@@ -45,7 +45,7 @@ export const MAPS: Guide = {
           title: ['AMap (高德): a key and a security code', '高德地图：密钥和安全密钥'],
           body: [
             ['In the AMap open platform console, create an application and add a Web (JS API) key for JS API 2.0. AMap then shows two values: the key, and the security code (jscode).', '在高德开放平台控制台创建应用，并添加用于 JS API 2.0 的“Web 端（JS API）”Key。随后高德会给出两个值：Key，以及安全密钥（jscode）。'],
-            ['The key goes to browsers like Google’s. The security code is a secret: it stays on the box, and the box adds it to AMap web-service calls through its own proxy at `/api/v1/maps/amap/service` (signed-in users only, fixed target `restapi.amap.com`). It never reaches the page. AMap counts as set up only when both the key and the security code are in the file.', 'Key 会像 Google 的一样交给浏览器。安全密钥是秘密：它只留在设备上，由设备通过自己的代理 `/api/v1/maps/amap/service`（仅限已登录用户，固定访问 `restapi.amap.com`）附加到高德的 Web 服务请求上，绝不进入页面。只有 Key 和安全密钥都写进文件，才算配置好了高德。'],
+            ['The key goes to browsers like Google’s. The security code is a secret: it stays on the box, and the box adds it to AMap web-service calls through its own proxy at `/api/v1/maps/amap/service` (signed-in users only, fixed target `restapi.amap.com`). It never reaches the page. AMap counts as set up only when both the key and the security code are set.', 'Key 会像 Google 的一样交给浏览器。安全密钥是秘密：它只留在设备上，由设备通过自己的代理 `/api/v1/maps/amap/service`（仅限已登录用户，固定访问 `restapi.amap.com`）附加到高德的 Web 服务请求上，绝不进入页面。只有 Key 和安全密钥都设置了，才算配置好了高德。'],
             ['AMap restricts a key by a domain whitelist that you set on the key in the AMap console, not by a referrer pattern. Add the host people open the box from; the same advice applies: a stable name or a reserved address, not one from the router’s automatic list. How AMap writes a port in that list was not verified.', '高德通过你在控制台里为这个 Key 设置的域名白名单限制来源，不是引荐来源通配符。把大家打开设备所用的主机加进去；建议同上：用稳定的名称或保留的固定地址，不要用路由器自动分配的地址。高德白名单里端口怎么写，尚未核实。'],
           ],
         },
@@ -56,7 +56,7 @@ export const MAPS: Guide = {
       title: ['Put it on the box', '放到设备上'],
       secret: true,
       blocks: [
-        ['Create `~/.config/cloud_home/maps.env` on the computer that runs the box, and lock it: `mkdir -p ~/.config/cloud_home`, create the file, then `chmod 600 ~/.config/cloud_home/maps.env`. The mode matters: if anyone but you can read the file, the box ignores the whole file, so a key that others can read is never used.', '在运行设备的那台电脑上创建 `~/.config/cloud_home/maps.env` 并锁住：先 `mkdir -p ~/.config/cloud_home`，创建文件，再执行 `chmod 600 ~/.config/cloud_home/maps.env`。权限很关键：只要除你之外的人能读这个文件，设备就会整份忽略，所以别人读得到的密钥永远不会被使用。'],
+        ['Add the lines you need to the box’s main settings file and restart. On an installed box that file is `/opt/cloud_home/.env`, readable by the service user only (the installer already put the four lines in it as comments: remove the `#` and fill in the value). Running from a terminal, it is the `.env` in the folder you start the box from, or the real environment. The installed box does not read your home folder for these.', '把需要的几行加到设备的主设置文件里，然后重启。已安装的设备上这个文件是 `/opt/cloud_home/.env`，只有服务用户能读（安装脚本已经把这四行以注释形式写在里面：去掉开头的 `#` 并填上值即可）。在终端里运行时，它是你启动设备所在文件夹里的 `.env`，或者真实的环境变量。已安装的设备不会为这些设置去读你的主文件夹。'],
         { code: ['MAPS_GOOGLE_API_KEY=<your-google-browser-key>', 'MAPS_GOOGLE_MAP_ID=<optional-google-map-id>', 'MAPS_AMAP_KEY=<your-amap-key>', 'MAPS_AMAP_SECURITY_CODE=<your-amap-security-code>'] },
         {
           list: [
@@ -66,9 +66,8 @@ export const MAPS: Guide = {
             ['`MAPS_AMAP_SECURITY_CODE`: the AMap security code (jscode), used by the box only. Needed together with the key.', '`MAPS_AMAP_SECURITY_CODE`：高德的安全密钥（jscode），只由设备使用。必须与 Key 同时存在。'],
           ],
         },
-        ['Use only the providers you want and leave the other lines out. Blank values count as missing. Unlike the other settings files, the box reads this one itself, so you do not load it into the environment. It reads the file when it starts: restart the box after every edit.', '只配你想用的服务商，其他行不用写。空值视为没有。和其他设置文件不同，这个文件由设备自己读取，不需要加载到环境变量里。设备只在启动时读取：每次编辑后都要重启。'],
-        ['If the file is missing, the box starts normally and there is simply no map. If it cannot be parsed, the box ignores it. Do not paste the keys into a chat, an issue or a report.', '没有这个文件时，设备照常启动，只是没有地图。文件无法解析时设备会忽略它。不要把密钥贴进聊天、议题或报告。'],
-        ['For the installed service the file is read from the service user’s home folder, which on Linux is `/opt/cloud_home`: that is `/opt/cloud_home/.config/cloud_home/maps.env`, owned by the `cloudhome` user, mode 600. This follows from how the box finds the file (`$HOME`) and from how the installer creates the user; it has not been tried on a real install, and on macOS it was not checked at all. See also [Settings files and how to load them](setup:env-files).', '已安装的服务从服务用户的主文件夹读取这个文件，在 Linux 上是 `/opt/cloud_home`：即 `/opt/cloud_home/.config/cloud_home/maps.env`，属主为 `cloudhome` 用户，权限 600。这是根据设备查找文件的方式（`$HOME`）和安装脚本创建用户的方式推出来的，尚未在真实安装上试过，macOS 上则完全没有核实。另见[设置文件与加载方法](setup:env-files)。'],
+        ['Use only the providers you want and leave the other lines out. Blank values count as missing, and with none set the box starts normally and Photos simply has no map. The box reads its settings when it starts: restart it after every edit (`sudo systemctl restart cloud_home` on Linux). The box writes nothing to its log about the map settings, so the check below is how you confirm them. Do not paste the keys into a chat, an issue or a report. See also [Settings files and how to load them](setup:env-files).', '只配你想用的服务商，其他行不用写。空值视为没有；一个都不配时，设备照常启动，只是“照片”里没有地图。设备只在启动时读取设置：每次编辑后都要重启（Linux 上 `sudo systemctl restart cloud_home`）。设备不会在日志里写任何关于地图设置的内容，所以要用下面的检查来确认。不要把密钥贴进聊天、议题或报告。另见[设置文件与加载方法](setup:env-files)。'],
+        ['Moving from maps.env: earlier versions read the keys from `~/.config/cloud_home/maps.env`, and that file is no longer read at all. Copy its four `MAPS_*` lines into `/opt/cloud_home/.env`, restart, check that the map still works, then delete the old file so a key is not left lying around. This is a breaking change: until you copy the lines the map is off.', '从 maps.env 迁移：旧版本从 `~/.config/cloud_home/maps.env` 读取密钥，现在这个文件完全不再被读取。把其中四行 `MAPS_*` 复制到 `/opt/cloud_home/.env`，重启，确认地图仍然正常，再删除旧文件，免得密钥留在那里。这是破坏性变更：在你复制这几行之前，地图是关闭的。'],
       ],
     },
     {
@@ -76,8 +75,8 @@ export const MAPS: Guide = {
       title: ['Check it works', '检查是否正常'],
       steps: [
         {
-          title: ['Read the start-up log', '看启动日志'],
-          body: [['After the restart the log has one line at info level: `maps.config_loaded` (“Map providers loaded from the maps.env file”). If you see `maps.config_unsafe_mode` or `maps.config_unreadable` instead, see the table below.', '重启后日志里会有一行 info 级别的 `maps.config_loaded`（“已从 maps.env 读取地图服务商配置”）。如果看到的是 `maps.config_unsafe_mode` 或 `maps.config_unreadable`，见下面的表格。']],
+          title: ['Restart the box', '重启设备'],
+          body: [['Restart after the edit. There is no map line in the start-up log to look for, so go on to the next steps.', '编辑后重启。启动日志里没有关于地图的那一行可看，直接做下面的步骤。']],
         },
         {
           title: ['Open Photos', '打开“照片”'],
@@ -108,9 +107,7 @@ export const MAPS: Guide = {
       id: 'fails',
       title: ['If it fails', '失败了怎么办'],
       faq: [
-        [['Photos has no Map view, and Settings says “No map provider is set up”', '“照片”里没有“地图”视图，“设置”里写着“尚未设置地图提供方”'], ['No provider is configured. Check that the file is at `~/.config/cloud_home/maps.env` of the user who runs the box, that the box was restarted after the edit, and the log line (`maps.config_loaded`, or one of the two messages below). For AMap, both the key and the security code must be present. Meanwhile By Place works: it needs no key.', '没有配置任何服务商。检查文件是否在运行设备的那个用户的 `~/.config/cloud_home/maps.env`、编辑后是否重启过，以及日志那一行（`maps.config_loaded`，或下面两条之一）。用高德时 Key 和安全密钥都要有。这期间“按地点”仍可用，它不需要密钥。']],
-        [['The log says `maps.config_unsafe_mode`', '日志里是 `maps.config_unsafe_mode`'], ['The file can be read by someone besides you, so the whole file was ignored (warn level). Run `chmod 600 ~/.config/cloud_home/maps.env` and restart.', '这个文件除你之外还有别人能读，所以整份被忽略（warn 级别）。执行 `chmod 600 ~/.config/cloud_home/maps.env` 并重启。']],
-        [['The log says `maps.config_unreadable`', '日志里是 `maps.config_unreadable`'], ['The file could not be read or parsed, so it was ignored (warn level). Write one `NAME=value` per line, no spaces around the equals sign, and close any quote you open.', '文件读不出来或解析失败，所以被忽略（warn 级别）。每行写一个 `名称=值`，等号两边不要空格，打开的引号要闭合。']],
+        [['Photos has no Map view, and Settings says “No map provider is set up”', '“照片”里没有“地图”视图，“设置”里写着“尚未设置地图提供方”'], ['No provider is configured. Check that the four lines are in `/opt/cloud_home/.env` (installed box) without a leading `#`, have a value and no spaces around the equals sign, that the box was restarted after the edit, and what `/api/v1/maps/config` lists. If you used to have `maps.env`, see “Moving from maps.env” above. For AMap, both the key and the security code must be present. Meanwhile By Place works: it needs no key.', '没有配置任何服务商。检查这四行是否在 `/opt/cloud_home/.env`（已安装的设备）里、开头没有 `#`、有值且等号两边没有空格，编辑后是否重启过，以及 `/api/v1/maps/config` 列出了什么。如果你以前有 `maps.env`，见上面的“从 maps.env 迁移”。用高德时 Key 和安全密钥都要有。这期间“按地点”仍可用，它不需要密钥。']],
         [['Only one provider is listed, or there is no choice in Settings', '只列出一个服务商，或“设置”里没有可选项'], ['Google needs `MAPS_GOOGLE_API_KEY`. AMap needs both `MAPS_AMAP_KEY` and `MAPS_AMAP_SECURITY_CODE`; a missing or blank security code leaves AMap out. Look at `/api/v1/maps/config` to see what the box has.', 'Google 需要 `MAPS_GOOGLE_API_KEY`。高德需要 `MAPS_AMAP_KEY` 和 `MAPS_AMAP_SECURITY_CODE` 两个；安全密钥缺失或为空，高德就不会出现。看一下 `/api/v1/maps/config`，就知道设备读到了什么。']],
         [['A grey or blank Google map, or a Google message about the key or the page', 'Google 地图是灰的或空白，或 Google 提示密钥或页面有问题'], ['Usually the key’s HTTP referrer list does not match the address in your browser bar (wrong host, a changed LAN address, `http` versus `https`, a missing port), or the Maps JavaScript API is not enabled for the key, or billing is not set up. Google writes the reason into the browser’s developer console. Fix the key in the Google Cloud console; changes can take a few minutes. Not verified against real Google.', '通常是密钥的 HTTP 引荐来源列表与浏览器地址栏里的地址不一致（主机不对、局域网地址变了、`http` 与 `https` 不同、缺了端口），或者这个密钥没有启用 Maps JavaScript API，或者没有设置结算。Google 会把原因写进浏览器开发者控制台。到 Google Cloud 控制台修改密钥；生效可能要几分钟。尚未用真实的 Google 核实。']],
         [['A blank AMap map, or a map without names', '高德地图空白，或没有名称'], ['Check that `MAPS_AMAP_SECURITY_CODE` is set (it must belong to the same key), that the host you open the box from is in the key’s domain whitelist, and that the key is the Web (JS API) type. Not verified against real AMap.', '检查 `MAPS_AMAP_SECURITY_CODE` 是否已设置（必须与该 Key 配套）、你打开设备所用的主机是否在 Key 的域名白名单里，以及 Key 是不是“Web 端（JS API）”类型。尚未用真实的高德核实。']],

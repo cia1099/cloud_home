@@ -22,7 +22,7 @@ export const ENV_FILES: Guide = {
             ['`chat.env`: the Telegram bot token and language. See [Telegram](setup:telegram).', '`chat.env`：Telegram 机器人令牌和语言。见 [Telegram](setup:telegram)。'],
             ['`firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](setup:firebase).', '`firebase.env`：Google 登录所需的四个 Firebase 公开值。见 [Firebase](setup:firebase)。'],
             ['`oauth.env` and `AuthKey_<KeyID>.p8`: Sign in with Apple, later. See [Apple](setup:apple).', '`oauth.env` 和 `AuthKey_<KeyID>.p8`：Apple 登录，以后接入。见 [Apple](setup:apple)。'],
-            ['`maps.env`: the map keys for Photos. The box reads this one itself when it starts, so it is the one file you do not load. See [Maps](setup:maps).', '`maps.env`：“照片”地图的密钥。设备启动时自己读取这个文件，所以它是唯一不需要你加载的文件。见 [Maps](setup:maps)。'],
+            ['The map keys for Photos are not a file of their own: they are four `MAPS_*` lines in the box’s main `.env`. See [Maps](setup:maps).', '“照片”地图的密钥没有单独的文件：它们是设备主 `.env` 里的四行 `MAPS_*`。见 [Maps](setup:maps)。'],
           ],
         },
         ['ffmpeg and the HEIC/AVIF decoder need no file here. The core settings of the box itself (port, drive, admin password) are described in [Configuration](wiki:Configuration).', 'ffmpeg 和 HEIC/AVIF 解码器不需要这里的任何文件。设备本身的核心设置（端口、硬盘、管理员口令）见 [Configuration](wiki:Configuration)。'],
@@ -51,7 +51,7 @@ export const ENV_FILES: Guide = {
           id: 'load',
           title: ['Starting from a terminal', '在终端里启动'],
           body: [
-            ['The box reads its settings from its environment when it starts. Load every file you use (not `maps.env`, which the box reads itself), then start the box in the same terminal:', '设备启动时从环境变量读取设置。把你用到的每个文件都加载进来（`maps.env` 除外，设备自己读它），然后在同一个终端里启动设备：'],
+            ['The box reads its settings from its environment when it starts. Load every file you use, then start the box in the same terminal:', '设备启动时从环境变量读取设置。把你用到的每个文件都加载进来，然后在同一个终端里启动设备：'],
             { code: ['set -a', '. ~/.config/cloud_home/chat.env', '. ~/.config/cloud_home/firebase.env', 'set +a', './cloud_home'] },
             ['Load only the files you have. `set -a` makes every line available to the program that starts afterwards. Restart the box whenever you change a file, and load again.', '只加载你有的文件。`set -a` 让每一行都对之后启动的程序可见。每次改了文件都要重启设备并重新加载。'],
           ],
@@ -62,7 +62,7 @@ export const ENV_FILES: Guide = {
           body: [
             ['The installed service does not read your home folder: it runs as its own user (on Linux `cloudhome`, on macOS the user who ran the installer) and reads `/opt/cloud_home/.env`. Add the same `NAME=value` lines there (that file is readable by the service user only), then restart:', '已安装的服务不会读你的主文件夹：它以自己的用户运行（Linux 上是 `cloudhome`，macOS 上是运行安装脚本的用户），读取的是 `/opt/cloud_home/.env`。把同样的 `名称=值` 行加到那里（这个文件只有服务用户能读），然后重启：'],
             { code: ['sudo systemctl restart cloud_home                        # Linux', 'sudo launchctl kickstart -k system/com.cloudhome.server   # macOS'] },
-            ['Values in the real environment win over the `.env` file. More in [Configuration](wiki:Configuration). The one exception to “reads `/opt/cloud_home/.env`” is `maps.env`: the box reads it from the home folder of the user it runs as (on Linux `/opt/cloud_home/.config/cloud_home/maps.env`; see [Maps](setup:maps)).', '真实的环境变量优先于 `.env` 文件。更多见 [Configuration](wiki:Configuration)。“读取 `/opt/cloud_home/.env`”只有 `maps.env` 是例外：设备从它所运行的用户的主文件夹里读（Linux 上是 `/opt/cloud_home/.config/cloud_home/maps.env`；见 [Maps](setup:maps)）。'],
+            ['Values in the real environment win over the `.env` file. More in [Configuration](wiki:Configuration).', '真实的环境变量优先于 `.env` 文件。更多见 [Configuration](wiki:Configuration)。'],
           ],
         },
       ],

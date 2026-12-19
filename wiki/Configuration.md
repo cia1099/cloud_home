@@ -26,7 +26,7 @@ An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_D
 |---|---|---|
 | `JWT_SECRET` | required | Secret that signs login tokens. Use a long random value, for example `openssl rand -base64 64`. The program refuses to start without it. Changing it signs everyone out. |
 | `JWT_EXPIRES_IN_HOURS` | `168` | How long a login lasts (7 days). |
-| `REGISTRATION_MODE` | `approval` | `approval`: new accounts wait until you approve them. `open`: anyone who can reach the box can register and is active at once. `closed`: no new accounts. |
+| `REGISTRATION_MODE` | `approval` | `approval`: new accounts wait until you approve them. `open`: anyone who can reach the box can register and is active at once. `closed`: no new accounts. The installer writes `open` into a **new** `.env` so the family can register first (an existing `.env` is never touched); switch to `approval` once everyone is in. |
 | `REGISTER_RATE_PER_IP_PER_HOUR` | `5` | In approval mode, accounts one address may request per hour. Above that the answer is "busy" (HTTP 429). |
 | `PENDING_MAX` | `20` | In approval mode, the most requests that may wait at the same time. |
 | `PENDING_EXPIRE_DAYS` | `14` | A request nobody decided in this many days is rejected automatically. |
@@ -37,8 +37,8 @@ An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_D
 
 | Key | Default | Meaning |
 |---|---|---|
-| `ADMIN_PASSWORD` | empty | Shared password for the administrator endpoints and the Administration page. Empty switches those endpoints off (they answer 404). Even with the password, callers must come from the loopback or a private network address. |
-| `TRUST_PROXY_HEADERS` | `false` | Believe `X-Forwarded-For` and `X-Real-IP`. Turn it on only behind your own reverse proxy; otherwise anyone could forge their address. |
+| `ADMIN_PASSWORD` | empty | Shared password for the administrator endpoints and the Administration page. Empty switches those endpoints off (they answer 404). Even with the password, callers must come from the loopback or a private network address (the box itself, your home network, or an SSH tunnel to `127.0.0.1`). |
+| `TRUST_PROXY_HEADERS` | `false` | Believe `X-Forwarded-For` and `X-Real-IP`. Turn it on only behind your own reverse proxy; otherwise anyone could forge their address. With it on, the client address is the **last** `X-Forwarded-For` entry (the one your proxy added), then `X-Real-IP`, then the connection. Off behind a local proxy, every public visitor looks like `127.0.0.1`, so always turn it on behind nginx. See [Behind a reverse proxy](#behind-a-reverse-proxy-nginx). |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API from another site, with cookies. The web app is served by the same program and does not need this. |
 
 ## Trash
@@ -73,7 +73,9 @@ Videos get posters and durations, and videos a browser cannot play can be conver
 
 ## Maps
 
-The map in Photos is optional. Its browser keys live in a separate file, **not** in `.env`: `~/.config/cloud_home/maps.env` of the user that runs the service (mode `600`, readable by that user only; a file that others can read is ignored whole and the log says so). Without the file the program starts normally and Photos simply has no map; grouping photos by place still works.
+The map in Photos is optional. Its browser keys are four ordinary settings in this same `.env` (on an installed box `/opt/cloud_home/.env`; the installer adds them as commented lines to a new file). Restart the service after you change them. With none set the program starts normally and Photos simply has no map; grouping photos by place still works. The program logs nothing about these settings; `GET /api/v1/maps/config` (signed in) lists the providers it has.
+
+**Moving from maps.env.** Older versions read `~/.config/cloud_home/maps.env`. That file is no longer read (a breaking change). Copy its four `MAPS_*` lines into `/opt/cloud_home/.env`, restart, check the map, then delete the old file.
 
 | Key | Meaning |
 |---|---|
@@ -83,6 +85,33 @@ The map in Photos is optional. Its browser keys live in a separate file, **not**
 | `MAPS_AMAP_SECURITY_CODE` | AMap's security code. It never reaches the browser: the program adds it to AMap requests itself (`/maps/amap/service/...`). AMap counts as configured only when both its key and this code are set. |
 
 Photo coordinates are never sent to any map provider by the program; the viewer's browser loads the map tiles and places the pins itself.
+
+## Behind a reverse proxy (nginx)
+
+To reach the box from outside your home over HTTPS, put a proxy in front and set `PUBLIC_BASE_URL=https://<your-domain>` and `TRUST_PROXY_HEADERS=true`. The proxy must write the real visitor address and must not limit uploads or buffer the live-update stream:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name <your-domain>;
+    # ssl_certificate and ssl_certificate_key: your own
+
+    client_max_body_size 0;                       # no limit, large uploads
+
+    location / {
+        proxy_pass http://127.0.0.1:<port>;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_buffering off;                      # streams and live updates
+        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events
+    }
+}
+```
+
+Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what the visitor sent, so a client can put made-up addresses first. The box reads the last entry, so it would still be right, but `$remote_addr` leaves exactly one address in the header. The administrator endpoints need a caller on the box or a private network: from your home network use the HTTPS address, from anywhere else use `ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>` and open `http://127.0.0.1:8080`. When `PUBLIC_BASE_URL` starts with `https`, the login cookie is `Secure`, so a browser drops it over plain `http://<lan-ip>:<port>` and sign-in seems to do nothing. If the first account stays `pending`, switch to `REGISTRATION_MODE=open` and restart, or approve it through the tunnel with `ADMIN_PASSWORD`. All of it, step by step: [Installation](Installation#behind-a-reverse-proxy-nginx).
 
 ## Chat approvals
 

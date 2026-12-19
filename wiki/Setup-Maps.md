@@ -4,7 +4,7 @@
 
 *Works today.* Approved by [A-016](https://report.cia1099.cloudns.ch/decisions/#A-016), [R-099](https://report.cia1099.cloudns.ch/requirements/#R-099).
 
-Photos has a Map view that shows where pictures were taken, and a By Place grouping. By Place needs nothing. The Map needs a browser key from a map provider (Google Maps or AMap), kept in one small file on the box. This page tells you what to get, where to put it and how to check it. The box and its tests were run against stand-in map services only; a run with your real keys has not been done yet, so wherever a step below could not be confirmed live it says so.
+Photos has a Map view that shows where pictures were taken, and a By Place grouping. By Place needs nothing. The Map needs a browser key from a map provider (Google Maps or AMap), kept in the box’s own settings file (`.env`). This page tells you what to get, where to put it and how to check it. The box and its tests were run against stand-in map services only; a run with your real keys has not been done yet, so wherever a step below could not be confirmed live it says so.
 
 ## What it is for, what it costs, and what stays private
 
@@ -29,13 +29,13 @@ Entries for the box address (the `http://` scheme is optional in Google’s list
 
 In the AMap open platform console, create an application and add a Web (JS API) key for JS API 2.0. AMap then shows two values: the key, and the security code (jscode).
 
-The key goes to browsers like Google’s. The security code is a secret: it stays on the box, and the box adds it to AMap web-service calls through its own proxy at `/api/v1/maps/amap/service` (signed-in users only, fixed target `restapi.amap.com`). It never reaches the page. AMap counts as set up only when both the key and the security code are in the file.
+The key goes to browsers like Google’s. The security code is a secret: it stays on the box, and the box adds it to AMap web-service calls through its own proxy at `/api/v1/maps/amap/service` (signed-in users only, fixed target `restapi.amap.com`). It never reaches the page. AMap counts as set up only when both the key and the security code are set.
 
 AMap restricts a key by a domain whitelist that you set on the key in the AMap console, not by a referrer pattern. Add the host people open the box from; the same advice applies: a stable name or a reserved address, not one from the router’s automatic list. How AMap writes a port in that list was not verified.
 
 ## Put it on the box
 
-Create `~/.config/cloud_home/maps.env` on the computer that runs the box, and lock it: `mkdir -p ~/.config/cloud_home`, create the file, then `chmod 600 ~/.config/cloud_home/maps.env`. The mode matters: if anyone but you can read the file, the box ignores the whole file, so a key that others can read is never used.
+Add the lines you need to the box’s main settings file and restart. On an installed box that file is `/opt/cloud_home/.env`, readable by the service user only (the installer already put the four lines in it as comments: remove the `#` and fill in the value). Running from a terminal, it is the `.env` in the folder you start the box from, or the real environment. The installed box does not read your home folder for these.
 
 ```sh
 MAPS_GOOGLE_API_KEY=<your-google-browser-key>
@@ -49,19 +49,17 @@ MAPS_AMAP_SECURITY_CODE=<your-amap-security-code>
 - `MAPS_AMAP_KEY`: the AMap JS API 2.0 browser key.
 - `MAPS_AMAP_SECURITY_CODE`: the AMap security code (jscode), used by the box only. Needed together with the key.
 
-Use only the providers you want and leave the other lines out. Blank values count as missing. Unlike the other settings files, the box reads this one itself, so you do not load it into the environment. It reads the file when it starts: restart the box after every edit.
+Use only the providers you want and leave the other lines out. Blank values count as missing, and with none set the box starts normally and Photos simply has no map. The box reads its settings when it starts: restart it after every edit (`sudo systemctl restart cloud_home` on Linux). The box writes nothing to its log about the map settings, so the check below is how you confirm them. Do not paste the keys into a chat, an issue or a report. See also [Settings files and how to load them](Setup-Env-files).
 
-If the file is missing, the box starts normally and there is simply no map. If it cannot be parsed, the box ignores it. Do not paste the keys into a chat, an issue or a report.
-
-For the installed service the file is read from the service user’s home folder, which on Linux is `/opt/cloud_home`: that is `/opt/cloud_home/.config/cloud_home/maps.env`, owned by the `cloudhome` user, mode 600. This follows from how the box finds the file (`$HOME`) and from how the installer creates the user; it has not been tried on a real install, and on macOS it was not checked at all. See also [Settings files and how to load them](Setup-Env-files).
+Moving from maps.env: earlier versions read the keys from `~/.config/cloud_home/maps.env`, and that file is no longer read at all. Copy its four `MAPS_*` lines into `/opt/cloud_home/.env`, restart, check that the map still works, then delete the old file so a key is not left lying around. This is a breaking change: until you copy the lines the map is off.
 
 > **Keep it secret.** Never paste a token, secret or key into a chat, a GitHub issue, a report or the repository. Those places are public or kept forever. The only place for it is the file on the box, readable by you alone.
 
 ## Check it works
 
-### 1. Read the start-up log
+### 1. Restart the box
 
-After the restart the log has one line at info level: `maps.config_loaded` (“Map providers loaded from the maps.env file”). If you see `maps.config_unsafe_mode` or `maps.config_unreadable` instead, see the table below.
+Restart after the edit. There is no map line in the start-up log to look for, so go on to the next steps.
 
 ### 2. Open Photos
 
@@ -91,15 +89,7 @@ curl -H "Authorization: Bearer <token>" http://<box-address>:8080/api/v1/maps/co
 
 **Photos has no Map view, and Settings says “No map provider is set up”**
 
-No provider is configured. Check that the file is at `~/.config/cloud_home/maps.env` of the user who runs the box, that the box was restarted after the edit, and the log line (`maps.config_loaded`, or one of the two messages below). For AMap, both the key and the security code must be present. Meanwhile By Place works: it needs no key.
-
-**The log says `maps.config_unsafe_mode`**
-
-The file can be read by someone besides you, so the whole file was ignored (warn level). Run `chmod 600 ~/.config/cloud_home/maps.env` and restart.
-
-**The log says `maps.config_unreadable`**
-
-The file could not be read or parsed, so it was ignored (warn level). Write one `NAME=value` per line, no spaces around the equals sign, and close any quote you open.
+No provider is configured. Check that the four lines are in `/opt/cloud_home/.env` (installed box) without a leading `#`, have a value and no spaces around the equals sign, that the box was restarted after the edit, and what `/api/v1/maps/config` lists. If you used to have `maps.env`, see “Moving from maps.env” above. For AMap, both the key and the security code must be present. Meanwhile By Place works: it needs no key.
 
 **Only one provider is listed, or there is no choice in Settings**
 

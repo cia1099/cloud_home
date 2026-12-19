@@ -13,8 +13,8 @@ If you cloned the repository, run \`sudo bash packaging/linux/install.sh\` or \`
 export const REACH = `## Reaching it from other devices and from outside
 
 - By default the program listens on \`127.0.0.1\` only. Set \`SERVER_HOST=0.0.0.0\` (see "Settings you will likely change") to serve your home network.
-- The browser only keeps the login cookie with the \`Secure\` flag when \`PUBLIC_BASE_URL\` starts with \`https\`. For access outside your home, put a reverse proxy with HTTPS in front (Caddy and nginx both work), set \`PUBLIC_BASE_URL\` to the public address (for example \`https://<your-domain>\`) and \`TRUST_PROXY_HEADERS=true\`. Setting up the network and the certificate is your part; Cloud Home does not do it for you.
-- The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy, which is why \`TRUST_PROXY_HEADERS\` matters.`;
+- For access outside your home, put a reverse proxy with HTTPS in front (nginx and Caddy both work), set \`PUBLIC_BASE_URL\` to the public address (for example \`https://<your-domain>\`) and \`TRUST_PROXY_HEADERS=true\`. A complete nginx example, the administrator page, the \`Secure\` login cookie and the "first account stuck in pending" fix are in [Behind a reverse proxy (nginx)](#behind-a-reverse-proxy-nginx) above.
+- The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy unless \`TRUST_PROXY_HEADERS\` is on.`;
 
 export const AFTER = `## After the install
 
