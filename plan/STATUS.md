@@ -20,7 +20,7 @@ Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged l
 ## Active tasks
 - 2026-12-20 (session 49) · Sync done: issues #118-#120 processed (A-020/A-021/A-022 recorded, R-116 added), rc.2 release recovered (run 50082497888 green). Owner improvements captured (plan/proposals/2026-12-20-owner-improvements.md) as R-110..R-115; questions Q-R110/R111/R113-manager-1.
 - R-110+R-115+R-116 · backend-engineer · branch agent/R-110-first-run · worktree (isolation) · state: delegated · next: verify, merge
-- R-113+R-114 · frontend-engineer · branch agent/R-113-downloads-maps · worktree (isolation) · state: delegated · next: verify, merge
+- R-113+R-114 · frontend-engineer · MERGED 9148e23 (ui 436 tests, build ok, lint 25 old warnings, none new); worktree removed · tester running browser checks (main checkout) · next: tester result, report
 - R-111+R-112 design · designer · main checkout (design/ only) · state: delegated · next: verify, then backend R-111/R-112 API + frontend UI + docs (R-110/R-115 Setup pages)
 
 ## Waiting on the owner
