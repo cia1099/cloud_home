@@ -20,7 +20,7 @@ Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged l
 ## Active tasks
 - 2026-12-20 (session 50) · resumed after the usage limit. Sync: no open issues; rc.2 release run 50082497888 green.
 - R-110+R-115+R-116 · MERGED 5f418ba / docs fa084ea · review
-- R-111+R-112 UI · frontend-engineer · branch agent/R-111-ui (WIP committed 32c8da8 by the manager from the interrupted worktree; contains the API branch agent/R-111-update-admin-api 1c37027) · old worktrees removed · state: re-delegated in a new worktree · next: verify, merge, tester
+- R-111+R-112 UI · frontend-engineer · DONE on agent/R-111-ui-2 e7b155a (verified: ui 458 tests/55 files, build ok, lint 23 old warnings none new, cargo 356+84+12+7, clippy clean on committed lock) · worktree .claude/worktrees/agent-a92b7bf59a62d5343 · state: verified, merge waits for the tester to commit scripts/e2e_update.sh (both touch it) · next: merge, tester re-runs e2e_update on merged code
 - R-113+R-114 browser checks + B-015 e2e_update harness · tester · main checkout (its WIP e2e/ui/r113.test.ts, r114.test.ts, harness.ts was left uncommitted by the interrupted session) · state: re-delegated · next: verify, commit
 - R-111+R-112 design · DONE eeb234b
 
