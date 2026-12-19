@@ -1,12 +1,11 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-18T09:00:00Z (UTC)._
+_Last updated: 2026-12-19T22:10:00Z (UTC)._
 
 ## Overall
-RELEASE FAILED (2026-12-18): v0.4.0-rc.2 has NO GitHub Release. Run 50082497888 (tag push 2026-12-17 14:59 UTC): both Linux builds passed; build (aarch64-apple-darwin, macos-latest) cancelled after 15 min, no steps, annotation "The job was not acquired by Runner of type hosted even after multiple attempts" + "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times"; publish skipped. Owner recovery: `gh run rerun 50082497888 --failed` (A-021). Workflow hardening waits for the owner's choice (A-022). Not fixed until a run succeeds and the release exists.
-Release state (2026-12-17): last tag v0.4.0-rc.2 (2026-12-17), LOCAL ONLY, on commit a0e2b45 (v0.4.0-rc.1 is still the last tag the owner may not have pushed; push order: main, then rc.1 if not yet pushed, then rc.2). 38 commits and 3 requirements (R-107, R-108, R-109) since rc.1; 0 commits of code since the tag (only plan/report files). Stable v0.4.0 waits for the owner (A-019). The rc rule is standing in R-040 / manager.md "Local tags".
-Cloud Home is a working product. Counted from SPEC.md on 2026-12-17: 75 requirements, 62 done, 5 in review (R-093, R-103, R-107, R-108, R-109), 3 todo (R-025, R-025a, R-050), 3 blocked (R-022, R-068, R-080) and 2 doing (R-072 brand, R-040 release rule). Fresh runs on 2026-12-17 on the tagged code: cargo test --all-targets 453 passed (351 unit + 83 api_http + 12 approval_http + 7 share_recipients_http), clippy --all-targets no warnings, UI vitest 426 passed in 51 files, UI build ok. e2e scripts were not re-run this session; last runs 2026-12-15 (e2e_install 404, e2e_drive_setup 126) on the same code. Team: no worker is running and no task worktree exists.
-Latest (2026-12-17): the owner approved A-020 (#117), so v0.4.0-rc.2 is tagged locally (not pushed). The owner directed that the LINE relay must not use a WebSocket: the LINE plan is rewritten as a long-poll relay (Worker + D1) that reuses the Telegram long-polling design, report 2026-12-17-1000-line-plan-longpoll (the 2026-12-14-1600 report is deleted); A-018 is reworded and open, R-068 stays blocked. Cloudflare limits were read from the docs (Context7 was not permitted in this session); the CPU time of the relay's waiting loop is not measured.
+2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115; R-116 release check too). v0.4.0-rc.2 release recovered (run 50082497888 green). Last tag v0.4.0-rc.2 (2026-12-17), local tag pushed by the owner; 50 commits and 8 requirements since. rc.3 is due by the rule but waits for a green scripts/e2e_ui.sh (187/222, 35 stale tests after R-111/R-112/R-115, tester fixing).
+SPEC 2026-12-20: 82 requirements, 62 done, 12 review, 3 todo, 3 blocked, 2 doing. Tests on b5c8a5f: cargo 464 (357+85+15+7), clippy clean, ui 468/57 files, build ok, e2e_update 100/100, e2e_install 416/416, e2e_drive_setup 126/126.
+Open for the owner: Q-R110/R111/R113-manager-1, Q-R111-designer-1/2, Q-R112-designer-1/2/3; A-014, A-018, A-019.
 
 ## By area
 | Area | Done | Next |
@@ -87,65 +86,65 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-18T09:00:00Z",
+  "updated": "2026-12-19T22:10:00Z",
   "chip": {
-    "tone": "warn",
+    "tone": "accent",
     "text": {
-      "en": "v0.4.0-rc.2 release FAILED (macOS runner) · A-021, A-022 open",
-      "zh": "v0.4.0-rc.2 发布失败（macOS 运行器）· A-021、A-022 待决"
+      "en": "6 owner items in review · browser e2e 35 stale tests being fixed",
+      "zh": "6 项改进待验收 · 浏览器 e2e 有 35 项过时测试正在修复"
     }
   },
   "headline": {
-    "en": "The GitHub release for v0.4.0-rc.2 was not published: run 50082497888, job build (aarch64-apple-darwin, macos-latest) was cancelled after 15 min — \"The job was not acquired by Runner of type hosted even after multiple attempts\" — so publish was skipped. Recovery: gh run rerun 50082497888 --failed (A-021).",
-    "zh": "v0.4.0-rc.2 的 GitHub Release 没有发布：运行 50082497888 中 build (aarch64-apple-darwin, macos-latest) 等了 15 分钟后被取消 —— “The job was not acquired by Runner of type hosted even after multiple attempts” —— 因此 publish 被跳过。恢复方法：gh run rerun 50082497888 --failed（A-021）。"
+    "en": "All six improvements from your rc.2 test are built and in review (R-110 to R-115): open registration on a new install, a proxy-safe admin check, a System Update page for every member, an Administration page with storage and member delete/restore, several files downloading one by one, the blank Google map fixed, and map keys in the main .env.",
+    "zh": "你测试 rc.2 后提出的六项改进都已完成并待验收（R-110 至 R-115）：新安装开放注册、代理下安全的管理员检查、所有成员可用的系统更新页、带存储用量和成员删除/恢复的管理页、多个文件逐个下载、修复 Google 地图空白、地图密钥放进主 .env。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.2 (2026-12-17), local only; since rc.1 it holds 38 commits and 3 requirements (R-107, R-108, R-109). Counted from SPEC.md: 62 done, 5 in review (R-093, R-103, R-107, R-108, R-109), 3 todo, 3 blocked, 2 doing. Tests on the tagged code: 453 backend, 426 web app, clippy clean, all pass. No team member is working right now.",
-    "zh": "最新标签：v0.4.0-rc.2（2026-12-17），仅本地；自 rc.1 起包含 38 次提交和 3 项需求（R-107、R-108、R-109）。按 SPEC.md 统计：62 项完成，5 项待验收（R-093、R-103、R-107、R-108、R-109），3 项待办，3 项阻塞，2 项进行中。标签所在代码上的测试：453 个后端、426 个网页应用，clippy 无警告，全部通过。目前没有团队成员在工作。"
+    "en": "Last tag: v0.4.0-rc.2 (2026-12-17); since then 50 commits and 8 requirements (R-110 to R-116). Counted from SPEC.md: 82 requirements, 62 done, 12 in review, 3 todo, 3 blocked, 2 doing. Tests on the merged code: 464 backend, 468 web app, OTA e2e 100, installer e2e 416, drive setup e2e 126 all pass; browser e2e 187 of 222 (35 old tests not yet updated to the new pages). rc.3 is cut once the browser e2e is green. 8 questions and 3 approvals wait for you.",
+    "zh": "最新标签：v0.4.0-rc.2（2026-12-17）；此后 50 次提交、8 项需求（R-110 至 R-116）。按 SPEC.md 统计：82 项需求，62 项完成，12 项待验收，3 项待办，3 项阻塞，2 项进行中。合并后代码的测试：后端 464、网页应用 468、在线更新 e2e 100、安装 e2e 416、硬盘向导 e2e 126 全部通过；浏览器 e2e 222 项中 187 项通过（35 项旧测试尚未按新页面更新）。浏览器 e2e 通过后打 rc.3。有 8 个问题和 3 项批准等你处理。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · cut v0.4.0-rc.2 and rewrote the LINE plan as a long-poll relay",
-        "zh": "空闲 · 已打 v0.4.0-rc.2 并把 LINE 方案改写为长轮询中转"
+        "en": "Verifying and merging the six owner items; report published",
+        "zh": "正在验证并合并六项改进；报告已发布"
       },
-      "at": "2026-12-17T10:30:00Z"
+      "at": "2026-12-19T22:10:00Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Idle · last delivered R-093 backend (link-confirm)",
-        "zh": "空闲 · 最近交付 R-093 后端（link-confirm）"
+        "en": "Idle · last delivered trash_file_count and the update wiki pages (R-112, R-111)",
+        "zh": "空闲 · 最近交付 trash_file_count 和更新相关 wiki 页（R-112、R-111）"
       },
-      "at": "2026-12-14T01:21:00Z"
+      "at": "2026-12-19T22:10:00Z"
     },
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · last delivered the R-093 link dialog",
-        "zh": "空闲 · 最近交付 R-093 关联对话框"
+        "en": "Idle · last delivered the System Update and Administration pages and polish (R-111, R-112)",
+        "zh": "空闲 · 最近交付系统更新页、管理页及打磨（R-111、R-112）"
       },
-      "at": "2026-12-14T01:21:00Z"
+      "at": "2026-12-19T22:10:00Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Idle · last delivered the selection-model audit (R-105)",
-        "zh": "空闲 · 最近交付选择模型审查（R-105）"
+        "en": "Idle · design docs match the shipped pages (R-111, R-112)",
+        "zh": "空闲 · 设计文档已与上线页面一致（R-111、R-112）"
       },
-      "at": "2026-12-11T13:00:00Z"
+      "at": "2026-12-19T22:10:00Z"
     },
     "tester": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · fixed the stale selection-bar e2e tests",
-        "zh": "空闲 · 修好了过时的选择栏 e2e 测试"
+        "en": "Updating 35 browser e2e tests to the new pages and the .env map keys",
+        "zh": "正在按新页面和 .env 地图密钥更新 35 项浏览器 e2e 测试"
       },
-      "at": "2026-12-14T06:00:00Z"
+      "at": "2026-12-19T22:10:00Z"
     }
   },
   "checks": [
@@ -154,10 +153,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Release",
         "zh": "发布"
       },
-      "state": "ok",
+      "state": "warn",
       "detail": {
-        "en": "v0.4.0-rc.2 tagged locally on a0e2b45, not pushed; stable v0.4.0 waits for A-019",
-        "zh": "v0.4.0-rc.2 已在 a0e2b45 本地打标签，未推送；稳定版 v0.4.0 等待 A-019"
+        "en": "v0.4.0-rc.2 published (all three packages); rc.3 due (8 requirements) but waits for a green browser e2e",
+        "zh": "v0.4.0-rc.2 已发布（三个平台齐全）；应打 rc.3（8 项需求），但需等浏览器 e2e 通过"
       }
     },
     {
@@ -167,8 +166,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "453 passed (351 unit + 83 + 12 + 7), run 2026-12-17",
-        "zh": "453 项通过（351 单元 + 83 + 12 + 7），2026-12-17 运行"
+        "en": "464 passed (357 + 85 + 15 + 7), clippy no warnings, 2026-12-20",
+        "zh": "464 项通过（357 + 85 + 15 + 7），clippy 无警告，2026-12-20"
       }
     },
     {
@@ -178,63 +177,30 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "426 passed in 51 files, build ok, run 2026-12-17",
-        "zh": "51 个文件共 426 项通过，构建成功，2026-12-17 运行"
+        "en": "468 passed in 57 files, build ok, 2026-12-20",
+        "zh": "57 个文件 468 项通过，构建成功，2026-12-20"
       }
     },
     {
       "name": {
-        "en": "Browser and OTA e2e",
-        "zh": "浏览器与 OTA e2e"
+        "en": "OTA, install, drive e2e",
+        "zh": "更新、安装、硬盘 e2e"
       },
       "state": "ok",
       "detail": {
-        "en": "Not re-run this session; last runs: 189 browser e2e and OTA update e2e 100 of 100 (rc.1), install e2e 404 and drive-setup e2e 126 (2026-12-15)",
-        "zh": "本次会话未重跑；最近一次：189 项浏览器 e2e 与 OTA 更新 e2e 100/100（rc.1），安装 e2e 404 与硬盘设置 e2e 126（2026-12-15）"
+        "en": "e2e_update 100/100 (fixed, B-015), e2e_install 416/416, e2e_drive_setup 126/126, 2026-12-20",
+        "zh": "e2e_update 100/100（已修复 B-015）、e2e_install 416/416、e2e_drive_setup 126/126，2026-12-20"
       }
     },
     {
       "name": {
-        "en": "Rust lint (clippy, all targets)",
-        "zh": "Rust 静态检查（clippy，全部目标）"
-      },
-      "state": "ok",
-      "detail": {
-        "en": "No warnings (no dead-code or unused), run 2026-12-17 on the rc.2 code",
-        "zh": "没有警告（没有死代码或未使用），2026-12-17 在 rc.2 代码上运行"
-      }
-    },
-    {
-      "name": {
-        "en": "Web app lint",
-        "zh": "网页应用静态检查"
+        "en": "Browser e2e",
+        "zh": "浏览器 e2e"
       },
       "state": "warn",
       "detail": {
-        "en": "0 errors, 25 warnings (React purity/refs rules, mostly src/photos/Gallery.tsx)",
-        "zh": "0 个错误，25 个警告（React purity/refs 规则，主要在 src/photos/Gallery.tsx）"
-      }
-    },
-    {
-      "name": {
-        "en": "R-093 link with password",
-        "zh": "R-093 用密码关联"
-      },
-      "state": "warn",
-      "detail": {
-        "en": "Tests and 3-language e2e pass; real Google not tried",
-        "zh": "测试与三语 e2e 通过；未用真实 Google 试过"
-      }
-    },
-    {
-      "name": {
-        "en": "Not yet checked live",
-        "zh": "尚未实机验证"
-      },
-      "state": "neutral",
-      "detail": {
-        "en": "Real Google/AMap keys on a phone, Trash/Shared selection click-through",
-        "zh": "手机上的真实 Google/AMap 密钥、回收站/共享页选择点验"
+        "en": "187 of 222 pass; 35 old tests still use the removed maps.env and the old Administration page; tester updating",
+        "zh": "222 项中 187 项通过；35 项旧测试仍使用已删除的 maps.env 和旧管理页；测试员正在更新"
       }
     }
   ]

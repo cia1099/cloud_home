@@ -31,27 +31,45 @@
       "data": {
         "items": [
           {
-            "label": { "en": "Backend tests", "zh": "后端测试" },
+            "label": {
+              "en": "Backend tests",
+              "zh": "后端测试"
+            },
             "value": "464 / 464"
           },
           {
-            "label": { "en": "Web app tests", "zh": "网页应用测试" },
+            "label": {
+              "en": "Web app tests",
+              "zh": "网页应用测试"
+            },
             "value": "468 / 468"
           },
           {
-            "label": { "en": "OTA update e2e", "zh": "在线更新 e2e" },
+            "label": {
+              "en": "OTA update e2e",
+              "zh": "在线更新 e2e"
+            },
             "value": "100 / 100"
           },
           {
-            "label": { "en": "Installer e2e", "zh": "安装脚本 e2e" },
+            "label": {
+              "en": "Installer e2e",
+              "zh": "安装脚本 e2e"
+            },
             "value": "416 / 416"
           },
           {
-            "label": { "en": "Drive setup e2e", "zh": "硬盘向导 e2e" },
+            "label": {
+              "en": "Drive setup e2e",
+              "zh": "硬盘向导 e2e"
+            },
             "value": "126 / 126"
           },
           {
-            "label": { "en": "New browser tests (R-113, R-114)", "zh": "新浏览器测试（R-113、R-114）" },
+            "label": {
+              "en": "New browser tests (R-113, R-114)",
+              "zh": "新浏览器测试（R-113、R-114）"
+            },
             "value": "33 / 33"
           }
         ]
@@ -66,47 +84,131 @@
       "component": "table",
       "data": {
         "columns": [
-          { "en": "Your item", "zh": "你的改进项" },
-          { "en": "Requirement", "zh": "需求" },
-          { "en": "What changed", "zh": "改了什么" },
-          { "en": "Status", "zh": "状态" }
+          {
+            "en": "Your item",
+            "zh": "你的改进项"
+          },
+          {
+            "en": "Requirement",
+            "zh": "需求"
+          },
+          {
+            "en": "What changed",
+            "zh": "改了什么"
+          },
+          {
+            "en": "Status",
+            "zh": "状态"
+          }
         ],
         "rows": [
           [
-            { "en": "1 · Could not approve the first user", "zh": "1 · 无法批准第一个用户" },
-            "R-110",
-            { "en": "Why it failed: approving needs `ADMIN_PASSWORD` and a caller on the box or home network; behind nginx the box saw the proxy, and with `$proxy_add_x_forwarded_for` it trusted the first address, which a client can forge. Now a new install writes `REGISTRATION_MODE=open` (an existing `.env` is never touched), the box uses the **last** X-Forwarded-For address (the one your proxy adds), and the Installation page has an nginx section: `proxy_set_header X-Forwarded-For $remote_addr;`, `client_max_body_size 0`, reaching the admin page from the LAN (SSH tunnel to 127.0.0.1 or the HTTPS port), and why a Secure cookie is dropped over plain `http://<lan-ip>:port`.", "zh": "原因：批准需要 `ADMIN_PASSWORD`，且请求要来自本机或家庭网络；在 nginx 后面，设备看到的是代理；用 `$proxy_add_x_forwarded_for` 时它信任第一个地址，而客户端可以伪造它。现在：新安装写入 `REGISTRATION_MODE=open`（已有的 `.env` 不会被改），设备取 X-Forwarded-For 的**最后**一个地址（你的代理添加的那个），安装页新增 nginx 一节：`proxy_set_header X-Forwarded-For $remote_addr;`、`client_max_body_size 0`、如何在局域网打开管理页（SSH 隧道到 127.0.0.1 或 HTTPS 端口），以及为什么用明文 `http://<lan-ip>:port` 时 Secure Cookie 会被丢弃。" },
-            { "en": "review", "zh": "待验收" }
+            {
+              "en": "1 · Could not approve the first user",
+              "zh": "1 · 无法批准第一个用户"
+            },
+            {
+              "en": "R-110",
+              "zh": "R-110"
+            },
+            {
+              "en": "Why it failed: approving needs the administrator password from `.env` and a caller on the box or home network; behind nginx the box saw the proxy, and with `$proxy_add_x_forwarded_for` it trusted the first address, which a client can forge. Now a new install writes `REGISTRATION_MODE=open` (an existing `.env` is never touched), the box uses the **last** X-Forwarded-For address (the one your proxy adds), and the Installation page has an nginx section: `proxy_set_header X-Forwarded-For $remote_addr;`, `client_max_body_size 0`, reaching the admin page from the LAN (SSH tunnel to 127.0.0.1 or the HTTPS port), and why a Secure cookie is dropped over plain `http://<lan-ip>:port`.",
+              "zh": "原因：批准需要 `.env` 里的管理员密码，且请求要来自本机或家庭网络；在 nginx 后面，设备看到的是代理；用 `$proxy_add_x_forwarded_for` 时它信任第一个地址，而客户端可以伪造它。现在：新安装写入 `REGISTRATION_MODE=open`（已有的 `.env` 不会被改），设备取 X-Forwarded-For 的**最后**一个地址（你的代理添加的那个），安装页新增 nginx 一节：`proxy_set_header X-Forwarded-For $remote_addr;`、`client_max_body_size 0`、如何在局域网打开管理页（SSH 隧道到 127.0.0.1 或 HTTPS 端口），以及为什么用明文 `http://<lan-ip>:port` 时 Secure Cookie 会被丢弃。"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            }
           ],
           [
-            { "en": "2 · System update as its own page for all members", "zh": "2 · 系统更新独立成页，所有成员可用" },
-            "R-111",
-            { "en": "A **System Update** entry for every approved member (sidebar on desktop, Settings > System on phone, with a dot when an update is ready). Check and Install use the member's own sign-in and are logged with who did it. Changing mode, window or channel, and **Install anyway** while someone is uploading, still need the admin password. There is no manual rollback, so no member can install an older build. **Breaking** API change: `/admin/update*` became `/update*`.", "zh": "每位已批准成员都有**系统更新**入口（桌面在侧边栏，手机在 设置 > 系统，有更新时显示小圆点）。检查和安装使用成员自己的登录，并记录是谁操作的。修改模式、时间窗口、渠道，以及在别人上传时**仍然安装**，仍需管理员密码。没有手动回滚，所以成员无法装回旧版本。**破坏性** API 变更：`/admin/update*` 改为 `/update*`。" },
-            { "en": "review", "zh": "待验收" }
+            {
+              "en": "2 · System update as its own page for all members",
+              "zh": "2 · 系统更新独立成页，所有成员可用"
+            },
+            {
+              "en": "R-111",
+              "zh": "R-111"
+            },
+            {
+              "en": "A **System Update** entry for every approved member (sidebar on desktop, Settings > System on phone, with a dot when an update is ready). Check and Install use the member's own sign-in and are logged with who did it. Changing mode, window or channel, and **Install anyway** while someone is uploading, still need the admin password. There is no manual rollback, so no member can install an older build. **Breaking** API change: `/admin/update*` became `/update*`.",
+              "zh": "每位已批准成员都有**系统更新**入口（桌面在侧边栏，手机在 设置 > 系统，有更新时显示小圆点）。检查和安装使用成员自己的登录，并记录是谁操作的。修改模式、时间窗口、渠道，以及在别人上传时**仍然安装**，仍需管理员密码。没有手动回滚，所以成员无法装回旧版本。**破坏性** API 变更：`/admin/update*` 改为 `/update*`。"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            }
           ],
           [
-            { "en": "3 · Admin page: users and storage", "zh": "3 · 管理页：用户与存储" },
-            "R-112",
-            { "en": "Designer first, then built: a storage overview (free, files, trash, other), one bar per member sortable by usage, groups Waiting / Members / Rejected and Deleted, **Delete Member** (the confirmation says what happens and until when it can be restored, with Undo), Restore, Empty Trash with typed confirmation and file count, reset link and chat unlink. When the box refuses (not local, no `ADMIN_PASSWORD`) the page says why and links the Setup guide.", "zh": "先设计后实现：存储总览（可用、文件、回收站、其它），每位成员一条可按用量排序的进度条，分组为 待批准 / 成员 / 已拒绝与已删除，**删除成员**（确认框说明会发生什么、可恢复到哪天，附撤销），恢复，带输入确认和文件数的清空回收站，重置链接和解除聊天绑定。设备拒绝时（非本地、未设 `ADMIN_PASSWORD`）页面会说明原因并链接到设置指南。" },
-            { "en": "review", "zh": "待验收" }
+            {
+              "en": "3 · Admin page: users and storage",
+              "zh": "3 · 管理页：用户与存储"
+            },
+            {
+              "en": "R-112",
+              "zh": "R-112"
+            },
+            {
+              "en": "Designer first, then built: a storage overview (free, files, trash, other), one bar per member sortable by usage, groups Waiting / Members / Rejected and Deleted, **Delete Member** (the confirmation says what happens and until when it can be restored, with Undo), Restore, Empty Trash with typed confirmation and file count, reset link and chat unlink. When the box refuses (not local, no administrator password in `.env`) the page says why and links the Setup guide.",
+              "zh": "先设计后实现：存储总览（可用、文件、回收站、其它），每位成员一条可按用量排序的进度条，分组为 待批准 / 成员 / 已拒绝与已删除，**删除成员**（确认框说明会发生什么、可恢复到哪天，附撤销），恢复，带输入确认和文件数的清空回收站，重置链接和解除聊天绑定。设备拒绝时（非本地、`.env` 未设管理员密码）页面会说明原因并链接到设置指南。"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            }
           ],
           [
-            { "en": "4 · Phone got a ZIP for two files", "zh": "4 · 手机下载两个文件却得到 ZIP" },
-            "R-113",
-            { "en": "Files only, under 1 GB in total and at most 10 files: each file downloads on its own, one after another. A sheet lists them with a Download button each, for any file the phone blocked. A folder, 11+ files or 1 GB+ still become one archive.", "zh": "只选文件、总计不到 1 GB 且最多 10 个时：逐个单独下载。弹出的列表为每个文件提供下载按钮，以防手机拦截了某个文件。包含文件夹、11 个以上或 1 GB 以上时仍打包成一个压缩包。" },
-            { "en": "review", "zh": "待验收" }
+            {
+              "en": "4 · Phone got a ZIP for two files",
+              "zh": "4 · 手机下载两个文件却得到 ZIP"
+            },
+            {
+              "en": "R-113",
+              "zh": "R-113"
+            },
+            {
+              "en": "Files only, under 1 GB in total and at most 10 files: each file downloads on its own, one after another. A sheet lists them with a Download button each, for any file the phone blocked. A folder, 11+ files or 1 GB+ still become one archive.",
+              "zh": "只选文件、总计不到 1 GB 且最多 10 个时：逐个单独下载。弹出的列表为每个文件提供下载按钮，以防手机拦截了某个文件。包含文件夹、11 个以上或 1 GB 以上时仍打包成一个压缩包。"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            }
           ],
           [
-            { "en": "5 · Google Maps blank on first open", "zh": "5 · Google 地图首次打开空白" },
-            "R-114",
-            { "en": "Root cause: on first open the map library is still downloading; a map built in that window could be built twice or in a box with no size yet, and was never told to lay out again. Now a cancelled map builds nothing, the map follows its box with a resize observer, and the provider is rebuilt only when its settings really change. Same fix for the Photos map and the mini map in the photo viewer. Google stays the default; AMap was not needed as a workaround.", "zh": "根因：首次打开时地图库还在下载；这段时间里建立的地图可能被建两次，或建在尚无尺寸的容器里，之后再也没有重新布局。现在：已取消的地图不再建立，地图用 resize observer 跟随容器尺寸，只有设置真的变了才重建地图提供方。照片地图和照片查看器里的小地图用同一修复。默认仍是 Google，不需要改用高德作为变通。" },
-            { "en": "review", "zh": "待验收" }
+            {
+              "en": "5 · Google Maps blank on first open",
+              "zh": "5 · Google 地图首次打开空白"
+            },
+            {
+              "en": "R-114",
+              "zh": "R-114"
+            },
+            {
+              "en": "Root cause: on first open the map library is still downloading; a map built in that window could be built twice or in a box with no size yet, and was never told to lay out again. Now a cancelled map builds nothing, the map follows its box with a resize observer, and the provider is rebuilt only when its settings really change. Same fix for the Photos map and the mini map in the photo viewer. Google stays the default; AMap was not needed as a workaround.",
+              "zh": "根因：首次打开时地图库还在下载；这段时间里建立的地图可能被建两次，或建在尚无尺寸的容器里，之后再也没有重新布局。现在：已取消的地图不再建立，地图用 resize observer 跟随容器尺寸，只有设置真的变了才重建地图提供方。照片地图和照片查看器里的小地图用同一修复。默认仍是 Google，不需要改用高德作为变通。"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            }
           ],
           [
-            { "en": "6 · Map keys in /opt/cloud_home/.env", "zh": "6 · 地图密钥放进 /opt/cloud_home/.env" },
-            "R-115",
-            { "en": "`MAPS_GOOGLE_API_KEY`, `MAPS_GOOGLE_MAP_ID`, `MAPS_AMAP_KEY` and `MAPS_AMAP_SECURITY_CODE` are read from the main `.env` like every other setting. The `maps.env` loader, its tests and every doc mention are deleted (**Breaking**: move the lines into `.env` and restart). Why your file was never read: the service looked in its own home folder, `/opt/cloud_home/.config/…`, not yours. The AMap security code stays on the server and a test checks it never appears in a response or a log.", "zh": "`MAPS_GOOGLE_API_KEY`、`MAPS_GOOGLE_MAP_ID`、`MAPS_AMAP_KEY`、`MAPS_AMAP_SECURITY_CODE` 和其它设置一样从主 `.env` 读取。`maps.env` 的加载代码、相关测试和所有文档提及都已删除（**破坏性**：把这几行移到 `.env` 并重启）。你的文件没被读到的原因：服务查找的是它自己的主目录 `/opt/cloud_home/.config/…`，不是你的。高德安全密钥只留在服务器上，有测试确认它不会出现在任何响应或日志里。" },
-            { "en": "review", "zh": "待验收" }
+            {
+              "en": "6 · Map keys in /opt/cloud_home/.env",
+              "zh": "6 · 地图密钥放进 /opt/cloud_home/.env"
+            },
+            {
+              "en": "R-115",
+              "zh": "R-115"
+            },
+            {
+              "en": "`MAPS_GOOGLE_API_KEY`, `MAPS_GOOGLE_MAP_ID`, `MAPS_AMAP_KEY` and `MAPS_AMAP_SECURITY_CODE` are read from the main `.env` like every other setting. The `maps.env` loader, its tests and every doc mention are deleted (**Breaking**: move the lines into `.env` and restart). Why your file was never read: the service looked in its own home folder, `/opt/cloud_home/.config/…`, not yours. The AMap security code stays on the server and a test checks it never appears in a response or a log.",
+              "zh": "`MAPS_GOOGLE_API_KEY`、`MAPS_GOOGLE_MAP_ID`、`MAPS_AMAP_KEY`、`MAPS_AMAP_SECURITY_CODE` 和其它设置一样从主 `.env` 读取。`maps.env` 的加载代码、相关测试和所有文档提及都已删除（**破坏性**：把这几行移到 `.env` 并重启）。你的文件没被读到的原因：服务查找的是它自己的主目录 `/opt/cloud_home/.config/…`，不是你的。高德安全密钥只留在服务器上，有测试确认它不会出现在任何响应或日志里。"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            }
           ]
         ]
       }
@@ -124,18 +226,150 @@
       "component": "gallery",
       "data": {
         "shots": [
-          { "src": "media/R-111-update-available-desktop.png", "alt": { "en": "System Update page with an update ready to install", "zh": "系统更新页，有更新待安装" }, "title": { "en": "System Update, desktop", "zh": "系统更新（桌面）" }, "theme": "light", "language": "en", "wide": true },
-          { "src": "media/R-111-update-available-dark-zh-hant.png", "alt": { "en": "System Update in dark mode, Traditional Chinese", "zh": "系统更新，深色，繁体中文" }, "title": { "en": "Dark, 繁體中文", "zh": "深色，繁體中文" }, "theme": "dark", "language": "zh-Hant" },
-          { "src": "media/R-111-update-phone.png", "alt": { "en": "System Update on a phone", "zh": "手机上的系统更新" }, "title": { "en": "Phone", "zh": "手机" } },
-          { "src": "media/R-112-admin-desktop.png", "alt": { "en": "Administration page with storage overview and members", "zh": "管理页：存储总览与成员" }, "title": { "en": "Administration, desktop", "zh": "管理页（桌面）" }, "theme": "light", "language": "en", "wide": true },
-          { "src": "media/R-112-delete-dialog.png", "alt": { "en": "Delete member confirmation", "zh": "删除成员确认框" }, "title": { "en": "Delete Member: what happens", "zh": "删除成员：会发生什么" }, "wide": true },
-          { "src": "media/R-112-after-delete.png", "alt": { "en": "Member list after a delete, with Undo", "zh": "删除后的成员列表，可撤销" }, "title": { "en": "After delete (Undo, Restore)", "zh": "删除后（撤销、恢复）" } },
-          { "src": "media/R-112-admin-dark-zh-hans.png", "alt": { "en": "Administration in dark mode, Simplified Chinese", "zh": "管理页，深色，简体中文" }, "title": { "en": "Dark, 简体中文", "zh": "深色，简体中文" }, "theme": "dark", "language": "zh-Hans" },
-          { "src": "media/R-112-admin-phone.png", "alt": { "en": "Administration on a phone", "zh": "手机上的管理页" }, "title": { "en": "Phone", "zh": "手机" } },
-          { "src": "media/R-112-admin-groups-phone-zh-hant.png", "alt": { "en": "Waiting, rejected and deleted groups on a phone (mocked rows)", "zh": "手机上的待批准、已拒绝、已删除分组（模拟数据）" }, "title": { "en": "Groups (mocked rows)", "zh": "分组（模拟数据）" } },
-          { "src": "media/R-112-admin-locked.png", "alt": { "en": "Administration asks for the administrator password", "zh": "管理页要求输入管理员密码" }, "title": { "en": "Locked until the admin password", "zh": "输入管理员密码前为锁定状态" } },
-          { "src": "media/R-112-polish-admin-phone.png", "alt": { "en": "After the polish: empty storage track, Pending chip under the name, Unlock pill, inset download sheet", "zh": "打磨后：空的存储条、待批准标签在姓名下方、解锁按钮、下载列表留出边距" }, "title": { "en": "After the polish (static render with the app's CSS)", "zh": "打磨后（用应用 CSS 的静态渲染）" } },
-          { "src": "media/R-112-polish-unlock-pill-dark.png", "alt": { "en": "Unlock pill in dark mode, contrast 6.4 to 1", "zh": "深色模式下的解锁按钮，对比度 6.4:1" }, "title": { "en": "Unlock pill, dark (6.4:1)", "zh": "解锁按钮，深色（6.4:1）" }, "theme": "dark" }
+          {
+            "src": "media/R-111-update-available-desktop.png",
+            "alt": {
+              "en": "System Update page with an update ready to install",
+              "zh": "系统更新页，有更新待安装"
+            },
+            "title": {
+              "en": "System Update, desktop",
+              "zh": "系统更新（桌面）"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/R-111-update-available-dark-zh-hant.png",
+            "alt": {
+              "en": "System Update in dark mode, Traditional Chinese",
+              "zh": "系统更新，深色，繁体中文"
+            },
+            "title": {
+              "en": "Dark, 繁體中文",
+              "zh": "深色，繁體中文"
+            },
+            "theme": "dark",
+            "language": "zh-Hant"
+          },
+          {
+            "src": "media/R-111-update-phone.png",
+            "alt": {
+              "en": "System Update on a phone",
+              "zh": "手机上的系统更新"
+            },
+            "title": {
+              "en": "Phone",
+              "zh": "手机"
+            }
+          },
+          {
+            "src": "media/R-112-admin-desktop.png",
+            "alt": {
+              "en": "Administration page with storage overview and members",
+              "zh": "管理页：存储总览与成员"
+            },
+            "title": {
+              "en": "Administration, desktop",
+              "zh": "管理页（桌面）"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/R-112-delete-dialog.png",
+            "alt": {
+              "en": "Delete member confirmation",
+              "zh": "删除成员确认框"
+            },
+            "title": {
+              "en": "Delete Member: what happens",
+              "zh": "删除成员：会发生什么"
+            },
+            "wide": true
+          },
+          {
+            "src": "media/R-112-after-delete.png",
+            "alt": {
+              "en": "Member list after a delete, with Undo",
+              "zh": "删除后的成员列表，可撤销"
+            },
+            "title": {
+              "en": "After delete (Undo, Restore)",
+              "zh": "删除后（撤销、恢复）"
+            }
+          },
+          {
+            "src": "media/R-112-admin-dark-zh-hans.png",
+            "alt": {
+              "en": "Administration in dark mode, Simplified Chinese",
+              "zh": "管理页，深色，简体中文"
+            },
+            "title": {
+              "en": "Dark, 简体中文",
+              "zh": "深色，简体中文"
+            },
+            "theme": "dark",
+            "language": "zh-Hans"
+          },
+          {
+            "src": "media/R-112-admin-phone.png",
+            "alt": {
+              "en": "Administration on a phone",
+              "zh": "手机上的管理页"
+            },
+            "title": {
+              "en": "Phone",
+              "zh": "手机"
+            }
+          },
+          {
+            "src": "media/R-112-admin-groups-phone-zh-hant.png",
+            "alt": {
+              "en": "Waiting, rejected and deleted groups on a phone (mocked rows)",
+              "zh": "手机上的待批准、已拒绝、已删除分组（模拟数据）"
+            },
+            "title": {
+              "en": "Groups (mocked rows)",
+              "zh": "分组（模拟数据）"
+            }
+          },
+          {
+            "src": "media/R-112-admin-locked.png",
+            "alt": {
+              "en": "Administration asks for the administrator password",
+              "zh": "管理页要求输入管理员密码"
+            },
+            "title": {
+              "en": "Locked until the admin password",
+              "zh": "输入管理员密码前为锁定状态"
+            }
+          },
+          {
+            "src": "media/R-112-polish-admin-phone.png",
+            "alt": {
+              "en": "After the polish: empty storage track, Pending chip under the name, Unlock pill, inset download sheet",
+              "zh": "打磨后：空的存储条、待批准标签在姓名下方、解锁按钮、下载列表留出边距"
+            },
+            "title": {
+              "en": "After the polish (static render with the app's CSS)",
+              "zh": "打磨后（用应用 CSS 的静态渲染）"
+            }
+          },
+          {
+            "src": "media/R-112-polish-unlock-pill-dark.png",
+            "alt": {
+              "en": "Unlock pill in dark mode, contrast 6.4 to 1",
+              "zh": "深色模式下的解锁按钮，对比度 6.4:1"
+            },
+            "title": {
+              "en": "Unlock pill, dark (6.4:1)",
+              "zh": "解锁按钮，深色（6.4:1）"
+            },
+            "theme": "dark"
+          }
         ]
       }
     },
@@ -152,11 +386,64 @@
       "component": "gallery",
       "data": {
         "shots": [
-          { "src": "media/r113-separate-list-phone-light.png", "alt": { "en": "Two selected files download separately on a phone, with a list of Download buttons", "zh": "手机上两个选中的文件分别下载，并列出下载按钮" }, "title": { "en": "Phone: two files, no ZIP (before the inset fix)", "zh": "手机：两个文件，没有 ZIP（边距修复前）" } },
-          { "src": "media/r113-separate-list-phone-dark.png", "alt": { "en": "Same on a phone in dark mode", "zh": "手机深色模式下同样操作" }, "title": { "en": "Phone, dark", "zh": "手机，深色" }, "theme": "dark" },
-          { "src": "media/r113-separate-list-desktop-light.png", "alt": { "en": "Desktop: two files download separately", "zh": "桌面：两个文件分别下载" }, "title": { "en": "Desktop", "zh": "桌面" }, "wide": true },
-          { "src": "media/r114-photos-map-webkit-phone.png", "alt": { "en": "Photos map on first open in WebKit at phone size, map area filled", "zh": "WebKit 手机尺寸下首次打开照片地图，地图区域已填满" }, "title": { "en": "Photos map, first open (WebKit, phone)", "zh": "照片地图首次打开（WebKit，手机）" } },
-          { "src": "media/r114-lightbox-map-chromium-desktop.png", "alt": { "en": "Mini map in the photo viewer on first open", "zh": "照片查看器中的小地图首次打开" }, "title": { "en": "Photo viewer mini map (Chromium)", "zh": "照片查看器小地图（Chromium）" }, "wide": true }
+          {
+            "src": "media/r113-separate-list-phone-light.png",
+            "alt": {
+              "en": "Two selected files download separately on a phone, with a list of Download buttons",
+              "zh": "手机上两个选中的文件分别下载，并列出下载按钮"
+            },
+            "title": {
+              "en": "Phone: two files, no ZIP (before the inset fix)",
+              "zh": "手机：两个文件，没有 ZIP（边距修复前）"
+            }
+          },
+          {
+            "src": "media/r113-separate-list-phone-dark.png",
+            "alt": {
+              "en": "Same on a phone in dark mode",
+              "zh": "手机深色模式下同样操作"
+            },
+            "title": {
+              "en": "Phone, dark",
+              "zh": "手机，深色"
+            },
+            "theme": "dark"
+          },
+          {
+            "src": "media/r113-separate-list-desktop-light.png",
+            "alt": {
+              "en": "Desktop: two files download separately",
+              "zh": "桌面：两个文件分别下载"
+            },
+            "title": {
+              "en": "Desktop",
+              "zh": "桌面"
+            },
+            "wide": true
+          },
+          {
+            "src": "media/r114-photos-map-webkit-phone.png",
+            "alt": {
+              "en": "Photos map on first open in WebKit at phone size, map area filled",
+              "zh": "WebKit 手机尺寸下首次打开照片地图，地图区域已填满"
+            },
+            "title": {
+              "en": "Photos map, first open (WebKit, phone)",
+              "zh": "照片地图首次打开（WebKit，手机）"
+            }
+          },
+          {
+            "src": "media/r114-lightbox-map-chromium-desktop.png",
+            "alt": {
+              "en": "Mini map in the photo viewer on first open",
+              "zh": "照片查看器中的小地图首次打开"
+            },
+            "title": {
+              "en": "Photo viewer mini map (Chromium)",
+              "zh": "照片查看器小地图（Chromium）"
+            },
+            "wide": true
+          }
         ]
       }
     },
@@ -192,10 +479,22 @@
       "component": "text",
       "data": {
         "bullets": [
-          { "en": "`cargo test --all-targets`: 357 unit + 85 HTTP + 15 approval + 7 share tests pass; `cargo clippy --all-targets`: no warnings. New HTTP tests: a member can read status, check and install; a member cannot change settings or force; pending, rejected and signed-out callers are refused; per-member storage figures never mix accounts; the AMap security code never reaches a response or a log.", "zh": "`cargo test --all-targets`：357 单元 + 85 HTTP + 15 审批 + 7 分享测试通过；`cargo clippy --all-targets`：无警告。新的 HTTP 测试：成员可以读取状态、检查和安装；成员不能改设置或强制安装；待批准、已拒绝和未登录的请求被拒绝；每位成员的存储数字不会串账户；高德安全密钥不会出现在任何响应或日志里。" },
-          { "en": "Web app: 468 tests in 57 files pass, build ok, lint has no new warnings (23 old ones in the Photos gallery). New tests cover the drawer entry and the System Update page in English, 简体中文 and 繁體中文, and delete, restore and purge with their confirmations.", "zh": "网页应用：57 个文件 468 项测试通过，构建成功，lint 没有新警告（照片图库里有 23 条旧警告）。新测试覆盖侧边栏入口、系统更新页（英文、简体中文、繁體中文），以及带确认的删除、恢复、清空。" },
-          { "en": "Browser tests in Chromium and WebKit, desktop 1280x800 and phone 390x844 with touch: R-113 25 of 25 (10 files separate, 11 files or a folder or exactly 1 GiB become an archive), R-114 8 of 8. Reverting each fix makes its tests fail, so they test the right thing.", "zh": "Chromium 和 WebKit 浏览器测试，桌面 1280x800 和带触摸的手机 390x844：R-113 25/25（10 个文件分别下载，11 个文件、文件夹或正好 1 GiB 变为压缩包），R-114 8/8。撤销各自的修复后测试会失败，说明测试测对了东西。" },
-          { "en": "OTA update e2e 100 of 100 on the merged code. It had been broken since R-108 (an installed box waits for a real drive, bug B-015); the test now gives the installed copy a fake external drive. Product code was not changed for it. Installer e2e 416 of 416, drive setup e2e 126 of 126.", "zh": "在线更新 e2e 在合并后的代码上 100/100。它自 R-108 起一直无法运行（已安装的设备会等待真实硬盘，缺陷 B-015）；现在测试为安装副本提供一个模拟外接硬盘，没有为此改产品代码。安装脚本 e2e 416/416，硬盘向导 e2e 126/126。" }
+          {
+            "en": "`cargo test --all-targets`: 357 unit + 85 HTTP + 15 approval + 7 share tests pass; `cargo clippy --all-targets`: no warnings. New HTTP tests: a member can read status, check and install; a member cannot change settings or force; pending, rejected and signed-out callers are refused; per-member storage figures never mix accounts; the AMap security code never reaches a response or a log.",
+            "zh": "`cargo test --all-targets`：357 单元 + 85 HTTP + 15 审批 + 7 分享测试通过；`cargo clippy --all-targets`：无警告。新的 HTTP 测试：成员可以读取状态、检查和安装；成员不能改设置或强制安装；待批准、已拒绝和未登录的请求被拒绝；每位成员的存储数字不会串账户；高德安全密钥不会出现在任何响应或日志里。"
+          },
+          {
+            "en": "Web app: 468 tests in 57 files pass, build ok, lint has no new warnings (23 old ones in the Photos gallery). New tests cover the drawer entry and the System Update page in English, 简体中文 and 繁體中文, and delete, restore and purge with their confirmations.",
+            "zh": "网页应用：57 个文件 468 项测试通过，构建成功，lint 没有新警告（照片图库里有 23 条旧警告）。新测试覆盖侧边栏入口、系统更新页（英文、简体中文、繁體中文），以及带确认的删除、恢复、清空。"
+          },
+          {
+            "en": "Browser tests in Chromium and WebKit, desktop 1280x800 and phone 390x844 with touch: R-113 25 of 25 (10 files separate, 11 files or a folder or exactly 1 GiB become an archive), R-114 8 of 8. Reverting each fix makes its tests fail, so they test the right thing.",
+            "zh": "Chromium 和 WebKit 浏览器测试，桌面 1280x800 和带触摸的手机 390x844：R-113 25/25（10 个文件分别下载，11 个文件、文件夹或正好 1 GiB 变为压缩包），R-114 8/8。撤销各自的修复后测试会失败，说明测试测对了东西。"
+          },
+          {
+            "en": "OTA update e2e 100 of 100 on the merged code. It had been broken since R-108 (an installed box waits for a real drive, bug B-015); the test now gives the installed copy a fake external drive. Product code was not changed for it. Installer e2e 416 of 416, drive setup e2e 126 of 126.",
+            "zh": "在线更新 e2e 在合并后的代码上 100/100。它自 R-108 起一直无法运行（已安装的设备会等待真实硬盘，缺陷 B-015）；现在测试为安装副本提供一个模拟外接硬盘，没有为此改产品代码。安装脚本 e2e 416/416，硬盘向导 e2e 126/126。"
+          }
         ]
       }
     },
@@ -208,10 +507,50 @@
       "component": "callouts",
       "data": {
         "items": [
-          { "tone": "risk", "title": { "en": "Real Google map", "zh": "真实 Google 地图" }, "text": { "en": "No real Google key was used, so real tiles on first open are untested. Please open Photos > Map once with your key in `.env`.", "zh": "没有使用真实 Google 密钥，所以首次打开时真实图块能否显示尚未测试。请在 `.env` 配好密钥后打开一次 照片 > 地图。" } },
-          { "tone": "risk", "title": { "en": "Real phones", "zh": "真实手机" }, "text": { "en": "Several downloads were tested in Playwright's WebKit, not in iOS Safari or Android Chrome. A real phone may ask to allow several downloads; the list with a Download button per file covers that.", "zh": "多文件下载在 Playwright 的 WebKit 中测试，不是 iOS Safari 或 Android Chrome。真实手机可能会询问是否允许多个下载；每个文件都有下载按钮的列表可以应对。" } },
-          { "tone": "risk", "title": { "en": "Your nginx box", "zh": "你的 nginx 设备" }, "text": { "en": "The proxy fix is unit-tested, not tried behind your nginx. After updating, change your config to `proxy_set_header X-Forwarded-For $remote_addr;` and add `client_max_body_size 0;`, or the admin check sees your proxy's address. Move the `MAPS_*` lines into `/opt/cloud_home/.env`.", "zh": "代理修复有单元测试，但没在你的 nginx 后面试过。更新后请把配置改为 `proxy_set_header X-Forwarded-For $remote_addr;` 并加上 `client_max_body_size 0;`，否则管理员检查看到的是代理的地址。把 `MAPS_*` 几行移到 `/opt/cloud_home/.env`。" } },
-          { "tone": "info", "title": { "en": "Not seen in the real app", "zh": "未在真实应用中查看" }, "text": { "en": "The last polish (empty storage track, Pending chip, Unlock pill, download sheet inset) was checked by tests and a static render with the app's CSS. The designer reported a 14 px offset of the Storage label that the frontend could not reproduce; it is listed for the next look. The install progress bar is indeterminate because the update status has no percentage.", "zh": "最后的打磨（空存储条、待批准标签、解锁按钮、下载列表边距）通过测试和用应用 CSS 的静态渲染检查。设计师报告存储标签偏移 14 px，前端无法复现，已列入下次检查。安装进度条是不定进度，因为更新状态里没有百分比。" } }
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Real Google map",
+              "zh": "真实 Google 地图"
+            },
+            "text": {
+              "en": "No real Google key was used, so real tiles on first open are untested. Please open Photos > Map once with your key in `.env`.",
+              "zh": "没有使用真实 Google 密钥，所以首次打开时真实图块能否显示尚未测试。请在 `.env` 配好密钥后打开一次 照片 > 地图。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Real phones",
+              "zh": "真实手机"
+            },
+            "text": {
+              "en": "Several downloads were tested in Playwright's WebKit, not in iOS Safari or Android Chrome. A real phone may ask to allow several downloads; the list with a Download button per file covers that.",
+              "zh": "多文件下载在 Playwright 的 WebKit 中测试，不是 iOS Safari 或 Android Chrome。真实手机可能会询问是否允许多个下载；每个文件都有下载按钮的列表可以应对。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Your nginx box",
+              "zh": "你的 nginx 设备"
+            },
+            "text": {
+              "en": "The proxy fix is unit-tested, not tried behind your nginx. After updating, change your config to `proxy_set_header X-Forwarded-For $remote_addr;` and add `client_max_body_size 0;`, or the admin check sees your proxy's address. Move the `MAPS_*` lines into `/opt/cloud_home/.env`.",
+              "zh": "代理修复有单元测试，但没在你的 nginx 后面试过。更新后请把配置改为 `proxy_set_header X-Forwarded-For $remote_addr;` 并加上 `client_max_body_size 0;`，否则管理员检查看到的是代理的地址。把 `MAPS_*` 几行移到 `/opt/cloud_home/.env`。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Not seen in the real app",
+              "zh": "未在真实应用中查看"
+            },
+            "text": {
+              "en": "The last polish (empty storage track, Pending chip, Unlock pill, download sheet inset) was checked by tests and a static render with the app's CSS. The designer reported a 14 px offset of the Storage label that the frontend could not reproduce; it is listed for the next look. The install progress bar is indeterminate because the update status has no percentage.",
+              "zh": "最后的打磨（空存储条、待批准标签、解锁按钮、下载列表边距）通过测试和用应用 CSS 的静态渲染检查。设计师报告存储标签偏移 14 px，前端无法复现，已列入下次检查。安装进度条是不定进度，因为更新状态里没有百分比。"
+            }
+          }
         ]
       }
     },
@@ -224,8 +563,14 @@
       "component": "text",
       "data": {
         "bullets": [
-          { "en": "The previous session hit the usage limit while the frontend engineer was building R-111/R-112 and the tester was writing the R-113/R-114 browser tests. Nothing was lost: the unfinished web-app work was found uncommitted in its worktree and committed to its branch, the tester's files were in the main checkout. Both were handed back, finished and merged.", "zh": "上一次会话在前端工程师实现 R-111/R-112、测试员编写 R-113/R-114 浏览器测试时达到了用量上限。没有丢失任何东西：未提交的网页应用工作在其工作区里被找到并提交到分支，测试员的文件在主工作区里。两者都已重新交给成员完成并合并。" },
-          { "en": "Merging R-111 conflicted with the tester's fix of the update test script and with the R-110/R-115 changes (changelog, SPEC, one HTTP test file). Both sides were kept, and every test suite was run again on the merged code.", "zh": "合并 R-111 时与测试员对更新测试脚本的修复以及 R-110/R-115 的改动（变更日志、SPEC、一个 HTTP 测试文件）冲突。两边都保留了，并在合并后的代码上重新运行了全部测试。" }
+          {
+            "en": "The previous session hit the usage limit while the frontend engineer was building R-111/R-112 and the tester was writing the R-113/R-114 browser tests. Nothing was lost: the unfinished web-app work was found uncommitted in its worktree and committed to its branch, the tester's files were in the main checkout. Both were handed back, finished and merged.",
+            "zh": "上一次会话在前端工程师实现 R-111/R-112、测试员编写 R-113/R-114 浏览器测试时达到了用量上限。没有丢失任何东西：未提交的网页应用工作在其工作区里被找到并提交到分支，测试员的文件在主工作区里。两者都已重新交给成员完成并合并。"
+          },
+          {
+            "en": "Merging R-111 conflicted with the tester's fix of the update test script and with the R-110/R-115 changes (changelog, SPEC, one HTTP test file). Both sides were kept, and every test suite was run again on the merged code.",
+            "zh": "合并 R-111 时与测试员对更新测试脚本的修复以及 R-110/R-115 的改动（变更日志、SPEC、一个 HTTP 测试文件）冲突。两边都保留了，并在合并后的代码上重新运行了全部测试。"
+          }
         ]
       }
     },
@@ -242,19 +587,132 @@
       "component": "table",
       "data": {
         "columns": [
-          { "en": "Question", "zh": "问题" },
-          { "en": "Default in use", "zh": "当前默认" },
-          { "en": "My recommendation", "zh": "我的建议" }
+          {
+            "en": "Question",
+            "zh": "问题"
+          },
+          {
+            "en": "Default in use",
+            "zh": "当前默认"
+          },
+          {
+            "en": "My recommendation",
+            "zh": "我的建议"
+          }
         ],
         "rows": [
-          [ { "en": "Q-R110-manager-1 · Should open registration stay on after everyone has registered?", "zh": "Q-R110-manager-1 · 大家注册完后，开放注册是否继续保持？" }, { "en": "Stays open until you switch to `approval`; the installer prints how.", "zh": "保持开放，直到你改为 `approval`；安装程序会提示怎么改。" }, { "en": "Option 2: also show a notice on the Administration page while registration is open, because your box is reachable from the internet.", "zh": "选项 2：注册开放期间在管理页显示提示，因为你的设备可以从互联网访问。" } ],
-          [ { "en": "Q-R111-manager-1 · Which update actions may every member use?", "zh": "Q-R111-manager-1 · 哪些更新操作所有成员都能用？" }, { "en": "Check and install for everyone; settings and Install anyway need the admin password.", "zh": "所有人可检查和安装；设置和“仍然安装”需要管理员密码。" }, { "en": "Keep the default: otherwise one member could move the whole family to beta builds.", "zh": "保持默认：否则一位成员就能把全家切到测试版。" } ],
-          [ { "en": "Q-R113-manager-1 · How many files one by one before a ZIP?", "zh": "Q-R113-manager-1 · 最多几个文件逐个下载，超过就打包？" }, { "en": "Up to 10 files under 1 GB.", "zh": "1 GB 以下最多 10 个。" }, { "en": "Keep 10: phones start to block or ask after a few downloads.", "zh": "保持 10：手机下载几个以后就会开始拦截或询问。" } ],
-          [ { "en": "Q-R111-designer-1 · System Update also in the Photos sidebar?", "zh": "Q-R111-designer-1 · 照片侧边栏也放系统更新？" }, { "en": "Drive sidebar and Settings only.", "zh": "只在云盘侧边栏和设置里。" }, { "en": "Keep the default.", "zh": "保持默认。" } ],
-          [ { "en": "Q-R111-designer-2 · Show every member who installed the last update?", "zh": "Q-R111-designer-2 · 向所有成员显示最近一次更新是谁装的？" }, { "en": "Show the name.", "zh": "显示名字。" }, { "en": "Keep the default: it explains why the box restarted.", "zh": "保持默认：可以解释设备为什么重启。" } ],
-          [ { "en": "Q-R112-designer-1 · Show the Administration item to every member?", "zh": "Q-R112-designer-1 · 管理入口对所有成员显示？" }, { "en": "Shown to every approved member; the page explains what is missing (admin password, home network).", "zh": "对所有已批准成员显示；页面会说明缺什么（管理员密码、家庭网络）。" }, { "en": "Keep the default: it is how you could not find the page before; the password still protects it.", "zh": "保持默认：之前你找不到这个页面正是因为它会消失；仍有密码保护。" } ],
-          [ { "en": "Q-R112-designer-2 · Where should Open Setup Help lead?", "zh": "Q-R112-designer-2 · “打开设置帮助”指向哪里？" }, { "en": "Built as a link to the wiki Setup page on GitHub (the designer's option 1 was an in-app help page).", "zh": "实现为指向 GitHub wiki 设置页的链接（设计师的选项 1 是应用内帮助页）。" }, { "en": "Keep the wiki link: the browser that opens it normally has internet even when the box is home-only.", "zh": "保留 wiki 链接：即使设备只在家里可用，打开链接的浏览器通常也能上网。" } ],
-          [ { "en": "Q-R112-designer-3 · Typed confirmation also for deleting a member?", "zh": "Q-R112-designer-3 · 删除成员也要输入确认？" }, { "en": "No: delete can be undone for 7 days; only Empty Trash asks you to type.", "zh": "不需要：删除 7 天内可撤销；只有清空回收站要求输入。" }, { "en": "Keep the default.", "zh": "保持默认。" } ]
+          [
+            {
+              "en": "Q-R110-manager-1 · Should open registration stay on after everyone has registered?",
+              "zh": "Q-R110-manager-1 · 大家注册完后，开放注册是否继续保持？"
+            },
+            {
+              "en": "Stays open until you switch to `approval`; the installer prints how.",
+              "zh": "保持开放，直到你改为 `approval`；安装程序会提示怎么改。"
+            },
+            {
+              "en": "Option 2: also show a notice on the Administration page while registration is open, because your box is reachable from the internet.",
+              "zh": "选项 2：注册开放期间在管理页显示提示，因为你的设备可以从互联网访问。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R111-manager-1 · Which update actions may every member use?",
+              "zh": "Q-R111-manager-1 · 哪些更新操作所有成员都能用？"
+            },
+            {
+              "en": "Check and install for everyone; settings and Install anyway need the admin password.",
+              "zh": "所有人可检查和安装；设置和“仍然安装”需要管理员密码。"
+            },
+            {
+              "en": "Keep the default: otherwise one member could move the whole family to beta builds.",
+              "zh": "保持默认：否则一位成员就能把全家切到测试版。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R113-manager-1 · How many files one by one before a ZIP?",
+              "zh": "Q-R113-manager-1 · 最多几个文件逐个下载，超过就打包？"
+            },
+            {
+              "en": "Up to 10 files under 1 GB.",
+              "zh": "1 GB 以下最多 10 个。"
+            },
+            {
+              "en": "Keep 10: phones start to block or ask after a few downloads.",
+              "zh": "保持 10：手机下载几个以后就会开始拦截或询问。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R111-designer-1 · System Update also in the Photos sidebar?",
+              "zh": "Q-R111-designer-1 · 照片侧边栏也放系统更新？"
+            },
+            {
+              "en": "Drive sidebar and Settings only.",
+              "zh": "只在云盘侧边栏和设置里。"
+            },
+            {
+              "en": "Keep the default.",
+              "zh": "保持默认。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R111-designer-2 · Show every member who installed the last update?",
+              "zh": "Q-R111-designer-2 · 向所有成员显示最近一次更新是谁装的？"
+            },
+            {
+              "en": "Show the name.",
+              "zh": "显示名字。"
+            },
+            {
+              "en": "Keep the default: it explains why the box restarted.",
+              "zh": "保持默认：可以解释设备为什么重启。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R112-designer-1 · Show the Administration item to every member?",
+              "zh": "Q-R112-designer-1 · 管理入口对所有成员显示？"
+            },
+            {
+              "en": "Shown to every approved member; the page explains what is missing (admin password, home network).",
+              "zh": "对所有已批准成员显示；页面会说明缺什么（管理员密码、家庭网络）。"
+            },
+            {
+              "en": "Keep the default: it is how you could not find the page before; the password still protects it.",
+              "zh": "保持默认：之前你找不到这个页面正是因为它会消失；仍有密码保护。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R112-designer-2 · Where should Open Setup Help lead?",
+              "zh": "Q-R112-designer-2 · “打开设置帮助”指向哪里？"
+            },
+            {
+              "en": "Built as a link to the wiki Setup page on GitHub (the designer's option 1 was an in-app help page).",
+              "zh": "实现为指向 GitHub wiki 设置页的链接（设计师的选项 1 是应用内帮助页）。"
+            },
+            {
+              "en": "Keep the wiki link: the browser that opens it normally has internet even when the box is home-only.",
+              "zh": "保留 wiki 链接：即使设备只在家里可用，打开链接的浏览器通常也能上网。"
+            }
+          ],
+          [
+            {
+              "en": "Q-R112-designer-3 · Typed confirmation also for deleting a member?",
+              "zh": "Q-R112-designer-3 · 删除成员也要输入确认？"
+            },
+            {
+              "en": "No: delete can be undone for 7 days; only Empty Trash asks you to type.",
+              "zh": "不需要：删除 7 天内可撤销；只有清空回收站要求输入。"
+            },
+            {
+              "en": "Keep the default.",
+              "zh": "保持默认。"
+            }
+          ]
         ]
       }
     },
@@ -266,7 +724,11 @@
       },
       "component": "decisions",
       "data": {
-        "ids": ["A-019", "A-018", "A-014"]
+        "ids": [
+          "A-019",
+          "A-018",
+          "A-014"
+        ]
       }
     },
     {
@@ -278,7 +740,14 @@
       "component": "text",
       "data": {
         "bullets": [
-          { "en": "RELEASE_PLACEHOLDER", "zh": "RELEASE_PLACEHOLDER" }
+          {
+            "en": "Last tag: `v0.4.0-rc.2` (2026-12-17), published on GitHub after the macOS job was re-run. Since then: 8 requirements reached review (R-110 to R-116), 2 of them with **Breaking** changes (update API paths, map keys in `.env`).",
+            "zh": "最新标签：`v0.4.0-rc.2`（2026-12-17），macOS 任务重跑后已在 GitHub 发布。此后：8 项需求进入待验收（R-110 至 R-116），其中 2 项有**破坏性**变更（更新 API 路径、地图密钥移入 `.env`）。"
+          },
+          {
+            "en": "The rule says cut a new release candidate now (5 or more requirements). Not yet: the full browser e2e suite has **35 of 222 tests failing** on the merged code. The ones looked at so far are old tests that still use the removed `maps.env` file and the old Administration page. The tester is updating them; when the suite is green I tag `v0.4.0-rc.3` locally (not pushed) and update this report. You then push it to get an installable build.",
+            "zh": "按规则现在应打新的候选版（5 项以上需求）。暂未打：合并后的代码上完整浏览器 e2e 有 **222 项中 35 项失败**。目前查看过的失败都是仍使用已删除的 `maps.env` 文件和旧管理页的旧测试。测试员正在更新；套件通过后我会在本地打 `v0.4.0-rc.3`（不推送）并更新本报告。之后由你推送，得到可安装的版本。"
+          }
         ]
       }
     },
@@ -291,8 +760,14 @@
       "component": "text",
       "data": {
         "bullets": [
-          { "en": "You: install the new build on your box, fix the two nginx lines, move the map keys into `.env`, then try the six items and press Accept on each that works (R-110 to R-115, also R-116).", "zh": "你：在设备上安装新版本，改好 nginx 的两行，把地图密钥移到 `.env`，然后试用这六项，能用的就逐个点“验收”（R-110 至 R-115，以及 R-116）。" },
-          { "en": "Team: wait for your answers and Accept buttons. Nothing else is actionable: the brand icon (A-014), LINE (A-018) and the stable release (A-019) wait for you; SMS codes and log retention stay blocked.", "zh": "团队：等你的回答和验收。没有其它可做的工作：品牌图标（A-014）、LINE（A-018）和稳定版（A-019）等你决定；短信验证码和日志保留仍然阻塞。" }
+          {
+            "en": "You: install the new build on your box, fix the two nginx lines, move the map keys into `.env`, then try the six items and press Accept on each that works (R-110 to R-115, also R-116).",
+            "zh": "你：在设备上安装新版本，改好 nginx 的两行，把地图密钥移到 `.env`，然后试用这六项，能用的就逐个点“验收”（R-110 至 R-115，以及 R-116）。"
+          },
+          {
+            "en": "Team: wait for your answers and Accept buttons. Nothing else is actionable: the brand icon (A-014), LINE (A-018) and the stable release (A-019) wait for you; SMS codes and log retention stay blocked.",
+            "zh": "团队：等你的回答和验收。没有其它可做的工作：品牌图标（A-014）、LINE（A-018）和稳定版（A-019）等你决定；短信验证码和日志保留仍然阻塞。"
+          }
         ]
       }
     }
