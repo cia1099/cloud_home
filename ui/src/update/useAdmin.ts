@@ -1,16 +1,25 @@
 import { createContext, useContext } from 'react'
-import type { UpdateStatus } from '../api/update'
+import type { AdminRefusal } from '../api/admin'
 
 /**
- * checking: probing. unavailable: not for this caller (no admin password on the box, or not on the
- * local network). locked: available, password needed. unlocked: the password was accepted.
+ * checking: probing. disabled / remote: the box refuses this caller before any password (no administrator
+ * password set, or the caller is not on the home network). locked: the password is needed. unlocked: it was accepted.
  */
-export type AdminAccess = { state: 'checking' | 'unavailable' | 'locked' } | { state: 'unlocked'; password: string; first: UpdateStatus }
+export type AdminAccess = { state: 'checking' | 'locked' | 'disabled' } | { state: 'remote'; clientIp: string | null } | { state: 'unlocked'; password: string }
+
+/** What the password sheet explains it is for. */
+export type UnlockReason = 'settings' | 'force'
 
 export interface AdminApi {
   access: AdminAccess
-  /** Verifies the password with the box; rejects with the `ApiError` when it is wrong. */
+  /** Verifies the password with the box; rejects with the `ApiError` when it is wrong or the box refuses. */
   unlock: (password: string) => Promise<void>
+  /** Forgets the password of this tab. */
+  lock: () => void
+  /** Asks the box again whether it opens administration to this caller (after a refusal, or a changed password). */
+  recheck: () => void
+  /** Opens the password sheet; resolves true once this tab is unlocked, false when it was dismissed. */
+  requestUnlock: (reason: UnlockReason) => Promise<boolean>
 }
 
 export const AdminContext = createContext<AdminApi | null>(null)
@@ -20,3 +29,5 @@ export function useAdmin(): AdminApi {
   if (!value) throw new Error('useAdmin outside AdminProvider')
   return value
 }
+
+export const accessFromRefusal = (refusal: AdminRefusal): AdminAccess => (refusal.kind === 'disabled' ? { state: 'disabled' } : { state: 'remote', clientIp: refusal.clientIp })

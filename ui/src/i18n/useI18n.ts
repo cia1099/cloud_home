@@ -8,6 +8,8 @@ export interface I18n {
   t: (key: MessageKey, params?: Record<string, string | number>) => string
   bytes: (n: number) => string
   date: (iso: string) => string
+  /** Month and day only. */
+  shortDate: (iso: string) => string
   /** Translates the `.one` / `.other` form of `base` that fits `n`; `{n}` is filled in. */
   tn: (base: PluralBase, n: number, params?: Record<string, string | number>) => string
 }

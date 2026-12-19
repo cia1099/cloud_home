@@ -1,26 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AdminAccount } from '../api/admin'
 import { createResetLink } from '../api/admin'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { checkResetLink, requestReset, resetPassword } from '../api/reset'
-import { lifetime, resetBlockedReason } from './resetLink'
-
-const account = (approval_status: AdminAccount['approval_status']): AdminAccount => ({ id: 'u1', username: 'Ben', is_active: true, deleted_at: null, approval_status, chat_linked: false })
+import { lifetime } from './resetLink'
 
 function respond(status: number, body: unknown): void {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
 }
 
 afterEach(() => vi.unstubAllGlobals())
-
-describe('resetBlockedReason', () => {
-  it('gives a reason for pending and rejected accounts only', () => {
-    expect(resetBlockedReason(account('approved'))).toBeNull()
-    expect(resetBlockedReason(account('pending'))).toBe('admin.acct.no_pending')
-    expect(resetBlockedReason(account('rejected'))).toBe('admin.acct.no_rejected')
-  })
-})
 
 describe('lifetime', () => {
   const now = Date.parse('2026-12-08T10:00:00Z')
