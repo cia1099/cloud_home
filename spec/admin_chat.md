@@ -272,10 +272,10 @@ Switching a type off sends nothing of that type. All limits are in memory (a res
   only as a hash in `chat_update_tokens`, bound to the admin it was issued to and to the version, single-use, valid
   24 hours (same as approval tokens). On a tap: the token is consumed atomically (another admin's, a used, or an
   expired token is "no longer valid"); the version must still be the one the updater offers; then the same
-  `Updater::install_in_background(false)` as `POST /admin/update/install` runs, so the same preconditions apply (updates
+  `Updater::install_in_background(false, "chat")` as `POST /update/install` runs, so the same preconditions apply (updates
   enabled, none already running, and it refuses while uploads/downloads are in progress instead of forcing). The admin
-  gets a reply for each outcome and `chat.update` / `install` is audited. A paired admin can already update through the
-  admin endpoint, so the button grants nothing new.
+  gets a reply for each outcome and `chat.update` / `install` is audited. Every approved member can already update through
+  `POST /update/install` (R-111), so the button grants nothing new.
 - **Delivery.** Alerts are sent directly, not through the outbox: they are time-sensitive and the database lives on the
   data drive, so queueing a "drive unplugged" alert would fail exactly when it matters. Recipients are the paired
   admins read from the database; if that read fails, the last list read successfully is used.

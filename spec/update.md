@@ -21,7 +21,7 @@ git tag vX.Y.Z ─► GitHub Actions (.github/workflows/release.yml)
 提交：服务稳定运行 2 分钟后清除 pending
 ```
 
-运行时可通过管理端点查看 / 触发 / 改设置，见 `spec/backend.md`「在线更新端点」（`/admin/update*`）。
+运行时任何已批准成员可查看 / 检查 / 触发安装；改设置与强制安装要运维口令，见 `spec/backend.md`「在线更新端点」（`/update*`）。
 
 ## 安装目录
 
@@ -30,7 +30,7 @@ $UPDATE_ROOT (默认 /opt/cloud_home)
   versions/<ver>/cloud_home       只保留 current 与 previous 两个
   current  -> versions/<ver>      守护进程运行 current/cloud_home
   previous -> versions/<ver>
-  update/state.json               pending / attempts / backup / last_failed
+  update/state.json               pending / attempts / backup / last_failed / pending_record / last_installed
   update/settings.json            运行时覆盖 .env 的更新设置
   update/staging/                 下载中的安装包
 ```

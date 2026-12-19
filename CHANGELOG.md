@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Breaking: the update endpoints move from the admin password to the member session (R-111).** `GET /admin/update`,
+  `POST /admin/update/check`, `POST /admin/update/install` and `PUT /admin/update/settings` are now `GET /update`,
+  `POST /update/check`, `POST /update/install` and `PUT /update/settings` (the old paths are gone). Status, check and
+  install need a signed-in, approved member (cookie or Bearer token; pending, rejected, deleted and signed-out callers get
+  401) instead of `X-Admin-Password`, and are audited with the member's user id (`update.manual_check`,
+  `update.install_requested`). Changing mode, window, channel or interval (`PUT /update/settings`) and `force: true` on
+  install (it interrupts other members' transfers) still need the admin password and a local or LAN caller; `force`
+  without it is refused with 403 `ADMIN_PASSWORD_REQUIRED` / `ADMIN_PASSWORD_INVALID` before anything starts.
+  The status gains `started_by`, `last_installed_by`, `last_installed_at` and `busy_transfers` (a count, never whose).
+  `scripts/e2e_update.sh` drives the API with a member token.
+- **Breaking: admin endpoint refusals carry stable codes (R-112).** A missing `ADMIN_PASSWORD` is `404 ADMIN_DISABLED`
+  (was a bare `NOT_FOUND`), a non-local caller is `403 ADMIN_NOT_LOCAL` with `error.details.client_ip` (the address Cloud
+  Home saw; was `FORBIDDEN`), a missing password is `401 ADMIN_PASSWORD_REQUIRED` and a wrong one `401
+  ADMIN_PASSWORD_INVALID` (both were `UNAUTHORIZED`). Error bodies may now carry an optional `error.details`.
+
+### Added
+- **`GET /admin/users` shows storage (R-112).** Each account has `bytes_files`, `bytes_trash`, `file_count` and, for
+  deleted accounts with files still in the trash, `trash_expires_at`; the list has `drive_total_bytes` and
+  `drive_free_bytes` (same source as the Storage page). Computed by one grouped query, never per account.
+
 ## [0.4.0-rc.2] - 2026-12-17
 
 ### Added
