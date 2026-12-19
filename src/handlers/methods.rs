@@ -76,7 +76,7 @@ pub async fn unlink(
             provider = %provider,
             "{}", crate::log_text!(MethodUnlinked)
         );
-        return Err(AppError::BadBody(
+        return Err(AppError::Coded(
             StatusCode::FORBIDDEN,
             "REAUTH_REQUIRED",
             "请先重新登录，或用现有登录方式重新验证身份".into(),

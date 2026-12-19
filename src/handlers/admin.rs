@@ -8,9 +8,11 @@
 //! 内网判定会形同虚设，除非开启 `TRUST_PROXY_HEADERS` 并信任 `X-Forwarded-For`。
 //! 它是给局域网机器加的一层防护，不能替代口令本身。
 
+use std::collections::HashMap;
 use std::net::IpAddr;
 
 use axum::extract::{FromRequestParts, Path, Query, State};
+use axum::http::StatusCode;
 use axum::http::request::Parts;
 
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
@@ -22,7 +24,7 @@ use crate::models::user::{
 };
 use crate::openapi::ApiResponse;
 use crate::services::approval_service::{self, Decision};
-use crate::services::{admin_service, user_service};
+use crate::services::{admin_service, usage_service, user_service};
 use crate::state::AppState;
 
 /// 管理端点守卫：功能开关 → 来源网段 → 共享口令，任一不过即拒。
@@ -35,14 +37,19 @@ impl FromRequestParts<AppState> for AdminGuard {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        // 未配置口令即视为功能未启用，返回 404 而非 403：没开就当这条路由不存在。
+        // 未配置口令即视为功能未启用。仍返回 404（没开就当这条路由不存在，与既有行为一致），
+        // 但带稳定错误码 `ADMIN_DISABLED`，前端据此与「路由不存在」区分。
         let Some(expected) = state
             .config
             .admin_password
             .as_deref()
             .filter(|s| !s.is_empty())
         else {
-            return Err(AppError::NotFound);
+            return Err(AppError::Coded(
+                StatusCode::NOT_FOUND,
+                "ADMIN_DISABLED",
+                "管理功能未启用（未配置 ADMIN_PASSWORD）".into(),
+            ));
         };
 
         let ip = crate::logging::client_ip(
@@ -63,9 +70,7 @@ impl FromRequestParts<AppState> for AdminGuard {
                 "{}", crate::log_text!(AdminRemoteCaller)
             );
             state.chat.note_admin_auth_failure(&client).await;
-            return Err(AppError::ForbiddenReason(
-                "管理端点仅允许本机或内网调用".into(),
-            ));
+            return Err(AppError::AdminNotLocal { client_ip: client });
         }
 
         let supplied = parts
@@ -82,7 +87,11 @@ impl FromRequestParts<AppState> for AdminGuard {
                 crate::log_text!(AdminPasswordMissing)
             );
             state.chat.note_admin_auth_failure(&client).await;
-            return Err(AppError::Unauthorized);
+            return Err(AppError::Coded(
+                StatusCode::UNAUTHORIZED,
+                "ADMIN_PASSWORD_REQUIRED",
+                "需要管理口令".into(),
+            ));
         };
         if !constant_time_eq(supplied.as_bytes(), expected.as_bytes()) {
             crate::audit!(
@@ -94,7 +103,11 @@ impl FromRequestParts<AppState> for AdminGuard {
                 crate::log_text!(AdminPasswordWrong)
             );
             state.chat.note_admin_auth_failure(&client).await;
-            return Err(AppError::Unauthorized);
+            return Err(AppError::Coded(
+                StatusCode::UNAUTHORIZED,
+                "ADMIN_PASSWORD_INVALID",
+                "管理口令错误".into(),
+            ));
         }
 
         Ok(AdminGuard)
@@ -138,7 +151,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
         ("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）"),
     ),
     responses(
-        (status = 200, description = "账户列表（含 approval_status、registered_ip）", body = ApiResponse<AdminUserListResponse>),
+        (status = 200, description = "账户列表（含 approval_status、registered_ip、每账户的占用 bytes_files / bytes_trash / file_count、已删除账户的 trash_expires_at），外加整盘 drive_total_bytes / drive_free_bytes", body = ApiResponse<AdminUserListResponse>),
         (status = 400, description = "status 取值无效", body = ErrorResponse),
         (status = 401, description = "口令缺失或错误", body = ErrorResponse),
         (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
@@ -161,28 +174,64 @@ pub async fn list_users(
     };
     let rows = user_service::list_all(&state.db, status).await?;
     let linked = state.chat.linked_user_ids().await?;
+    // 一次 GROUP BY 聚合出全部账户的占用，再按 id 对号入座（没有逐账户扫描）。
+    let usage = usage_service::breakdown(&state.db, &state.drive_manager).await?;
+    let mut per_user: HashMap<String, (i64, i64, i64)> = usage
+        .items
+        .into_iter()
+        .map(|i| (i.user_id, (i.used_bytes, i.trashed_bytes, i.file_count)))
+        .collect();
     let items = rows
         .into_iter()
-        .map(|(u, ids)| AdminUserItem {
-            chat_linked: linked.contains(&u.id),
-            id: u.id,
-            username: u.username,
-            is_active: u.is_active != 0,
-            deleted_at: u.deleted_at,
-            created_at: u.created_at,
-            approval_status: u.approval_status,
-            approval_decided_at: u.approval_decided_at,
-            approval_decided_by: u.approval_decided_by,
-            approval_note: u.approval_note,
-            registered_ip: u.registered_ip,
-            identities: ids
-                .iter()
-                .filter(|i| i.provider != PROVIDER_PASSWORD)
-                .map(IdentityResponse::from)
-                .collect(),
+        .map(|(u, ids)| {
+            let (bytes_files, bytes_trash, file_count) = per_user.remove(&u.id).unwrap_or_default();
+            AdminUserItem {
+                chat_linked: linked.contains(&u.id),
+                bytes_files,
+                bytes_trash,
+                file_count,
+                trash_expires_at: trash_expires_at(
+                    u.deleted_at.as_deref(),
+                    bytes_trash,
+                    state.config.trash_retention_days,
+                ),
+                id: u.id,
+                username: u.username,
+                is_active: u.is_active != 0,
+                deleted_at: u.deleted_at,
+                created_at: u.created_at,
+                approval_status: u.approval_status,
+                approval_decided_at: u.approval_decided_at,
+                approval_decided_by: u.approval_decided_by,
+                approval_note: u.approval_note,
+                registered_ip: u.registered_ip,
+                identities: ids
+                    .iter()
+                    .filter(|i| i.provider != PROVIDER_PASSWORD)
+                    .map(IdentityResponse::from)
+                    .collect(),
+            }
         })
         .collect();
-    Ok(ApiResponse::new(AdminUserListResponse { items }))
+    Ok(ApiResponse::new(AdminUserListResponse {
+        items,
+        drive_total_bytes: usage.volume_total_bytes,
+        drive_free_bytes: usage.volume_available_bytes,
+    }))
+}
+
+/// 已删除账户随删除进回收站的文件何时被清理：`deleted_at` + 保留天数（与软删除时写入
+/// `trash.expires_at` 的算法一致）。账户没被删除，或回收站已空，则没有「保留到」的日期。
+fn trash_expires_at(
+    deleted_at: Option<&str>,
+    bytes_trash: i64,
+    retention_days: i64,
+) -> Option<String> {
+    if bytes_trash == 0 {
+        return None;
+    }
+    let at = chrono::DateTime::parse_from_rfc3339(deleted_at?).ok()?;
+    Some((at + chrono::Duration::days(retention_days)).to_rfc3339())
 }
 
 /// 运维端点作为操作发起者记入审计的名字。

@@ -390,7 +390,7 @@ impl ChatService {
                     "错误次数过多，该批准请求已作废".into(),
                 ));
             }
-            return Err(AppError::BadBody(
+            return Err(AppError::Coded(
                 StatusCode::BAD_REQUEST,
                 "APPROVAL_CODE_WRONG",
                 format!("数字码不对，还可以试 {} 次", MAX_CODE_ATTEMPTS - attempts),
