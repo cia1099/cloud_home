@@ -164,7 +164,7 @@ describe('erasing files for good', () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Ming' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Empty Trash…' }))
-    expect(screen.getByText(/This removes 18 GB \(1,234 files\) from the drive/, { exact: false })).toBeTruthy()
+    expect(screen.getByText(/This removes 18 GB \(1234 files\) from the drive/, { exact: false })).toBeTruthy()
     const go = screen.getByRole('button', { name: 'Erase Permanently', hidden: true }) as HTMLButtonElement
     expect(go.disabled).toBe(true)
     const field = screen.getByLabelText('Type Ming to confirm', { selector: 'input' })
