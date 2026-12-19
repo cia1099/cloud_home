@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Google Maps blank on first open (R-114).** The Google map is built after its maps library arrives, which on the first
+  open is a network fetch; a map view that was re-created in that window (a re-render, a changed look, a second reply of
+  `GET /maps/config` handing out a new provider object) left a stale map in the same box under the live one, and a map built
+  in a box that had no size yet was never told to lay out again. A destroyed handle now builds nothing, the map follows its
+  box with a resize observer, and the provider is rebuilt only when the provider settings really change. The lightbox
+  mini map uses the same code. Needs a check with a real Google key.
+
 ## [0.4.0-rc.2] - 2026-12-17
 
 ### Added

@@ -20,6 +20,7 @@ interface GoogleGeocoderResult {
 
 interface GoogleNamespace {
   maps: {
+    event: { trigger: (map: GoogleMap, event: 'resize') => void }
     importLibrary: {
       (name: 'maps'): Promise<{ Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap }>
       (name: 'geocoding'): Promise<{ Geocoder: new () => { geocode: (request: Record<string, unknown>) => Promise<{ results: GoogleGeocoderResult[] }> } }>
@@ -79,7 +80,12 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
       let ready: GoogleMap | null = null
       let current = view
       let settled: (() => void) | null = null
+      let observer: ResizeObserver | null = null
+      // The maps library is fetched on the first open, so the map is built some time after `create`; a handle destroyed meanwhile must not build one.
+      let destroyed = false
+      const hasRoom = () => element.clientWidth > 0 && element.clientHeight > 0
       void namespace?.maps.importLibrary('maps').then(({ Map }) => {
+        if (destroyed) return
         const map = new Map(element, {
           center: { lat: view.lat, lng: view.lng },
           zoom: current.zoom,
@@ -95,11 +101,19 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
         map.addListener('idle', () => {
           const center = map.getCenter()
           const zoom = map.getZoom()
-          if (center && zoom !== undefined) current = { lat: center.lat(), lng: center.lng(), zoom }
+          // A box with no room reports a meaningless camera: keep the one we were given until it has a size.
+          if (center && zoom !== undefined && hasRoom()) current = { lat: center.lat(), lng: center.lng(), zoom }
           settled?.()
         })
         ready = map
         map.moveCamera({ center: { lat: current.lat, lng: current.lng }, zoom: current.zoom })
+        // Built in a split view or sheet that was not laid out yet, a map stays blank: tell it when its box changes size.
+        observer = new ResizeObserver(() => {
+          if (!hasRoom()) return
+          namespace?.maps.event.trigger(map, 'resize')
+          map.moveCamera({ center: { lat: current.lat, lng: current.lng }, zoom: current.zoom })
+        })
+        observer.observe(element)
       })
       return {
         getView: () => current,
@@ -111,6 +125,8 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
           settled = listener
         },
         destroy: () => {
+          destroyed = true
+          observer?.disconnect()
           settled = null
           ready = null
           element.replaceChildren()
