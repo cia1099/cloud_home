@@ -25,9 +25,10 @@ use crate::models::user::{
     AdminDecisionResponse, AdminPurgeResponse, AdminRejectDto, AdminTargetDto, AdminUserItem,
     AdminUserListQuery, AdminUserListResponse, IdentityResponse, PROVIDER_PASSWORD,
 };
+use crate::models::registration::RegistrationSettings;
 use crate::openapi::ApiResponse;
 use crate::services::approval_service::{self, Decision};
-use crate::services::{admin_service, usage_service, user_service};
+use crate::services::{admin_service, registration_service, usage_service, user_service};
 use crate::state::AppState;
 
 /// 管理端点守卫：功能开关 → 来源网段 → 共享口令，任一不过即拒。
@@ -233,6 +234,68 @@ pub async fn list_users(
         drive_total_bytes: usage.volume_total_bytes,
         drive_free_bytes: usage.volume_available_bytes,
     }))
+}
+
+/// GET /admin/registration — 当前生效的注册模式（open / approval / closed）。
+#[utoipa::path(
+    get,
+    path = "/admin/registration",
+    tag = "admin",
+    params(("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）")),
+    responses(
+        (status = 200, description = "当前生效的注册模式；库里没有存储值时，空盒子为 open、已有账户为 approval", body = ApiResponse<RegistrationSettings>),
+        (status = 401, description = "口令缺失或错误", body = ErrorResponse),
+        (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
+        (status = 404, description = "未配置 ADMIN_PASSWORD，功能未启用", body = ErrorResponse),
+    )
+)]
+pub async fn get_registration(
+    State(state): State<AppState>,
+    _guard: AdminGuard,
+) -> AppResult<ApiResponse<RegistrationSettings>> {
+    Ok(ApiResponse::new(RegistrationSettings {
+        mode: registration_service::get(&state.db).await?,
+    }))
+}
+
+/// PUT /admin/registration — 修改注册模式：立即生效，记审计，已配对的聊天管理员收到通知。
+#[utoipa::path(
+    put,
+    path = "/admin/registration",
+    tag = "admin",
+    request_body = RegistrationSettings,
+    params(("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）")),
+    responses(
+        (status = 200, description = "已保存的模式", body = ApiResponse<RegistrationSettings>),
+        (status = 400, description = "mode 不是 open | approval | closed", body = ErrorResponse),
+        (status = 401, description = "口令缺失或错误", body = ErrorResponse),
+        (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
+        (status = 404, description = "未配置 ADMIN_PASSWORD，功能未启用", body = ErrorResponse),
+    )
+)]
+pub async fn put_registration(
+    State(state): State<AppState>,
+    _guard: AdminGuard,
+    ApiJson(dto): ApiJson<RegistrationSettings>,
+) -> AppResult<ApiResponse<RegistrationSettings>> {
+    let old = registration_service::set(&state.db, dto.mode).await?;
+    crate::audit!(
+        info,
+        "admin.registration_mode",
+        "success",
+        actor = ADMIN_ENDPOINT,
+        old = old.as_str(),
+        new = dto.mode.as_str(),
+        "{}",
+        crate::log_text!(RegistrationModeChanged)
+    );
+    if old != dto.mode {
+        state
+            .chat
+            .notify_registration_mode(old.as_str(), dto.mode.as_str())
+            .await;
+    }
+    Ok(ApiResponse::new(dto))
 }
 
 /// 已删除账户随删除进回收站的文件何时被清理：`deleted_at` + 保留天数（与软删除时写入

@@ -67,6 +67,27 @@ impl ChatService {
         }
     }
 
+    /// 注册模式被改动时调用：给每位已配对管理员入队一条纯文本通知（不带按钮）。
+    /// 失败只记日志，绝不影响设置本身。
+    pub async fn notify_registration_mode(&self, old: &str, new: &str) {
+        if !self.is_enabled() {
+            return;
+        }
+        let text = self.inner.texts.registration_mode_changed(old, new);
+        let result: AppResult<()> = async {
+            for admin in self.identities().await? {
+                self.insert_row(&admin.id, "notice", None, &text, None, "queued")
+                    .await?;
+            }
+            Ok(())
+        }
+        .await;
+        match result {
+            Ok(()) => self.inner.wake.notify_one(),
+            Err(e) => tracing::warn!(error = %e, "{}", crate::log_text!(ChatEnqueueFailed)),
+        }
+    }
+
     /// 为一位管理员入队一条带 Approve / Reject 按钮的通知。
     /// `coalesce` 为 true 时套用突发合并（`/pending` 的主动查看不合并）。
     pub(super) async fn enqueue_notify(

@@ -1,33 +1,8 @@
 use std::path::PathBuf;
 
-/// 注册模式（`REGISTRATION_MODE`）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RegistrationMode {
-    /// 注册即启用，签发令牌。
-    Open,
-    /// 注册后处于 pending，须管理员批准；不签发令牌。
-    Approval,
-    /// 关闭注册。
-    Closed,
-}
-
-impl std::str::FromStr for RegistrationMode {
-    type Err = anyhow::Error;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "open" => Ok(Self::Open),
-            "approval" => Ok(Self::Approval),
-            "closed" => Ok(Self::Closed),
-            other => anyhow::bail!("REGISTRATION_MODE 只能是 open|approval|closed，收到 {other:?}"),
-        }
-    }
-}
-
-/// 注册策略与滥用限制。
+/// 注册的滥用限制（注册模式本身存数据库，见 `registration_service`）。
 #[derive(Debug, Clone, Copy)]
 pub struct RegistrationPolicy {
-    pub mode: RegistrationMode,
     /// 同一来源 IP 每小时最多提交的注册数（仅 approval 模式）。
     pub rate_per_ip_per_hour: i64,
     /// pending 账户总数上限，超出返回 429（仅 approval 模式）。
@@ -408,7 +383,6 @@ impl Config {
             transcode_enabled: env_parse("TRANSCODE_ENABLED", false)?,
             transcode_max_jobs: env_parse::<usize>("TRANSCODE_MAX_JOBS", 1)?.clamp(1, 4),
             registration: RegistrationPolicy {
-                mode: env_or("REGISTRATION_MODE", "approval").parse()?,
                 rate_per_ip_per_hour: env_parse("REGISTER_RATE_PER_IP_PER_HOUR", 5)?,
                 pending_max: env_parse("PENDING_MAX", 20)?,
                 pending_expire_days: env_parse("PENDING_EXPIRE_DAYS", 14)?,

@@ -100,6 +100,15 @@ impl Texts {
         )
     }
 
+    /// 注册模式被所有者改动时发给管理员的通知。
+    pub fn registration_mode_changed(self, old: &str, new: &str) -> String {
+        self.pick(
+            format!("Registration mode changed: {old} -> {new}"),
+            format!("注册模式已修改：{old} -> {new}"),
+            format!("註冊模式已修改：{old} -> {new}"),
+        )
+    }
+
     pub fn burst_summary(self) -> String {
         self.pick(
             "Many registration requests arrived in a short time. Send /pending to review them."

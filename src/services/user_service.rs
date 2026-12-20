@@ -6,7 +6,9 @@
 //! 先用邮箱注册、之后绑定 Google 的用户，其邮箱仍归自己编辑。
 
 use crate::auth::password;
-use crate::config::{RegistrationMode, RegistrationPolicy};
+use crate::config::RegistrationPolicy;
+use crate::models::registration::RegistrationMode;
+use crate::services::registration_service;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::models::user::{
@@ -192,7 +194,7 @@ pub async fn register(
     let hash = password::hash(acct.password)?;
 
     let mut tx = db.begin().await?;
-    let outcome = insert_user(&mut tx, policy, &id, acct.username, &source, &now).await?;
+    let outcome = insert_user(&mut tx, &id, acct.username, &source, &now).await?;
 
     // password 凭证的 identifier 仅作留痕，查找一律走 email/phone 标识行。
     insert_identity(
@@ -226,48 +228,53 @@ pub(super) async fn admission_gate(
     policy: &RegistrationPolicy,
     source: &RegisterSource,
 ) -> AppResult<()> {
-    if policy.mode == RegistrationMode::Closed {
+    let mode = registration_service::get(db).await?;
+    if mode == RegistrationMode::Closed {
         return Err(AppError::RegistrationClosed);
     }
-    if policy.mode == RegistrationMode::Approval {
+    if mode == RegistrationMode::Approval {
         check_registration_load(db, policy, source.ip.as_deref()).await?;
     }
     Ok(())
 }
 
 /// 在事务内插入 users 行，并按注册模式 / 引导规则定下审批状态。
-/// 第一条语句就是 INSERT（拿到 SQLite 写锁），「users 表是否原本为空」的判定与插入串行化。
+/// 第一条语句就是 INSERT（拿到 SQLite 写锁），「users 表是否原本为空」的判定与插入串行化；
+/// 行先以 pending 落下，再按（含本行在内的）当前生效模式决定是否直接批准。
+/// 无存储模式的空盒子视为 open，首个账户在同一事务里把模式固化为 approval。
 pub(super) async fn insert_user(
     tx: &mut sqlx::SqliteConnection,
-    policy: &RegistrationPolicy,
     id: &str,
     username: &str,
     source: &RegisterSource,
     now: &str,
 ) -> AppResult<RegisterOutcome> {
-    let open = policy.mode == RegistrationMode::Open;
-    let (status, active, decided_by) = if open {
-        (APPROVAL_APPROVED, 1, Some("open"))
-    } else {
-        (APPROVAL_PENDING, 0, None)
-    };
-
     sqlx::query(
         "INSERT INTO users (id, username, created_at, updated_at, is_active, \
-         approval_status, approval_decided_at, approval_decided_by, registered_ip) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         approval_status, registered_ip) VALUES (?, ?, ?, ?, 0, ?, ?)",
     )
     .bind(id)
     .bind(username)
     .bind(now)
     .bind(now)
-    .bind(active)
-    .bind(status)
-    .bind(decided_by.map(|_| now))
-    .bind(decided_by)
+    .bind(APPROVAL_PENDING)
     .bind(source.ip.as_deref())
     .execute(&mut *tx)
     .await?;
+
+    let open = registration_service::effective(tx, 1).await? == RegistrationMode::Open;
+    if open {
+        sqlx::query(
+            "UPDATE users SET approval_status = ?, is_active = 1, \
+             approval_decided_at = ?, approval_decided_by = 'open' WHERE id = ?",
+        )
+        .bind(APPROVAL_APPROVED)
+        .bind(now)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+        registration_service::pin_approval_if_unset(tx).await?;
+    }
 
     let mut outcome = if open {
         RegisterOutcome::Open

@@ -112,7 +112,7 @@ pub async fn login(
             let id = uuid::Uuid::new_v4().to_string();
             let name = display_name(profile, &email);
             outcome =
-                Some(user_service::insert_user(&mut tx, policy, &id, &name, &source, &now).await?);
+                Some(user_service::insert_user(&mut tx, &id, &name, &source, &now).await?);
             let managed_email = NewIdentity {
                 verified_at: Some(&now),
                 managed_by: Some(provider),
