@@ -24,6 +24,10 @@
 # 选项：
 #   --channel stable|beta   发布通道，默认 stable；beta = 最新的 Release（含 -rc 预发布）。写入 .env 的 UPDATE_CHANNEL
 #   --version X.Y.Z[-rc.N]  安装指定版本（可带前缀 v），与 --channel 互斥；带预发布后缀的版本把 UPDATE_CHANNEL 写成 beta，否则 stable
+#   --local-only            新建 .env 时保持只监听本机（SERVER_HOST=127.0.0.1）。默认开放局域网（SERVER_HOST=0.0.0.0），
+#                           让家里的其它设备能打开；结束时打印 http://<电脑名>.local:<端口>（macOS 原生解析 .local，
+#                           名字来自 scutil --get LocalHostName）与备用的 http://<局域网 IP>:<端口>。已有的 .env 不改。
+#                           明文 HTTP，只在家庭网络里用；从外面访问要走反向代理 + HTTPS，管理操作只能在家里做
 #   --no-system             只布置目录与文件，不写 launchd（测试用，可非 root）
 #   --uninstall             卸载（见下文「卸载」），不能与 --channel/--version 同用；可重复运行
 #   --purge-data            只与 --uninstall 一起用：连外接硬盘上的 cloud_home_data 一起永久删除（须在终端里确认）
@@ -65,6 +69,7 @@ Cloud Home 安装脚本（macOS，Apple 芯片，需 root）
 安装选项：
   --channel stable|beta   发布通道，默认 stable；beta = 最新的 Release（含 -rc 预发布）
   --version X.Y.Z[-rc.N]  安装指定版本，与 --channel 互斥
+  --local-only            保持只监听本机（SERVER_HOST=127.0.0.1），不开放局域网访问；默认开放
   --no-system             只布置目录与文件，不写 launchd（测试用）
 
 卸载：
@@ -78,10 +83,11 @@ Cloud Home 安装脚本（macOS，Apple 芯片，需 root）
 USAGE_EOF
   }
 
-  local NO_SYSTEM=0 UNINSTALL=0 PURGE=0 CHANNEL="" WANT_VERSION=""
+  local NO_SYSTEM=0 LOCAL_ONLY=0 FRESH=0 UNINSTALL=0 PURGE=0 CHANNEL="" WANT_VERSION=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-system) NO_SYSTEM=1 ;;
+      --local-only) LOCAL_ONLY=1 ;;
       --uninstall) UNINSTALL=1 ;;
       --purge-data) PURGE=1 ;;
       --help | -h) usage; exit 0 ;;
@@ -120,6 +126,34 @@ USAGE_EOF
   fi
 
   local SVC_USER="${SUDO_USER:-$(id -un)}"
+
+  # 读 .env 里某个键的值（去掉引号）；没有则空。
+  env_value() { sed -n "s/^$1=//p" "$ROOT/.env" 2>/dev/null | tail -1 | tr -d "'\""; }
+  # 结束时告诉用户怎么打开这台电脑：.local 名字（macOS 原生解析）与 IP 备用地址（明文 HTTP，只在家庭网络里用）。
+  print_addresses() {
+    local host port name ip i
+    host="$(env_value SERVER_HOST)"
+    port="$(env_value SERVER_PORT)"
+    if [ -z "$port" ]; then port=8080; fi
+    echo
+    case "${host:-127.0.0.1}" in
+      127.0.0.1 | localhost)
+        echo "现在只监听本机：在这台电脑上打开 http://127.0.0.1:${port}"
+        echo "要让家里的其它设备访问，把 ${ROOT}/.env 里的 SERVER_HOST 改成 0.0.0.0 并重启服务。"
+        return 0 ;;
+    esac
+    name="$(scutil --get LocalHostName 2>/dev/null || hostname -s 2>/dev/null || true)"
+    ip=""
+    for i in en0 en1 en2; do
+      ip="$(ipconfig getifaddr "$i" 2>/dev/null || true)"
+      case "$ip" in 10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) break ;; *) ip="" ;; esac
+    done
+    echo "在家里的任何设备上打开这台电脑："
+    if [ -n "$name" ]; then echo "  http://${name}.local:${port}"; fi
+    if [ -n "$ip" ]; then echo "  http://${ip}:${port}   （备用：直接用 IP）"; fi
+    if [ -z "$name" ] && [ -z "$ip" ]; then echo "  http://<这台电脑的 IP>:${port}"; fi
+    echo "这是明文 HTTP，只在家庭网络里使用；从外面访问要走反向代理 + HTTPS，管理操作只能在家里做。"
+  }
 
   # ---- 卸载（--uninstall）。每一步只在确有东西可删时才动手并说明；删不干净就中止、非零退出，再运行一次即可接着做 ----
   do_uninstall() {
@@ -305,15 +339,24 @@ USAGE_EOF
     mv "$TMP/x/$PKG/cloud_home" "$ROOT/versions/$VERSION/cloud_home"
     ln -sfn "versions/$VERSION" "$ROOT/current"
 
-    # 5. 首次生成 .env（JWT_SECRET 随机，绝不打印）；已有则保留。
+    FRESH=1
+
+    # 5. 首次生成 .env（JWT_SECRET 随机，绝不打印）；已有则保留（局域网设置也不动已有的 .env）。
     if [ ! -e "$ROOT/.env" ]; then
+      local HOST_VALUE=0.0.0.0
+      if [ "$LOCAL_ONLY" = 1 ]; then
+        HOST_VALUE=127.0.0.1
+        echo "按 --local-only：保持只监听本机（SERVER_HOST=127.0.0.1）。"
+      else
+        echo "已开放家庭网络访问（SERVER_HOST=0.0.0.0）。只想本机用？加 --local-only 重装，或把 ${ROOT}/.env 里的 SERVER_HOST 改回 127.0.0.1。"
+      fi
       (
         umask 077
         {
           echo "# 由 install.sh 生成；完整配置项见仓库 .env.example"
           echo "JWT_SECRET=$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
-          echo "# 局域网访问请改为 SERVER_HOST=0.0.0.0（默认只监听本机，建议放在反向代理之后）"
-          echo "SERVER_HOST=127.0.0.1"
+          echo "# 监听地址：0.0.0.0 = 家里的其它设备也能访问；127.0.0.1 = 只有本机（install.sh 按 --local-only 写入）"
+          echo "SERVER_HOST=$HOST_VALUE"
           echo "LOG_DIR=$ROOT/logs"
           echo "# 在线更新通道：stable 或 beta（beta 同时接收 -rc 预发布）；改后重启服务生效"
           echo "UPDATE_CHANNEL=$CHANNEL"
@@ -332,6 +375,7 @@ USAGE_EOF
 
   if [ "$NO_SYSTEM" = 1 ]; then
     echo "完成（--no-system）：已布置 ${ROOT}，未写 launchd。"
+    if [ "$FRESH" = 1 ]; then print_addresses; fi
     return 0
   fi
 
@@ -366,6 +410,7 @@ PLIST_EOF
   echo "完成：cloud_home 已安装并启动（launchctl print system/${LABEL}），配置在 $ROOT/.env。"
   echo "提示：若服务读不了外接硬盘（日志里出现 Operation not permitted），到 系统设置 → 隐私与安全性 → 完全磁盘访问权限，"
   echo "      添加 ${ROOT}/current/cloud_home，然后运行：sudo launchctl kickstart -k system/${LABEL}"
+  if [ "$FRESH" = 1 ]; then print_addresses; fi
 }
 
 main "$@"
