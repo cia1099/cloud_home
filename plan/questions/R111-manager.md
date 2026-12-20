@@ -10,4 +10,4 @@ Source: owner improvement item 2 (`plan/proposals/2026-12-20-owner-improvements.
 3. Members only see the version and whether an update is available; installing stays with the admin password.
 **Default in use:** option 1.
 **Blocking:** no
-**Status:** open
+**Status: answered 2026-12-20** — owner (#124): Option 1. I misread it at first: checking and installing need no admin password, and that's what I wanted. Keep the channel, mode, window and "install anyway" behind the admin password, like a shared Mac where only the administrator changes Software Update settings. Make sure the page says so in plain words next to those settings (for example "Ask your administrator to change this"), so members don't see unexplained errors. → R-111 change.

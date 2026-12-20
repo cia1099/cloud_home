@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-19T23:20:00Z (UTC)._
+_Last updated: 2026-12-20T10:00:00Z (UTC)._
 
 ## Overall
+2026-12-20 (session 51): the owner pushed v0.4.0-rc.3; release run 50567698078 succeeded and the release lists all three packages (R-116 check). Owner answered 8 questions (#121-#128): R-117 and R-118 added, R-111 and R-113 changed. Three workers running (see Active tasks).
 2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115, plus R-116). Release: v0.4.0-rc.3 tagged LOCALLY on 78eda13 (not pushed; owner pushes main, then the tag); 51 commits and 8 requirements since rc.2. Stable v0.4.0 waits for A-019 (updated to rc.3). main = agent/manager = 78eda13+.
 SPEC 2026-12-20: 82 requirements, 62 done, 12 review, 3 todo (standing process rows R-025, R-025a, R-050), 3 blocked, 2 doing (R-040 rule, R-072 brand). Tests on the tag: cargo 464 (357+85+15+7), clippy clean, ui 468/57 files, build ok, e2e_ui 222/222, e2e_update 100/100, e2e_install 416/416, e2e_drive_setup 126/126.
 Open for the owner: Q-R110/R111/R113-manager-1, Q-R111-designer-1/2, Q-R112-designer-1/2/3; A-014, A-018, A-019. Report 2026-12-19-2135-owner-improvements published.
@@ -18,7 +19,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-_none_ (2026-12-20 session 50: R-110..R-116 merged and in review; v0.4.0-rc.3 tagged locally; no worker or task worktree running)
+- R-117 · backend-engineer · branch agent/R-117-registration-db · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify diff, cargo test/clippy, merge
+- R-113 (+ R-111 change) · frontend-engineer · branch agent/R-113-download-rules · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, bun test/lint/build, merge
+- R-117/R-118/R-113 design · designer · main checkout, design/ only · state: delegated 2026-12-20 · next: review spec, commit, then brief frontend for R-117/R-118 UI
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
