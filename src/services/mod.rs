@@ -12,6 +12,7 @@ pub mod oauth_service;
 pub mod otp_service;
 pub mod photo_service;
 pub mod place_service;
+pub mod registration_service;
 pub mod session_service;
 pub mod share_service;
 pub mod subtitle_service;

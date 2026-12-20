@@ -6,13 +6,15 @@
 //! 先用邮箱注册、之后绑定 Google 的用户，其邮箱仍归自己编辑。
 
 use crate::auth::password;
-use crate::config::{RegistrationMode, RegistrationPolicy};
+use crate::config::RegistrationPolicy;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
+use crate::models::registration::RegistrationMode;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, PROVIDER_EMAIL, PROVIDER_PASSWORD, PROVIDER_PHONE,
     USER_OWNED_PROVIDERS, User, UserIdentity,
 };
+use crate::services::registration_service;
 use crate::services::trash_service;
 use crate::util::now_rfc3339;
 
@@ -192,7 +194,7 @@ pub async fn register(
     let hash = password::hash(acct.password)?;
 
     let mut tx = db.begin().await?;
-    let outcome = insert_user(&mut tx, policy, &id, acct.username, &source, &now).await?;
+    let outcome = insert_user(&mut tx, &id, acct.username, &source, &now).await?;
 
     // password 凭证的 identifier 仅作留痕，查找一律走 email/phone 标识行。
     insert_identity(
@@ -226,48 +228,53 @@ pub(super) async fn admission_gate(
     policy: &RegistrationPolicy,
     source: &RegisterSource,
 ) -> AppResult<()> {
-    if policy.mode == RegistrationMode::Closed {
+    let mode = registration_service::get(db).await?;
+    if mode == RegistrationMode::Closed {
         return Err(AppError::RegistrationClosed);
     }
-    if policy.mode == RegistrationMode::Approval {
+    if mode == RegistrationMode::Approval {
         check_registration_load(db, policy, source.ip.as_deref()).await?;
     }
     Ok(())
 }
 
 /// 在事务内插入 users 行，并按注册模式 / 引导规则定下审批状态。
-/// 第一条语句就是 INSERT（拿到 SQLite 写锁），「users 表是否原本为空」的判定与插入串行化。
+/// 第一条语句就是 INSERT（拿到 SQLite 写锁），「users 表是否原本为空」的判定与插入串行化；
+/// 行先以 pending 落下，再按（含本行在内的）当前生效模式决定是否直接批准。
+/// 无存储模式的空盒子视为 open，首个账户在同一事务里把模式固化为 approval。
 pub(super) async fn insert_user(
     tx: &mut sqlx::SqliteConnection,
-    policy: &RegistrationPolicy,
     id: &str,
     username: &str,
     source: &RegisterSource,
     now: &str,
 ) -> AppResult<RegisterOutcome> {
-    let open = policy.mode == RegistrationMode::Open;
-    let (status, active, decided_by) = if open {
-        (APPROVAL_APPROVED, 1, Some("open"))
-    } else {
-        (APPROVAL_PENDING, 0, None)
-    };
-
     sqlx::query(
         "INSERT INTO users (id, username, created_at, updated_at, is_active, \
-         approval_status, approval_decided_at, approval_decided_by, registered_ip) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         approval_status, registered_ip) VALUES (?, ?, ?, ?, 0, ?, ?)",
     )
     .bind(id)
     .bind(username)
     .bind(now)
     .bind(now)
-    .bind(active)
-    .bind(status)
-    .bind(decided_by.map(|_| now))
-    .bind(decided_by)
+    .bind(APPROVAL_PENDING)
     .bind(source.ip.as_deref())
     .execute(&mut *tx)
     .await?;
+
+    let open = registration_service::effective(tx, 1).await? == RegistrationMode::Open;
+    if open {
+        sqlx::query(
+            "UPDATE users SET approval_status = ?, is_active = 1, \
+             approval_decided_at = ?, approval_decided_by = 'open' WHERE id = ?",
+        )
+        .bind(APPROVAL_APPROVED)
+        .bind(now)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+        registration_service::pin_approval_if_unset(tx).await?;
+    }
 
     let mut outcome = if open {
         RegisterOutcome::Open
@@ -760,9 +767,15 @@ mod tests {
 
     use crate::db::test_pool;
 
-    fn policy(mode: RegistrationMode) -> RegistrationPolicy {
+    /// 新库并把注册模式存成 `mode`（库里没有存储值时，空库默认 open、已有账户默认 approval）。
+    async fn pool_with(mode: RegistrationMode) -> Db {
+        let db = test_pool().await;
+        registration_service::set(&db, mode).await.unwrap();
+        db
+    }
+
+    fn policy() -> RegistrationPolicy {
         RegistrationPolicy {
-            mode,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,
@@ -795,8 +808,8 @@ mod tests {
 
     #[tokio::test]
     async fn first_local_account_is_bootstrapped_and_second_is_pending() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
 
         let (a, out) = reg(&db, &p, "a@x.com", "127.0.0.1", true).await.unwrap();
         assert_eq!(out, RegisterOutcome::Bootstrap);
@@ -811,8 +824,8 @@ mod tests {
 
     #[tokio::test]
     async fn remote_first_account_is_pending() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (u, out) = reg(&db, &p, "a@x.com", "8.8.8.8", false).await.unwrap();
         assert_eq!(out, RegisterOutcome::Pending);
         assert_eq!(u.is_active, 0);
@@ -823,8 +836,8 @@ mod tests {
 
     #[tokio::test]
     async fn soft_deleted_rows_count_as_non_empty_for_bootstrap() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (a, _) = reg(&db, &p, "a@x.com", "127.0.0.1", true).await.unwrap();
         sqlx::query("UPDATE users SET is_active = 0, deleted_at = ? WHERE id = ?")
             .bind(now_rfc3339())
@@ -838,8 +851,8 @@ mod tests {
 
     #[tokio::test]
     async fn concurrent_first_registrations_bootstrap_at_most_one() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (r1, r2) = tokio::join!(
             reg(&db, &p, "a@x.com", "127.0.0.1", true),
             reg(&db, &p, "b@x.com", "127.0.0.1", true),
@@ -853,8 +866,8 @@ mod tests {
 
     #[tokio::test]
     async fn open_mode_activates_immediately() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Open);
+        let db = pool_with(RegistrationMode::Open).await;
+        let p = policy();
         let (u, out) = reg(&db, &p, "a@x.com", "8.8.8.8", false).await.unwrap();
         assert_eq!(out, RegisterOutcome::Open);
         assert_eq!((u.is_active, u.approval_status.as_str()), (1, "approved"));
@@ -862,8 +875,8 @@ mod tests {
 
     #[tokio::test]
     async fn closed_mode_refuses_registration() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Closed);
+        let db = pool_with(RegistrationMode::Closed).await;
+        let p = policy();
         let err = reg(&db, &p, "a@x.com", "127.0.0.1", true)
             .await
             .unwrap_err();
@@ -872,10 +885,10 @@ mod tests {
 
     #[tokio::test]
     async fn pending_max_returns_busy() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Approval).await;
         let p = RegistrationPolicy {
             pending_max: 1,
-            ..policy(RegistrationMode::Approval)
+            ..policy()
         };
         reg(&db, &p, "a@x.com", "8.8.8.8", false).await.unwrap();
         let err = reg(&db, &p, "b@x.com", "9.9.9.9", false).await.unwrap_err();
@@ -884,10 +897,10 @@ mod tests {
 
     #[tokio::test]
     async fn per_ip_rate_limit_returns_busy_only_for_that_ip() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Approval).await;
         let p = RegistrationPolicy {
             rate_per_ip_per_hour: 2,
-            ..policy(RegistrationMode::Approval)
+            ..policy()
         };
         reg(&db, &p, "a@x.com", "8.8.8.8", false).await.unwrap();
         reg(&db, &p, "b@x.com", "8.8.8.8", false).await.unwrap();
@@ -899,8 +912,8 @@ mod tests {
     #[tokio::test]
     async fn rejected_applicant_can_reapply_without_limit_then_be_approved() {
         use crate::services::approval_service::{Decision, decide};
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (u, _) = reg(&db, &p, "a@x.com", "8.8.8.8", false).await.unwrap();
 
         // 连续多次「拒绝 → 立即重新注册」：不设冷却、不限次数，始终是同一账户回到 pending。
@@ -930,8 +943,8 @@ mod tests {
 
     #[tokio::test]
     async fn login_lookup_finds_pending_and_rejected_but_not_soft_deleted() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (pending, _) = reg(&db, &p, "p@x.com", "8.8.8.8", false).await.unwrap();
         let (gone, _) = reg(&db, &p, "g@x.com", "8.8.8.8", false).await.unwrap();
 
@@ -950,8 +963,8 @@ mod tests {
 
     #[tokio::test]
     async fn restore_never_reactivates_a_non_approved_account() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (u, _) = reg(&db, &p, "a@x.com", "8.8.8.8", false).await.unwrap();
 
         // 未软删除的 pending：本就无从还原。
@@ -973,8 +986,8 @@ mod tests {
 
     #[tokio::test]
     async fn list_all_filters_by_approval_status() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         reg(&db, &p, "a@x.com", "127.0.0.1", true).await.unwrap(); // bootstrap → approved
         reg(&db, &p, "b@x.com", "8.8.8.8", false).await.unwrap(); // pending
 

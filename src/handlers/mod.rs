@@ -108,6 +108,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(sessions::update_settings))
         // 运维（共享口令 + 内网限制保护）
         .routes(routes!(admin::list_users))
+        .routes(routes!(admin::get_registration))
+        .routes(routes!(admin::put_registration))
         .routes(routes!(admin::approve_user))
         .routes(routes!(admin::reject_user))
         .routes(routes!(admin::delete_user))

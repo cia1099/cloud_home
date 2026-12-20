@@ -319,7 +319,7 @@ Find the box’s address on your network, then open `http://<server-ip>:8080/` f
 hostname -I
 ```
 
-Choose **Create account** and register yourself first, from a device at home. A new install is set up with `REGISTRATION_MODE=open` (the installer writes it into a new `.env`), so every account is active as soon as it registers; once the whole family has registered, switch to `approval` as described in [Registration mode](#behind-a-reverse-proxy-nginx). If you change it back to the program default `approval`, then on a fresh database the first account is approved automatically, but only when it registers from the box itself or the home network, and everyone else waits for your approval. [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the Registration switch on the Administration page, as described in [Registration mode](#behind-a-reverse-proxy-nginx). [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
 
 Open it as `http://<lan-ip>:<port>/` only while `PUBLIC_BASE_URL` does not start with `https`. If it does, the box marks the sign-in cookie `Secure`, a browser drops that cookie over plain `http://`, and sign-in then seems to do nothing: see [the Secure cookie](#behind-a-reverse-proxy-nginx).
 
@@ -383,17 +383,9 @@ ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>
 
 ### 2. Registration mode
 
-A new install starts with `REGISTRATION_MODE=open`, because the installer writes it into a new `.env` (an existing `.env` is never touched). Every family member can register and use the box at once. The program’s own default, when the setting is absent, is `approval`.
+The registration mode (open, approval or closed) is stored in the box’s database, not in `.env`, so there is nothing to edit in a terminal. A new install starts open, and the box switches itself to approval as soon as the first account exists, so a stranger who finds the address waits for you instead of getting in. A box that already has accounts is in approval.
 
-Once everyone who should have an account has registered, switch to `approval`, so that a stranger who finds the address waits for you instead of getting in. The installer prints this hint too.
-
-```sh
-sudo sed -i '/^REGISTRATION_MODE=/d' /opt/cloud_home/.env && echo 'REGISTRATION_MODE=approval' | sudo tee -a /opt/cloud_home/.env >/dev/null
-```
-
-```sh
-sudo systemctl restart cloud_home
-```
+To let the whole family register without approving each one, open the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network, see [Reach the administrator page](#behind-a-reverse-proxy-nginx)), set Registration to open, and set it back to approval when everyone is in. The installer prints this hint too. Each change is logged, and sent to your chat when one is connected.
 
 ### 3. The Secure cookie
 
@@ -516,7 +508,7 @@ Cause: `SERVER_HOST` is still `127.0.0.1`. Fix: set it to `0.0.0.0` and restart,
 
 **My first account is stuck in “waiting for approval” (pending), and I cannot approve it**
 
-Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix, either way: (1) set `REGISTRATION_MODE=open` in `/opt/cloud_home/.env`, restart, and register again (or sign in, if the account is now active), then switch back to `approval` when the family is in; or (2) open an SSH tunnel as in [Reach the administrator page](#behind-a-reverse-proxy-nginx) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](First-run-and-account-approval).
+Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix: open an SSH tunnel as in [Reach the administrator page](#behind-a-reverse-proxy-nginx) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](First-run-and-account-approval).
 
 **I click Sign in on `http://<lan-ip>:<port>` and nothing happens**
 

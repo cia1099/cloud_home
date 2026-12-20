@@ -14,9 +14,9 @@ use tower::ServiceExt;
 
 use crate::auth::firebase::{ExternalProfile, FakeVerifier, FirebaseAuth};
 use crate::config::{
-    ChatConfig, ChatLanguage, ChatProviderKind, Config, FirebaseConfig, RegistrationMode,
-    RegistrationPolicy,
+    ChatConfig, ChatLanguage, ChatProviderKind, Config, FirebaseConfig, RegistrationPolicy,
 };
+use crate::models::registration::RegistrationMode;
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
 
@@ -91,7 +91,6 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
         transcode_max_jobs: 1,
         maps: Default::default(),
         registration: RegistrationPolicy {
-            mode,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,
@@ -99,6 +98,9 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
         chat,
     });
     let db = crate::db::test_pool().await;
+    crate::services::registration_service::set(&db, mode)
+        .await
+        .unwrap();
     let drive_manager = crate::drive::DriveManager::new("d");
     let activity = crate::lifecycle::ActivityTracker::new();
     let shutdown = CancellationToken::new();

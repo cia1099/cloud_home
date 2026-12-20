@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Registration switch on the Administration page API (R-117).** `GET /admin/registration` and `PUT /admin/registration`
+  (`{"mode":"open|approval|closed"}`) read and change the registration mode. They sit behind the admin password and the
+  home-network check like the other admin actions and are not part of the member-visible `/update/*` endpoints. Every
+  change is audited (`admin.registration_mode`, with the old and new mode) and, when a chat provider is configured, sent
+  to the paired admins as a chat message. Migration `0025` adds the `app_settings` table that holds the mode.
+
+### Changed
+- **Breaking: the registration mode is stored in the database only (R-117).** `REGISTRATION_MODE` is gone from the
+  environment, `.env.example` and the installers (`install.sh` no longer writes it and its printed hint now points at the
+  Administration page). With no stored mode, a new box with no account (and no paired chat admin) is `open`, and creating
+  the first account stores `approval` in the same transaction; a box that already has accounts is `approval`, so an
+  updated box is never opened by accident. A box that set `REGISTRATION_MODE` before is **not** migrated from the
+  environment: choose its mode on the Administration page (or `PUT /admin/registration`) after updating. The first-account
+  bootstrap rule still applies when the stored mode is `approval` and the table is empty.
+
 ## [0.4.0-rc.3] - 2026-12-20
 
 ### Changed

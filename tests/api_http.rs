@@ -77,7 +77,23 @@ impl Server {
     fn start_with(env: &[(&str, &str)]) -> Self {
         let dir = std::env::temp_dir().join(format!("ch-api-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        Self::start_in(dir, env)
+        let srv = Self::start_in(dir, env);
+        // 注册模式只存数据库：全新的盒子只有首个账户是 open，这里统一设成 open（走和所有者一样的管理端点）。
+        if !env.iter().any(|(k, _)| *k == "ADMIN_PASSWORD") {
+            srv.set_registration("open");
+        }
+        srv
+    }
+
+    fn set_registration(&self, mode: &str) {
+        let r = self.call_h(
+            None,
+            "PUT",
+            "/admin/registration",
+            Some(&json!({"mode": mode})),
+            &[("X-Admin-Password", ADMIN_PW)],
+        );
+        assert_eq!(r.status, 200, "{}", r.body);
     }
 
     /// 在已有目录上（重新）启动：数据库与文件随目录保留。
@@ -119,7 +135,6 @@ impl Server {
             .env("LOG_DIR", dir.join("logs"))
             .env("UPDATE_ROOT", dir.join("update"))
             .env("TRUST_PROXY_HEADERS", "true")
-            .env("REGISTRATION_MODE", "open")
             .env("CHAT_PROVIDER", "none")
             .stdout(Stdio::from(out.try_clone().unwrap()))
             .stderr(Stdio::from(out));
@@ -1581,7 +1596,8 @@ fn register_and_login_by_email_or_phone_with_cookie_and_bearer() {
 
 #[test]
 fn closed_registration_and_admin_endpoints_are_gated() {
-    let srv = Server::start_with(&[("REGISTRATION_MODE", "closed")]);
+    let srv = Server::start();
+    srv.set_registration("closed");
     let r = srv.call(
         None,
         "POST",
