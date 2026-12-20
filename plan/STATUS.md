@@ -20,7 +20,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-117 · backend-engineer · branch agent/R-117-registration-db · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify diff, cargo test/clippy, merge
-- R-113 (+ R-111 change) · frontend-engineer · branch agent/R-113-download-rules · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, bun test/lint/build, merge
+- R-113 (+ R-111 change) · frontend-engineer · branch agent/R-113-download-rules · state: verified (ui 491/59, build, lint ok) and merged bc0602e, worktree removed · next: tester runs e2e r113 + browser check once R-117 is merged
 - R-117/R-118/R-113 design · designer · main checkout, design/ only · state: delegated 2026-12-20 · next: review spec, commit, then brief frontend for R-117/R-118 UI
 
 ## Waiting on the owner
