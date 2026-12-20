@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>Cloud Home · System Update and Administration (R-111, R-112)</title>
+<title>Cloud Home · System Update and Administration (R-111, R-112, R-113, R-117, R-118)</title>
 <link rel="stylesheet" href="app/assets/app.css">
 <script>
 /* before paint: ?lang= ?theme= ?dev= (same switches as the app mockup) */
@@ -123,6 +123,37 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
   .au-sel { width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) { .au-sk { animation: none; } .au-bar i, .au-prog i { transition: none; } }
+
+/* ---------- R-117 registration, R-118 refused page, R-113 downloads ---------- */
+.au-rg { width: 100%; text-align: start; min-height: 60px; }
+.au-rg .au-rd { width: 24px; height: 24px; display: grid; place-items: center; color: var(--accent); flex: none; }
+.au-rg[disabled] { opacity: .5; cursor: default; }
+.au-home { width: min(600px, 100%); background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; text-align: start; margin-top: 8px; }
+.au-home h3 { font-size: 19px; font-weight: 700; letter-spacing: -.016em; margin-bottom: 14px; text-wrap: balance; }
+.au-home-tx { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.au-addr { display: grid; gap: 4px; }
+.au-addr .k { font-size: 13px; color: var(--text-2); }
+.au-addr .v { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.au-addr code { font-family: var(--mono); font-size: 15px; font-weight: 600; user-select: all; overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.au-addr.main code { font-size: 17px; }
+.au-qr { width: 164px; height: 164px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line-strong); align-self: start; }
+.au-qr svg { display: block; width: 100%; height: 100%; }
+.au-ext { display: inline-flex; gap: 6px; align-items: center; }
+.au-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container stage (max-width: 699px) { .au-home { grid-template-columns: 1fr; padding: 18px; } .au-qr { justify-self: center; width: 188px; height: 188px; order: 2; } }
+.au-dl { list-style: none; display: grid; margin: 0; padding: 0; max-height: 280px; overflow: auto; border-radius: var(--r-m); background: var(--surface-2); }
+.au-dl li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; min-height: 52px; position: relative; }
+.au-dl li + li::before { content: ""; position: absolute; top: 0; inset-inline: 44px 0; height: 1px; background: var(--line); }
+.au-dl .s-w { grid-row: span 2; display: grid; place-items: center; align-self: center; }
+.au-dl .s { display: grid; place-items: center; color: var(--text-2); }
+.au-dl .s.ok { color: var(--ok); } .au-dl .s.acc { color: var(--accent); } .au-dl .s.bad { color: var(--err); }
+.au-dl .nm { font-size: 14px; font-weight: 500; min-width: 0; }
+.au-dl .sb { font-size: 12px; color: var(--text-2); grid-column: 2; min-width: 0; }
+.au-dl .sb.bad { color: var(--err); }
+.au-dl .r { grid-column: 3; grid-row: 1 / span 2; }
+.au-dl .au-prog { height: 6px; margin-top: 2px; }
+.au-dl .btn { min-height: 36px; }
+@media (pointer: coarse) { .au-dl .btn { min-height: 44px; } }
 </style>
 </head>
 <body>
@@ -235,6 +266,42 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
     'ad.off_t': ['Administration is turned off', '管理功能已关闭', '管理功能已關閉'],
     'ad.off_x': ['No administrator password is set for this Cloud Home. Add this line to its settings file, then restart Cloud Home and come back.', '这台 Cloud Home 还没有设置管理员密码。请把下面这一行加入它的设置文件，然后重新启动 Cloud Home 再回来。', '這台 Cloud Home 尚未設定管理員密碼。請把下面這一行加入它的設定檔，然後重新啟動 Cloud Home 再回來。'],
     'ad.help': ['Open Setup Help', '打开设置帮助', '開啟設定說明'], 'ad.lock': ['Lock', '锁定', '鎖定'], 'ad.locked_toast': ['Administration locked', '已锁定管理', '已鎖定管理']
+,
+    'rg.title': ['New Accounts', '新账户', '新帳號'],
+    'rg.open': ['Open', '开放', '開放'], 'rg.appr': ['Needs Approval', '需要批准', '需要核准'], 'rg.closed': ['Closed', '已关闭', '已關閉'],
+    'rg.open_x': ['Anyone who can reach this Cloud Home can create an account and sign in at once.', '任何能访问这台 Cloud Home 的人都可以创建账户，并立即登录。', '任何連得上這台 Cloud Home 的人都可以建立帳號，並立即登入。'],
+    'rg.appr_x': ['Anyone can ask for an account. They can sign in once you approve them.', '任何人都可以申请账户，你批准后才能登录。', '任何人都可以申請帳號，經你核准後才能登入。'],
+    'rg.closed_x': ['No one can create an account. People who already have one are not affected.', '任何人都不能创建账户，已有账户的人不受影响。', '任何人都無法建立帳號，已有帳號的人不受影響。'],
+    'rg.notice': ['Registration is open. Anyone who can reach this Cloud Home can create an account. Choose Needs Approval once your family has joined.', '目前开放注册。任何能访问这台 Cloud Home 的人都可以创建账户。家人都加入后，建议改为“需要批准”。', '目前開放註冊。任何連得上這台 Cloud Home 的人都可以建立帳號。家人都加入後，建議改為「需要核准」。'],
+    'rg.foot': ['A new Cloud Home starts open and changes itself to Needs Approval as soon as the first account exists. Only you can change this, from the home network.', '新安装的 Cloud Home 起初是开放的，创建第一个账户后会自动改为“需要批准”。只有你能在家庭网络中更改。', '新安裝的 Cloud Home 起初為開放狀態，建立第一個帳號後會自動改為「需要核准」。只有你能在家用網路中變更。'],
+    'rg.toast': ['New accounts: {mode}', '新账户：{mode}', '新帳號：{mode}'],
+    'rg.err': ['Couldn’t change this. Nothing was changed. Try again.', '无法更改，设置没有变化。请重试。', '無法變更，設定沒有任何改變。請再試一次。'],
+    'ho.title': ['At home, open this address', '在家里，请打开这个地址', '在家裡，請開啟這個位址'],
+    'ho.main': ['Home address', '家庭网络地址', '家用網路位址'], 'ho.ip': ['If that doesn’t open, use', '打不开时，改用', '打不開時，請改用'],
+    'ho.qr': ['QR code for the home address. Scan it with a phone on the home network.', '家庭网络地址的二维码。请用连着家庭网络的手机扫描。', '家用網路位址的 QR code。請用連上家用網路的手機掃描。'],
+    'ho.why': ['This address is plain HTTP and works on the home network only. The public web address does not count as home, because anyone on the internet can reach it.', '这个地址是普通的 HTTP，只在家庭网络内可用。公开网址不算“在家”，因为互联网上的任何人都能访问它。', '這個位址是一般的 HTTP，只能在家用網路內使用。公開網址不算「在家」，因為網際網路上的任何人都連得到。'],
+    'ho.ext': ['Opens the Setup guide on the report site', '在报告站点中打开设置指南', '在報告網站中開啟設定指南'],
+    'dl.group': ['Downloads', '下载', '下載'],
+    'dl.row': ['Download as archive above', '超过此大小时下载为 ZIP', '超過此大小時下載為 ZIP'],
+    'dl.sub': ['Smaller sets are saved as separate files. This device only.', '较小的文件集会逐个保存。仅用于这台设备。', '較小的檔案集會逐一儲存。僅適用於這台裝置。'],
+    'dl.sel': ['{n} selected', '已选择 {n} 项', '已選取 {n} 項'], 'dl.btn': ['Download', '下载', '下載'],
+    'dl.prep_t': ['Preparing {n} items', '正在准备 {n} 个项目', '正在準備 {n} 個項目'],
+    'dl.prep_x': ['Keep this page open until it is ready.', '请保持此页面打开，直到准备完成。', '請保持此頁面開啟，直到準備完成。'],
+    'dl.prep_p': ['{a} of {n} items · {s} of {t}', '{a} / {n} 个项目 · {s} / {t}', '{a} / {n} 個項目 · {s} / {t}'],
+    'dl.ready_t': ['Ready to save {n} items', '可以保存 {n} 个项目了', '可以儲存 {n} 個項目了'],
+    'dl.ready_x': ['Your device needs one more tap to open its share sheet. Choose where to save them there.', '你的设备需要再点一下，才能打开分享菜单。请在其中选择保存位置。', '你的裝置需要再點一下，才能開啟分享選單。請在其中選擇儲存位置。'],
+    'dl.share': ['Share', '分享', '分享'], 'dl.shared': ['Shared {n} items', '已分享 {n} 个项目', '已分享 {n} 個項目'],
+    'dl.pick_t': ['Save {n} files to a folder', '将 {n} 个文件保存到文件夹', '將 {n} 個檔案儲存到資料夾'],
+    'dl.pick_x': ['Choose a folder on this computer. Each file is saved there as soon as it arrives.', '选择这台电脑上的一个文件夹，文件会逐个保存到其中。', '選擇這台電腦上的資料夾，檔案會逐一儲存到其中。'],
+    'dl.pick_go': ['Choose a Folder…', '选择文件夹…', '選擇資料夾…'], 'dl.zip': ['Download as ZIP Instead', '改为下载 ZIP', '改為下載 ZIP'], 'dl.zip_toast': ['Your ZIP download has started.', '已开始下载 ZIP。', '已開始下載 ZIP。'],
+    'dl.run_t': ['Saving to “{f}”', '正在保存到“{f}”', '正在儲存到「{f}」'], 'dl.run_n': ['{a} of {n} files', '{a} / {n} 个文件', '{a} / {n} 個檔案'],
+    'dl.keep': ['Files already saved stay in the folder.', '已保存的文件会留在该文件夹中。', '已儲存的檔案會保留在該資料夾中。'],
+    'dl.done_t': ['Saved {n} files to “{f}”', '已将 {n} 个文件保存到“{f}”', '已將 {n} 個檔案儲存到「{f}」'],
+    'dl.fail_t': ['{x} files could not be saved', '有 {x} 个文件无法保存', '有 {x} 個檔案無法儲存'],
+    'dl.fail_x': ['The other {s} were saved to “{f}”.', '其余 {s} 个已保存到“{f}”。', '其餘 {s} 個已儲存到「{f}」。'],
+    'dl.retry': ['Retry', '重试', '重試'], 'dl.retry_all': ['Retry Failed', '重试失败项', '重試失敗的項目'],
+    'dl.r_conn': ['Connection lost', '连接中断', '連線中斷'], 'dl.r_disk': ['Couldn’t write to the folder', '无法写入该文件夹', '無法寫入該資料夾'],
+    'dl.saved': ['Saved', '已保存', '已儲存'], 'dl.wait': ['Waiting', '等待中', '等待中'], 'dl.failed': ['Failed', '失败', '失敗'],
   };
   var LI = { 'en': 0, 'zh-Hans': 1, 'zh-Hant': 2 };
   function t(k, v) { var e = K[k], s = e ? e[LI[set.lang]] : k; if (v) for (var x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
@@ -275,6 +342,16 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
     var keepUnlock = ST.unlocked;
     ST = { unlocked: q.u === '1' || keepUnlock || false, mem: JSON.parse(JSON.stringify(MEM0)), sort: 'used', menu: null, dlg: null, toast: null, pct: 0, retry: 8, typed: '', pwErr: false, mode: 'manual', channel: 'stable', win: '02:00 – 04:00', busyN: 2 };
     if (q.u === '0') ST.unlocked = false;
+    ST.reg = ['open', 'closed', 'approval'].indexOf(q.reg) >= 0 ? q.reg : 'approval'; ST.regErr = false; ST.regFail = q.d === 'regerr'; ST.arch = '1'; ST.retried = false;
+    if (R.name === 'dl') {
+      var DN = DLF.length;
+      if (q.d === 'pick') ST.dlg = { type: 'dlpick' };
+      if (q.d === 'prep') { ST.dlg = { type: 'dlprep' }; ST.pp = 5; }
+      if (q.d === 'ready') ST.dlg = { type: 'dlready' };
+      if (q.d === 'run') { ST.dlg = { type: 'dlsave' }; ST.dl = { order: [0, 1, 2, 3, 4, 5], k: 2, p: 40, ok: [0, 1], failed: [] }; }
+      if (q.d === 'done') { ST.dlg = { type: 'dlsave' }; ST.dl = { order: [0, 1, 2, 3, 4, 5], k: 6, p: 0, ok: [0, 1, 2, 3, 4, 5], failed: [] }; }
+      if (q.d === 'fail') { ST.dlg = { type: 'dlsave' }; ST.dl = { order: [0, 1, 2, 3, 4, 5], k: 6, p: 0, ok: [0, 1, 3, 5], failed: [2, 4] }; }
+    }
     if (R.name === 'update') {
       ST.phase = { current: 'idle', checking: 'checking', available: 'available', busy: 'busy', downloading: 'downloading', installing: 'installing', restarting: 'restarting', reconnecting: 'reconnecting', done: 'done', failed: 'failed', error: 'error', off: 'off', loading: 'loading', other: 'downloading' }[s] || 'idle';
       if (ST.phase === 'downloading') ST.pct = 62;
@@ -376,7 +453,16 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
   function settingsPage() {
     var cells = '<div class="group-label">' + t('nav.system') + '</div><div class="cell-list"><a class="cell" href="' + H('update?s=available') + '" style="color:inherit"><span class="tile-ic blue">' + I('update', 18) + '</span><span class="grow lbl">' + t('nav.update') + '</span><span class="au-dot" style="margin:0" role="img" aria-label="' + esc(t('update_dot')) + '"></span>' + I('chevR', 18) + '</a>' +
       '<a class="cell" href="' + H('admin') + '" style="color:inherit"><span class="tile-ic gray">' + I('shield', 18) + '</span><span class="grow lbl">' + t('nav.admin') + '</span><span class="badge">1</span>' + I('chevR', 18) + '</a></div>';
-    return shell('settings', bar(t('nav.settings')), '<div class="page"><h1 class="h1">' + t('nav.settings') + '</h1><div><div class="cell-list"><div class="cell"><span class="tile-ic purple">' + I('user', 18) + '</span><span class="grow lbl">Mei Chen</span>' + I('chevR', 18) + '</div></div></div><div>' + cells + '</div></div>');
+    var opts = [['0.25', '250 MB'], ['0.5', '500 MB'], ['1', '1 GB'], ['2', '2 GB'], ['5', '5 GB']];
+    var dl = '<div><div class="group-label">' + t('dl.group') + '</div><div class="cell-list"><div class="cell" style="flex-wrap:wrap"><span class="grow"><span class="lbl" style="display:block">' + t('dl.row') + '</span><span class="sub">' + t('dl.sub') + '</span></span><select class="input au-sel" data-sel="arch" aria-label="' + esc(t('dl.row')) + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (ST.arch === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>';
+    return shell('settings', bar(t('nav.settings')), '<div class="page"><h1 class="h1">' + t('nav.settings') + '</h1><div><div class="cell-list"><div class="cell"><span class="tile-ic purple">' + I('user', 18) + '</span><span class="grow lbl">Mei Chen</span>' + I('chevR', 18) + '</div></div></div>' + dl + '<div>' + cells + '</div></div>', toastHTML());
+  }
+  var DLF = [['IMG_2041.heic', 3.2], ['IMG_2042.heic', 2.9], ['Wedding_rehearsal_dinner_slideshow_final_version_2_FINAL.mov', 184], ['全家福_2026春節.jpg', 4.1], ['Trip to 大阪, day 2 (stabilised).mp4', 96], ['IMG_2050.heic', 3.0]];
+  function mb(n) { return n >= 1000 ? new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(n / 1000) + ' GB' : new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(n) + ' MB'; }
+  function dlPage() {
+    var rows = DLF.map(function (f) { return '<div class="cell">' + '<span class="tile-ic blue">' + I(/\.(mov|mp4)$/.test(f[0]) ? 'video' : 'image', 18) + '</span><span class="grow lbl trunc">' + esc(f[0]) + '</span><span class="au-fine num">' + mb(f[1]) + '</span></div>'; }).join('');
+    var head = '<div class="au-top"><h1 class="h1">Trips</h1><span class="au-fine">' + t('dl.sel', { n: DLF.length }) + '</span><button class="btn primary" data-act="dlstart">' + I('download', 16) + t('dl.btn') + '</button></div>';
+    return shell('files', bar('Trips'), '<div class="page">' + head + '<div class="cell-list">' + rows + '</div></div>', dialogs());
   }
 
   /* ---------- Administration ---------- */
@@ -413,10 +499,42 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
     if (m.st === 'deleted' && m.keep) sub += ' · ' + t('ad.n_files', { n: num(m.n) });
     return '<div class="au-row' + (m.st === 'deleted' || m.st === 'rejected' ? ' gone' : '') + '" data-ctx="' + m.id + '" role="group" aria-label="' + esc(m.name + ', ' + (m.st === 'approved' ? t('ad.members') : t('ad.' + (m.st === 'pending' ? 'pending' : m.st)))) + '">' + avatar(m, i) + '<div class="mid"><div class="nm"><span class="trunc">' + esc(m.name) + '</span>' + chip(m) + '</div><div class="sub">' + sub + '</div></div>' + (mid || '<span></span>') + '<div class="au-acts' + (inl ? ' inl' : '') + '">' + acts + '</div></div>';
   }
+  var HOST = 'http://cloudhome.local:8080', LANIP = 'http://192.168.1.20:8080';
+  function qr(seed) {
+    var n = 29, h = 0, d = '', x, y;
+    for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    function rnd() { h = (h * 1664525 + 1013904223) >>> 0; return (h >>> 16) & 1; }
+    function fin(lx, ly) { return lx <= 6 && ly <= 6 && (lx === 0 || lx === 6 || ly === 0 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4)); }
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+      var on;
+      if (x < 8 && y < 8) on = fin(x, y); else if (x >= n - 8 && y < 8) on = fin(x - (n - 8), y); else if (x < 8 && y >= n - 8) on = fin(x, y - (n - 8)); else on = rnd();
+      if (on) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+    }
+    return '<svg viewBox="-4 -4 37 37" aria-hidden="true" focusable="false"><rect x="-4" y="-4" width="37" height="37" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+  function homeCard() {
+    return '<section class="au-home" aria-labelledby="hot"><div class="au-home-tx"><h3 id="hot">' + t('ho.title') + '</h3>' +
+      '<div class="au-addr main"><span class="k">' + t('ho.main') + '</span><div class="v"><code>' + HOST + '</code><button class="btn text" data-act="copycode">' + t('copy') + '</button></div></div>' +
+      '<div class="au-addr"><span class="k">' + t('ho.ip') + '</span><div class="v"><code>' + LANIP + '</code><button class="btn text" data-act="copycode">' + t('copy') + '</button></div></div>' +
+      '<p class="au-fine">' + t('ho.why') + '</p></div><div class="au-qr" role="img" aria-label="' + esc(t('ho.qr')) + '">' + qr(HOST) + '</div></section>';
+  }
+  function helpBtn() { return '<a class="btn primary au-ext" href="#" target="_blank" rel="noopener" data-act="help" aria-label="' + esc(t('ad.help') + ' (' + t('ho.ext') + ')') + '">' + I('info', 16) + t('ad.help') + I('expand', 14) + '</a>'; }
   function refusal() {
     var v = ST.view;
-    if (v === 'remote') return '<div class="state" role="status"><div class="big warn">' + I('shield', 44) + '</div><h2>' + t('ad.remote_t') + '</h2><p>' + t('ad.remote_x') + '</p><p class="au-fine num">' + t('ad.remote_ip', { ip: '203.0.113.24' }) + '</p><div class="au-tg" style="margin-top:10px"><a class="btn primary" href="#/admin?s=remote" data-act="help">' + I('info', 16) + t('ad.help') + '</a><button class="btn plain" data-act="again">' + t('retry') + '</button></div></div>';
-    return '<div class="state" role="status"><div class="big gray">' + I('lock', 44) + '</div><h2>' + t('ad.off_t') + '</h2><p>' + t('ad.off_x') + '</p><div class="au-code" style="width:min(360px,100%)"><span>ADMIN_PASSWORD=…</span><button class="btn text" data-act="copycode">' + t('copy') + '</button></div><div class="au-tg" style="margin-top:10px"><a class="btn primary" href="#/admin?s=off" data-act="help">' + I('info', 16) + t('ad.help') + '</a></div></div>';
+    if (v === 'remote') return '<div class="state" role="status"><div class="big warn">' + I('shield', 44) + '</div><h2>' + t('ad.remote_t') + '</h2><p>' + t('ad.remote_x') + '</p><p class="au-fine num">' + t('ad.remote_ip', { ip: '203.0.113.24' }) + '</p>' + homeCard() + '<div class="au-tg" style="margin-top:14px">' + helpBtn() + '<button class="btn plain" data-act="again">' + t('retry') + '</button></div></div>';
+    return '<div class="state" role="status"><div class="big gray">' + I('lock', 44) + '</div><h2>' + t('ad.off_t') + '</h2><p>' + t('ad.off_x') + '</p><div class="au-code" style="width:min(360px,100%)"><span>ADMIN_PASSWORD=…</span><button class="btn text" data-act="copycode">' + t('copy') + '</button></div>' + homeCard() + '<div class="au-tg" style="margin-top:14px">' + helpBtn() + '<button class="btn plain" data-act="again">' + t('retry') + '</button></div></div>';
+  }
+  function regName(v) { return t({ open: 'rg.open', approval: 'rg.appr', closed: 'rg.closed' }[v]); }
+  function regSection() {
+    var off = ST.view === 'offline', cur = ST.reg;
+    var rows = [['open', 'rg.open', 'rg.open_x'], ['approval', 'rg.appr', 'rg.appr_x'], ['closed', 'rg.closed', 'rg.closed_x']].map(function (m) {
+      return '<button class="cell au-rg" role="radio" aria-checked="' + (cur === m[0]) + '" data-act="reg" data-v="' + m[0] + '"' + (off ? ' disabled aria-disabled="true"' : '') + '><span class="grow"><span class="lbl" style="display:block">' + t(m[1]) + '</span><span class="sub">' + t(m[2]) + '</span></span><span class="au-rd">' + (cur === m[0] ? I('check', 20) : '') + '</span></button>';
+    }).join('');
+    return '<section aria-labelledby="rg"><div class="group-label" id="rg">' + t('rg.title') + '</div>' +
+      (cur === 'open' ? '<div class="au-note" role="status" style="margin-bottom:10px">' + I('alert', 20) + '<div class="grow">' + t('rg.notice') + '</div></div>' : '') +
+      '<div class="cell-list" role="radiogroup" aria-labelledby="rg">' + rows + '</div>' +
+      (ST.regErr ? '<p class="hint err" role="alert" style="padding:8px 16px 0">' + I('alert', 16) + t('rg.err') + '</p>' : '') +
+      '<p class="au-fine" style="padding:8px 16px 0">' + t('rg.foot') + '</p></section>';
   }
   function gate() {
     return '<div class="state" style="padding-top:40px"><div class="big">' + I('shield', 44) + '</div><h2>' + t('pw.title') + '</h2><p>' + t('pw.x_admin') + '</p><form data-form="gate" style="display:grid;gap:10px;width:min(340px,100%);margin-top:6px"><input class="input" type="password" autocomplete="off" aria-label="' + t('pw.title') + '" placeholder="' + t('password') + '"' + (ST.pwErr ? ' aria-invalid="true"' : '') + ' required><button class="btn primary lg block" type="submit">' + t('pw.go') + '</button></form>' + (ST.pwErr ? '<p class="hint err" role="alert">' + I('alert', 16) + t('pw.wrong') + '</p>' : '') + '<p class="au-fine" style="margin-top:6px">' + t('pw.ask') + '</p></div>';
@@ -431,7 +549,7 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
       var pend = ST.mem.filter(function (m) { return m.st === 'pending'; }), act = sortList(ST.mem.filter(function (m) { return m.st === 'approved'; })), ina = ST.mem.filter(function (m) { return m.st === 'rejected' || m.st === 'deleted'; });
       ina.sort(function (a, b) { return (a.st === 'deleted' ? 0 : 1) - (b.st === 'deleted' ? 0 : 1); });
       var sortLbl = { used: t('ad.s_used'), name: t('ad.s_name'), files: t('ad.s_files') }[ST.sort];
-      body = stor() +
+      body = stor() + regSection() +
         (pend.length ? '<section aria-labelledby="aw"><div class="group-label" id="aw">' + t('ad.waiting') + ' · ' + pend.length + '</div><div class="cell-list">' + pend.map(row).join('') + '</div></section>' : '') +
         '<section aria-labelledby="am"><div class="au-gl"><div class="group-label" id="am">' + t('ad.members') + ' · ' + act.length + '</div><button class="btn text" data-act="sortmenu" aria-haspopup="menu">' + I('sort', 16) + t('ad.sort') + ': ' + sortLbl + I('chevD', 14) + '</button></div><div class="cell-list">' + act.map(row).join('') + '</div></section>' +
         (ina.length ? '<details class="au-more" open><summary>' + I('chevR', 14) + t('ad.inactive') + ' · ' + ina.length + '</summary><div class="cell-list">' + ina.map(row).join('') + '</div></details>' : '');
@@ -465,6 +583,25 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
     else if (d.type === 'del') { x = mem(d.id); out = dlgWrap(t('ad.del_t', { name: esc(x.name) }), '<ul class="au-eff"><li>' + I('lock', 20) + '<span>' + t('ad.del_1', { name: esc(x.name) }) + '</span></li><li>' + I('trash', 20) + '<span>' + t('ad.del_2', { n: num(x.n), size: sz(x.files) }) + '</span></li><li>' + I('share', 20) + '<span>' + t('ad.del_3') + '</span></li></ul><p class="small">' + t('ad.del_foot', { name: esc(x.name), u: dt(12, 27) }) + '</p>', '<button class="btn plain" data-af data-act="closedlg">' + t('cancel') + '</button><button class="btn danger-fill" data-act="dodelete" data-id="' + x.id + '">' + t('ad.del_go') + '</button>'); }
     else if (d.type === 'purge') { x = mem(d.id); var del = x.st === 'deleted', ok = ST.typed.trim().toLowerCase() === x.name.toLowerCase(); out = dlgWrap(t(del ? 'ad.purge_t' : 'ad.trash_t', { name: esc(x.name) }), '<div class="phase" style="background:var(--err-bg);color:var(--err);padding:14px">' + I('alert', 22) + '<span>' + t('ad.purge_x', { size: sz(x.trash), n: num(x.n) }) + '</span></div><p class="small">' + t(del ? 'ad.purge_del' : 'ad.purge_act') + '</p><div class="field"><label for="typed">' + t('ad.type_to', { name: '<span class="au-typed">' + esc(x.name) + '</span>' }) + '</label><input id="typed" class="input" data-af data-typed autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(ST.typed) + '"></div>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn danger-fill" id="purgego" data-act="dopurge" data-id="' + x.id + '"' + (ok ? '' : ' disabled') + '>' + t('ad.purge_go') + '</button>'); }
     else if (d.type === 'reset') { x = mem(d.id); out = dlgWrap(t('ad.reset_t', { name: esc(x.name) }), '<p class="small">' + t('ad.reset_x') + '</p>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" data-act="closedlg">' + t('ad.reset_go') + '</button>'); }
+    else if (d.type === 'dlpick') out = dlgWrap(t('dl.pick_t', { n: DLF.length }), '<p>' + t('dl.pick_x') + '</p>', '<button class="btn text" data-act="dlzip">' + t('dl.zip') + '</button><button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary" data-af data-act="dlgo">' + t('dl.pick_go') + '</button>');
+    else if (d.type === 'dlprep') { var tot = 212, so = Math.round(tot * ST.pp / 12); out = dlgWrap(t('dl.prep_t', { n: 12 }), '<div><div class="au-prog" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="' + ST.pp + '" aria-label="' + esc(t('dl.prep_t', { n: 12 })) + '"><i style="width:' + (ST.pp / 12 * 100) + '%"></i></div><div class="au-prog-row"><span class="num">' + t('dl.prep_p', { a: ST.pp, n: 12, s: mb(so), t: mb(tot) }) + '</span></div></div><p class="au-fine">' + t('dl.prep_x') + '</p>', '<button class="btn plain" data-af data-act="closedlg">' + t('cancel') + '</button>'); }
+    else if (d.type === 'dlready') out = dlgWrap(t('dl.ready_t', { n: 12 }), '<div class="phase" style="background:var(--accent-tint);color:var(--accent);padding:14px">' + I('share', 22) + '<span>' + t('dl.ready_x') + '</span></div>', '<button class="btn plain" data-act="closedlg">' + t('cancel') + '</button><button class="btn primary lg" data-af data-act="dlshare">' + I('share', 16) + t('dl.share') + '</button>');
+    else if (d.type === 'dlsave') {
+      var D = ST.dl, N = D.order.length, running = D.k < N, nf = D.failed.length, FOLDER = 'Trips', title, sub, act;
+      var rowsH = DLF.map(function (f, i) {
+        var st = D.failed.indexOf(i) >= 0 ? 'fail' : D.ok.indexOf(i) >= 0 ? 'ok' : D.order[D.k] === i && running ? 'act' : 'wait', ic, sb, r = '';
+        if (st === 'ok') { ic = '<span class="s ok">' + I('check', 16) + '<span class="au-sr">' + t('dl.saved') + '</span></span>'; sb = '<span class="sb num">' + mb(f[1]) + '</span>'; }
+        else if (st === 'act') { ic = '<span class="s acc">' + I('download', 16) + '</span>'; sb = '<span class="sb"><div class="au-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + D.p + '" aria-label="' + esc(f[0]) + '"><i style="width:' + D.p + '%"></i></div></span>'; r = '<span class="au-fine num">' + D.p + '%</span>'; }
+        else if (st === 'fail') { ic = '<span class="s bad">' + I('alert', 16) + '<span class="au-sr">' + t('dl.failed') + '</span></span>'; sb = '<span class="sb bad">' + t(i === 2 ? 'dl.r_conn' : 'dl.r_disk') + '</span>'; r = '<button class="btn tint" data-act="dlretry" data-id="' + i + '" aria-label="' + esc(t('dl.retry') + ': ' + f[0]) + '">' + t('dl.retry') + '</button>'; }
+        else { ic = '<span class="s">' + I('clock', 16) + '<span class="au-sr">' + t('dl.wait') + '</span></span>'; sb = '<span class="sb num">' + mb(f[1]) + '</span>'; }
+        return '<li><span class="s-w">' + ic + '</span><span class="nm trunc">' + esc(f[0]) + '</span>' + r + sb + '</li>';
+      }).join('');
+      if (running) { title = t('dl.run_t', { f: FOLDER }); act = '<button class="btn plain" data-af data-act="dlcancel">' + t('cancel') + '</button>'; sub = t('dl.keep'); }
+      else if (nf) { title = t('dl.fail_t', { x: nf }); sub = t('dl.fail_x', { s: D.ok.length, f: FOLDER }); act = '<button class="btn plain" data-act="closedlg">' + t('done') + '</button><button class="btn primary" data-af data-act="dlretry">' + t('dl.retry_all') + '</button>'; }
+      else { title = t('dl.done_t', { n: DLF.length, f: FOLDER }); sub = ''; act = '<button class="btn primary" data-af data-act="closedlg">' + t('done') + '</button>'; }
+      var cnt = running ? t('dl.run_n', { a: D.ok.length, n: DLF.length }) : '';
+      out = dlgWrap(title, (running ? '<div><div class="au-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + DLF.length + '" aria-valuenow="' + D.ok.length + '" aria-label="' + esc(title) + '"><i style="width:' + (D.ok.length / DLF.length * 100) + '%"></i></div><div class="au-prog-row"><span class="num">' + cnt + '</span></div></div>' : (sub ? '<p>' + sub + '</p>' : '')) + '<ul class="au-dl">' + rowsH + '</ul>' + (running ? '<p class="au-fine">' + sub + '</p>' : ''), act);
+    }
     return out + toastHTML() + overlay();
   }
   function toastHTML() { var o = ST.toast; return o ? '<div class="toast" role="status">' + esc(o.msg) + (o.act ? '<button class="btn" data-act="' + o.act + '" data-id="' + (o.id || '') + '">' + t('undo') + '</button>' : '') + '</div>' : ''; }
@@ -484,7 +621,7 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
   function render() {
     var typedKeep = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute('data-typed');
     var sc = stage.querySelector('.content'), top = sc ? sc.scrollTop : 0;
-    stage.innerHTML = R.name === 'admin' ? adminPage() : R.name === 'settings' ? settingsPage() : updPage();
+    stage.innerHTML = R.name === 'admin' ? adminPage() : R.name === 'settings' ? settingsPage() : R.name === 'dl' ? dlPage() : updPage();
     var c = stage.querySelector('.content'); if (c) c.scrollTop = top;
     var af = stage.querySelector('[data-af]'); if (af && !ST.noFocus) { af.focus(); if (typedKeep || af.hasAttribute('data-typed')) { var l = af.value.length; af.setSelectionRange(l, l); } }
     document.title = (R.name === 'admin' ? t('nav.admin') : R.name === 'settings' ? t('nav.settings') : t('up.title')) + ' · Cloud Home';
@@ -496,14 +633,14 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
     x = Math.max(8, Math.min(x, sr.width - w - 8)); if (y > sr.height - 300) y = Math.max(8, (btn ? btn.getBoundingClientRect().top - sr.top : y) - (ST.menu.sort ? 150 : 230));
     ST.menuPos = { x: x, y: y }; render();
   }
-  function closeLayer() { if (ST.dlg) { ST.dlg = null; ST.typed = ''; ST.pwErr = false; } else if (ST.menu) { ST.menu = null; ST.menuPos = null; } else return false; return true; }
+  function closeLayer() { if (ST.dlg) { clearInterval(timers.dl2); clearInterval(timers.pp); ST.dlg = null; ST.typed = ''; ST.pwErr = false; } else if (ST.menu) { ST.menu = null; ST.menuPos = null; } else return false; return true; }
   function openMenu(id, sort) { ST.menu = sort ? { sort: true } : { id: id }; ST.menuPos = null; render(); }
   stage.addEventListener('click', function (e) {
     var sc = e.target.closest('[data-scrim]');
     if (sc && e.target === sc) { var d = ST.dlg; if (d && d.type === 'pw' && d.dirty) return; closeLayer(); return render(); }
     if (ST.menu && !e.target.closest('[data-menu]') && !e.target.closest('[data-act=menu],[data-act=sortmenu]')) { ST.menu = null; ST.menuPos = null; render(); }
     var b = e.target.closest('[data-act]'); if (!b) return; var a = b.getAttribute('data-act'), id = b.getAttribute('data-id'), v = b.getAttribute('data-v');
-    if (a === 'noop' || a === 'help') { e.preventDefault(); showToast({ msg: ['Opens the setup help page', '会打开设置帮助页面', '會開啟設定說明頁面'][LI[set.lang]] }); return render(); }
+    if (a === 'noop' || a === 'help') { e.preventDefault(); showToast({ msg: t('ho.ext') }); return render(); }
     if (a === 'menu') { return openMenu(id); }
     if (a === 'sortmenu') { return openMenu(null, true); }
     if (a === 'sort') { ST.sort = v; ST.menu = null; ST.menuPos = null; return render(); }
@@ -530,12 +667,35 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
       case 'purge': ST.dlg = { type: 'purge', id: id }; ST.typed = ''; break;
       case 'dopurge': var m4 = mem(id), freed = m4.trash; m4.trash = 0; if (m4.st === 'deleted') { m4.keep = false; m4.n = 0; } ST.dlg = null; ST.typed = ''; showToast({ msg: t('ad.purged_toast', { size: sz(freed) }) }); break;
       case 'reset': ST.dlg = { type: 'reset', id: id }; break;
+      case 'reg': var prev = ST.reg; if (ST.regFail) { ST.regErr = true; break; } ST.regErr = false; if (v !== prev) { ST.reg = v; showToast({ msg: t('rg.toast', { mode: regName(v) }), act: 'undo-reg', id: prev }); } break;
+      case 'undo-reg': ST.reg = id; ST.toast = null; break;
+      case 'dlstart': if (stage.getBoundingClientRect().width < 700) startPrep(); else ST.dlg = { type: 'dlpick' }; break;
+      case 'dlzip': ST.dlg = null; showToast({ msg: t('dl.zip_toast') }); break;
+      case 'dlgo': startSave(false); break;
+      case 'dlretry': startSave(true); break;
+      case 'dlcancel': closeLayer(); break;
+      case 'dlshare': ST.dlg = null; showToast({ msg: t('dl.shared', { n: 12 }) }); break;
       case 'unlink': showToast({ msg: ['Chat link removed for ', '已移除聊天连接：', '已移除聊天連接：'][LI[set.lang]] + mem(id).name }); mem(id).chat = false; break;
     }
     render();
   });
+  function startPrep() {
+    ST.dlg = { type: 'dlprep' }; ST.pp = 0; clearInterval(timers.pp);
+    timers.pp = setInterval(function () { ST.pp++; if (ST.pp >= 12) { clearInterval(timers.pp); ST.dlg = { type: 'dlready' }; } render(); }, 300);
+  }
+  function startSave(retry) {
+    var D = retry ? { order: ST.dl.failed.slice(), k: 0, p: 0, ok: ST.dl.ok.slice(), failed: [] } : { order: [0, 1, 2, 3, 4, 5], k: 0, p: 0, ok: [], failed: [] };
+    if (retry) ST.retried = true; ST.dl = D; ST.dlg = { type: 'dlsave' }; clearInterval(timers.dl2);
+    timers.dl2 = setInterval(function () {
+      D.p += 25;
+      if (D.p >= 100) { var i = D.order[D.k]; if (!ST.retried && (i === 2 || i === 4)) D.failed.push(i); else D.ok.push(i); D.k++; D.p = 0; if (D.k >= D.order.length) clearInterval(timers.dl2); }
+      render();
+    }, 130);
+    render();
+  }
   function restoreMember(m) { if (m.prev) { m.files = m.prev.files; m.trash = m.prev.trash; m.keep = m.prev.keep; m.prev = null; } else if (m.keep) { m.files = m.trash; m.trash = 0; } m.st = 'approved'; }
   stage.addEventListener('contextmenu', function (e) { var r = e.target.closest('[data-ctx]'); if (!r) return; e.preventDefault(); var id = r.getAttribute('data-ctx'), x = mem(id); if (x.st === 'pending') return; ST.menu = { id: id }; ST.menuPos = null; var sr = stage.getBoundingClientRect(); render(); var w = 270; ST.menuPos = { x: Math.max(8, Math.min(e.clientX - sr.left, sr.width - w - 8)), y: Math.min(e.clientY - sr.top, sr.height - 280) }; render(); });
+  stage.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-sel') === 'arch') { ST.arch = e.target.value; showToast({ msg: t('up.saved') }); render(); } });
   stage.addEventListener('input', function (e) { if (e.target.hasAttribute('data-typed')) { ST.typed = e.target.value; var x = mem(ST.dlg.id), ok = ST.typed.trim().toLowerCase() === x.name.toLowerCase(); var g = document.getElementById('purgego'); if (g) g.disabled = !ok; } });
   stage.addEventListener('submit', function (e) {
     e.preventDefault(); var f = e.target.getAttribute('data-form'), val = e.target.querySelector('input').value;
@@ -557,7 +717,8 @@ details.au-more > summary .ic { transition: transform var(--d1) var(--ease); } d
   /* ---------- review dock (mockup chrome, not product) ---------- */
   var DOCK = [
     ['System Update (R-111), a member', [['Up to date', 'update?s=current'], ['Checking', 'update?s=checking'], ['Update available', 'update?s=available'], ['Confirm install', 'update?s=available&d=confirm'], ['Downloading', 'update?s=downloading'], ['Installing', 'update?s=installing'], ['Restarting', 'update?s=restarting'], ['Updating, reconnecting', 'update?s=reconnecting'], ['Updated', 'update?s=done'], ['Failed, rolled back', 'update?s=failed'], ['Someone else installing', 'update?s=other'], ['Transfers running', 'update?s=busy'], ['Install anyway: password', 'update?s=busy&d=force'], ['Install anyway: confirm', 'update?s=busy&d=force-go'], ['Settings locked: password', 'update?s=available&d=unlock'], ['Wrong password', 'update?s=available&d=unlock-wrong'], ['Settings unlocked', 'update?s=available&u=1'], ['Can’t check', 'update?s=error'], ['Updates off', 'update?s=off'], ['Loading', 'update?s=loading'], ['Offline', 'update?s=available&off=1'], ['Phone entry: Settings', 'settings']]],
-    ['Administration (R-112)', [['Locked', 'admin?s=locked'], ['Password sheet', 'admin?s=locked&d=unlock'], ['Members and storage', 'admin?s=populated'], ['Low free space', 'admin?s=low'], ['Sort menu', 'admin?s=populated&sortmenu=1'], ['Member menu', 'admin?s=populated&m=ming'], ['Own account', 'admin?s=populated&d=delete-self'], ['Deleted member menu', 'admin?s=populated&m=tom'], ['Delete Member', 'admin?s=populated&d=delete'], ['Deleted, with Undo', 'admin?s=populated&d=deleted-toast'], ['Erase files (deleted)', 'admin?s=populated&d=purge'], ['Empty Trash (active)', 'admin?s=populated&d=purge-active'], ['Reset link', 'admin?s=populated&d=reset'], ['Loading', 'admin?s=loading'], ['Load error', 'admin?s=error'], ['Offline', 'admin?s=offline'], ['Refused: not on home network', 'admin?s=remote'], ['Refused: no admin password', 'admin?s=off']]]
+    ['Administration (R-112)', [['Locked', 'admin?s=locked'], ['Password sheet', 'admin?s=locked&d=unlock'], ['Members and storage', 'admin?s=populated'], ['Low free space', 'admin?s=low'], ['Sort menu', 'admin?s=populated&sortmenu=1'], ['Member menu', 'admin?s=populated&m=ming'], ['Own account', 'admin?s=populated&d=delete-self'], ['Deleted member menu', 'admin?s=populated&m=tom'], ['Delete Member', 'admin?s=populated&d=delete'], ['Deleted, with Undo', 'admin?s=populated&d=deleted-toast'], ['Erase files (deleted)', 'admin?s=populated&d=purge'], ['Empty Trash (active)', 'admin?s=populated&d=purge-active'], ['Reset link', 'admin?s=populated&d=reset'], ['Loading', 'admin?s=loading'], ['Load error', 'admin?s=error'], ['Offline', 'admin?s=offline'], ['Registration: needs approval (default)', 'admin?s=populated'], ['Registration: open', 'admin?s=populated&reg=open'], ['Registration: closed', 'admin?s=populated&reg=closed'], ['Registration: change failed', 'admin?s=populated&d=regerr'], ['Refused: not on home network', 'admin?s=remote'], ['Refused: no admin password', 'admin?s=off']]],
+    ['Downloads (R-113)', [['Settings row', 'settings'], ['Files, then Download (phone: share flow, desktop: folder)', 'dl'], ['Phone: preparing', 'dl?d=prep'], ['Phone: ready, Share', 'dl?d=ready'], ['Desktop: choose a folder', 'dl?d=pick'], ['Desktop: saving', 'dl?d=run'], ['Desktop: done', 'dl?d=done'], ['Desktop: 2 failed, Retry', 'dl?d=fail']]]
   ];
   function paintDock() {
     var d = document.getElementById('dock'), cur = location.hash.replace(/^#\//, '');

@@ -1512,3 +1512,53 @@ Source: `design/mockups/admin-update.html` (every key below is in its `K` table)
 | ad.help | Open Setup Help | 打开设置帮助 | 開啟設定說明 | TW 說明 not 帮助 |
 | ad.lock | Lock | 锁定 | 鎖定 |  |
 | ad.locked_toast | Administration locked | 已锁定管理 | 已鎖定管理 |  |
+
+## K2. Registration switch, refused Administration, archive downloads (R-117, R-118, R-113)
+
+Source: `design/mockups/admin-update.html` (keys in its `K` table, prefixes `rg.`, `ho.`, `dl.`). Spec: `design/admin-update-spec.md` sections 10 to 12. Taiwan wording is written as Taiwan terminology: 註冊, 核准, 帳號, 家用網路 (not 家庭網路), 位址 (not 地址), 檔案, 資料夾, 儲存, 分享選單, 重試.
+
+| Key | English | 简体中文 | 繁體中文 | Note |
+|---|---|---|---|---|
+| rg.title | New Accounts | 新账户 | 新帳號 | group title (same as `registration_mode`) |
+| rg.open | Open | 开放 | 開放 | mode |
+| rg.appr | Needs Approval | 需要批准 | 需要核准 | mode; TW 核准 |
+| rg.closed | Closed | 已关闭 | 已關閉 | mode |
+| rg.open_x | Anyone who can reach this Cloud Home can create an account and sign in at once. | 任何能访问这台 Cloud Home 的人都可以创建账户，并立即登录。 | 任何連得上這台 Cloud Home 的人都可以建立帳號，並立即登入。 | |
+| rg.appr_x | Anyone can ask for an account. They can sign in once you approve them. | 任何人都可以申请账户，你批准后才能登录。 | 任何人都可以申請帳號，經你核准後才能登入。 | |
+| rg.closed_x | No one can create an account. People who already have one are not affected. | 任何人都不能创建账户，已有账户的人不受影响。 | 任何人都無法建立帳號，已有帳號的人不受影響。 | |
+| rg.notice | Registration is open. Anyone who can reach this Cloud Home can create an account. Choose Needs Approval once your family has joined. | 目前开放注册。任何能访问这台 Cloud Home 的人都可以创建账户。家人都加入后，建议改为“需要批准”。 | 目前開放註冊。任何連得上這台 Cloud Home 的人都可以建立帳號。家人都加入後，建議改為「需要核准」。 | amber notice while open |
+| rg.foot | A new Cloud Home starts open and changes itself to Needs Approval as soon as the first account exists. Only you can change this, from the home network. | 新安装的 Cloud Home 起初是开放的，创建第一个账户后会自动改为“需要批准”。只有你能在家庭网络中更改。 | 新安裝的 Cloud Home 起初為開放狀態，建立第一個帳號後會自動改為「需要核准」。只有你能在家用網路中變更。 | |
+| rg.toast | New accounts: {mode} | 新账户：{mode} | 新帳號：{mode} | with Undo |
+| rg.err | Couldn’t change this. Nothing was changed. Try again. | 无法更改，设置没有变化。请重试。 | 無法變更，設定沒有任何改變。請再試一次。 | |
+| ho.title | At home, open this address | 在家里，请打开这个地址 | 在家裡，請開啟這個位址 | |
+| ho.main | Home address | 家庭网络地址 | 家用網路位址 | |
+| ho.ip | If that doesn’t open, use | 打不开时，改用 | 打不開時，請改用 | |
+| ho.qr | QR code for the home address. Scan it with a phone on the home network. | 家庭网络地址的二维码。请用连着家庭网络的手机扫描。 | 家用網路位址的 QR code。請用連上家用網路的手機掃描。 | aria-label; TW keeps QR code |
+| ho.why | This address is plain HTTP and works on the home network only. The public web address does not count as home, because anyone on the internet can reach it. | 这个地址是普通的 HTTP，只在家庭网络内可用。公开网址不算“在家”，因为互联网上的任何人都能访问它。 | 這個位址是一般的 HTTP，只能在家用網路內使用。公開網址不算「在家」，因為網際網路上的任何人都連得到。 | |
+| ho.ext | Opens the Setup guide on the report site | 在报告站点中打开设置指南 | 在報告網站中開啟設定指南 | external link hint |
+| dl.group | Downloads | 下载 | 下載 | |
+| dl.row | Download as archive above | 超过此大小时下载为 ZIP | 超過此大小時下載為 ZIP | Settings row |
+| dl.sub | Smaller sets are saved as separate files. This device only. | 较小的文件集会逐个保存。仅用于这台设备。 | 較小的檔案集會逐一儲存。僅適用於這台裝置。 | |
+| dl.prep_t | Preparing {n} items | 正在准备 {n} 个项目 | 正在準備 {n} 個項目 | phone sheet |
+| dl.prep_x | Keep this page open until it is ready. | 请保持此页面打开，直到准备完成。 | 請保持此頁面開啟，直到準備完成。 | |
+| dl.prep_p | {a} of {n} items · {s} of {t} | {a} / {n} 个项目 · {s} / {t} | {a} / {n} 個項目 · {s} / {t} | |
+| dl.ready_t | Ready to save {n} items | 可以保存 {n} 个项目了 | 可以儲存 {n} 個項目了 | |
+| dl.ready_x | Your device needs one more tap to open its share sheet. Choose where to save them there. | 你的设备需要再点一下，才能打开分享菜单。请在其中选择保存位置。 | 你的裝置需要再點一下，才能開啟分享選單。請在其中選擇儲存位置。 | TW 分享選單 |
+| dl.share | Share | 分享 | 分享 | button |
+| dl.shared | Shared {n} items | 已分享 {n} 个项目 | 已分享 {n} 個項目 | toast |
+| dl.pick_t | Save {n} files to a folder | 将 {n} 个文件保存到文件夹 | 將 {n} 個檔案儲存到資料夾 | desktop |
+| dl.pick_x | Choose a folder on this computer. Each file is saved there as soon as it arrives. | 选择这台电脑上的一个文件夹，文件会逐个保存到其中。 | 選擇這台電腦上的資料夾，檔案會逐一儲存到其中。 | |
+| dl.pick_go | Choose a Folder… | 选择文件夹… | 選擇資料夾… | |
+| dl.zip | Download as ZIP Instead | 改为下载 ZIP | 改為下載 ZIP | |
+| dl.zip_toast | Your ZIP download has started. | 已开始下载 ZIP。 | 已開始下載 ZIP。 | |
+| dl.run_t | Saving to “{f}” | 正在保存到“{f}” | 正在儲存到「{f}」 | |
+| dl.run_n | {a} of {n} files | {a} / {n} 个文件 | {a} / {n} 個檔案 | |
+| dl.keep | Files already saved stay in the folder. | 已保存的文件会留在该文件夹中。 | 已儲存的檔案會保留在該資料夾中。 | |
+| dl.done_t | Saved {n} files to “{f}” | 已将 {n} 个文件保存到“{f}” | 已將 {n} 個檔案儲存到「{f}」 | |
+| dl.fail_t | {x} files could not be saved | 有 {x} 个文件无法保存 | 有 {x} 個檔案無法儲存 | |
+| dl.fail_x | The other {s} were saved to “{f}”. | 其余 {s} 个已保存到“{f}”。 | 其餘 {s} 個已儲存到「{f}」。 | |
+| dl.retry | Retry | 重试 | 重試 | per-row |
+| dl.retry_all | Retry Failed | 重试失败项 | 重試失敗的項目 | |
+| dl.r_conn | Connection lost | 连接中断 | 連線中斷 | |
+| dl.r_disk | Couldn’t write to the folder | 无法写入该文件夹 | 無法寫入該資料夾 | |
+| dl.saved / dl.wait / dl.failed | Saved / Waiting / Failed | 已保存 / 等待中 / 失败 | 已儲存 / 等待中 / 失敗 | row status words (screen readers) |

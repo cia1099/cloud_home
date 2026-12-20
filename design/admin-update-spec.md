@@ -1,4 +1,4 @@
-# System Update page and Administration page (R-111, R-112)
+# System Update page and Administration page (R-111, R-112; R-113, R-117, R-118 added 2026-12-20)
 
 Mockup: `design/mockups/admin-update.html` (open from disk, or `cd design/mockups && python3 -m http.server 8090`, then http://localhost:8090/admin-update.html). It reuses `app/assets/app.css` and `app/assets/icons.js`; the `<style>` block in the page holds the only new CSS (`.au-*`). The **Review** tab on the right edge switches language, light/dark/auto, device frame (Window, Phone 390, Tablet 834) and jumps to every state. URL switches: `?lang=en|zh-Hans|zh-Hant`, `?theme=light|dark`, `?dev=phone|tablet`; the screen and state are in the hash, for example `#/admin?s=low`, `#/update?s=busy&d=force`. Strings: glossary table K (same keys as the mockup's `K`). Components and tokens: `design/system.md` section 26.
 
@@ -107,8 +107,8 @@ After confirming: the row moves to *Rejected and Deleted* at once (result visibl
 | Load error | `.state` with a red tile, "Couldn't load the members", "Your files are fine. Try again in a moment.", *Try Again* |
 | Offline | the app's offline strip; what was loaded stays visible; actions are disabled (not hidden) |
 | Locked | 3.1 |
-| **Refused: not on the home network** (`not local`, including a reverse proxy that hides the address) | amber shield tile; "Administration isn't available from here"; "For safety, Cloud Home only opens Administration to devices on your home network, and this connection looks like it comes from outside. If you are at home, a proxy in front of Cloud Home may be hiding your address."; small line "Cloud Home sees this connection as 203.0.113.24."; buttons **Open Setup Help** (primary, link to the Setup section from R-110) and *Try Again* |
-| **Refused: no administrator password set** (admin endpoints off) | grey lock tile; "Administration is turned off"; "No administrator password is set for this Cloud Home. Add this line to its settings file, then restart Cloud Home and come back."; a copyable mono block `ADMIN_PASSWORD=…` with a **Copy** button; **Open Setup Help** |
+| **Refused: not on the home network** (`not local`, including a reverse proxy that hides the address; **updated by R-118, section 11**) | amber shield tile; "Administration isn't available from here"; "For safety, Cloud Home only opens Administration to devices on your home network, and this connection looks like it comes from outside. If you are at home, a proxy in front of Cloud Home may be hiding your address."; small line "Cloud Home sees this connection as 203.0.113.24."; the *At home, open this address* card (section 11); buttons **Open Setup Help** (primary, external link) and *Try Again* |
+| **Refused: no administrator password set** (admin endpoints off) | grey lock tile; "Administration is turned off"; "No administrator password is set for this Cloud Home. Add this line to its settings file, then restart Cloud Home and come back."; a copyable mono block `ADMIN_PASSWORD=…` with a **Copy** button; the same address card (section 11); **Open Setup Help** |
 | Only you | the list has one row; no extra state needed (the *Waiting* and *Rejected and Deleted* groups simply do not render) |
 
 Copy rules: say what is wrong, why, and the next step; no error codes on screen (the code is in `aria-describedby` text for support only if the engineer wants it).
@@ -180,3 +180,75 @@ Endpoints now: `GET /update`, `POST /update/check`, `POST /update/install`, `PUT
 4. Phone, Waiting for Approval row: the name truncates ("Alexandria Konstantin...") because the "Pending" chip sits on the name line. On phone move the chip under the name, next to the date, so the full name can wrap to two lines.
 5. Phone tab bar now has five tabs (Files, Photos, Shared, Trash, Settings). That follows the Photos mode switch; it is the maximum, and no further tab may be added. System Update and Administration stay in Settings.
 6. The sidebar update dot and the Administration badge are the only attention marks; keep them out of the tab bar except on Settings (dot or count), so a member sees there is something to do.
+
+## 10. Registration switch on the Administration page (R-117)
+
+Mockup: `admin?s=populated` (default), `&reg=open`, `&reg=closed`, `&d=regerr`.
+
+- **Where:** a group **New Accounts** on the Administration page only, directly under the storage overview and above *Waiting for Approval* (it decides who lands in that list). Behind the admin password and the home network like everything on the page. System Update never shows it.
+- **Control:** a radio list (`.cell-list`, `role=radiogroup`, each row `role=radio` + `aria-checked`), not a segmented control, because every mode needs its own sentence next to it and all three sentences stay visible. A check mark in the accent colour at the row end marks the current one. Rows are 60 px tall (44 px target on touch).
+
+| Mode | Label | Plain line (who can join) |
+|---|---|---|
+| open | Open / 开放 / 開放 | Anyone who can reach this Cloud Home can create an account and sign in at once. |
+| approval | Needs Approval / 需要批准 / 需要核准 | Anyone can ask for an account. They can sign in once you approve them. |
+| closed | Closed / 已关闭 / 已關閉 | No one can create an account. People who already have one are not affected. |
+
+- **While the mode is open:** an amber notice (`.au-note`, `role=status`, alert icon) sits between the group title and the list: "Registration is open. Anyone who can reach this Cloud Home can create an account. Choose Needs Approval once your family has joined." Calm, no red, it is a state and not an error. It is also the only place the product shows the word "anyone who can reach" in warning colour.
+- **Footer line (all modes):** "A new Cloud Home starts open and changes itself to Needs Approval as soon as the first account exists. Only you can change this, from the home network." So the owner is never surprised that the switch moved on its own.
+- **Switching: no confirmation dialog, an Undo toast.** The change applies at once, the check mark moves, and the toast "New accounts: Needs Approval" with **Undo** stays 4.5 s. Reasons (rules in `system.md`/the brief): rule 4 says the result is visible at once and undoable "instead of a confirmation dialog"; the setting is fully reversible (nobody is locked in or out for good: an account created while open stays, and the toast puts the old mode back); the page already needs the admin password and the home network, which is the real guard; and a dialog on every change would make the one control a parent uses to close the door after the family joined feel heavier than it is. The riskiest move (to Open) is covered by the amber notice that appears with it. (Q-R117-designer-1 asks whether Open should still ask once.)
+- **Closed with requests waiting:** the *Waiting for Approval* list keeps showing them and their Approve / Reject buttons; closing only stops new requests.
+- **States:** loading = the existing page skeleton (group not drawn until the value is known); change failed = the check does not move and an inline red line under the list, `role=alert` "Couldn't change this. Nothing was changed. Try again."; offline = rows disabled (not hidden) under the page's offline strip; refused = the whole page is the refused state (section 11).
+- **Keyboard / touch:** Tab into the group, arrow keys move between the radios (roving tabindex), Space/Enter selects. Whole row is the target. No hover-only information.
+- **Sign-in/Register screens** keep the existing status screens (`approval.closed_*`, `approval.submitted_*`); nothing new there.
+
+## 11. Refused Administration page: "At home, open this address" (R-118)
+
+Mockup: `admin?s=remote` and `admin?s=off`, both phone and window, light and dark.
+
+- **Two reasons, two pages.** The title, sentence and tile differ; the address card below is the same component, because in both cases the next step is "open the box from a device at home".
+  1. **Not at home** (`ADMIN_NOT_LOCAL`): amber shield tile, "Administration isn't available from here", the existing sentence (a proxy may hide the address), "Cloud Home sees this connection as {ip}.", then the card, then **Open Setup Help** and *Try Again*.
+  2. **No administrator password set** (`ADMIN_DISABLED`): grey lock tile, "Administration is turned off", the sentence with the copyable `ADMIN_PASSWORD=…` block, then the card, then **Open Setup Help** and *Try Again*. This page does not blame the network.
+- **Card** (`.au-home`, 600 px max, surface + 1 px shadow like other cards, radius `--r-l`): heading "At home, open this address"; **Home address** in 17 px mono semibold, `http://<hostname>.local:<port>`, with a text **Copy** button; "If that doesn't open, use" the IP form `http://<lan-ip>:<port>` (15 px mono, Copy); one line: "This address is plain HTTP and works on the home network only. The public web address does not count as home, because anyone on the internet can reach it."; **QR code** of the home address on the right (164 px; white tile with a 4-module quiet zone, black modules in both appearances so scanners work; `role=img` + `aria-label` "QR code for the home address. Scan it with a phone on the home network."). Addresses are real text (`user-select: all`, `overflow-wrap: anywhere`), never only in the QR.
+- **Phone (< 700):** one column; address, IP, why-line, then the QR centred at 188 px. The primary button and *Try Again* stack full width.
+- **Open Setup Help** is an **external link** (`target=_blank`, `rel=noopener`) to the report site's Setup guide, with a small external-link glyph and an `aria-label` that says it opens the report site (Q-R112-designer-2, owner decision). The page has no offline fallback; the card already holds the one thing needed.
+- **Why the address is shown even though the caller is refused:** it is the box's own LAN address (not secret on the home network, and the page is served from the box); see gap B-7.
+- Rules: 1 (the QR and Copy are the shortcuts; the address is selectable text), 2 (Try Again and Open Setup Help never hide), 6/7 (every control is a button or link, 44 px on touch).
+
+## 12. Settings: "Download as archive above" and the two download flows (R-113)
+
+Mockup: `settings` (the row), `dl` (a Files page with six selected items and a **Download** button; the button starts the phone flow when the frame is narrower than 700 px and the desktop flow otherwise), plus `dl?d=prep|ready|pick|run|done|fail`.
+
+### 12.1 The Settings row
+Group **Downloads** > cell "Download as archive above" with the hint "Smaller sets are saved as separate files. This device only." and a select: 250 MB, 500 MB, **1 GB (default)**, 2 GB, 5 GB. Saves at once ("Saved" toast), stored per device in `localStorage` (`downloadArchiveAbove`, in GB). Meaning: a selection (several files, no folder) whose total size is **at or below** the limit is saved file by file (so photos and videos can go to the library or a folder); a larger selection, and any folder, arrives as one ZIP like today. A single file is never archived. Phone: the group sits above System in Settings; the select is a native picker.
+
+### 12.2 Phone: saved through the share sheet
+1. **Download** with N items under the limit opens a bottom sheet **Preparing N items** (determinate bar, "5 of 12 items · 88 MB of 212 MB", fine line "Keep this page open until it is ready."), button **Cancel** (rule 5: preparing stops, the downloaded bytes are dropped).
+2. If the browser still allows opening the share sheet (the tap is recent), it opens by itself and the sheet closes. If the preparing took long and the browser needs a fresh tap (`navigator.share` needs user activation), the sheet changes to **Ready to save N items** with "Your device needs one more tap to open its share sheet. Choose where to save them there." and a primary **Share** button (accent, 44 px+, large) and **Cancel**. Focus goes to Share.
+3. After the share sheet resolves the sheet closes and a toast "Shared N items" appears. If the person dismisses the system sheet, nothing is shown as an error: the *Ready* sheet stays, so Share can be tapped again (no repeated preparing). A click on the scrim closes it (Cancel; the prepared files are discarded; nothing unsaved of the person's own).
+4. Not supported (`navigator.canShare` false for files): the app skips the flow and downloads the ZIP; the toast says so.
+
+### 12.3 Desktop (Chrome / Edge): Choose a folder
+1. **Download** with N files under the limit opens **Save N files to a folder** with "Choose a folder on this computer. Each file is saved there as soon as it arrives.", primary **Choose a Folder…** (calls `showDirectoryPicker({ mode: 'readwrite' })`), plain **Cancel**, text button **Download as ZIP Instead**. Browsers without the API (Safari, Firefox) never see this dialog; they get the ZIP.
+2. **Saving to "Trips"**: an overall bar with "2 of 6 files", then a list (max 280 px, scrolls): one row per file with an icon, name (ellipsis), and a second line: size (waiting, clock), a 6 px bar with percent (current), size (saved, green check). Every state is icon + word (hidden text for screen readers), never colour alone. **Cancel** stops after the current file; line "Files already saved stay in the folder."
+3. **Done**: title "Saved 6 files to "Trips"", all rows green, primary **Done**.
+4. **Some failed**: title "2 files could not be saved", sentence "The other 4 were saved to "Trips"."; each failed row shows a red alert, the reason ("Connection lost", "Couldn't write to the folder") and a tinted **Retry** button; the footer has **Done** and primary **Retry Failed**. Retry runs only the failed rows again and ends in *Done*.
+5. Esc / scrim click while saving behaves like Cancel (nothing is saved half-written: a file is written to a temporary name and renamed when complete, B-9).
+
+### 12.4 Rules applied (R-113 and all sections above)
+- **Rule 1 / 4 (show what will happen, undo):** every step names the count and the destination; the setting hint says what "above" means; the registration switch has an Undo toast instead of a dialog.
+- **Rule 2 (global actions never hide):** Download stays in the toolbar of every state; the ZIP option stays on the folder dialog, so a person is never stuck on a browser that does not support the folder picker.
+- **Rule 3:** scrim click and Esc close sheets and dialogs; the preparing sheet cancels the work, so nothing continues out of sight.
+- **Rule 5 (nothing runs out of sight):** preparing and saving each have Cancel; timers stop when the layer closes or the page is left.
+- **Rule 6 / 7:** all new controls are buttons, selects or links; arrow keys in the radio group; 44 px targets on touch (`pointer: coarse` raises the list buttons to 44).
+- **Rule 8:** the six selected files are shown as selected context only; no new multi-select surface is introduced.
+
+## 13. Backend gaps for R-113, R-117, R-118
+- **B-7 box address for refused callers:** the refusal body (or an unauthenticated `GET /system/address`) returns `hostname`, `port`, `lan_ips` (first private IPv4) and `mdns` (true when `.local` is announced), so the page can print `http://<hostname>.local:<port>` and `http://<lan-ip>:<port>` and draw the QR. Both are the box's own LAN address.
+- **B-8 registration mode:** `GET` and `PUT /admin/registration` `{ mode: "open" | "approval" | "closed" }` (admin password + home network), and the mode readable by the register screen as today. The first-account auto-switch is backend behaviour; the page only explains it.
+- **B-9 (frontend)** write each file under a temporary name and rename when complete (File System Access API), so a cancelled or failed save leaves no half file.
+- **B-10 Share sheet size:** none from the API; the frontend needs each file's size and MIME type in the list response (already present).
+- **Setup guide URL** is a fixed report-site address in the front-end config (owner decision on Q-R112-designer-2).
+
+## 14. apple-design review of sections 10 to 12 (2026-12-20)
+Found and changed: (1) the first draft used a three-way segmented control with one shared sentence; replaced by radio rows so every mode explains itself and the current choice is not colour-only (`toggles.md`/`entering-data.md`: prefer choices that show their options). (2) The refused page offered only the address text; added the IP fallback and a QR and kept real text for screen readers (`accessibility.md`: do not convey by image alone). (3) The QR is always black on white in dark mode (a dimmed QR fails to scan; `color.md`/`dark-mode.md` allow content that must keep its colours). (4) "Open" mode uses amber, not red, and no dialog: it is a state, not data loss (`alerts.md`: avoid alerts for undoable actions). (5) The failed-file rows carry word + icon + a Retry per row so nothing depends on red (`color.md`). (6) Share needs its own large button because the browser needs a fresh tap; the sheet explains why in one line instead of a silent second step (`feedback.md`). Not changed: the registration group sits high on the page; judgement, it controls what feeds the Waiting list below it.
