@@ -19,10 +19,12 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-118 backend · backend-engineer · branch agent/R-118-home-access · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, cargo test/clippy, e2e_install, merge
-- R-117 UI + R-113 design alignment · frontend-engineer · branch agent/R-117-registration-ui · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, merge; then R-118 UI
-- Done this session: R-113/R-111 UI merged bc0602e; R-117 backend merged d8d6b0c (cargo 469, ui 491); design 2f2c9ce. main = agent/manager.
-- Note: clippy shows 3 `deprecated` warnings (rustls ring::default_provider, pre-existing code, not dead_code/unused); fix later in a backend task.
+- R-118 backend · backend-engineer · branch agent/R-118-home-access (c8f6967 verified: cargo 360+89+15+7, e2e_install 454) · state: merge into agent/manager conflicted (CHANGELOG, install.sh, install.ts guide, 2 wiki pages); worker resolving by merging agent/manager into its branch · next: re-verify, merge
+- R-118 UI (refused Administration page, address + QR, Setup Help → report site) · frontend-engineer · branch agent/R-118-refused-ui · worktree · state: delegated · next: verify, merge after backend
+- Then: tester on R-113 e2e, R-117 registration e2e (harness still sets REGISTRATION_MODE: drop it), R-118 refused page; screenshots.
+- Done this session: R-113/R-111 UI bc0602e; R-117 backend d8d6b0c; R-117 UI + R-113 design alignment ae9810f (ui 514); design 2f2c9ce.
+- Note: clippy shows 3 `deprecated` warnings (rustls ring::default_provider, pre-existing code, not dead_code/unused); fix later.
+- Decision (manager, 2026-12-20): browsers without the folder picker and phones without share download one by one (owner's words in #128), not a ZIP as design section 12 said; ZIP only from the folder dialog's button. Tell the designer to update section 12.
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
