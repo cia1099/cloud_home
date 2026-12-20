@@ -13,7 +13,7 @@ import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
 import { startFile } from '../api/download'
 import { FileGlyph } from '../files/FileGlyph'
-import { useSeparateDownloads } from '../files/useSeparateDownloads'
+import { useSaveFiles } from '../files/useSaveFiles'
 import { SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
 import { mediaKind, type MediaSource } from '../preview/model'
@@ -200,13 +200,13 @@ export function SharedPage() {
   const picked = pickedOwn.length + pickedReceived.length
   const downloadable = pickedReceived.filter(canDownload)
 
-  const separate = useSeparateDownloads()
-  /** Received files have no archive: one file starts at once, several go one by one with a list to start any the browser blocked. */
+  const saver = useSaveFiles()
+  /** Received files have no archive: one file starts at once, several are saved as the device allows (share sheet, a folder, or one by one). */
   const downloadPicked = () => {
     for (const item of downloadable) if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
-    const files = downloadable.map((item) => ({ name: item.name, href: receivedDownloadUrl(item.id, item.file_id) }))
+    const files = downloadable.map((item) => ({ name: item.name, href: receivedDownloadUrl(item.id, item.file_id), mime: item.mime_type }))
     if (files.length === 1) startFile(files[0].href)
-    else separate.start(files)
+    else saver.start(files)
   }
   let body
   if (active.state.status === 'loading') body = <ListSkeleton />
@@ -275,7 +275,7 @@ export function SharedPage() {
           source={previewSource}
         />
       )}
-      {separate.panel}
+      {saver.panel}
       {stopping && (
         <ConfirmDialog
           title={stopping.length === 1 ? t('shared.stop.title', { name: stopping[0].file.name }) : t('shared.stop_many.title', { n: stopping.length })}

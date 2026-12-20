@@ -11,7 +11,7 @@ import { StateView } from '../components/StateView'
 import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
 import { DownloadDialog, MoveDialog } from '../files/Dialogs'
-import { useSeparateDownloads } from '../files/useSeparateDownloads'
+import { useSaveFiles } from '../files/useSaveFiles'
 import { PLACEHOLDER_ID } from '../files/dnd'
 import { SlideHint } from '../files/SlideHint'
 import { useDragSession } from '../files/dragSession'
@@ -294,12 +294,12 @@ export function FilesPage() {
     [refresh, t],
   )
 
-  const separate = useSeparateDownloads()
-  /** One plain file, or a few small ones, download as they are; folders and big selections ask for an archive format. */
+  const saver = useSaveFiles()
+  /** Files download as they are (several as the device allows); a folder or a selection above the Settings limit asks for an archive format. */
   const startDownload = (targets: readonly FileItem[]) => {
     if (planDownload(targets) === 'archive') setDialog('download')
     else if (targets.length === 1) downloadFile(targets[0].id)
-    else separate.start(targets.map((item) => ownFile(item.id, item.name)))
+    else saver.start(targets.map((item) => ownFile(item.id, item.name, item.mime_type)))
   }
 
   const downloadSelection = async (format: ArchiveFormat) => {
@@ -614,7 +614,7 @@ export function FilesPage() {
       {dialog === 'download' && selectedItems.length > 0 && (
         <DownloadDialog count={selectedItems.length} onDownload={downloadSelection} onClose={() => setDialog(null)} />
       )}
-      {separate.panel}
+      {saver.panel}
       {dialog === 'move' && (
         <MoveDialog
           moving={selectedItems}

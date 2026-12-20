@@ -18,7 +18,7 @@ const MODE_LABEL: Record<Mode, MessageKey> = { manual: 'up.manual', auto: 'up.au
 const CHANNEL_LABEL: Record<Channel, MessageKey> = { stable: 'up.stable', beta: 'up.pre' }
 const showWindow = (window: string) => window.replace('-', ' – ')
 
-/** Mode, window and channel: everyone sees the values; changing them needs the administrator password, asked for in place. */
+/** Mode, window and channel: everyone sees the values; changing them needs the administrator password, asked for in place. A caller the box refuses (no password set, or not at home) is only told to ask the administrator. */
 export function UpdateSettingsGroup({ settings, onSaved }: { settings: UpdateSettings; onSaved: (status: UpdateStatus) => void }) {
   const { t } = useI18n()
   const toast = useToast()
@@ -112,9 +112,11 @@ export function UpdateSettingsGroup({ settings, onSaved }: { settings: UpdateSet
               <Icon name="lock" size={18} />
             </span>
             <span className="upd-grow lbl">{t('up.locked')}</span>
-            <button type="button" className="btn tint" onClick={() => void requestUnlock('settings')}>
-              {t('up.unlock')}
-            </button>
+            {(access.state === 'locked' || access.state === 'checking') && (
+              <button type="button" className="btn tint" onClick={() => void requestUnlock('settings')}>
+                {t('up.unlock')}
+              </button>
+            )}
           </div>
         ) : (
           <div className="cell au-lockrow">
