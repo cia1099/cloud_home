@@ -9,14 +9,15 @@ use tokio_util::sync::CancellationToken;
 use super::provider::{FakeProvider, MessageRef, Sender, Update};
 use super::{AdminEnv, ChatService};
 use crate::config::{
-    AlertConfig, ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationMode,
-    RegistrationPolicy,
+    AlertConfig, ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationPolicy,
 };
 use crate::db::{Db, test_pool};
 use crate::drive::{DriveManager, path_resolver};
 use crate::events::{ChangeEvent, ChangeNotifier};
 use crate::lifecycle::ActivityTracker;
+use crate::models::registration::RegistrationMode;
 use crate::models::user::User;
+use crate::services::registration_service;
 use crate::services::user_service::{self, NewAccount, RegisterSource};
 use crate::update::Updater;
 use crate::update::settings::{Channel, Mode};
@@ -68,7 +69,6 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
         transcode_max_jobs: 1,
         maps: Default::default(),
         registration: RegistrationPolicy {
-            mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 5,
             pending_max: 20,
             pending_expire_days: 14,
@@ -168,8 +168,10 @@ async fn pair(h: &H, id: &str) {
 }
 
 async fn pending_user(db: &Db, name: &str, email: &str) -> User {
+    registration_service::set(db, RegistrationMode::Approval)
+        .await
+        .unwrap();
     let policy = RegistrationPolicy {
-        mode: RegistrationMode::Approval,
         rate_per_ip_per_hour: 1000,
         pending_max: 1000,
         pending_expire_days: 14,
@@ -221,8 +223,10 @@ async fn status_of(h: &H, id: &str) -> (String, i64, Option<String>) {
 
 /// 开放注册下建一个直接可用的账户。
 async fn active_user(db: &Db, name: &str, email: &str) -> User {
+    registration_service::set(db, RegistrationMode::Open)
+        .await
+        .unwrap();
     let policy = RegistrationPolicy {
-        mode: RegistrationMode::Open,
         rate_per_ip_per_hour: 1000,
         pending_max: 1000,
         pending_expire_days: 14,

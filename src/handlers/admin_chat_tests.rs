@@ -14,9 +14,7 @@ use tower::ServiceExt;
 
 use crate::chat::ChatService;
 use crate::chat::provider::{ChatProvider, FakeProvider};
-use crate::config::{
-    ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationMode, RegistrationPolicy,
-};
+use crate::config::{ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationPolicy};
 use crate::db::Db;
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
@@ -69,7 +67,6 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         transcode_max_jobs: 1,
         maps: Default::default(),
         registration: RegistrationPolicy {
-            mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,

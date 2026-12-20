@@ -20,12 +20,12 @@ use axum::http::request::Parts;
 
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::chat::{AdminChatUnlinkResponse, AdminResetLinkResponse};
+use crate::models::registration::RegistrationSettings;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, AdminActionResponse, AdminApproveDto,
     AdminDecisionResponse, AdminPurgeResponse, AdminRejectDto, AdminTargetDto, AdminUserItem,
     AdminUserListQuery, AdminUserListResponse, IdentityResponse, PROVIDER_PASSWORD,
 };
-use crate::models::registration::RegistrationSettings;
 use crate::openapi::ApiResponse;
 use crate::services::approval_service::{self, Decision};
 use crate::services::{admin_service, registration_service, usage_service, user_service};

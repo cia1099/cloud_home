@@ -17,8 +17,7 @@ use tower::ServiceExt;
 use crate::chat::provider::{FakeProvider, MessageRef, Sender, Update};
 use crate::chat::{AdminEnv, ChatService};
 use crate::config::{
-    AlertConfig, ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationMode,
-    RegistrationPolicy,
+    AlertConfig, ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationPolicy,
 };
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
@@ -84,7 +83,6 @@ pub(super) async fn harness() -> Harness {
         transcode_enabled: false,
         transcode_max_jobs: 1,
         registration: RegistrationPolicy {
-            mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,

@@ -46,7 +46,22 @@ impl Server {
     fn start(env: &[(&str, &str)]) -> Self {
         let dir = std::env::temp_dir().join(format!("ch-approval-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        Self::start_in(dir, env)
+        let srv = Self::start_in(dir, env);
+        // 注册模式只存数据库：全新的盒子默认 open，这些测试要的是 approval。
+        srv.set_registration("approval");
+        srv
+    }
+
+    /// 全新的盒子，不动注册模式（验证「新装默认 open」）。
+    fn start_fresh() -> Self {
+        let dir = std::env::temp_dir().join(format!("ch-approval-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        Self::start_in(dir, &[])
+    }
+
+    fn set_registration(&self, mode: &str) {
+        let r = self.admin("PUT", "/admin/registration", Some(&json!({"mode": mode})));
+        assert_eq!(r.status, 200, "{}", r.body);
     }
 
     /// 在已有目录上（重新）启动：数据库随目录保留。
@@ -551,7 +566,8 @@ async fn restore_never_reactivates_a_pending_or_rejected_account() {
 
 #[test]
 fn closed_mode_refuses_every_registration() {
-    let srv = Server::start(&[("REGISTRATION_MODE", "closed")]);
+    let srv = Server::start(&[]);
+    srv.set_registration("closed");
     let r = srv.register("Owner", "owner@home.test", None);
     assert_eq!((r.status, r.code()), (403, "REGISTRATION_CLOSED"));
     assert_eq!(
