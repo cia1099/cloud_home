@@ -36,14 +36,17 @@ const open = (access: Refused, locale: 'en' | 'zh-Hans' | 'zh-Hant' = 'en') => {
   return harness
 }
 
+/** The address element holds the address as one text; its two parts keep the name on one line. */
+const addressText = (url: string) => (_: string, el: Element | null) => el?.tagName === 'CODE' && el.textContent === url
+
 describe('refused Administration with the home address', () => {
   it('not at home: shows the connection, the card, the QR of the main address and Setup Help', async () => {
     open({ state: 'remote', clientIp: '203.0.113.24' })
     expect(screen.getByText('Administration isn’t available from here')).toBeTruthy()
     expect(screen.getByText('Cloud Home sees this connection as 203.0.113.24.')).toBeTruthy()
     await screen.findByText('At home, open this address')
-    expect(screen.getByText('http://home-box.local:8080')).toBeTruthy()
-    expect(screen.getByText('http://192.168.1.23:8080')).toBeTruthy()
+    expect(screen.getByText(addressText('http://home-box.local:8080'))).toBeTruthy()
+    expect(screen.getByText(addressText('http://192.168.1.23:8080'))).toBeTruthy()
     expect(screen.queryByText(/10\.0\.0\.5/)).toBeNull()
     expect(screen.getByRole('img', { name: /QR code for the home address/ }).querySelector('path')?.getAttribute('d')).toBeTruthy()
     expect(screen.getByText(/does not count as home/)).toBeTruthy()
@@ -57,20 +60,20 @@ describe('refused Administration with the home address', () => {
     open({ state: 'disabled' })
     expect(screen.getByText('Administration is turned off')).toBeTruthy()
     expect(screen.getByText('ADMIN_PASSWORD=…')).toBeTruthy()
-    await screen.findByText('http://home-box.local:8080')
+    await screen.findByText(addressText('http://home-box.local:8080'))
     expect(screen.queryByText(/sees this connection/)).toBeNull()
   })
 
   it('hides the IP line when the box has no LAN address', async () => {
     address = { ...ADDRESS, lan_ips: [] }
     open({ state: 'disabled' })
-    await screen.findByText('http://home-box.local:8080')
+    await screen.findByText(addressText('http://home-box.local:8080'))
     expect(screen.queryByText('If that doesn’t open, use')).toBeNull()
   })
 
   it('copies each address', async () => {
     const harness = open({ state: 'disabled' })
-    await screen.findByText('http://home-box.local:8080')
+    await screen.findByText(addressText('http://home-box.local:8080'))
     const copies = screen.getAllByRole('button', { name: 'Copy' })
     fireEvent.click(copies[1])
     fireEvent.click(copies[2])

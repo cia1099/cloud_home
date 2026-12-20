@@ -33,10 +33,14 @@ export function HomeAddressCard() {
     )
 
   const line = (label: string, url: string, main: boolean) => (
-    <div className={main ? 'au-addr main' : 'au-addr'}>
+    <div className={main ? 'au-addr lead' : 'au-addr'}>
       <span className="k">{label}</span>
       <div className="v">
-        <code>{url}</code>
+        <code>
+          <span>{url.slice(0, url.lastIndexOf(':'))}</span>
+          <wbr />
+          <span>{url.slice(url.lastIndexOf(':'))}</span>
+        </code>
         <button type="button" className="btn text" onClick={() => copy(url)}>
           {t('ad.copy')}
         </button>
