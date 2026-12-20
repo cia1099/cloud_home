@@ -2,10 +2,11 @@ import { Icon } from '../components/Icon'
 import { StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useToast } from '../toast/useToast'
+import { HomeAddressCard } from './HomeAddressCard'
 import type { AdminAccess } from './useAdmin'
 
-/** The Setup section of the project wiki (R-110): the page that explains the administrator password and the home-network rule. */
-const SETUP_GUIDE_URL = 'https://github.com/cia1099/cloud_home/wiki/Setup'
+/** The report site's Setup guide (R-118): explains the administrator password and the home-network rule. */
+const SETUP_GUIDE_URL = 'https://report.cia1099.cloudns.ch/setup/install/'
 
 const ENV_LINE = 'ADMIN_PASSWORD=…'
 
@@ -33,8 +34,9 @@ export function RefusedState({ access, onRetry }: { access: Extract<AdminAccess,
           </button>
         </div>
       )}
+      <HomeAddressCard />
       <div className="au-tg">
-        <a className="btn primary" href={SETUP_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+        <a className="btn primary" href={SETUP_GUIDE_URL} target="_blank" rel="noopener noreferrer" aria-label={`${t('ad.help')} (${t('ho.ext')})`}>
           <Icon name="external" size={16} />
           {t('ad.help')}
         </a>
