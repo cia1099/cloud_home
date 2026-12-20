@@ -373,7 +373,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const startDownload = (targets: readonly Photo[]) => {
     if (planDownload(targets) === 'archive') setDownloading(true)
     else if (targets.length === 1) downloadFile(targets[0].id)
-    else saver.start(targets.map((photo) => ownFile(photo.id, photo.name, photo.mime_type)))
+    else saver.start(targets.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)))
   }
 
   const downloadSelection = async (format: ArchiveFormat) => {

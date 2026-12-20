@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SeparateFile } from './download'
-import { fetchFiles, pickFolder, planSave, saveToFolder, shareFiles } from './saveMany'
+import { fetchFiles, pickFolder, planSave, saveToFolder, shareFiles, type DirectoryHandle, type FileProgress } from './saveMany'
 
 const photo = (name: string, mime = 'image/jpeg'): SeparateFile => ({ name, href: `/f/${name}`, mime })
 const doc = (name: string): SeparateFile => ({ name, href: `/f/${name}`, mime: 'application/pdf' })
@@ -75,61 +75,150 @@ describe('fetchFiles', () => {
     expect(file.size).toBe(2)
   })
 
+  it('reports the items and bytes fetched, with the total when every size is known', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1, 2, 3, 4]))))
+    const seen: { items: number; loaded: number; total: number }[] = []
+    await fetchFiles([{ ...photo('a.png'), size: 4 }, { ...photo('b.png'), size: 4 }], undefined, (p) => seen.push(p))
+    expect(seen.at(-1)).toEqual({ items: 2, loaded: 8, total: 8 })
+    seen.length = 0
+    await fetchFiles([{ ...photo('a.png'), size: 4 }, photo('b.png')], undefined, (p) => seen.push(p))
+    expect(seen.at(-1)?.total).toBe(0)
+  })
+
   it('fails with the API error when one file is refused', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'x' } }), { status: 404 })))
     await expect(fetchFiles([photo('a.png')])).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })
 
-/** A folder that records what is written and already holds `existing`. */
-function folder(existing: string[]) {
-  const written = new Map<string, number[]>()
+/** A folder that records what is written, already holds `existing`, and renames (`move`) unless `move` is false. */
+function folder(existing: string[], { move = true }: { move?: boolean } = {}) {
+  const files = new Map<string, number[]>(existing.map((name) => [name, []]))
   const aborted: string[] = []
-  const taken = new Set(existing)
-  return {
-    written,
-    aborted,
-    handle: {
-      getFileHandle: async (name: string, options?: { create: boolean }) => {
-        if (!options?.create && !taken.has(name)) throw new DOMException('missing', 'NotFoundError')
-        return {
-          createWritable: async () => {
-            taken.add(name)
-            const bytes: number[] = []
-            written.set(name, bytes)
-            return new WritableStream<Uint8Array>({ write: (chunk) => void bytes.push(...chunk), abort: () => void aborted.push(name) })
-          },
-        }
-      },
+  const handle: DirectoryHandle = {
+    name: 'Trips',
+    removeEntry: async (name) => {
+      files.delete(name)
+    },
+    getFileHandle: async (name, options) => {
+      if (!files.has(name)) {
+        if (!options?.create) throw new DOMException('missing', 'NotFoundError')
+        files.set(name, [])
+      }
+      return {
+        ...(move
+          ? {
+              move: async (to: string) => {
+                files.set(to, files.get(name) ?? [])
+                files.delete(name)
+              },
+            }
+          : {}),
+        createWritable: async () => {
+          const bytes: number[] = []
+          files.set(name, bytes)
+          return new WritableStream<Uint8Array>({ write: (chunk) => void bytes.push(...chunk), abort: () => void aborted.push(name) })
+        },
+      }
     },
   }
+  return { files, aborted, handle }
+}
+
+const run = (out: ReturnType<typeof folder>, list: SeparateFile[], signal = new AbortController().signal) => {
+  const events: string[] = []
+  const last = new Map<string, FileProgress>()
+  return saveToFolder(
+    out.handle,
+    list,
+    (file, progress) => {
+      last.set(file.name, progress)
+      if (progress.state !== 'saving' || progress.loaded === 0) events.push(`${file.name}:${progress.state}`)
+    },
+    signal,
+  ).then(() => ({ events, last }))
 }
 
 describe('saveToFolder', () => {
-  it('streams each file into the folder, adds (1) on a name clash, and reports progress', async () => {
+  it('streams each file under a temporary name, renames it when complete, adds (1) on a name clash', async () => {
     const out = folder(['a.txt'])
-    vi.stubGlobal('fetch', vi.fn(async (href: string) => new Response(new Uint8Array([href.length]))))
-    const events: string[] = []
-    await saveToFolder(out.handle, [doc('a.txt'), doc('b.txt')], (file, state) => events.push(`${file.name}:${state}`))
-    expect([...out.written.keys()]).toEqual(['a (1).txt', 'b.txt'])
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([7, 8]))))
+    const { events, last } = await run(out, [doc('a.txt'), doc('b.txt')])
+    expect([...out.files.keys()].sort()).toEqual(['a (1).txt', 'a.txt', 'b.txt'])
+    expect(out.files.get('b.txt')).toEqual([7, 8])
     expect(events).toEqual(['a.txt:saving', 'a.txt:done', 'b.txt:saving', 'b.txt:done'])
+    expect(last.get('b.txt')?.state).toBe('done')
+  })
+
+  it('reports the bytes written so far', async () => {
+    const out = folder([])
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1, 2, 3]))))
+    const loaded: number[] = []
+    await saveToFolder(out.handle, [doc('a.txt')], (_file, p) => loaded.push(p.loaded), new AbortController().signal)
+    expect(loaded).toContain(3)
   })
 
   it('counts up past a taken (1), and handles names without an extension', async () => {
     const out = folder(['a.txt', 'a (1).txt', 'README'])
     vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1]))))
-    await saveToFolder(out.handle, [doc('a.txt'), doc('README')], () => undefined)
-    expect([...out.written.keys()]).toEqual(['a (2).txt', 'README (1)'])
+    await run(out, [doc('a.txt'), doc('README')])
+    expect([...out.files.keys()].sort()).toEqual(['README', 'README (1)', 'a (1).txt', 'a (2).txt', 'a.txt'])
   })
 
-  it('marks a failing file, discards its half-written file and carries on with the rest', async () => {
+  it('writes under the final name without rename support, and removes it after a failure', async () => {
+    const out = folder([], { move: false })
+    vi.stubGlobal('fetch', vi.fn(async (href: string) => (href.endsWith('bad.txt') ? new Response('{}', { status: 500 }) : new Response(new Uint8Array([1])))))
+    const { last } = await run(out, [doc('bad.txt'), doc('ok.txt')])
+    expect([...out.files.keys()]).toEqual(['ok.txt'])
+    expect(last.get('bad.txt')).toMatchObject({ state: 'failed', reason: 'conn' })
+    expect(last.get('ok.txt')?.state).toBe('done')
+  })
+
+  it('marks a failing file, removes its temporary file and carries on with the rest', async () => {
     const out = folder([])
     vi.stubGlobal('fetch', vi.fn(async (href: string) => (href.endsWith('bad.txt') ? new Response('{}', { status: 500 }) : new Response(new Uint8Array([1])))))
-    const states = new Map<string, string>()
-    await saveToFolder(out.handle, [doc('bad.txt'), doc('ok.txt')], (file, state) => states.set(file.name, state))
-    expect(states.get('bad.txt')).toBe('failed')
-    expect(states.get('ok.txt')).toBe('done')
-    expect(out.aborted).toEqual(['bad.txt'])
+    const { last } = await run(out, [doc('bad.txt'), doc('ok.txt')])
+    expect(last.get('bad.txt')?.state).toBe('failed')
+    expect(last.get('ok.txt')?.state).toBe('done')
+    expect([...out.files.keys()]).toEqual(['ok.txt'])
+    expect(out.aborted).toEqual(['bad.txt.part'])
+  })
+
+  it('blames the folder when the write is refused', async () => {
+    const out = folder([])
+    const refusing = {
+      ...out.handle,
+      getFileHandle: async (_name: string, options?: { create: boolean }) => {
+        if (!options?.create) throw new DOMException('missing', 'NotFoundError')
+        return { move: async () => undefined, createWritable: async () => Promise.reject(new DOMException('full', 'QuotaExceededError')) }
+      },
+    } as unknown as DirectoryHandle
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1]))))
+    const last = new Map<string, FileProgress>()
+    await saveToFolder(refusing, [doc('a.txt')], (file, progress) => last.set(file.name, progress), new AbortController().signal)
+    expect(last.get('a.txt')).toMatchObject({ state: 'failed', reason: 'disk' })
+  })
+
+  it('a cancelled save leaves no half file and does not start the next one', async () => {
+    const out = folder([])
+    const controller = new AbortController()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_href: string, init?: RequestInit) => {
+        const body = new ReadableStream<Uint8Array>({
+          start(stream) {
+            stream.enqueue(new Uint8Array([1]))
+            init?.signal?.addEventListener('abort', () => stream.error(new DOMException('x', 'AbortError')))
+          },
+        })
+        queueMicrotask(() => setTimeout(() => controller.abort(), 0))
+        return new Response(body)
+      }),
+    )
+    const { last } = await run(out, [doc('a.txt'), doc('b.txt')], controller.signal)
+    expect([...out.files.keys()]).toEqual([])
+    expect(last.has('b.txt')).toBe(false)
+    expect(last.get('a.txt')?.state).toBe('saving')
   })
 })
 
