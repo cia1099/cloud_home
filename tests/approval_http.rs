@@ -496,10 +496,9 @@ fn registration_endpoint_needs_the_admin_guard_and_audits_each_change() {
     let pairs: Vec<(String, String)> = changes
         .iter()
         .map(|c| {
-            let f = c;
             (
-                f["old"].as_str().unwrap().to_string(),
-                f["new"].as_str().unwrap().to_string(),
+                c["old"].as_str().unwrap().to_string(),
+                c["new"].as_str().unwrap().to_string(),
             )
         })
         .collect();
