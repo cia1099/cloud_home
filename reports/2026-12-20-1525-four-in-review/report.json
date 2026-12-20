@@ -1,103 +1,427 @@
 {
   "kind": "weekly",
-  "cover": { "style": "c3", "icon": "check" },
+  "cover": {
+    "style": "c3",
+    "icon": "check"
+  },
   "title": {
-    "en": "Your four rc.3 answers are built and ready for you to accept",
-    "zh": "你对 rc.3 的四项回答已完成，等你验收"
+    "en": "Your four rc.3 answers are built, and v0.4.0-rc.4 is ready to push",
+    "zh": "你对 rc.3 的四项回答已完成，v0.4.0-rc.4 可以推送"
   },
   "summary": {
-    "en": "The previous session was cut off by the usage limit while the tester was writing the last browser tests. I recovered that unfinished test file, ran it (27 of 27 pass) and committed it. Then I ran every test suite myself on the merged code, and all of them pass. So four requirements are now **in review**, waiting for you to accept them. **R-117:** the Administration page has a *New Accounts* switch (Open, Needs Approval, Closed), and `REGISTRATION_MODE` is gone from `.env` (**Breaking**). **R-118:** when Administration refuses you because you are not at home, it shows the home address `http://<hostname>.local:<port>`, the IP address to use if that fails, and a QR code. Signing in over plain HTTP at home now works. **R-113:** downloads follow your rule (a folder or a total above your Settings limit makes an archive; photos go to the share sheet on a phone; Chrome and Edge save into a folder you pick). **R-111:** System Update is also in the Photos sidebar. One flaw is being fixed now: on a phone, the home address breaks at its hyphen and leaves an empty gap. After that fix I will cut `v0.4.0-rc.4` locally for you to push.",
-    "zh": "上一轮会话在测试员编写最后一批浏览器测试时，因用量上限被中断。我找回了这个未完成的测试文件，运行通过（27/27）并提交。随后我在合并后的代码上亲自跑了全部测试套件，全部通过。因此四项需求现在进入**待验收**，等你确认。**R-117：**管理页新增“新账号”开关（开放、需批准、关闭），`.env` 中的 `REGISTRATION_MODE` 已删除（**破坏性**）。**R-118：**不在家时管理页拒绝访问，同时显示家庭地址 `http://<hostname>.local:<port>`、打不开时备用的 IP 地址和二维码；在家通过普通 HTTP 登录现在可以使用。**R-113：**下载按你的规则进行（含文件夹或总大小超过设置中的上限才打包；手机上照片走分享面板；Chrome 和 Edge 存入你选的文件夹）。**R-111：**照片侧栏也有系统更新。有一个瑕疵正在修复：手机上家庭地址会在连字符处断行，并留出一块空白。修好后我会在本地打 `v0.4.0-rc.4`，由你推送。"
+    "en": "The previous session was cut off by the usage limit while the tester was writing the last browser tests. I recovered that unfinished test file, ran it (27 of 27 pass) and committed it. Then I ran every test suite myself on the merged code, and all of them pass. So four requirements are now **in review**, waiting for you to accept them. **R-117:** the Administration page has a *New Accounts* switch (Open, Needs Approval, Closed), and `REGISTRATION_MODE` is gone from `.env` (**Breaking**). **R-118:** when Administration refuses you because you are not at home, it shows the home address `http://<hostname>.local:<port>`, the IP address to use if that fails, and a QR code. Signing in over plain HTTP at home now works. **R-113:** downloads follow your rule (a folder or a total above your Settings limit makes an archive; photos go to the share sheet on a phone; Chrome and Edge save into a folder you pick). **R-111:** System Update is also in the Photos sidebar. I found one flaw in the screenshots: on a phone, the home address broke at its hyphen and left an empty gap. The frontend engineer fixed it, and I checked the fix at phone and desktop width. Then I tagged `v0.4.0-rc.4` **locally** (not pushed). To release it, run `git push origin main`, then `git push origin v0.4.0-rc.4`.",
+    "zh": "上一轮会话在测试员编写最后一批浏览器测试时，因用量上限被中断。我找回了这个未完成的测试文件，运行通过（27/27）并提交。随后我在合并后的代码上亲自跑了全部测试套件，全部通过。因此四项需求现在进入**待验收**，等你确认。**R-117：**管理页新增“新账号”开关（开放、需批准、关闭），`.env` 中的 `REGISTRATION_MODE` 已删除（**破坏性**）。**R-118：**不在家时管理页拒绝访问，同时显示家庭地址 `http://<hostname>.local:<port>`、打不开时备用的 IP 地址和二维码；在家通过普通 HTTP 登录现在可以使用。**R-113：**下载按你的规则进行（含文件夹或总大小超过设置中的上限才打包；手机上照片走分享面板；Chrome 和 Edge 存入你选的文件夹）。**R-111：**照片侧栏也有系统更新。我在截图中发现一个瑕疵：手机上家庭地址在连字符处断行，并留出一块空白。前端工程师已修复，我在手机和桌面宽度下检查过。随后我在**本地**打了 `v0.4.0-rc.4`（未推送）。发布时请执行：先 `git push origin main`，再 `git push origin v0.4.0-rc.4`。"
   },
   "chip": {
     "tone": "accent",
     "icon": "check",
-    "text": { "en": "4 requirements to review · every suite passes", "zh": "4 项需求待验收 · 全部测试套件通过" }
+    "text": {
+      "en": "4 requirements to review · v0.4.0-rc.4 tagged locally",
+      "zh": "4 项需求待验收 · 已在本地打 v0.4.0-rc.4"
+    }
   },
   "sections": [
     {
       "id": "numbers",
-      "title": { "en": "In numbers", "zh": "数字一览" },
+      "title": {
+        "en": "In numbers",
+        "zh": "数字一览"
+      },
       "component": "kpis",
       "data": {
         "items": [
-          { "label": { "en": "Backend tests", "zh": "后端测试" }, "value": "476 / 476" },
-          { "label": { "en": "Web app tests", "zh": "网页应用测试" }, "value": "521 / 521" },
-          { "label": { "en": "Browser e2e", "zh": "浏览器 e2e" }, "value": "263 / 263" },
-          { "label": { "en": "Installer e2e", "zh": "安装 e2e" }, "value": "460 / 460" },
-          { "label": { "en": "Drive setup e2e", "zh": "硬盘设置 e2e" }, "value": "126 / 126" },
-          { "label": { "en": "Moved to review", "zh": "进入待验收" }, "value": "4" }
+          {
+            "label": {
+              "en": "Backend tests",
+              "zh": "后端测试"
+            },
+            "value": "476 / 476"
+          },
+          {
+            "label": {
+              "en": "Web app tests",
+              "zh": "网页应用测试"
+            },
+            "value": "521 / 521"
+          },
+          {
+            "label": {
+              "en": "Browser e2e",
+              "zh": "浏览器 e2e"
+            },
+            "value": "263 / 263"
+          },
+          {
+            "label": {
+              "en": "Installer e2e",
+              "zh": "安装 e2e"
+            },
+            "value": "460 / 460"
+          },
+          {
+            "label": {
+              "en": "Drive setup e2e",
+              "zh": "硬盘设置 e2e"
+            },
+            "value": "126 / 126"
+          },
+          {
+            "label": {
+              "en": "Moved to review",
+              "zh": "进入待验收"
+            },
+            "value": "4"
+          }
         ]
       }
     },
     {
       "id": "shots",
-      "title": { "en": "What it looks like", "zh": "界面截图" },
+      "title": {
+        "en": "What it looks like",
+        "zh": "界面截图"
+      },
       "component": "gallery",
       "data": {
         "shots": [
-          { "src": "media/admin-new-accounts-desktop-light-en.png", "alt": { "en": "Administration page with the New Accounts switch set to Open and a warning", "zh": "管理页的新账号开关设为开放，并显示提醒" }, "title": { "en": "R-117: New Accounts switch", "zh": "R-117：新账号开关" }, "theme": "light", "language": "en", "wide": true },
-          { "src": "media/admin-new-accounts-phone-dark-en.png", "alt": { "en": "The same switch on a phone in dark mode", "zh": "手机深色模式下的同一开关" }, "title": { "en": "R-117 on a phone", "zh": "R-117 手机版" }, "theme": "dark", "language": "en" },
-          { "src": "media/refused-address-desktop-light-en.png", "alt": { "en": "Refused Administration page with the home address, the IP fallback and a QR code", "zh": "被拒绝的管理页，显示家庭地址、备用 IP 和二维码" }, "title": { "en": "R-118: open this address at home", "zh": "R-118：在家打开这个地址" }, "theme": "light", "language": "en", "wide": true },
-          { "src": "media/refused-address-desktop-light-zh-Hans.png", "alt": { "en": "The same page in Simplified Chinese", "zh": "简体中文的同一页面" }, "title": { "en": "R-118 in Chinese", "zh": "R-118 中文" }, "theme": "light", "language": "zh-Hans" },
-          { "src": "media/refused-address-phone-dark-en.png", "alt": { "en": "Phone layout: the address breaks at its hyphen and an empty gap follows (being fixed)", "zh": "手机布局：地址在连字符处断行，下方有空白（正在修复）" }, "title": { "en": "Before the fix: phone layout flaw", "zh": "修复前：手机布局瑕疵" }, "theme": "dark", "language": "en" },
-          { "src": "media/ready-sheet-phone-dark-webkit.png", "alt": { "en": "Phone (WebKit): two photos ready to save with a Share button", "zh": "手机（WebKit）：两张照片可保存，带分享按钮" }, "title": { "en": "R-113: share sheet on a phone", "zh": "R-113：手机分享面板" }, "theme": "dark", "language": "en" },
-          { "src": "media/folder-done-chromium.png", "alt": { "en": "Desktop: two files saved into a chosen folder", "zh": "桌面：两个文件已存入所选文件夹" }, "title": { "en": "R-113: saved into a folder", "zh": "R-113：存入文件夹" }, "theme": "light", "language": "en", "wide": true },
-          { "src": "media/photos-sidebar-update-dot-desktop-light-en.png", "alt": { "en": "Photos sidebar with System Update and its update dot", "zh": "照片侧栏中带更新圆点的系统更新" }, "title": { "en": "R-111: update dot in Photos", "zh": "R-111：照片中的更新圆点" }, "theme": "light", "language": "en", "wide": true }
+          {
+            "src": "media/admin-new-accounts-desktop-light-en.png",
+            "alt": {
+              "en": "Administration page with the New Accounts switch set to Open and a warning",
+              "zh": "管理页的新账号开关设为开放，并显示提醒"
+            },
+            "title": {
+              "en": "R-117: New Accounts switch",
+              "zh": "R-117：新账号开关"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/admin-new-accounts-phone-dark-en.png",
+            "alt": {
+              "en": "The same switch on a phone in dark mode",
+              "zh": "手机深色模式下的同一开关"
+            },
+            "title": {
+              "en": "R-117 on a phone",
+              "zh": "R-117 手机版"
+            },
+            "theme": "dark",
+            "language": "en"
+          },
+          {
+            "src": "media/refused-address-desktop-light-en.png",
+            "alt": {
+              "en": "Refused Administration page with the home address, the IP fallback and a QR code",
+              "zh": "被拒绝的管理页，显示家庭地址、备用 IP 和二维码"
+            },
+            "title": {
+              "en": "R-118: open this address at home",
+              "zh": "R-118：在家打开这个地址"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/refused-address-desktop-light-zh-Hans.png",
+            "alt": {
+              "en": "The same page in Simplified Chinese",
+              "zh": "简体中文的同一页面"
+            },
+            "title": {
+              "en": "R-118 in Chinese",
+              "zh": "R-118 中文"
+            },
+            "theme": "light",
+            "language": "zh-Hans"
+          },
+          {
+            "src": "media/refused-address-phone-dark-en-before.png",
+            "alt": {
+              "en": "Phone layout before the fix: the address breaks at its hyphen and an empty gap follows",
+              "zh": "修复前的手机布局：地址在连字符处断行，下方有空白"
+            },
+            "title": {
+              "en": "Phone, before the fix",
+              "zh": "手机，修复前"
+            },
+            "theme": "dark",
+            "language": "en"
+          },
+          {
+            "src": "media/refused-address-phone-dark-en-after.png",
+            "alt": {
+              "en": "Phone layout after the fix: each address on one line with its Copy button below, no gap",
+              "zh": "修复后的手机布局：每个地址占一行，复制按钮在下方，没有空白"
+            },
+            "title": {
+              "en": "Phone, after the fix",
+              "zh": "手机，修复后"
+            },
+            "theme": "dark",
+            "language": "en"
+          },
+          {
+            "src": "media/ready-sheet-phone-dark-webkit.png",
+            "alt": {
+              "en": "Phone (WebKit): two photos ready to save with a Share button",
+              "zh": "手机（WebKit）：两张照片可保存，带分享按钮"
+            },
+            "title": {
+              "en": "R-113: share sheet on a phone",
+              "zh": "R-113：手机分享面板"
+            },
+            "theme": "dark",
+            "language": "en"
+          },
+          {
+            "src": "media/folder-done-chromium.png",
+            "alt": {
+              "en": "Desktop: two files saved into a chosen folder",
+              "zh": "桌面：两个文件已存入所选文件夹"
+            },
+            "title": {
+              "en": "R-113: saved into a folder",
+              "zh": "R-113：存入文件夹"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/photos-sidebar-update-dot-desktop-light-en.png",
+            "alt": {
+              "en": "Photos sidebar with System Update and its update dot",
+              "zh": "照片侧栏中带更新圆点的系统更新"
+            },
+            "title": {
+              "en": "R-111: update dot in Photos",
+              "zh": "R-111：照片中的更新圆点"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          }
         ]
       }
     },
     {
       "id": "how",
-      "title": { "en": "How I verified it", "zh": "我如何验证" },
+      "title": {
+        "en": "How I verified it",
+        "zh": "我如何验证"
+      },
       "component": "text",
       "data": {
         "bullets": [
-          { "en": "Resumed after the usage limit: the tester's new browser test file for R-117, R-118 and R-111 was on disk but not committed. I ran it (27/27) and committed it.", "zh": "用量上限后恢复：测试员为 R-117、R-118、R-111 新写的浏览器测试文件在磁盘上但未提交。我运行通过（27/27）后提交。" },
-          { "en": "`cargo test --all-targets`: 362 unit + 89 HTTP + 18 approval + 7 share = 476 pass. In two earlier full runs, one timing-based test failed each time (a different one each time), and both pass when run alone. This is listed under risks. `cargo clippy --all-targets`: no warnings.", "zh": "`cargo test --all-targets`：362 单元 + 89 HTTP + 18 审批 + 7 分享 = 476 项通过。在此前两次完整运行中，每次都有一个依赖时间的测试失败（每次不同），单独运行都能通过。已列入风险。`cargo clippy --all-targets`：没有警告。" },
-          { "en": "Web app: `bun run test` 521/521 in 61 files, build ok, lint exit 0 with no unused-code warnings.", "zh": "网页应用：`bun run test` 61 个文件 521/521，构建成功，lint 通过，没有未使用代码的警告。" },
-          { "en": "End-to-end scripts on the real binary: browser suite 263/263 (Chromium and WebKit), installer 460/460, drive setup 126/126. `REGISTRATION_MODE` is now only mentioned where docs say it is gone. The OTA update suite is running now.", "zh": "在真实程序上的端到端脚本：浏览器套件 263/263（Chromium 与 WebKit），安装 460/460，硬盘设置 126/126。`REGISTRATION_MODE` 现在只出现在说明它已删除的文档里。OTA 更新套件正在运行。" },
-          { "en": "I looked at the screenshots myself. The pictures use a made-up address (`family-box.local`, `192.168.1.20`), so no real address of this machine is shown.", "zh": "我亲自查看了截图。截图使用虚构地址（`family-box.local`、`192.168.1.20`），不会显示本机的真实地址。" }
+          {
+            "en": "Resumed after the usage limit: the tester's new browser test file for R-117, R-118 and R-111 was on disk but not committed. I ran it (27/27) and committed it.",
+            "zh": "用量上限后恢复：测试员为 R-117、R-118、R-111 新写的浏览器测试文件在磁盘上但未提交。我运行通过（27/27）后提交。"
+          },
+          {
+            "en": "`cargo test --all-targets`: 362 unit + 89 HTTP + 18 approval + 7 share = 476 pass. In two earlier full runs, one timing-based test failed each time (a different one each time), and both pass when run alone. This is listed under risks. `cargo clippy --all-targets`: no warnings.",
+            "zh": "`cargo test --all-targets`：362 单元 + 89 HTTP + 18 审批 + 7 分享 = 476 项通过。在此前两次完整运行中，每次都有一个依赖时间的测试失败（每次不同），单独运行都能通过。已列入风险。`cargo clippy --all-targets`：没有警告。"
+          },
+          {
+            "en": "Web app: `bun run test` 521/521 in 61 files, build ok, lint exit 0 with no unused-code warnings.",
+            "zh": "网页应用：`bun run test` 61 个文件 521/521，构建成功，lint 通过，没有未使用代码的警告。"
+          },
+          {
+            "en": "End-to-end scripts on the real binary: browser suite 263/263 (Chromium and WebKit), installer 460/460, drive setup 126/126. `REGISTRATION_MODE` is now only mentioned where docs say it is gone. OTA update 100/100.",
+            "zh": "在真实程序上的端到端脚本：浏览器套件 263/263（Chromium 与 WebKit），安装 460/460，硬盘设置 126/126。`REGISTRATION_MODE` 现在只出现在说明它已删除的文档里。OTA 更新 100/100。"
+          },
+          {
+            "en": "I looked at the screenshots myself. The pictures use a made-up address (`family-box.local`, `192.168.1.20`), so no real address of this machine is shown.",
+            "zh": "我亲自查看了截图。截图使用虚构地址（`family-box.local`、`192.168.1.20`），不会显示本机的真实地址。"
+          },
+          {
+            "en": "After the phone fix (3 files, CSS and markup only): web app 521/521, build ok, the R-117/R-118 browser tests 27/27; on the release commit `cargo test --all-targets` 476/476 and clippy with no warnings.",
+            "zh": "手机修复后（3 个文件，仅 CSS 和标记）：网页应用 521/521，构建成功，R-117/R-118 浏览器测试 27/27；在发布提交上 `cargo test --all-targets` 476/476，clippy 无警告。"
+          }
         ]
       }
     },
     {
       "id": "not-verified",
-      "title": { "en": "Not checked yet, and risks", "zh": "尚未检查与风险" },
+      "title": {
+        "en": "Not checked yet, and risks",
+        "zh": "尚未检查与风险"
+      },
       "component": "callouts",
       "data": {
         "items": [
-          { "tone": "risk", "title": { "en": "Real phones", "zh": "真实手机" }, "text": { "en": "The share sheet and the folder picker were stubbed in headless Chromium and WebKit. iOS Safari and Android Chrome with 30+ photos have not been tried on a real phone. The team has no phone, so this needs your test.", "zh": "分享面板和文件夹选择在无界面的 Chromium 和 WebKit 中是模拟的。尚未在真实手机上用 30 张以上照片测试 iOS Safari 和 Android Chrome。团队没有手机，需要你来测试。" } },
-          { "tone": "risk", "title": { "en": "avahi on a real Linux box", "zh": "真实 Linux 上的 avahi" }, "text": { "en": "The installer step that installs `avahi-daemon` was tested with stubs only. The `.local` address on your Ubuntu box is the real check.", "zh": "安装 `avahi-daemon` 的步骤只用模拟环境测试过。你的 Ubuntu 设备上的 `.local` 地址才是真正的检验。" } },
-          { "tone": "risk", "title": { "en": "Two timing-sensitive backend tests", "zh": "两个对时间敏感的后端测试" }, "text": { "en": "When the full suite runs on a busy machine, a chat-notice test and a batch-delete test each failed once. Neither failure came back when I reran them. The product is not affected, but I am watching for them.", "zh": "完整套件在繁忙的机器上运行时，一个聊天通知测试和一个批量删除测试各失败过一次。重新运行后都没有再出现。产品本身不受影响，我会继续留意。" } },
-          { "tone": "info", "title": { "en": "Your own `run_dev.sh`", "zh": "你自己的 `run_dev.sh`" }, "text": { "en": "Your untracked `run_dev.sh` still sets `REGISTRATION_MODE`, which is now ignored. Remove the line when convenient; use the New Accounts switch instead.", "zh": "你未纳入版本库的 `run_dev.sh` 仍设置了 `REGISTRATION_MODE`，该值现在不再生效。方便时删掉这一行，改用新账号开关。" } }
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Real phones",
+              "zh": "真实手机"
+            },
+            "text": {
+              "en": "The share sheet and the folder picker were stubbed in headless Chromium and WebKit. iOS Safari and Android Chrome with 30+ photos have not been tried on a real phone. The team has no phone, so this needs your test.",
+              "zh": "分享面板和文件夹选择在无界面的 Chromium 和 WebKit 中是模拟的。尚未在真实手机上用 30 张以上照片测试 iOS Safari 和 Android Chrome。团队没有手机，需要你来测试。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "avahi on a real Linux box",
+              "zh": "真实 Linux 上的 avahi"
+            },
+            "text": {
+              "en": "The installer step that installs `avahi-daemon` was tested with stubs only. The `.local` address on your Ubuntu box is the real check.",
+              "zh": "安装 `avahi-daemon` 的步骤只用模拟环境测试过。你的 Ubuntu 设备上的 `.local` 地址才是真正的检验。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Two timing-sensitive backend tests",
+              "zh": "两个对时间敏感的后端测试"
+            },
+            "text": {
+              "en": "When the full suite runs on a busy machine, a chat-notice test and a batch-delete test each failed once. Neither failure came back when I reran them. The product is not affected, but I am watching for them.",
+              "zh": "完整套件在繁忙的机器上运行时，一个聊天通知测试和一个批量删除测试各失败过一次。重新运行后都没有再出现。产品本身不受影响，我会继续留意。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Your own `run_dev.sh`",
+              "zh": "你自己的 `run_dev.sh`"
+            },
+            "text": {
+              "en": "Your untracked `run_dev.sh` still sets `REGISTRATION_MODE`, which is now ignored. Remove the line when convenient; use the New Accounts switch instead.",
+              "zh": "你未纳入版本库的 `run_dev.sh` 仍设置了 `REGISTRATION_MODE`，该值现在不再生效。方便时删掉这一行，改用新账号开关。"
+            }
+          }
         ]
       }
     },
     {
       "id": "decide",
-      "title": { "en": "Needs your decision", "zh": "需要你决定" },
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你决定"
+      },
       "component": "table",
       "data": {
-        "columns": [ { "en": "Question", "zh": "问题" }, { "en": "Default in use", "zh": "当前默认" }, { "en": "My recommendation", "zh": "我的建议" } ],
+        "columns": [
+          {
+            "en": "Question",
+            "zh": "问题"
+          },
+          {
+            "en": "Default in use",
+            "zh": "当前默认"
+          },
+          {
+            "en": "My recommendation",
+            "zh": "我的建议"
+          }
+        ],
         "rows": [
-          [ { "en": "Q-R025-manager-1 · New: should people waiting for approval confirm their email first?", "zh": "Q-R025-manager-1 · 新问题：等待批准的人是否要先确认邮箱？" }, { "en": "No (nothing built)", "zh": "否（不开发）" }, { "en": "No: your approval already vouches for them, and codes cannot be delivered yet (R-022)", "zh": "否：你的批准已经能确认身份，而且验证码目前还无法发送（R-022）" } ],
-          [ { "en": "Q-R113-manager-2 · Download limit per device or per account?", "zh": "Q-R113-manager-2 · 下载上限按设备还是按账号？" }, { "en": "Per device", "zh": "按设备" }, { "en": "Per device", "zh": "按设备" } ],
-          [ { "en": "Q-R113-designer-1 · Which archive limit choices?", "zh": "Q-R113-designer-1 · 打包上限有哪些档位？" }, { "en": "250 MB, 500 MB, 1 GB, 2 GB, 5 GB", "zh": "250 MB、500 MB、1 GB、2 GB、5 GB" }, { "en": "Keep the list", "zh": "保留此列表" } ],
-          [ { "en": "Q-R117-designer-1 · Ask before switching registration to Open?", "zh": "Q-R117-designer-1 · 切换为开放注册前是否询问？" }, { "en": "No dialog, Undo toast", "zh": "不弹窗，提供撤销" }, { "en": "No dialog", "zh": "不弹窗" } ]
+          [
+            {
+              "en": "Q-R025-manager-1 · New: should people waiting for approval confirm their email first?",
+              "zh": "Q-R025-manager-1 · 新问题：等待批准的人是否要先确认邮箱？"
+            },
+            {
+              "en": "No (nothing built)",
+              "zh": "否（不开发）"
+            },
+            {
+              "en": "No: your approval already vouches for them, and codes cannot be delivered yet (R-022)",
+              "zh": "否：你的批准已经能确认身份，而且验证码目前还无法发送（R-022）"
+            }
+          ],
+          [
+            {
+              "en": "Q-R113-manager-2 · Download limit per device or per account?",
+              "zh": "Q-R113-manager-2 · 下载上限按设备还是按账号？"
+            },
+            {
+              "en": "Per device",
+              "zh": "按设备"
+            },
+            {
+              "en": "Per device",
+              "zh": "按设备"
+            }
+          ],
+          [
+            {
+              "en": "Q-R113-designer-1 · Which archive limit choices?",
+              "zh": "Q-R113-designer-1 · 打包上限有哪些档位？"
+            },
+            {
+              "en": "250 MB, 500 MB, 1 GB, 2 GB, 5 GB",
+              "zh": "250 MB、500 MB、1 GB、2 GB、5 GB"
+            },
+            {
+              "en": "Keep the list",
+              "zh": "保留此列表"
+            }
+          ],
+          [
+            {
+              "en": "Q-R117-designer-1 · Ask before switching registration to Open?",
+              "zh": "Q-R117-designer-1 · 切换为开放注册前是否询问？"
+            },
+            {
+              "en": "No dialog, Undo toast",
+              "zh": "不弹窗，提供撤销"
+            },
+            {
+              "en": "No dialog",
+              "zh": "不弹窗"
+            }
+          ]
         ]
       }
     },
-    { "id": "approvals", "title": { "en": "Waiting approvals", "zh": "待批准" }, "component": "decisions", "data": { "ids": ["A-019", "A-018", "A-014"] } },
+    {
+      "id": "approvals",
+      "title": {
+        "en": "Waiting approvals",
+        "zh": "待批准"
+      },
+      "component": "decisions",
+      "data": {
+        "ids": [
+          "A-019",
+          "A-018",
+          "A-014"
+        ]
+      }
+    },
     {
       "id": "next",
-      "title": { "en": "Next", "zh": "下一步" },
+      "title": {
+        "en": "Next",
+        "zh": "下一步"
+      },
       "component": "text",
       "data": {
         "bullets": [
-          { "en": "Merge the phone fix for the address card after I have checked it at phone width.", "zh": "在手机宽度下检查地址卡片的修复后合并。" },
-          { "en": "Cut `v0.4.0-rc.4` locally (it holds R-111, R-113, R-117 and R-118 plus a Breaking change). You push it with `git push origin main`, then `git push origin v0.4.0-rc.4`.", "zh": "在本地打 `v0.4.0-rc.4`（包含 R-111、R-113、R-117、R-118，以及一项破坏性变更）。由你推送：先 `git push origin main`，再 `git push origin v0.4.0-rc.4`。" },
-          { "en": "After that, no requirement is actionable without you: what is left waits for your answers, approvals or tests on a real box.", "zh": "此后没有不需要你参与就能推进的需求：剩下的都在等你的回答、批准，或在真实设备上的测试。" }
+          {
+            "en": "**Your move:** push `main`, then `v0.4.0-rc.4`, install it on your box with the beta channel, and try the New Accounts switch, the home address from your phone, and a multi-photo download on a real phone.",
+            "zh": "**轮到你：**先推送 `main`，再推送 `v0.4.0-rc.4`，用 beta 通道装到你的设备上，试一试新账号开关、用手机打开家庭地址，以及在真实手机上下载多张照片。"
+          },
+          {
+            "en": "**Breaking in rc.4:** `REGISTRATION_MODE` in `.env` is no longer read. After updating, choose the mode on the Administration page.",
+            "zh": "**rc.4 的破坏性变更：**不再读取 `.env` 中的 `REGISTRATION_MODE`。更新后请在管理页选择注册模式。"
+          },
+          {
+            "en": "Accept R-111, R-113, R-117 and R-118 with the Accept button when they work for you, or tell me what to change. A-019 (stable v0.4.0) now points at rc.4.",
+            "zh": "如果 R-111、R-113、R-117 和 R-118 用起来没问题，请点“验收”，否则告诉我要改什么。A-019（稳定版 v0.4.0）现在指向 rc.4。"
+          },
+          {
+            "en": "No other requirement can move without you: what is left waits for your answers, approvals or a test on a real box.",
+            "zh": "没有其他需求能在没有你参与的情况下推进：剩下的都在等你的回答、批准，或在真实设备上的测试。"
+          }
         ]
       }
     }

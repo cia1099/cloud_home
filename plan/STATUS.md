@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-20T10:00:00Z (UTC)._
+_Last updated: 2026-12-20T08:10:00Z (UTC)._
 
 ## Overall
+2026-12-20 (session 52, resumed after the usage limit): recovered the tester's uncommitted R-117/R-118/R-111 browser tests (27/27, committed 0e9fd92); all suites pass on the merged tree; R-111/R-113/R-117/R-118 to review; R-118 phone address-card fix merged (e665006). **Release: v0.4.0-rc.4 tagged LOCALLY on e927e3e (not pushed; owner pushes main, then the tag)**; 37 commits, 4 requirements since rc.3. A-019 now points at rc.4. main = agent/manager. New owner question Q-R025-manager-1 (R-025a). Nothing else actionable without the owner.
 2026-12-20 (session 51): the owner pushed v0.4.0-rc.3; release run 50567698078 succeeded and the release lists all three packages (R-116 check). Owner answered 8 questions (#121-#128): R-117 and R-118 added, R-111 and R-113 changed. Three workers running (see Active tasks).
 2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115, plus R-116). Release: v0.4.0-rc.3 tagged LOCALLY on 78eda13 (not pushed; owner pushes main, then the tag); 51 commits and 8 requirements since rc.2. Stable v0.4.0 waits for A-019 (updated to rc.3). main = agent/manager = 78eda13+.
 SPEC 2026-12-20: 82 requirements, 62 done, 12 review, 3 todo (standing process rows R-025, R-025a, R-050), 3 blocked, 2 doing (R-040 rule, R-072 brand). Tests on the tag: cargo 464 (357+85+15+7), clippy clean, ui 468/57 files, build ok, e2e_ui 222/222, e2e_update 100/100, e2e_install 416/416, e2e_drive_setup 126/126.
@@ -19,9 +20,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-118 phone fix · frontend-engineer · branch agent/R-118-phone-address · worktree (Agent isolation) · state: delegated 2026-12-20 session 52 · next: verify screenshot at 390 px, merge, then rc.4
-- Session 52 (resumed after the usage limit): recovered the tester's uncommitted e2e/ui/r117_r118.test.ts (27/27 pass), committed 0e9fd92. Manager runs on the merged tree: cargo 476 (two different timing flakes seen once each under full parallel load, then clean), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126; R-111/R-113/R-117/R-118 moved to review.
+_none_
+- Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
+- Known: manager-site questions parser only accepts numeric R ids (R025a → filed as Q-R025-manager-1 with "(R-025a)" in the title). APPROVALS "Update" bullets are not rendered on the site; put changes in What.
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
@@ -82,33 +84,33 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-20T07:30:00Z",
+  "updated": "2026-12-20T08:10:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "4 requirements to review · all suites pass · rc.4 next",
-      "zh": "4 项需求待验收 · 全部测试通过 · 下一步 rc.4"
+      "en": "v0.4.0-rc.4 tagged locally · 4 requirements to review",
+      "zh": "已在本地打 v0.4.0-rc.4 · 4 项需求待验收"
     }
   },
   "headline": {
-    "en": "Your four rc.3 answers are built and tested: the New Accounts switch (R-117), the home address with a QR code (R-118), downloads by your rule (R-113) and System Update in Photos (R-111) wait for you to accept them. One phone layout flaw is being fixed, then I cut v0.4.0-rc.4 locally.",
-    "zh": "你对 rc.3 的四项回答已完成并测试：新账号开关（R-117）、带二维码的家庭地址（R-118）、按你的规则下载（R-113）和照片中的系统更新（R-111）等你验收。一个手机布局瑕疵正在修复，修好后我在本地打 v0.4.0-rc.4。"
+    "en": "Your four rc.3 answers are built and tested: the New Accounts switch (R-117), the home address with a QR code (R-118), downloads by your rule (R-113) and System Update in Photos (R-111). v0.4.0-rc.4 is tagged locally and ready for you to push.",
+    "zh": "你对 rc.3 的四项回答已完成并测试：新账号开关（R-117）、带二维码的家庭地址（R-118）、按你的规则下载（R-113）和照片中的系统更新（R-111）。v0.4.0-rc.4 已在本地打好标签，等你推送。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.3 (2026-12-20), pushed by you and released; 37 commits and 4 requirements since. Counted from SPEC.md: 84 requirements, 62 done, 14 in review, 3 todo, 2 doing, 3 blocked. One new question (Q-R025-manager-1) and 3 approvals (stable v0.4.0 = A-019) wait for you. The previous session was interrupted by the usage limit; its unfinished test file was recovered.",
-    "zh": "最新标签：v0.4.0-rc.3（2026-12-20），已由你推送并发布；此后 37 次提交、4 项需求。按 SPEC.md 统计：84 项需求，62 项完成，14 项待验收，3 项待办，2 项进行中，3 项阻塞。一个新问题（Q-R025-manager-1）和 3 项批准（稳定版 v0.4.0 = A-019）等你处理。上一轮会话因用量上限中断，未完成的测试文件已找回。"
+    "en": "Last tag: v0.4.0-rc.4 (2026-12-20, local only, not pushed: run git push origin main, then git push origin v0.4.0-rc.4); 0 commits and 0 requirements since. Last released: v0.4.0-rc.3. Counted from SPEC.md: 84 requirements, 62 done, 14 in review, 3 todo, 2 doing, 3 blocked. One new question (Q-R025-manager-1) and 3 approvals (stable v0.4.0 = A-019, now for rc.4) wait for you. Nothing else can move without you.",
+    "zh": "最新标签：v0.4.0-rc.4（2026-12-20，仅本地，未推送：请执行 git push origin main，再 git push origin v0.4.0-rc.4）；此后 0 次提交、0 项需求。最近发布：v0.4.0-rc.3。按 SPEC.md 统计：84 项需求，62 项完成，14 项待验收，3 项待办，2 项进行中，3 项阻塞。一个新问题（Q-R025-manager-1）和 3 项批准（稳定版 v0.4.0 = A-019，现指向 rc.4）等你处理。没有你参与，其余工作无法推进。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Verified R-111/R-113/R-117/R-118 on every suite; preparing rc.4",
-        "zh": "已在全部测试套件上验证 R-111/R-113/R-117/R-118；准备 rc.4"
+        "en": "Idle · tagged v0.4.0-rc.4 locally, waiting for your push, answers and tests",
+        "zh": "空闲 · 已在本地打 v0.4.0-rc.4，等你推送、回答和测试"
       },
-      "at": "2026-12-20T07:30:00Z"
+      "at": "2026-12-20T08:10:00Z"
     },
     "backend": {
       "working": false,
@@ -119,12 +121,12 @@ The report site renders the Overview from this block. Every field is optional; w
       "at": "2026-12-20T07:30:00Z"
     },
     "frontend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-118: phone layout of the home-address card",
-        "zh": "R-118：家庭地址卡片的手机布局"
+        "en": "Idle · fixed the phone layout of the home-address card (R-118)",
+        "zh": "空闲 · 已修复家庭地址卡片的手机布局（R-118）"
       },
-      "at": "2026-12-20T07:30:00Z"
+      "at": "2026-12-20T08:10:00Z"
     },
     "designer": {
       "working": false,
@@ -151,8 +153,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.4.0-rc.3 released 2026-12-20 (run 50567698078): 3 of 3 packages, install and drive-setup scripts, signed manifest; stable v0.4.0 waits for A-019",
-        "zh": "v0.4.0-rc.3 于 2026-12-20 发布（运行 50567698078）：3/3 安装包、安装和硬盘设置脚本、签名清单；稳定版 v0.4.0 等待 A-019"
+        "en": "v0.4.0-rc.4 tagged locally on e927e3e (not pushed); last released v0.4.0-rc.3 (run 50567698078, 3 of 3 packages); stable v0.4.0 waits for A-019",
+        "zh": "v0.4.0-rc.4 已在本地打在 e927e3e（未推送）；最近发布 v0.4.0-rc.3（运行 50567698078，3/3 安装包）；稳定版 v0.4.0 等待 A-019"
       }
     },
     {
@@ -184,8 +186,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_install 460/460, e2e_drive_setup 126/126, e2e_update running, 2026-12-20",
-        "zh": "e2e_install 460/460、e2e_drive_setup 126/126、e2e_update 运行中，2026-12-20"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-20",
+        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-20"
       }
     },
     {
