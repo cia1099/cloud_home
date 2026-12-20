@@ -16,8 +16,8 @@ type Panel =
 
 /**
  * Several files from one tap (R-113). A phone hands images and videos to the share sheet (iOS offers Save to Photos);
- * Chrome and Edge on a computer write them into a folder the person picks; everything else goes as one ZIP when the
- * caller can make one (`onZip`), else one download after another. Those are then listed, each with a button that starts
+ * Chrome and Edge on a computer write them into a folder the person picks; everything else goes one download after
+ * another. The folder dialog offers a ZIP instead when the caller can make one (`onZip`). Those are then listed, each with a button that starts
  * it again from a tap (a tap is always allowed), because the page cannot tell whether the browser let a download through.
  */
 export function useSaveFiles() {
@@ -77,7 +77,6 @@ export function useSaveFiles() {
     async (files: readonly SeparateFile[], onZip?: () => void) => {
       const plan = planSave(files)
       if (plan === 'separate') {
-        if (onZip) return zip(onZip)
         setPanel({ kind: 'separate', files })
         return downloadSeparately(files)
       }
@@ -92,12 +91,8 @@ export function useSaveFiles() {
         })
       } catch {
         if (controller.signal.aborted) return
-        setPanel(null)
-        if (onZip) zip(onZip)
-        else {
-          setPanel({ kind: 'separate', files })
-          void downloadSeparately(files)
-        }
+        setPanel({ kind: 'separate', files })
+        void downloadSeparately(files)
         return
       }
       if (controller.signal.aborted) return
@@ -115,7 +110,7 @@ export function useSaveFiles() {
         void downloadSeparately(files)
       }
     },
-    [tn, toast, zip],
+    [tn, toast],
   )
 
   const share = (files: File[]) =>

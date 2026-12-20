@@ -85,16 +85,6 @@ describe('useSaveFiles on a phone', () => {
     expect(share).not.toHaveBeenCalled()
   })
 
-  it('makes the ZIP instead, with a toast, when the sheet cannot take the files and the page can pack them', async () => {
-    vi.stubGlobal('navigator', { share, canShare: () => false })
-    const zip = vi.fn()
-    show(photos, zip)
-    fireEvent.click(screen.getByText('go'))
-    await waitFor(() => expect(zip).toHaveBeenCalledTimes(1))
-    expect(toasts).toEqual(['Your ZIP download has started.'])
-    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
-  })
-
   it('shows the Preparing sheet with progress and Cancel, then drops the files on Cancel', async () => {
     let release: () => void = () => undefined
     vi.stubGlobal(

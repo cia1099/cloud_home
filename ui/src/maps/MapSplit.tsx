@@ -265,7 +265,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
     // A photo whose details are not loaded has no known size: the archive is the safe way.
     if (picked.length < selection.size || planDownload(picked) === 'archive') setDownloading(true)
     else if (single) downloadFile(single)
-    else saver.start(picked.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)))
+    else saver.start(picked.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)), () => void downloadSelection('zip'))
   }
   const downloadSelection = async (format: ArchiveFormat) => {
     const { finished } = await downloadArchive([...selection], format, PHOTOS_FOLDER)

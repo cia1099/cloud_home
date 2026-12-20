@@ -299,7 +299,7 @@ export function FilesPage() {
   const startDownload = (targets: readonly FileItem[]) => {
     if (planDownload(targets) === 'archive') setDialog('download')
     else if (targets.length === 1) downloadFile(targets[0].id)
-    else saver.start(targets.map((item) => ownFile(item.id, item.name, item.mime_type, item.size_bytes)))
+    else saver.start(targets.map((item) => ownFile(item.id, item.name, item.mime_type, item.size_bytes)), () => void downloadSelection('zip'))
   }
 
   const downloadSelection = async (format: ArchiveFormat) => {
