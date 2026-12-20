@@ -23,8 +23,8 @@ describe('Administration when the box refuses the caller', () => {
     const harness = show({ state: 'remote', clientIp: '203.0.113.24' })
     expect(screen.getByRole('heading', { name: 'Administration isn’t available from here' })).toBeTruthy()
     expect(screen.getByText('Cloud Home sees this connection as 203.0.113.24.')).toBeTruthy()
-    const help = screen.getByRole('link', { name: 'Open Setup Help' })
-    expect(help.getAttribute('href')).toMatch(/\/wiki\/Setup$/)
+    const help = screen.getByRole('link', { name: /Open Setup Help/ })
+    expect(help.getAttribute('href')).toBe('https://report.cia1099.cloudns.ch/setup/install/')
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
     expect(harness.admin.recheck).toHaveBeenCalled()
     expect(screen.queryByText('Couldn’t load the members')).toBeNull()
@@ -34,7 +34,7 @@ describe('Administration when the box refuses the caller', () => {
     show({ state: 'disabled' })
     expect(screen.getByRole('heading', { name: 'Administration is turned off' })).toBeTruthy()
     expect(screen.getByText('ADMIN_PASSWORD=…')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open Setup Help' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Open Setup Help/ })).toBeTruthy()
   })
 
   it('asks for the password when it is needed, and unlocks with it', async () => {

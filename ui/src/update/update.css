@@ -135,8 +135,24 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-state .au-tile { width: 64px; height: 64px; border-radius: 18px; }
 .au-state form { width: 100%; text-align: start; }
 .au-tg { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.au-home { width: min(600px, 100%); background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; text-align: start; margin-top: 8px; }
+.state:has(.au-home) { max-width: 640px; }
+.au-home .btn { margin-top: 0; }
+.au-home h3 { font-size: 19px; font-weight: 700; letter-spacing: -.016em; margin-bottom: 14px; text-wrap: balance; }
+.au-home-tx { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.au-addr { display: grid; gap: 4px; }
+.au-addr .k { font-size: 13px; color: var(--text-2); }
+.au-addr .v { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.au-addr code { font-family: var(--mono); font-size: 15px; font-weight: 600; user-select: all; overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.au-addr.main code { font-size: 17px; }
+.au-qr { width: 164px; height: 164px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line-strong); align-self: start; }
+.au-qr .qr { width: 100%; height: 100%; fill: #000; }
 @media (max-width: 899px) { .au-row { grid-template-columns: 40px minmax(0, 1fr) 190px auto; } }
 @media (max-width: 699px) {
+  .au-home { grid-template-columns: 1fr; padding: 18px; }
+  .au-addr code, .au-addr.main code { font-size: 14px; }
+  .au-tg .btn { width: 100%; justify-content: center; }
+  .au-qr { justify-self: center; width: 188px; height: 188px; order: 2; }
   .au-leg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .au-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 12px 4px 12px 12px; }
   .au-row .au-mb { grid-column: 2 / -1; grid-row: 2; }
