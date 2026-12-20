@@ -267,7 +267,7 @@ pub async fn get_registration(
     params(("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）")),
     responses(
         (status = 200, description = "已保存的模式", body = ApiResponse<RegistrationSettings>),
-        (status = 400, description = "mode 不是 open | approval | closed", body = ErrorResponse),
+        (status = 422, description = "mode 缺失或不是 open | approval | closed（`INVALID_BODY`）", body = ErrorResponse),
         (status = 401, description = "口令缺失或错误", body = ErrorResponse),
         (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
         (status = 404, description = "未配置 ADMIN_PASSWORD，功能未启用", body = ErrorResponse),

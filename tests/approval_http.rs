@@ -395,6 +395,125 @@ fn soft_deleted_rows_keep_the_table_non_empty_for_bootstrap() {
     assert_eq!(again.status, 202, "只剩软删除行时也不是空表，不得再引导");
 }
 
+// ---- R-117：注册模式只存数据库 ----
+
+fn mode_of(srv: &Server) -> String {
+    let r = srv.admin("GET", "/admin/registration", None);
+    assert_eq!(r.status, 200, "{}", r.body);
+    r.body["data"]["mode"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn fresh_box_is_open_and_the_first_account_pins_approval() {
+    let srv = Server::start_fresh();
+    assert_eq!(mode_of(&srv), "open");
+
+    // 首个账户（甚至来自公网）在空盒子上直接启用并拿到令牌，且同一事务把模式固化为 approval。
+    let first = srv.register("Owner", "owner@home.test", Some(REMOTE));
+    assert_eq!(first.status, 201);
+    assert!(first.body["data"]["token"].is_string());
+    assert_eq!(srv.user("owner@home.test")["approval_decided_by"], "open");
+    assert_eq!(mode_of(&srv), "approval");
+
+    let second = srv.register("Guest", "guest@home.test", None);
+    assert_eq!(second.status, 202);
+    assert!(!second.body.to_string().contains("token"));
+}
+
+#[test]
+fn box_with_accounts_and_no_stored_mode_is_approval_after_an_update() {
+    let srv = Server::start_fresh();
+    assert_eq!(srv.register("Owner", "owner@home.test", None).status, 201);
+    // 造出「升级前的旧盒子」：账户在、库里没有注册模式。
+    let dir = srv.stop();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        let db = sqlx::SqlitePool::connect(&format!("sqlite://{}", db_file(&dir).display()))
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM app_settings")
+            .execute(&db)
+            .await
+            .unwrap();
+        db.close().await;
+    });
+    let srv = Server::start_in(dir, &[]);
+    assert_eq!(mode_of(&srv), "approval", "已有账户的盒子不能被意外放开");
+    let r = srv.register("Late", "late@home.test", None);
+    assert_eq!(r.status, 202);
+}
+
+#[test]
+fn registration_endpoint_needs_the_admin_guard_and_audits_each_change() {
+    let srv = server_with_owner();
+    let put = |headers: &[(&str, &str)], mode: &str| {
+        srv.call(
+            "PUT",
+            "/admin/registration",
+            headers,
+            Some(&json!({"mode": mode})),
+        )
+    };
+    assert_eq!(put(&[], "closed").status, 401);
+    assert_eq!(put(&[("X-Admin-Password", "wrong")], "closed").status, 401);
+    let remote = put(
+        &[("X-Admin-Password", ADMIN_PW), ("X-Forwarded-For", REMOTE)],
+        "closed",
+    );
+    assert_eq!(remote.status, 403);
+    assert_eq!(mode_of(&srv), "approval", "被拒绝的请求不得改模式");
+    assert_eq!(
+        srv.admin("PUT", "/admin/registration", Some(&json!({"mode": "x"})))
+            .status,
+        422
+    );
+
+    assert_eq!(
+        srv.admin("PUT", "/admin/registration", Some(&json!({"mode": "open"})))
+            .status,
+        200
+    );
+    assert_eq!(mode_of(&srv), "open");
+    assert_eq!(srv.register("Guest", "guest@home.test", None).status, 201);
+    assert_eq!(
+        srv.admin(
+            "PUT",
+            "/admin/registration",
+            Some(&json!({"mode": "closed"}))
+        )
+        .status,
+        200
+    );
+    assert_eq!(srv.register("Late", "late@home.test", None).status, 403);
+
+    std::thread::sleep(Duration::from_millis(300));
+    let changes: Vec<Value> = srv
+        .log_text()
+        .lines()
+        .filter(|l| l.contains("\"event\":\"admin.registration_mode\""))
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let pairs: Vec<(String, String)> = changes
+        .iter()
+        .map(|c| {
+            let f = c;
+            (
+                f["old"].as_str().unwrap().to_string(),
+                f["new"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    // approval（测试设定）→ open → closed；被拒绝的请求不产生审计。
+    assert!(
+        pairs.contains(&("approval".into(), "open".into())),
+        "{pairs:?}"
+    );
+    assert!(
+        pairs.contains(&("open".into(), "closed".into())),
+        "{pairs:?}"
+    );
+}
+
 // ---- 验收 3：pending / rejected 拿不到也用不了令牌 ----
 
 #[test]

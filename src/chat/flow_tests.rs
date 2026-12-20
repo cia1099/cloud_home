@@ -1578,3 +1578,21 @@ async fn member_link_is_unavailable_without_a_provider() {
     let s = svc.member_status(&alice.id).await.unwrap();
     assert!(!s.configured && !s.linked);
 }
+
+#[tokio::test]
+async fn registration_mode_change_is_sent_to_every_paired_admin() {
+    let h = harness().await;
+    pair(&h, "1").await;
+    pair(&h, "2").await;
+    let before = h.fake.sent().len();
+
+    h.svc.notify_registration_mode("approval", "closed").await;
+    h.svc.deliver_due().await;
+
+    let sent = h.fake.sent();
+    assert_eq!(sent.len(), before + 2, "每位管理员一条");
+    for (_, msg, _) in &sent[before..] {
+        assert_eq!(msg.text, "Registration mode changed: approval -> closed");
+        assert!(msg.buttons.is_empty(), "纯通知，不带按钮");
+    }
+}
