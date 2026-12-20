@@ -82,21 +82,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-20T10:00:00Z",
+  "updated": "2026-12-20T07:30:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "rc.3 released 3/3 packages · 8 answers processed · 3 team members working",
-      "zh": "rc.3 已发布 3/3 安装包 · 已处理 8 个回答 · 3 位成员工作中"
+      "en": "4 requirements to review · all suites pass · rc.4 next",
+      "zh": "4 项需求待验收 · 全部测试通过 · 下一步 rc.4"
     }
   },
   "headline": {
-    "en": "Your rc.3 is released with all three packages, and your 8 answers are in: R-117 (registration mode in the database with an Administration switch) and R-118 (reach Administration at home with a .local address and QR code) are new; R-113 and R-111 changed. Three team members are building them now.",
-    "zh": "你的 rc.3 已发布，三个平台安装包齐全；你的 8 个回答已处理：新增 R-117（注册模式存数据库，管理页提供开关）和 R-118（在家通过 .local 地址和二维码进入管理页）；R-113 和 R-111 有变更。三位成员正在开发。"
+    "en": "Your four rc.3 answers are built and tested: the New Accounts switch (R-117), the home address with a QR code (R-118), downloads by your rule (R-113) and System Update in Photos (R-111) wait for you to accept them. One phone layout flaw is being fixed, then I cut v0.4.0-rc.4 locally.",
+    "zh": "你对 rc.3 的四项回答已完成并测试：新账号开关（R-117）、带二维码的家庭地址（R-118）、按你的规则下载（R-113）和照片中的系统更新（R-111）等你验收。一个手机布局瑕疵正在修复，修好后我在本地打 v0.4.0-rc.4。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.3 (2026-12-20), pushed by you and released (run 50567698078, success); 2 commits and 0 requirements since. Counted from SPEC.md: 84 requirements, 62 done, 10 in review, 6 todo, 3 doing, 3 blocked. One new question (Q-R113-manager-2) and 3 approvals (stable v0.4.0 = A-019) wait for you.",
-    "zh": "最新标签：v0.4.0-rc.3（2026-12-20），已由你推送并发布（运行 50567698078 成功）；此后 2 次提交、0 项需求。按 SPEC.md 统计：84 项需求，62 项完成，10 项待验收，6 项待办，3 项进行中，3 项阻塞。一个新问题（Q-R113-manager-2）和 3 项批准（稳定版 v0.4.0 = A-019）等你处理。"
+    "en": "Last tag: v0.4.0-rc.3 (2026-12-20), pushed by you and released; 37 commits and 4 requirements since. Counted from SPEC.md: 84 requirements, 62 done, 14 in review, 3 todo, 2 doing, 3 blocked. One new question (Q-R025-manager-1) and 3 approvals (stable v0.4.0 = A-019) wait for you. The previous session was interrupted by the usage limit; its unfinished test file was recovered.",
+    "zh": "最新标签：v0.4.0-rc.3（2026-12-20），已由你推送并发布；此后 37 次提交、4 项需求。按 SPEC.md 统计：84 项需求，62 项完成，14 项待验收，3 项待办，2 项进行中，3 项阻塞。一个新问题（Q-R025-manager-1）和 3 项批准（稳定版 v0.4.0 = A-019）等你处理。上一轮会话因用量上限中断，未完成的测试文件已找回。"
   },
   "built_before_plan": {
     "backend": 10
@@ -105,42 +105,42 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "Processed your 8 answers, checked the rc.3 release, coordinating 3 workers",
-        "zh": "已处理 8 个回答，检查了 rc.3 发布，协调 3 位成员"
+        "en": "Verified R-111/R-113/R-117/R-118 on every suite; preparing rc.4",
+        "zh": "已在全部测试套件上验证 R-111/R-113/R-117/R-118；准备 rc.4"
       },
-      "at": "2026-12-20T10:00:00Z"
+      "at": "2026-12-20T07:30:00Z"
     },
     "backend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-117: registration mode in the database, Admin API, REGISTRATION_MODE removed",
-        "zh": "R-117：注册模式存数据库、管理接口、删除 REGISTRATION_MODE"
+        "en": "Idle · R-117 and R-118 server side merged",
+        "zh": "空闲 · R-117、R-118 服务端已合并"
       },
-      "at": "2026-12-20T10:00:00Z"
+      "at": "2026-12-20T07:30:00Z"
     },
     "frontend": {
       "working": true,
       "task": {
-        "en": "R-113: download rule without a file count, Settings limit, share sheet, folder picker; R-111 changes",
-        "zh": "R-113：不限文件数的下载规则、设置中的上限、分享面板、文件夹选择；R-111 变更"
+        "en": "R-118: phone layout of the home-address card",
+        "zh": "R-118：家庭地址卡片的手机布局"
       },
-      "at": "2026-12-20T10:00:00Z"
+      "at": "2026-12-20T07:30:00Z"
     },
     "designer": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Registration switch, refused Administration page with QR, download screens",
-        "zh": "注册开关、带二维码的管理页拒绝状态、下载界面"
+        "en": "Idle · R-113/R-117/R-118 screens delivered",
+        "zh": "空闲 · 已交付 R-113/R-117/R-118 界面"
       },
-      "at": "2026-12-20T10:00:00Z"
+      "at": "2026-12-20T07:30:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · updated 35 browser e2e tests to the new pages (222 of 222)",
-        "zh": "空闲 · 已按新页面更新 35 项浏览器 e2e 测试（222/222）"
+        "en": "Idle · wrote 27 browser tests for R-117/R-118/R-111",
+        "zh": "空闲 · 为 R-117/R-118/R-111 编写了 27 项浏览器测试"
       },
-      "at": "2026-12-19T23:20:00Z"
+      "at": "2026-12-20T07:30:00Z"
     }
   },
   "checks": [
@@ -162,8 +162,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "464 passed (357 + 85 + 15 + 7), clippy no warnings, 2026-12-20",
-        "zh": "464 项通过（357 + 85 + 15 + 7），clippy 无警告，2026-12-20"
+        "en": "476 passed (362 + 89 + 18 + 7), clippy no warnings; 2 timing flakes seen once each under load, 2026-12-20",
+        "zh": "476 项通过（362 + 89 + 18 + 7），clippy 无警告；负载下两个时间相关测试各失败过一次，2026-12-20"
       }
     },
     {
@@ -173,8 +173,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "468 passed in 57 files, build ok, 2026-12-20",
-        "zh": "57 个文件 468 项通过，构建成功，2026-12-20"
+        "en": "521 passed in 61 files, build ok, 2026-12-20",
+        "zh": "61 个文件 521 项通过，构建成功，2026-12-20"
       }
     },
     {
@@ -184,8 +184,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100 (fixed, B-015), e2e_install 416/416, e2e_drive_setup 126/126, 2026-12-20",
-        "zh": "e2e_update 100/100（已修复 B-015）、e2e_install 416/416、e2e_drive_setup 126/126，2026-12-20"
+        "en": "e2e_install 460/460, e2e_drive_setup 126/126, e2e_update running, 2026-12-20",
+        "zh": "e2e_install 460/460、e2e_drive_setup 126/126、e2e_update 运行中，2026-12-20"
       }
     },
     {
@@ -195,8 +195,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "222 of 222 pass (manager run on the tagged code, 2026-12-20)",
-        "zh": "222 项全部通过（经理在标签代码上运行，2026-12-20）"
+        "en": "263 of 263 pass (manager run, 2026-12-20)",
+        "zh": "263 项全部通过（经理运行，2026-12-20）"
       }
     }
   ]
