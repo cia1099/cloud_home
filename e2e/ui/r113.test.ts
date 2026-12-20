@@ -3,17 +3,21 @@
 // through the archive dialog. The file sizes of the "big" folders are faked in the folder listing the page receives (the
 // bytes on disk stay a few bytes), so the limit is tested at its exact edge without writing a gigabyte. Desktop Chromium
 // would open a native folder picker (showDirectoryPicker) for several files, which a test cannot answer, so it is removed
-// there; the picker, share sheet and Settings row are covered by the unit tests.
+// there. The share sheet and the folder picker are stubbed in the page (a recording navigator.share, an in-memory folder
+// handle) because a test cannot answer the native ones; the Settings limit is changed through the real Settings row.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Download, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
 import { shot } from './media'
-import { api, folder, register, upload, type Account } from './photos_data'
+import { gradientPng } from './png'
+import { folder, register, upload, type Account } from './photos_data'
 
 const t = (key: MessageKey, params?: Record<string, string | number>) => translate('en', key, params)
 const GB = 1000 ** 3
+const MB = 1000 ** 2
+const PNG = gradientPng(48, 32)
 
 let server: Server
 let alice: Account
@@ -51,6 +55,16 @@ beforeAll(async () => {
     { name: 'e2.txt', text: 'the other half and a byte' },
   ])
   fakeSizes.set('JustAbove', [GB / 2, GB / 2 + 1]) // 1 GB + 1 byte: an archive
+  await filesIn('Midsize', [
+    { name: 'm1.txt', text: 'one hundred and fifty megabytes' },
+    { name: 'm2.txt', text: 'and another hundred and fifty' },
+  ])
+  fakeSizes.set('Midsize', [150 * MB, 150 * MB]) // 300 MB: separate files by default, an archive once the limit is 250 MB
+  folders.set('Pics', await folder(server.url, alice, 'Pics'))
+  for (const name of ['p1.png', 'p2.png']) await upload(server.url, alice, name, PNG, 'image/png', folders.get('Pics')!)
+  folders.set('PicAndText', await folder(server.url, alice, 'PicAndText'))
+  await upload(server.url, alice, 'q1.png', PNG, 'image/png', folders.get('PicAndText')!)
+  await upload(server.url, alice, 'q2.txt', Buffer.from('a text file stops the share sheet'), 'text/plain', folders.get('PicAndText')!)
   for (const engine of ENGINES) browsers.set(engine, await launch(engine))
 }, 120_000)
 
@@ -69,7 +83,7 @@ interface Opened {
 }
 
 /** A signed-in page on the folder; `fake` lists the sizes the folder listing should claim for its files, in name order. */
-async function openFolder(engine: Engine, name: string, o: { phone?: boolean; scheme?: 'light' | 'dark' } = {}): Promise<Opened> {
+async function openFolder<A>(engine: Engine, name: string, o: { phone?: boolean; scheme?: 'light' | 'dark'; stub?: { script: (arg: A) => void; arg: A } } = {}): Promise<Opened> {
   const ctx = await browsers.get(engine)!.newContext({
     locale: 'en-US',
     colorScheme: o.scheme ?? 'light',
@@ -79,6 +93,7 @@ async function openFolder(engine: Engine, name: string, o: { phone?: boolean; sc
   })
   ctx.setDefaultTimeout(15_000)
   await ctx.addInitScript(() => Reflect.deleteProperty(window, 'showDirectoryPicker'))
+  if (o.stub) await ctx.addInitScript(o.stub.script, o.stub.arg)
   contexts.push(ctx)
   expect((await ctx.request.post(`${server.url}/api/v1/auth/login`, { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
   const sizes = fakeSizes.get(name)
@@ -218,4 +233,239 @@ describe('the archive path still delivers (WebKit saves through a blob)', () => 
     expect(o.archiveRequests).toHaveLength(1)
     expect((JSON.parse(o.archiveRequests[0]) as { ids: string[]; format: string }).ids).toHaveLength(2)
   })
+})
+
+describe('the limit from Settings decides (Chromium and WebKit)', () => {
+  for (const engine of ENGINES) {
+    test(`${engine}: 300 MB in two files go one by one at 1 GB, and become an archive after the limit is set to 250 MB`, async () => {
+      const mode: Mode = { engine, phone: false }
+      const o = await openFolder(engine, 'Midsize')
+      await pick(o.page, ['m1.txt', 'm2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      expect(await waitDownloads(o, 2)).toEqual(['m1.txt', 'm2.txt'])
+      expect(await o.page.getByText(t('download.summary.other', { n: 2 })).count()).toBe(0)
+
+      await o.page.goto(`${server.url}/settings`)
+      await o.page.getByRole('heading', { name: t('st.dl.title') }).waitFor()
+      const select = o.page.getByLabel(t('st.dl.limit'))
+      expect(await select.inputValue()).toBe(String(GB))
+      await shot(o.page, `settings-downloads-${engine}`, engine === 'chromium' ? 'r113' : 'r113-webkit')
+      await select.selectOption({ value: String(250 * MB) })
+      await o.page.getByText(t('st.saved'), { exact: true }).waitFor()
+      expect(await o.page.evaluate(() => localStorage.getItem('download.limit'))).toBe(String(250 * MB))
+
+      await o.page.goto(`${server.url}/files/${folders.get('Midsize')}`)
+      const before = o.downloads.length
+      await pick(o.page, ['m1.txt', 'm2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      await o.page.getByText(t('download.summary.other', { n: 2 })).waitFor()
+      await Bun.sleep(1500)
+      expect(o.downloads).toHaveLength(before)
+      expect(o.archiveRequests).toEqual([])
+    })
+  }
+})
+
+interface ShareStub {
+  /** `share` rejects with this error name on its first call (a tap that expired while the files were fetched). */
+  firstCallFails?: string
+}
+
+/** Page script: a phone that can share files. Records every call in `window.shared` with what the File objects hold. */
+function stubShare(arg: ShareStub): void {
+  const calls: { names: string[]; types: string[]; sizes: number[] }[] = []
+  Reflect.set(window, 'shared', calls)
+  Reflect.set(window, 'canShareAsked', [] as string[][])
+  Object.defineProperty(navigator, 'canShare', {
+    configurable: true,
+    value: (data: { files?: File[] }) => {
+      ;(Reflect.get(window, 'canShareAsked') as string[][]).push((data.files ?? []).map((f) => f.type))
+      return (data.files ?? []).length > 0
+    },
+  })
+  let first = true
+  Object.defineProperty(navigator, 'share', {
+    configurable: true,
+    value: (data: { files?: File[] }) => {
+      const files = data.files ?? []
+      if (first && arg.firstCallFails) {
+        first = false
+        return Promise.reject(new DOMException('expired', arg.firstCallFails))
+      }
+      first = false
+      calls.push({ names: files.map((f) => f.name), types: files.map((f) => f.type), sizes: files.map((f) => f.size) })
+      return Promise.resolve()
+    },
+  })
+}
+
+const sharedCalls = (page: Page) => page.evaluate(() => Reflect.get(window, 'shared') as { names: string[]; types: string[]; sizes: number[] }[])
+
+describe('phone: photos go through the share sheet (stubbed navigator.share and canShare)', () => {
+  for (const engine of ENGINES) {
+    const mode: Mode = { engine, phone: true }
+    test(`${engine}: two photos are handed to navigator.share as File objects, nothing is downloaded, a toast confirms`, async () => {
+      const o = await openFolder<ShareStub>(engine, 'Pics', { phone: true, stub: { script: stubShare, arg: {} } })
+      // the stub only means something when the page really treats this as a phone
+      expect(await o.page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)).toBe(true)
+      await pick(o.page, ['p1.png', 'p2.png'], mode)
+      await press(downloadButton(o.page), mode)
+      await o.page.getByText(t('download.shared.other', { n: 2 })).waitFor()
+      expect(await sharedCalls(o.page)).toEqual([{ names: ['p1.png', 'p2.png'], types: ['image/png', 'image/png'], sizes: [PNG.length, PNG.length] }])
+      await Bun.sleep(1000)
+      expect(o.downloads).toEqual([])
+      expect(o.archiveRequests).toEqual([])
+    })
+
+    test(`${engine}: when the first share is refused for lack of a fresh tap, the Ready sheet appears and its Share button shares the same files`, async () => {
+      const o = await openFolder<ShareStub>(engine, 'Pics', { phone: true, scheme: 'dark', stub: { script: stubShare, arg: { firstCallFails: 'NotAllowedError' } } })
+      await pick(o.page, ['p1.png', 'p2.png'], mode)
+      await press(downloadButton(o.page), mode)
+      const sheet = o.page.getByRole('dialog', { name: t('download.ready.title.other', { n: 2 }) })
+      await sheet.waitFor()
+      expect(await sharedCalls(o.page)).toEqual([])
+      await shot(o.page, `ready-sheet-phone-dark-${engine}`, engine === 'chromium' ? 'r113' : 'r113-webkit')
+      await press(sheet.getByRole('button', { name: t('download.ready.share') }), mode)
+      await o.page.getByText(t('download.shared.other', { n: 2 })).waitFor()
+      await sheet.waitFor({ state: 'hidden' })
+      expect(await sharedCalls(o.page)).toEqual([{ names: ['p1.png', 'p2.png'], types: ['image/png', 'image/png'], sizes: [PNG.length, PNG.length] }])
+      expect(o.downloads).toEqual([])
+    })
+
+    test(`${engine}: closing the share sheet (AbortError) is the person's choice: no download, no error`, async () => {
+      const o = await openFolder<ShareStub>(engine, 'Pics', { phone: true, stub: { script: stubShare, arg: { firstCallFails: 'AbortError' } } })
+      await pick(o.page, ['p1.png', 'p2.png'], mode)
+      await press(downloadButton(o.page), mode)
+      await o.page.getByRole('dialog').waitFor({ state: 'hidden' })
+      await Bun.sleep(1500)
+      expect(o.downloads).toEqual([])
+      expect(await o.page.getByText(t('download.shared.other', { n: 2 })).count()).toBe(0)
+    })
+
+    test(`${engine}: a text file in the selection keeps the share sheet closed: files go one by one`, async () => {
+      const o = await openFolder<ShareStub>(engine, 'PicAndText', { phone: true, stub: { script: stubShare, arg: {} } })
+      await pick(o.page, ['q1.png', 'q2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      expect(await waitDownloads(o, 2)).toEqual(['q1.png', 'q2.txt'])
+      expect(await sharedCalls(o.page)).toEqual([])
+    })
+  }
+})
+
+interface PickerStub {
+  /** Files the folder already holds. */
+  existing: string[]
+  /** Names whose first write fails with a DOMException (the folder refuses the bytes); `window.refuse.clear()` lets them through. */
+  refuse: string[]
+}
+
+/** Page script: `showDirectoryPicker` answers with an in-memory folder named "Fake Folder"; its content is `window.folder` (name to text). */
+function stubPicker(arg: PickerStub): void {
+  const files = new Map<string, Uint8Array>(arg.existing.map((name) => [name, new TextEncoder().encode('already here')]))
+  const refuse = new Set(arg.refuse)
+  Reflect.set(window, 'folder', files)
+  Reflect.set(window, 'refuse', refuse)
+  Reflect.set(window, 'pickerAsked', 0)
+  const handle = (name: string) => ({
+    createWritable: () => {
+      const parts: Uint8Array[] = []
+      return Promise.resolve(
+        new WritableStream<Uint8Array>({
+          write(chunk) {
+            if (refuse.has(name.replace(/\.part$/, ''))) throw new DOMException('disk refused', 'NotAllowedError')
+            parts.push(chunk)
+          },
+          close() {
+            const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+            let at = 0
+            for (const p of parts) (all.set(p, at), (at += p.length))
+            files.set(name, all)
+          },
+        }),
+      )
+    },
+    move: (to: string) => {
+      files.set(to, files.get(name) ?? new Uint8Array())
+      files.delete(name)
+      return Promise.resolve()
+    },
+  })
+  const directory = {
+    name: 'Fake Folder',
+    getFileHandle: (name: string, options?: { create: boolean }) => {
+      if (!files.has(name)) {
+        if (!options?.create) return Promise.reject(new DOMException('missing', 'NotFoundError'))
+        files.set(name, new Uint8Array())
+      }
+      return Promise.resolve(handle(name))
+    },
+    removeEntry: (name: string) => {
+      files.delete(name)
+      return Promise.resolve()
+    },
+  }
+  Reflect.set(window, 'showDirectoryPicker', () => {
+    Reflect.set(window, 'pickerAsked', (Reflect.get(window, 'pickerAsked') as number) + 1)
+    return Promise.resolve(directory)
+  })
+}
+
+const savedFolder = (page: Page) =>
+  page.evaluate(() => Object.fromEntries([...(Reflect.get(window, 'folder') as Map<string, Uint8Array>)].map(([name, bytes]) => [name, new TextDecoder().decode(bytes)])))
+
+describe('desktop: several files are saved into a folder the person picks (stubbed showDirectoryPicker, in-memory folder)', () => {
+  for (const engine of ENGINES) {
+    const mode: Mode = { engine, phone: false }
+    const open = (refuse: string[] = [], existing: string[] = []) => openFolder<PickerStub>(engine, 'Pair', { stub: { script: stubPicker, arg: { existing, refuse } } })
+    const pickDialog = (page: Page) => page.getByRole('dialog', { name: t('download.pick.title.other', { n: 2 }) })
+
+    test(`${engine}: Download offers the folder, picking saves every file with its content, the done state names the folder and no temporary name is left`, async () => {
+      const o = await open()
+      await pick(o.page, ['a1.txt', 'a2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      await pickDialog(o.page).waitFor()
+      expect(await o.page.evaluate(() => Reflect.get(window, 'pickerAsked'))).toBe(0) // the picker needs its own tap
+      await press(o.page.getByRole('button', { name: t('download.pick.go') }), mode)
+      await o.page.getByRole('dialog', { name: t('download.folder.done_t.other', { n: 2, folder: 'Fake Folder' }) }).waitFor()
+      expect(await savedFolder(o.page)).toEqual({ 'a1.txt': 'first file', 'a2.txt': 'second file' })
+      await shot(o.page, `folder-done-${engine}`, engine === 'chromium' ? 'r113' : 'r113-webkit')
+      expect(o.downloads).toEqual([])
+      expect(o.archiveRequests).toEqual([])
+    })
+
+    test(`${engine}: a file that is already in the folder is not overwritten: the new one gets "(1)"`, async () => {
+      const o = await open([], ['a1.txt'])
+      await pick(o.page, ['a1.txt', 'a2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      await press(o.page.getByRole('button', { name: t('download.pick.go') }), mode)
+      await o.page.getByRole('dialog', { name: t('download.folder.done_t.other', { n: 2, folder: 'Fake Folder' }) }).waitFor()
+      expect(await savedFolder(o.page)).toEqual({ 'a1.txt': 'already here', 'a1 (1).txt': 'first file', 'a2.txt': 'second file' })
+    })
+
+    test(`${engine}: a file the folder refuses is listed as failed with Retry, the other one stays saved, and Retry saves it`, async () => {
+      const o = await open(['a2.txt'])
+      await pick(o.page, ['a1.txt', 'a2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      await press(o.page.getByRole('button', { name: t('download.pick.go') }), mode)
+      await o.page.getByRole('dialog', { name: t('download.folder.fail_t.one', { n: 1 }) }).waitFor()
+      expect(await savedFolder(o.page)).toEqual({ 'a1.txt': 'first file' }) // the refused file left no half file behind
+      await o.page.getByText(t('download.reason.disk')).waitFor()
+      await o.page.evaluate(() => (Reflect.get(window, 'refuse') as Set<string>).clear())
+      await press(o.page.getByRole('button', { name: `${t('download.retry')}: a2.txt` }), mode)
+      await o.page.getByRole('dialog', { name: t('download.folder.done_t.other', { n: 2, folder: 'Fake Folder' }) }).waitFor()
+      expect(await savedFolder(o.page)).toEqual({ 'a1.txt': 'first file', 'a2.txt': 'second file' })
+    })
+
+    test(`${engine}: cancelling in the pick dialog starts nothing`, async () => {
+      const o = await open()
+      await pick(o.page, ['a1.txt', 'a2.txt'], mode)
+      await press(downloadButton(o.page), mode)
+      await pickDialog(o.page).waitFor()
+      await press(pickDialog(o.page).getByRole('button', { name: t('files.cancel') }), mode)
+      await pickDialog(o.page).waitFor({ state: 'hidden' })
+      expect(await o.page.evaluate(() => Reflect.get(window, 'pickerAsked'))).toBe(0)
+      expect(await savedFolder(o.page)).toEqual({})
+      expect(o.downloads).toEqual([])
+    })
+  }
 })

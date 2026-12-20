@@ -527,7 +527,7 @@ describe('desktop', () => {
     expect(await sw.getAttribute('aria-checked')).toBe('false')
     await page.getByText(t('st.upload_folder_val')).waitFor()
     await sw.click()
-    await page.getByText(t('st.saved')).waitFor()
+    await page.getByText(t('st.saved'), { exact: true }).waitFor()
     await shot(page, 'photos-settings')
     expect(await getData<{ organize_by_month: boolean }>(server.url, alice, '/me/photos-settings').then((s) => s.organize_by_month)).toBe(true)
 
@@ -546,7 +546,7 @@ describe('desktop', () => {
 
     await page.goto(server.url + '/settings#photos')
     await sw.click()
-    await page.getByText(t('st.saved')).waitFor()
+    await page.getByText(t('st.saved'), { exact: true }).waitFor()
     expect(await getData<{ organize_by_month: boolean }>(server.url, alice, '/me/photos-settings').then((s) => s.organize_by_month)).toBe(false)
     await api(server.url, `/files/${photo.id}`, { method: 'DELETE', token: alice.token })
   })
