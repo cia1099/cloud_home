@@ -56,7 +56,16 @@ release 工作流作为资产附在每个 Release 上；`latest/download` 不含
 `scripts/e2e_install.sh` 覆盖这些路径。
 
 Linux 脚本在全新安装且有终端时（读 `/dev/tty`，管道安装也行；`--no-prompt` 可关）还会询问：管理员口令（`ADMIN_PASSWORD`）、
-局域网访问（`SERVER_HOST=0.0.0.0`）、外接硬盘设置。
+局域网访问（`SERVER_HOST=0.0.0.0`，默认「是」）、外接硬盘设置。
+
+局域网访问（R-118）：只写进**这次新建的** `.env`，已有的 `.env` 不动。新建时默认开放（`SERVER_HOST=0.0.0.0`）：有终端就问
+（默认是），没有终端或 `--no-prompt` 时直接开放并说明；`--local-only`（两个脚本都有）保持 `127.0.0.1`，不问、不装 avahi。
+开放时 Linux 脚本在有 `apt-get` 的系统（Debian/Ubuntu）上若没有 `avahi-daemon` 就装并 `systemctl enable --now`（有终端先问，
+默认是；没有终端先说明再装；没有 `apt-get` 只打印安装方法）；macOS 原生解析 `.local`，不用装。结束时两个脚本都打印
+`http://<主机名>.local:<端口>`（macOS 的主机名取 `scutil --get LocalHostName`）与备用的 `http://<第一个私网 IPv4>:<端口>`，
+端口读 `.env` 的 `SERVER_PORT`（默认 8080）；监听本机时只打印 `http://127.0.0.1:<端口>`。这是明文 HTTP，只在家庭网络里用；
+从外面访问走反向代理 + HTTPS，管理操作只能在家里做（见 `spec/backend.md` 的 `AdminGuard`）。测试钩子 `INSTALL_AVAHI=1`
+让 `--no-system` 也运行 avahi 步骤（用 PATH 上的 `apt-get` / `systemctl` 桩），`scripts/e2e_install.sh` 覆盖。
 
 发布资产还有 `setup-drive.sh` 与 `setup-drive.sh.minisig`（release 工作流用签清单的同一把密钥签名）：Linux 外接硬盘向导
 （`packaging/linux/setup-drive.sh`，写 `/etc/fstab` 一行与 `cloud_home.service.d/drive.conf` 的 `RequiresMountsFor`，

@@ -10,9 +10,9 @@ Cloud Home reads its settings from environment variables. It also loads a `.env`
 
 | Key | Default | Meaning |
 |---|---|---|
-| `SERVER_HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` serves your whole network. |
+| `SERVER_HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` serves your whole network. The installer writes `0.0.0.0` into a new `.env` unless you pass `--local-only` (plain HTTP, for the home network only). |
 | `SERVER_PORT` | `8080` | Port to listen on. |
-| `PUBLIC_BASE_URL` | `http://localhost:8080` | The address people use to reach the box. Share links are built from it. When it starts with `https`, the login cookie gets the `Secure` flag, which browsers require off `localhost` for cookies to stay. |
+| `PUBLIC_BASE_URL` | `http://localhost:8080` | The address people use to reach the box. Share links are built from it. It does not decide the cookie flags: the login cookie is `Secure` per request, see `TRUST_PROXY_HEADERS`. |
 | `VOLUMES_WATCH_PATH` | `/Volumes` | macOS only: where external drives appear. Linux scans `/media/` and `/run/media/` and ignores this key. |
 | `DRIVE_DATA_DIR` | `cloud_home_data` | Folder created on the drive for the database and files. A drive that already holds a `.cloud_home_marker` is preferred when several are plugged in. |
 | `DEV_DRIVE_PATH` | unset | When no external drive is found, use this folder as the drive. Meant for development. |
@@ -38,7 +38,7 @@ An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_D
 | Key | Default | Meaning |
 |---|---|---|
 | `ADMIN_PASSWORD` | empty | Shared password for the administrator endpoints and the Administration page. Empty switches those endpoints off (they answer 404). Even with the password, callers must come from the loopback or a private network address (the box itself, your home network, or an SSH tunnel to `127.0.0.1`). |
-| `TRUST_PROXY_HEADERS` | `false` | Believe `X-Forwarded-For` and `X-Real-IP`. Turn it on only behind your own reverse proxy; otherwise anyone could forge their address. With it on, the client address is the **last** `X-Forwarded-For` entry (the one your proxy added), then `X-Real-IP`, then the connection. Off behind a local proxy, every public visitor looks like `127.0.0.1`, so always turn it on behind nginx. See [Behind a reverse proxy](#behind-a-reverse-proxy-nginx). |
+| `TRUST_PROXY_HEADERS` | `false` | Believe `X-Forwarded-For`, `X-Real-IP` and `X-Forwarded-Proto`. The last one decides whether the login cookie is `Secure`: only a request that arrives with `X-Forwarded-Proto: https` gets a `Secure` cookie, so plain `http://<lan-ip>:<port>` at home still signs in. Turn it on only behind your own reverse proxy; otherwise anyone could forge their address. With it on, the client address is the **last** `X-Forwarded-For` entry (the one your proxy added), then `X-Real-IP`, then the connection. Off behind a local proxy, every public visitor looks like `127.0.0.1`, so always turn it on behind nginx. See [Behind a reverse proxy](#behind-a-reverse-proxy-nginx). |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API from another site, with cookies. The web app is served by the same program and does not need this. |
 
 ## Trash
@@ -111,7 +111,7 @@ server {
 }
 ```
 
-Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what the visitor sent, so a client can put made-up addresses first. The box reads the last entry, so it would still be right, but `$remote_addr` leaves exactly one address in the header. The administrator endpoints need a caller on the box or a private network: from your home network use the HTTPS address, from anywhere else use `ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>` and open `http://127.0.0.1:8080`. When `PUBLIC_BASE_URL` starts with `https`, the login cookie is `Secure`, so a browser drops it over plain `http://<lan-ip>:<port>` and sign-in seems to do nothing. If the first account stays `pending`, switch to `REGISTRATION_MODE=open` and restart, or approve it through the tunnel with `ADMIN_PASSWORD`. All of it, step by step: [Installation](Installation#behind-a-reverse-proxy-nginx).
+Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what the visitor sent, so a client can put made-up addresses first. The box reads the last entry, so it would still be right, but `$remote_addr` leaves exactly one address in the header. The administrator endpoints need a caller on the box or a private network: from your home network use the HTTPS address, from anywhere else use `ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>` and open `http://127.0.0.1:8080`. The login cookie is `Secure` only for requests that arrive over HTTPS (through the proxy, which sets `X-Forwarded-Proto`), so signing in over plain `http://<lan-ip>:<port>` at home keeps working. If the first account stays `pending`, switch to `REGISTRATION_MODE=open` and restart, or approve it through the tunnel with `ADMIN_PASSWORD`. All of it, step by step: [Installation](Installation#behind-a-reverse-proxy-nginx).
 
 ## Chat approvals
 
