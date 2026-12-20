@@ -61,10 +61,10 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/instal
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --version 0.4.0-rc.1
 ```
 
-On a fresh install with a terminal, the installer then asks three questions. Each one defaults to no (press Enter to skip), and you can answer them later by hand.
+On a fresh install with a terminal, the installer then asks three questions. The first and the third default to no, the second (home network access) to yes: press Enter to accept the default. You can change any answer later by hand.
 
 - Set the administrator password (`ADMIN_PASSWORD`)? It is typed twice, not shown on screen and written only to `.env`.
-- Allow other devices on your network (`SERVER_HOST=0.0.0.0`)? Without it only the box itself can open Cloud Home.
+- Allow other devices on your home network (`SERVER_HOST=0.0.0.0`)? Default yes. This is plain HTTP and only meant for the home network. It is written only into the `.env` the installer creates: an existing `.env` is never changed. When it says yes on a Debian or Ubuntu box without `avahi-daemon`, the installer also asks to install it with `apt`, so that `http://<hostname>.local:<port>` works. At the end it prints that address and the fallback `http://<lan-ip>:<port>`.
 - Set up the external drive now? This downloads the drive setup script, checks its signature and runs it: see [Prepare the external drive](#prepare-the-external-drive).
 
 On a Mac, use `install-macos.sh` from the same release.
@@ -89,7 +89,8 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/instal
 
 - `--channel stable|beta` picks the release channel (stable is the default).
 - `--version X.Y.Z` or `--version X.Y.Z-rc.N` installs exactly that version.
-- `--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway.
+- `--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway. In that case a new `.env` still gets `SERVER_HOST=0.0.0.0` and the installer says so, and on Debian or Ubuntu it installs `avahi-daemon` after saying what that does.
+- `--local-only` keeps a new install listening on the box itself only (`SERVER_HOST=127.0.0.1`): no home network access, no `avahi-daemon`.
 - `--no-system` is for automated tests only. Do not use it on a real box.
 
 Until the first release that carries the scripts exists, the links above answer "not found" (GitHub’s `latest` link skips pre-releases, and 0.4.0-rc.1 has no script attached). In that window fetch the script from the repository instead: replace the URL with `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh` (macOS: `.../packaging/macos/install.sh`) and keep the options. This works once the new script is on `main`. The program is still checked with the key built into the script. The drive setup script has the same limit; see the note under [Prepare the external drive](#prepare-the-external-drive).
@@ -311,7 +312,13 @@ sudo grep -E '^(SERVER_HOST|SERVER_PORT|UPDATE_CHANNEL)=' /opt/cloud_home/.env
 
 ## First sign-in
 
-Find the box’s address on your network, then open `http://<server-ip>:8080/` from a device on the same network (replace `<server-ip>` with it). This works from other devices once `SERVER_HOST=0.0.0.0` is set; on the box itself `http://127.0.0.1:8080/` always works.
+At the end of the install the box prints its addresses. From a device on the same home network open `http://<hostname>.local:<port>/` (for example `http://homebox.local:8080/`), or the fallback `http://<lan-ip>:<port>/`. On the box itself `http://127.0.0.1:<port>/` always works. The port is `8080` unless you set `SERVER_PORT`. This is plain HTTP and works on the home network only; from outside your home use the HTTPS address, see [Behind a reverse proxy](#behind-a-reverse-proxy-nginx). Administration actions (the Administration and System Update pages) are available from the home network only, not through the public address.
+
+If the `.local` name does not open, ask the box for its names and addresses again:
+
+```sh
+hostname
+```
 
 ```sh
 hostname -I
@@ -319,7 +326,7 @@ hostname -I
 
 Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the Registration switch on the Administration page, as described in [Registration mode](#behind-a-reverse-proxy-nginx). [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
 
-Open it as `http://<lan-ip>:<port>/` only while `PUBLIC_BASE_URL` does not start with `https`. If it does, the box marks the sign-in cookie `Secure`, a browser drops that cookie over plain `http://`, and sign-in then seems to do nothing: see [the Secure cookie](#behind-a-reverse-proxy-nginx).
+Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](#behind-a-reverse-proxy-nginx).
 
 If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](#troubleshooting).
 
@@ -387,7 +394,7 @@ To let the whole family register without approving each one, open the Administra
 
 ### 3. The Secure cookie
 
-When `PUBLIC_BASE_URL` starts with `https`, the sign-in cookie is marked `Secure`. A browser keeps such a cookie only over HTTPS (and on `localhost`). Opening the box as `http://<lan-ip>:<port>` while `PUBLIC_BASE_URL` is `https://...` therefore signs you in on the server, but the browser throws the cookie away, so sign-in seems to do nothing. At home use the HTTPS address, or the SSH tunnel (`http://127.0.0.1:8080`, which counts as `localhost`).
+Cloud Home marks the sign-in cookie (and the device cookie) `Secure` per request, not from `PUBLIC_BASE_URL`. A request counts as HTTPS only when your proxy says so with `X-Forwarded-Proto: https` and `TRUST_PROXY_HEADERS=true` is set. A request straight to `http://<hostname>.local:<port>` or `http://<lan-ip>:<port>` gets a cookie without `Secure`, so signing in works at home, and the same sign-in over your HTTPS address gets the `Secure` cookie. With `TRUST_PROXY_HEADERS` off, the header is ignored because anyone could forge it, so cookies are never `Secure`. The nginx block above sets the header.
 
 ## Check it works
 
@@ -502,15 +509,15 @@ tail -n 5 /etc/fstab
 
 **Other devices cannot open Cloud Home, but the box itself can**
 
-Cause: `SERVER_HOST` is still `127.0.0.1`. Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](#settings-you-will-likely-change). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.
+Cause: `SERVER_HOST` is `127.0.0.1` (you installed with `--local-only`, or the `.env` was there before the installer ran). Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](#settings-you-will-likely-change). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.
 
 **My first account is stuck in “waiting for approval” (pending), and I cannot approve it**
 
 Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix: open an SSH tunnel as in [Reach the administrator page](#behind-a-reverse-proxy-nginx) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](First-run-and-account-approval).
 
-**I click Sign in on `http://<lan-ip>:<port>` and nothing happens**
+**`http://<hostname>.local:<port>` does not open, but `http://<lan-ip>:<port>` does**
 
-Cause: `PUBLIC_BASE_URL` starts with `https`, so the cookie is `Secure` and the browser drops it over plain `http://`. Fix: open the HTTPS address instead, or use the SSH tunnel: see [the Secure cookie](#behind-a-reverse-proxy-nginx).
+Cause: the box does not answer `.local` names (no `avahi-daemon` running), or the device you are on does not look up `.local` names (some Windows and Android setups). Fix: use the `http://<lan-ip>:<port>` address, or on the box run `sudo apt install -y avahi-daemon && sudo systemctl enable --now avahi-daemon`.
 
 **The installer says minisign is missing**
 

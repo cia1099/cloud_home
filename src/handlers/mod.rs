@@ -34,6 +34,7 @@ pub mod sessions;
 mod sessions_tests;
 pub mod shares;
 pub mod subtitles;
+pub mod system;
 pub mod trash;
 pub mod update;
 pub mod usage;
@@ -121,6 +122,8 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin_chat::status))
         .routes(routes!(admin_chat::unpair))
         .routes(routes!(media::install_ffmpeg))
+        // 本机地址（成员可见）
+        .routes(routes!(system::address))
         // 在线更新：状态 / 检查 / 安装走成员会话，改设置与 force 要运维口令
         .routes(routes!(update::status))
         .routes(routes!(update::check))

@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Installer opens the home network and prints the addresses (R-118).** A new `.env` written by `install.sh` (Linux and
+  macOS) now gets `SERVER_HOST=0.0.0.0`: with a terminal the installer asks (default yes), without one (or with
+  `--no-prompt`) it says that it opened the home network. `--local-only` keeps `127.0.0.1`. An existing `.env` is never
+  touched. On Debian and Ubuntu the Linux installer installs and enables `avahi-daemon` with `apt` when it is missing (asks
+  first with a terminal, says what it does without one; without `apt-get` it prints how to install it), so that
+  `http://<hostname>.local:<port>` works. macOS answers `.local` natively. At the end both installers print
+  `http://<hostname>.local:<port>` and the fallback `http://<lan-ip>:<port>`. This is plain HTTP for the home network
+  only; the way in from outside stays a reverse proxy with HTTPS, and administration stays home-network only.
+- **`GET /system/address` (R-118).** For signed-in approved members: `{hostname, port, lan_ips, mdns_name}`, the private
+  IPv4 addresses of the box itself and its `<hostname>.local` name. It never returns `PUBLIC_BASE_URL` or any public domain.
+  Signed-out and pending callers get 401. No new dependency (`libc`).
 - **Registration switch on the Administration page API (R-117).** `GET /admin/registration` and `PUT /admin/registration`
   (`{"mode":"open|approval|closed"}`) read and change the registration mode. They sit behind the admin password and the
   home-network check like the other admin actions and are not part of the member-visible `/update/*` endpoints. Every
@@ -22,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   updated box is never opened by accident. A box that set `REGISTRATION_MODE` before is **not** migrated from the
   environment: choose its mode on the Administration page (or `PUT /admin/registration`) after updating. The first-account
   bootstrap rule still applies when the stored mode is `approval` and the table is empty.
+- **Behaviour change: the `Secure` cookie flag follows the request (R-118).** The sign-in cookie, the device cookie and the
+  sign-out cookie are marked `Secure` only when the request itself arrived over HTTPS: `X-Forwarded-Proto: https` from your
+  proxy with `TRUST_PROXY_HEADERS=true` (the header is ignored when trust is off, so a forged one changes nothing). The
+  flag no longer depends on whether `PUBLIC_BASE_URL` starts with `https`, so signing in at `http://<lan-address>:<port>`
+  works while the public address is HTTPS. The wiki and the Setup page no longer tell you to avoid the plain address.
 
 ## [0.4.0-rc.3] - 2026-12-20
 

@@ -186,6 +186,20 @@ pub(crate) fn client_ip(
         .map(|ci| ci.0.ip())
 }
 
+/// 这次请求本身是不是 HTTPS（决定 Cookie 要不要带 `Secure`）。
+///
+/// 服务本身不终结 TLS，所以只有反向代理转发的 `X-Forwarded-Proto: https` 才算数，
+/// 而且只在 `TRUST_PROXY_HEADERS=true` 时信：关闭时头可以被任何人伪造，一律当作明文。
+/// 局域网里直接用 `http://<lan-address>:<port>` 访问时不带 `Secure`，浏览器才肯保存登录 Cookie。
+pub(crate) fn request_is_https(headers: &HeaderMap, trust_proxy: bool) -> bool {
+    trust_proxy
+        && headers
+            .get("x-forwarded-proto")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.rsplit(',').next())
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("https"))
+}
+
 /// `TraceLayer::on_response` 回调：每个请求完成时发一条访问日志。
 /// 5xx 记为 warn，其余 info。（`on_failure` 置空，避免与此重复。）
 pub fn on_response<B>(res: &Response<B>, latency: Duration, _span: &Span) {
@@ -258,7 +272,7 @@ pub fn git_rename_notation(old: &str, new: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{client_ip, git_rename_notation};
+    use super::{client_ip, git_rename_notation, request_is_https};
     use axum::extract::ConnectInfo;
     use axum::http::{Extensions, HeaderMap, HeaderValue};
     use std::net::{IpAddr, SocketAddr};
@@ -267,6 +281,31 @@ mod tests {
         let mut e = Extensions::new();
         e.insert(ConnectInfo(SocketAddr::new(peer.parse().unwrap(), 5000)));
         e
+    }
+
+    #[test]
+    fn https_only_when_trusted_proxy_says_so() {
+        let https = hdr(&[("x-forwarded-proto", "https")]);
+        assert!(request_is_https(&https, true));
+        assert!(!request_is_https(&https, false), "不信任代理时伪造的头无效");
+        assert!(request_is_https(
+            &hdr(&[("x-forwarded-proto", "HTTPS")]),
+            true
+        ));
+        // 多级代理：取最靠近本机的一跳（最后一个值）。
+        assert!(request_is_https(
+            &hdr(&[("x-forwarded-proto", "http, https")]),
+            true
+        ));
+        assert!(!request_is_https(
+            &hdr(&[("x-forwarded-proto", "https, http")]),
+            true
+        ));
+        assert!(!request_is_https(
+            &hdr(&[("x-forwarded-proto", "http")]),
+            true
+        ));
+        assert!(!request_is_https(&HeaderMap::new(), true));
     }
 
     fn hdr(pairs: &[(&'static str, &str)]) -> HeaderMap {

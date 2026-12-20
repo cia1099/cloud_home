@@ -15,17 +15,24 @@
 #   --version X.Y.Z[-rc.N]  安装指定版本（可带前缀 v），与 --channel 互斥；带预发布后缀的版本把 UPDATE_CHANNEL 写成 beta，否则 stable
 #   --no-system             只布置目录与文件，不建用户、不写 systemd（测试用，可非 root）
 #   --no-prompt             全新安装结束后不做交互询问（脚本化安装用；没有终端时本来就不询问）
+#   --local-only            新建 .env 时保持只监听本机（SERVER_HOST=127.0.0.1），不开放局域网访问，也不装 avahi。
+#                           默认开放局域网（SERVER_HOST=0.0.0.0）：交互时询问（默认「是」），没有终端或 --no-prompt 时直接开放并说明
 #   --uninstall             卸载（见下文「卸载」），不能与 --channel/--version 同用；可重复运行
 #   --purge-data            只与 --uninstall 一起用：连外接硬盘上的 cloud_home_data 一起永久删除（须在终端里确认）
 #   --help                  显示用法
 #
 # 交互向导（仅全新安装、且有终端时；读 /dev/tty 而不是 stdin，所以 curl ... | sudo bash 也能用；每项默认「否」）：
 #   1. 设置管理员口令 ADMIN_PASSWORD（read -s 输入两遍，不回显、不进命令行参数、不打印；.env 保持 600）
-#   2. 允许局域网访问：SERVER_HOST=0.0.0.0（默认只监听本机）
+#   2. 允许局域网访问：SERVER_HOST=0.0.0.0（默认「是」；--local-only 时不问，保持只监听本机）。只写进「这次新建的」.env，
+#      已有的 .env 一个字节都不动
 #   3. 设置外接硬盘：从装包用的同一个发布下载 setup-drive.sh 与 setup-drive.sh.minisig，用与清单相同的公钥
 #      验签通过才运行（等价于 sudo bash setup-drive.sh，不带参数）。1、2 在服务启动前写进 .env；
 #      3 在服务启动后运行（它会重启服务）。以后随时可单独运行 setup-drive.sh。
 # .env 里已有的键会被替换，不会重复。
+# 局域网访问时（全新安装）：Debian/Ubuntu（有 apt-get）上若没有 avahi-daemon，就装上并启用，让同一网络里的设备能用
+#   http://<主机名>.local:<端口> 找到这台机器（交互时先问，默认「是」；没有终端时直接装并说明；没有 apt-get 就打印安装方法）。
+#   结束时打印这台机器的地址：http://<主机名>.local:<端口> 与备用的 http://<局域网 IP>:<端口>（第一个私网 IPv4）。
+#   这是明文 HTTP，只在家庭网络里用；从外面访问仍要走反向代理 + HTTPS，管理操作只能在家里做。
 #
 # 卸载（--uninstall，需 root；管道形式：curl -fsSL <脚本地址> | sudo bash -s -- --uninstall）：
 #   停止并停用服务 → 把 .env 另存为 /root/cloud_home.env.bak-<时间>（权限 600，含密钥；只打印路径，不打印内容）
@@ -41,6 +48,7 @@
 #   CLOUD_HOME_BASE_URL    代替 https://github.com/cia1099/cloud_home/releases（其下为 latest/download、download/<tag>）
 #   CLOUD_HOME_API_URL     代替 GitHub 的 Release 列表接口（--channel beta 用）
 #   CLOUD_HOME_PUBLIC_KEY  覆盖内置公钥
+#   INSTALL_AVAHI          设为 1 时，与 --no-system 同用也运行 avahi 步骤（用 PATH 上的 apt-get / systemctl 桩来测试）
 #   INSTALL_TTY            代替 /dev/tty 作为交互输入（配合 --no-system 可在测试里触发向导；卸载的确认也读它）
 #   FSTAB_FILE             代替 /etc/fstab（卸载用）
 #   SYSTEMD_DIR            代替 /etc/systemd/system（卸载用）
@@ -75,6 +83,7 @@ Cloud Home 安装脚本（Linux，需 root）
   --channel stable|beta   发布通道，默认 stable；beta = 最新的 Release（含 -rc 预发布）
   --version X.Y.Z[-rc.N]  安装指定版本，与 --channel 互斥
   --no-prompt             全新安装结束后不做交互询问
+  --local-only            保持只监听本机（SERVER_HOST=127.0.0.1），不开放局域网访问；默认开放
   --no-system             只布置目录与文件，不建用户、不写 systemd（测试用）
 
 卸载：
@@ -88,11 +97,12 @@ Cloud Home 安装脚本（Linux，需 root）
 USAGE_EOF
   }
 
-  local NO_SYSTEM=0 NO_PROMPT=0 UNINSTALL=0 PURGE=0 CHANNEL="" WANT_VERSION=""
+  local NO_SYSTEM=0 NO_PROMPT=0 LOCAL_ONLY=0 NEW_ENV=0 UNINSTALL=0 PURGE=0 CHANNEL="" WANT_VERSION=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-system) NO_SYSTEM=1 ;;
       --no-prompt) NO_PROMPT=1 ;;
+      --local-only) LOCAL_ONLY=1 ;;
       --uninstall) UNINSTALL=1 ;;
       --purge-data) PURGE=1 ;;
       --help | -h) usage; exit 0 ;;
@@ -369,11 +379,16 @@ USAGE_EOF
     PROMPTS=1
     exec 3< "$TTY_DEV" # 只打开一次，之后都从 fd 3 读（测试里的答案文件才会逐行前进）
   fi
-  ask_yes() { # ask_yes <问题>：默认否
-    local a=""
-    printf '%s [y/N] ' "$1" >&2
+  ask_yes() { # ask_yes <问题> [y]：直接回车时默认否；第二个参数给 y 则默认是
+    local a="" hint="[y/N]"
+    if [ "${2:-n}" = y ]; then hint="[Y/n]"; fi
+    printf '%s %s ' "$1" "$hint" >&2
     IFS= read -r a <&3 || a=""
-    case "$a" in y | Y | yes | YES) return 0 ;; *) return 1 ;; esac
+    case "$a" in
+      y | Y | yes | YES) return 0 ;;
+      "") [ "${2:-n}" = y ] ;;
+      *) return 1 ;;
+    esac
   }
   # set_env_key <键> <值>：替换 .env 里的该键（没有则追加）。值只经环境变量传给 awk，不进命令行参数；
   # 写回用重定向到原文件，保持其属主与 600 权限。
@@ -423,6 +438,66 @@ USAGE_EOF
     else
       echo "无法从 ${BASE_URL} 下载 setup-drive.sh（这个发布可能还没附带它），已跳过硬盘设置。" >&2
     fi
+  }
+
+  # 读 .env 里某个键的值（去掉引号）；没有则空。
+  env_value() { sed -n "s/^$1=//p" "$ROOT/.env" 2>/dev/null | tail -1 | tr -d "'\""; }
+  # 这台机器第一个私网 IPv4（10/8、172.16/12、192.168/16）；找不到则空。
+  first_private_ip() {
+    local ips=""
+    if command -v ip >/dev/null 2>&1; then
+      ips="$(ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1)"
+    elif command -v hostname >/dev/null 2>&1; then
+      ips="$(hostname -I 2>/dev/null | tr ' ' '\n')"
+    fi
+    printf '%s\n' "$ips" | grep -E '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' | head -1 || true
+  }
+  # Debian/Ubuntu 默认没有 mDNS 响应程序：装 avahi-daemon，同一网络里的设备才能用 <主机名>.local 找到这台机器。
+  setup_mdns() {
+    if command -v avahi-daemon >/dev/null 2>&1; then
+      echo "avahi-daemon 已安装，同一网络里的设备可以用 <主机名>.local 找到这台机器。"
+      return 0
+    fi
+    if ! command -v apt-get >/dev/null 2>&1; then
+      echo "没有找到 avahi-daemon，也没有 apt-get。用 .local 名字访问需要 avahi（mDNS）：请用你的发行版的包管理器安装 avahi（Fedora: sudo dnf install avahi nss-mdns；Arch: sudo pacman -S avahi nss-mdns），再运行 sudo systemctl enable --now avahi-daemon。不装也行：用下面的 IP 地址访问。"
+      return 0
+    fi
+    if [ "$PROMPTS" = 1 ]; then
+      if ! ask_yes "安装 avahi-daemon（apt），让家里的设备能用 <主机名>.local 找到这台机器？" y; then
+        echo "已跳过 avahi。需要时运行：sudo apt-get install avahi-daemon && sudo systemctl enable --now avahi-daemon。现在可以用下面的 IP 地址访问。"
+        return 0
+      fi
+    else
+      echo "没有终端可询问：为了让家里的设备能用 <主机名>.local 找到这台机器，现在用 apt 安装 avahi-daemon 并启用它（只做局域网名字广播；不想要就卸载它）。"
+    fi
+    if DEBIAN_FRONTEND=noninteractive apt-get install -y avahi-daemon </dev/null; then
+      systemctl enable --now avahi-daemon </dev/null \
+        || echo "avahi-daemon 已安装，但没能启用；请运行 sudo systemctl enable --now avahi-daemon。" >&2
+    else
+      echo "avahi-daemon 安装失败（原因见上）；用下面的 IP 地址访问即可，或之后手动 sudo apt-get install avahi-daemon。" >&2
+    fi
+  }
+  # 结束时告诉用户怎么打开这台机器：.local 名字与 IP 备用地址（明文 HTTP，只在家庭网络里用）。
+  print_addresses() {
+    local host port name ip
+    host="$(env_value SERVER_HOST)"
+    port="$(env_value SERVER_PORT)"
+    if [ -z "$port" ]; then port=8080; fi
+    echo
+    case "${host:-127.0.0.1}" in
+      127.0.0.1 | localhost)
+        echo "现在只监听本机：在这台机器上打开 http://127.0.0.1:${port}"
+        echo "要让家里的其它设备访问，把 ${ROOT}/.env 里的 SERVER_HOST 改成 0.0.0.0 并重启服务。"
+        return 0 ;;
+    esac
+    name="$( (hostname -s 2>/dev/null || hostname 2>/dev/null) | head -1 | cut -d. -f1)"
+    ip="$(first_private_ip)"
+    echo "在家里的任何设备上打开这台机器："
+    if [ -n "$name" ]; then echo "  http://${name}.local:${port}"; fi
+    if [ -n "$ip" ]; then echo "  http://${ip}:${port}   （备用：直接用 IP）"; fi
+    if [ -z "$name" ] && [ -z "$ip" ]; then echo "  http://<这台机器的 IP>:${port}"; fi
+    echo "这是明文 HTTP，只在家庭网络里使用；从外面访问要走反向代理 + HTTPS，管理操作只能在家里做。"
+    if [ "$NEW_ENV" = 1 ]; then echo "新装的盒子接受第一个账户的注册，之后自动切换为「需要批准」；注册方式在网页的「管理」页里改。"; fi
   }
 
   if [ -L "$ROOT/current" ]; then
@@ -482,7 +557,7 @@ USAGE_EOF
         {
           echo "# 由 install.sh 生成；完整配置项见仓库 .env.example"
           echo "JWT_SECRET=$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
-          echo "# 局域网访问请改为 SERVER_HOST=0.0.0.0（默认只监听本机，建议放在反向代理之后）"
+          echo "# 监听地址：0.0.0.0 = 家里的其它设备也能访问；127.0.0.1 = 只有本机（install.sh 按安装时的选择写入）"
           echo "SERVER_HOST=127.0.0.1"
           echo "LOG_DIR=$ROOT/logs"
           echo "# 在线更新通道：stable 或 beta（beta 同时接收 -rc 预发布）；改后重启服务生效"
@@ -494,24 +569,36 @@ USAGE_EOF
           echo "# MAPS_AMAP_SECURITY_CODE="
         } > "$ROOT/.env"
       )
+      NEW_ENV=1
       echo "新装的盒子起初开放注册：先由你注册第一个账户，之后新账户自动改为需管理员批准；想改成开放或关闭，在网页的「管理」页的「注册」开关里切换（要管理口令，且在家里网络内）。"
     fi
     FRESH=1
 
-    # 7. 交互向导（口令、局域网）：在服务启动前写进 .env。
+    # 7. 交互向导（口令、局域网）：在服务启动前写进 .env。局域网只改这次新建的 .env，已有的 .env 不动。
     if [ "$PROMPTS" = 1 ]; then
       echo
       if ask_yes "现在设置管理员口令 ADMIN_PASSWORD（用于在线更新等运维操作）？"; then prompt_admin_password; fi
-      if ask_yes "允许局域网内的其它设备访问（SERVER_HOST=0.0.0.0）？默认只监听本机"; then
+    fi
+    if [ "$NEW_ENV" = 1 ]; then
+      if [ "$LOCAL_ONLY" = 1 ]; then
+        echo "按 --local-only：保持只监听本机（SERVER_HOST=127.0.0.1）。"
+      elif [ "$PROMPTS" = 1 ]; then
+        if ask_yes "允许家里的其它设备访问（SERVER_HOST=0.0.0.0）？只在家庭网络里用，明文 HTTP" y; then
+          set_env_key SERVER_HOST 0.0.0.0 || die "写入 ${ROOT}/.env 失败"
+          echo "已设置 SERVER_HOST=0.0.0.0。"
+        fi
+      else
         set_env_key SERVER_HOST 0.0.0.0 || die "写入 ${ROOT}/.env 失败"
-        echo "已设置 SERVER_HOST=0.0.0.0。"
+        echo "没有终端可询问：已开放家庭网络访问（SERVER_HOST=0.0.0.0）。只想本机用？加 --local-only 重装，或把 ${ROOT}/.env 里的 SERVER_HOST 改回 127.0.0.1。"
       fi
     fi
   fi
 
   if [ "$NO_SYSTEM" = 1 ]; then
     echo "完成（--no-system）：已布置 ${ROOT}，未建用户、未写服务。"
+    if [ "$FRESH" = 1 ] && [ "${INSTALL_AVAHI:-}" = 1 ] && [ "$(env_value SERVER_HOST)" = 0.0.0.0 ]; then setup_mdns; fi
     if [ "$FRESH" = 1 ] && [ "$PROMPTS" = 1 ] && ask_yes "现在设置外接硬盘？"; then run_drive_setup; fi
+    if [ "$FRESH" = 1 ]; then print_addresses; fi
     return 0
   fi
 
@@ -543,6 +630,7 @@ UNIT_EOF
   systemctl enable --now cloud_home.service
   echo "完成：cloud_home 已安装并启动（systemctl status cloud_home），配置在 $ROOT/.env。"
   echo "提示：服务以 ${SVC_USER} 运行，外接硬盘的挂载点须对该用户可写。"
+  if [ "$FRESH" = 1 ] && [ "$(env_value SERVER_HOST)" = 0.0.0.0 ]; then setup_mdns; fi
   if [ "$FRESH" = 1 ] && [ "$PROMPTS" = 1 ]; then
     echo
     if ask_yes "现在设置外接硬盘（引导式，不会格式化硬盘）？"; then
@@ -553,6 +641,7 @@ UNIT_EOF
   else
     echo "外接硬盘设置：curl -fsSL $RELEASES_URL/latest/download/setup-drive.sh | sudo bash"
   fi
+  if [ "$FRESH" = 1 ]; then print_addresses; fi
 }
 
 main "$@"

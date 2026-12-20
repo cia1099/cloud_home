@@ -1,3 +1,4 @@
+pub mod address_service;
 pub mod admin_service;
 pub mod approval_service;
 pub mod archive_service;

@@ -125,6 +125,7 @@ cloud_home/
     │   ├── trash.rs      # /trash/*
     │   ├── shares.rs     # /shares/*
     │   ├── public.rs     # /public/shares/:token（无 auth）
+    │   ├── system.rs     # /system/address（本机在家庭网络里的地址，成员可见，R-118）
     │   └── drives.rs     # /drives
     ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、member_link、devices、methods、reset、outbox、dispatch、admin_ops、text
     ├── services/
@@ -304,7 +305,7 @@ CREATE INDEX idx_shares_owner ON shares(owner_id);
 Base URL: `http://localhost:8080/api/v1`
 
 **认证方式（双模式，服务端同时支持）：**
-- **Cookie 模式（前端用）**：登录后服务端 `Set-Cookie: auth_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`，浏览器自动携带，重开页面保持登录状态。另有长期 Cookie `device_token`（随机值，HttpOnly，约 400 天，用来认设备，见下「设备与会话」）
+- **Cookie 模式（前端用）**：登录后服务端 `Set-Cookie: auth_token=<jwt>; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800`（**这次请求本身是 HTTPS 时才加 `; Secure`**：见下），浏览器自动携带，重开页面保持登录状态。另有长期 Cookie `device_token`（随机值，HttpOnly，约 400 天，用来认设备，见下「设备与会话」）
 - JWT 的 Claims 是 `{sub, sid, exp}`：`sid` 指向服务端会话，每个请求都要查会话仍有效（见下「设备与会话」）
 - **Bearer 模式（API 客户端用）**：`Authorization: Bearer <jwt_token>`
 
@@ -395,7 +396,7 @@ Base URL: `http://localhost:8080/api/v1`
 设备与会话（R-094，迁移 `…0020_add_sessions.sql`，`services/session_service.rs`、`chat/devices.rs`、`handlers/sessions.rs`）：
 - **会话**：每次登录（密码、Google、注册）在 `sessions` 开一行（`id`、`device_label` 由 User-Agent 粗识别成「Safari on macOS」、`device_kind` computer/phone/tablet、`ip`、`auth_method`、`created_at`、`last_seen_at`、`expires_at`、`status` pending/active/ended）；JWT 带 `sid`。`AuthUser` 每个请求按 `(sid, sub)` 查会话：必须 `active`、未过期、账户仍启用，否则 `401`（`auth.token_rejected` / `session_ended`）；`last_seen_at` 至多每分钟写一次。登出 / 撤销 / 重置密码 = 把会话置 `ended`。**破坏性变更**：旧版（无 `sid`）令牌一律失效，所有人需重新登录；迁移同时删除了 R-092 临时的 `users.tokens_valid_after`。
 - **SSE 切断**：撤销会话时广播 `ChangeEvent::SessionEnded(sid)`，持有该会话的 `/events/stream` 立即结束；另外 30 秒兜底复查（自然过期、账户停用），广播落后（Lagged）时也复查。
-- **设备**：Cookie `device_token`（32 字节随机，HttpOnly，SameSite=Lax，约 400 天，HTTPS 加 Secure）只存哈希，表 `user_devices(user_id, token_hash)`，按账户记录；不做任何指纹，清除 Cookie 就是新设备。已知设备登录静默；新设备（含被「不是我」忘掉的）按下面处理；刚注册 / 刚用 Google 建账户的那台设备直接记住、不提醒。
+- **设备**：Cookie `device_token`（32 字节随机，HttpOnly，SameSite=Lax，约 400 天，这次请求是 HTTPS 才加 Secure，规则同 auth_token）只存哈希，表 `user_devices(user_id, token_hash)`，按账户记录；不做任何指纹，清除 Cookie 就是新设备。已知设备登录静默；新设备（含被「不是我」忘掉的）按下面处理；刚注册 / 刚用 Google 建账户的那台设备直接记住、不提醒。
 - **提醒**（默认，需已绑定聊天）：新设备登录照常放行，成员聊天（R-091，不是管理员聊天）收到「New sign-in … Was this you?」，按钮 **Yes** / **No, sign it out**。Yes：消息改为确认、会话不再 `is_new`。No：会话立即结束（SSE 断开），这台设备被忘掉，消息改为「已登出」并带 **Send reset link** 按钮（点它把 R-092 的重置链接发到该私聊）。按钮令牌是不透明随机串，只存哈希、单次，**只有该账户绑定的那个聊天发送者能用**，别人点得到「已失效」。提醒与审批消息按账户限流：15 分钟 5 条，超出时提醒静默跳过（审计 `rate_limited`），审批请求返回 `429`。没绑聊天的账户不发提醒，设备页的 `is_new` 标记（7 天内、来自新设备、未点「是我」）就是它的提示。
 - **审批**（`users.approve_new_devices`；绑定聊天时自动打开，R-106，没有聊天的账户为 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准后**聊天里显示一个 4 位数字码**（R-103，像 Apple），新设备必须把它提交到 `POST /auth/approval/{request_id}/code` 才算登录完成（轮询在此之间得到 `code_required` 与剩余次数；码对了才签发令牌、记住设备、并把聊天里的码抹掉）；码只存按会话加盐的哈希，错 3 次请求作废（`APPROVAL_CODE_LOCKED`，轮询得到 `expired`），批准起算 5 分钟内要输入；批准后不能再「重发」；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码、Google（以及将来的 Apple）一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat`）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
 - **账户隔离**：`/me/sessions*` 只用 `AuthUser.user_id`，每条查询都带它，只能看到、结束自己的会话（别人的会话 id 一律 `404`）；聊天按钮要求发送者就是该会话所属账户绑定的聊天；`/auth/approval/*` 只凭 256 位随机的 `request_id`。
@@ -559,6 +560,17 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | GET  | /drives | JWT | 列出侦测到的外接硬盘，返回 active_drive |
+
+### 本机地址
+
+| 方法 | 路径 | 认证 | 说明 |
+|------|------|------|------|
+| GET  | /system/address | JWT（已批准成员的会话；未登录 / 待批准 401） | 这台盒子在家庭网络里的地址：`{hostname, port, lan_ips, mdns_name}` |
+
+响应 `data`：`hostname`（主机名第一段，不含域名与 `.local`）、`port`（`SERVER_PORT`）、`lan_ips`（本机处于工作状态、非回环网卡上的
+私网 IPv4：10/8、172.16/12、192.168/16，去重排序；没联网时为 `[]`）、`mdns_name`（`<hostname>.local`）。只含本机地址，**绝不**返回
+`PUBLIC_BASE_URL` 或任何公网域名；不涉及账户数据，所以无需按所有者过滤，隔离靠「必须有有效会话」。实现：
+`services/address_service.rs`（`libc::gethostname` / `getifaddrs`，不新增依赖）。前端用它在「设置 / 帮助」里告诉成员家里怎么连到盒子。
 
 ### 文件操作
 
@@ -1132,7 +1144,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 1. **账户隔离**：所有文件查询强制带 `AND owner_id = ?`（从 JWT Claims 取），防 IDOR
 2. **路径遍历防护**：物理路径由服务端基于 UUID 生成，用户输入的 `name` 只存 DB
 3. **密码**：Argon2id，memory_cost=65536，iterations=2，parallelism=1
-4. **JWT Cookie**：`HttpOnly`（防 XSS）、`SameSite=Lax`（防 CSRF）、`Secure`（生产 HTTPS）、`Max-Age=604800`
+4. **JWT Cookie**：`HttpOnly`（防 XSS）、`SameSite=Lax`（防 CSRF）、`Secure` 按每个请求决定（`logging::request_is_https`：只有 `TRUST_PROXY_HEADERS=true` 且代理带 `X-Forwarded-Proto: https` 才算 HTTPS；服务自己不终结 TLS；不看 `PUBLIC_BASE_URL`，关闭信任时伪造的头无效），所以局域网里 `http://<局域网地址>:<端口>` 也能登录；`auth_token`、`device_token` 与登出清除 Cookie 用同一规则、`Max-Age=604800`
 5. **CORS**：必须 `allow_credentials(true)` + 明确 `allowed_origins`（不能用 `*`）；前端请求加 `credentials: 'include'`
 6. **分享 token**：32 字节 CSPRNG + base64url，256-bit 熵
 7. **上传限制**：`tower_http::limit::RequestBodyLimitLayer` 在 handler 前拦截
@@ -1407,7 +1419,7 @@ LOG_LANGUAGE=en
 LOG_FILE_ENABLED=true
 # 单个日志文件大小上限（MB），超过即滚动，保留 1 个备份（cloud_home.log.1）
 LOG_MAX_SIZE_MB=1
-# 是否信任反向代理的 X-Forwarded-For（取最后一跳）/ X-Real-IP（生产上 nginx/Caddy 之后再开启）
+# 是否信任反向代理的 X-Forwarded-For（取最后一跳）/ X-Real-IP / X-Forwarded-Proto（后者决定 Cookie 是否带 Secure）（生产上 nginx/Caddy 之后再开启）
 TRUST_PROXY_HEADERS=false
 # 运维端点（/admin/users）的共享口令；留空 = 这些端点一律 404（功能关闭）。
 # 另有一层「调用方须来自回环或内网」的限制，注意其在反向代理之后会失效。

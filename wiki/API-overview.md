@@ -25,6 +25,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Devices | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/sign-out-others`, `PUT /me/settings` (`approve_new_devices`); a new device waiting for approval polls `GET /auth/approval/{request_id}` (also `/resend`, `/cancel`), and after *Approve* in the chat submits the 4-digit code shown there to `POST /auth/approval/{request_id}/code`; `POST /me/sessions/seen` |
 | Sign-in methods | `DELETE /me/identities/{provider}` (approved in the linked chat, or a recent sign-in / `POST /me/reauth` without a chat; the last method is never removed), `GET /me/identities/unlink-requests/{id}`; `DELETE /admin/users/{id}/chat` (admin) |
 | Drive | `GET /drives`, `GET /health` |
+| This box's address | `GET /system/address` (signed-in approved member): `{hostname, port, lan_ips, mdns_name}`, the home-network addresses of the box only, never the public domain |
 | Administration | `/admin/users` (list, approve, reject, delete, restore, `/{id}/reset-link`), `/admin/trash/purge`, `/admin/registration` (get, set the registration mode), `/admin/chat` (all with `X-Admin-Password`) |
 | Software update | `GET /update`, `POST /update/check`, `POST /update/install` (signed-in approved member); `PUT /update/settings` and `force` on install also need `X-Admin-Password` |
 

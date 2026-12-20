@@ -146,6 +146,112 @@ wiz_run() {
   RC=$?
 }
 
+# ---- LAN access, mDNS name, printed addresses (R-118) ----
+# Stubs on PATH: apt-get / systemctl only log their arguments (to $WORK/stub.log); hostname / ip (Linux) and scutil /
+# ipconfig (macOS) report a fixed host name and a fixed set of addresses (loopback, a public one, then 192.168.1.23).
+make_lan_stubs() {
+  local d="$WORK/stubs"
+  rm -rf "$d"
+  mkdir -p "$d"
+  printf '#!/bin/sh\necho "apt-get $*" >> "%s"\n' "$WORK/stub.log" > "$d/apt-get"
+  printf '#!/bin/sh\necho "systemctl $*" >> "%s"\n' "$WORK/stub.log" > "$d/systemctl"
+  printf '#!/bin/sh\n[ "$1" = -s ] && echo homebox || echo homebox.lan\n' > "$d/hostname"
+  printf '#!/bin/sh\necho "1: lo    inet 127.0.0.1/8 scope host lo"\necho "2: eth0    inet 203.0.113.9/24 brd 203.0.113.255 scope global eth0"\necho "3: eth1    inet 192.168.1.23/24 brd 192.168.1.255 scope global eth1"\n' > "$d/ip"
+  printf '#!/bin/sh\n[ "$1" = --get ] && [ "$2" = LocalHostName ] && echo homebox\n' > "$d/scutil"
+  printf '#!/bin/sh\n[ "$2" = en0 ] && echo 192.168.1.23\n' > "$d/ipconfig"
+  chmod +x "$d"/*
+}
+# lan_run <script> <tty answers or empty for no terminal> [options]: fresh root, stubs first on PATH, avahi step enabled.
+lan_run() {
+  local script="$1" answers="$2"
+  shift 2
+  rm -rf "$WORK/root"
+  : > "$WORK/stub.log"
+  local env=(PATH="$WORK/stubs:$PATH" INSTALL_AVAHI=1 UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL"
+    CLOUD_HOME_PUBLIC_KEY="$(cat "$WORK/key-good/pubkey.txt")")
+  if [ -n "$answers" ]; then
+    # shellcheck disable=SC2059
+    printf "$answers" > "$WORK/tty"
+    OUT="$(env "${env[@]}" INSTALL_TTY="$WORK/tty" bash "$script" --no-system "$@" 2>&1)"
+  else
+    OUT="$(env "${env[@]}" bash "$script" --no-system "$@" 2>&1 < /dev/null)"
+  fi
+  RC=$?
+}
+lan_tests() {
+  local name="$1" script="$2" env_file="$WORK/root/.env"
+  echo "-- LAN access and addresses ($name)"
+  make_lan_stubs
+  # Linux only: the avahi step needs a PATH without a real avahi-daemon / apt-get to prove the "missing" branches.
+  local real_avahi="" real_apt=""
+  command -v avahi-daemon >/dev/null && real_avahi=1
+  command -v apt-get >/dev/null && real_apt=1
+
+  lan_run "$script" ""
+  expect "$name lan: exit code" "$RC" 0
+  expect "$name lan: no terminal opens the LAN in the new .env" "$(sed -n 's/^SERVER_HOST=//p' "$env_file")" 0.0.0.0
+  expect "$name lan: SERVER_HOST written once" "$(grep -c '^SERVER_HOST=' "$env_file")" 1
+  case "$OUT" in *"SERVER_HOST=0.0.0.0"*"--local-only"*) ok "$name lan: says it opened the LAN and how to undo it" ;; *) bad "$name lan: no explanation: $OUT" ;; esac
+  case "$OUT" in *"http://homebox.local:8080"*) ok "$name lan: prints the .local address" ;; *) bad "$name lan: no .local address: $OUT" ;; esac
+  case "$OUT" in *"http://192.168.1.23:8080"*) ok "$name lan: prints the first private IPv4" ;; *) bad "$name lan: no IP address: $OUT" ;; esac
+  case "$(printf '%s\n' "$OUT" | tail -n 3)" in *"「需要批准」"*) ok "$name lan: last lines say the first account is accepted, then Needs Approval" ;; *) bad "$name lan: no registration note at the end: $OUT" ;; esac
+  case "$OUT" in *203.0.113.9*) bad "$name lan: printed a public address" ;; *) ok "$name lan: public address not printed" ;; esac
+
+  lan_run "$script" "" --local-only
+  expect "$name --local-only: SERVER_HOST stays on loopback" "$(sed -n 's/^SERVER_HOST=//p' "$env_file")" 127.0.0.1
+  case "$OUT" in *"只监听本机"*) ok "$name --local-only: says it listens on this machine only" ;; *) bad "$name --local-only: no message: $OUT" ;; esac
+  case "$OUT" in *"homebox.local"*) bad "$name --local-only: printed a .local address" ;; *) ok "$name --local-only: no LAN address printed" ;; esac
+  if [ -z "$(cat "$WORK/stub.log")" ]; then ok "$name --local-only: no avahi, no apt-get"; else bad "$name --local-only: touched the system: $(cat "$WORK/stub.log")"; fi
+
+  # An existing .env is never touched, whatever the LAN default is.
+  rm -rf "$WORK/root"
+  mkdir -p "$WORK/root"
+  printf 'JWT_SECRET=keep-me\nSERVER_PORT=9191\n' > "$env_file"
+  : > "$WORK/stub.log"
+  OUT="$(PATH="$WORK/stubs:$PATH" INSTALL_AVAHI=1 UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL" \
+    CLOUD_HOME_PUBLIC_KEY="$(cat "$WORK/key-good/pubkey.txt")" bash "$script" --no-system 2>&1 < /dev/null)"
+  case "$OUT" in *"「需要批准」"*) bad "$name lan: existing .env: printed the new-box registration note" ;; *) ok "$name lan: existing .env: no new-box registration note" ;; esac
+  expect "$name lan: existing .env kept byte for byte" "$(cat "$env_file")" "$(printf 'JWT_SECRET=keep-me\nSERVER_PORT=9191')"
+  case "$OUT" in *"只监听本机"*"9191"* | *"127.0.0.1:9191"*) ok "$name lan: existing .env without SERVER_HOST reads as local-only, port 9191" ;; *) bad "$name lan: wrong report for the existing .env: $OUT" ;; esac
+  if [ -z "$(cat "$WORK/stub.log")" ]; then ok "$name lan: existing .env: no avahi, no apt-get"; else bad "$name lan: existing .env touched the system"; fi
+
+  if [ "$name" = linux ]; then
+    if [ -n "$real_avahi" ] || [ -n "$real_apt" ]; then
+      echo "  SKIP  avahi branches: this machine has a real avahi-daemon or apt-get on PATH"
+    else
+      lan_run "$script" ""
+      case "$(cat "$WORK/stub.log")" in
+        *"apt-get install -y avahi-daemon"*"systemctl enable --now avahi-daemon"*) ok "avahi missing: installed with apt-get and enabled" ;;
+        *) bad "avahi missing: expected apt-get + systemctl, log: $(cat "$WORK/stub.log")" ;;
+      esac
+      case "$OUT" in *"没有终端可询问"*"avahi-daemon"*) ok "avahi missing, no terminal: says what it does" ;; *) bad "avahi missing: no explanation: $OUT" ;; esac
+
+      lan_run "$script" 'n\ny\nn\nn\n'
+      expect "avahi declined: apt-get not called" "$(grep -c apt-get "$WORK/stub.log")" 0
+      case "$OUT" in *"已跳过 avahi"*) ok "avahi declined: says how to install it later" ;; *) bad "avahi declined: no message: $OUT" ;; esac
+      case "$OUT" in *"http://192.168.1.23:8080"*) ok "avahi declined: IP address still printed" ;; *) bad "avahi declined: no IP address" ;; esac
+
+      lan_run "$script" 'n\ny\ny\nn\n'
+      case "$(cat "$WORK/stub.log")" in *"apt-get install -y avahi-daemon"*) ok "avahi accepted on the prompt: installed" ;; *) bad "avahi accepted: not installed: $OUT" ;; esac
+
+      # avahi present: a stub avahi-daemon on PATH means nothing is installed.
+      printf '#!/bin/sh\n' > "$WORK/stubs/avahi-daemon"
+      chmod +x "$WORK/stubs/avahi-daemon"
+      lan_run "$script" ""
+      expect "avahi present: apt-get not called" "$(cat "$WORK/stub.log")" ""
+      case "$OUT" in *"avahi-daemon 已安装"*) ok "avahi present: says so" ;; *) bad "avahi present: no message: $OUT" ;; esac
+      rm -f "$WORK/stubs/avahi-daemon"
+
+      # No apt-get (not Debian/Ubuntu): prints how to install it, installs nothing.
+      mv "$WORK/stubs/apt-get" "$WORK/apt-get.hidden"
+      lan_run "$script" ""
+      case "$OUT" in *"没有 apt-get"*"systemctl enable --now avahi-daemon"*) ok "no apt-get: prints how to install avahi" ;; *) bad "no apt-get: no instructions: $OUT" ;; esac
+      expect "no apt-get: nothing run" "$(cat "$WORK/stub.log")" ""
+      mv "$WORK/apt-get.hidden" "$WORK/stubs/apt-get"
+    fi
+  fi
+}
+
 # ---- uninstall (R-109) ----
 # Stubs for the one system command the --no-system uninstall still calls (findmnt) plus lsblk (volume label).
 SHIMS="$WORK/shims"
@@ -406,6 +512,8 @@ suite() { # suite <name> <script> <target>
   esac
 
   [ "$name" = linux ] && wizard
+
+  lan_tests "$name" "$script"
 
   uninstall_tests "$name" "$script" "$good"
 
