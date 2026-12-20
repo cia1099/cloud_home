@@ -7,12 +7,29 @@ interface SaveFilePicker {
   showSaveFilePicker?: (options: { suggestedName: string }) => Promise<{ createWritable: () => Promise<WritableStream<Uint8Array>> }>
 }
 
-/** A selection of files below this total goes out one file at a time; the owner's rule is 1 GB (1024^3 bytes). */
-export const SEPARATE_BYTES_LIMIT = 1024 ** 3
-/** More files than this become one archive: browsers ask or block after several automatic downloads. */
-export const MAX_SEPARATE_FILES = 10
+const MIB = 1024 ** 2
+const GIB = 1024 ** 3
+/** What the Settings row offers; a selection of files up to the chosen size goes out as separate files. */
+export const DOWNLOAD_LIMIT_STEPS: readonly number[] = [250 * MIB, 500 * MIB, GIB, 2 * GIB, 5 * GIB]
+export const DEFAULT_DOWNLOAD_LIMIT = GIB
+/** Per device, like the view and sort preferences (the owner may later want it per account). */
+export const DOWNLOAD_LIMIT_KEY = 'download.limit'
 /** Pause between the downloads of one tap, so the browser sees separate downloads and not a burst. */
 const GAP_MS = 400
+
+export function parseDownloadLimit(raw: string): number | undefined {
+  const value = Number(raw)
+  return DOWNLOAD_LIMIT_STEPS.includes(value) ? value : undefined
+}
+
+export function readDownloadLimit(): number {
+  try {
+    const raw = localStorage.getItem(DOWNLOAD_LIMIT_KEY)
+    return (raw === null ? undefined : parseDownloadLimit(raw)) ?? DEFAULT_DOWNLOAD_LIMIT
+  } catch {
+    return DEFAULT_DOWNLOAD_LIMIT // Storage blocked.
+  }
+}
 
 export interface Pickable {
   size_bytes: number
@@ -20,19 +37,21 @@ export interface Pickable {
   file_type?: 'file' | 'folder'
 }
 
-/** Files only, fewer than 1 GB in total and at most 10 of them go one by one; a folder, 1 GB or more, or 11 files become an archive. */
-export function planDownload(items: readonly Pickable[]): 'files' | 'archive' {
-  if (items.length > MAX_SEPARATE_FILES || items.some((item) => item.file_type === 'folder')) return 'archive'
-  return items.reduce((total, item) => total + item.size_bytes, 0) < SEPARATE_BYTES_LIMIT ? 'files' : 'archive'
+/** An archive only for a folder in the selection or a total above the limit from Settings (the limit itself still goes one by one); the number of files never matters. */
+export function planDownload(items: readonly Pickable[], limit: number = readDownloadLimit()): 'files' | 'archive' {
+  if (items.some((item) => item.file_type === 'folder')) return 'archive'
+  return items.reduce((total, item) => total + item.size_bytes, 0) > limit ? 'archive' : 'files'
 }
 
 /** A file to save: its name (to list it if the browser did not start it) and its download address. */
 export interface SeparateFile {
   name: string
   href: string
+  /** Decides whether a phone may hand the file to the share sheet (images and videos only). */
+  mime?: string | null
 }
 
-export const ownFile = (id: string, name: string): SeparateFile => ({ name, href: `${API_BASE}/files/${encodeURIComponent(id)}/download` })
+export const ownFile = (id: string, name: string, mime: string | null): SeparateFile => ({ name, href: `${API_BASE}/files/${encodeURIComponent(id)}/download`, mime })
 
 /** A real navigation download, so the browser streams the file to disk. */
 export function startFile(href: string): void {
@@ -46,7 +65,7 @@ export function startFile(href: string): void {
 
 /** Single file. */
 export function downloadFile(id: string): void {
-  startFile(ownFile(id, '').href)
+  startFile(ownFile(id, '', null).href)
 }
 
 /** The archive endpoint takes a JSON body, which a plain form cannot send, so it is fetched. */
@@ -62,6 +81,11 @@ async function requestArchive(ids: readonly string[], format: ArchiveFormat): Pr
   } catch {
     throw new ApiError(0, 'NETWORK', 'network error')
   }
+  return ensureOk(response)
+}
+
+/** The response when it succeeded, else the API error it carries. */
+export async function ensureOk(response: Response): Promise<Response> {
   if (response.ok) return response
   if (response.status === 401) reportUnauthorized()
   const payload: unknown = await response.json().catch(() => undefined)
@@ -104,6 +128,18 @@ let running = 0
 const watchers = new Set<() => void>()
 const changed = () => watchers.forEach((notify) => notify())
 
+/** Counts `work` as a download in progress while it runs. */
+export async function counted<T>(work: () => Promise<T>): Promise<T> {
+  running += 1
+  changed()
+  try {
+    return await work()
+  } finally {
+    running -= 1
+    changed()
+  }
+}
+
 /** Archive downloads in progress in this tab; a pending app update waits for them (R-027). */
 export const downloadsRunning = (): number => running
 
@@ -119,19 +155,13 @@ export function subscribeDownloads(notify: () => void): () => void {
  * block some of them without telling the page, so the caller lists them for the person to start by hand. Counted as a
  * download in progress while it runs.
  */
-export async function downloadSeparately(files: readonly SeparateFile[], started?: (file: SeparateFile) => void): Promise<void> {
-  running += 1
-  changed()
-  try {
+export function downloadSeparately(files: readonly SeparateFile[]): Promise<void> {
+  return counted(async () => {
     for (const [index, file] of files.entries()) {
       if (index > 0) await new Promise((resolve) => window.setTimeout(resolve, GAP_MS))
       startFile(file.href)
-      started?.(file)
     }
-  } finally {
-    running -= 1
-    changed()
-  }
+  })
 }
 
 /** Counts the download from the moment it is requested until the last byte is saved (or it fails). */

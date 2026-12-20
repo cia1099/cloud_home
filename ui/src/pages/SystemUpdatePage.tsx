@@ -155,6 +155,8 @@ export function SystemUpdatePage() {
   const notes = available ? safeNotesUrl(available.notes_url) : null
   const busyTransfers = status.busy_transfers
   const canAct = online && action === null
+  // The box does not open administration to this caller at all: say whom to ask instead of offering a password sheet.
+  const refused = access.state === 'disabled' || access.state === 'remote'
 
   let hero: ReactNode
   if (!status.enabled) {
@@ -284,11 +286,11 @@ export function SystemUpdatePage() {
             <div>
               <b>{t('up.busy_t')}</b> {t('up.busy_x', { n: busyTransfers })}
             </div>
-            <button type="button" className="btn plain" disabled={!canAct} onClick={() => void forceInstall()}>
+            <button type="button" className="btn plain" disabled={!canAct || refused} onClick={() => void forceInstall()}>
               <Icon name="lock" size={16} />
               {t('up.busy_force')}
             </button>
-            <span className="au-fine">{t('up.busy_force_hint')}</span>
+            <span className="au-fine">{t(refused ? 'up.locked' : 'up.busy_force_hint')}</span>
           </div>
         </div>
       )}

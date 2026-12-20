@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
 import { StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
-import { useSeparateDownloads } from '../files/useSeparateDownloads'
+import { useSaveFiles } from '../files/useSaveFiles'
 import { usePreference } from '../files/prefs'
 import { useI18n } from '../i18n/useI18n'
 import type { PickMode } from '../photos/Gallery'
@@ -259,13 +259,13 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
     })
   }
   const single = selection.size === 1 ? [...selection][0] : null
-  const separate = useSeparateDownloads()
+  const saver = useSaveFiles()
   const download = () => {
     const picked = [...selection].flatMap((id) => items.get(id) ?? [])
     // A photo whose details are not loaded has no known size: the archive is the safe way.
     if (picked.length < selection.size || planDownload(picked) === 'archive') setDownloading(true)
     else if (single) downloadFile(single)
-    else separate.start(picked.map((photo) => ownFile(photo.id, photo.name)))
+    else saver.start(picked.map((photo) => ownFile(photo.id, photo.name, photo.mime_type)))
   }
   const downloadSelection = async (format: ArchiveFormat) => {
     const { finished } = await downloadArchive([...selection], format, PHOTOS_FOLDER)
@@ -464,7 +464,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
           }}
         />
       )}
-      {separate.panel}
+      {saver.panel}
       {downloading && selection.size > 0 && <DownloadDialog count={selection.size} onDownload={downloadSelection} onClose={() => setDownloading(false)} />}
     </div>
   )

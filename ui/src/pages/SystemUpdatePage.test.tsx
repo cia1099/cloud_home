@@ -85,7 +85,7 @@ describe('the System Update page, for a member', () => {
     show(status())
     expect(screen.getByText('Manual')).toBeTruthy()
     expect(screen.getByText('02:00 – 04:00')).toBeTruthy()
-    expect(screen.getByText('Only the administrator can change these.')).toBeTruthy()
+    expect(screen.getByText('Ask your administrator to change this.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Unlock…' })).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()
   })
@@ -105,6 +105,22 @@ describe('the System Update page, for a member', () => {
     fireEvent.click(screen.getByRole('button', { name: /Install Anyway/ }))
     expect(requestUnlock).toHaveBeenCalledWith('force')
     expect(calls.filter((c) => c.method === 'POST')).toEqual([])
+  })
+
+  it.each(['disabled', 'remote'] as const)('tells a member the box refuses (%s) to ask the administrator, with no unlock button', (state) => {
+    show(status(), 'en', { access: state === 'remote' ? { state, clientIp: '203.0.113.9' } : { state } })
+    expect(screen.getByText('Ask your administrator to change this.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Unlock…' })).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it.each(['disabled', 'remote'] as const)('does not offer Install Anyway to a refused member (%s), and says to ask the administrator', (state) => {
+    const requestUnlock = vi.fn(async () => false)
+    show(status({ busy_transfers: 2 }), 'en', { access: state === 'remote' ? { state, clientIp: null } : { state }, requestUnlock })
+    expect((screen.getByRole('button', { name: /Install Anyway/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getAllByText('Ask your administrator to change this.').length).toBe(2)
+    fireEvent.click(screen.getByRole('button', { name: /Install Anyway/ }))
+    expect(requestUnlock).not.toHaveBeenCalled()
   })
 
   it('names who started a running install', () => {

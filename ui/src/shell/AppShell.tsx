@@ -46,7 +46,7 @@ const DRIVE_NAV: NavItem[] = [
   { to: '/admin', icon: 'shield', label: 'nav.admin', tab: false, group: 'nav.system' },
 ]
 
-// Photos: the three tabs, the Library group and the upload settings; the phone tab bar swaps the group for one Library entry.
+// Photos: the three tabs, the Library group, the upload settings and System Update; the phone tab bar swaps the group for one Library entry.
 const PHOTOS_NAV: NavItem[] = [
   { to: '/photos', icon: 'image', label: 'nav.photos', tab: true, end: true },
   { to: '/photos/albums', icon: 'albums', label: 'nav.albums', tab: true },
@@ -57,6 +57,7 @@ const PHOTOS_NAV: NavItem[] = [
   { to: '/photos/library/duplicates', icon: 'copy', label: 'nav.duplicates', tab: false, group: 'nav.library' },
   { to: '/photos/library/largest', icon: 'sort', label: 'nav.largest', tab: false, group: 'nav.library' },
   { to: '/settings#photos', icon: 'sliders', label: 'nav.photo_settings', tab: false },
+  { to: '/update', icon: 'update', label: 'nav.update', tab: false },
 ]
 
 /** One entry of the sidebar or tab bar. In the sidebar, Files is also a drop target: dragged items go to the root of the drive. */

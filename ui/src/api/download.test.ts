@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
-import { downloadArchive, downloadSeparately, MAX_SEPARATE_FILES, planDownload, SEPARATE_BYTES_LIMIT } from './download'
+import { DEFAULT_DOWNLOAD_LIMIT as LIMIT, DOWNLOAD_LIMIT_KEY, downloadArchive, downloadSeparately, planDownload, readDownloadLimit } from './download'
 
 function sink() {
   const chunks: Uint8Array[] = []
@@ -37,23 +37,31 @@ describe('downloadArchive', () => {
 describe('planDownload', () => {
   const file = (size_bytes: number) => ({ file_type: 'file' as const, size_bytes })
 
-  it('sends a few files below 1 GB one by one', () => {
-    expect(planDownload([file(5), file(SEPARATE_BYTES_LIMIT - 10)])).toBe('files')
-    expect(planDownload(Array.from({ length: MAX_SEPARATE_FILES }, () => file(1)))).toBe('files')
+  it('sends files one by one up to the limit, however many, and the limit itself still goes one by one', () => {
+    expect(planDownload([file(5), file(LIMIT - 5)])).toBe('files')
+    expect(planDownload(Array.from({ length: 50 }, () => file(1)))).toBe('files')
     expect(planDownload([{ size_bytes: 3 }, { size_bytes: 4 }])).toBe('files') // photos have no file_type
   })
 
-  it('packs a selection of 1 GB or more, with the limit itself already an archive', () => {
-    expect(planDownload([file(SEPARATE_BYTES_LIMIT / 2), file(SEPARATE_BYTES_LIMIT / 2)])).toBe('archive')
-    expect(planDownload([file(SEPARATE_BYTES_LIMIT * 2)])).toBe('archive')
+  it('packs a selection above the limit', () => {
+    expect(planDownload([file(LIMIT / 2), file(LIMIT / 2 + 1)])).toBe('archive')
+    expect(planDownload([file(LIMIT * 2)])).toBe('archive')
   })
 
   it('packs a selection with a folder, however small', () => {
     expect(planDownload([file(1), { file_type: 'folder', size_bytes: 0 }])).toBe('archive')
   })
 
-  it('packs 11 files', () => {
-    expect(planDownload(Array.from({ length: MAX_SEPARATE_FILES + 1 }, () => file(1)))).toBe('archive')
+  it('takes the limit from Settings (this device)', () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null })
+    expect(readDownloadLimit()).toBe(LIMIT)
+    store.set(DOWNLOAD_LIMIT_KEY, String(250 * 1024 ** 2))
+    expect(planDownload([file(300 * 1024 ** 2)])).toBe('archive')
+    store.set(DOWNLOAD_LIMIT_KEY, String(5 * 1024 ** 3))
+    expect(planDownload([file(3 * 1024 ** 3)])).toBe('files')
+    store.set(DOWNLOAD_LIMIT_KEY, '12345') // not one of the offered steps
+    expect(readDownloadLimit()).toBe(LIMIT)
   })
 })
 
