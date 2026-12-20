@@ -7,6 +7,7 @@
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::header::SET_COOKIE;
+use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 
 use crate::auth::AuthUser;
@@ -226,6 +227,7 @@ pub async fn approval_status(
 )]
 pub async fn approval_code(
     State(state): State<AppState>,
+    parts: Parts,
     Path(request_id): Path<String>,
     ApiJson(dto): ApiJson<ApprovalCodeDto>,
 ) -> AppResult<Response> {
@@ -247,7 +249,9 @@ pub async fn approval_code(
     let mut headers = HeaderMap::new();
     headers.insert(
         SET_COOKIE,
-        build_auth_cookie(&state, &started.token).parse().unwrap(),
+        build_auth_cookie(&state, &parts.headers, &started.token)
+            .parse()
+            .unwrap(),
     );
     let body = ApiResponse::new(AuthResponse {
         token: started.token,

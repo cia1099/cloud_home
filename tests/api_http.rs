@@ -34,6 +34,15 @@ impl Resp {
             .map(|(_, v)| v.as_str())
     }
 
+    /// 响应里所有 Set-Cookie 行。
+    fn set_cookies(&self) -> Vec<&str> {
+        self.headers
+            .iter()
+            .filter(|(k, _)| k == "set-cookie")
+            .map(|(_, v)| v.as_str())
+            .collect()
+    }
+
     fn data(&self) -> &Value {
         &self.body["data"]
     }
@@ -980,6 +989,7 @@ fn every_protected_endpoint_rejects_anonymous_and_garbage_tokens() {
         ("GET", "/users/directory".into(), None),
         ("GET", "/usage".into(), None),
         ("GET", "/usage/breakdown".into(), None),
+        ("GET", "/system/address".into(), None),
         ("GET", "/events/stream".into(), None),
         ("GET", "/drives".into(), None),
         ("PATCH", "/me".into(), Some(json!({"username": "abcdef"}))),
@@ -6534,4 +6544,123 @@ fn admin_users_list_reports_per_account_bytes_and_never_mixes_accounts() {
     assert_eq!(a3["trash_file_count"].as_i64(), Some(1));
     assert!(b3["trash_expires_at"].is_null());
     assert_eq!(a3["bytes_trash"].as_i64(), Some(400));
+}
+
+/// 登录并返回响应（账户已存在）。
+fn login_with(srv: &Server, email: &str, extra: &[(&str, &str)]) -> Resp {
+    srv.call_h(
+        None,
+        "POST",
+        "/auth/login",
+        Some(&json!({"identifier": email, "password": PASSWORD})),
+        extra,
+    )
+}
+
+/// 所有 Set-Cookie 是否都带 `Secure`（None 表示没有 Cookie）。
+fn all_secure(r: &Resp) -> bool {
+    let c = r.set_cookies();
+    assert!(!c.is_empty(), "没有 Set-Cookie：{}", r.body);
+    c.iter().all(|l| l.contains("; Secure"))
+}
+
+fn none_secure(r: &Resp) -> bool {
+    let c = r.set_cookies();
+    assert!(!c.is_empty(), "没有 Set-Cookie：{}", r.body);
+    c.iter().all(|l| !l.contains("Secure"))
+}
+
+#[test]
+fn cookie_secure_follows_the_request_not_the_public_url() {
+    // PUBLIC_BASE_URL 是 https 也不决定 Cookie 标志：局域网明文访问必须能登录。
+    let srv = Server::start_with(&[("PUBLIC_BASE_URL", "https://home.example.org")]);
+    let a = srv.signup("carol");
+
+    // 局域网明文：不带 Secure（登录 Cookie 与设备 Cookie 都是）。
+    let plain = login_with(&srv, &a.email, &[]);
+    assert_eq!(plain.status, 200, "{}", plain.body);
+    assert!(plain.set_cookies().len() >= 2, "{:?}", plain.set_cookies());
+    assert!(none_secure(&plain), "{:?}", plain.set_cookies());
+
+    // 受信代理声明 https：全部带 Secure。
+    let proxied = login_with(&srv, &a.email, &[("X-Forwarded-Proto", "https")]);
+    assert_eq!(proxied.status, 200, "{}", proxied.body);
+    assert!(all_secure(&proxied), "{:?}", proxied.set_cookies());
+
+    // 代理声明 http：不带。
+    let http = login_with(&srv, &a.email, &[("X-Forwarded-Proto", "http")]);
+    assert!(none_secure(&http), "{:?}", http.set_cookies());
+
+    // 登出的清除 Cookie 与登录时保持一致。
+    let out_plain = srv.call(Some(&a), "POST", "/auth/logout", None);
+    assert_eq!(out_plain.status, 200);
+    assert!(none_secure(&out_plain), "{:?}", out_plain.set_cookies());
+    let b = srv.signup("dave");
+    let out_https = srv.call_h(
+        Some(&b),
+        "POST",
+        "/auth/logout",
+        None,
+        &[("X-Forwarded-Proto", "https")],
+    );
+    assert_eq!(out_https.status, 200);
+    assert!(all_secure(&out_https), "{:?}", out_https.set_cookies());
+}
+
+#[test]
+fn forged_forwarded_proto_is_ignored_when_proxy_trust_is_off() {
+    let srv = Server::start_with(&[
+        ("TRUST_PROXY_HEADERS", "false"),
+        ("PUBLIC_BASE_URL", "https://home.example.org"),
+    ]);
+    let a = srv.signup("erin");
+    let r = login_with(&srv, &a.email, &[("X-Forwarded-Proto", "https")]);
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(none_secure(&r), "{:?}", r.set_cookies());
+}
+
+#[test]
+fn system_address_is_for_signed_in_members_and_shows_only_lan_addresses() {
+    let srv = Server::start_with(&[("PUBLIC_BASE_URL", "https://home.example.org")]);
+    let a = srv.signup("frank");
+    let r = srv.get(&a, "/system/address");
+    assert_eq!(r.status, 200, "{}", r.body);
+    let d = r.data();
+    assert_eq!(d["port"].as_u64(), Some(u64::from(srv.port)));
+    let host = d["hostname"].as_str().unwrap();
+    assert!(!host.is_empty() && !host.contains('.'), "{host}");
+    assert_eq!(d["mdns_name"], format!("{host}.local"));
+    for ip in d["lan_ips"].as_array().unwrap() {
+        let ip: std::net::Ipv4Addr = ip.as_str().unwrap().parse().unwrap();
+        assert!(ip.is_private(), "{ip}");
+    }
+    // 绝不出现公网域名。
+    assert!(!r.body.to_string().contains("example.org"));
+    // 未登录与垃圾令牌被拒。
+    assert_eq!(srv.call(None, "GET", "/system/address", None).status, 401);
+    let bad = Acct {
+        id: String::new(),
+        token: "garbage".into(),
+        email: String::new(),
+    };
+    assert_eq!(srv.get(&bad, "/system/address").status, 401);
+}
+
+#[test]
+fn system_address_refuses_pending_members() {
+    let srv = Server::start_with(&[("REGISTRATION_MODE", "approval")]);
+    // 第一个账户由本机引导直接启用；第二个进入待批准。
+    let _first = srv.signup("gina");
+    let r = srv.call(
+        None,
+        "POST",
+        "/auth/register",
+        Some(&json!({"username": "hank", "password": PASSWORD, "email": "hank@home.test"})),
+    );
+    assert_eq!(r.status, 202, "{}", r.body);
+    assert!(r.data().get("token").is_none());
+    let login = login_with(&srv, "hank@home.test", &[]);
+    assert_ne!(login.status, 200);
+    assert!(login.data().get("token").is_none());
+    assert_eq!(srv.call(None, "GET", "/system/address", None).status, 401);
 }

@@ -5,6 +5,7 @@ pub mod event;
 pub mod file;
 pub mod session;
 pub mod share;
+pub mod system;
 pub mod trash;
 pub mod update;
 pub mod usage;

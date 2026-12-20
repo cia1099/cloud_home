@@ -332,6 +332,7 @@ pub async fn reset_password(
 )]
 pub async fn logout(
     State(state): State<AppState>,
+    parts: Parts,
     user: AuthUser,
 ) -> AppResult<(HeaderMap, ApiResponse<OkResponse>)> {
     session_service::end(
@@ -345,7 +346,8 @@ pub async fn logout(
     .await?;
     crate::audit!(info, "auth.logout", "success", user_id = %user.user_id, "{}", crate::log_text!(Logout));
     let mut headers = HeaderMap::new();
-    let clear = "auth_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0";
+    let secure = secure_suffix(&state, &parts.headers);
+    let clear = format!("auth_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure}");
     headers.insert(SET_COOKIE, clear.parse().unwrap());
     Ok((headers, ApiResponse::new(OkResponse { ok: true })))
 }
@@ -420,7 +422,9 @@ pub(crate) async fn sign_in(
         new_device,
     };
 
-    let device_cookie = build_device_cookie(state, &device_token).parse().unwrap();
+    let device_cookie = build_device_cookie(state, &parts.headers, &device_token)
+        .parse()
+        .unwrap();
 
     if new_device
         && user.approve_new_devices == 1
@@ -461,7 +465,9 @@ pub(crate) async fn sign_in(
     let mut headers = HeaderMap::new();
     headers.append(
         SET_COOKIE,
-        build_auth_cookie(state, &started.token).parse().unwrap(),
+        build_auth_cookie(state, &parts.headers, &started.token)
+            .parse()
+            .unwrap(),
     );
     headers.append(SET_COOKIE, device_cookie);
     let ids = user_service::identities(&state.db, &user.id).await?;
@@ -473,9 +479,9 @@ pub(crate) async fn sign_in(
     Ok((status, headers, ApiResponse::new(body)).into_response())
 }
 
-/// Cookie 的 `Secure` 后缀：HTTPS 环境才加。
-fn secure_suffix(state: &AppState) -> &'static str {
-    if state.config.public_base_url.starts_with("https") {
+/// Cookie 的 `Secure` 后缀：只在这次请求本身是 HTTPS 时加（见 [`crate::logging::request_is_https`]）。
+fn secure_suffix(state: &AppState, headers: &HeaderMap) -> &'static str {
+    if crate::logging::request_is_https(headers, state.config.trust_proxy_headers) {
         "; Secure"
     } else {
         ""
@@ -483,15 +489,15 @@ fn secure_suffix(state: &AppState) -> &'static str {
 }
 
 /// 构造 auth_token Set-Cookie 值。
-pub(crate) fn build_auth_cookie(state: &AppState, token: &str) -> String {
+pub(crate) fn build_auth_cookie(state: &AppState, headers: &HeaderMap, token: &str) -> String {
     let max_age = state.config.jwt_expires_in_hours * 3600;
-    let secure = secure_suffix(state);
+    let secure = secure_suffix(state, headers);
     format!("auth_token={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}")
 }
 
 /// 构造 device_token Set-Cookie 值：长期有效，HttpOnly，只用来认设备。
-fn build_device_cookie(state: &AppState, token: &str) -> String {
+fn build_device_cookie(state: &AppState, headers: &HeaderMap, token: &str) -> String {
     let max_age = session_service::DEVICE_COOKIE_MAX_AGE;
-    let secure = secure_suffix(state);
+    let secure = secure_suffix(state, headers);
     format!("{DEVICE_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}")
 }
