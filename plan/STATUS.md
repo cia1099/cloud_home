@@ -19,9 +19,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-117 · backend-engineer · branch agent/R-117-registration-db · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify diff, cargo test/clippy, merge
-- R-113 (+ R-111 change) · frontend-engineer · branch agent/R-113-download-rules · state: verified (ui 491/59, build, lint ok) and merged bc0602e, worktree removed · next: tester runs e2e r113 + browser check once R-117 is merged
-- R-117/R-118/R-113 design · designer · main checkout, design/ only · state: delegated 2026-12-20 · next: review spec, commit, then brief frontend for R-117/R-118 UI
+- R-118 backend · backend-engineer · branch agent/R-118-home-access · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, cargo test/clippy, e2e_install, merge
+- R-117 UI + R-113 design alignment · frontend-engineer · branch agent/R-117-registration-ui · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, merge; then R-118 UI
+- Done this session: R-113/R-111 UI merged bc0602e; R-117 backend merged d8d6b0c (cargo 469, ui 491); design 2f2c9ce. main = agent/manager.
+- Note: clippy shows 3 `deprecated` warnings (rustls ring::default_provider, pre-existing code, not dead_code/unused); fix later in a backend task.
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
