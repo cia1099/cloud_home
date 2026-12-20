@@ -49,9 +49,11 @@ export interface SeparateFile {
   href: string
   /** Decides whether a phone may hand the file to the share sheet (images and videos only). */
   mime?: string | null
+  /** Bytes, when the list knows them: the progress shown while saving. */
+  size?: number
 }
 
-export const ownFile = (id: string, name: string, mime: string | null): SeparateFile => ({ name, href: `${API_BASE}/files/${encodeURIComponent(id)}/download`, mime })
+export const ownFile = (id: string, name: string, mime: string | null, size?: number): SeparateFile => ({ name, href: `${API_BASE}/files/${encodeURIComponent(id)}/download`, mime, size })
 
 /** A real navigation download, so the browser streams the file to disk. */
 export function startFile(href: string): void {

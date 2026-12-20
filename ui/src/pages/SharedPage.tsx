@@ -204,7 +204,7 @@ export function SharedPage() {
   /** Received files have no archive: one file starts at once, several are saved as the device allows (share sheet, a folder, or one by one). */
   const downloadPicked = () => {
     for (const item of downloadable) if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
-    const files = downloadable.map((item) => ({ name: item.name, href: receivedDownloadUrl(item.id, item.file_id), mime: item.mime_type }))
+    const files = downloadable.map((item) => ({ name: item.name, href: receivedDownloadUrl(item.id, item.file_id), mime: item.mime_type, size: item.size_bytes }))
     if (files.length === 1) startFile(files[0].href)
     else saver.start(files)
   }

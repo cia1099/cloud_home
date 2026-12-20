@@ -42,8 +42,8 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   stubDialog()
   localStorage.clear()
-  fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-    const body = init?.method === 'POST' ? { data: {} } : { data: overview() }
+  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : { data: overview() }
     return new Response(JSON.stringify(body), { status: 200 })
   })
   vi.stubGlobal('fetch', fetchMock)

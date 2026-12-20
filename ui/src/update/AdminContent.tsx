@@ -23,6 +23,7 @@ import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
 import { DeleteMemberDialog, EraseDialog } from './MemberDialogs'
 import { MemberRow, type MemberActions } from './MemberRow'
+import { RegistrationGroup } from './RegistrationGroup'
 import { ResetLinkDialog } from './ResetLinkDialog'
 import { StorageBar } from './StorageBar'
 import { groupAccounts, loadSort, MEMBER_SORTS, RETENTION_DAYS, saveSort, type MemberSort } from './members'
@@ -204,6 +205,8 @@ export function AdminContent({ password }: { password: string }) {
           ))}
         </dl>
       </section>
+
+      <RegistrationGroup password={password} online={online} />
 
       {groups.waiting.length > 0 && (
         <Group id="ad-waiting" title={`${t('ad.waiting')} · ${groups.waiting.length}`}>
