@@ -7,11 +7,11 @@ interface SaveFilePicker {
   showSaveFilePicker?: (options: { suggestedName: string }) => Promise<{ createWritable: () => Promise<WritableStream<Uint8Array>> }>
 }
 
-const MIB = 1024 ** 2
-const GIB = 1024 ** 3
+const MB = 1000 ** 2
+const GB = 1000 ** 3
 /** What the Settings row offers; a selection of files up to the chosen size goes out as separate files. */
-export const DOWNLOAD_LIMIT_STEPS: readonly number[] = [250 * MIB, 500 * MIB, GIB, 2 * GIB, 5 * GIB]
-export const DEFAULT_DOWNLOAD_LIMIT = GIB
+export const DOWNLOAD_LIMIT_STEPS: readonly number[] = [250 * MB, 500 * MB, GB, 2 * GB, 5 * GB]
+export const DEFAULT_DOWNLOAD_LIMIT = GB
 /** Per device, like the view and sort preferences (the owner may later want it per account). */
 export const DOWNLOAD_LIMIT_KEY = 'download.limit'
 /** Pause between the downloads of one tap, so the browser sees separate downloads and not a burst. */

@@ -1,5 +1,5 @@
 // R-113 in real browsers (Chromium and WebKit, desktop and a 390x844 phone): files download one by one however many they
-// are, up to the Settings limit (default 1 GiB, inclusive); a folder in the selection or a total above the limit goes
+// are, up to the Settings limit (default 1 GB, inclusive); a folder in the selection or a total above the limit goes
 // through the archive dialog. The file sizes of the "big" folders are faked in the folder listing the page receives (the
 // bytes on disk stay a few bytes), so the limit is tested at its exact edge without writing a gigabyte. Desktop Chromium
 // would open a native folder picker (showDirectoryPicker) for several files, which a test cannot answer, so it is removed
@@ -13,7 +13,7 @@ import { shot } from './media'
 import { api, folder, register, upload, type Account } from './photos_data'
 
 const t = (key: MessageKey, params?: Record<string, string | number>) => translate('en', key, params)
-const GIB = 1024 ** 3
+const GB = 1000 ** 3
 
 let server: Server
 let alice: Account
@@ -42,15 +42,15 @@ beforeAll(async () => {
   await filesIn('Mixed', [{ name: 'c1.txt', text: 'a file next to a folder' }])
   await folder(server.url, alice, 'sub', folders.get('Mixed')!)
   await filesIn('AtLimit', [
-    { name: 'd1.txt', text: 'half a gibibyte' },
+    { name: 'd1.txt', text: 'half a gigabyte' },
     { name: 'd2.txt', text: 'the other half' },
   ])
-  fakeSizes.set('AtLimit', [GIB / 2, GIB / 2]) // exactly 1 GiB: the limit is inclusive, so still separate files
+  fakeSizes.set('AtLimit', [GB / 2, GB / 2]) // exactly 1 GB: the limit is inclusive, so still separate files
   await filesIn('JustAbove', [
-    { name: 'e1.txt', text: 'half a gibibyte' },
+    { name: 'e1.txt', text: 'half a gigabyte' },
     { name: 'e2.txt', text: 'the other half and a byte' },
   ])
-  fakeSizes.set('JustAbove', [GIB / 2, GIB / 2 + 1]) // 1 GiB + 1 byte: an archive
+  fakeSizes.set('JustAbove', [GB / 2, GB / 2 + 1]) // 1 GB + 1 byte: an archive
   for (const engine of ENGINES) browsers.set(engine, await launch(engine))
 }, 120_000)
 
@@ -168,7 +168,7 @@ for (const engine of ENGINES) {
         expect(o.archiveRequests).toEqual([])
       })
 
-      test('sizes totalling exactly 1 GiB go one by one; 1 GiB plus a byte open the archive dialog', async () => {
+      test('sizes totalling exactly 1 GB go one by one; 1 GB plus a byte open the archive dialog', async () => {
         const at = await openFolder(engine, 'AtLimit', { phone })
         await pick(at.page, ['d1.txt', 'd2.txt'], mode)
         await press(downloadButton(at.page), mode)
