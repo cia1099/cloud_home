@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0-rc.4] - 2026-12-20
+
 ### Added
+- **New Accounts switch on the Administration page (R-117).** Open, Needs Approval and Closed, each explained in one line,
+  with a warning while registration is open. It is only on the Administration page (admin password, home network), never
+  on System Update. English, 简体中文 and 繁體中文.
+- **The refused Administration page shows the home address (R-118).** When Administration is refused because the caller is
+  not at home, the page shows "At home, open this address" with `http://<hostname>.local:<port>`, the IP fallback, Copy
+  buttons and a QR code, plus one line on why the public address does not count as home. *Open Setup Help* now opens the
+  report site's Setup guide.
+- **System Update in the Photos sidebar (R-111).** The entry sits at the bottom of the Photos sidebar with the same update
+  dot. Mode, window, channel and *Install anyway* tell a member "Ask your administrator to change this" instead of
+  failing.
 - **Installer opens the home network and prints the addresses (R-118).** A new `.env` written by `install.sh` (Linux and
   macOS) now gets `SERVER_HOST=0.0.0.0`: with a terminal the installer asks (default yes), without one (or with
   `--no-prompt`) it says that it opened the home network. `--local-only` keeps `127.0.0.1`. An existing `.env` is never
@@ -26,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   to the paired admins as a chat message. Migration `0025` adds the `app_settings` table that holds the mode.
 
 ### Changed
+- **Downloads follow the selection, not the file count (R-113).** Replaces the 10-file rule of 0.4.0-rc.3. Only a folder in
+  the selection, or a total above the limit chosen in **Settings → Downloads** (250 MB to 5 GB, default 1 GB, stored per
+  device in the browser), makes an archive. On a phone, photos and videos open the share sheet with the files (iOS offers
+  *Save Images*), other files download one by one, and files the browser blocked are listed with a button each. On desktop
+  Chrome and Edge save every file into a folder you pick; other browsers download one by one.
 - **Breaking: the registration mode is stored in the database only (R-117).** `REGISTRATION_MODE` is gone from the
   environment, `.env.example` and the installers (`install.sh` no longer writes it and its printed hint now points at the
   Administration page). With no stored mode, a new box with no account (and no paired chat admin) is `open`, and creating
@@ -832,7 +849,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.4...HEAD
+[0.4.0-rc.4]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...v0.4.0-rc.4
 [0.4.0-rc.3]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.2...v0.4.0-rc.3
 [0.4.0-rc.2]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.1...v0.4.0-rc.2
 [0.4.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0-rc.1
