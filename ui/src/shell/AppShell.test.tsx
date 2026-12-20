@@ -81,9 +81,14 @@ describe('the navigation drawer', () => {
     expect(tabs.queryByRole('link', { name: /System Update/ })).toBeNull()
   })
 
-  it('has no System items in Photos mode', () => {
+  it('ends the Photos sidebar with System Update and the same dot, and has no Administration there', async () => {
     shell('en', '/photos')
     const side = within(screen.getAllByRole('navigation')[0] as HTMLElement)
-    expect(side.queryByText('System Update')).toBeNull()
+    const links = side.getAllByRole('link')
+    const update = side.getByRole('link', { name: /System Update/ })
+    expect(update.getAttribute('href')).toBe('/update')
+    expect(links[links.length - 1]).toBe(update)
+    await waitFor(() => expect(update.querySelector('.au-dot')).toBeTruthy())
+    expect(side.queryByRole('link', { name: 'Administration' })).toBeNull()
   })
 })

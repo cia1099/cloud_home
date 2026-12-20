@@ -319,7 +319,7 @@ Base URL: `http://localhost:8080/api/v1`
 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
-| POST | /auth/register | 无 | 注册账户（`email` 与 `phone` 至少给一个）。结果取决于 `REGISTRATION_MODE`，见下方「账户审批」 |
+| POST | /auth/register | 无 | 注册账户（`email` 与 `phone` 至少给一个）。结果取决于存在数据库里的注册模式，见下方「账户审批」 |
 | POST | /auth/login    | 无 | 登录，`identifier` 可为邮箱或手机号，设置 `auth_token` 与 `device_token` Cookie，同时返回 token + expires_at；密码正确但账户未获批准 → `403 ACCOUNT_PENDING` / `ACCOUNT_REJECTED`。新设备且账户开了「新设备需批准」→ `202 {status:"pending_approval", request_id, expires_at, chat_name, device_label, ip}`（无令牌、无 `auth_token`），之后走 `/auth/approval/*`；`409 CHAT_UNAVAILABLE`（批准请求发不出去）、`429 RATE_LIMITED`（该账户新设备请求过于频繁） |
 | GET  | /auth/approval/{request_id} | 无（凭 `request_id`） | 轮询新设备批准：`{status: pending/code_required/declined/expired/cancelled, expires_at, attempts_left}`；`code_required` = 已在聊天里批准、等数字码（`attempts_left` 还能试几次）；**这里从不给令牌**；未知凭证 `404` |
 | POST | /auth/approval/{request_id}/code | 无（凭 `request_id`） | body `{code}`（聊天里显示的 4 位数字码）：对 → `200 {token, expires_at, user}` 并设置 `auth_token` Cookie（只能领一次，凭证随即作废，再用 `404`）；错 → `400 APPROVAL_CODE_WRONG`（消息写剩余次数），第 3 次错 → `409 APPROVAL_CODE_LOCKED` 且请求作废；`409 APPROVAL_NOT_APPROVED`（还没在聊天里批准）、`409 APPROVAL_NOT_PENDING`（已结束 / 过期） |
@@ -343,13 +343,21 @@ Base URL: `http://localhost:8080/api/v1`
 `approval_decided_by`（`open` | `bootstrap` | `admin-endpoint` | `expiry` | 之后的 `chat:<provider>:<id>`）、
 `approval_note`、`registered_ip`（个人数据，仅管理端可见）。
 
-| `REGISTRATION_MODE` | `POST /auth/register` |
+注册模式（R-117）**只存数据库**（`app_settings` 表，键 `registration_mode`，迁移 `…0025_add_app_settings.sql`），
+不再有 `REGISTRATION_MODE` 环境变量；所有者在管理页或 `GET / PUT /admin/registration` 里改（见「运维端点」）。
+没有存储值时由 `registration_service::effective` 推出：**空盒子**（`users` 表为空，软删除行也算，且没有配对的聊天管理员）
+视为 `open`，让新装的盒子直接能建第一个账户；**已有账户**（升级上来的旧盒子）或已配对聊天管理员视为 `approval`，
+不会被意外放开。升级**不从旧的 `.env` 迁移**该值：设过 `REGISTRATION_MODE` 的盒子去管理页重新选。
+首个账户在同一事务里（INSERT 之后）取得有效模式为 `open`，随即把 `approval` 写进 `app_settings`（`INSERT OR IGNORE`，
+已有存储值不动）。
+
+| 注册模式 | `POST /auth/register` |
 |---|---|
-| `open` | `201`，已启用，返回 token + Cookie（旧行为） |
-| `approval`（默认） | `202 {"data":{"status":"pending_approval"}}`，**无 token、无 Cookie** |
+| `open` | `201`，已启用，返回 token + Cookie |
+| `approval` | `202 {"data":{"status":"pending_approval"}}`，**无 token、无 Cookie** |
 | `closed` | `403 REGISTRATION_CLOSED` |
 
-- **引导规则**（approval 模式）：仅当 `users` 表**完全为空**（软删除行也算）且调用方为回环 / 内网
+- **引导规则**（有效模式为 approval 时；新装的空盒子是 open，首个账户直接 `open` 启用，不走引导，所以引导只在所有者把空盒子设成 approval / 之后账户被清空等情形出现）：仅当 `users` 表**完全为空**（软删除行也算）且调用方为回环 / 内网
   （与 `AdminGuard` 同一判定 `is_local`）时，首个账户自动批准（`approval_decided_by = bootstrap`），
   响应同 `open`（`201` + token）。判定与插入在同一事务内：事务首条语句即 INSERT（取得写锁），
   随后 `UPDATE … WHERE (SELECT COUNT(*) FROM users) = 1 AND NOT EXISTS (SELECT 1 FROM admin_chat_identities)`，
@@ -498,7 +506,7 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 | 401 | `UNAUTHORIZED` | ID token 无效（验签 / aud / iss / 过期 / 登录方式不对），或账户已被运维删除 |
 | 503 | `SIGNIN_UNAVAILABLE` | Google 签名公钥暂时不可用 |
 | 403 | `ACCOUNT_PENDING` / `ACCOUNT_REJECTED` | 既有账户未获批准（与密码登录一致） |
-| 403 | `REGISTRATION_CLOSED` | `REGISTRATION_MODE=closed` 时新建账户被拒（既有账户仍可登录） |
+| 403 | `REGISTRATION_CLOSED` | 注册模式为 `closed` 时新建账户被拒（既有账户仍可登录） |
 | 409 | `OAUTH_EMAIL_UNVERIFIED_LINK` | login：邮箱已属于一个「本地邮箱尚未验证」的账户，**未并入**；响应体额外带并入凭证（见下「密码确认并入」），UI 要求输入那个账户的密码，再调 `link-confirm` |
 | 409 | `LINK_PROOF_INVALID` | link-confirm：凭证已过期、已使用、试错 5 次用完或不存在（同一回答） |
 | 401 | `UNAUTHORIZED` | link-confirm：密码错误（未并入，消耗凭证一次尝试） |
@@ -1158,6 +1166,8 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | POST | /admin/users/restore | 还原账户 |
 | POST | /admin/trash/purge   | 立即清空某账户的回收站（物理删除，**不可逆**） |
 | POST | /admin/chat/pairing  | 签发一次性聊天配对码 `{code, expires_at}`（8 位，10 分钟，单次；`CHAT_PROVIDER=none` 时 `409`） |
+| GET  | /admin/registration  | 当前生效的注册模式 `{mode: "open"\|"approval"\|"closed"}`（R-117；没有存储值时按「空盒子 open / 已有账户 approval」推出） |
+| PUT  | /admin/registration  | body `{mode}`；取值不在 `open\|approval\|closed` → `422 INVALID_BODY`。立即生效，不碰既有账户；审计 `admin.registration_mode`（`old`、`new`，`actor=admin-endpoint`）；模式确有变化时向已配对的聊天管理员发一条纯文本通知（`chat_outbox.kind = 'notice'`，聊天未配置时无事发生）。与其余 `/admin/*` 同一道 `AdminGuard`；**不在**成员可见的 `/update/*` 上 |
 | GET  | /admin/chat          | `{provider, connected, admins:[{id, label, paired_at}]}`；`connected` = 最近一次拉取更新成功 |
 | DELETE | /admin/chat/admins/{id} | 取消某管理员的配对，立即生效；返回 `{id, label}`，不存在 `404` |
 
@@ -1423,9 +1433,7 @@ FIREBASE_APP_ID=
 # Google 签名公钥（JWK）的地址，默认是官方地址；只在需要镜像时设置。
 # FIREBASE_KEYS_URL=
 
-# 注册模式：open（注册即启用）| approval（程序默认，须管理员批准）| closed（关闭注册）
-# install.sh 首次生成 .env 时写入 open（首次运行不卡在审批），并提示家人注册完后改成 approval；已有 .env 不动
-REGISTRATION_MODE=approval
+# 注册模式不在 .env 里：存数据库，在管理页改（PUT /admin/registration）。
 REGISTER_RATE_PER_IP_PER_HOUR=5
 PENDING_MAX=20
 PENDING_EXPIRE_DAYS=14

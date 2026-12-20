@@ -158,7 +158,7 @@ cat > "$WORK/supervise.sh" <<SUP
 cd "$ROOT" || exit 1
 export UPDATE_ROOT="$ROOT" UPDATE_BASE_URL="$MIRROR_URL" LOG_DIR="$WORK/logs"
 export JWT_SECRET=e2e-throwaway-secret SERVER_PORT=$APP_PORT SERVER_HOST=127.0.0.1
-export REGISTRATION_MODE=open LOG_FILE_ENABLED=false VOLUMES_WATCH_PATH="$WORK/volumes"
+export LOG_FILE_ENABLED=false VOLUMES_WATCH_PATH="$WORK/volumes"
 while :; do
   "$ROOT/current/cloud_home"
   sleep 1

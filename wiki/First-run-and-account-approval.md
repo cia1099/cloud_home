@@ -2,7 +2,7 @@
 
 ## The first account
 
-On a fresh database, with `REGISTRATION_MODE=approval` (the default), the **first account** is approved automatically, but only when the person registering is on the same machine or the home network. That is your administrator account in practice: register it yourself, right after the install, from a device at home. A new install made by the installer starts with `REGISTRATION_MODE=open` instead, so everyone can register at once; switch to `approval` when the family is in. Behind a reverse proxy, see [Installation](Installation#behind-a-reverse-proxy-nginx) if the first account stays pending.
+A new box starts open: the **first account** is active as soon as it registers, and the box then switches itself to approval, so every later account waits for you. That first account is your administrator account in practice: register it yourself, right after the install, from a device at home. (If you set the registration mode to approval before any account exists, the first account is approved automatically only when the person registering is on the same machine or the home network.) The mode is kept in the box's database, not in `.env`; you change it with the Registration switch on the Administration page. Behind a reverse proxy, see [Installation](Installation#behind-a-reverse-proxy-nginx) if the first account stays pending.
 
 1. Open the box's address in a browser and choose **Create account**.
 2. Enter a name (a display name, not unique, you can change it later), an email address or a phone number, and a password. You sign in with the email or phone, not with the name.
@@ -14,7 +14,7 @@ Email and phone are stored as **unverified**. There is no mail or SMS service ye
 
 ## Letting family members in
 
-With the default mode every other account waits for your approval:
+In approval mode (what the box switches to after the first account) every other account waits for your approval:
 
 1. A family member opens the address and registers. They see "waiting for approval" and cannot sign in yet. (Signing in with the right password tells them the account is still waiting.)
 2. You approve the request, in one of two ways:
@@ -22,7 +22,7 @@ With the default mode every other account waits for your approval:
    - **From the command line**, with the administrator password (below).
 3. The person can sign in. A denied person may apply again at any time; the same account goes back to waiting as a new request.
 
-Registration modes `open` and `closed` skip approval: `open` lets everyone who can reach the box in at once, `closed` stops new accounts. See [Configuration](Configuration).
+The other registration modes skip approval: `open` lets everyone who can reach the box in at once, `closed` stops new accounts. Change the mode with the Registration switch on the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network); each change is logged and sent to your chat when one is connected. A mode set in an old `.env` as `REGISTRATION_MODE` is no longer read.
 
 Requests nobody decides are rejected automatically after `PENDING_EXPIRE_DAYS` (14 by default), and at most `PENDING_MAX` (20) can wait at once.
 

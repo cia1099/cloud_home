@@ -10,4 +10,4 @@ Source: owner improvement item 1 (`plan/proposals/2026-12-20-owner-improvements.
 3. Installer writes `open`, and the box switches itself to `approval` after the first account is created.
 **Default in use:** option 1.
 **Blocking:** no
-**Status:** open
+**Status: answered 2026-12-20** — owner (#121): Option 3, with an addition. Ordinary users can't edit .env in a terminal, so: a new install starts open, and the box switches itself to approval once the first account exists. Add a Registration switch (open / approval / closed) on the Admin page, behind the admin password and the home-network check like the other admin actions. It must not be on the member-visible System Update page. Store the mode in the database only and remove REGISTRATION_MODE from .env and the installer (Breaking in CHANGELOG), so there is one source of truth. Ship it with or after the R-110 fix to the forwarded-address check. Log each mode change and send a chat message when one is configured. → R-117.

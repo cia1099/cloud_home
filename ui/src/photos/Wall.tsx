@@ -9,7 +9,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
-import { useSeparateDownloads } from '../files/useSeparateDownloads'
+import { useSaveFiles } from '../files/useSaveFiles'
 import { usePreference } from '../files/prefs'
 import { SlideHint } from '../files/SlideHint'
 import { INTL_TAGS } from '../i18n/locale'
@@ -369,11 +369,11 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
 
   const showInFolder = (photo: Photo) => void navigate(`/files${photo.folder_id ? `/${encodeURIComponent(photo.folder_id)}` : ''}?select=${encodeURIComponent(photo.id)}`)
 
-  const separate = useSeparateDownloads()
+  const saver = useSaveFiles()
   const startDownload = (targets: readonly Photo[]) => {
     if (planDownload(targets) === 'archive') setDownloading(true)
     else if (targets.length === 1) downloadFile(targets[0].id)
-    else separate.start(targets.map((photo) => ownFile(photo.id, photo.name)))
+    else saver.start(targets.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)), () => void downloadSelection('zip'))
   }
 
   const downloadSelection = async (format: ArchiveFormat) => {
@@ -617,7 +617,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
           }}
         />
       )}
-      {separate.panel}
+      {saver.panel}
       {downloading && selectedPhotos.length > 0 && <DownloadDialog count={selectedPhotos.length} onDownload={downloadSelection} onClose={() => setDownloading(false)} />}
     </div>
   )

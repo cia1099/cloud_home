@@ -9,6 +9,7 @@ import { APPEARANCES, type Appearance } from '../theme/theme'
 import { useTheme } from '../theme/useTheme'
 import { UpdateDot } from '../update/UpdateDot'
 import { useToast } from '../toast/useToast'
+import { DownloadSection } from '../settings/DownloadSection'
 import { ChatCell } from '../settings/ChatCell'
 import { MediaSection } from '../settings/MediaSection'
 import { PasswordDialog } from '../settings/PasswordDialog'
@@ -109,6 +110,7 @@ export function SettingsPage() {
           </div>
         </div>
       </section>
+      <DownloadSection />
       <section id="photos">
         <h2 className="group-label">{t('st.photos')}</h2>
         <PhotosSettings />

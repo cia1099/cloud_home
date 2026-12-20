@@ -158,13 +158,18 @@ pub async fn expire_pending(db: &Db, expire_days: i64) -> AppResult<Vec<(String,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{RegistrationMode, RegistrationPolicy};
+    use crate::config::RegistrationPolicy;
     use crate::db::test_pool;
     use crate::services::user_service::{NewAccount, RegisterSource, register};
 
     async fn pending(db: &Db, email: &str) -> User {
+        crate::services::registration_service::set(
+            db,
+            crate::models::registration::RegistrationMode::Approval,
+        )
+        .await
+        .unwrap();
         let policy = RegistrationPolicy {
-            mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,

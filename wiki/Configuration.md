@@ -26,7 +26,6 @@ An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_D
 |---|---|---|
 | `JWT_SECRET` | required | Secret that signs login tokens. Use a long random value, for example `openssl rand -base64 64`. The program refuses to start without it. Changing it signs everyone out. |
 | `JWT_EXPIRES_IN_HOURS` | `168` | How long a login lasts (7 days). |
-| `REGISTRATION_MODE` | `approval` | `approval`: new accounts wait until you approve them. `open`: anyone who can reach the box can register and is active at once. `closed`: no new accounts. The installer writes `open` into a **new** `.env` so the family can register first (an existing `.env` is never touched); switch to `approval` once everyone is in. |
 | `REGISTER_RATE_PER_IP_PER_HOUR` | `5` | In approval mode, accounts one address may request per hour. Above that the answer is "busy" (HTTP 429). |
 | `PENDING_MAX` | `20` | In approval mode, the most requests that may wait at the same time. |
 | `PENDING_EXPIRE_DAYS` | `14` | A request nobody decided in this many days is rejected automatically. |
@@ -111,7 +110,7 @@ server {
 }
 ```
 
-Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what the visitor sent, so a client can put made-up addresses first. The box reads the last entry, so it would still be right, but `$remote_addr` leaves exactly one address in the header. The administrator endpoints need a caller on the box or a private network: from your home network use the HTTPS address, from anywhere else use `ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>` and open `http://127.0.0.1:8080`. The login cookie is `Secure` only for requests that arrive over HTTPS (through the proxy, which sets `X-Forwarded-Proto`), so signing in over plain `http://<lan-ip>:<port>` at home keeps working. If the first account stays `pending`, switch to `REGISTRATION_MODE=open` and restart, or approve it through the tunnel with `ADMIN_PASSWORD`. All of it, step by step: [Installation](Installation#behind-a-reverse-proxy-nginx).
+Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what the visitor sent, so a client can put made-up addresses first. The box reads the last entry, so it would still be right, but `$remote_addr` leaves exactly one address in the header. The administrator endpoints need a caller on the box or a private network: from your home network use the HTTPS address, from anywhere else use `ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>` and open `http://127.0.0.1:8080`. The login cookie is `Secure` only for requests that arrive over HTTPS (through the proxy, which sets `X-Forwarded-Proto`), so signing in over plain `http://<lan-ip>:<port>` at home keeps working. If the first account stays `pending`, approve it through the tunnel with `ADMIN_PASSWORD`. All of it, step by step: [Installation](Installation#behind-a-reverse-proxy-nginx).
 
 ## Chat approvals
 

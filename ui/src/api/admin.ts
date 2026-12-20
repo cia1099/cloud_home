@@ -85,3 +85,12 @@ export const createResetLink = (password: string, id: string) =>
 /** Disconnects the member's chat (their *Approve New Devices* turns off with it); works even when none is linked. */
 export const removeChatLink = (password: string, id: string) =>
   api<{ user_id: string; was_linked: boolean }>(`/admin/users/${encodeURIComponent(id)}/chat`, { method: 'DELETE', adminPassword: password })
+
+/** Who may create an account: anyone at once, anyone after approval, or no one. */
+export type RegistrationMode = 'open' | 'approval' | 'closed'
+
+export const fetchRegistration = (password: string, signal?: AbortSignal) =>
+  api<{ mode: RegistrationMode }>('/admin/registration', { adminPassword: password, signal }).then((data) => data.mode)
+
+export const setRegistration = (password: string, mode: RegistrationMode) =>
+  api<{ mode: RegistrationMode }>('/admin/registration', { method: 'PUT', adminPassword: password, body: { mode } }).then((data) => data.mode)

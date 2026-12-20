@@ -83,7 +83,7 @@ curl http://<box-address>/api/v1/auth/providers
 
 ### 2. Sign in once
 
-Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (`REGISTRATION_MODE`, default `approval`: it waits for you to approve it; `open`: active at once; `closed`: refused). See [Configuration](Configuration).
+Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (the Registration switch on the Administration page: `approval` waits for you to approve it, `open` is active at once, `closed` is refused). See [First run and account approval](First-run-and-account-approval).
 
 Repeat from each address you plan to use, and note which ones work. A real Google sign-in has worked from `http://127.0.0.1:8080` in a private window (owner test, [A-015](https://report.cia1099.cloudns.ch/decisions/#A-015)); other addresses depend on the authorized domains above.
 

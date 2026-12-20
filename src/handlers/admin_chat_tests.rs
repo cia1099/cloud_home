@@ -14,9 +14,7 @@ use tower::ServiceExt;
 
 use crate::chat::ChatService;
 use crate::chat::provider::{ChatProvider, FakeProvider};
-use crate::config::{
-    ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationMode, RegistrationPolicy,
-};
+use crate::config::{ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationPolicy};
 use crate::db::Db;
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
@@ -69,7 +67,6 @@ async fn harness(kind: ChatProviderKind) -> Harness {
         transcode_max_jobs: 1,
         maps: Default::default(),
         registration: RegistrationPolicy {
-            mode: RegistrationMode::Approval,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,
@@ -261,6 +258,60 @@ async fn registration_queues_a_masked_notification_for_paired_admins() {
         );
     }
     assert!(rows.iter().any(|(_, t)| t.contains("s***@x.org")));
+}
+
+#[tokio::test]
+async fn registration_mode_endpoints_are_guarded_validated_and_notify_admins() {
+    let h = harness(ChatProviderKind::Telegram).await;
+    insert_admin(&h.db).await;
+    let put = |body: Value, pw: Option<&'static str>, peer: &'static str| {
+        let h = &h;
+        async move { call(h, "PUT", "/admin/registration", Some(body), pw, peer).await }
+    };
+
+    // 与其余 /admin/* 同一道守卫：缺口令 401、错口令 401、非内网 403。
+    let body = json!({"mode": "closed"});
+    assert_eq!(put(body.clone(), None, "127.0.0.1").await.0, 401);
+    assert_eq!(put(body.clone(), Some("wrong"), "127.0.0.1").await.0, 401);
+    assert_eq!(put(body.clone(), Some(PW), "8.8.8.8").await.0, 403);
+    assert_eq!(
+        call(&h, "GET", "/admin/registration", None, None, "127.0.0.1")
+            .await
+            .0,
+        401
+    );
+    let notices = || async {
+        sqlx::query_as::<_, (String,)>("SELECT text FROM chat_outbox WHERE kind = 'notice'")
+            .fetch_all(&h.db)
+            .await
+            .unwrap()
+    };
+    assert!(notices().await.is_empty(), "被拒绝的请求不改模式也不发消息");
+
+    // 取值校验。
+    assert_eq!(
+        put(json!({"mode": "everyone"}), Some(PW), "127.0.0.1")
+            .await
+            .0,
+        422
+    );
+
+    // 未存储且已配对聊天管理员：所有者要审批，生效的是 approval（不是 open）。
+    let (s, v) = admin(&h, "GET", "/admin/registration").await;
+    assert_eq!((s, v["data"]["mode"].as_str()), (200, Some("approval")));
+
+    let (s, v) = put(body, Some(PW), "127.0.0.1").await;
+    assert_eq!((s, v["data"]["mode"].as_str()), (200, Some("closed")));
+    let (_, v) = admin(&h, "GET", "/admin/registration").await;
+    assert_eq!(v["data"]["mode"], "closed");
+    assert_eq!(
+        notices().await,
+        vec![("Registration mode changed: approval -> closed".to_string(),)]
+    );
+
+    // 没有变化就不再打扰管理员。
+    put(json!({"mode": "closed"}), Some(PW), "127.0.0.1").await;
+    assert_eq!(notices().await.len(), 1);
 }
 
 // ---- 成员聊天绑定端点（R-091） ----

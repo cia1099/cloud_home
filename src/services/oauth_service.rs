@@ -111,8 +111,7 @@ pub async fn login(
         None => {
             let id = uuid::Uuid::new_v4().to_string();
             let name = display_name(profile, &email);
-            outcome =
-                Some(user_service::insert_user(&mut tx, policy, &id, &name, &source, &now).await?);
+            outcome = Some(user_service::insert_user(&mut tx, &id, &name, &source, &now).await?);
             let managed_email = NewIdentity {
                 verified_at: Some(&now),
                 managed_by: Some(provider),
@@ -501,21 +500,24 @@ async fn sync_profile(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::RegistrationMode;
     use crate::db::test_pool;
+    use crate::models::registration::RegistrationMode;
+    use crate::services::registration_service;
+
+    /// 新库并把注册模式存成 `mode`（库里没有存储值时，空库默认 open、已有账户默认 approval）。
+    async fn pool_with(mode: RegistrationMode) -> Db {
+        let db = test_pool().await;
+        registration_service::set(&db, mode).await.unwrap();
+        db
+    }
     use crate::services::user_service::NewAccount;
 
-    fn policy(mode: RegistrationMode) -> RegistrationPolicy {
+    fn policy() -> RegistrationPolicy {
         RegistrationPolicy {
-            mode,
             rate_per_ip_per_hour: 100,
             pending_max: 100,
             pending_expire_days: 14,
         }
-    }
-
-    fn open() -> RegistrationPolicy {
-        policy(RegistrationMode::Open)
     }
 
     fn src(is_local: bool) -> RegisterSource {
@@ -565,7 +567,7 @@ mod tests {
     }
 
     async fn proof_for(db: &Db, subject: &str, email: &str) -> LinkProof {
-        proof_with(db, &open(), subject, email).await
+        proof_with(db, &policy(), subject, email).await
     }
 
     fn is_proof_invalid(r: &AppResult<OAuthLogin>) -> bool {
@@ -576,7 +578,7 @@ mod tests {
     async fn password_user(db: &Db, name: &str, email: &str) -> User {
         user_service::register(
             db,
-            &open(),
+            &policy(),
             NewAccount {
                 username: name,
                 password: "password123",
@@ -600,8 +602,10 @@ mod tests {
 
     #[tokio::test]
     async fn first_login_creates_account_and_identities() {
-        let db = test_pool().await;
-        let r = sign_in(&db, &open(), "g-1", "Dad@Gmail.com").await.unwrap();
+        let db = pool_with(RegistrationMode::Open).await;
+        let r = sign_in(&db, &policy(), "g-1", "Dad@Gmail.com")
+            .await
+            .unwrap();
         assert!(r.created);
         assert_eq!(r.user.is_active, 1);
         assert_eq!(r.user.username, "Dad");
@@ -618,11 +622,13 @@ mod tests {
 
     #[tokio::test]
     async fn repeat_login_is_same_user_and_syncs_name() {
-        let db = test_pool().await;
-        let a = sign_in(&db, &open(), "g-1", "dad@gmail.com").await.unwrap();
+        let db = pool_with(RegistrationMode::Open).await;
+        let a = sign_in(&db, &policy(), "g-1", "dad@gmail.com")
+            .await
+            .unwrap();
         let mut p = profile("g-1", "dad@gmail.com");
         p.name = Some("Father".into());
-        let b = signed_in(login(&db, &open(), "google", &p, src(false)).await).unwrap();
+        let b = signed_in(login(&db, &policy(), "google", &p, src(false)).await).unwrap();
         assert!(!b.created);
         assert_eq!(a.user.id, b.user.id);
         assert_eq!(b.user.username, "Father");
@@ -631,15 +637,15 @@ mod tests {
 
     #[tokio::test]
     async fn different_subjects_are_isolated_accounts() {
-        let db = test_pool().await;
-        let a = sign_in(&db, &open(), "g-1", "a@gmail.com").await.unwrap();
-        let b = sign_in(&db, &open(), "g-2", "b@gmail.com").await.unwrap();
+        let db = pool_with(RegistrationMode::Open).await;
+        let a = sign_in(&db, &policy(), "g-1", "a@gmail.com").await.unwrap();
+        let b = sign_in(&db, &policy(), "g-2", "b@gmail.com").await.unwrap();
         assert_ne!(a.user.id, b.user.id);
         // 同一 subject 在另一家 provider 下是另一个身份，不会落到别人账户。
         let c = signed_in(
             login(
                 &db,
-                &open(),
+                &policy(),
                 "apple",
                 &profile("g-1", "c@icloud.com"),
                 src(false),
@@ -652,21 +658,21 @@ mod tests {
 
     #[tokio::test]
     async fn unverified_or_missing_email_is_rejected_with_reason() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let mut p = profile("g-1", "a@gmail.com");
         p.email_verified = false;
-        let r = signed_in(login(&db, &open(), "google", &p, src(false)).await);
+        let r = signed_in(login(&db, &policy(), "google", &p, src(false)).await);
         assert!(matches!(r, Err(AppError::BadRequest(_))));
         p.email = None;
         p.email_verified = true;
-        let r = signed_in(login(&db, &open(), "google", &p, src(false)).await);
+        let r = signed_in(login(&db, &policy(), "google", &p, src(false)).await);
         assert!(matches!(r, Err(AppError::BadRequest(_))));
     }
 
     #[tokio::test]
     async fn approval_mode_creates_pending_account_without_session() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let r = sign_in(&db, &p, "g-1", "a@gmail.com").await.unwrap();
         assert!(r.created);
         assert_eq!(r.user.is_active, 0);
@@ -679,8 +685,8 @@ mod tests {
 
     #[tokio::test]
     async fn approval_mode_bootstraps_first_local_account_only() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let first =
             signed_in(login(&db, &p, "google", &profile("g-1", "a@gmail.com"), src(true)).await)
                 .unwrap();
@@ -694,8 +700,8 @@ mod tests {
 
     #[tokio::test]
     async fn approved_pending_account_can_then_login() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let r = sign_in(&db, &p, "g-1", "a@gmail.com").await.unwrap();
         sqlx::query("UPDATE users SET approval_status = 'approved', is_active = 1 WHERE id = ?")
             .bind(&r.user.id)
@@ -709,8 +715,8 @@ mod tests {
 
     #[tokio::test]
     async fn rejected_account_gets_account_rejected() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let r = sign_in(&db, &p, "g-1", "a@gmail.com").await.unwrap();
         sqlx::query("UPDATE users SET approval_status = 'rejected' WHERE id = ?")
             .bind(&r.user.id)
@@ -723,9 +729,12 @@ mod tests {
 
     #[tokio::test]
     async fn closed_mode_refuses_new_accounts_but_not_existing_ones() {
-        let db = test_pool().await;
-        let existing = sign_in(&db, &open(), "g-1", "a@gmail.com").await.unwrap();
-        let closed = policy(RegistrationMode::Closed);
+        let db = pool_with(RegistrationMode::Open).await;
+        let existing = sign_in(&db, &policy(), "g-1", "a@gmail.com").await.unwrap();
+        registration_service::set(&db, RegistrationMode::Closed)
+            .await
+            .unwrap();
+        let closed = policy();
         let new = sign_in(&db, &closed, "g-2", "b@gmail.com").await;
         assert!(matches!(new, Err(AppError::RegistrationClosed)));
         let back = sign_in(&db, &closed, "g-1", "a@gmail.com").await.unwrap();
@@ -734,10 +743,10 @@ mod tests {
 
     #[tokio::test]
     async fn pending_queue_limit_applies_to_oauth_signups() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Approval).await;
         let p = RegistrationPolicy {
             pending_max: 1,
-            ..policy(RegistrationMode::Approval)
+            ..policy()
         };
         sign_in(&db, &p, "g-1", "a@gmail.com").await.unwrap();
         let r = sign_in(&db, &p, "g-2", "b@gmail.com").await;
@@ -746,11 +755,11 @@ mod tests {
 
     #[tokio::test]
     async fn links_onto_account_with_verified_local_email_only() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let owner = password_user(&db, "owner", "dad@gmail.com").await;
 
         // 本地邮箱未验证：拒绝并入，带专用错误码。
-        let r = sign_in(&db, &open(), "g-1", "dad@gmail.com").await;
+        let r = sign_in(&db, &policy(), "g-1", "dad@gmail.com").await;
         assert!(matches!(
             r,
             Err(AppError::CodedConflict(CODE_EMAIL_UNVERIFIED_LINK, _))
@@ -759,7 +768,9 @@ mod tests {
         user_service::mark_verified(&db, &owner.id, "email")
             .await
             .unwrap();
-        let u = sign_in(&db, &open(), "g-1", "dad@gmail.com").await.unwrap();
+        let u = sign_in(&db, &policy(), "g-1", "dad@gmail.com")
+            .await
+            .unwrap();
         assert!(!u.created);
         assert_eq!(u.user.id, owner.id);
         // 本地自有的邮箱行不被第三方改写。
@@ -770,24 +781,24 @@ mod tests {
 
     #[tokio::test]
     async fn deactivated_account_cannot_login() {
-        let db = test_pool().await;
-        let u = sign_in(&db, &open(), "g-1", "a@gmail.com").await.unwrap();
+        let db = pool_with(RegistrationMode::Open).await;
+        let u = sign_in(&db, &policy(), "g-1", "a@gmail.com").await.unwrap();
         sqlx::query("UPDATE users SET is_active = 0 WHERE id = ?")
             .bind(&u.user.id)
             .execute(&db)
             .await
             .unwrap();
-        let r = sign_in(&db, &open(), "g-1", "a@gmail.com").await;
+        let r = sign_in(&db, &policy(), "g-1", "a@gmail.com").await;
         assert!(matches!(r, Err(AppError::Unauthorized)));
     }
 
     #[tokio::test]
     async fn sync_skips_email_owned_by_another_account() {
-        let db = test_pool().await;
-        let a = sign_in(&db, &open(), "g-1", "a@gmail.com").await.unwrap();
-        sign_in(&db, &open(), "g-2", "b@gmail.com").await.unwrap();
+        let db = pool_with(RegistrationMode::Open).await;
+        let a = sign_in(&db, &policy(), "g-1", "a@gmail.com").await.unwrap();
+        sign_in(&db, &policy(), "g-2", "b@gmail.com").await.unwrap();
         // a 在 Google 改了邮箱，撞上 b：登录放行，邮箱保持原样。
-        let again = sign_in(&db, &open(), "g-1", "b@gmail.com").await.unwrap();
+        let again = sign_in(&db, &policy(), "g-1", "b@gmail.com").await.unwrap();
         assert_eq!(again.user.id, a.user.id);
         let ids = user_service::identities(&db, &a.user.id).await.unwrap();
         let email = ids.iter().find(|i| i.provider == "email").unwrap();
@@ -796,7 +807,7 @@ mod tests {
 
     #[tokio::test]
     async fn link_is_idempotent_and_never_steals() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let a = password_user(&db, "alice", "a@x.com").await;
         let b = password_user(&db, "bob", "b@x.com").await;
 
@@ -821,7 +832,7 @@ mod tests {
         ));
 
         // 绑定后用 Google 登录进的就是 alice，bob 身上没有 google 标识。
-        let u = sign_in(&db, &open(), "g-1", "w@gmail.com").await.unwrap();
+        let u = sign_in(&db, &policy(), "g-1", "w@gmail.com").await.unwrap();
         assert_eq!(u.user.id, a.id);
         let bob_ids = user_service::identities(&db, &b.id).await.unwrap();
         assert!(bob_ids.iter().all(|i| i.provider != "google"));
@@ -829,7 +840,7 @@ mod tests {
 
     #[tokio::test]
     async fn unverified_match_issues_proof_and_changes_nothing() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let owner = password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
         assert_eq!(proof.email, "dad@gmail.com");
@@ -847,7 +858,7 @@ mod tests {
 
     #[tokio::test]
     async fn correct_password_links_and_marks_email_verified() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let owner = password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
         let r = confirm_link(&db, &proof.token, "password123")
@@ -863,13 +874,15 @@ mod tests {
         let email = ids.iter().find(|i| i.provider == "email").unwrap();
         assert!(email.verified_at.is_some());
         // 之后直接用 Google 登录就进这个账户。
-        let again = sign_in(&db, &open(), "g-1", "dad@gmail.com").await.unwrap();
+        let again = sign_in(&db, &policy(), "g-1", "dad@gmail.com")
+            .await
+            .unwrap();
         assert_eq!(again.user.id, owner.id);
     }
 
     #[tokio::test]
     async fn takeover_wrong_password_never_links() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         // 攻击者抢注了受害者的邮箱；受害者用 Google 登录拿到凭证，但不知道攻击者的密码。
         let attacker = password_user(&db, "attacker", "victim@gmail.com").await;
         let proof = proof_for(&db, "g-victim", "victim@gmail.com").await;
@@ -880,7 +893,7 @@ mod tests {
         let email = ids.iter().find(|i| i.provider == "email").unwrap();
         assert!(email.verified_at.is_none());
         // 登录仍然只会得到凭证，不会进攻击者的账户。
-        let r = sign_in(&db, &open(), "g-victim", "victim@gmail.com").await;
+        let r = sign_in(&db, &policy(), "g-victim", "victim@gmail.com").await;
         assert!(matches!(
             r,
             Err(AppError::CodedConflict(CODE_EMAIL_UNVERIFIED_LINK, _))
@@ -889,7 +902,7 @@ mod tests {
 
     #[tokio::test]
     async fn proof_is_single_use() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
         confirm_link(&db, &proof.token, "password123")
@@ -901,7 +914,7 @@ mod tests {
 
     #[tokio::test]
     async fn proof_expires() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
         sqlx::query("UPDATE oauth_link_proofs SET expires_at = '2000-01-01T00:00:00+00:00'")
@@ -914,7 +927,7 @@ mod tests {
 
     #[tokio::test]
     async fn proof_dies_after_max_wrong_attempts() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
         for _ in 0..PROOF_MAX_ATTEMPTS {
@@ -928,14 +941,14 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_proof_is_invalid() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let r = confirm_link(&db, "not-a-token", "password123").await;
         assert!(is_proof_invalid(&r));
     }
 
     #[tokio::test]
     async fn new_proof_replaces_the_previous_one() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         password_user(&db, "owner", "dad@gmail.com").await;
         let first = proof_for(&db, "g-1", "dad@gmail.com").await;
         let second = proof_for(&db, "g-1", "dad@gmail.com").await;
@@ -948,8 +961,8 @@ mod tests {
 
     #[tokio::test]
     async fn pending_account_links_but_stays_pending() {
-        let db = test_pool().await;
-        let p = policy(RegistrationMode::Approval);
+        let db = pool_with(RegistrationMode::Approval).await;
+        let p = policy();
         let (pending, _) = user_service::register(
             &db,
             &p,
@@ -973,7 +986,7 @@ mod tests {
 
     #[tokio::test]
     async fn proof_cannot_take_an_identity_linked_elsewhere() {
-        let db = test_pool().await;
+        let db = pool_with(RegistrationMode::Open).await;
         let owner = password_user(&db, "owner", "dad@gmail.com").await;
         let proof = proof_for(&db, "g-1", "dad@gmail.com").await;
         // 凭证发出后，这个 Google 账号被别的账户绑走。

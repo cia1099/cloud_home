@@ -1,0 +1,274 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Your 8 answers are in: two new requirements, rc.3 released with all three packages",
+  "zh": "你的 8 个回答已处理：新增两项需求，rc.3 已发布且三个平台齐全"
+ },
+ "summary": {
+  "en": "You pushed `v0.4.0-rc.3`; the release workflow finished green (run 50567698078) and the GitHub Release lists all three packages (Linux x86_64, Linux ARM64, macOS Apple silicon), both install scripts, the drive-setup script and the signed manifest. That is the last check of **R-116**. You also answered all 8 open questions (#121 to #128). They became two new requirements and two changes: **R-117** moves the registration mode into the database (a new box starts open and switches itself to approval after the first account; an Administration switch replaces `REGISTRATION_MODE`, which is removed: **Breaking**); **R-118** makes Administration reachable at home without a terminal (cookie `Secure` decided per request, the installer offers LAN access and prints the `.local` address, the refused page shows that address with a QR code); **R-113** drops the 10-file limit and adds the share sheet on phones and the folder picker on Chrome/Edge; **R-111** gets System Update in the Photos sidebar and plain \"ask your administrator\" text. Three team members started on these in parallel. One small new question: should the download limit be per device (default) or per account?",
+  "zh": "你已推送 `v0.4.0-rc.3`；发布流程全部通过（运行 50567698078），GitHub Release 中三个平台的安装包（Linux x86_64、Linux ARM64、macOS Apple 芯片）、两个安装脚本、硬盘设置脚本和签名清单都在。这完成了 **R-116** 的最后一项检查。你还回答了全部 8 个待答问题（#121 至 #128），由此产生两项新需求和两项变更：**R-117** 把注册模式存进数据库（新设备先开放注册，第一个账号建立后自动切换为需批准；用管理页上的开关取代 `REGISTRATION_MODE`，该配置项删除：**破坏性变更**）；**R-118** 让家里无需终端就能进入管理页（Cookie 的 `Secure` 按每个请求判断，安装脚本提供局域网访问并显示 `.local` 地址，被拒绝的页面显示该地址和二维码）；**R-113** 取消 10 个文件的限制，手机上用分享面板，Chrome/Edge 上选择文件夹保存；**R-111** 在照片侧栏加入系统更新，并用直白的“请管理员修改”说明。三位团队成员已并行开工。新增一个小问题：下载上限按设备（默认）还是按账号？"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "8 answers processed · rc.3 released, 3 of 3 packages",
+   "zh": "已处理 8 个回答 · rc.3 已发布，3/3 安装包"
+  }
+ },
+ "sections": [
+  {
+   "id": "numbers",
+   "title": {
+    "en": "In numbers",
+    "zh": "数字一览"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Answers processed",
+       "zh": "已处理回答"
+      },
+      "value": "8 / 8"
+     },
+     {
+      "label": {
+       "en": "New requirements",
+       "zh": "新需求"
+      },
+      "value": "2"
+     },
+     {
+      "label": {
+       "en": "Changed requirements",
+       "zh": "变更需求"
+      },
+      "value": "2"
+     },
+     {
+      "label": {
+       "en": "rc.3 packages",
+       "zh": "rc.3 安装包"
+      },
+      "value": "3 / 3"
+     }
+    ]
+   }
+  },
+  {
+   "id": "answers",
+   "title": {
+    "en": "What each answer changed",
+    "zh": "每个回答带来的改动"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Your answer",
+      "zh": "你的回答"
+     },
+     {
+      "en": "Requirement",
+      "zh": "需求"
+     },
+     {
+      "en": "What happens now",
+      "zh": "接下来"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "#121 Q-R110-manager-1: option 3 plus a switch",
+       "zh": "#121 Q-R110-manager-1：方案 3 加开关"
+      },
+      {
+       "en": "R-117 (new)",
+       "zh": "R-117（新）"
+      },
+      {
+       "en": "Mode stored in the database; open until the first account, then approval; Registration switch on Administration only; `REGISTRATION_MODE` removed (Breaking); changes logged and sent to the admin chat.",
+       "zh": "模式存数据库；第一个账号前开放，之后需批准；注册开关只在管理页；删除 `REGISTRATION_MODE`（破坏性）；每次修改记录日志并发到管理员聊天。"
+      }
+     ],
+     [
+      {
+       "en": "#125 Q-R112-designer-1: option 1 plus home access",
+       "zh": "#125 Q-R112-designer-1：方案 1 加家中访问"
+      },
+      {
+       "en": "R-118 (new)",
+       "zh": "R-118（新）"
+      },
+      {
+       "en": "Cookie `Secure` per request; installer offers LAN access, prints `http://<hostname>.local:<port>`, enables avahi on Ubuntu; refused page shows the address, IP fallback and a QR code. No allow-list for the public address.",
+       "zh": "Cookie `Secure` 按请求判断；安装脚本提供局域网访问，显示 `http://<hostname>.local:<port>`，在 Ubuntu 上启用 avahi；被拒绝页面显示地址、IP 备用地址和二维码。公网地址不加白名单。"
+      }
+     ],
+     [
+      {
+       "en": "#126 Q-R112-designer-2: option 2",
+       "zh": "#126 Q-R112-designer-2：方案 2"
+      },
+      {
+       "en": "R-118",
+       "zh": "R-118"
+      },
+      {
+       "en": "Open Setup Help links the report site's Setup guide.",
+       "zh": "“打开设置帮助”链接到报告网站的设置指南。"
+      }
+     ],
+     [
+      {
+       "en": "#128 Q-R113-manager-1: your own rule",
+       "zh": "#128 Q-R113-manager-1：你的规则"
+      },
+      {
+       "en": "R-113 (changed, todo)",
+       "zh": "R-113（变更，待办）"
+      },
+      {
+       "en": "No count limit; limit in Settings (default 1 GB); share sheet for photos/videos on phones; folder picker on Chrome/Edge; one by one elsewhere.",
+       "zh": "不限文件数；上限在设置中（默认 1 GB）；手机上照片视频走分享面板；Chrome/Edge 选文件夹保存；其他逐个下载。"
+      }
+     ],
+     [
+      {
+       "en": "#122, #124 Q-R111-designer-1 option 2, Q-R111-manager-1 option 1",
+       "zh": "#122、#124 Q-R111-designer-1 方案 2，Q-R111-manager-1 方案 1"
+      },
+      {
+       "en": "R-111 (changed, doing)",
+       "zh": "R-111（变更，进行中）"
+      },
+      {
+       "en": "System Update also in the Photos sidebar; \"ask your administrator\" next to the locked settings.",
+       "zh": "照片侧栏也有系统更新；锁定的设置旁写明“请管理员修改”。"
+      }
+     ],
+     [
+      {
+       "en": "#123, #127 defaults confirmed",
+       "zh": "#123、#127 确认默认"
+      },
+      {
+       "en": "R-111, R-112",
+       "zh": "R-111、R-112"
+      },
+      {
+       "en": "No change: names stay on System Update; Delete Member needs no typing.",
+       "zh": "无改动：系统更新页继续显示姓名；删除成员无需输入确认。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "release",
+   "title": {
+    "en": "Release check (R-116)",
+    "zh": "发布检查（R-116）"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "`v0.4.0-rc.3` release run 50567698078: success in 5 min 11 s; published 2026-12-20 as a pre-release.",
+      "zh": "`v0.4.0-rc.3` 发布运行 50567698078：5 分 11 秒成功；2026-12-20 作为预发布版发布。"
+     },
+     {
+      "en": "Assets: `aarch64-apple-darwin`, `aarch64-unknown-linux-musl` and `x86_64-unknown-linux-musl` tarballs, `install.sh`, `install-macos.sh`, `setup-drive.sh` (+ signature), `manifest.json` (+ signature). Nothing missing.",
+      "zh": "附件：`aarch64-apple-darwin`、`aarch64-unknown-linux-musl`、`x86_64-unknown-linux-musl` 三个压缩包，`install.sh`、`install-macos.sh`、`setup-drive.sh`（含签名）、`manifest.json`（含签名）。没有缺失。"
+     },
+     {
+      "en": "Stable v0.4.0 still waits for your answer to A-019.",
+      "zh": "稳定版 v0.4.0 仍在等你回答 A-019。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Question",
+      "zh": "问题"
+     },
+     {
+      "en": "Default in use",
+      "zh": "当前默认"
+     },
+     {
+      "en": "My recommendation",
+      "zh": "我的建议"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Q-R113-manager-2 · Should the download size limit follow you to other devices?",
+       "zh": "Q-R113-manager-2 · 下载大小上限是否跟随你到其他设备？"
+      },
+      {
+       "en": "Per device",
+       "zh": "按设备"
+      },
+      {
+       "en": "Per device: a phone and a computer often want different limits.",
+       "zh": "按设备：手机和电脑常常需要不同的上限。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "approvals",
+   "title": {
+    "en": "Waiting approvals",
+    "zh": "待批准"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-019",
+     "A-018",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "What is next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "In progress now: backend on R-117, web app on R-113 and the R-111 changes, designer on the Registration switch, the refused page and the download screens.",
+      "zh": "正在进行：后端做 R-117，网页应用做 R-113 和 R-111 的变更，设计师做注册开关、被拒绝页面和下载界面。"
+     },
+     {
+      "en": "Then: R-118 backend (cookie, installer LAN access), the web-app parts of R-117 and R-118, then the tester.",
+      "zh": "之后：R-118 后端（Cookie、安装脚本局域网访问），R-117 与 R-118 的网页部分，最后测试员。"
+     }
+    ]
+   }
+  }
+ ]
+}

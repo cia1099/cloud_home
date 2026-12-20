@@ -37,14 +37,14 @@ Schema (additive migration; all existing rows become `approved`):
 still denies access. *Approve* sets `is_active = 1`. Restore/soft-delete logic must never reactivate a
 non-`approved` account (restore requires `deleted_at`, which pending accounts do not have — add a test).
 
-Registration mode `REGISTRATION_MODE` (default `approval`):
+Registration mode, stored in the database only (`app_settings`, set on the Administration page or with `PUT /admin/registration`; R-117). With no stored value a box with no accounts and no paired chat admin is `open`, and the first account stores `approval` in the same transaction; a box that already has accounts (or a paired chat admin) is `approval`. Each change is audited (`admin.registration_mode`, old and new) and sent to the paired admins as a plain chat message:
 | mode | behaviour of `POST /auth/register` |
 |---|---|
 | `open` | as today: active account, token + cookie, `201` |
 | `approval` | account created `pending`; **no token, no cookie**; `202 {"status":"pending_approval"}` |
 | `closed` | `403 REGISTRATION_CLOSED` |
 
-**Bootstrap rule (owner decision):** in `approval` mode the first account is auto-approved
+**Bootstrap rule (owner decision):** in `approval` mode (a fresh box is `open`, so its first account is simply active; the bootstrap applies when the stored mode is `approval` and the table is empty) the first account is auto-approved
 (`approved_by = bootstrap`) so the owner can get in — but **only if** the `users` table is completely empty
 (soft-deleted rows count) **and** the caller's IP is loopback/private (same test as `AdminGuard`). Decided inside one
 transaction so two simultaneous first registrations cannot both win. Once a chat admin is paired the bootstrap no longer applies (the owner already has an approval channel; R-090). A remote first registrant is `pending`.

@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-19T23:20:00Z (UTC)._
+_Last updated: 2026-12-20T10:00:00Z (UTC)._
 
 ## Overall
+2026-12-20 (session 51): the owner pushed v0.4.0-rc.3; release run 50567698078 succeeded and the release lists all three packages (R-116 check). Owner answered 8 questions (#121-#128): R-117 and R-118 added, R-111 and R-113 changed. Three workers running (see Active tasks).
 2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115, plus R-116). Release: v0.4.0-rc.3 tagged LOCALLY on 78eda13 (not pushed; owner pushes main, then the tag); 51 commits and 8 requirements since rc.2. Stable v0.4.0 waits for A-019 (updated to rc.3). main = agent/manager = 78eda13+.
 SPEC 2026-12-20: 82 requirements, 62 done, 12 review, 3 todo (standing process rows R-025, R-025a, R-050), 3 blocked, 2 doing (R-040 rule, R-072 brand). Tests on the tag: cargo 464 (357+85+15+7), clippy clean, ui 468/57 files, build ok, e2e_ui 222/222, e2e_update 100/100, e2e_install 416/416, e2e_drive_setup 126/126.
 Open for the owner: Q-R110/R111/R113-manager-1, Q-R111-designer-1/2, Q-R112-designer-1/2/3; A-014, A-018, A-019. Report 2026-12-19-2135-owner-improvements published.
@@ -18,7 +19,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-_none_ (2026-12-20 session 50: R-110..R-116 merged and in review; v0.4.0-rc.3 tagged locally; no worker or task worktree running)
+- R-118 backend · backend-engineer · branch agent/R-118-home-access · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, cargo test/clippy, e2e_install, merge
+- R-117 UI + R-113 design alignment · frontend-engineer · branch agent/R-117-registration-ui · worktree (Agent isolation) · state: delegated 2026-12-20 · next: verify, merge; then R-118 UI
+- Done this session: R-113/R-111 UI merged bc0602e; R-117 backend merged d8d6b0c (cargo 469, ui 491); design 2f2c9ce. main = agent/manager.
+- Note: clippy shows 3 `deprecated` warnings (rustls ring::default_provider, pre-existing code, not dead_code/unused); fix later in a backend task.
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
@@ -79,57 +83,57 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-19T23:20:00Z",
+  "updated": "2026-12-20T10:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.4.0-rc.3 tagged locally · 6 owner items in review · 8 questions for you",
-      "zh": "已本地打 v0.4.0-rc.3 · 6 项改进待验收 · 8 个问题待你回答"
+      "en": "rc.3 released 3/3 packages · 8 answers processed · 3 team members working",
+      "zh": "rc.3 已发布 3/3 安装包 · 已处理 8 个回答 · 3 位成员工作中"
     }
   },
   "headline": {
-    "en": "All six improvements from your rc.2 test are built and in review (R-110 to R-115): open registration on a new install, a proxy-safe admin check, a System Update page for every member, an Administration page with storage and member delete/restore, several files downloading one by one, the blank Google map fixed, and map keys in the main .env.",
-    "zh": "你测试 rc.2 后提出的六项改进都已完成并待验收（R-110 至 R-115）：新安装开放注册、代理下安全的管理员检查、所有成员可用的系统更新页、带存储用量和成员删除/恢复的管理页、多个文件逐个下载、修复 Google 地图空白、地图密钥放进主 .env。"
+    "en": "Your rc.3 is released with all three packages, and your 8 answers are in: R-117 (registration mode in the database with an Administration switch) and R-118 (reach Administration at home with a .local address and QR code) are new; R-113 and R-111 changed. Three team members are building them now.",
+    "zh": "你的 rc.3 已发布，三个平台安装包齐全；你的 8 个回答已处理：新增 R-117（注册模式存数据库，管理页提供开关）和 R-118（在家通过 .local 地址和二维码进入管理页）；R-113 和 R-111 有变更。三位成员正在开发。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.3 (2026-12-20), LOCAL ONLY, not pushed; it holds 51 commits and 8 requirements since rc.2 (R-110 to R-116). Counted from SPEC.md: 82 requirements, 62 done, 12 in review, 3 todo, 3 blocked, 2 doing. All checks on the tagged code pass: 464 backend, 468 web app, 222 browser e2e, OTA e2e 100, installer e2e 416, drive setup e2e 126. No team member is working now; 8 questions and 3 approvals (stable v0.4.0 = A-019) wait for you.",
-    "zh": "最新标签：v0.4.0-rc.3（2026-12-20），仅本地，未推送；自 rc.2 起包含 51 次提交和 8 项需求（R-110 至 R-116）。按 SPEC.md 统计：82 项需求，62 项完成，12 项待验收，3 项待办，3 项阻塞，2 项进行中。标签代码上的检查全部通过：后端 464、网页应用 468、浏览器 e2e 222、在线更新 e2e 100、安装 e2e 416、硬盘向导 e2e 126。目前没有团队成员在工作；8 个问题和 3 项批准（稳定版 v0.4.0 = A-019）等你处理。"
+    "en": "Last tag: v0.4.0-rc.3 (2026-12-20), pushed by you and released (run 50567698078, success); 2 commits and 0 requirements since. Counted from SPEC.md: 84 requirements, 62 done, 10 in review, 6 todo, 3 doing, 3 blocked. One new question (Q-R113-manager-2) and 3 approvals (stable v0.4.0 = A-019) wait for you.",
+    "zh": "最新标签：v0.4.0-rc.3（2026-12-20），已由你推送并发布（运行 50567698078 成功）；此后 2 次提交、0 项需求。按 SPEC.md 统计：84 项需求，62 项完成，10 项待验收，6 项待办，3 项进行中，3 项阻塞。一个新问题（Q-R113-manager-2）和 3 项批准（稳定版 v0.4.0 = A-019）等你处理。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · tagged v0.4.0-rc.3 and published the report on your six requests",
-        "zh": "空闲 · 已打 v0.4.0-rc.3 并发布六项改进的报告"
+        "en": "Processed your 8 answers, checked the rc.3 release, coordinating 3 workers",
+        "zh": "已处理 8 个回答，检查了 rc.3 发布，协调 3 位成员"
       },
-      "at": "2026-12-19T23:20:00Z"
+      "at": "2026-12-20T10:00:00Z"
     },
     "backend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · last delivered trash_file_count and the update wiki pages (R-112, R-111)",
-        "zh": "空闲 · 最近交付 trash_file_count 和更新相关 wiki 页（R-112、R-111）"
+        "en": "R-117: registration mode in the database, Admin API, REGISTRATION_MODE removed",
+        "zh": "R-117：注册模式存数据库、管理接口、删除 REGISTRATION_MODE"
       },
-      "at": "2026-12-19T22:10:00Z"
+      "at": "2026-12-20T10:00:00Z"
     },
     "frontend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · last delivered the System Update and Administration pages and polish (R-111, R-112)",
-        "zh": "空闲 · 最近交付系统更新页、管理页及打磨（R-111、R-112）"
+        "en": "R-113: download rule without a file count, Settings limit, share sheet, folder picker; R-111 changes",
+        "zh": "R-113：不限文件数的下载规则、设置中的上限、分享面板、文件夹选择；R-111 变更"
       },
-      "at": "2026-12-19T22:10:00Z"
+      "at": "2026-12-20T10:00:00Z"
     },
     "designer": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · design docs match the shipped pages (R-111, R-112)",
-        "zh": "空闲 · 设计文档已与上线页面一致（R-111、R-112）"
+        "en": "Registration switch, refused Administration page with QR, download screens",
+        "zh": "注册开关、带二维码的管理页拒绝状态、下载界面"
       },
-      "at": "2026-12-19T22:10:00Z"
+      "at": "2026-12-20T10:00:00Z"
     },
     "tester": {
       "working": false,
@@ -148,8 +152,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.4.0-rc.3 tagged locally on 78eda13, not pushed; push main, then the tag; stable v0.4.0 waits for A-019",
-        "zh": "v0.4.0-rc.3 已在 78eda13 本地打标签，未推送；先推 main 再推标签；稳定版 v0.4.0 等待 A-019"
+        "en": "v0.4.0-rc.3 released 2026-12-20 (run 50567698078): 3 of 3 packages, install and drive-setup scripts, signed manifest; stable v0.4.0 waits for A-019",
+        "zh": "v0.4.0-rc.3 于 2026-12-20 发布（运行 50567698078）：3/3 安装包、安装和硬盘设置脚本、签名清单；稳定版 v0.4.0 等待 A-019"
       }
     },
     {

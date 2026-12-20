@@ -194,6 +194,7 @@ lan_tests() {
   case "$OUT" in *"SERVER_HOST=0.0.0.0"*"--local-only"*) ok "$name lan: says it opened the LAN and how to undo it" ;; *) bad "$name lan: no explanation: $OUT" ;; esac
   case "$OUT" in *"http://homebox.local:8080"*) ok "$name lan: prints the .local address" ;; *) bad "$name lan: no .local address: $OUT" ;; esac
   case "$OUT" in *"http://192.168.1.23:8080"*) ok "$name lan: prints the first private IPv4" ;; *) bad "$name lan: no IP address: $OUT" ;; esac
+  case "$(printf '%s\n' "$OUT" | tail -n 3)" in *"「需要批准」"*) ok "$name lan: last lines say the first account is accepted, then Needs Approval" ;; *) bad "$name lan: no registration note at the end: $OUT" ;; esac
   case "$OUT" in *203.0.113.9*) bad "$name lan: printed a public address" ;; *) ok "$name lan: public address not printed" ;; esac
 
   lan_run "$script" "" --local-only
@@ -209,6 +210,7 @@ lan_tests() {
   : > "$WORK/stub.log"
   OUT="$(PATH="$WORK/stubs:$PATH" INSTALL_AVAHI=1 UPDATE_ROOT="$WORK/root" CLOUD_HOME_BASE_URL="$URL" \
     CLOUD_HOME_PUBLIC_KEY="$(cat "$WORK/key-good/pubkey.txt")" bash "$script" --no-system 2>&1 < /dev/null)"
+  case "$OUT" in *"「需要批准」"*) bad "$name lan: existing .env: printed the new-box registration note" ;; *) ok "$name lan: existing .env: no new-box registration note" ;; esac
   expect "$name lan: existing .env kept byte for byte" "$(cat "$env_file")" "$(printf 'JWT_SECRET=keep-me\nSERVER_PORT=9191')"
   case "$OUT" in *"只监听本机"*"9191"* | *"127.0.0.1:9191"*) ok "$name lan: existing .env without SERVER_HOST reads as local-only, port 9191" ;; *) bad "$name lan: wrong report for the existing .env: $OUT" ;; esac
   if [ -z "$(cat "$WORK/stub.log")" ]; then ok "$name lan: existing .env: no avahi, no apt-get"; else bad "$name lan: existing .env touched the system"; fi
@@ -487,18 +489,19 @@ suite() { # suite <name> <script> <target>
     *) ok "happy: JWT_SECRET not printed" ;;
   esac
 
-  expect "happy: REGISTRATION_MODE=open written" "$(sed -n 's/^REGISTRATION_MODE=//p' "$WORK/root/.env")" open
+  expect "happy: no REGISTRATION_MODE written (the mode lives in the database)" "$(grep -c 'REGISTRATION_MODE=' "$WORK/root/.env")" 0
   expect "happy: MAPS_* keys only as commented placeholders" "$(grep -c '^MAPS_' "$WORK/root/.env")/$(grep -c '^# MAPS_' "$WORK/root/.env")" 0/4
-  case "$OUT" in *REGISTRATION_MODE=open*approval*) ok "happy: prints how to switch to approval" ;; *) bad "happy: no approval hint: $OUT" ;; esac
+  case "$OUT" in *REGISTRATION_MODE*) bad "happy: still mentions REGISTRATION_MODE: $OUT" ;; *) ok "happy: no REGISTRATION_MODE hint" ;; esac
+  case "$OUT" in *"「管理」页"*) ok "happy: points at the Administration page" ;; *) bad "happy: no Administration page hint: $OUT" ;; esac
 
-  # An existing .env is never overwritten, not even for the new default.
+  # An existing .env is never overwritten.
   rm -rf "$WORK/root"
   mkdir -p "$WORK/root"
-  printf 'JWT_SECRET=keep-me\nREGISTRATION_MODE=approval\n' > "$WORK/root/.env"
+  printf 'JWT_SECRET=keep-me\nSERVER_HOST=127.0.0.1\n' > "$WORK/root/.env"
   run_install "$script" "$good"
   expect "existing .env: exit code" "$RC" 0
-  expect "existing .env: kept byte for byte" "$(cat "$WORK/root/.env")" "$(printf 'JWT_SECRET=keep-me\nREGISTRATION_MODE=approval')"
-  case "$OUT" in *REGISTRATION_MODE=open*) bad "existing .env: still printed the open-mode hint" ;; *) ok "existing .env: no open-mode hint" ;; esac
+  expect "existing .env: kept byte for byte" "$(cat "$WORK/root/.env")" "$(printf 'JWT_SECRET=keep-me\nSERVER_HOST=127.0.0.1')"
+  case "$OUT" in *"「管理」页"*) bad "existing .env: printed the first-install hint" ;; *) ok "existing .env: no first-install hint" ;; esac
   install "$script" "$good"
 
   run_install "$script" "$good"

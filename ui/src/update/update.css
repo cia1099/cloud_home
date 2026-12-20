@@ -156,3 +156,10 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
   .au-hero, .au-card, .au-stor { padding-inline: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .au-sk { animation: none; } .au-bar i { transition: none; } }
+.au-rg-note { margin-bottom: 10px; }
+.au-rg-row { width: 100%; min-height: 60px; text-align: start; flex-wrap: nowrap; }
+.au-rg-row:disabled { opacity: .55; cursor: default; }
+.au-rg-check { color: var(--accent); flex: none; }
+.au-rg-err { margin-top: 8px; padding: 0 16px; font-size: 14px; color: var(--err); }
+.au-rg-foot { margin-top: 8px; padding: 0 16px; }
+@media (pointer: coarse) { .au-rg-row { min-height: 60px; } }

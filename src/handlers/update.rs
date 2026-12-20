@@ -227,7 +227,7 @@ mod tests {
     use tower::ServiceExt;
 
     use super::*;
-    use crate::config::{Config, RegistrationMode, RegistrationPolicy};
+    use crate::config::{Config, RegistrationPolicy};
     use crate::update::settings::{Channel, Mode};
 
     const PW: &str = "test-admin-pw";
@@ -280,7 +280,6 @@ mod tests {
             transcode_max_jobs: 1,
             maps: Default::default(),
             registration: RegistrationPolicy {
-                mode: RegistrationMode::Approval,
                 rate_per_ip_per_hour: 5,
                 pending_max: 20,
                 pending_expire_days: 14,

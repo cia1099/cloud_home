@@ -27,8 +27,8 @@ use crate::state::AppState;
     tag = "auth",
     request_body = CreateUserDto,
     responses(
-        (status = 201, description = "已启用并登录（`REGISTRATION_MODE=open`，或首个账户由本机 / 内网引导批准）；返回 token 并设置 Cookie", body = ApiResponse<AuthResponse>),
-        (status = 202, description = "申请已提交，等待管理员批准（`REGISTRATION_MODE=approval`）；不签发 token、不设 Cookie", body = ApiResponse<RegisterPendingResponse>),
+        (status = 201, description = "已启用并登录（注册模式为 `open`（新装空盒子的首个账户即是），或首个账户由本机 / 内网引导批准）；返回 token 并设置 Cookie", body = ApiResponse<AuthResponse>),
+        (status = 202, description = "申请已提交，等待管理员批准（注册模式为 `approval`）；不签发 token、不设 Cookie", body = ApiResponse<RegisterPendingResponse>),
         (status = 400, description = "参数校验失败，或未提供邮箱与手机号", body = ErrorResponse),
         (status = 403, description = "REGISTRATION_CLOSED：当前不开放注册", body = ErrorResponse),
         (status = 409, description = "邮箱或手机号已被注册，或其申请近期被拒绝（冷却期内）", body = ErrorResponse),

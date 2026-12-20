@@ -497,6 +497,7 @@ USAGE_EOF
     if [ -n "$ip" ]; then echo "  http://${ip}:${port}   （备用：直接用 IP）"; fi
     if [ -z "$name" ] && [ -z "$ip" ]; then echo "  http://<这台机器的 IP>:${port}"; fi
     echo "这是明文 HTTP，只在家庭网络里使用；从外面访问要走反向代理 + HTTPS，管理操作只能在家里做。"
+    if [ "$NEW_ENV" = 1 ]; then echo "新装的盒子接受第一个账户的注册，之后自动切换为「需要批准」；注册方式在网页的「管理」页里改。"; fi
   }
 
   if [ -L "$ROOT/current" ]; then
@@ -561,8 +562,6 @@ USAGE_EOF
           echo "LOG_DIR=$ROOT/logs"
           echo "# 在线更新通道：stable 或 beta（beta 同时接收 -rc 预发布）；改后重启服务生效"
           echo "UPDATE_CHANNEL=$CHANNEL"
-          echo "# 注册模式：首次安装用 open（注册即可用，家人先各自注册）；注册完后改成 approval 再重启服务，新账户就要管理员批准"
-          echo "REGISTRATION_MODE=open"
           echo "# 照片地图（可选）：填入浏览器 Key 后重启服务；高德安全密钥只留在服务端"
           echo "# MAPS_GOOGLE_API_KEY="
           echo "# MAPS_GOOGLE_MAP_ID="
@@ -571,7 +570,7 @@ USAGE_EOF
         } > "$ROOT/.env"
       )
       NEW_ENV=1
-      echo "已写入 REGISTRATION_MODE=open：家人注册后即可使用；都注册完后把 ${ROOT}/.env 里的 REGISTRATION_MODE 改成 approval 并重启服务，之后新账户需管理员批准。"
+      echo "新装的盒子起初开放注册：先由你注册第一个账户，之后新账户自动改为需管理员批准；想改成开放或关闭，在网页的「管理」页的「注册」开关里切换（要管理口令，且在家里网络内）。"
     fi
     FRESH=1
 
