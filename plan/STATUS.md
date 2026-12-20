@@ -19,9 +19,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-113/R-117/R-118 browser e2e + screenshots · tester · main checkout (tests under e2e/ui and tests/ only; commits on agent/manager) · state: delegated 2026-12-20 · next: review results; bugs go back to frontend/backend; then requirements to review
-- Done this session: R-113/R-111 UI bc0602e; R-117 backend d8d6b0c; R-117 UI + R-113 design ae9810f; R-118 backend 99808b5 (cargo 362+89+18+7, e2e_install 460); R-118 UI 8f50d54 (ui 521); design 2f2c9ce, b15b4cd. main = agent/manager = 8f50d54.
-- Note: clippy shows 3 `deprecated` warnings (rustls ring::default_provider, pre-existing, not dead_code/unused); fix in a later backend task.
+- R-118 phone fix · frontend-engineer · branch agent/R-118-phone-address · worktree (Agent isolation) · state: delegated 2026-12-20 session 52 · next: verify screenshot at 390 px, merge, then rc.4
+- Session 52 (resumed after the usage limit): recovered the tester's uncommitted e2e/ui/r117_r118.test.ts (27/27 pass), committed 0e9fd92. Manager runs on the merged tree: cargo 476 (two different timing flakes seen once each under full parallel load, then clean), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126; R-111/R-113/R-117/R-118 moved to review.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
 
 ## Waiting on the owner
