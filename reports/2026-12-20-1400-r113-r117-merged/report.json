@@ -1,0 +1,302 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c3",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Downloads follow your rule, and the registration mode now lives in the box",
+  "zh": "下载按你的规则进行，注册模式改存设备内"
+ },
+ "summary": {
+  "en": "Two pieces of your answers are built, checked by me and merged. **R-113:** the number of files no longer matters. A selection becomes an archive only when it holds a folder or its total is above a limit you choose in Settings (default 1 GB, per device). On a phone, photos and videos go to the share sheet, so iOS offers *Save Images*. On Chrome and Edge you pick a folder and every file is saved there. Elsewhere files download one by one. **R-111:** System Update is now also in the Photos sidebar, and locked settings say \"Ask your administrator to change this.\" **R-117 (server side):** the registration mode is stored in the database. A fresh box starts open and switches itself to *Needs Approval* when the first account is created. A box that already has accounts stays on approval. `REGISTRATION_MODE` is gone (**Breaking**). Every change is logged and sent to your admin chat. The Administration switch itself is being built now. The designer finished the screens for all three items. Not tried yet: real phones (the share sheet was stubbed in a headless browser) and the browser end-to-end run for R-113, which the tester does next.",
+  "zh": "你回答里的两部分已完成，经我检查并合并。**R-113：**不再按文件个数判断。只有选择中含文件夹，或总大小超过你在设置里选的上限（默认 1 GB，按设备保存）时才打包。手机上照片和视频走分享面板，iOS 会提供“存储图像”。Chrome 和 Edge 上可以选一个文件夹，把所有文件存进去。其他浏览器逐个下载。**R-111：**照片侧栏也有了系统更新，锁定的设置旁写着“请管理员修改”。**R-117（服务端）：**注册模式存进数据库。新设备先开放注册，第一个账号建立后自动切换为“需批准”。已有账号的设备保持需批准。`REGISTRATION_MODE` 已删除（**破坏性**）。每次修改都会记录并发到管理员聊天。管理页上的开关正在开发。设计师已完成三项的界面设计。尚未试过：真实手机（分享面板在无界面浏览器中是模拟的），以及 R-113 的浏览器端到端测试，接下来由测试员完成。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "R-113 and R-117 server merged · 469 + 491 tests pass",
+   "zh": "R-113 与 R-117 服务端已合并 · 469 + 491 项测试通过"
+  }
+ },
+ "sections": [
+  {
+   "id": "numbers",
+   "title": {
+    "en": "In numbers",
+    "zh": "数字一览"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": "469 / 469"
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": "491 / 491"
+     },
+     {
+      "label": {
+       "en": "Installer e2e (worker run)",
+       "zh": "安装 e2e（成员运行）"
+      },
+      "value": "418 / 418"
+     },
+     {
+      "label": {
+       "en": "Merged today",
+       "zh": "今日合并"
+      },
+      "value": "3"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "What it looks like",
+    "zh": "界面截图"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/settings-download-light.png",
+      "alt": {
+       "en": "Settings with the Downloads section and a 1 GB archive limit",
+       "zh": "设置中的下载部分，打包上限 1 GB"
+      },
+      "title": {
+       "en": "Settings: the archive limit",
+       "zh": "设置：打包上限"
+      },
+      "theme": "light",
+      "language": "en",
+      "wide": true
+     },
+     {
+      "src": "media/settings-download-dark.png",
+      "alt": {
+       "en": "The same Settings section in dark mode",
+       "zh": "深色模式下的同一设置"
+      },
+      "title": {
+       "en": "Settings, dark",
+       "zh": "设置（深色）"
+      },
+      "theme": "dark",
+      "language": "en"
+     },
+     {
+      "src": "media/phone-share-ready.png",
+      "alt": {
+       "en": "Phone: two photos are ready to save, with a Share button",
+       "zh": "手机：两张照片可保存，带分享按钮"
+      },
+      "title": {
+       "en": "Phone: ready to save to Photos",
+       "zh": "手机：可保存到照片"
+      },
+      "theme": "light",
+      "language": "en"
+     },
+     {
+      "src": "media/photos-sidebar-update.png",
+      "alt": {
+       "en": "Photos sidebar with System Update at the bottom",
+       "zh": "照片侧栏底部的系统更新"
+      },
+      "title": {
+       "en": "System Update in Photos",
+       "zh": "照片模式中的系统更新"
+      },
+      "theme": "light",
+      "language": "en"
+     }
+    ]
+   }
+  },
+  {
+   "id": "how",
+   "title": {
+    "en": "How I verified it",
+    "zh": "我如何验证"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Read both diffs. Ran `cargo test --all-targets` on the merged tree: 359 unit + 85 HTTP + 18 approval + 7 share tests pass. `cargo clippy --all-targets`: no dead-code or unused warnings. It does show 3 `deprecated` warnings from the TLS library in existing code, which will be fixed in a later backend task.",
+      "zh": "阅读两份改动。在合并后的代码上运行 `cargo test --all-targets`：359 单元 + 85 HTTP + 18 审批 + 7 分享测试通过。`cargo clippy --all-targets`：没有闲置或未使用代码的警告。另有 3 个来自 TLS 库、出现在已有代码中的 `deprecated` 警告，之后由后端任务修复。"
+     },
+     {
+      "en": "Web app: `bun run test` 491/491, `bun run build` ok, lint exit 0 (one new minor warning in the save hook, being fixed now).",
+      "zh": "网页应用：`bun run test` 491/491，`bun run build` 成功，lint 通过（保存钩子里有一个新的小警告，正在修复）。"
+     },
+     {
+      "en": "New server tests: a fresh box is open, and the first account sets approval; a box updated with existing accounts stays approval; the switch needs the admin password and a home caller; a change reaches every paired admin (fake chat).",
+      "zh": "新的服务端测试：新设备开放，第一个账号建立后改为需批准；已有账号的设备升级后保持需批准；开关需要管理员密码和家中来源；修改会发给每位已配对管理员（模拟聊天）。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "not-verified",
+   "title": {
+    "en": "Not checked yet",
+    "zh": "尚未检查"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Real phones",
+       "zh": "真实手机"
+      },
+      "text": {
+       "en": "The share sheet was stubbed in a headless browser. iOS Safari and Android Chrome with 30+ photos have not been tried on a real phone; the team has none.",
+       "zh": "分享面板在无界面浏览器里是模拟的。尚未在真实手机上用 30 张以上照片测试 iOS Safari 和 Android Chrome；团队没有真机。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Browser e2e for R-113",
+       "zh": "R-113 浏览器 e2e"
+      },
+      "text": {
+       "en": "Updated to the new rule but not run yet; the tester runs it after the next merges.",
+       "zh": "已按新规则更新，但还未运行；下一批合并后由测试员运行。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "1 GB is now 1,000,000,000 bytes",
+       "zh": "1 GB 现为 1,000,000,000 字节"
+      },
+      "text": {
+       "en": "The app shows sizes in decimal units, so the limit steps are decimal too (about 7% smaller than before).",
+       "zh": "应用用十进制显示大小，所以上限档位也用十进制（比原来小约 7%）。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Question",
+      "zh": "问题"
+     },
+     {
+      "en": "Default in use",
+      "zh": "当前默认"
+     },
+     {
+      "en": "My recommendation",
+      "zh": "我的建议"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Q-R113-manager-2 · Download limit per device or per account?",
+       "zh": "Q-R113-manager-2 · 下载上限按设备还是按账号？"
+      },
+      {
+       "en": "Per device",
+       "zh": "按设备"
+      },
+      {
+       "en": "Per device",
+       "zh": "按设备"
+      }
+     ],
+     [
+      {
+       "en": "Q-R113-designer-1 · Which archive limit choices?",
+       "zh": "Q-R113-designer-1 · 打包上限有哪些档位？"
+      },
+      {
+       "en": "250 MB, 500 MB, 1 GB, 2 GB, 5 GB",
+       "zh": "250 MB、500 MB、1 GB、2 GB、5 GB"
+      },
+      {
+       "en": "Keep the list",
+       "zh": "保留此列表"
+      }
+     ],
+     [
+      {
+       "en": "Q-R117-designer-1 · Ask before switching registration to Open?",
+       "zh": "Q-R117-designer-1 · 切换为开放注册前是否询问？"
+      },
+      {
+       "en": "No dialog, Undo toast",
+       "zh": "不弹窗，提供撤销"
+      },
+      {
+       "en": "No dialog: the admin password and home network are already the guard, and Undo is there",
+       "zh": "不弹窗：已有管理员密码和家庭网络把关，且可撤销"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "approvals",
+   "title": {
+    "en": "Waiting approvals",
+    "zh": "待批准"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-019",
+     "A-018",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "What is next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Running now: backend on R-118 (cookie `Secure` per request, installer LAN access with the `.local` address and avahi, a member endpoint with the box's home address). Web app on the Registration switch, plus the download screens finished to the design.",
+      "zh": "正在进行：后端做 R-118（Cookie `Secure` 按请求判断、安装脚本局域网访问与 `.local` 地址和 avahi、给成员的家中地址接口）；网页应用做注册开关，并按设计完成下载界面。"
+     },
+     {
+      "en": "Then: the refused Administration page with the address and QR code, then the tester runs the browser suite and captures screens.",
+      "zh": "之后：带地址和二维码的管理页拒绝状态，然后测试员运行浏览器测试并截图。"
+     }
+    ]
+   }
+  }
+ ]
+}
