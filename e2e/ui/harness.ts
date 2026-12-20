@@ -37,7 +37,6 @@ export async function startServer(env: Record<string, string> = {}): Promise<Ser
         VOLUMES_WATCH_PATH: join(dir, 'no-volumes'),
         LOG_DIR: join(dir, 'logs'),
         UPDATE_ROOT: join(dir, 'update'),
-        REGISTRATION_MODE: 'open',
         CHAT_PROVIDER: 'none',
         ...env,
       },
@@ -52,8 +51,21 @@ export async function startServer(env: Record<string, string> = {}): Promise<Ser
       child.on('exit', () => (clearInterval(timer), done(false)))
     })
     if (started) {
+      const url = `http://127.0.0.1:${port}`
+      // The registration mode lives in the database (a fresh box is open only until its first
+      // account exists); the UI journeys register several accounts, so set it open the way the
+      // owner would, through the admin endpoint.
+      const password = env.ADMIN_PASSWORD ?? ADMIN_PASSWORD
+      if (password) {
+        const res = await fetch(`${url}/api/v1/admin/registration`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', 'x-admin-password': password },
+          body: JSON.stringify({ mode: 'open' }),
+        })
+        if (!res.ok) throw new Error(`could not set the registration mode: ${res.status}`)
+      }
       return {
-        url: `http://127.0.0.1:${port}`,
+        url,
         dir,
         stop() {
           child.kill()

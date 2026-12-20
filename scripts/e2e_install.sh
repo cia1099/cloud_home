@@ -383,18 +383,19 @@ suite() { # suite <name> <script> <target>
     *) ok "happy: JWT_SECRET not printed" ;;
   esac
 
-  expect "happy: REGISTRATION_MODE=open written" "$(sed -n 's/^REGISTRATION_MODE=//p' "$WORK/root/.env")" open
+  expect "happy: no REGISTRATION_MODE written (the mode lives in the database)" "$(grep -c 'REGISTRATION_MODE=' "$WORK/root/.env")" 0
   expect "happy: MAPS_* keys only as commented placeholders" "$(grep -c '^MAPS_' "$WORK/root/.env")/$(grep -c '^# MAPS_' "$WORK/root/.env")" 0/4
-  case "$OUT" in *REGISTRATION_MODE=open*approval*) ok "happy: prints how to switch to approval" ;; *) bad "happy: no approval hint: $OUT" ;; esac
+  case "$OUT" in *REGISTRATION_MODE*) bad "happy: still mentions REGISTRATION_MODE: $OUT" ;; *) ok "happy: no REGISTRATION_MODE hint" ;; esac
+  case "$OUT" in *"「管理」页"*) ok "happy: points at the Administration page" ;; *) bad "happy: no Administration page hint: $OUT" ;; esac
 
-  # An existing .env is never overwritten, not even for the new default.
+  # An existing .env is never overwritten.
   rm -rf "$WORK/root"
   mkdir -p "$WORK/root"
-  printf 'JWT_SECRET=keep-me\nREGISTRATION_MODE=approval\n' > "$WORK/root/.env"
+  printf 'JWT_SECRET=keep-me\nSERVER_HOST=127.0.0.1\n' > "$WORK/root/.env"
   run_install "$script" "$good"
   expect "existing .env: exit code" "$RC" 0
-  expect "existing .env: kept byte for byte" "$(cat "$WORK/root/.env")" "$(printf 'JWT_SECRET=keep-me\nREGISTRATION_MODE=approval')"
-  case "$OUT" in *REGISTRATION_MODE=open*) bad "existing .env: still printed the open-mode hint" ;; *) ok "existing .env: no open-mode hint" ;; esac
+  expect "existing .env: kept byte for byte" "$(cat "$WORK/root/.env")" "$(printf 'JWT_SECRET=keep-me\nSERVER_HOST=127.0.0.1')"
+  case "$OUT" in *"「管理」页"*) bad "existing .env: printed the first-install hint" ;; *) ok "existing .env: no first-install hint" ;; esac
   install "$script" "$good"
 
   run_install "$script" "$good"
