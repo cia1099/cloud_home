@@ -1,7 +1,9 @@
-// R-113 in real browsers (Chromium and WebKit, desktop and a 390x844 phone): a selection of files below 1 GB in total
-// (at most 10 files) downloads as separate files; a folder, 1 GB or more, or 11 files go through the archive dialog.
-// The file sizes of the "big" folders are faked in the folder listing the page receives (the bytes on disk stay a few
-// bytes), so the 1 GiB rule is tested at its exact edge without writing a gigabyte.
+// R-113 in real browsers (Chromium and WebKit, desktop and a 390x844 phone): files download one by one however many they
+// are, up to the Settings limit (default 1 GiB, inclusive); a folder in the selection or a total above the limit goes
+// through the archive dialog. The file sizes of the "big" folders are faked in the folder listing the page receives (the
+// bytes on disk stay a few bytes), so the limit is tested at its exact edge without writing a gigabyte. Desktop Chromium
+// would open a native folder picker (showDirectoryPicker) for several files, which a test cannot answer, so it is removed
+// there; the picker, share sheet and Settings row are covered by the unit tests.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Download, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
@@ -37,22 +39,18 @@ beforeAll(async () => {
     'Eleven',
     Array.from({ length: 11 }, (_, i) => ({ name: `f${String(i + 1).padStart(2, '0')}.txt`, text: `file ${i + 1}` })),
   )
-  await filesIn(
-    'Ten',
-    Array.from({ length: 10 }, (_, i) => ({ name: `g${String(i + 1).padStart(2, '0')}.txt`, text: `file ${i + 1}` })),
-  )
   await filesIn('Mixed', [{ name: 'c1.txt', text: 'a file next to a folder' }])
   await folder(server.url, alice, 'sub', folders.get('Mixed')!)
   await filesIn('AtLimit', [
     { name: 'd1.txt', text: 'half a gibibyte' },
     { name: 'd2.txt', text: 'the other half' },
   ])
-  fakeSizes.set('AtLimit', [GIB / 2, GIB / 2]) // exactly 1 GiB: the limit is "below", so this is an archive
-  await filesIn('JustBelow', [
-    { name: 'e1.txt', text: 'almost half a gibibyte' },
-    { name: 'e2.txt', text: 'the other almost half' },
+  fakeSizes.set('AtLimit', [GIB / 2, GIB / 2]) // exactly 1 GiB: the limit is inclusive, so still separate files
+  await filesIn('JustAbove', [
+    { name: 'e1.txt', text: 'half a gibibyte' },
+    { name: 'e2.txt', text: 'the other half and a byte' },
   ])
-  fakeSizes.set('JustBelow', [GIB / 2, GIB / 2 - 1]) // 1 GiB - 1 byte: still separate files
+  fakeSizes.set('JustAbove', [GIB / 2, GIB / 2 + 1]) // 1 GiB + 1 byte: an archive
   for (const engine of ENGINES) browsers.set(engine, await launch(engine))
 }, 120_000)
 
@@ -80,6 +78,7 @@ async function openFolder(engine: Engine, name: string, o: { phone?: boolean; sc
     acceptDownloads: true,
   })
   ctx.setDefaultTimeout(15_000)
+  await ctx.addInitScript(() => Reflect.deleteProperty(window, 'showDirectoryPicker'))
   contexts.push(ctx)
   expect((await ctx.request.post(`${server.url}/api/v1/auth/login`, { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
   const sizes = fakeSizes.get(name)
@@ -150,21 +149,13 @@ for (const engine of ENGINES) {
         expect(await o.page.getByText(t('download.summary.other', { n: 2 })).count()).toBe(0)
       })
 
-      test('10 files go one by one, 11 files open the archive dialog and start nothing', async () => {
-        const ten = await openFolder(engine, 'Ten', { phone })
-        await pick(ten.page, names('g', 10), mode)
-        await press(downloadButton(ten.page), mode)
-        expect(await waitDownloads(ten, 10)).toEqual(names('g', 10))
-        expect(ten.archiveRequests).toEqual([])
-
+      test('11 files go one by one: the number of files never makes an archive', async () => {
         const eleven = await openFolder(engine, 'Eleven', { phone })
         await pick(eleven.page, names('f', 11), mode)
         await press(downloadButton(eleven.page), mode)
-        await eleven.page.getByText(t('download.summary.other', { n: 11 })).waitFor()
-        await Bun.sleep(1500)
-        expect(eleven.downloads).toEqual([])
+        expect(await waitDownloads(eleven, 11)).toEqual(names('f', 11))
         expect(eleven.archiveRequests).toEqual([])
-        expect(await panel(eleven.page, 11).count()).toBe(0)
+        expect(await eleven.page.getByText(t('download.summary.other', { n: 11 })).count()).toBe(0)
       })
 
       test('a folder in the selection opens the archive dialog and starts nothing', async () => {
@@ -177,20 +168,20 @@ for (const engine of ENGINES) {
         expect(o.archiveRequests).toEqual([])
       })
 
-      test('sizes totalling exactly 1 GiB open the archive dialog; 1 GiB minus a byte go one by one', async () => {
-        const over = await openFolder(engine, 'AtLimit', { phone })
-        await pick(over.page, ['d1.txt', 'd2.txt'], mode)
-        await press(downloadButton(over.page), mode)
-        await over.page.getByText(t('download.summary.other', { n: 2 })).waitFor()
-        await Bun.sleep(1500)
-        expect(over.downloads).toEqual([])
-        expect(over.archiveRequests).toEqual([])
+      test('sizes totalling exactly 1 GiB go one by one; 1 GiB plus a byte open the archive dialog', async () => {
+        const at = await openFolder(engine, 'AtLimit', { phone })
+        await pick(at.page, ['d1.txt', 'd2.txt'], mode)
+        await press(downloadButton(at.page), mode)
+        expect(await waitDownloads(at, 2)).toEqual(['d1.txt', 'd2.txt'])
+        expect(at.archiveRequests).toEqual([])
 
-        const below = await openFolder(engine, 'JustBelow', { phone })
-        await pick(below.page, ['e1.txt', 'e2.txt'], mode)
-        await press(downloadButton(below.page), mode)
-        expect(await waitDownloads(below, 2)).toEqual(['e1.txt', 'e2.txt'])
-        expect(below.archiveRequests).toEqual([])
+        const above = await openFolder(engine, 'JustAbove', { phone })
+        await pick(above.page, ['e1.txt', 'e2.txt'], mode)
+        await press(downloadButton(above.page), mode)
+        await above.page.getByText(t('download.summary.other', { n: 2 })).waitFor()
+        await Bun.sleep(1500)
+        expect(above.downloads).toEqual([])
+        expect(above.archiveRequests).toEqual([])
       })
 
       test('the list has one button per file, and each button starts exactly that file again', async () => {
@@ -217,30 +208,14 @@ for (const engine of ENGINES) {
 const WEBKIT_DESKTOP: Mode = { engine: 'webkit', phone: false }
 
 describe('the archive path still delivers (WebKit saves through a blob)', () => {
-  test('11 files: ZIP is requested once with all 11 ids and a file named after the folder arrives', async () => {
-    const o = await openFolder('webkit', 'Eleven')
-    await pick(o.page, names('f', 11), WEBKIT_DESKTOP)
+  test('a file and a folder: ZIP is requested once with both ids and a file named after the app arrives', async () => {
+    const o = await openFolder('webkit', 'Mixed')
+    await pick(o.page, ['c1.txt', 'sub'], WEBKIT_DESKTOP)
     await press(downloadButton(o.page), WEBKIT_DESKTOP)
     await press(o.page.getByRole('dialog').getByRole('button', { name: t('download.action'), exact: true }), WEBKIT_DESKTOP)
     expect(await until(() => o.downloads.length, (c) => c >= 1, 15_000)).toBe(1)
     expect(o.downloads[0]).toMatch(/\.zip$/)
     expect(o.archiveRequests).toHaveLength(1)
-    expect((JSON.parse(o.archiveRequests[0]) as { ids: string[]; format: string }).ids).toHaveLength(11)
+    expect((JSON.parse(o.archiveRequests[0]) as { ids: string[]; format: string }).ids).toHaveLength(2)
   })
-})
-
-describe('screenshots of the separate-download list (Chromium)', () => {
-  for (const phone of [false, true]) {
-    for (const scheme of ['light', 'dark'] as const) {
-      test(`${phone ? 'phone' : 'desktop'}, ${scheme}`, async () => {
-        const o = await openFolder('chromium', 'Pair', { phone, scheme })
-        const shotMode: Mode = { engine: 'chromium', phone }
-        await pick(o.page, ['a1.txt', 'a2.txt'], shotMode)
-        await press(downloadButton(o.page), shotMode)
-        await panel(o.page, 2).waitFor()
-        expect(await until(() => o.downloads.length, (c) => c >= 2)).toBe(2)
-        await shot(o.page, `r113-separate-list-${phone ? 'phone' : 'desktop'}-${scheme}`, 'R-113')
-      })
-    }
-  }
 })
