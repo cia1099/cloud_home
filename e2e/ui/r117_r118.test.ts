@@ -141,6 +141,24 @@ describe('R-117: New Accounts on the Administration page', () => {
     await shot(page, 'admin-new-accounts-phone-dark-en', 'session51')
   })
 
+  test.each([
+    { locale: 'en', scheme: 'light', phone: false, file: 'open-registration-confirm-desktop-light-en' },
+    { locale: 'zh-Hans', scheme: 'dark', phone: false, file: 'open-registration-confirm-desktop-dark-zh-Hans' },
+    { locale: 'zh-Hant', scheme: 'light', phone: true, file: 'open-registration-confirm-phone-light-zh-Hant' },
+  ] as const)('choosing Open asks first: the dialog names the risk, nothing changes until the confirm button ($file)', async ({ locale, scheme, phone, file }) => {
+    await setMode('approval')
+    const page = await unlockedAdmin(open, { locale, scheme, phone })
+    await radio(page, locale, 'ad.rg_open').click()
+    const dialog = page.getByRole('alertdialog')
+    await dialog.getByText(t(locale, 'ad.rg_confirm_title')).waitFor()
+    await dialog.getByText(t(locale, 'ad.rg_confirm_text')).waitFor()
+    expect(await mode()).toBe('approval')
+    await shot(page, file, 'R-117')
+    await dialog.getByRole('button', { name: t(locale, 'ad.rg_confirm_ok') }).click()
+    await page.getByText(t(locale, 'ad.rg_toast', { mode: t(locale, 'ad.rg_open') })).waitFor()
+    expect(await mode()).toBe('open')
+  })
+
   test('Closed applies at once: a visitor from another context is refused with the closed message; Undo restores Open', async () => {
     await setMode('open')
     const page = await unlockedAdmin(open)
