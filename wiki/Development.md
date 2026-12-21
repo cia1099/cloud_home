@@ -31,7 +31,7 @@ Where things are:
 | `scripts/` | end-to-end scripts, release helpers |
 | `packaging/` | the Linux and macOS installers |
 | `spec/` | backend, update and chat designs |
-| `wiki/` | the source of these pages |
+| `wiki/` | the source of the hand-written pages only; the Setup and Installation pages are generated: edit them in `manager-site/src/build/setup/` and run `bun run build:wiki` in `manager-site/` |
 | `design/` | design specs and mockups |
 
 ## Configure

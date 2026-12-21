@@ -1,5 +1,5 @@
 import type { Guide } from '../types.ts';
-import { loadFile, lockFile } from './common.ts';
+import { applianceFile, fromSource, loadFile, lockFile } from './common.ts';
 
 export const FIREBASE: Guide = {
   slug: 'firebase',
@@ -70,9 +70,11 @@ export const FIREBASE: Guide = {
       title: ['Put it on the box', '放到设备上'],
       secret: true,
       blocks: [
-        lockFile('firebase.env'),
-        ['Put exactly these four lines in it, replacing each placeholder with the value you copied. No spaces around the equals sign, no quotes. All four or none: if some are set and others missing the box refuses to start, and if none is set Google sign-in simply stays off while password sign-in works as before.', '文件里恰好写这四行，把每个占位符换成你复制的值。等号两边不要空格，不要引号。四个要么全填、要么全不填：只填一部分，设备会拒绝启动；全不填，Google 登录就保持关闭，密码登录照常使用。'],
+        ['Use exactly these four lines, replacing each placeholder with the value you copied. No spaces around the equals sign, no quotes. All four or none: if some are set and others missing the box refuses to start, and if none is set Google sign-in simply stays off while password sign-in works as before.', '恰好用这四行，把每个占位符换成你复制的值。等号两边不要空格，不要引号。四个要么全填、要么全不填：只填一部分，设备会拒绝启动；全不填，Google 登录就保持关闭，密码登录照常使用。'],
         { code: ['FIREBASE_PROJECT_ID=<your-project-id>', 'FIREBASE_API_KEY=<your-web-api-key>', 'FIREBASE_AUTH_DOMAIN=<your-project-id>.firebaseapp.com', 'FIREBASE_APP_ID=<your-web-app-id>'] },
+        ...applianceFile(),
+        fromSource,
+        lockFile('firebase.env'),
         ...loadFile('firebase.env'),
         ['Nothing else goes on the box: no Admin SDK key, no service-account file, no password. The box fetches Google’s public signing keys itself and keeps a copy on disk.', '设备上不放任何别的东西：没有 Admin SDK 密钥，没有服务账号文件，没有口令。设备自己去取 Google 的公开签名公钥，并在磁盘上留一份副本。'],
       ],
@@ -91,7 +93,7 @@ export const FIREBASE: Guide = {
         {
           title: ['Sign in once', '真实登录一次'],
           body: [
-            ['Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (the Registration switch on the Administration page: `approval` waits for you to approve it, `open` is active at once, `closed` is refused). See [First run and account approval](wiki:First-run-and-account-approval).', '从你加入授权域名的某个地址打开登录界面，会出现“使用 Google 继续”按钮。点它，选你的 Google 账号，就登录进来了。如果这个 Google 邮箱已经属于设备上的某个账号（且该邮箱已验证），就登录进那个账号；否则会按设备的注册规则（管理页面里的“注册”开关：`approval` 等你批准，`open` 立即启用，`closed` 拒绝）新建账号。见 [First run and account approval](wiki:First-run-and-account-approval)。'],
+            ['Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (the New Accounts switch on the Administration page: `approval` waits for you to approve it, `open` is active at once, `closed` is refused). See [First run and account approval](wiki:First-run-and-account-approval).', '从你加入授权域名的某个地址打开登录界面，会出现“使用 Google 继续”按钮。点它，选你的 Google 账号，就登录进来了。如果这个 Google 邮箱已经属于设备上的某个账号（且该邮箱已验证），就登录进那个账号；否则会按设备的注册规则（管理页面里的“新账户”开关：`approval` 等你批准，`open` 立即启用，`closed` 拒绝）新建账号。见 [First run and account approval](wiki:First-run-and-account-approval)。'],
             ['Repeat from each address you plan to use, and note which ones work. A real Google sign-in has worked from `http://127.0.0.1:8080` in a private window (owner test, [A-015](id:A-015)); other addresses depend on the authorized domains above.', '从你打算使用的每个地址各试一次，记下哪些能用。真实的 Google 登录已在隐私窗口里从 `http://127.0.0.1:8080` 成功过（所有者的测试，[A-015](id:A-015)）；其他地址取决于上面的授权域名。'],
           ],
         },

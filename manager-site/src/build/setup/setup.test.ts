@@ -124,11 +124,13 @@ describe('setup guides', () => {
     expect(page).toContain('\n## Prepare the external drive\n');
     expect(page).toContain('\n## Troubleshooting\n');
     expect(page).toContain('(#prepare-the-external-drive)');
+    expect(page).toContain('(#2-registration-mode)');
+    expect(page).toContain('\n### 2. Registration mode\n');
   });
 
-  test('every here: link of a guide names a section of that guide', () => {
+  test('every here: link of a guide names a section or step of that guide', () => {
     for (const g of GUIDES) {
-      const ids = new Set(g.sections.map((s) => s.id));
+      const ids = new Set(g.sections.flatMap((s) => [s.id, ...(s.steps ?? []).map((st) => st.id)]));
       for (const [en, zh] of texts(g)) for (const m of `${en} ${zh}`.matchAll(/\]\(here:([^)]+)\)/g)) expect(ids.has(m[1] ?? ''), `${g.slug} links to unknown section ${m[1]}`).toBe(true);
     }
   });

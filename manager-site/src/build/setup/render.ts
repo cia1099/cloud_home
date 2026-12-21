@@ -69,7 +69,7 @@ export function setupIndex(): Rendered {
     'Everything you set up yourself, kept after the decisions that asked for it are closed: Telegram pairing, Google sign-in, ffmpeg, the settings files and the install. Each page says what it is for, which decision approved it, the steps, where each value goes, how to check it and what common errors mean. They hold only generic steps and placeholders; you never type a secret on this website.',
     '所有需要你自己动手设置的事项，即使当初要求它的决策已经关闭也一直保留在这里：Telegram 配对、Google 登录、ffmpeg、设置文件和安装。每页都写明用途、哪个决策批准了它、步骤、每个值放在哪里、怎么检查、常见错误是什么意思。这里只有通用步骤和占位符；你不会在这个网站上输入任何秘密。',
   );
-  const where = callout('info', { en: 'Where the secrets go', zh: '秘密放在哪里' }, { en: 'In files in ~/.config/cloud_home/ on the box, readable by you alone (mode 600). Never in a chat, an issue or the repository.', zh: '放在设备上 ~/.config/cloud_home/ 里的文件中，只有你能读（权限 600）。绝不放进聊天、议题或代码仓库。' });
+  const where = callout('info', { en: 'Where the secrets go', zh: '秘密放在哪里' }, { en: 'In /opt/cloud_home/.env on the box, readable by the service user alone (or, when running from source, in files in ~/.config/cloud_home/ with mode 600). Never in a chat, an issue or the repository.', zh: '放在设备上的 /opt/cloud_home/.env 里，只有服务用户能读（从源码运行时，则放在 ~/.config/cloud_home/ 里权限为 600 的文件中）。绝不放进聊天、议题或代码仓库。' });
   const wiki = `<p class="small" style="margin-top:20px">${T('The same pages are in the wiki on GitHub, generated from one source.', '同样的页面也在 GitHub 的 wiki 里，由同一份源文件生成。')}</p>`;
   const main = `<main id="main" class="wrap">${head(T(...TITLE_INDEX), lede, '')}<div style="max-width:720px">${where}</div><div class="grid g2" style="margin-top:24px">${cards}</div>${wiki}</main>`;
   return { page: { path: '/setup/', nav: 'setup', title: { en: TITLE_INDEX[0], zh: TITLE_INDEX[1] } }, main };

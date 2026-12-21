@@ -20,8 +20,13 @@ const slug = (heading: string): string => heading.toLowerCase().replace(/[^\p{L}
 let current: Guide | undefined;
 const anchor = (sectionId: string): string => {
   const s = current?.sections.find((x) => x.id === sectionId);
-  if (!s) throw new Error(`unknown section "${sectionId}" in a here: link of ${current?.slug}`);
-  return slug(plain(s.title[0]));
+  if (s) return slug(plain(s.title[0]));
+  // A step id: the wiki heading is "### N. title", so the anchor starts with the step number.
+  for (const sec of current?.sections ?? []) {
+    const i = (sec.steps ?? []).findIndex((x) => x.id === sectionId);
+    if (i >= 0) return slug(`${i + 1}. ${plain((sec.steps ?? [])[i]!.title[0])}`);
+  }
+  throw new Error(`unknown section or step "${sectionId}" in a here: link of ${current?.slug}`);
 };
 const md = (text: string): string => markdown(text, wikiName, anchor);
 

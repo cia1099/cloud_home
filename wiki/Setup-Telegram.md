@@ -28,9 +28,7 @@ Treat it like a password: whoever has it controls the bot. If it ever leaks, sen
 
 ## Put it on the box
 
-Save it in a file only you can read: `~/.config/cloud_home/chat.env`. Create the folder and lock the file with `mkdir -p ~/.config/cloud_home` then `chmod 600 ~/.config/cloud_home/chat.env` (mode 600 means “you can read and write it, nobody else can do anything”).
-
-Put these lines in it, replacing the placeholder with your token. The third line is optional: the language of the bot’s messages (`en`, `zh-Hans` or `zh-Hant`, default `en`).
+Use these lines, replacing the placeholder with your token. The third line is optional: the language of the bot’s messages (`en`, `zh-Hans` or `zh-Hant`, default `en`).
 
 ```sh
 CHAT_PROVIDER=telegram
@@ -38,7 +36,25 @@ CHAT_BOT_TOKEN=<paste-your-token-here>
 CHAT_LANGUAGE=en
 ```
 
-The box reads its settings from its environment when it starts, so load the file first and start the box in the same terminal. Restart it whenever you change the file. (An installed service reads `/opt/cloud_home/.env` instead: see [Settings files and how to load them](Setup-Env-files).)
+On an installed box (the normal case) these lines go into the box’s main settings file, `/opt/cloud_home/.env`, which only the service user and root can read. Open it with `sudo nano /opt/cloud_home/.env` (or the editor you use, with `sudo`), add the lines at the end and save. Then restart, because the box reads its settings only when it starts:
+
+**Linux**
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+**macOS**
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
+Running from source or while developing instead? Then keep these lines in a small file of their own and load it before you start the box.
+
+Save it in a file only you can read: `~/.config/cloud_home/chat.env`. Create the folder and lock the file with `mkdir -p ~/.config/cloud_home` then `chmod 600 ~/.config/cloud_home/chat.env` (mode 600 means “you can read and write it, nobody else can do anything”).
+
+The box reads its settings from its environment when it starts, so load the file first and start the box in the same terminal. Restart it whenever you change the file. (An installed service does not read this file; it reads `/opt/cloud_home/.env`, see above and [Settings files and how to load them](Setup-Env-files).)
 
 ```sh
 set -a; . ~/.config/cloud_home/chat.env; set +a

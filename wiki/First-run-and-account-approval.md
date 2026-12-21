@@ -2,13 +2,13 @@
 
 ## The first account
 
-A new box starts open: the **first account** is active as soon as it registers, and the box then switches itself to approval, so every later account waits for you. That first account is your administrator account in practice: register it yourself, right after the install, from a device at home. (If you set the registration mode to approval before any account exists, the first account is approved automatically only when the person registering is on the same machine or the home network.) The mode is kept in the box's database, not in `.env`; you change it with the Registration switch on the Administration page. Behind a reverse proxy, see [Installation](Installation#behind-a-reverse-proxy-nginx) if the first account stays pending.
+A new box starts open: the **first account** is active as soon as it registers, and the box then switches itself to approval, so every later account waits for you. That first account is your administrator account in practice: register it yourself, right after the install, from a device at home. (If you set the registration mode to approval before any account exists, the first account is approved automatically only when the person registering is on the same machine or the home network.) The mode is kept in the box's database, not in `.env`; you change it with the New Accounts switch on the Administration page. If a later account stays pending and you cannot approve it behind a reverse proxy, see [Installation](Installation#troubleshooting). A member who opens the Administration page from outside is refused and is shown the box's home address with a QR code, to open at home.
 
 1. Open the box's address in a browser and choose **Create account**.
 2. Enter a name (a display name, not unique, you can change it later), an email address or a phone number, and a password. You sign in with the email or phone, not with the name.
 3. You are signed in. Upload something to try it.
 
-If a remote visitor registers first, that account waits for approval like any other. Register the first account before you make the box reachable from outside.
+An empty box with no stored mode is open, so whoever registers first becomes active at once, whether they are at home or remote, and the box then stores approval. Register the first account yourself before you make the box reachable from outside, or a stranger who finds the address first becomes the first account.
 
 Email and phone are stored as **unverified**. There is no mail or SMS service yet, so verification codes are written to the log instead of being sent. Keep this in mind when you choose which address to give.
 
@@ -22,7 +22,7 @@ In approval mode (what the box switches to after the first account) every other 
    - **From the command line**, with the administrator password (below).
 3. The person can sign in. A denied person may apply again at any time; the same account goes back to waiting as a new request.
 
-The other registration modes skip approval: `open` lets everyone who can reach the box in at once, `closed` stops new accounts. Change the mode with the Registration switch on the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network); each change is logged and sent to your chat when one is connected. A mode set in an old `.env` as `REGISTRATION_MODE` is no longer read.
+The other registration modes skip approval: `open` lets everyone who can reach the box in at once, `closed` stops new accounts. Change the mode with the New Accounts switch on the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network); each change is logged and sent to your chat when one is connected. A mode set in an old `.env` as `REGISTRATION_MODE` is no longer read.
 
 Requests nobody decides are rejected automatically after `PENDING_EXPIRE_DAYS` (14 by default), and at most `PENDING_MAX` (20) can wait at once.
 
