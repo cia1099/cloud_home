@@ -10,4 +10,4 @@ Design: `design/admin-update-spec.md` sections 10 to 12, mockup `design/mockups/
 3. Confirmation for every switch.
 **Default in use:** option 1.
 **Blocking:** no
-**Status: open**
+**Status: answered 2026-12-21** — owner (#132): "option 2" (one short confirmation only when switching to Open). → R-117 change.

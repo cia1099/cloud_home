@@ -9,4 +9,4 @@ Source: SPEC.md R-025a (gap found while building R-024 approval).
 2. Build it: a small sign-in-free "confirm" step for waiting accounts (email or phone plus password plus code), and the approval message shows whether the address is confirmed. Useful only once R-022 delivers real codes.
 **Default in use:** option 1 (nothing is built; R-025a stays waiting).
 **Blocking:** no
-**Status:** open
+**Status:** answered 2026-12-21 — owner (#129): "option 1" (skip it). → R-025a dropped.

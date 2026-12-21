@@ -19,4 +19,4 @@ Source: owner improvement item 4 (`plan/proposals/2026-12-20-owner-improvements.
 2. Per account (one value on every device; a small backend setting).
 **Default in use:** option 1.
 **Blocking:** no
-**Status:** open
+**Status:** answered 2026-12-21 — owner (#131): "option 1" (per device, stored in this browser; as built).

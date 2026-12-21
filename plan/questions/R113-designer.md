@@ -10,4 +10,4 @@ Design: `design/admin-update-spec.md` section 12, mockup `design/mockups/admin-u
 3. A free number field instead of a list.
 **Default in use:** option 1.
 **Blocking:** no
-**Status: open**
+**Status: answered 2026-12-21** — owner (#130): "option 1" (250 MB / 500 MB / 1 GB / 2 GB / 5 GB, default 1 GB; as built).
