@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
+Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.4` on a box (A-019). The code is the same as `0.4.0-rc.4`; the changes since 0.3.1 are listed in the four release-candidate sections below. Upgrading from 0.3.1 includes every **Breaking** entry of those sections.
+
 ## [0.4.0-rc.4] - 2026-12-20
 
 ### Added
@@ -849,7 +853,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.4...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0
 [0.4.0-rc.4]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...v0.4.0-rc.4
 [0.4.0-rc.3]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.2...v0.4.0-rc.3
 [0.4.0-rc.2]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.1...v0.4.0-rc.2
