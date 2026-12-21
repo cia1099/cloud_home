@@ -20,7 +20,7 @@ One path from a bare Ubuntu box to a working Cloud Home: install, prepare the ex
 ## What you need
 
 - A small always-on computer at home: Linux with systemd (Ubuntu and other distributions), or a Mac with Apple silicon. The Linux builds are static (musl), so they have no library requirements.
-- Administrator rights (`sudo`) and an external drive to plug into it. Your files and the database live on the drive.
+- Administrator rights (`sudo`, from your normal user account, never from a root shell) and an external drive to plug into it. Your files and the database live on the drive.
 - A stable way to reach the box from your other devices: reserve a fixed address for it in your router (or use its `.local` name). An address handed out automatically can change, and then bookmarks and Google or map key restrictions that name it stop working.
 
 Check the processor type. Both `x86_64` and `aarch64` are supported.
@@ -33,6 +33,12 @@ Install `curl` and [`minisign`](https://jedisct1.github.io/minisign/) on Ubuntu 
 
 ```sh
 sudo apt update && sudo apt install -y curl minisign
+```
+
+On a Mac, install minisign with Homebrew (the Mac installer needs `minisign`; `curl` is already there).
+
+```sh
+brew install minisign
 ```
 
 If apt cannot find `minisign`, enable the universe component first and install again.
@@ -60,16 +66,16 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/instal
 **Linux, one specific version**
 
 ```sh
-curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --version 0.4.0-rc.1
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install.sh | sudo bash -s -- --version 0.4.0-rc.4
 ```
 
-On a fresh install with a terminal, the installer then asks three questions. The first and the third default to no, the second (home network access) to yes: press Enter to accept the default. You can change any answer later by hand.
+On Linux, on a fresh install with a terminal, the installer then asks three questions. The first and the third default to no, the second (home network access) to yes: press Enter to accept the default. You can change any answer later by hand.
 
 - Set the administrator password (`ADMIN_PASSWORD`)? It is typed twice, not shown on screen and written only to `.env`.
 - Allow other devices on your home network (`SERVER_HOST=0.0.0.0`)? Default yes. This is plain HTTP and only meant for the home network. It is written only into the `.env` the installer creates: an existing `.env` is never changed. When it says yes on a Debian or Ubuntu box without `avahi-daemon`, the installer also asks to install it with `apt`, so that `http://<hostname>.local:<port>` works. At the end it prints that address and the fallback `http://<lan-ip>:<port>`.
 - Set up the external drive now? This downloads the drive setup script, checks its signature and runs it: see [Prepare the external drive](#prepare-the-external-drive).
 
-On a Mac, use `install-macos.sh` from the same release.
+On a Mac, use `install-macos.sh` from the same release. Run it with `sudo` from your normal user account, not from a root shell: the service runs as the user who ran the installer. It asks nothing: it opens home network access (`SERVER_HOST=0.0.0.0`) unless you add `--local-only`, and prints the address at the end.
 
 **macOS, stable**
 
@@ -86,16 +92,14 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/instal
 **macOS, one specific version**
 
 ```sh
-curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.1
+curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.4
 ```
 
 - `--channel stable|beta` picks the release channel (stable is the default).
 - `--version X.Y.Z` or `--version X.Y.Z-rc.N` installs exactly that version.
-- `--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway. In that case a new `.env` still gets `SERVER_HOST=0.0.0.0` and the installer says so, and on Debian or Ubuntu it installs `avahi-daemon` after saying what that does.
-- `--local-only` keeps a new install listening on the box itself only (`SERVER_HOST=127.0.0.1`): no home network access, no `avahi-daemon`.
+- Linux only: `--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway. In that case a new `.env` still gets `SERVER_HOST=0.0.0.0` and the installer says so, and on Debian or Ubuntu it installs `avahi-daemon` after saying what that does.
+- `--local-only` keeps a new install listening on the box itself only (`SERVER_HOST=127.0.0.1`): no home network access (on Linux also no `avahi-daemon`).
 - `--no-system` is for automated tests only. Do not use it on a real box.
-
-Until the first release that carries the scripts exists, the links above answer "not found" (GitHub’s `latest` link skips pre-releases, and 0.4.0-rc.1 has no script attached). In that window fetch the script from the repository instead: replace the URL with `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh` (macOS: `.../packaging/macos/install.sh`) and keep the options. This works once the new script is on `main`. The program is still checked with the key built into the script. The drive setup script has the same limit; see the note under [Prepare the external drive](#prepare-the-external-drive).
 
 ## Prefer to read the script first?
 
@@ -133,10 +137,10 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-
 
 It lists the partitions of your external (USB or removable) drives that hold a filesystem, and skips any disk that carries a system folder. You pick a number, it shows exactly what it is going to do (the drive, the mount point, the line for `/etc/fstab`), and you confirm with `y`. Then it:
 
-- unmount the desktop’s automount if there is one;
-- back up `/etc/fstab`, add one line for the drive (marked `# cloud_home` at the end) and check it with `findmnt --verify`;
-- mount it at `/media/cloud_home` and check that the `cloudhome` user can create and delete a file there;
-- add a systemd setting so the service never starts before the drive is mounted, then restart Cloud Home.
+- unmounts the desktop’s automount if there is one;
+- backs up `/etc/fstab`, adds one line for the drive (marked `# cloud_home` at the end) and checks it with `findmnt --verify`;
+- mounts it at `/media/cloud_home` and checks that the `cloudhome` user can create and delete a file there;
+- adds a systemd setting so the service never starts before the drive is mounted, then restarts Cloud Home.
 
 It never formats a drive, never creates a filesystem and never writes a partition table. If any step fails it restores the `/etc/fstab` backup and says what went wrong. It is safe to run again: it only replaces its own line (the one ending in `# cloud_home`) and touches no other line. Run it again whenever you change the drive.
 
@@ -147,12 +151,6 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-
 ```
 
 NTFS is mounted with the kernel’s `ntfs3` driver, which needs Linux 5.15 or newer (`uname -r`). exFAT, NTFS and FAT32 have no Unix owners, so the script writes the numeric user and group id of `cloudhome` into the mount options; ext4, xfs and btrfs get their mount point owned by `cloudhome` instead.
-
-Like the installer, the script is attached to every release, so until the first release that carries it the link above answers "not found" and the installer’s question says it could not download it. Then fetch it from the repository (this copy is not signature-checked, so read it first if you want to):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/setup-drive.sh | sudo bash
-```
 
 ### 2. Manual alternative: find the partition and its UUID
 
@@ -276,7 +274,7 @@ sudo systemctl restart cloud_home
 
 Cloud Home reads `/opt/cloud_home/.env`. Only the service user and root can read it, because it holds secrets, so do not print the whole file. These commands each replace one setting (they delete the old line and add the new one) and need no editor. See [Configuration](Configuration) for every setting.
 
-Let other devices on your network open Cloud Home. The default `127.0.0.1` serves only the box itself. The port is `8080` unless you set `SERVER_PORT`.
+Let other devices on your network open Cloud Home. A normal install already does this (`SERVER_HOST=0.0.0.0`); only an install with `--local-only`, or an `.env` that existed before the installer ran, serves just the box itself (`127.0.0.1`). The port is `8080` unless you set `SERVER_PORT`.
 
 ```sh
 sudo sed -i '/^SERVER_HOST=/d' /opt/cloud_home/.env && echo 'SERVER_HOST=0.0.0.0' | sudo tee -a /opt/cloud_home/.env >/dev/null
@@ -288,7 +286,7 @@ Set the administrator password (at least 8 characters, no single quote or backsl
 read -rsp 'Admin password: ' ADMINPW; echo; sudo sed -i '/^ADMIN_PASSWORD=/d' /opt/cloud_home/.env; printf "ADMIN_PASSWORD='%s'\n" "$ADMINPW" | sudo tee -a /opt/cloud_home/.env >/dev/null; unset ADMINPW
 ```
 
-Choose the update channel: `stable`, or `beta` to receive pre-releases such as 0.4.0-rc.1.
+Choose the update channel: `stable`, or `beta` to receive pre-release builds (`-rc.N`) before they become stable.
 
 **Beta**
 
@@ -314,21 +312,31 @@ sudo grep -E '^(SERVER_HOST|SERVER_PORT|UPDATE_CHANNEL)=' /opt/cloud_home/.env
 
 ## First sign-in
 
-At the end of the install the box prints its addresses. From a device on the same home network open `http://<hostname>.local:<port>/` (for example `http://homebox.local:8080/`), or the fallback `http://<lan-ip>:<port>/`. On the box itself `http://127.0.0.1:<port>/` always works. The port is `8080` unless you set `SERVER_PORT`. This is plain HTTP and works on the home network only; from outside your home use the HTTPS address, see [Behind a reverse proxy](#behind-a-reverse-proxy-nginx). Administration actions (the Administration and System Update pages) are available from the home network only, not through the public address.
+At the end of the install the box prints its addresses. From a device on the same home network open `http://<hostname>.local:<port>/` (for example `http://homebox.local:8080/`), or the fallback `http://<lan-ip>:<port>/`. On the box itself `http://127.0.0.1:<port>/` always works. The port is `8080` unless you set `SERVER_PORT`. This is plain HTTP and works on the home network only; from outside your home use the HTTPS address, see [Behind a reverse proxy](#behind-a-reverse-proxy-nginx). Administering the box needs `ADMIN_PASSWORD` and a device on the home network, not the public address: that covers the Administration page, the update settings (mode, window, channel) and *Install anyway*. Checking for an update and installing a found one work for every approved member from any address. A member who opens Administration from outside is refused and sees the box’s home address with a QR code to open at home.
 
-If the `.local` name does not open, ask the box for its names and addresses again:
+If the `.local` name does not open, ask the box for its name and address again (on a Mac the installer also printed the address at the end; `en0` is usually Wi-Fi, try `en1` if it prints nothing):
 
-```sh
-hostname
-```
+**Linux**
 
 ```sh
 hostname -I
 ```
 
-Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the Registration switch on the Administration page, as described in [Registration mode](#behind-a-reverse-proxy-nginx). [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+**macOS**
 
-Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](#behind-a-reverse-proxy-nginx).
+```sh
+ipconfig getifaddr en0
+```
+
+**Either**
+
+```sh
+hostname
+```
+
+Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the New Accounts switch on the Administration page, as described in [Registration mode](#2-registration-mode). [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+
+Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](#3-the-secure-cookie).
 
 If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](#troubleshooting).
 
@@ -354,7 +362,7 @@ server {
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_buffering off;                      # streams and live updates
-        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events
+        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events/stream
     }
 }
 ```
@@ -375,7 +383,7 @@ sudo systemctl restart cloud_home
 
 Why `$remote_addr` and not `$proxy_add_x_forwarded_for`: the latter appends to whatever the visitor sent, so a client can put made-up addresses at the front. The box reads the last entry of `X-Forwarded-For` (the one your proxy added), then `X-Real-IP`, then the connection itself, so even that setting would still give the right answer; `$remote_addr` is simply the clearest, because the header then holds exactly one address.
 
-Do not turn `TRUST_PROXY_HEADERS` on without such a proxy, and always turn it on with one. Off behind a local proxy, every public visitor looks like `127.0.0.1`, which is “the box itself”: the first public registrant would be approved automatically and the administrator check (loopback or private network only) would let everyone through. On, a public visitor counts as public.
+Do not turn `TRUST_PROXY_HEADERS` on without such a proxy, and always turn it on with one. Off behind a local proxy, every public visitor looks like `127.0.0.1`, which is “the box itself”: the administrator check (loopback or private network only) would let everyone through. On, a public visitor counts as public.
 
 ### 1. Reach the administrator page
 
@@ -392,7 +400,7 @@ ssh -L 8080:127.0.0.1:<port> <user>@<lan-ip>
 
 The registration mode (open, approval or closed) is stored in the box’s database, not in `.env`, so there is nothing to edit in a terminal. A new install starts open, and the box switches itself to approval as soon as the first account exists, so a stranger who finds the address waits for you instead of getting in. A box that already has accounts is in approval.
 
-To let the whole family register without approving each one, open the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network, see [Reach the administrator page](#behind-a-reverse-proxy-nginx)), set Registration to open, and set it back to approval when everyone is in. The installer prints this hint too. Each change is logged, and sent to your chat when one is connected.
+To let the whole family register without approving each one, open the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network, see [Reach the administrator page](#1-reach-the-administrator-page)), set New Accounts to Open, and set it back to Needs Approval when everyone is in. The installer prints this hint too. Each change is logged, and sent to your chat when one is connected.
 
 ### 3. The Secure cookie
 
@@ -511,11 +519,11 @@ tail -n 5 /etc/fstab
 
 **Other devices cannot open Cloud Home, but the box itself can**
 
-Cause: `SERVER_HOST` is `127.0.0.1` (you installed with `--local-only`, or the `.env` was there before the installer ran). Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](#settings-you-will-likely-change). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.
+Cause: `SERVER_HOST` is `127.0.0.1` (you installed with `--local-only`, or the `.env` was there before the installer ran). Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](#settings-you-will-likely-change). Also check that the address is the box’s (`hostname -I`, on a Mac `ipconfig getifaddr en0`) and that no firewall blocks port 8080.
 
-**My first account is stuck in “waiting for approval” (pending), and I cannot approve it**
+**My new account is stuck in “waiting for approval” (pending), and I cannot approve it**
 
-Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix: open an SSH tunnel as in [Reach the administrator page](#behind-a-reverse-proxy-nginx) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](First-run-and-account-approval).
+Cause: the box is in approval mode (it switches itself there as soon as the first account exists, or you set it with the New Accounts switch on the Administration page), so every later account waits for you. The first account of a fresh box is never pending. Approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, or a paired chat. Fix: from a device at home, open the Administration page and approve the account there; behind a reverse proxy without such a path, open an SSH tunnel as in [Reach the administrator page](#1-reach-the-administrator-page) and use `http://127.0.0.1:8080`. To let people in without approving each one, set New Accounts to Open for a while. The steps are in [First run and account approval](First-run-and-account-approval).
 
 **`http://<hostname>.local:<port>` does not open, but `http://<lan-ip>:<port>` does**
 
@@ -645,7 +653,7 @@ curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/instal
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/install-macos.sh | sudo bash -s -- --uninstall
 ```
 
-If you already have the script (or cloned the repository), run `sudo bash install.sh --uninstall` instead. Until the first release that carries the scripts exists, fetch the script from the repository as described under [Install with one command](#install-with-one-command).
+If you already have the script (or cloned the repository), run `sudo bash install.sh --uninstall` instead.
 
 What it removes:
 

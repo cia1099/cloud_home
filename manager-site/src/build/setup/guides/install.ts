@@ -1,7 +1,6 @@
 import type { Guide } from '../types.ts';
 
 const RELEASES = 'https://github.com/cia1099/cloud_home/releases/latest/download';
-const RAW = 'https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging';
 const ENV = '/opt/cloud_home/.env';
 const FSTAB_TAIL = 'nofail,x-systemd.device-timeout=10s 0 0 # cloud_home';
 const OWNER = 'uid=$(id -u cloudhome),gid=$(id -g cloudhome),umask=027';
@@ -49,7 +48,7 @@ export const INSTALL: Guide = {
         {
           list: [
             ['A small always-on computer at home: Linux with systemd (Ubuntu and other distributions), or a Mac with Apple silicon. The Linux builds are static (musl), so they have no library requirements.', '家里一台常开的小电脑：带 systemd 的 Linux（Ubuntu 或其他发行版），或 Apple 芯片的 Mac。Linux 版本是静态链接（musl）的，对系统库没有要求。'],
-            ['Administrator rights (`sudo`) and an external drive to plug into it. Your files and the database live on the drive.', '管理员权限（`sudo`），以及一块插在它上面的外接硬盘。你的文件和数据库都放在这块硬盘上。'],
+            ['Administrator rights (`sudo`, from your normal user account, never from a root shell) and an external drive to plug into it. Your files and the database live on the drive.', '管理员权限（`sudo`，从你自己的普通用户账户运行，不要在 root shell 里运行），以及一块插在它上面的外接硬盘。你的文件和数据库都放在这块硬盘上。'],
             ['A stable way to reach the box from your other devices: reserve a fixed address for it in your router (or use its `.local` name). An address handed out automatically can change, and then bookmarks and Google or map key restrictions that name it stop working.', '一个能从其他设备稳定访问设备的办法：在路由器里为它保留一个固定地址（或使用它的 `.local` 名称）。自动分配的地址可能会变，一变，书签以及按该地址设置的 Google、地图密钥限制就会失效。'],
           ],
         },
@@ -57,6 +56,8 @@ export const INSTALL: Guide = {
         { copy: [{ text: 'uname -m' }] },
         ['Install `curl` and [`minisign`](https://jedisct1.github.io/minisign/) on Ubuntu or Debian. The installer uses minisign to check the download and never skips the check.', '在 Ubuntu 或 Debian 上安装 `curl` 和 [`minisign`](https://jedisct1.github.io/minisign/)。安装脚本用 minisign 校验下载内容，校验绝不会被跳过。'],
         { copy: [{ text: 'sudo apt update && sudo apt install -y curl minisign' }] },
+        ['On a Mac, install minisign with Homebrew (the Mac installer needs `minisign`; `curl` is already there).', '在 Mac 上用 Homebrew 安装 minisign（Mac 的安装脚本需要 `minisign`；`curl` 已自带）。'],
+        { copy: [{ text: 'brew install minisign' }] },
         ['If apt cannot find `minisign`, enable the universe component first and install again.', '如果 apt 找不到 `minisign`，先启用 universe 软件源，再装一次。'],
         { copy: [{ text: 'sudo add-apt-repository -y universe && sudo apt update && sudo apt install -y curl minisign' }] },
       ],
@@ -70,10 +71,10 @@ export const INSTALL: Guide = {
           copy: [
             { label: ['Linux, stable', 'Linux，稳定版'], text: `curl -fsSL ${RELEASES}/install.sh | sudo bash` },
             { label: ['Linux, beta (pre-release builds)', 'Linux，测试版（预发布构建）'], text: `curl -fsSL ${RELEASES}/install.sh | sudo bash -s -- --channel beta` },
-            { label: ['Linux, one specific version', 'Linux，指定某个版本'], text: `curl -fsSL ${RELEASES}/install.sh | sudo bash -s -- --version 0.4.0-rc.1` },
+            { label: ['Linux, one specific version', 'Linux，指定某个版本'], text: `curl -fsSL ${RELEASES}/install.sh | sudo bash -s -- --version 0.4.0-rc.4` },
           ],
         },
-        ['On a fresh install with a terminal, the installer then asks three questions. The first and the third default to no, the second (home network access) to yes: press Enter to accept the default. You can change any answer later by hand.', '全新安装且有终端时，安装脚本最后会问三个问题。第一个和第三个默认是“否”，第二个（家庭网络访问）默认是“是”：直接回车就是接受默认值。之后都可以手动改。'],
+        ['On Linux, on a fresh install with a terminal, the installer then asks three questions. The first and the third default to no, the second (home network access) to yes: press Enter to accept the default. You can change any answer later by hand.', '在 Linux 上，全新安装且有终端时，安装脚本最后会问三个问题。第一个和第三个默认是“否”，第二个（家庭网络访问）默认是“是”：直接回车就是接受默认值。之后都可以手动改。'],
         {
           list: [
             ['Set the administrator password (`ADMIN_PASSWORD`)? It is typed twice, not shown on screen and written only to `.env`.', '设置管理员口令（`ADMIN_PASSWORD`）吗？要输入两遍，不会显示在屏幕上，只写进 `.env`。'],
@@ -81,27 +82,23 @@ export const INSTALL: Guide = {
             ['Set up the external drive now? This downloads the drive setup script, checks its signature and runs it: see [Prepare the external drive](here:drive).', '现在设置外接硬盘吗？这会下载硬盘设置脚本、校验签名后运行它：见[准备外接硬盘](here:drive)。'],
           ],
         },
-        ['On a Mac, use `install-macos.sh` from the same release.', '在 Mac 上，使用同一个发布里的 `install-macos.sh`。'],
+        ['On a Mac, use `install-macos.sh` from the same release. Run it with `sudo` from your normal user account, not from a root shell: the service runs as the user who ran the installer. It asks nothing: it opens home network access (`SERVER_HOST=0.0.0.0`) unless you add `--local-only`, and prints the address at the end.', '在 Mac 上，使用同一个发布里的 `install-macos.sh`。请从你自己的普通用户账户用 `sudo` 运行，不要在 root shell 里运行：服务以运行安装脚本的那个用户身份运行。它不会问任何问题：除非加上 `--local-only`，否则会开放家庭网络访问（`SERVER_HOST=0.0.0.0`），并在结束时打印地址。'],
         {
           copy: [
             { label: ['macOS, stable', 'macOS，稳定版'], text: `curl -fsSL ${RELEASES}/install-macos.sh | sudo bash` },
             { label: ['macOS, beta', 'macOS，测试版'], text: `curl -fsSL ${RELEASES}/install-macos.sh | sudo bash -s -- --channel beta` },
-            { label: ['macOS, one specific version', 'macOS，指定某个版本'], text: `curl -fsSL ${RELEASES}/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.1` },
+            { label: ['macOS, one specific version', 'macOS，指定某个版本'], text: `curl -fsSL ${RELEASES}/install-macos.sh | sudo bash -s -- --version 0.4.0-rc.4` },
           ],
         },
         {
           list: [
             ['`--channel stable|beta` picks the release channel (stable is the default).', '`--channel stable|beta` 选择发布通道（默认是稳定版）。'],
             ['`--version X.Y.Z` or `--version X.Y.Z-rc.N` installs exactly that version.', '`--version X.Y.Z` 或 `--version X.Y.Z-rc.N` 安装指定的版本。'],
-            ['`--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway. In that case a new `.env` still gets `SERVER_HOST=0.0.0.0` and the installer says so, and on Debian or Ubuntu it installs `avahi-daemon` after saying what that does.', '`--no-prompt` 跳过那三个问题（用于脚本化安装）。没有终端时本来就会跳过。这时新的 `.env` 仍然会写入 `SERVER_HOST=0.0.0.0`，安装脚本会说明这一点；在 Debian 或 Ubuntu 上，它会先说明用途，再安装 `avahi-daemon`。'],
-            ['`--local-only` keeps a new install listening on the box itself only (`SERVER_HOST=127.0.0.1`): no home network access, no `avahi-daemon`.', '`--local-only` 让新的安装只监听设备本机（`SERVER_HOST=127.0.0.1`）：不开放家庭网络访问，也不装 `avahi-daemon`。'],
+            ['Linux only: `--no-prompt` skips the three questions (for scripted installs). Without a terminal they are skipped anyway. In that case a new `.env` still gets `SERVER_HOST=0.0.0.0` and the installer says so, and on Debian or Ubuntu it installs `avahi-daemon` after saying what that does.', '仅 Linux：`--no-prompt` 跳过那三个问题（用于脚本化安装）。没有终端时本来就会跳过。这时新的 `.env` 仍然会写入 `SERVER_HOST=0.0.0.0`，安装脚本会说明这一点；在 Debian 或 Ubuntu 上，它会先说明用途，再安装 `avahi-daemon`。'],
+            ['`--local-only` keeps a new install listening on the box itself only (`SERVER_HOST=127.0.0.1`): no home network access (on Linux also no `avahi-daemon`).', '`--local-only` 让新的安装只监听设备本机（`SERVER_HOST=127.0.0.1`）：不开放家庭网络访问（Linux 上也不装 `avahi-daemon`）。'],
             ['`--no-system` is for automated tests only. Do not use it on a real box.', '`--no-system` 只用于自动化测试，真实设备上不要使用。'],
           ],
         },
-        [
-          'Until the first release that carries the scripts exists, the links above answer "not found" (GitHub’s `latest` link skips pre-releases, and 0.4.0-rc.1 has no script attached). In that window fetch the script from the repository instead: replace the URL with `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh` (macOS: `.../packaging/macos/install.sh`) and keep the options. This works once the new script is on `main`. The program is still checked with the key built into the script. The drive setup script has the same limit; see the note under [Prepare the external drive](here:drive).',
-          '在第一个带安装脚本的发布出现之前，上面的链接会返回“not found”（GitHub 的 `latest` 链接会跳过预发布版，而 0.4.0-rc.1 没有附带脚本）。这段时间请改从仓库取脚本：把网址换成 `https://raw.githubusercontent.com/cia1099/cloud_home/main/packaging/linux/install.sh`（macOS：`.../packaging/macos/install.sh`），选项照旧。新脚本进入 `main` 之后才可用。程序本身仍用脚本内置的密钥验签。硬盘设置脚本有同样的限制，见[准备外接硬盘](here:drive)下的说明。',
-        ],
       ],
     },
     {
@@ -131,21 +128,16 @@ export const INSTALL: Guide = {
             ['It lists the partitions of your external (USB or removable) drives that hold a filesystem, and skips any disk that carries a system folder. You pick a number, it shows exactly what it is going to do (the drive, the mount point, the line for `/etc/fstab`), and you confirm with `y`. Then it:', '它会列出外接（USB 或可移动）硬盘上带文件系统的分区，凡是挂着系统目录的磁盘一律跳过。你选一个编号，它会把要做的事（硬盘、挂载点、写进 `/etc/fstab` 的那一行）完整列出来，你输入 `y` 确认。然后它会：'],
             {
               list: [
-                ['unmount the desktop’s automount if there is one;', '如果桌面已经自动挂载了这块盘，先卸载；'],
-                ['back up `/etc/fstab`, add one line for the drive (marked `# cloud_home` at the end) and check it with `findmnt --verify`;', '备份 `/etc/fstab`，为这块盘加一行（行尾标记 `# cloud_home`），并用 `findmnt --verify` 检查；'],
-                ['mount it at `/media/cloud_home` and check that the `cloudhome` user can create and delete a file there;', '把它挂载到 `/media/cloud_home`，并确认 `cloudhome` 用户能在里面创建和删除文件；'],
-                ['add a systemd setting so the service never starts before the drive is mounted, then restart Cloud Home.', '加一条 systemd 设置，让服务在硬盘挂上之前不会启动，然后重启 Cloud Home。'],
+                ['unmounts the desktop’s automount if there is one;', '如果桌面已经自动挂载了这块盘，先卸载；'],
+                ['backs up `/etc/fstab`, adds one line for the drive (marked `# cloud_home` at the end) and checks it with `findmnt --verify`;', '备份 `/etc/fstab`，为这块盘加一行（行尾标记 `# cloud_home`），并用 `findmnt --verify` 检查；'],
+                ['mounts it at `/media/cloud_home` and checks that the `cloudhome` user can create and delete a file there;', '把它挂载到 `/media/cloud_home`，并确认 `cloudhome` 用户能在里面创建和删除文件；'],
+                ['adds a systemd setting so the service never starts before the drive is mounted, then restarts Cloud Home.', '加一条 systemd 设置，让服务在硬盘挂上之前不会启动，然后重启 Cloud Home。'],
               ],
             },
             ['It never formats a drive, never creates a filesystem and never writes a partition table. If any step fails it restores the `/etc/fstab` backup and says what went wrong. It is safe to run again: it only replaces its own line (the one ending in `# cloud_home`) and touches no other line. Run it again whenever you change the drive.', '它绝不格式化硬盘，不建文件系统，也不写分区表。任何一步失败，它都会还原 `/etc/fstab` 的备份并说明原因。可以放心重复运行：它只替换自己写的那一行（行尾是 `# cloud_home`），不动别的行。以后换硬盘时再运行一次即可。'],
             ['To skip the questions (for a script), name the partition and add `--yes`. `--mount-point DIR` changes where it is mounted (never under a user’s folder or `/media/<user>/`).', '要跳过提问（例如用在脚本里），指定分区并加 `--yes`。`--mount-point DIR` 可以改挂载位置（不能放在用户目录或 `/media/<用户名>/` 下）。'],
             { copy: [{ text: `curl -fsSL ${RELEASES}/setup-drive.sh | sudo bash -s -- --drive /dev/sdb2 --yes` }] },
             ['NTFS is mounted with the kernel’s `ntfs3` driver, which needs Linux 5.15 or newer (`uname -r`). exFAT, NTFS and FAT32 have no Unix owners, so the script writes the numeric user and group id of `cloudhome` into the mount options; ext4, xfs and btrfs get their mount point owned by `cloudhome` instead.', 'NTFS 用内核的 `ntfs3` 驱动挂载，需要 Linux 5.15 或更新（`uname -r`）。exFAT、NTFS、FAT32 没有 Unix 属主，所以脚本把 `cloudhome` 的数字用户 id 和组 id 写进挂载选项；ext4、xfs、btrfs 则把挂载点的属主改为 `cloudhome`。'],
-            [
-              'Like the installer, the script is attached to every release, so until the first release that carries it the link above answers "not found" and the installer’s question says it could not download it. Then fetch it from the repository (this copy is not signature-checked, so read it first if you want to):',
-              '和安装脚本一样，这个脚本附在每个发布里。在第一个带它的发布出现之前，上面的链接会返回“not found”，安装脚本的那个问题也会说下载不了。这时请从仓库取（这一份没有签名校验，想的话先读一遍）：',
-            ],
-            { copy: [{ text: `curl -fsSL ${RAW}/linux/setup-drive.sh | sudo bash` }] },
           ],
         },
         {
@@ -217,7 +209,7 @@ export const INSTALL: Guide = {
       title: ['Settings you will likely change', '常改的设置'],
       blocks: [
         ['Cloud Home reads `/opt/cloud_home/.env`. Only the service user and root can read it, because it holds secrets, so do not print the whole file. These commands each replace one setting (they delete the old line and add the new one) and need no editor. See [Configuration](wiki:Configuration) for every setting.', 'Cloud Home 读取 `/opt/cloud_home/.env`。它里面有机密，只有服务用户和 root 能读，所以不要把整个文件打印出来。下面每条命令替换一项设置（删掉旧的那一行，再加上新的），不需要编辑器。全部设置见 [Configuration](wiki:Configuration)。'],
-        ['Let other devices on your network open Cloud Home. The default `127.0.0.1` serves only the box itself. The port is `8080` unless you set `SERVER_PORT`.', '让网络里的其他设备能打开 Cloud Home。默认的 `127.0.0.1` 只服务设备本机。端口是 `8080`，除非你设置了 `SERVER_PORT`。'],
+        ['Let other devices on your network open Cloud Home. A normal install already does this (`SERVER_HOST=0.0.0.0`); only an install with `--local-only`, or an `.env` that existed before the installer ran, serves just the box itself (`127.0.0.1`). The port is `8080` unless you set `SERVER_PORT`.', '让网络里的其他设备能打开 Cloud Home。正常安装已经是这样（`SERVER_HOST=0.0.0.0`）；只有用了 `--local-only` 安装，或者安装前 `.env` 就已存在时，才只服务设备本机（`127.0.0.1`）。端口是 `8080`，除非你设置了 `SERVER_PORT`。'],
         { copy: [{ text: setKey('SERVER_HOST', '0.0.0.0') }] },
         ['Set the administrator password (at least 8 characters, no single quote or backslash). You type it without it being shown, and it is not kept in your shell history.', '设置管理员口令（至少 8 位，不含单引号和反斜杠）。输入时不会显示，也不会留在 shell 历史里。'],
         {
@@ -225,7 +217,7 @@ export const INSTALL: Guide = {
             { text: `read -rsp 'Admin password: ' ADMINPW; echo; sudo sed -i '/^ADMIN_PASSWORD=/d' ${ENV}; printf "ADMIN_PASSWORD='%s'\\n" "$ADMINPW" | sudo tee -a ${ENV} >/dev/null; unset ADMINPW` },
           ],
         },
-        ['Choose the update channel: `stable`, or `beta` to receive pre-releases such as 0.4.0-rc.1.', '选择更新通道：`stable`，或者接收 0.4.0-rc.1 这类预发布版的 `beta`。'],
+        ['Choose the update channel: `stable`, or `beta` to receive pre-release builds (`-rc.N`) before they become stable.', '选择更新通道：`stable`，或者在正式版之前接收预发布构建（`-rc.N`）的 `beta`。'],
         { copy: [{ label: ['Beta', '测试版'], text: setKey('UPDATE_CHANNEL', 'beta') }, { label: ['Stable', '稳定版'], text: setKey('UPDATE_CHANNEL', 'stable') }] },
         ['Settings are read at start, so restart the service after you change any of them. To look at the three values above without showing secrets:', '设置只在启动时读取，所以改完任何一项都要重启服务。要查看上面这三项而不暴露机密：'],
         { copy: [{ text: 'sudo systemctl restart cloud_home' }, { text: `sudo grep -E '^(SERVER_HOST|SERVER_PORT|UPDATE_CHANNEL)=' ${ENV}` }] },
@@ -235,11 +227,11 @@ export const INSTALL: Guide = {
       id: 'signin',
       title: ['First sign-in', '首次登录'],
       blocks: [
-        ['At the end of the install the box prints its addresses. From a device on the same home network open `http://<hostname>.local:<port>/` (for example `http://homebox.local:8080/`), or the fallback `http://<lan-ip>:<port>/`. On the box itself `http://127.0.0.1:<port>/` always works. The port is `8080` unless you set `SERVER_PORT`. This is plain HTTP and works on the home network only; from outside your home use the HTTPS address, see [Behind a reverse proxy](here:proxy). Administration actions (the Administration and System Update pages) are available from the home network only, not through the public address.', '安装结束时，设备会打印它的地址。在同一个家庭网络里的设备上打开 `http://<hostname>.local:<port>/`（例如 `http://homebox.local:8080/`），或者备用的 `http://<lan-ip>:<port>/`。在设备本机上，`http://127.0.0.1:<port>/` 始终可用。端口是 `8080`，除非你设置了 `SERVER_PORT`。这是明文 HTTP，只能在家庭网络里用；在家外面请用 HTTPS 地址，见[在反向代理后面](here:proxy)。管理操作（“管理”和“系统更新”页面）只能从家庭网络里进行，不能通过公网地址。'],
-        ['If the `.local` name does not open, ask the box for its names and addresses again:', '如果 `.local` 名字打不开，再让设备报一次它的名字和地址：'],
-        { copy: [{ text: 'hostname' }, { text: 'hostname -I' }] },
-        ['Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the Registration switch on the Administration page, as described in [Registration mode](here:proxy). [First run and account approval](wiki:First-run-and-account-approval) has the details and how to let family members in.', '选择“创建账号”，先用家里的设备为自己注册。新安装的设备一开始是开放的：第一个账号注册后立即可用，之后设备会自己切换到需批准，后来的账号都要等你批准。你随时可以在管理页面的“注册”开关里修改，见[注册模式](here:proxy)。详细做法以及怎样让家人加入，见 [First run and account approval](wiki:First-run-and-account-approval)。'],
-        ['Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](here:proxy).', '在家庭网络里用普通 `http://` 就能登录：只有请求本身是通过 HTTPS 到达时，登录 cookie 才会带 `Secure` 标记，见 [Secure cookie](here:proxy)。'],
+        ['At the end of the install the box prints its addresses. From a device on the same home network open `http://<hostname>.local:<port>/` (for example `http://homebox.local:8080/`), or the fallback `http://<lan-ip>:<port>/`. On the box itself `http://127.0.0.1:<port>/` always works. The port is `8080` unless you set `SERVER_PORT`. This is plain HTTP and works on the home network only; from outside your home use the HTTPS address, see [Behind a reverse proxy](here:proxy). Administering the box needs `ADMIN_PASSWORD` and a device on the home network, not the public address: that covers the Administration page, the update settings (mode, window, channel) and *Install anyway*. Checking for an update and installing a found one work for every approved member from any address. A member who opens Administration from outside is refused and sees the box’s home address with a QR code to open at home.', '安装结束时，设备会打印它的地址。在同一个家庭网络里的设备上打开 `http://<hostname>.local:<port>/`（例如 `http://homebox.local:8080/`），或者备用的 `http://<lan-ip>:<port>/`。在设备本机上，`http://127.0.0.1:<port>/` 始终可用。端口是 `8080`，除非你设置了 `SERVER_PORT`。这是明文 HTTP，只能在家庭网络里用；在家外面请用 HTTPS 地址，见[在反向代理后面](here:proxy)。管理设备需要 `ADMIN_PASSWORD`，并且要用家庭网络里的设备，不能通过公网地址：包括“管理”页面、更新设置（模式、时间窗口、通道）和“仍然安装”。检查更新和安装已发现的更新，则任何已批准的成员从任何地址都可以做。成员在家外面打开“管理”会被拒绝，并看到设备的家庭网络地址和二维码，可以回家后打开。'],
+        ['If the `.local` name does not open, ask the box for its name and address again (on a Mac the installer also printed the address at the end; `en0` is usually Wi-Fi, try `en1` if it prints nothing):', '如果 `.local` 名字打不开，再让设备报一次它的名字和地址（Mac 上安装脚本结束时也打印过地址；`en0` 通常是 Wi-Fi，如果没有输出就试 `en1`）：'],
+        { copy: [{ label: ['Linux', 'Linux'], text: 'hostname -I' }, { label: ['macOS', 'macOS'], text: 'ipconfig getifaddr en0' }, { label: ['Either', '两者皆可'], text: 'hostname' }] },
+        ['Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the New Accounts switch on the Administration page, as described in [Registration mode](here:proxy-registration). [First run and account approval](wiki:First-run-and-account-approval) has the details and how to let family members in.', '选择“创建账号”，先用家里的设备为自己注册。新安装的设备一开始是开放的：第一个账号注册后立即可用，之后设备会自己切换到需批准，后来的账号都要等你批准。你随时可以在管理页面的“新账户”开关里修改，见[注册模式](here:proxy-registration)。详细做法以及怎样让家人加入，见 [First run and account approval](wiki:First-run-and-account-approval)。'],
+        ['Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](here:proxy-secure).', '在家庭网络里用普通 `http://` 就能登录：只有请求本身是通过 HTTPS 到达时，登录 cookie 才会带 `Secure` 标记，见 [Secure cookie](here:proxy-secure)。'],
         ['If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](here:troubleshooting).', '如果打开的不是登录页，而是带 `DRIVE_UNAVAILABLE` 的错误，说明 Cloud Home 在等硬盘：见[排错](here:troubleshooting)。'],
       ],
     },
@@ -265,14 +257,14 @@ export const INSTALL: Guide = {
           '        proxy_set_header X-Forwarded-For $remote_addr;',
           '        proxy_set_header X-Real-IP $remote_addr;',
           '        proxy_buffering off;                      # streams and live updates',
-          '        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events',
+          '        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events/stream',
           '    }',
           '}',
         ] },
         ['Then, in `/opt/cloud_home/.env`, set the public address and tell the box to believe the proxy, and restart:', '然后在 `/opt/cloud_home/.env` 里设置公开地址，并让设备信任这个代理，再重启：'],
         { copy: [{ text: setKey('PUBLIC_BASE_URL', 'https://<your-domain>') }, { text: setKey('TRUST_PROXY_HEADERS', 'true') }, { text: 'sudo systemctl restart cloud_home' }] },
         ['Why `$remote_addr` and not `$proxy_add_x_forwarded_for`: the latter appends to whatever the visitor sent, so a client can put made-up addresses at the front. The box reads the last entry of `X-Forwarded-For` (the one your proxy added), then `X-Real-IP`, then the connection itself, so even that setting would still give the right answer; `$remote_addr` is simply the clearest, because the header then holds exactly one address.', '为什么用 `$remote_addr` 而不是 `$proxy_add_x_forwarded_for`：后者会把内容追加在访客自己发来的值后面，客户端可以在前面塞假地址。设备读取 `X-Forwarded-For` 的最后一项（也就是你的代理加的那一项），然后是 `X-Real-IP`，最后才是连接本身，所以即使用了那个设置结果也仍然正确；`$remote_addr` 只是最清楚，因为这样头里正好只有一个地址。'],
-        ['Do not turn `TRUST_PROXY_HEADERS` on without such a proxy, and always turn it on with one. Off behind a local proxy, every public visitor looks like `127.0.0.1`, which is “the box itself”: the first public registrant would be approved automatically and the administrator check (loopback or private network only) would let everyone through. On, a public visitor counts as public.', '没有这样的代理时不要开 `TRUST_PROXY_HEADERS`，有代理时一定要开。在本机代理后面不开的话，每个公网访客看起来都是 `127.0.0.1`，也就是“设备本机”：第一个公网注册者会被自动批准，管理员检查（只允许回环或内网）也会放所有人过去。开了以后，公网访客就按公网地址判定。'],
+        ['Do not turn `TRUST_PROXY_HEADERS` on without such a proxy, and always turn it on with one. Off behind a local proxy, every public visitor looks like `127.0.0.1`, which is “the box itself”: the administrator check (loopback or private network only) would let everyone through. On, a public visitor counts as public.', '没有这样的代理时不要开 `TRUST_PROXY_HEADERS`，有代理时一定要开。在本机代理后面不开的话，每个公网访客看起来都是 `127.0.0.1`，也就是“设备本机”：管理员检查（只允许回环或内网）也会放所有人过去。开了以后，公网访客就按公网地址判定。'],
       ],
       steps: [
         {
@@ -292,7 +284,7 @@ export const INSTALL: Guide = {
           title: ['Registration mode', '注册模式'],
           body: [
             ['The registration mode (open, approval or closed) is stored in the box’s database, not in `.env`, so there is nothing to edit in a terminal. A new install starts open, and the box switches itself to approval as soon as the first account exists, so a stranger who finds the address waits for you instead of getting in. A box that already has accounts is in approval.', '注册模式（开放、需批准或关闭）存在设备的数据库里，不在 `.env` 里，所以不需要在终端里改任何东西。新安装的设备一开始是开放的，第一个账号一建好设备就自动切换到需批准，这样偶然找到地址的陌生人要等你批准，而不是直接进来。已经有账号的设备本来就是需批准。'],
-            ['To let the whole family register without approving each one, open the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network, see [Reach the administrator page](here:proxy)), set Registration to open, and set it back to approval when everyone is in. The installer prints this hint too. Each change is logged, and sent to your chat when one is connected.', '想让全家人不用逐个批准就能注册，打开管理页面（需要 `ADMIN_PASSWORD`，并且调用来自设备本机或家庭网络，见[访问管理页面](here:proxy)），把“注册”设为开放，大家都进来后再设回需批准。安装脚本也会打印这条提示。每次修改都会记入日志，连接了聊天时也会发到聊天里。'],
+            ['To let the whole family register without approving each one, open the Administration page (it needs `ADMIN_PASSWORD` and a caller on the box or the home network, see [Reach the administrator page](here:proxy-admin)), set New Accounts to Open, and set it back to Needs Approval when everyone is in. The installer prints this hint too. Each change is logged, and sent to your chat when one is connected.', '想让全家人不用逐个批准就能注册，打开管理页面（需要 `ADMIN_PASSWORD`，并且调用来自设备本机或家庭网络，见[访问管理页面](here:proxy-admin)），把“新账户”设为开放，大家都进来后再设回需批准。安装脚本也会打印这条提示。每次修改都会记入日志，连接了聊天时也会发到聊天里。'],
           ],
         },
         {
@@ -365,11 +357,11 @@ export const INSTALL: Guide = {
         ],
         [
           ['Other devices cannot open Cloud Home, but the box itself can', '其他设备打不开 Cloud Home，设备本机却可以'],
-          ['Cause: `SERVER_HOST` is `127.0.0.1` (you installed with `--local-only`, or the `.env` was there before the installer ran). Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](here:env). Also check that the address is the box’s (`hostname -I`) and that no firewall blocks port 8080.', '原因：`SERVER_HOST` 是 `127.0.0.1`（安装时用了 `--local-only`，或者安装前 `.env` 就已经存在）。解决：按[常改的设置](here:env)把它改成 `0.0.0.0` 并重启。还要确认地址确实是设备的（`hostname -I`），并且没有防火墙挡住 8080 端口。'],
+          ['Cause: `SERVER_HOST` is `127.0.0.1` (you installed with `--local-only`, or the `.env` was there before the installer ran). Fix: set it to `0.0.0.0` and restart, as in [Settings you will likely change](here:env). Also check that the address is the box’s (`hostname -I`, on a Mac `ipconfig getifaddr en0`) and that no firewall blocks port 8080.', '原因：`SERVER_HOST` 是 `127.0.0.1`（安装时用了 `--local-only`，或者安装前 `.env` 就已经存在）。解决：按[常改的设置](here:env)把它改成 `0.0.0.0` 并重启。还要确认地址确实是设备的（`hostname -I`，Mac 上用 `ipconfig getifaddr en0`），并且没有防火墙挡住 8080 端口。'],
         ],
         [
-          ['My first account is stuck in “waiting for approval” (pending), and I cannot approve it', '我的第一个账号一直“等待批准”（pending），而且我无法批准它'],
-          ['Cause: the box is behind a reverse proxy with `TRUST_PROXY_HEADERS=true`, so your registration came from a public address and was not auto-approved, and approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, which you did not have. Fix: open an SSH tunnel as in [Reach the administrator page](here:proxy) and approve the account in the Administration page at `http://127.0.0.1:8080` with `ADMIN_PASSWORD`. The steps for approving are in [First run and account approval](wiki:First-run-and-account-approval).', '原因：设备在反向代理后面且设置了 `TRUST_PROXY_HEADERS=true`，所以你的注册来自公网地址，没有被自动批准；而批准需要 `ADMIN_PASSWORD` 加上来自设备本机或内网的调用，你当时没有这样的路径。解决：按[访问管理页面](here:proxy)建立 SSH 隧道，在 `http://127.0.0.1:8080` 的管理页面里用 `ADMIN_PASSWORD` 批准该账号。批准的步骤见 [First run and account approval](wiki:First-run-and-account-approval)。'],
+          ['My new account is stuck in “waiting for approval” (pending), and I cannot approve it', '我的新账号一直“等待批准”（pending），而且我无法批准它'],
+          ['Cause: the box is in approval mode (it switches itself there as soon as the first account exists, or you set it with the New Accounts switch on the Administration page), so every later account waits for you. The first account of a fresh box is never pending. Approving needs `ADMIN_PASSWORD` plus a caller on the box or a private network, or a paired chat. Fix: from a device at home, open the Administration page and approve the account there; behind a reverse proxy without such a path, open an SSH tunnel as in [Reach the administrator page](here:proxy-admin) and use `http://127.0.0.1:8080`. To let people in without approving each one, set New Accounts to Open for a while. The steps are in [First run and account approval](wiki:First-run-and-account-approval).', '原因：设备处于需批准模式（第一个账号建好后它会自己切换过去，或者你在管理页面用“新账户”开关设置的），所以之后的每个账号都要等你批准。全新设备的第一个账号不会处于 pending。批准需要 `ADMIN_PASSWORD` 加上来自设备本机或内网的调用，或者已配对的聊天。解决：在家里的设备上打开管理页面，在那里批准该账号；在反向代理后面又没有这样的路径时，按[访问管理页面](here:proxy-admin)建立 SSH 隧道，打开 `http://127.0.0.1:8080`。想让大家不用逐个批准就进来，可以暂时把“新账户”设为开放。步骤见 [First run and account approval](wiki:First-run-and-account-approval)。'],
         ],
         [
           ['`http://<hostname>.local:<port>` does not open, but `http://<lan-ip>:<port>` does', '`http://<hostname>.local:<port>` 打不开，`http://<lan-ip>:<port>` 却可以'],
@@ -464,7 +456,7 @@ export const INSTALL: Guide = {
                 { label: ['macOS', 'macOS'], text: `curl -fsSL ${RELEASES}/install-macos.sh | sudo bash -s -- --uninstall` },
               ],
             },
-            ['If you already have the script (or cloned the repository), run `sudo bash install.sh --uninstall` instead. Until the first release that carries the scripts exists, fetch the script from the repository as described under [Install with one command](here:commands).', '如果你手上已经有脚本（或克隆了仓库），改用 `sudo bash install.sh --uninstall`。在第一个带安装脚本的发布出现之前，请按[一条命令安装](here:commands)里的说明从仓库取脚本。'],
+            ['If you already have the script (or cloned the repository), run `sudo bash install.sh --uninstall` instead.', '如果你手上已经有脚本（或克隆了仓库），改用 `sudo bash install.sh --uninstall`。'],
             ['What it removes:', '它会删除：'],
             {
               list: [

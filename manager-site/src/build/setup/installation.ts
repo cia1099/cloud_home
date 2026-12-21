@@ -12,9 +12,9 @@ If you cloned the repository, run \`sudo bash packaging/linux/install.sh\` or \`
 
 export const REACH = `## Reaching it from other devices and from outside
 
-- By default the program listens on \`127.0.0.1\` only. Set \`SERVER_HOST=0.0.0.0\` (see "Settings you will likely change") to serve your home network.
-- For access outside your home, put a reverse proxy with HTTPS in front (nginx and Caddy both work), set \`PUBLIC_BASE_URL\` to the public address (for example \`https://<your-domain>\`) and \`TRUST_PROXY_HEADERS=true\`. A complete nginx example, the administrator page, the \`Secure\` login cookie and the "first account stuck in pending" fix are in [Behind a reverse proxy (nginx)](#behind-a-reverse-proxy-nginx) above.
-- The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy unless \`TRUST_PROXY_HEADERS\` is on.`;
+- A normal install writes \`SERVER_HOST=0.0.0.0\`, so the box serves your home network. Only an install with \`--local-only\` (or an \`.env\` that existed before the installer ran) listens on \`127.0.0.1\`, the box itself; set \`SERVER_HOST=0.0.0.0\` (see "Settings you will likely change") to open it. The program's own default, for a build from source, is \`127.0.0.1\`.
+- For access outside your home, put a reverse proxy with HTTPS in front (nginx and Caddy both work), set \`PUBLIC_BASE_URL\` to the public address (for example \`https://<your-domain>\`) and \`TRUST_PROXY_HEADERS=true\`. A complete nginx example, the administrator page, the \`Secure\` login cookie and the "new account stuck in pending" fix are in [Behind a reverse proxy (nginx)](#behind-a-reverse-proxy-nginx) above.
+- The administrator endpoints only answer callers on the loopback or a private network address, even with the right password. Behind a reverse proxy this check sees the proxy unless \`TRUST_PROXY_HEADERS\` is on. A member who opens the Administration page from outside is refused and is shown the box's home address with a QR code to open at home.`;
 
 export const AFTER = `## After the install
 

@@ -30,7 +30,7 @@ A type of computer without a trustworthy build has no Install button. Everyone e
 
 ## Turn conversion on (optional)
 
-Posters and durations need only ffmpeg. Converting videos the browser cannot play also needs this in `.env`, then a restart. Nothing is converted until someone presses Convert for playback on a video.
+Posters and durations need only ffmpeg. Converting videos the browser cannot play also needs the lines below in the box’s settings, then a restart. Nothing is converted until someone presses Convert for playback on a video.
 
 ```sh
 TRANSCODE_ENABLED=true
@@ -38,6 +38,22 @@ TRANSCODE_MAX_JOBS=1
 ```
 
 `TRANSCODE_MAX_JOBS` is how many conversions run at once (default 1). There is nothing secret in any of this.
+
+On an installed box (the normal case) these lines go into the box’s main settings file, `/opt/cloud_home/.env`, which only the service user and root can read. Open it with `sudo nano /opt/cloud_home/.env` (or the editor you use, with `sudo`), add the lines at the end and save. Then restart, because the box reads its settings only when it starts:
+
+**Linux**
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+**macOS**
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
+Running from a terminal instead (from source or while developing): put the same lines in the `.env` in the folder you start the box from, or in the real environment, and start the box again. See [Settings files and how to load them](Setup-Env-files).
 
 ## Check it works
 

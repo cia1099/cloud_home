@@ -2,7 +2,7 @@
 
 Cloud Home reads its settings from environment variables. It also loads a `.env` file from its working directory (for the appliance install that is `/opt/cloud_home/.env`); real environment variables win over the file. Restart the service after you change a value. A value that cannot be parsed stops the program at start with a message naming the key.
 
-[`.env.example`](https://github.com/cia1099/cloud_home/blob/main/.env.example) in the repository is a template. Every key below is read by `src/config.rs` or `src/main.rs`.
+[`.env.example`](https://github.com/cia1099/cloud_home/blob/main/.env.example) in the repository is a template. Every key below is read by `src/config.rs`, `src/main.rs`, `src/drive/select.rs` (`DEV_DRIVE_PATH`), `src/logging.rs` (`RUST_LOG`) or `src/maps.rs` (`MAPS_*`).
 
 **Secrets.** `JWT_SECRET`, `ADMIN_PASSWORD` and `CHAT_BOT_TOKEN` are secrets. Keep them in `.env` (the installer makes it readable by the service user only), never in a repository, a chat or a log.
 
@@ -105,7 +105,7 @@ server {
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_buffering off;                      # streams and live updates
-        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events
+        proxy_read_timeout 1h;                    # longer than the idle time of /api/v1/events/stream
     }
 }
 ```

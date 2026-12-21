@@ -1,5 +1,5 @@
 import type { Guide } from '../types.ts';
-import { loadFile, lockFile } from './common.ts';
+import { applianceFile, fromSource, loadFile, lockFile } from './common.ts';
 
 export const TELEGRAM: Guide = {
   slug: 'telegram',
@@ -55,9 +55,11 @@ export const TELEGRAM: Guide = {
       title: ['Put it on the box', '放到设备上'],
       secret: true,
       blocks: [
-        lockFile('chat.env'),
-        ['Put these lines in it, replacing the placeholder with your token. The third line is optional: the language of the bot’s messages (`en`, `zh-Hans` or `zh-Hant`, default `en`).', '文件里写下面几行，把占位符换成你的令牌。第三行可不写：机器人消息的语言（`en`、`zh-Hans` 或 `zh-Hant`，默认 `en`）。'],
+        ['Use these lines, replacing the placeholder with your token. The third line is optional: the language of the bot’s messages (`en`, `zh-Hans` or `zh-Hant`, default `en`).', '用下面几行，把占位符换成你的令牌。第三行可不写：机器人消息的语言（`en`、`zh-Hans` 或 `zh-Hant`，默认 `en`）。'],
         { code: ['CHAT_PROVIDER=telegram', 'CHAT_BOT_TOKEN=<paste-your-token-here>', 'CHAT_LANGUAGE=en'] },
+        ...applianceFile(),
+        fromSource,
+        lockFile('chat.env'),
         ...loadFile('chat.env'),
       ],
     },

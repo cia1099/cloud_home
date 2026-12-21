@@ -5,8 +5,8 @@ export const ENV_FILES: Guide = {
   wiki: 'Setup-Env-files',
   title: ['Settings files and how to load them', '设置文件与加载方法'],
   lede: [
-    'Every integration on these pages ends the same way: a few lines in a small file that only you can read, loaded before the box starts. This page is that last step, once, for all of them. Keep secrets only in these files.',
-    '这些页面上的每一项集成，最后一步都一样：把几行内容写进一个只有你能读的小文件，并在设备启动前加载。本页把这最后一步一次讲清，适用于所有集成。秘密只放在这些文件里。',
+    'Every integration on these pages ends the same way: a few lines in a settings file that only you can read, which the box reads when it starts. On an installed box that file is `/opt/cloud_home/.env`; when you run from source, each integration can have a small file of its own. This page is that last step, once, for all of them. Keep secrets only in these files.',
+    '这些页面上的每一项集成，最后一步都一样：把几行内容写进一个只有你能读的设置文件，设备启动时读取它。已安装的设备上这个文件是 `/opt/cloud_home/.env`；从源码运行时，每项集成可以有自己的小文件。本页把这最后一步一次讲清，适用于所有集成。秘密只放在这些文件里。',
   ],
   blurb: ['Which file holds what, how to lock it, and how to load it before starting. Works today.', '哪个文件放什么、怎么锁住、启动前怎么加载。现在就能用。'],
   availability: 'works',
@@ -16,7 +16,7 @@ export const ENV_FILES: Guide = {
       id: 'before',
       title: ['Which file holds what', '哪个文件放什么'],
       blocks: [
-        ['All files live in `~/.config/cloud_home/` on the computer where you start the box. One file per integration, so you can change or delete one without touching the others.', '所有文件都在你启动设备的那台电脑的 `~/.config/cloud_home/` 里。每项集成一个文件，改动或删除其中一个不影响其他。'],
+        ['On an installed box there is one file, `/opt/cloud_home/.env`, with every setting in it (see [The installed service](here:service)). The files below are for running from source or while developing: they live in `~/.config/cloud_home/` on the computer where you start the box, one file per integration, so you can change or delete one without touching the others. The lines inside are the same ones you add to `/opt/cloud_home/.env` on an installed box.', '已安装的设备上只有一个文件 `/opt/cloud_home/.env`，所有设置都在里面（见[已安装的服务](here:service)）。下面这些文件用于从源码运行或开发时：它们在你启动设备的那台电脑的 `~/.config/cloud_home/` 里，每项集成一个文件，改动或删除其中一个不影响其他。里面的内容和已安装设备上要加进 `/opt/cloud_home/.env` 的行是一样的。'],
         {
           list: [
             ['`chat.env`: the Telegram bot token and language. See [Telegram](setup:telegram).', '`chat.env`：Telegram 机器人令牌和语言。见 [Telegram](setup:telegram)。'],
@@ -30,7 +30,7 @@ export const ENV_FILES: Guide = {
     },
     {
       id: 'get',
-      title: ['Create and lock a file', '创建并锁住文件'],
+      title: ['Create and lock a file (from source)', '创建并锁住文件（从源码运行时）'],
       secret: true,
       steps: [
         {

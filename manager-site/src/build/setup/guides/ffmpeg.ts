@@ -1,4 +1,5 @@
 import type { Guide } from '../types.ts';
+import { applianceFile } from './common.ts';
 
 export const FFMPEG: Guide = {
   slug: 'ffmpeg',
@@ -49,9 +50,11 @@ export const FFMPEG: Guide = {
       id: 'put',
       title: ['Turn conversion on (optional)', '开启转换（可选）'],
       blocks: [
-        ['Posters and durations need only ffmpeg. Converting videos the browser cannot play also needs this in `.env`, then a restart. Nothing is converted until someone presses Convert for playback on a video.', '封面和时长只需要 ffmpeg。转换浏览器放不了的视频还需要在 `.env` 里加上下面这行，然后重启。有人在视频上点“转换后播放”之前，不会转换任何东西。'],
+        ['Posters and durations need only ffmpeg. Converting videos the browser cannot play also needs the lines below in the box’s settings, then a restart. Nothing is converted until someone presses Convert for playback on a video.', '封面和时长只需要 ffmpeg。转换浏览器放不了的视频还需要在设备的设置里加上下面这几行，然后重启。有人在视频上点“转换后播放”之前，不会转换任何东西。'],
         { code: ['TRANSCODE_ENABLED=true', 'TRANSCODE_MAX_JOBS=1'] },
         ['`TRANSCODE_MAX_JOBS` is how many conversions run at once (default 1). There is nothing secret in any of this.', '`TRANSCODE_MAX_JOBS` 是同时进行的转换数量（默认 1）。这里面没有任何秘密。'],
+        ...applianceFile(),
+        ['Running from a terminal instead (from source or while developing): put the same lines in the `.env` in the folder you start the box from, or in the real environment, and start the box again. See [Settings files and how to load them](setup:env-files).', '改为在终端里运行（从源码或开发时）：把同样的几行放进你启动设备所在文件夹里的 `.env`，或者放进真实的环境变量，然后重新启动设备。见[设置文件与加载方法](setup:env-files)。'],
       ],
     },
     {

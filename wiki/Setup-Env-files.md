@@ -4,11 +4,11 @@
 
 *Works today.* Approved by [A-005](https://report.cia1099.cloudns.ch/decisions/#A-005).
 
-Every integration on these pages ends the same way: a few lines in a small file that only you can read, loaded before the box starts. This page is that last step, once, for all of them. Keep secrets only in these files.
+Every integration on these pages ends the same way: a few lines in a settings file that only you can read, which the box reads when it starts. On an installed box that file is `/opt/cloud_home/.env`; when you run from source, each integration can have a small file of its own. This page is that last step, once, for all of them. Keep secrets only in these files.
 
 ## Which file holds what
 
-All files live in `~/.config/cloud_home/` on the computer where you start the box. One file per integration, so you can change or delete one without touching the others.
+On an installed box there is one file, `/opt/cloud_home/.env`, with every setting in it (see [The installed service](#2-the-installed-service)). The files below are for running from source or while developing: they live in `~/.config/cloud_home/` on the computer where you start the box, one file per integration, so you can change or delete one without touching the others. The lines inside are the same ones you add to `/opt/cloud_home/.env` on an installed box.
 
 - `chat.env`: the Telegram bot token and language. See [Telegram](Setup-Telegram).
 - `firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](Setup-Firebase).
@@ -17,7 +17,7 @@ All files live in `~/.config/cloud_home/` on the computer where you start the bo
 
 ffmpeg and the HEIC/AVIF decoder need no file here. The core settings of the box itself (port, drive, admin password) are described in [Configuration](Configuration).
 
-## Create and lock a file
+## Create and lock a file (from source)
 
 ### 1. Create the folder and the file
 

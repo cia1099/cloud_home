@@ -49,9 +49,7 @@ A page opened from a host that is not on this list cannot sign in: add the exact
 
 ## Put it on the box
 
-Save it in a file only you can read: `~/.config/cloud_home/firebase.env`. Create the folder and lock the file with `mkdir -p ~/.config/cloud_home` then `chmod 600 ~/.config/cloud_home/firebase.env` (mode 600 means “you can read and write it, nobody else can do anything”).
-
-Put exactly these four lines in it, replacing each placeholder with the value you copied. No spaces around the equals sign, no quotes. All four or none: if some are set and others missing the box refuses to start, and if none is set Google sign-in simply stays off while password sign-in works as before.
+Use exactly these four lines, replacing each placeholder with the value you copied. No spaces around the equals sign, no quotes. All four or none: if some are set and others missing the box refuses to start, and if none is set Google sign-in simply stays off while password sign-in works as before.
 
 ```sh
 FIREBASE_PROJECT_ID=<your-project-id>
@@ -60,7 +58,25 @@ FIREBASE_AUTH_DOMAIN=<your-project-id>.firebaseapp.com
 FIREBASE_APP_ID=<your-web-app-id>
 ```
 
-The box reads its settings from its environment when it starts, so load the file first and start the box in the same terminal. Restart it whenever you change the file. (An installed service reads `/opt/cloud_home/.env` instead: see [Settings files and how to load them](Setup-Env-files).)
+On an installed box (the normal case) these lines go into the box’s main settings file, `/opt/cloud_home/.env`, which only the service user and root can read. Open it with `sudo nano /opt/cloud_home/.env` (or the editor you use, with `sudo`), add the lines at the end and save. Then restart, because the box reads its settings only when it starts:
+
+**Linux**
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+**macOS**
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
+Running from source or while developing instead? Then keep these lines in a small file of their own and load it before you start the box.
+
+Save it in a file only you can read: `~/.config/cloud_home/firebase.env`. Create the folder and lock the file with `mkdir -p ~/.config/cloud_home` then `chmod 600 ~/.config/cloud_home/firebase.env` (mode 600 means “you can read and write it, nobody else can do anything”).
+
+The box reads its settings from its environment when it starts, so load the file first and start the box in the same terminal. Restart it whenever you change the file. (An installed service does not read this file; it reads `/opt/cloud_home/.env`, see above and [Settings files and how to load them](Setup-Env-files).)
 
 ```sh
 set -a; . ~/.config/cloud_home/firebase.env; set +a
@@ -83,7 +99,7 @@ curl http://<box-address>/api/v1/auth/providers
 
 ### 2. Sign in once
 
-Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (the Registration switch on the Administration page: `approval` waits for you to approve it, `open` is active at once, `closed` is refused). See [First run and account approval](First-run-and-account-approval).
+Open the sign-in screen from an address you added as an authorized domain: a “Continue with Google” button appears. Press it, choose your Google account, and you land signed in. If the Google email already belongs to an account on the box (with its email verified), you are signed in to that account. If not, a new account is created under the box’s registration rule (the New Accounts switch on the Administration page: `approval` waits for you to approve it, `open` is active at once, `closed` is refused). See [First run and account approval](First-run-and-account-approval).
 
 Repeat from each address you plan to use, and note which ones work. A real Google sign-in has worked from `http://127.0.0.1:8080` in a private window (owner test, [A-015](https://report.cia1099.cloudns.ch/decisions/#A-015)); other addresses depend on the authorized domains above.
 
