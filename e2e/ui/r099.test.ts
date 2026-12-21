@@ -84,6 +84,8 @@ const FAKE_SDK = `(() => {
     async geocode() { return { results: [{ formatted_address: '1 Fake Street, Faketown', address_components: [{ long_name: 'Fake Square', types: ['point_of_interest'] }] }] } }
   }
   window.google = { maps: { importLibrary: async (name) => (name === 'geocoding' ? { Geocoder } : { Map }) } }
+  // Like Google's script: once the API is usable, call the global named by the script URL's callback parameter.
+  window[new URL(document.currentScript.src).searchParams.get('callback')]()
 })()`
 
 /** Stand-in for AMap JS API 2.0: a flat colour, a geocoder with a fixed answer; no network. */
