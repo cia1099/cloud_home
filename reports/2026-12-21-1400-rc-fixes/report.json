@@ -1,0 +1,37 @@
+{
+  "kind": "weekly",
+  "cover": {"style": "c2", "icon": "check"},
+  "title": {"en": "R-114 and R-117 are verified in the browser: 266 of 266 end-to-end tests pass", "zh": "R-114 和 R-117 已在浏览器中验证：266 项端到端测试全部通过"},
+  "summary": {
+    "en": "This follows this morning's report. My first browser run after the map fix had 31 failures, all in map tests. They were not a product bug: our scripted stand-in for Google never called Google's ready signal, which the fixed loader now waits for. The tester made the stand-in behave like the real script. Its loader reports \"loaded\" first, and the map library and ready signal come half a second later, which is the order that broke your first map. The R-114 tests now check that the first map, and the lightbox mini map opened first, are drawn. They fail when the ready signal is missing. The full suite now passes, 266 of 266, including a new test and screenshots of the confirmation before switching to Open (R-117). Nothing else changed. **v0.4.0 is still waiting for your push**, and A-023 asks whether I may cut v0.4.1-rc.1 so you can try the map fix with your real key.",
+    "zh": "这是今天上午报告的后续。地图修复后我第一次运行浏览器测试，有 31 项失败，全部是地图测试。它们不是产品缺陷：我们用来模拟 Google 的脚本从不发出 Google 的就绪信号，而修复后的加载器正是等待这个信号。测试员让模拟脚本像真实脚本一样工作：加载器先报告“已加载”，半秒后地图库和就绪信号才到，这正是让你第一张地图出问题的顺序。R-114 的测试现在检查第一张地图和先打开的灯箱小地图都能画出来；缺少就绪信号时测试会失败。完整测试现在 266/266 通过，其中包括 R-117“切换到开放前先确认”的新测试和截图。除此之外没有其他改动。**v0.4.0 仍在等你推送**；A-023 询问我能否打 v0.4.1-rc.1，方便你用真实密钥试地图修复。"
+  },
+  "chip": {"tone": "accent", "icon": "check", "text": {"en": "Browser e2e 266 / 266", "zh": "浏览器 e2e 266 / 266"}},
+  "sections": [
+    {"id": "numbers", "title": {"en": "In numbers", "zh": "数字一览"}, "component": "kpis", "data": {"items": [
+      {"label": {"en": "Browser e2e", "zh": "浏览器 e2e"}, "value": "266 / 266"},
+      {"label": {"en": "First run after the fix", "zh": "修复后首次运行"}, "value": "232 / 263"},
+      {"label": {"en": "Web app tests", "zh": "网页应用测试"}, "value": "523 / 523"},
+      {"label": {"en": "New e2e tests", "zh": "新增 e2e 测试"}, "value": "3"}
+    ]}},
+    {"id": "shots", "title": {"en": "R-117: one confirmation before Open", "zh": "R-117：切换到开放前确认一次"}, "component": "gallery", "data": {"shots": [
+      {"src": "media/open-registration-confirm-desktop-light-en.png", "alt": {"en": "Administration page with the dialog Open registration? and the buttons Cancel and Open Registration", "zh": "管理页上的“开放注册？”对话框，带“取消”和“开放注册”按钮"}, "title": {"en": "Desktop, light, English", "zh": "桌面，浅色，英文"}, "theme": "light", "language": "en", "wide": true},
+      {"src": "media/open-registration-confirm-desktop-dark-zh-Hans.png", "alt": {"en": "The same dialog in dark mode, Simplified Chinese", "zh": "深色模式、简体中文的同一对话框"}, "title": {"en": "Desktop, dark, 简体中文", "zh": "桌面，深色，简体中文"}, "theme": "dark", "language": "zh-Hans", "wide": true},
+      {"src": "media/open-registration-confirm-phone-light-zh-Hant.png", "alt": {"en": "The dialog on a phone, Traditional Chinese", "zh": "手机上、繁体中文的对话框"}, "title": {"en": "Phone, light, 繁體中文", "zh": "手机，浅色，繁體中文"}, "theme": "light", "language": "zh-Hant"}
+    ]}},
+    {"id": "how", "title": {"en": "How it was verified", "zh": "如何验证"}, "component": "text", "data": {"bullets": [
+      {"en": "**First run (manager, before the stub fix):** 232 pass, 31 fail. All 31 were map tests whose Google stand-in never called back, plus the old R-114 tests that still checked the removed resize workaround.", "zh": "**首次运行（经理，修复模拟脚本前）：**232 通过、31 失败。31 项全是地图测试：模拟的 Google 从不回调，另有旧的 R-114 测试仍在检查已删除的尺寸补丁。"},
+      {"en": "**Stand-in fixed (tests only, no product code):** the stub now calls the `callback` named in its script URL. The R-114 stub uses the real order: `onload` first, without `importLibrary`, then the library and callback 500 ms later.", "zh": "**修复模拟脚本（只改测试，不改产品代码）：**模拟脚本现在调用其脚本地址中指定的 `callback`；R-114 的模拟采用真实顺序：先 `onload`（此时没有 `importLibrary`），500 毫秒后才有地图库和回调。"},
+      {"en": "**Proof that the test bites:** with the callback switched off in the stub, all 8 R-114 tests fail. They pass again once it is restored. They cover Chromium and WebKit, at desktop and phone width.", "zh": "**证明测试有效：**把模拟脚本中的回调关掉后，8 项 R-114 测试全部失败；恢复后再次通过（Chromium 与 WebKit，桌面与手机宽度）。"},
+      {"en": "**Full suite:** `scripts/e2e_ui.sh` passed 266 of 266 (1466 checks, 16 files) on the merged tree. I read the three commits (e2e only) and checked one screenshot myself: no address, path or secret. The disk figures on the Storage card are from the test machine.", "zh": "**完整测试：**`scripts/e2e_ui.sh` 在合并后的代码上 266/266 通过（1466 项检查，16 个文件）。我阅读了三个提交（只涉及 e2e），并亲自检查了一张截图：没有地址、路径或密钥；存储卡片上的磁盘数字来自测试机器。"}
+    ]}},
+    {"id": "risks", "title": {"en": "Still not proven", "zh": "仍未证明"}, "component": "callouts", "data": {"items": [
+      {"tone": "risk", "title": {"en": "Real Google key", "zh": "真实 Google 密钥"}, "text": {"en": "Only your key on your box can show real tiles on the first open. To check: Photos, then Map, with an empty cache, then the lightbox mini map and a place card. It needs a release you can install, so see A-023.", "zh": "只有你设备上的真实密钥能证明首次打开就显示真正的地图：清空缓存后打开“照片”→“地图”，再看灯箱小地图和地点卡片。这需要一个你能安装的版本，见 A-023。"}}
+    ]}},
+    {"id": "approvals", "title": {"en": "Needs your decision", "zh": "需要你决定"}, "component": "decisions", "data": {"ids": ["A-023", "A-018", "A-014"]}},
+    {"id": "next", "title": {"en": "What is next", "zh": "下一步"}, "component": "text", "data": {"bullets": [
+      {"en": "**Your move:** `git push origin main`, then `git push origin v0.4.0`. Answer A-023 if you want the map fix on your beta box.", "zh": "**轮到你：**`git push origin main`，再 `git push origin v0.4.0`；如果想在 beta 设备上试地图修复，请回答 A-023。"},
+      {"en": "**Team:** nothing else is actionable without you. R-114 and R-117 wait for your Accept, and R-072 (brand), R-068 (LINE) and R-022 (email/SMS) wait for your decisions.", "zh": "**团队：**没有你参与，其余工作无法推进。R-114、R-117 等你验收；R-072（品牌）、R-068（LINE）、R-022（邮件/短信）等你决定。"}
+    ]}}
+  ]
+}

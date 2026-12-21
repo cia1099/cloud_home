@@ -21,7 +21,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- e2e_ui on 27aa3d6-: manager run 232/263, 31 map tests fail (e2e Google stub never calls the URL `callback` that the R-114 loader now waits for; r114 e2e still asserts the removed resize workaround) · tester delegated 2026-12-21 to update the stub and the r114 specs, rerun the full suite, capture R-117 dialog screenshots · next: verify, report
+_none_
+- Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
 
 - Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
@@ -86,7 +87,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-21T10:00:00Z",
+  "updated": "2026-12-21T14:40:00Z",
   "chip": {
     "tone": "accent",
     "text": {
@@ -99,20 +100,20 @@ The report site renders the Overview from this block. Every field is optional; w
     "zh": "你批准了稳定版：v0.4.0 已在本地打好标签，等你推送。Google 地图首次打开空白的真正原因已修复；GitHub wiki 已对照代码核对并发布。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0 (2026-12-21, local only, not pushed: run git push origin main, then git push origin v0.4.0); since then 5 commits, 2 requirements (R-114, R-117 to review). Last released: v0.4.0-rc.4 (run 50803867531, success). Counted from SPEC.md: 84 requirements, 73 done, 3 in review, 2 todo, 2 doing, 3 blocked, 1 dropped. Wiki: published e065e25. Open for you: A-014, A-018, and the question whether to cut v0.4.1-rc.1 for the map fix (A-023).",
-    "zh": "最新标签：v0.4.0（2026-12-21，仅本地，未推送：请执行 git push origin main，再 git push origin v0.4.0）；此后 5 次提交、2 项需求（R-114、R-117 待验收）。最近发布：v0.4.0-rc.4（运行 50803867531，成功）。按 SPEC.md 统计：84 项需求，73 项完成，3 项待验收，2 项待办，2 项进行中，3 项阻塞，1 项取消。Wiki：已发布 e065e25。等你处理：A-014、A-018，以及是否为地图修复打 v0.4.1-rc.1（A-023）。"
+    "en": "Last tag: v0.4.0 (2026-12-21, local only, not pushed: run git push origin main, then git push origin v0.4.0); since then 13 commits, 2 requirements (R-114, R-117 to review). Last released: v0.4.0-rc.4 (run 50803867531, success). Counted from SPEC.md: 84 requirements, 73 done, 3 in review, 2 todo, 2 doing, 3 blocked, 1 dropped. Wiki: published e065e25. Open for you: A-014, A-018, and the question whether to cut v0.4.1-rc.1 for the map fix (A-023).",
+    "zh": "最新标签：v0.4.0（2026-12-21，仅本地，未推送：请执行 git push origin main，再 git push origin v0.4.0）；此后 13 次提交、2 项需求（R-114、R-117 待验收）。最近发布：v0.4.0-rc.4（运行 50803867531，成功）。按 SPEC.md 统计：84 项需求，73 项完成，3 项待验收，2 项待办，2 项进行中，3 项阻塞，1 项取消。Wiki：已发布 e065e25。等你处理：A-014、A-018，以及是否为地图修复打 v0.4.1-rc.1（A-023）。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Tagged v0.4.0 locally, published the wiki; waiting for the browser e2e run",
-        "zh": "已在本地打 v0.4.0 并发布 wiki；等待浏览器 e2e 结果"
+        "en": "Idle · v0.4.0 tagged locally, waiting for your push and A-023",
+        "zh": "空闲 · 已在本地打 v0.4.0，等你推送并回答 A-023"
       },
-      "at": "2026-12-21T10:00:00Z"
+      "at": "2026-12-21T14:40:00Z"
     },
     "backend": {
       "working": false,
@@ -141,10 +142,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · checked the wiki and Setup pages against the code (16 findings)",
-        "zh": "空闲 · 对照代码核对 wiki 与设置页（16 处问题）"
+        "en": "Idle · browser e2e 266/266 after fixing the Google stub; R-117 screenshots",
+        "zh": "空闲 · 修复 Google 模拟后浏览器 e2e 266/266；R-117 截图"
       },
-      "at": "2026-12-21T09:30:00Z"
+      "at": "2026-12-21T14:40:00Z"
     }
   },
   "checks": [
@@ -199,8 +200,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "263 of 263 pass (manager run, 2026-12-20)",
-        "zh": "263 项全部通过（经理运行，2026-12-20）"
+        "en": "266 of 266 pass (tester run on the merged tree, 2026-12-21)",
+        "zh": "266 项全部通过（测试员在合并后代码上运行，2026-12-21）"
       }
     },
     {
