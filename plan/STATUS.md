@@ -20,8 +20,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-075 wiki facts · frontend-engineer · branch agent/R-075-wiki-facts · worktree (Agent isolation) · state: delegated 2026-12-21 with the tester's 16 findings · next: verify, merge, `scripts/publish_wiki.sh`, check the GitHub wiki, report
-- R-117 Open confirmation (owner #132) · frontend-engineer · state: queued after the docs task · next: brief
+- R-117 Open confirmation (owner #132) · frontend-engineer · branch agent/R-117-open-confirm · worktree (Agent isolation) · state: delegated 2026-12-21 · next: verify, merge, tester e2e, report
+- R-075 wiki facts: merged cc8af25 (16 findings fixed); GitHub wiki published e065e25 ("GitHub wiki published (e065e25, from cc8af25)"), live Installation page checked (200, new text).
 - Done this session: owner issues #129-#146 processed and closed; stable v0.4.0 tagged LOCALLY on e20d528 (not pushed); R-114 merged (6ab6873, ui 522/522); main = agent/manager = 6ab6873.
 - Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
@@ -29,13 +29,6 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
-
-## Owner request (2026-12-21) — do this on the next run, as part of the normal loop
-The owner sees the new install steps on the report site, but the GitHub wiki is still old. Found on 2026-12-21: `wiki/` was last changed on 2026-12-20, while the owner's clone `cloud_home.wiki/` was last pushed on 2026-11-29 (commit 8d8f5d4). The clone holds an older, unpushed copy, and 8 pages differ from `wiki/` (Installation, Configuration, First-run-and-account-approval, Setup-Install-on-a-device, Updates-and-rollback, Setup-Firebase, API-overview, Development).
-1. Follow the new rule "Setup docs: report site and GitHub wiki stay in step" in `.claude/agents/manager.md` (add it to SPEC.md as a change of R-075, with a change-log row). The owner now lets you publish the GitHub wiki through `scripts/publish_wiki.sh` (pre-approved; no other push).
-2. Review `wiki/` against the current report-site Setup pages and the code as of the last tag, for a professional reader: every fact must agree (R-110, R-111, R-113, R-115, R-117 and R-118 changed setup). The wiki may be more technical than the site. Today both are generated from `manager-site/src/build/setup/`. Keep that shared source or split it, whichever keeps the facts in one place, and say which in the report.
-3. Run `DRY_RUN=1 scripts/publish_wiki.sh` (on 2026-12-21 it listed 18 pages: 8 changed, 10 new), then `scripts/publish_wiki.sh`, and check https://github.com/cia1099/cloud_home/wiki shows the new Installation page. Say in the report that the wiki was published.
-Remove this section once it is done.
 
 ## Owner decisions (2026-11-25, answers to design/app-spec.md section 12)
 1. File extensions: **show** them (do not hide by default).
