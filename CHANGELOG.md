@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Switching New Accounts to Open now asks first (R-117).** A short confirmation says that anyone who can reach the box can
+  create an account without approval; Cancel changes nothing. Needs Approval and Closed still apply at once with Undo.
+
 ## [0.4.0-rc.4] - 2026-12-20
 
 ### Added

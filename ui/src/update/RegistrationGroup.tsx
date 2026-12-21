@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { adminRefusal, fetchRegistration, isPasswordError, setRegistration, type RegistrationMode } from '../api/admin'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
@@ -12,7 +13,7 @@ const MODES: readonly { mode: RegistrationMode; label: MessageKey; line: Message
   { mode: 'closed', label: 'ad.rg_closed', line: 'ad.rg_closed_x' },
 ]
 
-/** The "New Accounts" group of the Administration page (R-117): who may create an account, applied at once with an Undo toast. */
+/** The "New Accounts" group of the Administration page (R-117): who may create an account, applied at once with an Undo toast; switching to Open asks first. */
 export function RegistrationGroup({ password, online }: { password: string; online: boolean }) {
   const { t } = useI18n()
   const toast = useToast()
@@ -21,6 +22,7 @@ export function RegistrationGroup({ password, online }: { password: string; onli
   const [mode, setMode] = useState<RegistrationMode | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const current = useRef<RegistrationMode | null>(null)
   const rows = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -65,7 +67,8 @@ export function RegistrationGroup({ password, online }: { password: string; onli
     event.preventDefault()
     const target = (index + step + MODES.length) % MODES.length
     rows.current[target]?.focus()
-    void choose(MODES[target].mode)
+    if (MODES[target].mode === 'open') setConfirming(true)
+    else void choose(MODES[target].mode)
   }
 
   return (
@@ -94,7 +97,7 @@ export function RegistrationGroup({ password, online }: { password: string; onli
             tabIndex={mode === m.mode ? 0 : -1}
             disabled={!online || busy}
             className="cell au-rg-row"
-            onClick={() => void choose(m.mode)}
+            onClick={() => (m.mode === 'open' && mode !== 'open' ? setConfirming(true) : void choose(m.mode))}
             onKeyDown={(event) => onKey(event, index)}
           >
             <span className="upd-grow">
@@ -111,6 +114,15 @@ export function RegistrationGroup({ password, online }: { password: string; onli
         </p>
       )}
       <p className="au-fine au-rg-foot">{t('ad.rg_foot')}</p>
+      {confirming && (
+        <ConfirmDialog
+          title={t('ad.rg_confirm_title')}
+          text={t('ad.rg_confirm_text')}
+          confirmLabel={t('ad.rg_confirm_ok')}
+          onConfirm={() => choose('open')}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </section>
   )
 }
