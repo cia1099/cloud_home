@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-20T08:10:00Z (UTC)._
+_Last updated: 2026-12-21T10:00:00Z (UTC)._
 
 ## Overall
+2026-12-21 (session 53): processed owner issues #129-#146 (11 accepted → done; R-025a dropped; A-019 approved; R-114 reopened; R-117 Open confirmation). **Stable v0.4.0 tagged LOCALLY on e20d528 (rc.4 code + version bump; not pushed: owner runs `git push origin main`, then `git push origin v0.4.0`).** R-114 real cause fixed (Google loader waits for its `callback`) and R-117 confirmation merged, both review (ui 523). Wiki/Setup facts reviewed by tester (16 findings), fixed (cc8af25), GitHub wiki published ("GitHub wiki published (e065e25, from cc8af25)"). Shared source for Setup pages + generated wiki kept. Next rc (v0.4.1-rc.1 with R-114/R-117) does not meet the 5-requirement rule; ask the owner (A-023).
 2026-12-20 (session 52, resumed after the usage limit): recovered the tester's uncommitted R-117/R-118/R-111 browser tests (27/27, committed 0e9fd92); all suites pass on the merged tree; R-111/R-113/R-117/R-118 to review; R-118 phone address-card fix merged (e665006). **Release: v0.4.0-rc.4 tagged LOCALLY on e927e3e (not pushed; owner pushes main, then the tag)**; 37 commits, 4 requirements since rc.3. A-019 now points at rc.4. main = agent/manager. New owner question Q-R025-manager-1 (R-025a). Nothing else actionable without the owner.
 2026-12-20 (session 51): the owner pushed v0.4.0-rc.3; release run 50567698078 succeeded and the release lists all three packages (R-116 check). Owner answered 8 questions (#121-#128): R-117 and R-118 added, R-111 and R-113 changed. Three workers running (see Active tasks).
 2026-12-20 (session 50, resumed after the usage limit): the six owner improvements from the rc.2 test are built, merged and in review (R-110..R-115, plus R-116). Release: v0.4.0-rc.3 tagged LOCALLY on 78eda13 (not pushed; owner pushes main, then the tag); 51 commits and 8 requirements since rc.2. Stable v0.4.0 waits for A-019 (updated to rc.3). main = agent/manager = 78eda13+.
@@ -20,9 +21,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-117 Open confirmation (owner #132) · frontend-engineer · branch agent/R-117-open-confirm · worktree (Agent isolation) · state: delegated 2026-12-21 · next: verify, merge, tester e2e, report
-- R-075 wiki facts: merged cc8af25 (16 findings fixed); GitHub wiki published e065e25 ("GitHub wiki published (e065e25, from cc8af25)"), live Installation page checked (200, new text).
-- Done this session: owner issues #129-#146 processed and closed; stable v0.4.0 tagged LOCALLY on e20d528 (not pushed); R-114 merged (6ab6873, ui 522/522); main = agent/manager = 6ab6873.
+- e2e_ui on the merged tree · manager run in progress, then tester with R-117 dialog screenshots · next: record result in the next report
+
 - Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
 - Known: manager-site questions parser only accepts numeric R ids (R025a → filed as Q-R025-manager-1 with "(R-025a)" in the title). APPROVALS "Update" bullets are not rendered on the site; put changes in What.
@@ -86,33 +86,33 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-20T08:10:00Z",
+  "updated": "2026-12-21T10:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.4.0-rc.4 tagged locally · 4 requirements to review",
-      "zh": "已在本地打 v0.4.0-rc.4 · 4 项需求待验收"
+      "en": "v0.4.0 tagged locally · wiki published",
+      "zh": "已在本地打 v0.4.0 · wiki 已发布"
     }
   },
   "headline": {
-    "en": "Your four rc.3 answers are built and tested: the New Accounts switch (R-117), the home address with a QR code (R-118), downloads by your rule (R-113) and System Update in Photos (R-111). v0.4.0-rc.4 is tagged locally and ready for you to push.",
-    "zh": "你对 rc.3 的四项回答已完成并测试：新账号开关（R-117）、带二维码的家庭地址（R-118）、按你的规则下载（R-113）和照片中的系统更新（R-111）。v0.4.0-rc.4 已在本地打好标签，等你推送。"
+    "en": "You approved the stable release: v0.4.0 is tagged locally and ready for you to push. The first-open Google Maps bug has its real cause fixed, and the GitHub wiki is checked against the code and published.",
+    "zh": "你批准了稳定版：v0.4.0 已在本地打好标签，等你推送。Google 地图首次打开空白的真正原因已修复；GitHub wiki 已对照代码核对并发布。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0-rc.4 (2026-12-20, local only, not pushed: run git push origin main, then git push origin v0.4.0-rc.4); 0 commits and 0 requirements since. Last released: v0.4.0-rc.3. Counted from SPEC.md: 84 requirements, 62 done, 14 in review, 3 todo, 2 doing, 3 blocked. One new question (Q-R025-manager-1) and 3 approvals (stable v0.4.0 = A-019, now for rc.4) wait for you. Nothing else can move without you.",
-    "zh": "最新标签：v0.4.0-rc.4（2026-12-20，仅本地，未推送：请执行 git push origin main，再 git push origin v0.4.0-rc.4）；此后 0 次提交、0 项需求。最近发布：v0.4.0-rc.3。按 SPEC.md 统计：84 项需求，62 项完成，14 项待验收，3 项待办，2 项进行中，3 项阻塞。一个新问题（Q-R025-manager-1）和 3 项批准（稳定版 v0.4.0 = A-019，现指向 rc.4）等你处理。没有你参与，其余工作无法推进。"
+    "en": "Last tag: v0.4.0 (2026-12-21, local only, not pushed: run git push origin main, then git push origin v0.4.0); since then 5 commits, 2 requirements (R-114, R-117 to review). Last released: v0.4.0-rc.4 (run 50803867531, success). Counted from SPEC.md: 84 requirements, 73 done, 3 in review, 2 todo, 2 doing, 3 blocked, 1 dropped. Wiki: published e065e25. Open for you: A-014, A-018, and the question whether to cut v0.4.1-rc.1 for the map fix (A-023).",
+    "zh": "最新标签：v0.4.0（2026-12-21，仅本地，未推送：请执行 git push origin main，再 git push origin v0.4.0）；此后 5 次提交、2 项需求（R-114、R-117 待验收）。最近发布：v0.4.0-rc.4（运行 50803867531，成功）。按 SPEC.md 统计：84 项需求，73 项完成，3 项待验收，2 项待办，2 项进行中，3 项阻塞，1 项取消。Wiki：已发布 e065e25。等你处理：A-014、A-018，以及是否为地图修复打 v0.4.1-rc.1（A-023）。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · tagged v0.4.0-rc.4 locally, waiting for your push, answers and tests",
-        "zh": "空闲 · 已在本地打 v0.4.0-rc.4，等你推送、回答和测试"
+        "en": "Tagged v0.4.0 locally, published the wiki; waiting for the browser e2e run",
+        "zh": "已在本地打 v0.4.0 并发布 wiki；等待浏览器 e2e 结果"
       },
-      "at": "2026-12-20T08:10:00Z"
+      "at": "2026-12-21T10:00:00Z"
     },
     "backend": {
       "working": false,
@@ -125,10 +125,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · fixed the phone layout of the home-address card (R-118)",
-        "zh": "空闲 · 已修复家庭地址卡片的手机布局（R-118）"
+        "en": "Idle · fixed R-114 first map, 16 doc facts, R-117 Open confirmation",
+        "zh": "空闲 · 修复 R-114 首张地图、16 处文档事实、R-117 开放确认"
       },
-      "at": "2026-12-20T08:10:00Z"
+      "at": "2026-12-21T10:00:00Z"
     },
     "designer": {
       "working": false,
@@ -141,10 +141,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · wrote 27 browser tests for R-117/R-118/R-111",
-        "zh": "空闲 · 为 R-117/R-118/R-111 编写了 27 项浏览器测试"
+        "en": "Idle · checked the wiki and Setup pages against the code (16 findings)",
+        "zh": "空闲 · 对照代码核对 wiki 与设置页（16 处问题）"
       },
-      "at": "2026-12-20T07:30:00Z"
+      "at": "2026-12-21T09:30:00Z"
     }
   },
   "checks": [
@@ -155,8 +155,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.4.0-rc.4 tagged locally on e927e3e (not pushed); last released v0.4.0-rc.3 (run 50567698078, 3 of 3 packages); stable v0.4.0 waits for A-019",
-        "zh": "v0.4.0-rc.4 已在本地打在 e927e3e（未推送）；最近发布 v0.4.0-rc.3（运行 50567698078，3/3 安装包）；稳定版 v0.4.0 等待 A-019"
+        "en": "v0.4.0 tagged locally on e20d528 (not pushed); last released v0.4.0-rc.4 (run 50803867531, success; assets not listed this session: gh release view refused)",
+        "zh": "v0.4.0 已在本地打在 e20d528（未推送）；最近发布 v0.4.0-rc.4（运行 50803867531 成功；本次未能列出附件：gh release view 被拒绝）"
       }
     },
     {
@@ -166,8 +166,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "476 passed (362 + 89 + 18 + 7), clippy no warnings; 2 timing flakes seen once each under load, 2026-12-20",
-        "zh": "476 项通过（362 + 89 + 18 + 7），clippy 无警告；负载下两个时间相关测试各失败过一次，2026-12-20"
+        "en": "476 passed on v0.4.0 (362 + 89 + 18 + 7), clippy no warnings; one known timing flake on the first run under load, 2026-12-21",
+        "zh": "v0.4.0 上 476 项通过（362 + 89 + 18 + 7），clippy 无警告；首次运行负载下一个已知时间相关测试失败，2026-12-21"
       }
     },
     {
@@ -177,8 +177,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "521 passed in 61 files, build ok, 2026-12-20",
-        "zh": "61 个文件 521 项通过，构建成功，2026-12-20"
+        "en": "523 passed in 61 files (with R-114, R-117), build ok, 2026-12-21",
+        "zh": "61 个文件 523 项通过（含 R-114、R-117），构建成功，2026-12-21"
       }
     },
     {
@@ -201,6 +201,17 @@ The report site renders the Overview from this block. Every field is optional; w
       "detail": {
         "en": "263 of 263 pass (manager run, 2026-12-20)",
         "zh": "263 项全部通过（经理运行，2026-12-20）"
+      }
+    },
+    {
+      "name": {
+        "en": "GitHub wiki",
+        "zh": "GitHub wiki"
+      },
+      "state": "ok",
+      "detail": {
+        "en": "Published e065e25 from cc8af25 (18 pages); live Installation page checked",
+        "zh": "已发布 e065e25（来自 cc8af25，18 页）；已检查线上安装页"
       }
     }
   ]

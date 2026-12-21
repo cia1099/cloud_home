@@ -1,0 +1,368 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c3",
+    "icon": "check"
+  },
+  "title": {
+    "en": "Stable v0.4.0 is tagged, the GitHub wiki is published, and the first-open map bug has its real cause",
+    "zh": "稳定版 v0.4.0 已打标签，GitHub wiki 已发布，地图首次打开空白的真正原因已找到"
+  },
+  "summary": {
+    "en": "You answered 18 issues. I recorded all of them: 11 requirements are now done, R-025a is dropped, and your four question answers are filed. You approved the stable release (A-019), so **v0.4.0 is tagged locally on e20d528**, not pushed. It is exactly the code you tested as rc.4, plus the version bump. Your R-114 report was right: the map was still blank on first open. The engineer reproduced it with the real Google script. Google's loader announces \"loaded\" before its map library exists, so the first map was never built. The fix waits for Google's own ready signal and is merged. It goes into the next release candidate, not into v0.4.0. The tester checked the wiki and Setup pages against the code and found 3 wrong facts and 13 stale or small issues. All 16 are fixed, and **the GitHub wiki is published** (it had been stale since 2026-11-29). Your new confirmation before switching registration to Open (R-117) is built too, and both fixes are in review.",
+    "zh": "你回复了 18 个 issue，我已全部记录：11 项需求标为完成，R-025a 已取消，你对四个问题的回答已归档。你批准了稳定版（A-019），所以 **v0.4.0 已在本地打在 e20d528 上**，未推送。代码与你测试过的 rc.4 完全相同，只多了版本号的改动。你对 R-114 的反馈是对的：地图首次打开仍然空白。工程师用真实的 Google 脚本复现了它：Google 的加载器在地图库就绪之前就报告“已加载”，所以第一张地图从未建立。修复改为等待 Google 自己的就绪信号，已合并，将进入下一个候选版，不在 v0.4.0 里。测试员把 wiki 和设置页与代码逐条核对，发现 3 处事实错误和 13 处过时或小问题，16 处已全部修正，**GitHub wiki 已发布**（此前自 2026-11-29 起一直是旧版）。你新加的“切换到开放注册前先确认”（R-117）也已完成，两项修复都在待验收。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "check",
+    "text": {
+      "en": "v0.4.0 tagged locally · wiki published",
+      "zh": "已在本地打 v0.4.0 · wiki 已发布"
+    }
+  },
+  "sections": [
+    {
+      "id": "numbers",
+      "title": {
+        "en": "In numbers",
+        "zh": "数字一览"
+      },
+      "component": "kpis",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Backend tests on v0.4.0",
+              "zh": "v0.4.0 后端测试"
+            },
+            "value": "476 / 476"
+          },
+          {
+            "label": {
+              "en": "Web app tests (with R-114, R-117)",
+              "zh": "网页应用测试（含 R-114、R-117）"
+            },
+            "value": "523 / 523"
+          },
+          {
+            "label": {
+              "en": "Requirements accepted",
+              "zh": "已验收需求"
+            },
+            "value": "11"
+          },
+          {
+            "label": {
+              "en": "Doc facts fixed",
+              "zh": "已修正文档事实"
+            },
+            "value": "16"
+          },
+          {
+            "label": {
+              "en": "Wiki pages published",
+              "zh": "已发布 wiki 页面"
+            },
+            "value": "18"
+          },
+          {
+            "label": {
+              "en": "Requirements done",
+              "zh": "已完成需求"
+            },
+            "value": "73",
+            "of": 84
+          }
+        ]
+      }
+    },
+    {
+      "id": "progress",
+      "title": {
+        "en": "Progress by area",
+        "zh": "各领域进度"
+      },
+      "component": "areas",
+      "data": {}
+    },
+    {
+      "id": "changed",
+      "title": {
+        "en": "What changed status",
+        "zh": "状态变化"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "Requirement",
+            "zh": "需求"
+          },
+          {
+            "en": "Now",
+            "zh": "现在"
+          },
+          {
+            "en": "Why",
+            "zh": "原因"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "R-093, R-103, R-107, R-108, R-109, R-110, R-111, R-112, R-115, R-116, R-118",
+              "zh": "R-093、R-103、R-107、R-108、R-109、R-110、R-111、R-112、R-115、R-116、R-118"
+            },
+            {
+              "en": "done",
+              "zh": "完成"
+            },
+            {
+              "en": "You accepted them (#133-#145, no notes)",
+              "zh": "你已验收（#133-#145，无备注）"
+            }
+          ],
+          [
+            {
+              "en": "R-114 Google Maps blank on first open",
+              "zh": "R-114 Google 地图首次打开空白"
+            },
+            {
+              "en": "review (fix merged)",
+              "zh": "待验收（修复已合并）"
+            },
+            {
+              "en": "Reopened by you (#140); root cause fixed; your live check with the real key is pending",
+              "zh": "你重新打开（#140）；已修复根因；待你用真实密钥实测"
+            }
+          ],
+          [
+            {
+              "en": "R-117 New Accounts switch",
+              "zh": "R-117 新账号开关"
+            },
+            {
+              "en": "review",
+              "zh": "待验收"
+            },
+            {
+              "en": "Accepted (#142); your answer #132 is built: one short confirmation before switching to Open (UI tests for confirm, cancel and Esc)",
+              "zh": "已验收（#142）；你的回答 #132 已实现：切换到开放前有一个简短确认（网页测试覆盖确认、取消和 Esc）"
+            }
+          ],
+          [
+            {
+              "en": "R-025a Verify before approval",
+              "zh": "R-025a 批准前验证"
+            },
+            {
+              "en": "dropped",
+              "zh": "已取消"
+            },
+            {
+              "en": "Your answer #129 (option 1)",
+              "zh": "你的回答 #129（选项 1）"
+            }
+          ],
+          [
+            {
+              "en": "R-075 README and wiki",
+              "zh": "R-075 README 与 wiki"
+            },
+            {
+              "en": "done (changed)",
+              "zh": "完成（已变更）"
+            },
+            {
+              "en": "Your new rule: Setup pages and the wiki agree on facts, and I publish the wiki",
+              "zh": "你的新规则：设置页与 wiki 事实一致，由我发布 wiki"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "r114",
+      "title": {
+        "en": "R-114: why the first map stayed blank",
+        "zh": "R-114：为什么第一张地图是空白的"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Your hint was the key: a second map worked, so only the first build failed. The engineer loaded the **real** Google Maps script on a fresh page (headless Chromium, dummy key).",
+            "zh": "你的提示是关键：第二张地图正常，说明只有第一次建立失败。工程师在全新页面加载了**真实的** Google 地图脚本（无界面 Chromium，测试密钥）。"
+          },
+          {
+            "en": "Google's async loader fires the script's `onload` **before** `google.maps.importLibrary` exists. Our code built the map at `onload`, the call threw `importLibrary is not a function`, and nothing was drawn. By the time you came back from Drive the library was ready, which is why the second map worked.",
+            "zh": "Google 的异步加载器在 `google.maps.importLibrary` 出现**之前**就触发了脚本的 `onload`。我们的代码在 `onload` 时建地图，调用抛出 `importLibrary is not a function`，于是什么也没画出来。你从“云盘”返回时库已就绪，所以第二张地图正常。"
+          },
+          {
+            "en": "Fix: the loader now waits for Google's own `callback`. This covers the Map view, the lightbox mini map and the place card. The rc.3 resize workaround did not address this cause, so it was removed. A new test with a slow, asynchronously loading Google stub fails on the old code and passes now.",
+            "zh": "修复：加载器改为等待 Google 自己的 `callback`，地图视图、灯箱小地图和地点卡片都适用。rc.3 的尺寸补丁与此无关，已删除。新测试用一个慢速、异步加载的 Google 替身：旧代码失败，现在通过。"
+          },
+          {
+            "en": "**Not in v0.4.0:** you approved the rc.4 code, so this fix waits for the next release candidate. It still needs your check with the real key: Photos, then Map, on an empty cache.",
+            "zh": "**不在 v0.4.0 里：**你批准的是 rc.4 的代码，所以这个修复要等下一个候选版。仍需你用真实密钥检查：清空缓存后打开“照片”→“地图”。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wiki",
+      "title": {
+        "en": "Wiki and Setup pages: checked against the code, then published",
+        "zh": "Wiki 与设置页：对照代码核对后发布"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**One source stays:** the 11 Setup and Installation pages are generated from one shared source, for both the report site and the wiki. I kept it that way, so their facts cannot drift. The 8 hand-written wiki pages (Configuration, Development, API overview and others) were checked by hand.",
+            "zh": "**保留单一来源：**11 个设置与安装页面由同一份源文件同时生成报告网站页和 wiki 页。我保持这种方式，事实不会走样。8 个手写的 wiki 页面（配置、开发、API 概览等）逐页人工核对。"
+          },
+          {
+            "en": "**Wrong facts fixed:** (1) First run said a remote first registrant waits for approval. Since R-117 a fresh box is open, so whoever registers first gets in. (2) It said System Update is home-network only. Since R-111 any approved member can check and install from anywhere; only update settings and Install anyway need the admin password at home. (3) `--no-prompt` and the three install questions were shown for macOS too, but they exist on Linux only.",
+            "zh": "**已修正的事实错误：**(1) 首次运行页说远程第一个注册者要等待批准；自 R-117 起新设备是开放的，第一个注册者直接进入。(2) 页面说系统更新只能在家庭网络使用；自 R-111 起任何已批准成员都能在任何地方检查和安装，只有更新设置和“仍然安装”需要在家使用管理员密码。(3) `--no-prompt` 和安装时的三个问题也写给了 macOS，但它们只存在于 Linux。"
+          },
+          {
+            "en": "**Stale or missing, also fixed:** the old \"first account stuck in pending\" story. `SERVER_HOST` is now `0.0.0.0` after a normal install. The examples use rc.4. macOS gets `brew install minisign` and `ipconfig getifaddr en0`. Telegram, Firebase and ffmpeg lead with `/opt/cloud_home/.env`. Three broken anchors now work, the SSE path is `/api/v1/events/stream`, and there is a line about the QR home-address page.",
+            "zh": "**过时或缺失，同样已修正：**旧的“第一个账号卡在待批准”说明；普通安装后 `SERVER_HOST` 现为 `0.0.0.0`；示例改用 rc.4；macOS 补上 `brew install minisign` 和 `ipconfig getifaddr en0`；Telegram、Firebase、ffmpeg 改为先讲 `/opt/cloud_home/.env`；修好 3 个失效锚点；SSE 路径改为 `/api/v1/events/stream`；补充一句关于二维码家庭地址页的说明。"
+          },
+          {
+            "en": "**Published:** `scripts/publish_wiki.sh` ended with \"GitHub wiki published (e065e25, from cc8af25)\": 18 pages, 8 changed and 10 new. I checked the live Installation page: HTTP 200, with the new macOS lines and the rc.4 example.",
+            "zh": "**已发布：**`scripts/publish_wiki.sh` 最后一行为 \"GitHub wiki published (e065e25, from cc8af25)\"，共 18 页（8 页修改、10 页新增）。已检查线上安装页：HTTP 200，含新的 macOS 内容和 rc.4 示例。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "how",
+      "title": {
+        "en": "How it was verified",
+        "zh": "如何验证"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**v0.4.0 (e20d528):** clippy has 0 warnings. `cargo test --all-targets` passed 476 of 476 (362 + 89 + 18 + 7) on the second run. On the first run the known timing test `batch_delete_is_atomic_isolated_and_undoable` failed while a worker was building in parallel. UI 521/521 and the build pass. The e2e scripts were not re-run for the tag, because the code is identical to rc.4, where they all passed (e2e_ui 263, e2e_update 100, e2e_install 460, e2e_drive_setup 126).",
+            "zh": "**v0.4.0（e20d528）：**clippy 0 警告；`cargo test --all-targets` 第二次运行 476/476 通过（362 + 89 + 18 + 7）。第一次运行时已知的时间相关测试 `batch_delete_is_atomic_isolated_and_undoable` 失败，当时另一名工作者正在并行编译。网页测试 521/521，构建通过。由于代码与 rc.4 相同，打标签时没有重跑 e2e 脚本；它们在 rc.4 上全部通过（e2e_ui 263、e2e_update 100、e2e_install 460、e2e_drive_setup 126）。"
+          },
+          {
+            "en": "**R-114:** I read the diff and merged it. UI 522/522, the build passes and lint has no errors. The browser e2e suite is running on the merged tree and will be in the next report.",
+            "zh": "**R-114：**阅读差异后合并；网页测试 522/522，构建通过，lint 无错误。合并后的浏览器 e2e 正在运行，结果见下一份报告。"
+          },
+          {
+            "en": "**Docs:** report-site tests 32/32, type check and link check pass, and `check_docs.py` passes on 26 files. The regenerated wiki matches its source.",
+            "zh": "**文档：**报告网站测试 32/32，类型检查和链接检查通过，`check_docs.py` 26 个文件通过；重新生成的 wiki 与源文件一致。"
+          },
+          {
+            "en": "No visuals this time: the map fix shows only with a real key, and the other changes are tags and text. Screenshots of the R-117 confirmation come with the next report.",
+            "zh": "本次没有截图：地图修复只有用真实密钥才能看到，其余是标签和文字。R-117 确认框的截图见下一份报告。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "release",
+      "title": {
+        "en": "Release: what you can push",
+        "zh": "发布：你可以推送的内容"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Stable v0.4.0 (local only, not pushed)",
+              "zh": "稳定版 v0.4.0（仅本地，未推送）"
+            },
+            "text": "git push origin main\ngit push origin v0.4.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "risks",
+      "title": {
+        "en": "Risks and notes",
+        "zh": "风险与说明"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "info",
+            "title": {
+              "en": "v0.4.0 goes to every stable box",
+              "zh": "v0.4.0 会推送到所有稳定通道设备"
+            },
+            "text": {
+              "en": "It is not a pre-release, so after you push it every box on the stable channel updates over OTA. Everyone signs in again once, and `REGISTRATION_MODE` in `.env` is no longer read. The Breaking entries of rc.1 to rc.4 apply.",
+              "zh": "它不是预发布版，推送后所有稳定通道设备都会通过 OTA 更新：每个人需要重新登录一次，`.env` 中的 `REGISTRATION_MODE` 不再读取；rc.1 至 rc.4 的破坏性条目都适用。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": {
+              "en": "The R-114 fix is not proven with a real key",
+              "zh": "R-114 修复尚未用真实密钥证明"
+            },
+            "text": {
+              "en": "It is proven with the real Google script and a dummy key, which shows Google's key-error panel instead of a blank box. Only your key can show real tiles.",
+              "zh": "已用真实 Google 脚本加测试密钥证明：显示的是 Google 的密钥错误面板，而不是空白。只有你的密钥能显示真正的地图。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Release check",
+              "zh": "发布检查"
+            },
+            "text": {
+              "en": "The release run for v0.4.0-rc.4 (50803867531) succeeded. This session could not list the release's assets: `gh release view` was refused by the permission settings.",
+              "zh": "v0.4.0-rc.4 的发布运行（50803867531）成功。本次会话无法列出发布附件：权限设置拒绝了 `gh release view`。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "approvals",
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你决定"
+      },
+      "component": "decisions",
+      "data": {
+        "ids": [
+          "A-023",
+          "A-018",
+          "A-014"
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "What is next",
+        "zh": "下一步"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**Your move:** push `main`, then `v0.4.0`. Then try the map fix once the next rc is out.",
+            "zh": "**轮到你：**先推送 `main`，再推送 `v0.4.0`；下一个候选版发布后试一下地图修复。"
+          },
+          {
+            "en": "**Team:** when the browser e2e suite passes with R-117 screenshots, and if you approve A-023, I cut `v0.4.1-rc.1` with the R-114 and R-117 fixes, so you can test the map on your beta box.",
+            "zh": "**团队：**浏览器 e2e 通过并附上 R-117 截图后，若你批准 A-023，我就打包含 R-114 和 R-117 修复的 `v0.4.1-rc.1`，方便你在 beta 设备上测试地图。"
+          }
+        ]
+      }
+    }
+  ]
+}
