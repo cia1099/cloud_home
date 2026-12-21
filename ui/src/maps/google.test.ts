@@ -1,46 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MapController } from './controller'
 
+// The script tag's `onload` is all loadScript reports; Google's own `callback` comes later.
 vi.mock('./loadScript', () => ({ loadScript: () => Promise.resolve() }))
 
-/** A scripted Google SDK: the maps library arrives late (the first open fetches it over the network), and a map built in a box with no room needs a resize event. */
+/** A scripted Google SDK as the real one behaves on a first load: at the script's `onload` there is a `google.maps` but no `importLibrary` yet; the `callback` named in the URL fires later and the maps library arrives after that. */
 function scriptedGoogle() {
-  const maps: { box: { w: number; h: number }; moves: number; resized: boolean }[] = []
-  let arrive: () => void = () => undefined
-  const library = new Promise<void>((resolve) => (arrive = resolve))
+  const built: unknown[] = []
   class FakeMap {
-    state: (typeof maps)[number]
-    constructor(element: { clientWidth: number; clientHeight: number }) {
-      this.state = { box: { w: element.clientWidth, h: element.clientHeight }, moves: 0, resized: false }
-      maps.push(this.state)
+    constructor(element: unknown) {
+      built.push(element)
     }
     getCenter = () => ({ lat: () => 0, lng: () => 0 })
     getZoom = () => 3
-    moveCamera = () => void (this.state.moves += 1)
+    moveCamera = () => undefined
     addListener = () => undefined
   }
-  const observers: (() => void)[] = []
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(callback: () => void) {
-        observers.push(callback)
-      }
-      observe() {}
-      disconnect() {}
-    },
-  )
-  ;(window as unknown as { google: unknown }).google = {
-    maps: {
-      importLibrary: () => library.then(() => ({ Map: FakeMap })),
-      event: { trigger: (map: FakeMap) => void (map.state.resized = true) },
+  const maps: Record<string, unknown> = {}
+  ;(window as unknown as { google: unknown }).google = { maps }
+  return {
+    built,
+    /** Google's bootstrap finished: the callback fires and `importLibrary` exists. */
+    ready: () => {
+      maps.importLibrary = () => new Promise((resolve) => setTimeout(() => resolve({ Map: FakeMap }), 5))
+      ;(window as unknown as Record<string, () => void>).cloudHomeGoogleMapsReady()
     },
   }
-  return { maps, arrive, resize: () => observers.forEach((callback) => callback()) }
 }
 
-const element = (w: number, h: number) => ({ clientWidth: w, clientHeight: h, replaceChildren: () => undefined })
-const asElement = (box: ReturnType<typeof element>) => box as unknown as HTMLElement
-const options = { theme: 'light', lang: 'en', view: { lat: 1, lng: 2, zoom: 5 }, interactive: true } as const
+const element = () => ({ clientWidth: 800, clientHeight: 600, replaceChildren: () => undefined }) as unknown as HTMLElement
+const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The SDK handle is cached per page load, so each test starts from a fresh module. */
 async function freshProvider() {
@@ -53,31 +42,43 @@ describe('Google map on the first open', () => {
   beforeEach(() => void vi.stubGlobal('window', globalThis))
   afterEach(() => void vi.unstubAllGlobals())
 
+  it('load() waits for Google\'s callback, not just the script tag, so importLibrary exists when the first map is built', async () => {
+    const sdk = scriptedGoogle()
+    const provider = await freshProvider()
+    let loaded = false
+    void provider.load().then(() => (loaded = true))
+    await settle()
+    expect(loaded).toBe(false)
+    sdk.ready()
+    await settle()
+    expect(loaded).toBe(true)
+  })
+
+  it('draws the first map of a controller attached while the SDK is still loading', async () => {
+    const sdk = scriptedGoogle()
+    const provider = await freshProvider()
+    const controller = new MapController(provider, [], 80, null)
+    const box = element()
+    void controller.attach(box, { theme: 'light', lang: 'en' })
+    await settle() // the Map view re-rendered meanwhile; the script is still on its way
+    sdk.ready()
+    await settle()
+    expect(sdk.built).toEqual([box])
+    expect(controller.getSnapshot().status).toBe('ready')
+    controller.destroy()
+  })
+
   it('does not build a map for a handle that was destroyed while the maps library was still arriving', async () => {
     const sdk = scriptedGoogle()
     const provider = await freshProvider()
-    await provider.load()
-    const el = element(800, 600)
-    provider.create(asElement(el), options).destroy() // the Map view re-rendered during the slow first load
-    const second = provider.create(asElement(el), options)
-    sdk.arrive()
-    await new Promise((resolve) => setTimeout(resolve))
-    expect(sdk.maps).toHaveLength(1) // one map in the box, not a stale one under the live one
+    const loading = provider.load()
+    sdk.ready()
+    await loading
+    const box = element()
+    provider.create(box, { theme: 'light', lang: 'en', view: { lat: 1, lng: 2, zoom: 5 }, interactive: true }).destroy()
+    const second = provider.create(box, { theme: 'light', lang: 'en', view: { lat: 1, lng: 2, zoom: 5 }, interactive: true })
+    await settle()
+    expect(sdk.built).toHaveLength(1)
     second.destroy()
-  })
-
-  it('lays the map out again when its box gets a size after it was built', async () => {
-    const sdk = scriptedGoogle()
-    const provider = await freshProvider()
-    await provider.load()
-    const el = element(0, 0) // the split view or sheet has not been laid out yet
-    provider.create(asElement(el), options)
-    sdk.arrive()
-    await new Promise((resolve) => setTimeout(resolve))
-    expect(sdk.maps[0].resized).toBe(false)
-    el.clientWidth = 800
-    el.clientHeight = 600
-    sdk.resize()
-    expect(sdk.maps[0].resized).toBe(true)
   })
 })

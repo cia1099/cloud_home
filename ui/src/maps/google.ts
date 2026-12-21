@@ -20,7 +20,6 @@ interface GoogleGeocoderResult {
 
 interface GoogleNamespace {
   maps: {
-    event: { trigger: (map: GoogleMap, event: 'resize') => void }
     importLibrary: {
       (name: 'maps'): Promise<{ Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap }>
       (name: 'geocoding'): Promise<{ Geocoder: new () => { geocode: (request: Record<string, unknown>) => Promise<{ results: GoogleGeocoderResult[] }> } }>
@@ -37,17 +36,24 @@ const MAX_ZOOM = 19
 let sdk: Promise<GoogleNamespace> | null = null
 const rejected = rejectionSignal()
 
+/** Google's own name for "ready": the bootstrap script's `onload` fires before `google.maps.importLibrary` exists, only its `callback` comes after. */
+const READY_CALLBACK = 'cloudHomeGoogleMapsReady'
+
 /** The SDK's language is fixed by its first load; a later change of the interface language shows after a reload. */
 function loadSdk(key: string, lang: Locale): Promise<GoogleNamespace> {
   // Google calls this global when the key is refused (referrer not allowed, API not enabled, billing); the map then stays grey.
   ;(window as unknown as { gm_authFailure?: () => void }).gm_authFailure = rejected.raise
-  sdk ??= loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&language=${LANGUAGE[lang]}`).then(
-    () => (window as unknown as { google: GoogleNamespace }).google,
-    (error: unknown) => {
-      sdk = null
-      throw error
-    },
-  )
+  sdk ??= (() => {
+    const ready = new Promise<void>((resolve) => ((window as unknown as Record<string, () => void>)[READY_CALLBACK] = resolve))
+    const script = loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&language=${LANGUAGE[lang]}&callback=${READY_CALLBACK}`)
+    return Promise.all([script, ready]).then(
+      () => (window as unknown as { google: GoogleNamespace }).google,
+      (error: unknown) => {
+        sdk = null
+        throw error
+      },
+    )
+  })()
   return sdk
 }
 
@@ -80,10 +86,8 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
       let ready: GoogleMap | null = null
       let current = view
       let settled: (() => void) | null = null
-      let observer: ResizeObserver | null = null
       // The maps library is fetched on the first open, so the map is built some time after `create`; a handle destroyed meanwhile must not build one.
       let destroyed = false
-      const hasRoom = () => element.clientWidth > 0 && element.clientHeight > 0
       void namespace?.maps.importLibrary('maps').then(({ Map }) => {
         if (destroyed) return
         const map = new Map(element, {
@@ -101,19 +105,11 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
         map.addListener('idle', () => {
           const center = map.getCenter()
           const zoom = map.getZoom()
-          // A box with no room reports a meaningless camera: keep the one we were given until it has a size.
-          if (center && zoom !== undefined && hasRoom()) current = { lat: center.lat(), lng: center.lng(), zoom }
+          if (center && zoom !== undefined) current = { lat: center.lat(), lng: center.lng(), zoom }
           settled?.()
         })
         ready = map
         map.moveCamera({ center: { lat: current.lat, lng: current.lng }, zoom: current.zoom })
-        // Built in a split view or sheet that was not laid out yet, a map stays blank: tell it when its box changes size.
-        observer = new ResizeObserver(() => {
-          if (!hasRoom()) return
-          namespace?.maps.event.trigger(map, 'resize')
-          map.moveCamera({ center: { lat: current.lat, lng: current.lng }, zoom: current.zoom })
-        })
-        observer.observe(element)
       })
       return {
         getView: () => current,
@@ -126,7 +122,6 @@ export function googleProvider(config: ProviderConfig, lang: Locale): MapProvide
         },
         destroy: () => {
           destroyed = true
-          observer?.disconnect()
           settled = null
           ready = null
           element.replaceChildren()

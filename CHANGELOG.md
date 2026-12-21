@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Google Maps blank on the very first open (R-114, reopened).** The real cause: Google's loader script (`loading=async`)
+  fires its `onload` before `google.maps.importLibrary` exists, so the first map was built into a function that was not
+  there yet and threw; every later map worked because the SDK had finished by then. The loader now waits for Google's own
+  `callback`. The resize observer and size guard added in rc.3 did not address this and are removed. Applies to the Map
+  view, the lightbox mini map and the place card. Needs a check with a real Google key.
+
 ## [0.4.0-rc.4] - 2026-12-20
 
 ### Added

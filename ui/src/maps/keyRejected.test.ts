@@ -14,7 +14,8 @@ describe('a provider that refuses the key', () => {
     const provider = googleProvider({ id: 'google', api_key: 'k', map_id: null, service_path: null }, 'en')
     const heard = vi.fn()
     provider.onKeyRejected(heard)
-    await provider.load().catch(() => undefined)
+    void provider.load() // never completes here: Google's callback does not fire for a refused key in this scripted run
+    await Promise.resolve()
     const hook = (window as unknown as { gm_authFailure: () => void }).gm_authFailure
     hook()
     expect(heard).toHaveBeenCalledTimes(1)
