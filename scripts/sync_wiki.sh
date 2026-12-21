@@ -2,9 +2,8 @@
 # Copies the wiki pages kept in this repository (wiki/*.md and wiki/images/) into the GitHub wiki clone
 # that sits next to the sources as cloud_home.wiki/ (git-ignored here). R-075.
 #
-# Recipe (the manager runs step 1 from the main checkout after each merge that changes wiki/):
-#   1. scripts/sync_wiki.sh              copy, and remove pages that no longer exist in wiki/
-#   2. the owner reviews the result in cloud_home.wiki/, commits and pushes it there.
+# Copy only: scripts/publish_wiki.sh calls this, then commits and pushes the clone (the manager publishes after each
+# merge that changes wiki/). Run it alone to look at the result before publishing.
 # This script never runs git, never touches cloud_home.wiki/.git, and leaves every other file in the clone alone.
 #
 # Usage: scripts/sync_wiki.sh [wiki-clone-dir]     (default: <repo>/cloud_home.wiki)
