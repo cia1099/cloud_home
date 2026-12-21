@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RegistrationMode } from '../api/admin'
 import { RegistrationGroup } from './RegistrationGroup'
@@ -61,6 +61,7 @@ describe('registration switch', () => {
   it('switches at once, moves the check, and offers Undo in the toast; Undo puts the old mode back', async () => {
     const harness = await open()
     fireEvent.click(screen.getByRole('radio', { name: /Open/ }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Open Registration' }))
     await waitFor(() => expect(screen.getByRole('radio', { name: /Open/ }).getAttribute('aria-checked')).toBe('true'))
     expect(puts()).toEqual([{ mode: 'open' }])
     expect(screen.getByRole('status').textContent).toContain('Registration is open')
@@ -70,6 +71,24 @@ describe('registration switch', () => {
     expect(puts()).toEqual([{ mode: 'open' }, { mode: 'approval' }])
     expect(harness.toasts).toHaveLength(1)
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('asks before opening: Cancel and Esc send nothing and keep the selection; approval and closed ask nothing', async () => {
+    await open()
+    const openRow = screen.getByRole('radio', { name: /Open/ })
+    fireEvent.click(openRow)
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog.textContent).toContain('without your approval')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    fireEvent.click(openRow)
+    fireEvent(await screen.findByRole('alertdialog'), new Event('cancel', { cancelable: true }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(puts()).toEqual([])
+    expect(screen.getByRole('radio', { name: /Needs Approval/ }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('radio', { name: /Closed/ }))
+    await waitFor(() => expect(puts()).toEqual([{ mode: 'closed' }]))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('keeps the old choice and says so when the change fails', async () => {

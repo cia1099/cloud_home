@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Switching New Accounts to Open now asks first (R-117).** A short confirmation says that anyone who can reach the box can
+  create an account without approval; Cancel changes nothing. Needs Approval and Closed still apply at once with Undo.
+
 ### Fixed
 - **Google Maps blank on the very first open (R-114, reopened).** The real cause: Google's loader script (`loading=async`)
   fires its `onload` before `google.maps.importLibrary` exists, so the first map was built into a function that was not
