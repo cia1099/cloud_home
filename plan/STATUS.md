@@ -21,7 +21,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- e2e_ui on the merged tree · manager run in progress, then tester with R-117 dialog screenshots · next: record result in the next report
+- e2e_ui on 27aa3d6-: manager run 232/263, 31 map tests fail (e2e Google stub never calls the URL `callback` that the R-114 loader now waits for; r114 e2e still asserts the removed resize workaround) · tester delegated 2026-12-21 to update the stub and the r114 specs, rerun the full suite, capture R-117 dialog screenshots · next: verify, report
 
 - Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
