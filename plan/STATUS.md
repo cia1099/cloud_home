@@ -20,9 +20,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-114 · frontend-engineer · branch agent/R-114-first-map · worktree (Agent isolation) · state: delegated 2026-12-21 · next: verify diff, ui tests, merge
-- R-075 wiki facts review · tester · main checkout, read-only · state: delegated 2026-12-21 · next: findings → frontend-engineer docs fix → publish_wiki
-- v0.4.0 stable (A-019 approved #146) · manager · state: to tag on top of rc.4 content · next: bump commit, tag locally
+- R-075 wiki facts · frontend-engineer · branch agent/R-075-wiki-facts · worktree (Agent isolation) · state: delegated 2026-12-21 with the tester's 16 findings · next: verify, merge, `scripts/publish_wiki.sh`, check the GitHub wiki, report
+- R-117 Open confirmation (owner #132) · frontend-engineer · state: queued after the docs task · next: brief
+- Done this session: owner issues #129-#146 processed and closed; stable v0.4.0 tagged LOCALLY on e20d528 (not pushed); R-114 merged (6ab6873, ui 522/522); main = agent/manager = 6ab6873.
 - Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
 - Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
 - Known: manager-site questions parser only accepts numeric R ids (R025a → filed as Q-R025-manager-1 with "(R-025a)" in the title). APPROVALS "Update" bullets are not rendered on the site; put changes in What.
