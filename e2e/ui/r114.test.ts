@@ -1,8 +1,9 @@
 // R-114 in real browsers (Chromium and WebKit, desktop and a 390x844 phone): with Google chosen and a fresh profile, the
-// FIRST open of Photos > Map (and of the lightbox's small map) builds exactly one map and lays it out once its box has a size.
-// The Google script is answered by a scripted stand-in that reproduces the owner's symptom: the maps library arrives late,
-// the map is built while its container has no size (the container is hidden for a moment), and a map built without room
-// stays blank until the page sends it a 'resize' event after the box got a size.
+// FIRST open of Photos > Map (and of the lightbox's small map) builds exactly one map, and it is drawn.
+// The Google script is answered by a scripted stand-in with the real script's ordering: the script's `onload` fires first
+// while `google.maps.importLibrary` does not exist yet; a little later the library appears and the page's `callback`
+// function (named in the script URL) is called. A loader that trusts `onload` alone calls a missing importLibrary and
+// never builds a map.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
@@ -15,40 +16,28 @@ const t = (key: MessageKey) => translate('en', key)
 
 const LATE_GOOGLE = `(() => {
   const log = (window.__google = { maps: [] })
-  const hide = document.createElement('style')
-  hide.textContent = '.mp-host { display: none !important }'
   class Map {
     constructor(el) {
-      this.el = el
-      this.state = { builtWithRoom: el.clientWidth > 0 && el.clientHeight > 0, resizes: 0, drawn: false }
-      log.maps.push(this.state)
-      if (this.state.builtWithRoom) this.paint()
-      // the box gets its size shortly after the map was built
-      setTimeout(() => hide.remove(), 400)
+      log.maps.push({ drawn: true })
+      el.style.background = '#cde'
+      el.dataset.drawn = '1'
     }
-    paint() { this.state.drawn = true; this.el.style.background = '#cde'; this.el.dataset.drawn = '1' }
-    resize() { if (this.el.clientWidth > 0 && this.el.clientHeight > 0) { this.state.resizes += 1; this.paint() } }
     getCenter() { return { lat: () => 0, lng: () => 0 } }
     getZoom() { return 3 }
     moveCamera() { setTimeout(() => this.idle && this.idle(), 0) }
     addListener(event, fn) { if (event === 'idle') this.idle = fn }
   }
   class Geocoder { async geocode() { return { results: [] } } }
-  window.google = {
-    maps: {
-      event: { trigger: (map, name) => name === 'resize' && map.resize() },
-      importLibrary: async (name) => {
-        if (name === 'geocoding') return { Geocoder }
-        await new Promise((resolve) => setTimeout(resolve, 700)) // the first open fetches the maps library over the network
-        document.head.append(hide)
-        return { Map }
-      },
-    },
-  }
+  const callback = new URL(document.currentScript.src).searchParams.get('callback')
+  window.google = { maps: {} } // what exists when the script's onload fires
+  setTimeout(() => {
+    window.google.maps.importLibrary = async (name) => (name === 'geocoding' ? { Geocoder } : { Map })
+    window[callback]()
+  }, 500)
 })()`
 
 interface Stub {
-  maps: { builtWithRoom: boolean; resizes: number; drawn: boolean }[]
+  maps: { drawn: boolean }[]
 }
 const stub = (page: Page) => page.evaluate(() => (window as unknown as { __google: Stub }).__google.maps)
 
@@ -110,7 +99,7 @@ async function freshPage(engine: Engine, phone: boolean, mapOn: boolean): Promis
 for (const engine of ENGINES) {
   for (const phone of [false, true]) {
     describe(`${engine}, ${phone ? 'phone 390x844' : 'desktop 1280x800'}`, () => {
-      test('Photos > Map opened first: one map is built, it was built without room, and it got its resize', async () => {
+      test('Photos > Map opened first: exactly one map is built and drawn', async () => {
         const page = await freshPage(engine, phone, false)
         await page.goto(`${server.url}/photos`)
         await press(page.getByRole('radio', { name: t('view.map'), exact: true }), engine, phone)
@@ -119,14 +108,12 @@ for (const engine of ENGINES) {
         await page.waitForTimeout(2000) // a stale second map or a late rebuild would show up by now
         const maps = await stub(page)
         expect(maps).toHaveLength(1)
-        expect(maps[0].builtWithRoom).toBe(false)
-        expect(maps[0].resizes).toBeGreaterThanOrEqual(1)
         expect(maps[0].drawn).toBe(true)
         expect(await page.locator('.mp-host[data-drawn="1"]').count()).toBe(1)
         await shot(page, `r114-photos-map-${engine}-${phone ? 'phone' : 'desktop'}`, 'R-114')
       })
 
-      test('the lightbox mini map, opened first: one map, built without room, laid out afterwards', async () => {
+      test('the lightbox mini map, opened first: exactly one map is built and drawn', async () => {
         const page = await freshPage(engine, phone, true)
         await page.goto(`${server.url}/photos`)
         await page.locator(`.ph[data-id="${photoId}"]`).waitFor()
@@ -141,8 +128,6 @@ for (const engine of ENGINES) {
         await page.waitForTimeout(2000)
         const maps = await stub(page)
         expect(maps).toHaveLength(1)
-        expect(maps[0].builtWithRoom).toBe(false)
-        expect(maps[0].resizes).toBeGreaterThanOrEqual(1)
         expect(await page.locator('.mp-mini .mp-host[data-drawn="1"]').count()).toBe(1)
         await shot(page, `r114-lightbox-map-${engine}-${phone ? 'phone' : 'desktop'}`, 'R-114')
       })
