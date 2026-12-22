@@ -1,6 +1,6 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-22T10:30:00Z (UTC)._
+_Last updated: 2026-12-22T13:00:00Z (UTC)._
 
 ## Overall
 2026-12-22 (session 54): owner issues #149 (R-117 done) and #150 (A-018 approved → R-068 todo/doing, rewritten). v0.4.0 pushed by the owner, release run 50915018494 success (asset list not checked: gh release view refused). R-119 built, merged, to review (cargo 487→503 with LINE slice 1, ui 535, e2e_ui 266 + r119 24). R-068: design done (eed5b1c), slice 1 box-side provider merged (e28e1a5); relay Worker and Connect LINE UI running. New A-024 (Cargo.lock untracked; releases resolve crates on the day). Wiki published 951cec7. main = c49afe6.
@@ -22,8 +22,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 · visual fixes merged fd217ea (ui 577, adds dev dep @types/node for a CSS test) · tester re-check running (r068 assertions, full e2e_ui, re-captured screenshots) · next: report 2026-12-22-1300-line-screens, deploy
-- Tester results (a253ae4, 0d39af7): e2e_ui 331/331 (incl. r068 41, r091/r119 stubs updated to the provider-neutral API); 11 screenshots. Pre-existing, not R-068: sidebar Drive segment in dark mode has a dim blue icon on grey.
+_none_
+- Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
 
@@ -90,49 +90,49 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-22T11:30:00Z",
+  "updated": "2026-12-22T13:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "LINE built with fakes · A-025",
-      "zh": "LINE 模拟环境完成 · A-025"
+      "en": "LINE done with fakes · waiting for A-025",
+      "zh": "LINE 模拟环境完成 · 等待 A-025"
     }
   },
   "headline": {
-    "en": "LINE is built end to end with fakes: the provider, the Cloudflare relay and the Setup guide. The last screens are in progress, and the real test needs your LINE and Cloudflare accounts (A-025).",
-    "zh": "LINE 已在模拟环境中端到端完成：提供方、Cloudflare 中转和设置指南。最后几个页面正在开发；真实测试需要你的 LINE 和 Cloudflare 账号（A-025）。"
+    "en": "LINE is finished as far as fakes allow: provider, Cloudflare relay, screens checked by eye, Setup guide. The real test needs your LINE and Cloudflare accounts (A-025).",
+    "zh": "LINE 已做到模拟环境能做到的程度：提供方、Cloudflare 中转、逐张目视检查过的界面、设置指南。真实测试需要你的 LINE 和 Cloudflare 账号（A-025）。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0 (2026-12-21, pushed by you, release run 50915018494 success); since then 38 commits, 3 requirements (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 3 doing, 2 todo, 2 blocked, 1 dropped. Wiki: published 2ebe49a. Open for you: A-025 (LINE accounts), A-024 (lock dependency versions), A-023 (early rc), Q-R068-designer-1..3, A-014.",
-    "zh": "最新标签：v0.4.0（2026-12-21，已由你推送，发布运行 50915018494 成功）；此后 38 次提交、3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，3 项进行中，2 项待办，2 项阻塞，1 项取消。Wiki：已发布 2ebe49a。等你处理：A-025（LINE 账号）、A-024（锁定依赖版本）、A-023（提前出候选版）、Q-R068-designer-1..3、A-014。"
+    "en": "Last tag: v0.4.0 (2026-12-21, released, run 50915018494 success); since then 3 requirements (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published 75139f3. Open for you: A-025 (LINE accounts), A-024 (lock dependency versions), A-023 (early rc), Q-R068-designer-1..3, A-014.",
+    "zh": "最新标签：v0.4.0（2026-12-21，已发布，运行 50915018494 成功）；此后 3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 75139f3。等你处理：A-025（LINE 账号）、A-024（锁定依赖版本）、A-023（提前出候选版）、Q-R068-designer-1..3、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Merging LINE; A-025 asks for your accounts",
-        "zh": "合并 LINE；A-025 请你准备账号"
+        "en": "Idle · waiting for A-025, A-024, A-023",
+        "zh": "空闲 · 等待 A-025、A-024、A-023"
       },
-      "at": "2026-12-22T11:30:00Z"
+      "at": "2026-12-22T13:00:00Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Idle · LINE provider, relay, allowance and pairing fields merged",
-        "zh": "空闲 · LINE 提供方、中转、额度与配对字段已合并"
+        "en": "Idle · LINE provider, relay and fields merged",
+        "zh": "空闲 · LINE 提供方、中转与字段已合并"
       },
-      "at": "2026-12-22T11:30:00Z"
+      "at": "2026-12-22T13:00:00Z"
     },
     "frontend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-068 LINE allowance card and pairing dialog",
-        "zh": "R-068 LINE 额度卡与配对对话框"
+        "en": "Idle · LINE screens and 9 visual fixes merged",
+        "zh": "空闲 · LINE 界面与 9 处视觉修复已合并"
       },
-      "at": "2026-12-22T11:30:00Z"
+      "at": "2026-12-22T13:00:00Z"
     },
     "designer": {
       "working": false,
@@ -145,10 +145,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · R-119 e2e 24/24, full suite 266/266, live token check",
-        "zh": "空闲 · R-119 e2e 24/24，完整套件 266/266，实测令牌"
+        "en": "Idle · browser e2e 332/332, LINE screens checked by eye",
+        "zh": "空闲 · 浏览器 e2e 332/332，LINE 界面已目视检查"
       },
-      "at": "2026-12-22T10:30:00Z"
+      "at": "2026-12-22T13:00:00Z"
     }
   },
   "checks": [
@@ -181,8 +181,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "545 passed in 63 files, lint and build ok, 2026-12-22",
-        "zh": "63 个文件 545 项通过，lint 与构建成功，2026-12-22"
+        "en": "577 passed in 64 files, lint and build ok, 2026-12-22",
+        "zh": "64 个文件 577 项通过，lint 与构建成功，2026-12-22"
       }
     },
     {
@@ -203,8 +203,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "266 of 266 plus 24 new R-119 tests (tester, 2026-12-22)",
-        "zh": "266/266，另有 24 项新的 R-119 测试（测试员，2026-12-22）"
+        "en": "332 of 332 (18 files, incl. 42 LINE and 24 R-119 tests), tester 2026-12-22",
+        "zh": "332/332（18 个文件，含 42 项 LINE 与 24 项 R-119 测试），测试员 2026-12-22"
       }
     },
     {
@@ -214,8 +214,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 2ebe49a from c87781c (with Setup-LINE)",
-        "zh": "已发布 2ebe49a（来自 c87781c，含 Setup-LINE）"
+        "en": "Published 75139f3 from ec5225d; up to date",
+        "zh": "已发布 75139f3（来自 ec5225d）；已是最新"
       }
     }
   ]

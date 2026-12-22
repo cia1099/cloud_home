@@ -1,0 +1,58 @@
+{
+  "kind": "weekly",
+  "cover": {"style": "c2", "icon": "check"},
+  "title": {"en": "LINE screens are done and checked by eye: the only step left is your real test (A-025)", "zh": "LINE 界面已完成并逐张目视检查：只剩你的真实测试（A-025）"},
+  "summary": {
+    "en": "The last LINE screens are built (R-068). The Administration page shows the LINE status with Check Now, how many members are connected, and the Monthly LINE Messages card. It also has a Pair an Administrator dialog that closes by itself once you have paired. Settings guides a member through Connect LINE step by step. The tester looked at every screenshot and found 10 visual defects, two of them real bugs: the 180-message marker was invisible on desktop, and the phone pairing sheet had no side margins. Nine were fixed in one round and checked again by eye. The tenth is an older dark-mode sidebar icon, not part of this work. Tests on the final code: 530 backend, 28 relay, 577 web app, and 332 of 332 in the browser, including 42 new LINE tests. LINE is now as finished as fakes allow, so I marked it blocked on your real test with your LINE and Cloudflare accounts (A-025). Nothing was pushed.",
+    "zh": "最后的 LINE 界面已完成（R-068）。管理页显示 LINE 状态和“立即检查”、已连接成员数和“每月 LINE 消息”卡；还有“配对管理员”对话框，配对成功后会自动关闭。设置页一步步引导成员“连接 LINE”。测试员逐张查看截图，发现 10 处视觉缺陷，其中两处是真正的 bug：桌面上 180 条的标记不可见，手机上的配对面板没有左右边距。九处已在一轮内修复并再次目视确认；第十处是较早就有的深色侧栏图标，不属于这次工作。最终代码上的测试：后端 530 项、中转 28 项、网页应用 577 项，浏览器 332/332（含 42 项新的 LINE 测试）。LINE 已做到模拟环境能做到的程度，所以我把它标为等待你用自己的 LINE 和 Cloudflare 账号做真实测试（A-025）。没有推送任何内容。"
+  },
+  "chip": {"tone": "accent", "icon": "check", "text": {"en": "LINE screens done · waiting for A-025", "zh": "LINE 界面完成 · 等待 A-025"}},
+  "sections": [
+    {"id": "numbers", "title": {"en": "In numbers", "zh": "数字一览"}, "component": "kpis", "data": {"items": [
+      {"label": {"en": "Browser e2e", "zh": "浏览器 e2e"}, "value": "332 / 332"},
+      {"label": {"en": "Web app tests", "zh": "网页应用测试"}, "value": "577 / 577"},
+      {"label": {"en": "Backend tests", "zh": "后端测试"}, "value": "530 / 530"},
+      {"label": {"en": "Visual defects fixed", "zh": "已修复视觉缺陷"}, "value": "9 / 9"}
+    ]}},
+    {"id": "admin", "title": {"en": "Administration → Chat on a LINE box", "zh": "LINE 设备上的 管理 → 聊天"}, "component": "gallery", "data": {"shots": [
+      {"src": "media/admin-chat-quota-low-desktop-light-en.png", "alt": {"en": "Chat group with LINE status, members connected, administrators and the Monthly LINE Messages card at 165 of 200 with a warning", "zh": "聊天分组：LINE 状态、已连接成员、管理员，以及“每月 LINE 消息”卡显示 200 条中已用 165 条并提示警告"}, "title": {"en": "Running low · desktop, light", "zh": "额度偏低 · 桌面，浅色"}, "theme": "light", "language": "en", "wide": true},
+      {"src": "media/admin-chat-quota-low-desktop-dark-en.png", "alt": {"en": "The same page in the dark scheme", "zh": "深色模式下的同一页面"}, "title": {"en": "Running low · dark", "zh": "额度偏低 · 深色"}, "theme": "dark", "language": "en", "wide": true},
+      {"src": "media/admin-chat-quota-out-desktop-dark-en.png", "alt": {"en": "Monthly LINE Messages card when all 200 are used, explaining that LINE refuses until the reset date", "zh": "200 条用完时的“每月 LINE 消息”卡，说明 LINE 会拒绝发送直到重置日"}, "title": {"en": "Used up · dark", "zh": "已用完 · 深色"}, "theme": "dark", "language": "en", "wide": true},
+      {"src": "media/admin-chat-quota-reserve-phone-light-zh-Hans.png", "alt": {"en": "Phone, Simplified Chinese: reserve reached, reminders and new-sign-in alerts paused", "zh": "手机，简体中文：已到保留线，提醒和新登录通知已暂停"}, "title": {"en": "Reserve reached · phone, 简体中文", "zh": "已到保留线 · 手机，简体中文"}, "theme": "light", "language": "zh-Hans"},
+      {"src": "media/admin-chat-quota-reserve-phone-light-zh-Hant.png", "alt": {"en": "The same in Traditional Chinese", "zh": "繁体中文的同一界面"}, "title": {"en": "Reserve reached · phone, 繁體中文", "zh": "已到保留线 · 手机，繁體中文"}, "theme": "light", "language": "zh-Hant"},
+      {"src": "media/admin-pair-dialog-desktop-light-en.png", "alt": {"en": "Pair an Administrator dialog with a QR code to add the Official Account and the /pair message to send", "zh": "“配对管理员”对话框：加官方账号为好友的二维码，以及要发送的 /pair 消息"}, "title": {"en": "Pair an Administrator · desktop", "zh": "配对管理员 · 桌面"}, "theme": "light", "language": "en", "wide": true},
+      {"src": "media/admin-pair-dialog-phone-light-en.png", "alt": {"en": "Pairing sheet on a phone with two numbered steps and buttons that open LINE", "zh": "手机上的配对面板：两个编号步骤和打开 LINE 的按钮"}, "title": {"en": "Pair an Administrator · phone", "zh": "配对管理员 · 手机"}, "theme": "light", "language": "en"}
+    ]}},
+    {"id": "settings", "title": {"en": "Settings → Connect LINE", "zh": "设置 → 连接 LINE"}, "component": "gallery", "data": {"shots": [
+      {"src": "media/settings-connect-line-desktop-light-en.png", "alt": {"en": "Connect LINE on desktop: step 1 QR to add the Official Account as a friend, step 2 the code to send", "zh": "桌面上的“连接 LINE”：第 1 步扫码加官方账号为好友，第 2 步发送连接码"}, "title": {"en": "Desktop, light", "zh": "桌面，浅色"}, "theme": "light", "language": "en", "wide": true},
+      {"src": "media/settings-connect-line-desktop-dark-en.png", "alt": {"en": "The same in the dark scheme; the QR stays dark on white", "zh": "深色模式下的同一页面；二维码保持白底黑码"}, "title": {"en": "Desktop, dark", "zh": "桌面，深色"}, "theme": "dark", "language": "en", "wide": true},
+      {"src": "media/settings-connect-line-awaiting-code-phone-light-zh-Hant.png", "alt": {"en": "Phone, Traditional Chinese: Friend added mark on step 1, step 2 highlighted", "zh": "手机，繁体中文：第 1 步显示“已加好友”，第 2 步高亮"}, "title": {"en": "Friend added · phone, 繁體中文", "zh": "已加好友 · 手机，繁體中文"}, "theme": "light", "language": "zh-Hant"},
+      {"src": "media/settings-connect-line-chat-in-use-desktop-light-en.png", "alt": {"en": "Red callout: that LINE chat is already connected to another account", "zh": "红色提示：该 LINE 聊天已连接到另一个账户"}, "title": {"en": "Chat already in use", "zh": "聊天已被占用"}, "theme": "light", "language": "en", "wide": true}
+    ]}},
+    {"id": "defects", "title": {"en": "What the tester found and what was fixed", "zh": "测试员发现了什么、修复了什么"}, "component": "table", "data": {
+      "columns": [{"en": "Defect", "zh": "缺陷"}, {"en": "Status", "zh": "状态"}],
+      "rows": [
+        [{"en": "The 180 reserve marker was invisible on desktop (it shared a class name with the file-tile tick)", "zh": "桌面上 180 条保留线标记不可见（与文件磁贴的勾选框同名）"}, {"en": "fixed, test added", "zh": "已修复，已加测试"}],
+        [{"en": "Phone pairing sheet had no side margins", "zh": "手机配对面板没有左右边距"}, {"en": "fixed, test added", "zh": "已修复，已加测试"}],
+        [{"en": "The /pair code and its label wrapped onto two lines", "zh": "/pair 代码及其标签折成两行"}, {"en": "fixed, test added", "zh": "已修复，已加测试"}],
+        [{"en": "No open/close arrow on “What happens when they run out”", "zh": "“用完后会怎样”没有展开箭头"}, {"en": "fixed", "zh": "已修复"}],
+        [{"en": "Callout titles ran into their text; mixed 账户/账号", "zh": "提示标题与正文连在一起；账户/账号混用"}, {"en": "fixed", "zh": "已修复"}],
+        [{"en": "Spacing and alignment (two places)", "zh": "间距与对齐（两处）"}, {"en": "fixed", "zh": "已修复"}],
+        [{"en": "Meter track almost invisible in light mode", "zh": "浅色模式下用量条底色几乎看不见"}, {"en": "fixed (contrast ≥ 3:1, tested)", "zh": "已修复（对比度 ≥ 3:1，有测试）"}],
+        [{"en": "Order and layout differed from the mockup", "zh": "顺序和布局与原型不同"}, {"en": "fixed, order tested", "zh": "已修复，顺序有测试"}],
+        [{"en": "Dark-mode sidebar Drive icon is dim (older, not LINE)", "zh": "深色侧栏的“云盘”图标偏暗（较早就有，与 LINE 无关）"}, {"en": "recorded, not changed", "zh": "已记录，未修改"}]
+      ]}},
+    {"id": "verified", "title": {"en": "What was verified and how", "zh": "验证了什么、如何验证"}, "component": "text", "data": {"bullets": [
+      {"en": "**Manager, merged tree (cd79adc):** `cargo test --all-targets` 530 pass; clippy 0 warnings; web app 577 of 577, lint and build pass; relay 28 of 28; report-site build and link check pass.", "zh": "**经理在合并后代码（cd79adc）上运行：**`cargo test --all-targets` 530 项通过；clippy 0 警告；网页应用 577/577，lint 与构建通过；中转 28/28；报告网站构建与链接检查通过。"},
+      {"en": "**Tester:** full browser suite 332 of 332 (18 files). The new checks for the marker, the sheet margins, the one-line code and the section order were run against the code from before the fix and all failed there, so they really catch these bugs. All 11 screenshots were looked at, light and dark, after the fix.", "zh": "**测试员：**完整浏览器套件 332/332（18 个文件）。针对标记、面板边距、代码单行和分组顺序的新检查在修复前的代码上全部失败，说明它们确实能发现这些 bug。修复后 11 张截图（浅色和深色）都逐张看过。"},
+      {"en": "**Not tested:** real LINE and Cloudflare (needs A-025); WebKit for the LINE screens (Chromium only).", "zh": "**未测试：**真实的 LINE 和 Cloudflare（需要 A-025）；LINE 界面未在 WebKit 上测试（只测了 Chromium）。"},
+      {"en": "**Wiki:** published, “GitHub wiki published (75139f3, from ec5225d)”; nothing changed since.", "zh": "**Wiki：**已发布，“GitHub wiki published (75139f3, from ec5225d)”；此后无变化。"}
+    ]}},
+    {"id": "decide", "title": {"en": "Needs your decision", "zh": "需要你决定"}, "component": "decisions", "data": {"ids": ["A-025", "A-024", "A-023", "A-014"]}},
+    {"id": "next", "title": {"en": "Release and what is next", "zh": "发布与下一步"}, "component": "text", "data": {"bullets": [
+      {"en": "**R-068 is blocked on A-025:** when your accounts are ready, the tester and I run the live checks with you and flip the LINE Setup page to “works”. The three LINE questions on the Decisions page (what keeps going near the limit, an 80 % warning, switching from Telegram) use the designer's defaults until you answer.", "zh": "**R-068 等待 A-025：**你的账号准备好后，测试员和我与你一起做实测，并把 LINE 设置页改为“可用”。决策页上的三个 LINE 问题（接近上限时哪些消息继续、80% 提醒、从 Telegram 切换）在你回答前使用设计师的默认值。"},
+      {"en": "**Release:** last tag v0.4.0 (released). Since then 3 requirements reached review or done (R-114, R-119 in review; R-117 done), short of the 5 my rule needs; A-023 asks for an early rc. Everything is local; `main` follows `agent/manager`.", "zh": "**发布：**最新标签 v0.4.0（已发布）。此后 3 项需求进入待验收或完成（R-114、R-119 待验收；R-117 完成），不到规则要求的 5 项；A-023 询问是否提前出候选版。一切都在本地；`main` 与 `agent/manager` 一致。"},
+      {"en": "**Team:** idle. No other requirement can move without you.", "zh": "**团队：**空闲。其余需求都需要你先回答才能推进。"}
+    ]}}
+  ]
+}
