@@ -172,7 +172,7 @@ describe('R-068: Administration, monthly LINE messages', () => {
     const block = appBlock(page, 'line')
     const y = async (loc: Locator) => (await loc.boundingBox())!.y
     const status = await y(block.locator('.cell-list').first())
-    const admins = await y(block.getByRole('heading', { name: t('en', 'ad.chat_admins') }))
+    const admins = await y(block.getByRole('heading', { name: t('en', 'ad.chat_admins', { app: 'LINE' }) }))
     const quota = await y(quotaCard(page))
     expect(status).toBeLessThan(quota)
     expect(quota).toBeLessThan(admins)
