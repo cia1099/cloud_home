@@ -1,0 +1,32 @@
+# Questions from the designer: LINE as chat provider (R-068)
+
+Design: `design/line-link-spec.md`, mockup `design/mockups/line-link/index.html`.
+
+## Q-R068-designer-1: When the 200 free LINE messages run low, which messages keep going?
+**Context:** LINE refuses every message once the free 200 a month are used, and a sign-in approval or a reset link that cannot be sent locks a person out of a new device. Reminders and sign-in alerts are nice to have; approvals and reset links are not.
+**Options:**
+1. Keep the last 20 messages for approvals and reset links: reminders and sign-in alerts pause at 180 used (default).
+2. Send everything until 200 and then stop (simpler, but a reminder can use up the last approval).
+3. Keep a bigger reserve (for example the last 40).
+**Default in use:** option 1. The Administration page and the heads-up message say so in plain words.
+**Blocking:** no
+**Status: open**
+
+## Q-R068-designer-2: Should administrators get a chat message when the quota passes 80 percent?
+**Context:** The Administration page shows the quota, but nobody opens it every week. One message to each paired administrator at 160 of 200 uses a few messages itself (one per administrator, once a month).
+**Options:**
+1. One heads-up message per administrator at 80 percent, once a month (default).
+2. Page only, no message (nothing extra is spent).
+3. A message at 80 percent and another when only the reserve is left.
+**Default in use:** option 1.
+**Blocking:** no
+**Status: open**
+
+## Q-R068-designer-3: What happens to existing Telegram links when a box switches to LINE?
+**Context:** One chat app per box. After the switch, every member's Telegram link no longer works, and members who turned on "Approve New Devices" can no longer approve new devices until they connect LINE, so new sign-ins would wait.
+**Options:**
+1. Keep "Approve New Devices" on (safe: a new device never gets in unapproved); Settings shows "Connect LINE" and the Administration page lists the people who still need to connect, with "Remove Chat Link" as the way out (default).
+2. Turn "Approve New Devices" off for everyone at the switch (nobody is locked out, but the protection is gone without the member choosing it).
+**Default in use:** option 1. The mockup does not yet draw the "people who still need to connect" list; it is a one-line gap for the backend and the Administration page.
+**Blocking:** no
+**Status: open**

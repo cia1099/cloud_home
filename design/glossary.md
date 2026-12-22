@@ -1562,3 +1562,144 @@ Source: `design/mockups/admin-update.html` (keys in its `K` table, prefixes `rg.
 | dl.r_conn | Connection lost | 连接中断 | 連線中斷 | |
 | dl.r_disk | Couldn’t write to the folder | 无法写入该文件夹 | 無法寫入該資料夾 | |
 | dl.saved / dl.wait / dl.failed | Saved / Waiting / Failed | 已保存 / 等待中 / 失败 | 已儲存 / 等待中 / 失敗 | row status words (screen readers) |
+
+## L. LINE chat provider (R-068)
+
+Generated from the strings in `design/mockups/line-link/index.html` (object `K`); the mockup is the source: change the string there, then update this table. Placeholders `{name}`, `{date}`, `{time}`, `{n}`, `{m}`, `{r}`, `{bot}`, `{id}`, `{provider}`, `{names}` are filled by the app. Keys ending `.line` or `.tg` are the provider variants of one string (the frontend picks by `provider` from `GET /me/chat`); every other key is provider-neutral once `LINE` / `Telegram` is passed as `{provider}`. Words reused from tables E and I keep their wording (Cancel, Try Again, Done, Copy, Approve New Devices 批准新设备 / 核准新裝置, Remove Chat Link 移除聊天连接 / 移除聊天連接).
+
+### L1. Terms
+
+| Term | English | 简体中文 | 繁體中文 (Taiwan) | Note |
+|---|---|---|---|---|
+| Official Account | Official Account | 官方账号 | 官方帳號 | LINE’s own name; Taiwan LINE writes 官方帳號 |
+| Friend (add) | Add as Friend | 添加好友 | 加入好友 | Taiwan LINE button is 加入; mainland 添加 |
+| Block | blocked | 屏蔽 | 封鎖 | LINE Taiwan: 封鎖 |
+| Token | access token | 访问令牌 | 存取權杖 | Taiwan: 權杖 (not 令牌); keep “Channel access token” in English where it names a console field |
+| Pair (administrator) | Pair | 配对 | 配對 | admin identity in the chat; Connect (連接) stays for members |
+| Agent noun | Official Account (LINE) / bot (Telegram) | 官方账号 / 机器人 | 官方帳號 / 機器人 | pick by provider |
+
+### L2. Strings
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| st.sec | Security | 安全 | 安全性 |
+| st.cell | Connect LINE | 连接 LINE | 連接 LINE |
+| st.cell_sub | Get reset links and sign-in alerts in a chat | 在聊天中接收重设链接和登录提醒 | 在聊天中接收重設連結與登入通知 |
+| st.cell_tg | Connect Telegram | 连接 Telegram | 連接 Telegram |
+| st.cell_tg_sub | Get reset links and sign-in alerts in a private chat | 在私聊中接收重设链接和登录提醒 | 在私人聊天中接收重設連結與登入通知 |
+| ln.title | Connect LINE | 连接 LINE | 連接 LINE |
+| ln.lead | Get password reset links and sign-in alerts in a chat with the Cloud Home Official Account. | 在与 Cloud Home 官方账号的聊天中接收重设密码链接和登录提醒。 | 在與 Cloud Home 官方帳號的聊天中接收重設密碼連結與登入通知。 |
+| ln.s1 | Add Cloud Home as a friend | 添加 Cloud Home 为好友 | 加入 Cloud Home 為好友 |
+| ln.s1_x | Scan the code with your phone camera. LINE opens the Official Account. Tap Add. | 用手机相机扫描二维码。LINE 会打开官方账号，点按“添加”。 | 用手機相機掃描 QR code。LINE 會開啟官方帳號，點一下「加入」。 |
+| ln.s1_x_ph | LINE opens the Official Account. Tap Add. | LINE 会打开官方账号，点按“添加”。 | LINE 會開啟官方帳號，點一下「加入」。 |
+| ln.s2 | Send the code in the chat | 在聊天中发送连接码 | 在聊天中傳送連接碼 |
+| ln.s2_x | Send just the code as a message. Upper or lower case both work. | 只发送连接码这一条消息，大小写均可。 | 只傳送連接碼這一則訊息，大小寫皆可。 |
+| ln.add | Add as Friend | 添加好友 | 加入好友 |
+| ln.added | Friend added | 已添加好友 | 已加入好友 |
+| ln.send | Send Code in LINE | 在 LINE 中发送连接码 | 在 LINE 中傳送連接碼 |
+| ln.send_hint | Opens the chat with the code filled in. Tap Send in LINE. | 打开聊天并填好连接码，在 LINE 中点按“发送”。 | 開啟聊天並填入連接碼，在 LINE 中點一下「傳送」。 |
+| ln.open_pc | Open LINE on This Computer | 在此电脑上打开 LINE | 在這台電腦上開啟 LINE |
+| ln.show_qr | Show QR Code for Another Device | 为另一台设备显示二维码 | 為另一台裝置顯示 QR code |
+| ln.qr_alt | QR code that opens the Cloud Home Official Account in LINE. The same link is behind Add as Friend. | 在 LINE 中打开 Cloud Home 官方账号的二维码，与“添加好友”按钮是同一个链接。 | 在 LINE 中開啟 Cloud Home 官方帳號的 QR code，與「加入好友」按鈕是同一個連結。 |
+| ln.cant | Can’t scan? | 无法扫描？ | 無法掃描？ |
+| ln.oa | Official Account | 官方账号 | 官方帳號 |
+| ln.oa_x | Search for this ID in LINE and add it, or open the link. | 在 LINE 中搜索这个 ID 并添加，或打开链接。 | 在 LINE 中搜尋這個 ID 並加入，或開啟連結。 |
+| ln.valid | Valid for {time} | 有效时间 {time} | 有效時間 {time} |
+| ln.newcode | Get New Code | 获取新连接码 | 取得新連接碼 |
+| ln.copy | Copy Code | 复制连接码 | 複製連接碼 |
+| ln.wait | Waiting for you to send the code in LINE… | 正在等待你在 LINE 中发送连接码… | 正在等待你在 LINE 中傳送連接碼… |
+| ln.one2one | Use the one-to-one chat. Groups and rooms are ignored. | 请使用一对一聊天，群组和多人聊天会被忽略。 | 請使用一對一聊天，群組與多人聊天室會被忽略。 |
+| ln.exp_t | This code has expired | 连接码已过期 | 連接碼已過期 |
+| ln.exp_x | A code works for 10 minutes and only once. Get a new one to try again. | 连接码有效期 10 分钟，且只能使用一次。请获取新的连接码重试。 | 連接碼有效 10 分鐘，且只能使用一次。請取得新的連接碼再試一次。 |
+| ln.ref_t | That chat is already connected to another account | 该聊天已连接到另一个账户 | 該聊天已連接到另一個帳號 |
+| ln.ref_x | A LINE account can belong to one Cloud Home account. Use a different LINE account, or disconnect it from the other account first. | 一个 LINE 账号只能属于一个 Cloud Home 账户。请换一个 LINE 账号，或先在另一个账户中断开连接。 | 一個 LINE 帳號只能屬於一個 Cloud Home 帳號。請換一個 LINE 帳號，或先在另一個帳號中中斷連接。 |
+| ln.on_t | Connected | 已连接 | 已連接 |
+| ln.chat_with | Chat with {bot} | 与 {bot} 的聊天 | 與 {bot} 的聊天 |
+| ln.since | Connected {date} | 连接于 {date} | 連接於 {date} |
+| ln.masked | Only part of the name is shown, to protect your privacy. | 出于隐私保护，只显示名称的一部分。 | 為保護你的隱私，只顯示名稱的一部分。 |
+| ln.b1 | A reset link if you forget your password | 忘记密码时收到重设链接 | 忘記密碼時收到重設連結 |
+| ln.b2 | An alert when a new device signs in | 新设备登录时收到提醒 | 有新裝置登入時收到通知 |
+| ln.b3 | Optional: new devices wait for your approval | 可选：新设备需经你批准才能登录 | 可選：新裝置須經你核准才能登入 |
+| ln.disc | Disconnect | 断开连接 | 中斷連接 |
+| ln.disc_t | Disconnect LINE? | 断开 LINE 连接？ | 中斷 LINE 連接？ |
+| ln.disc_x | You will stop getting reset links and sign-in alerts. “Approve New Devices” will be turned off. | 你将不再收到重设链接和登录提醒，“批准新设备”会被关闭。 | 你將不再收到重設連結與登入通知，「核准新裝置」會被關閉。 |
+| ln.disc_n | Cloud Home stays in your LINE friends. You can remove it there yourself. | Cloud Home 仍会留在你的 LINE 好友列表中，你可以自行在 LINE 中删除。 | Cloud Home 仍會留在你的 LINE 好友名單中，你可以自行在 LINE 中刪除。 |
+| ln.toast_off | LINE disconnected | 已断开 LINE 连接 | 已中斷 LINE 連接 |
+| ln.off_t | Chat is not set up | 聊天尚未设置 | 聊天尚未設定 |
+| ln.off_x | The owner of this Cloud Home needs to set up the LINE Official Account before accounts can connect. Ask them to do it; nothing is needed from you. | 需要由这台 Cloud Home 的所有者先设置 LINE 官方账号，账户才能连接。请告诉他们，你这边无需任何操作。 | 需要由這台 Cloud Home 的擁有者先設定 LINE 官方帳號，帳號才能連接。請告訴他們，你這邊無需任何操作。 |
+| ln.err | Couldn’t load the chat link | 无法载入聊天连接 | 無法載入聊天連接 |
+| ln.open_line | Open LINE | 打开 LINE | 開啟 LINE |
+| nt.unr_t | Cloud Home can’t reach you in {provider} | Cloud Home 无法在 {provider} 中联系你 | Cloud Home 無法在 {provider} 中聯絡你 |
+| nt.unr_x.line | You may have blocked or removed the Official Account. Add it again or unblock it, then send it any message. This notice goes away by itself. | 你可能已屏蔽或删除了该官方账号。请重新添加或解除屏蔽，然后向它发送任意消息。此提示会自动消失。 | 你可能已封鎖或刪除了該官方帳號。請重新加入或解除封鎖，然後傳送任何訊息給它。此提示會自動消失。 |
+| nt.unr_x.tg | You may have blocked the bot. Open it and tap Start, or reconnect. This notice goes away by itself. | 你可能已屏蔽了该机器人。请打开它并点按“开始”，或重新连接。此提示会自动消失。 | 你可能已封鎖了該機器人。請開啟它並點一下「開始」，或重新連接。此提示會自動消失。 |
+| nt.unr_x2 | “Approve New Devices” is on, so new devices can’t sign in until this is fixed. | “批准新设备”已开启，在此问题解决前，新设备无法登录。 | 「核准新裝置」已開啟，在此問題解決前，新裝置無法登入。 |
+| nt.pause_t | Chat is paused | 聊天已暂停 | 聊天已暫停 |
+| nt.pause_x | Cloud Home can’t send {provider} messages right now. Your administrator can see why on the Administration page. Nothing is needed from you. | Cloud Home 暂时无法发送 {provider} 消息。管理员可在“管理”页面查看原因，你无需做任何事。 | Cloud Home 暫時無法傳送 {provider} 訊息。管理員可在「管理」頁面查看原因，你無需做任何事。 |
+| nt.cred_t.line | LINE rejected the access token | LINE 拒绝了访问令牌 | LINE 拒絕了存取權杖 |
+| nt.cred_t.tg | Telegram rejected the bot token | Telegram 拒绝了机器人令牌 | Telegram 拒絕了機器人權杖 |
+| nt.cred_x | Chat is paused. Cloud Home checks again every 15 minutes and resumes by itself once it works. | 聊天已暂停。Cloud Home 每 15 分钟重新检查一次，恢复正常后会自动继续。 | 聊天已暫停。Cloud Home 每 15 分鐘重新檢查一次，恢復正常後會自動繼續。 |
+| nt.cred_fix.line | Issue a new channel access token in the LINE Developers Console and enter it in Cloud Home’s settings. | 请在 LINE Developers Console 中重新签发 Channel access token，并填入 Cloud Home 的设置。 | 請在 LINE Developers Console 重新發行 Channel access token，並填入 Cloud Home 的設定。 |
+| nt.cred_fix.tg | Create a new token with BotFather and enter it in Cloud Home’s settings. | 请通过 BotFather 创建新的令牌，并填入 Cloud Home 的设置。 | 請透過 BotFather 建立新的權杖，並填入 Cloud Home 的設定。 |
+| nt.checked | Last checked {time} | 上次检查 {time} | 上次檢查 {time} |
+| nt.check_now | Check Now | 立即检查 | 立即檢查 |
+| nt.help | Open Setup Help | 打开设置帮助 | 開啟設定說明 |
+| nt.unra_t | Some chats can’t be reached | 有些聊天无法送达 | 有些聊天無法送達 |
+| nt.unra_x.line | {names} blocked or removed the Official Account, so nothing is sent to them. It clears when they message it again. | {names} 已屏蔽或删除官方账号，因此不会向其发送任何消息。对方再次向它发送消息后会自动恢复。 | {names} 已封鎖或刪除官方帳號，因此不會傳送任何訊息給對方。對方再次傳送訊息給它後會自動恢復。 |
+| nt.unra_x.tg | {names} blocked the bot, so nothing is sent to them. It clears when they message the bot again. | {names} 已屏蔽机器人，因此不会向其发送任何消息。对方再次向机器人发送消息后会自动恢复。 | {names} 已封鎖機器人，因此不會傳送任何訊息給對方。對方再次傳送訊息給機器人後會自動恢復。 |
+| nt.chip_unr | Can’t reach | 无法送达 | 無法送達 |
+| ad.title | Administration | 管理 | 管理 |
+| ad.chat | Chat | 聊天 | 聊天 |
+| ad.app_sub.line | Official Account {id} | 官方账号 {id} | 官方帳號 {id} |
+| ad.app_sub.tg | Bot {id} | 机器人 {id} | 機器人 {id} |
+| ad.ok | Working | 运行正常 | 運作正常 |
+| ad.paused | Paused | 已暂停 | 已暫停 |
+| ad.members | Members connected | 已连接的成员 | 已連接的成員 |
+| ad.members_v | {n} of {m} | {n} / {m} | {n} / {m} |
+| ad.admins | Administrators in chat | 聊天中的管理员 | 聊天中的管理員 |
+| ad.admins_x | Administrators get approval requests and new-account alerts here. | 管理员会在这里收到批准请求和新账户提醒。 | 管理員會在這裡收到核准要求與新帳號通知。 |
+| ad.pair | Pair an Administrator | 配对管理员 | 配對管理員 |
+| ad.pair_s | One-time code, valid for 10 minutes | 一次性配对码，10 分钟内有效 | 一次性配對碼，10 分鐘內有效 |
+| ad.unpair | Unpair | 取消配对 | 取消配對 |
+| ad.unpair_t | Unpair {name}? | 取消配对 {name}？ | 取消配對 {name}？ |
+| ad.unpair_x | {name} stops getting approval requests in {provider}. They can be paired again with a new code. | {name} 将不再在 {provider} 中收到批准请求，之后可用新的配对码重新配对。 | {name} 將不再於 {provider} 收到核准要求，之後可用新的配對碼重新配對。 |
+| ad.toast_unpair | {name} unpaired | 已取消配对 {name} | 已取消配對 {name} |
+| ad.toast_pair | {name} is paired | 已配对 {name} | 已配對 {name} |
+| pd.lead | The person who will approve does this once, on their phone. | 将要负责批准的人在自己的手机上操作一次。 | 將負責核准的人在自己的手機上操作一次。 |
+| pd.s1 | Add Cloud Home as a friend in LINE. | 在 LINE 中添加 Cloud Home 为好友。 | 在 LINE 中加入 Cloud Home 為好友。 |
+| pd.s2 | Send this message in the chat. | 在聊天中发送这条消息。 | 在聊天中傳送這則訊息。 |
+| pd.send | Send Pairing Message in LINE | 在 LINE 中发送配对消息 | 在 LINE 中傳送配對訊息 |
+| pd.wait | Waiting for the message… | 正在等待消息… | 正在等待訊息… |
+| pd.only | Only the person who sends the code is paired. Anyone else who writes to the account is ignored. | 只有发送此配对码的人会被配对，其他人发来的消息都会被忽略。 | 只有傳送此配對碼的人會被配對，其他人傳來的訊息都會被忽略。 |
+| pd.copy | Copy Message | 复制消息 | 複製訊息 |
+| pd.close | Done | 完成 | 完成 |
+| q.title | Monthly LINE Messages | 每月 LINE 消息额度 | 每月 LINE 訊息額度 |
+| q.used | {n} of {m} used | 已用 {n} / {m} 条 | 已使用 {n} / {m} 則 |
+| q.left | {n} left | 剩余 {n} 条 | 剩餘 {n} 則 |
+| q.resets | Resets on {date} | 将于 {date} 重置 | 將於 {date} 重置 |
+| q.free | The free LINE plan includes {m} messages a month. Cloud Home’s answers to a message someone sends it don’t count. | LINE 免费方案每月包含 {m} 条消息。Cloud Home 回复他人发来的消息不计入。 | LINE 免費方案每月包含 {m} 則訊息。Cloud Home 回覆他人傳來的訊息不計入。 |
+| q.chip_ok | Enough left | 余量充足 | 額度充足 |
+| q.chip_warn | Running low | 即将用完 | 即將用完 |
+| q.chip_out | Used up | 已用完 | 已用完 |
+| q.chip_unk | Unknown | 未知 | 未知 |
+| q.warn_t | Running low on LINE messages | LINE 消息额度即将用完 | LINE 訊息額度即將用完 |
+| q.warn_x | {n} of {m} used. At {r}, Cloud Home pauses reminders and sign-in alerts to keep the last messages for approvals and reset links. | 已用 {n} / {m} 条。为把最后的消息留给批准请求和重设链接，Cloud Home 会在用到 {r} 条时暂停提醒和登录提醒。 | 已使用 {n} / {m} 則。為了把最後的訊息留給核准要求與重設連結，Cloud Home 會在用到 {r} 則時暫停提醒與登入通知。 |
+| q.out_t | No LINE messages left this month | 本月的 LINE 消息已用完 | 本月的 LINE 訊息已用完 |
+| q.out_x | LINE delivers nothing more until {date}. Approval requests and reset links can’t be sent, so new devices that need approval can’t sign in. People already signed in are not affected. | 在 {date} 之前，LINE 不会再送达消息。批准请求和重设链接无法发送，需要批准的新设备将无法登录，已登录的人不受影响。 | 在 {date} 之前，LINE 不會再送出訊息。核准要求與重設連結無法傳送，需要核准的新裝置將無法登入，已登入的人不受影響。 |
+| q.what | What happens when they run out | 用完之后会怎样 | 用完之後會如何 |
+| q.b0 | At {n} used, administrators in chat get one message. | 用到 {n} 条时，聊天中的管理员会收到一条消息。 | 用到 {n} 則時，聊天中的管理員會收到一則訊息。 |
+| q.b1 | At {r} used, reminders and sign-in alerts pause. Approval requests and reset links keep going. | 用到 {r} 条时，提醒和登录提醒暂停，批准请求和重设链接继续发送。 | 用到 {r} 則時，提醒與登入通知暫停，核准要求與重設連結繼續傳送。 |
+| q.b2 | At {m} used, nothing more is sent until {date}. | 用到 {m} 条时，在 {date} 之前不再发送任何消息。 | 用到 {m} 則時，在 {date} 之前不再傳送任何訊息。 |
+| q.b3 | If someone is locked out, use Remove Chat Link on their account. A paid LINE plan raises the limit. | 如有人无法登录，请在其账户上使用“移除聊天连接”。付费的 LINE 方案可提高上限。 | 如有人無法登入，請在其帳號上使用「移除聊天連接」。付費的 LINE 方案可提高上限。 |
+| q.unk_t | LINE usage unavailable | 无法读取 LINE 用量 | 無法讀取 LINE 用量 |
+| q.unk_x | Cloud Home couldn’t read this month’s count from LINE. It tries again every hour. Sending is not affected. | Cloud Home 无法从 LINE 读取本月用量，会每小时重试一次，发送不受影响。 | Cloud Home 無法從 LINE 讀取本月用量，會每小時重試一次，傳送不受影響。 |
+| q.unl_x | Your LINE plan has no cap on messages. {n} sent this month. | 你的 LINE 方案没有消息上限，本月已发送 {n} 条。 | 你的 LINE 方案沒有訊息上限，本月已傳送 {n} 則。 |
+| q.unl_t | No monthly limit | 每月无上限 | 每月無上限 |
+| q.upd | Updated {time} | 更新于 {time} | 更新於 {time} |
+| b.linked | Connected. This chat is now linked to {name} on Cloud Home. I will send reset links and sign-in alerts here. | 已连接。此聊天已关联到 Cloud Home 上的 {name}，重设链接和登录提醒会发到这里。 | 已連接。此聊天已連結到 Cloud Home 上的 {name}，重設連結與登入通知會傳到這裡。 |
+| b.paired | Paired. You are now an administrator for Cloud Home. I will send approval requests here. | 配对成功。你现在是 Cloud Home 的管理员，批准请求会发到这里。 | 配對成功。你現在是 Cloud Home 的管理員，核准要求會傳到這裡。 |
+| b.bad | That code didn’t work. It may have expired. Get a new one in Settings. | 这个连接码无效，可能已过期。请在“设置”中获取新的连接码。 | 這組連接碼無效，可能已過期。請在「設定」中取得新的連接碼。 |
+| b.quota | Cloud Home has used {n} of {m} LINE messages this month. At {r}, reminders and sign-in alerts pause. Approvals and reset links keep working. The count resets on {date}. | Cloud Home 本月已用 {n} / {m} 条 LINE 消息。用到 {r} 条时，提醒和登录提醒会暂停，批准请求和重设链接照常发送。额度将于 {date} 重置。 | Cloud Home 本月已使用 {n} / {m} 則 LINE 訊息。用到 {r} 則時，提醒與登入通知會暫停，核准要求與重設連結照常傳送。額度將於 {date} 重置。 |
+| b.cap1 | Member connects the chat | 成员连接聊天 | 成員連接聊天 |
+| b.cap2 | Administrator pairing | 管理员配对 | 管理員配對 |
+| b.cap3 | Quota heads-up (sent to administrators) | 额度提醒（发给管理员） | 額度提醒（傳給管理員） |
+| b.title | Chat messages | 聊天消息 | 聊天訊息 |
