@@ -8,15 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **LINE relay (R-068).** `relay/line/` is the small Cloudflare Worker + D1 database that receives LINE's webhook
+  (checks `X-Line-Signature`, drops redelivered events, answers at once), keeps the events until the box acknowledges
+  them with its cursor (or 24 hours pass) and serves the box's long poll. You deploy it once on your own Cloudflare
+  account (free plans; steps in `relay/line/README.md`); the channel secret and box key live only in Worker secrets.
+  Its tests run locally with `bun run test` and share an event fixture with the box's Rust tests.
 - **LINE as a chat provider, backend first (R-068).** `CHAT_PROVIDER=line` makes LINE the box's one chat app (Telegram is
   unchanged; there is no fan-out). The box polls a small relay outbound for LINE events (the relay contract is in
-  `spec/admin_chat.md`; the relay itself comes next) and sends straight to the LINE Messaging API: pairing with `/pair`,
+  `spec/admin_chat.md`) and sends straight to the LINE Messaging API: pairing with `/pair`,
   member links (add the account, then send the code as a message), Approve / Reject buttons, reminders, alerts and reset
   links all work through the same chat core. LINE cannot edit a sent message, so after a decision the box sends a
   follow-up instead. A rejected channel access token or relay key is "credentials rejected" and a blocked or unfriended
   person is "unreachable" (R-119). New keys: `CHAT_LINE_RELAY_URL`, `CHAT_LINE_RELAY_KEY` (`CHAT_BOT_TOKEN` carries the
   LINE channel access token). API additions: `POST /me/chat/link` gets `provider` and `friend_link`, `GET /me/chat`
-  gets `provider`. The monthly message quota warning and the relay Worker are separate follow-ups.
+  gets `provider`. The monthly message quota warning is a separate follow-up.
 - **Quiet, self-healing chat errors for every chat provider (R-119).** Chat providers now report what kind of failure
   happened and the chat core reacts to the kind. A rejected bot token (Telegram 401) logs one error, shows
   `credentials_rejected` on the admin Chat page, stops polling, re-checks the credentials every 15 minutes and pauses the

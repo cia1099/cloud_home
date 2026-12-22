@@ -1,0 +1,22 @@
+name = "cloud-home-line-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# 自定义域名在 Cloudflare 控制台（Workers & Pages -> 本 Worker -> Settings -> Domains）里绑定，
+# 或在这里取消注释并填入自己的域名：
+# routes = [{ pattern = "line.<your-domain>", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cloud-home-line-relay"
+# `wrangler d1 create cloud-home-line-relay` 打印的 id，填在这里（不要提交真实 id 以外的任何账号信息）。
+database_id = "<your-d1-database-id>"
+migrations_dir = "migrations"
+
+# 每小时清一次超过 24 小时仍未确认的事件。
+[triggers]
+crons = ["17 * * * *"]
+
+# 密钥不写在这里，用 `wrangler secret put` 设置：
+#   LINE_CHANNEL_SECRET  LINE 控制台里的 Channel secret（验 X-Line-Signature）
+#   BOX_KEY              盒子轮询用的密钥，与盒子 .env 的 CHAT_LINE_RELAY_KEY 相同
