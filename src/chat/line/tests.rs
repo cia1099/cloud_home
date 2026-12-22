@@ -82,7 +82,7 @@ impl FaultInjector for Fake {
 }
 
 /// 记一次调用并按注入的故障返回 LINE / 中继风格的失败响应。
-fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Result<(), Response> {
+fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Option<Response> {
     let want = if relay { RELAY_KEY } else { TOKEN };
     let ok = headers
         .get("authorization")
@@ -91,45 +91,45 @@ fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Result<(), Response> {
     let mut g = f.0.lock().unwrap();
     g.calls += 1;
     if !ok {
-        return Err((
+        return Some((
             StatusCode::UNAUTHORIZED,
             Json(json!({"message":"Authentication failed"})),
         )
             .into_response());
     }
     match g.fault {
-        Some(ErrorKind::CredentialsRejected) => Err((
+        Some(ErrorKind::CredentialsRejected) => Some((
             StatusCode::UNAUTHORIZED,
             Json(json!({"message":"Authentication failed due to the following reason: invalid token"})),
         )
             .into_response()),
-        Some(ErrorKind::Temporary { retry_after: Some(d) }) => Err((
+        Some(ErrorKind::Temporary { retry_after: Some(d) }) => Some((
             StatusCode::TOO_MANY_REQUESTS,
             [("retry-after", d.as_secs().to_string())],
             Json(json!({"message":"rate limit"})),
         )
             .into_response()),
-        Some(_) => Err((StatusCode::SERVICE_UNAVAILABLE, Json(json!({"message":"down"}))).into_response()),
-        None => Ok(()),
+        Some(_) => Some((StatusCode::SERVICE_UNAVAILABLE, Json(json!({"message":"down"}))).into_response()),
+        None => None,
     }
 }
 
 async fn info(State(f): State<Fake>, h: HeaderMap) -> Response {
-    if let Err(r) = enter(&f, &h, false) {
+    if let Some(r) = enter(&f, &h, false) {
         return r;
     }
     Json(json!({"userId":"Ubot","basicId":"@cloudhome","displayName":"Cloud Home"})).into_response()
 }
 
 async fn profile(State(f): State<Fake>, h: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = enter(&f, &h, false) {
+    if let Some(r) = enter(&f, &h, false) {
         return r;
     }
     Json(json!({"displayName": format!("Name-{id}")})).into_response()
 }
 
 async fn push(State(f): State<Fake>, h: HeaderMap, Json(body): Json<Value>) -> Response {
-    if let Err(r) = enter(&f, &h, false) {
+    if let Some(r) = enter(&f, &h, false) {
         return r;
     }
     let to = body["to"].as_str().unwrap_or_default().to_string();
@@ -151,7 +151,7 @@ async fn updates(
     h: HeaderMap,
     Query(q): Query<std::collections::HashMap<String, String>>,
 ) -> Response {
-    if let Err(r) = enter(&f, &h, true) {
+    if let Some(r) = enter(&f, &h, true) {
         return r;
     }
     let after: u64 = q["after"].parse().unwrap_or(0);
