@@ -127,7 +127,7 @@ cloud_home/
     │   ├── public.rs     # /public/shares/:token（无 auth）
     │   ├── system.rs     # /system/address（本机在家庭网络里的地址，成员可见，R-118）
     │   └── drives.rs     # /drives
-    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、pairing、member_link、devices、methods、reset、outbox、dispatch、admin_ops、text
+    ├── chat/             # 管理员聊天集成：provider(trait+Fake)、telegram、line、pairing、member_link、devices、methods、reset、outbox、dispatch、admin_ops、text
     ├── services/
     │   ├── file_service.rs   # 文件业务逻辑（上传/下载/移动）
     │   ├── user_service.rs   # 用户与身份（凭证/标识）、账户软删除与还原
@@ -387,7 +387,7 @@ Base URL: `http://localhost:8080/api/v1`
 `member_link_codes`（只存哈希，10 分钟、单次，随账户级联删除）。机器人只在**私聊**里认 `/start <code>`
 （群聊一律忽略），码错 / 过期 / 已用 / 聊天已被绑定都回一句简短拒绝（错码限流与管理员配对共用同一组计数，
 超限后沉默）。绑定**不授予管理权限**：授权只查 `admin_chat_identities`。机器人用户名由 Telegram `getMe`
-取得（只取一次）。设计见 `spec/admin_chat.md` §13。
+取得（只取一次）；LINE 的 basic id 由 `/v2/bot/info` 取得，发码是普通文字消息（`spec/admin_chat.md` §18）。设计见 `spec/admin_chat.md` §13。
 
 找回密码（R-092，迁移 `…0019_add_password_reset.sql`，`chat/reset.rs`）：`password_reset_tokens`（令牌只存 SHA-256 哈希，
 自助与管理员代发都是 15 分钟（R-103），单次，每账户同时只有一个有效令牌，随账户级联删除）。重置成功后结束该账户的
@@ -451,7 +451,7 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | POST   | /me/identifier/verify/request  | JWT | 向自己已登记的标识发送验证码 |
 | POST   | /me/identifier/verify          | JWT | 提交验证码，置 `verified_at` |
 | POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{bot_username, code, link, expires_at}`，`link` = `https://t.me/<bot>?start=<code>`；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
-| GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at, unreachable}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null`；`unreachable` = 提供方告知该聊天收不到消息（R-119），未绑定为 false |
+| GET    | /me/chat                       | JWT | `{provider, configured, linked, chat_name, linked_at, unreachable}`（`provider` = `none`\|`telegram`\|`line`）；`chat_name` 脱敏（如 `A***`），未绑定为 `null`；`unreachable` = 提供方告知该聊天收不到消息（R-119），未绑定为 false |
 | DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，同时关闭「新设备需批准」，幂等，返回 `{ok:true}` |
 | POST   | /me/chat/unlinked-notice/dismiss | JWT | 关掉「管理员解除了你的聊天绑定」提示（`UserResponse.chat_unlinked_by_admin` 变 false，幂等）；重新绑定聊天也会清除（R-103） |
 | GET    | /me/sessions                   | JWT | 当前有效的会话，最近活跃的在前：`{items:[{id, device_label, device_kind, ip, auth_method, created_at, last_seen_at, is_current, is_new}]}` |
@@ -1438,9 +1438,11 @@ REGISTER_RATE_PER_IP_PER_HOUR=5
 PENDING_MAX=20
 PENDING_EXPIRE_DAYS=14
 
-# 管理员聊天集成（spec/admin_chat.md）：none（默认）| telegram
+# 管理员聊天集成（spec/admin_chat.md）：none（默认）| telegram | line（一台盒子只接一个聊天应用）
 CHAT_PROVIDER=none
-CHAT_BOT_TOKEN=              # 密钥；Config 的 Debug 脱敏，绝不写日志
+CHAT_BOT_TOKEN=              # Telegram 机器人令牌 / LINE channel access token；密钥；Config 的 Debug 脱敏，绝不写日志
+# CHAT_LINE_RELAY_URL=       # 仅 line：长轮询中继（relay/line/）的地址
+# CHAT_LINE_RELAY_KEY=       # 仅 line：盒子访问中继的密钥；同样脱敏
 CHAT_LANGUAGE=en             # en | zh-Hans | zh-Hant
 CHAT_MASK_IDENTIFIERS=true
 # 系统告警（R-065）：各类告警独立开关，默认全开；只发给已配对的管理员。

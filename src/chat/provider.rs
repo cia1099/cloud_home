@@ -105,14 +105,26 @@ pub enum Update {
     },
 }
 
+/// 提供方给成员绑定页的链接。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberLinks {
+    /// 机器人 / 官方账号的用户名（不含 `@`）。
+    pub bot_username: String,
+    /// 主按钮 / 二维码用的链接：Telegram 是带码的 `start` 深链；LINE 是预填绑定码的发消息链接。
+    pub link: String,
+    /// 需要先加好友的提供方（LINE）给出加好友链接；Telegram 没有这一步，为 None。
+    pub friend_link: Option<String>,
+}
+
 pub trait ChatProvider: Send + Sync {
     fn send<'a>(&'a self, chat: &'a str, msg: &'a Message) -> BoxFut<'a, MessageRef>;
     /// 编辑已发出的消息；`msg.buttons` 为空即移除按钮。
+    /// 不能编辑消息的提供方（LINE）改为在同一会话里发一条跟进消息，核心不需要知道区别。
     fn edit<'a>(&'a self, target: &'a MessageRef, msg: &'a Message) -> BoxFut<'a, ()>;
     /// 应答一次按钮点击（让客户端结束「加载中」状态）。
     fn ack_button<'a>(&'a self, ack: &'a str) -> BoxFut<'a, ()>;
-    /// 机器人的用户名（不含 `@`），用于拼深链。
-    fn bot_username(&self) -> BoxFut<'_, String>;
+    /// 成员绑定用的深链（见 `MemberLinks`）；`code` 是刚签发的一次性绑定码。
+    fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks>;
     /// 向提供方核对凭据（不走缓存）；凭据被拒时返回 `ErrorKind::CredentialsRejected`。
     fn check_credentials(&self) -> BoxFut<'_, ()>;
     /// 拉取新的更新（长轮询实现会阻塞到有更新或超时，超时返回空列表）。
@@ -253,10 +265,14 @@ mod fake {
             })
         }
 
-        fn bot_username(&self) -> BoxFut<'_, String> {
+        fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks> {
             Box::pin(async move {
                 self.0.lock().unwrap().enter()?;
-                Ok("fake_bot".to_string())
+                Ok(MemberLinks {
+                    bot_username: "fake_bot".into(),
+                    link: format!("https://t.me/fake_bot?start={code}"),
+                    friend_link: None,
+                })
             })
         }
 

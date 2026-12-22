@@ -56,6 +56,7 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
     let chat = ChatConfig {
         provider: ChatProviderKind::None,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: crate::config::AlertConfig::default(),

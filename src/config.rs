@@ -18,6 +18,8 @@ pub enum ChatProviderKind {
     /// 不接聊天：审批只走 `/admin/*` 端点。
     None,
     Telegram,
+    /// LINE 官方账号：经本仓库的长轮询中继收事件（`relay/line/`），直接调 LINE Messaging API 发消息。
+    Line,
 }
 
 impl ChatProviderKind {
@@ -26,6 +28,7 @@ impl ChatProviderKind {
         match self {
             Self::None => "none",
             Self::Telegram => "telegram",
+            Self::Line => "line",
         }
     }
 }
@@ -37,7 +40,8 @@ impl std::str::FromStr for ChatProviderKind {
         match s.trim().to_ascii_lowercase().as_str() {
             "none" => Ok(Self::None),
             "telegram" => Ok(Self::Telegram),
-            other => anyhow::bail!("CHAT_PROVIDER 只能是 none|telegram，收到 {other:?}"),
+            "line" => Ok(Self::Line),
+            other => anyhow::bail!("CHAT_PROVIDER 只能是 none|telegram|line，收到 {other:?}"),
         }
     }
 }
@@ -177,11 +181,30 @@ impl FirebaseConfig {
     }
 }
 
+/// LINE 长轮询中继（`relay/line/`）的地址与盒子密钥。密钥是机密：`Debug` 脱敏，且绝不写日志。
+#[derive(Clone)]
+pub struct RelayConfig {
+    pub url: String,
+    pub key: String,
+}
+
+impl std::fmt::Debug for RelayConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RelayConfig")
+            .field("url", &self.url)
+            .field("key", &"<redacted>")
+            .finish()
+    }
+}
+
 /// 聊天集成配置。机器人令牌是密钥：`Debug` 脱敏，且绝不写日志。
 #[derive(Clone)]
 pub struct ChatConfig {
     pub provider: ChatProviderKind,
+    /// Telegram 机器人令牌 / LINE channel access token（`CHAT_BOT_TOKEN`，按 `provider` 解释）。
     pub bot_token: Option<String>,
+    /// 仅 `line`：中继地址与盒子密钥。
+    pub relay: Option<RelayConfig>,
     pub language: ChatLanguage,
     /// 发给聊天提供方的邮箱 / 手机号是否打码（默认是）。
     pub mask_identifiers: bool,
@@ -193,6 +216,7 @@ impl std::fmt::Debug for ChatConfig {
         f.debug_struct("ChatConfig")
             .field("provider", &self.provider)
             .field("bot_token", &self.bot_token.as_ref().map(|_| "<redacted>"))
+            .field("relay", &self.relay)
             .field("language", &self.language)
             .field("mask_identifiers", &self.mask_identifiers)
             .field("alerts", &self.alerts)
@@ -210,9 +234,34 @@ impl ChatConfig {
         if provider == ChatProviderKind::Telegram && bot_token.is_none() {
             anyhow::bail!("CHAT_PROVIDER=telegram 需要设置 CHAT_BOT_TOKEN");
         }
+        let relay = if provider == ChatProviderKind::Line {
+            let get = |k: &str| {
+                std::env::var(k)
+                    .ok()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+            };
+            let (Some(_), Some(url), Some(key)) = (
+                bot_token.as_ref(),
+                get("CHAT_LINE_RELAY_URL"),
+                get("CHAT_LINE_RELAY_KEY"),
+            ) else {
+                anyhow::bail!(
+                    "CHAT_PROVIDER=line 需要设置 CHAT_BOT_TOKEN（LINE channel access token）、\
+                     CHAT_LINE_RELAY_URL 与 CHAT_LINE_RELAY_KEY"
+                );
+            };
+            Some(RelayConfig {
+                url: url.trim_end_matches('/').to_string(),
+                key,
+            })
+        } else {
+            None
+        };
         Ok(Self {
             provider,
             bot_token,
+            relay,
             language: env_or("CHAT_LANGUAGE", "en").parse()?,
             mask_identifiers: env_parse("CHAT_MASK_IDENTIFIERS", true)?,
             alerts: AlertConfig::from_env()?,
@@ -424,12 +473,17 @@ mod tests {
         let cfg = ChatConfig {
             provider: ChatProviderKind::Telegram,
             bot_token: Some("123456:SECRET-TOKEN".into()),
+            relay: Some(RelayConfig {
+                url: "https://relay.example".into(),
+                key: "RELAY-SECRET".into(),
+            }),
             language: ChatLanguage::En,
             mask_identifiers: true,
             alerts: AlertConfig::default(),
         };
         let shown = format!("{cfg:?}");
         assert!(!shown.contains("SECRET-TOKEN"), "{shown}");
+        assert!(!shown.contains("RELAY-SECRET"), "{shown}");
         assert!(shown.contains("<redacted>"));
     }
 
@@ -439,7 +493,11 @@ mod tests {
             "telegram".parse::<ChatProviderKind>().unwrap(),
             ChatProviderKind::Telegram
         );
-        assert!("line".parse::<ChatProviderKind>().is_err());
+        assert_eq!(
+            "LINE".parse::<ChatProviderKind>().unwrap(),
+            ChatProviderKind::Line
+        );
+        assert!("signal".parse::<ChatProviderKind>().is_err());
         assert_eq!(
             "zh-Hant".parse::<ChatLanguage>().unwrap(),
             ChatLanguage::ZhHant

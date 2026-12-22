@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::provider::{
-    BoxFut, ChatError, ChatProvider, ErrorKind, Message, MessageRef, Sender, Update,
+    BoxFut, ChatError, ChatProvider, ErrorKind, MemberLinks, Message, MessageRef, Sender, Update,
 };
 
 const API: &str = "https://api.telegram.org";
@@ -31,14 +31,8 @@ pub struct TelegramProvider {
 
 impl TelegramProvider {
     pub fn new(token: &str) -> anyhow::Result<Self> {
-        // reqwest 用 rustls-no-provider：这里显式装 ring。已装过则忽略。
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let http = reqwest::Client::builder()
-            .user_agent(format!("cloud_home/{}", crate::version::VERSION))
-            .connect_timeout(Duration::from_secs(15))
-            .build()?;
         Ok(Self {
-            http,
+            http: super::http_client()?,
             base: format!("{API}/bot{token}"),
             offset: Mutex::new(0),
             username: Mutex::new(None),
@@ -107,6 +101,15 @@ fn classify(status: u16, description: Option<&str>, retry_after: Option<u64>) ->
     }
 }
 
+/// Telegram 深链自带绑定码：点开即在聊天里发出 `/start <code>`，没有「先加好友」这一步。
+fn start_links(bot_username: String, code: &str) -> MemberLinks {
+    MemberLinks {
+        link: format!("https://t.me/{bot_username}?start={code}"),
+        bot_username,
+        friend_link: None,
+    }
+}
+
 const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// inline keyboard：一行按钮；空列表即移除键盘。
@@ -160,17 +163,18 @@ impl ChatProvider for TelegramProvider {
         })
     }
 
-    fn bot_username(&self) -> BoxFut<'_, String> {
+    fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks> {
         Box::pin(async move {
-            if let Some(name) = self.username.lock().unwrap().clone() {
-                return Ok(name);
+            let cached = self.username.lock().unwrap().clone();
+            if let Some(name) = cached {
+                return Ok(start_links(name, code));
             }
             let me: RawMe = self.call("getMe", json!({}), CALL_TIMEOUT).await?;
             let name = me
                 .username
                 .ok_or_else(|| ChatError::temporary("telegram getMe: 机器人没有用户名"))?;
             *self.username.lock().unwrap() = Some(name.clone());
-            Ok(name)
+            Ok(start_links(name, code))
         })
     }
 
@@ -303,7 +307,7 @@ impl RawUpdate {
 }
 
 /// `/pair@MyBot  ABCD` → `("pair", "ABCD")`；不是指令返回 None。
-fn parse_command(text: &str) -> Option<(String, String)> {
+pub(super) fn parse_command(text: &str) -> Option<(String, String)> {
     let rest = text.trim().strip_prefix('/')?;
     let (head, args) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
     let name = head.split('@').next().unwrap_or("").to_ascii_lowercase();

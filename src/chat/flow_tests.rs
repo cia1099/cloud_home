@@ -76,6 +76,7 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
         chat: ChatConfig {
             provider: ChatProviderKind::None,
             bot_token: None,
+            relay: None,
             language: ChatLanguage::En,
             mask_identifiers: true,
             alerts: AlertConfig::default(),
@@ -117,6 +118,7 @@ async fn harness_with(alerts: AlertConfig, managed: bool) -> H {
     let cfg = ChatConfig {
         provider: ChatProviderKind::Telegram,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts,
@@ -635,6 +637,7 @@ async fn pairing_is_unavailable_when_provider_is_none() {
     let cfg = ChatConfig {
         provider: ChatProviderKind::None,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: AlertConfig::default(),
@@ -679,6 +682,7 @@ async fn unmasked_when_configured() {
     let cfg = ChatConfig {
         provider: ChatProviderKind::Telegram,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::ZhHans,
         mask_identifiers: false,
         alerts: AlertConfig::default(),
@@ -1568,6 +1572,7 @@ async fn member_link_is_unavailable_without_a_provider() {
     let cfg = ChatConfig {
         provider: ChatProviderKind::None,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: AlertConfig::default(),

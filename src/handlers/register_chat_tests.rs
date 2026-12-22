@@ -48,6 +48,7 @@ pub(super) async fn harness() -> Harness {
     let chat_cfg = ChatConfig {
         provider: ChatProviderKind::Telegram,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: AlertConfig::default(),

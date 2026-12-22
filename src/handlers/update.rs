@@ -287,6 +287,7 @@ mod tests {
             chat: crate::config::ChatConfig {
                 provider: crate::config::ChatProviderKind::None,
                 bot_token: None,
+                relay: None,
                 language: crate::config::ChatLanguage::En,
                 mask_identifiers: true,
                 alerts: crate::config::AlertConfig::default(),

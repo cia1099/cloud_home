@@ -18,7 +18,7 @@ use crate::state::AppState;
     path = "/me/chat/link",
     tag = "me",
     responses(
-        (status = 200, description = "绑定码与深链 `https://t.me/<bot>?start=<code>`", body = ApiResponse<MemberLinkResponse>),
+        (status = 200, description = "绑定码与深链：Telegram `https://t.me/<bot>?start=<code>`；LINE `friend_link`（加好友）+ `link`（预填绑定码的发消息链接）", body = ApiResponse<MemberLinkResponse>),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 409, description = "`CHAT_NOT_CONFIGURED` 未启用聊天 / `CHAT_ALREADY_LINKED` 已绑定 / `CHAT_UNAVAILABLE` 暂时连不上聊天服务", body = ErrorResponse),
     ),
