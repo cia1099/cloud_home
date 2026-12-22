@@ -22,7 +22,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-_none_
+- R-068 · backend-engineer · branch agent/R-068-multi-app-core · worktree (isolation) · state: delegated (session 55) · next: verify diff, cargo test/clippy, merge
+- R-068 · designer · main checkout, design/ · state: delegated (session 55) · next: check Settings/Administration with several apps, questions in plan/questions
+- R-068 · frontend-engineer · branch agent/R-068-multi-app-setup · worktree (isolation) · state: delegated (session 55, Setup pages + wiki only) · next: verify, merge; then UI task after backend + design
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).

@@ -29,4 +29,5 @@ Design: `design/line-link-spec.md`, mockup `design/mockups/line-link/index.html`
 2. Turn "Approve New Devices" off for everyone at the switch (nobody is locked out, but the protection is gone without the member choosing it).
 **Default in use:** option 1. The mockup does not yet draw the "people who still need to connect" list; it is a one-line gap for the backend and the Administration page.
 **Blocking:** no
-**Status: open**
+**Status:** answered 2026-12-22
+Withdrawn by the owner's correction of A-018 (2026-12-22): every configured chat app now runs at the same time, so no box switches from Telegram to LINE and existing Telegram links keep working next to LINE. Nothing to decide.
