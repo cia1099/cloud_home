@@ -390,12 +390,14 @@ async fn member_chat_link_status_disconnect_over_http() {
     assert_eq!(s, 200);
     assert_eq!(
         body["data"],
-        json!({"configured": true, "linked": false, "chat_name": null, "linked_at": null, "unreachable": false})
+        json!({"provider": "telegram", "configured": true, "linked": false, "chat_name": null, "linked_at": null, "unreachable": false})
     );
 
     let (s, body) = as_member(&h, "POST", "/me/chat/link", Some(&token)).await;
     assert_eq!(s, 200);
     let d = &body["data"];
+    assert_eq!(d["provider"], "telegram");
+    assert_eq!(d["friend_link"], Value::Null);
     assert_eq!(d["bot_username"], "fake_bot");
     let code = d["code"].as_str().unwrap();
     assert_eq!(code.len(), 8);

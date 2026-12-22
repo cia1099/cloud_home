@@ -154,7 +154,7 @@ impl LineProvider {
     }
 
     /// 把一条中继事件归一化；只认文本指令 / 绑定码与按钮点击，其余一律丢弃。
-    async fn into_update(&self, ev: RelayEvent) -> Option<Update> {
+    async fn normalize_event(&self, ev: RelayEvent) -> Option<Update> {
         let private = ev.chat_type == "user";
         let user_id = ev.user_id?;
         let chat = ev.chat_id.unwrap_or_else(|| user_id.clone());
@@ -356,7 +356,7 @@ impl ChatProvider for LineProvider {
             *self.cursor.lock().unwrap() = batch.cursor;
             let mut out = Vec::new();
             for ev in batch.events {
-                out.extend(self.into_update(ev).await);
+                out.extend(self.normalize_event(ev).await);
             }
             Ok(out)
         })

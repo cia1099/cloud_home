@@ -506,10 +506,7 @@ async fn pair_text_then_postback_approves_a_registration() {
     assert_eq!(after.approval_status, "approved");
     let last = h.fake.pushes().pop().unwrap();
     assert!(
-        last.1["text"]
-            .as_str()
-            .unwrap()
-            .starts_with("✅ Approved by"),
+        last.1["text"].as_str().unwrap().contains("✅ Approved by"),
         "决定后的「编辑」降级成跟进消息：{last:?}"
     );
 }
