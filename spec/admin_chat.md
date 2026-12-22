@@ -78,7 +78,7 @@ Provider-neutral core in `src/chat/`:
 - `outbox` table: notifications are queued and delivered with exponential backoff; the chat being down loses nothing,
   and the pending list is always available through the admin endpoints.
 
-Configuration: `CHAT_PROVIDER=none|telegram` (default `none`), `CHAT_BOT_TOKEN`, `CHAT_LANGUAGE=en|zh-Hans|zh-Hant`
+Configuration: `CHAT_PROVIDER=none|telegram|line` (default `none`; one chat app per box), `CHAT_BOT_TOKEN` (the Telegram bot token, or the LINE channel access token; LINE also needs `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`, section 18), `CHAT_LANGUAGE=en|zh-Hans|zh-Hant`
 (default `en`), `CHAT_MASK_IDENTIFIERS=true`. With `CHAT_PROVIDER=none` nothing changes except that approval is done with the admin endpoints.
 
 ### Flow (Phase B)
@@ -345,12 +345,112 @@ Code: `src/chat/devices.rs` (approval code), `src/chat/methods.rs` (method notic
 
 ## 17. Failure kinds: quiet, self-healing chat errors as built (R-119)
 
-The `ChatProvider` trait reports **what kind** of failure happened (`ChatError.kind: ErrorKind`); the chat core reacts to the kind and never to a provider's own codes. Every provider maps its errors to these kinds (Telegram in `telegram::classify`; LINE, R-068, must do the same and reuse the fake-provider scenarios in `src/chat/error_tests.rs` through the `FaultInjector` test trait). Error texts never contain tokens or secrets.
+The `ChatProvider` trait reports **what kind** of failure happened (`ChatError.kind: ErrorKind`); the chat core reacts to the kind and never to a provider's own codes. Every provider maps its errors to these kinds (Telegram in `telegram::classify`; LINE, R-068, does the same in `line::classify`, and reuses the fake-provider scenarios in `src/chat/error_tests.rs` through the `FaultInjector` test trait). Error texts never contain tokens or secrets.
 
 | Kind | Telegram | Behaviour |
 |---|---|---|
 | `CredentialsRejected` | HTTP 401, 404 (malformed token) | One `error` log. Chat state `credentials_rejected`. Normal polling stops; the provider's `check_credentials` (Telegram `getMe`) runs every 15 min. The outbox is paused and **no attempt is counted**. One log line when the check passes again; then polling and delivery resume at once. |
 | `Temporary { retry_after }` | network error, timeout, 429 (`parameters.retry_after`), 5xx, unparsable reply, **anything unknown** | Poll loop backs off 5 s, 10 s, ... up to 5 min (never shorter than a provider `retry_after`, capped at 1 h); state `temporary_failure`. Logs: the first failure, at most one "still failing" line per 10 min, one "recovered" line. The outbox keeps its per-message backoff and attempt count (`MAX_ATTEMPTS`). |
-| `RecipientUnreachable` | HTTP 403 (bot blocked, user deactivated, kicked), 400 "chat not found" | The recipient's `unreachable_at` is set (admin identity or member link) and one audit event `chat.recipient unreachable` is written. Nothing more is sent to them (direct sends fail fast, queued outbox rows stay queued without counting attempts). The link is **not** removed and Approve New Devices is **not** turned off, so approval stays fail-closed. The flag clears automatically when that person messages the bot again in a private chat (audit `chat.recipient reachable`). |
+| `RecipientUnreachable` | HTTP 403 (bot blocked, user deactivated, kicked), 400 "chat not found"; LINE: 403 on a push or profile call, 400 with an invalid `to` | The recipient's `unreachable_at` is set (admin identity or member link) and one audit event `chat.recipient unreachable` is written. Nothing more is sent to them (direct sends fail fast, queued outbox rows stay queued without counting attempts). The link is **not** removed and Approve New Devices is **not** turned off, so approval stays fail-closed. The flag clears automatically when that person messages the bot again in a private chat (audit `chat.recipient reachable`). |
 
 API (additive): `GET /admin/chat` adds `state` (`off` | `ok` | `credentials_rejected` | `temporary_failure`) and `state_since` (RFC3339 of when the current non-ok state began, else null), and each admin gets `unreachable`. `GET /me/chat` adds `unreachable` (false when not linked). `GET /admin/users` items add `chat_unreachable`. The state lives in memory and is recomputed after a restart; the unreachable flag is stored (migration `..026`, `unreachable_at` on `admin_chat_identities` and `member_chat_links`).
+
+## 18. LINE provider and its relay (R-068)
+
+**One chat app per box.** `CHAT_PROVIDER=line` selects LINE; Telegram is unchanged and there is no fan-out to two apps. The chat core is provider-neutral; `src/chat/line.rs` implements `ChatProvider` for LINE.
+
+**Facts about LINE below (endpoints, error codes, message limits) were written from memory of the LINE Messaging API reference: the live docs could not be opened in the session that built this. They are confined to `line::classify`, `line::line_message` and the paths in `line.rs`, and must be confirmed against the live docs before the first live test.**
+
+### Why a relay
+
+LINE only delivers events by POSTing to a public HTTPS webhook, and the box opens no inbound port. A small relay (`relay/line/`, a Cloudflare Worker + D1; written in the next slice) receives the webhook and keeps the events; the box **polls the relay outbound** with the same contract as the Telegram long poll. The channel secret lives only in the Worker's secret store; the channel access token lives only on the box. Nothing reaches the box.
+
+```
+LINE platform --webhook--> relay (verifies X-Line-Signature, stores) <--GET /updates (long poll)-- box
+box --push (channel access token)--> https://api.line.me/v2/bot/message/push
+```
+
+### Relay contract (box calls the relay)
+
+`GET {CHAT_LINE_RELAY_URL}/updates?after=<cursor>&timeout=25`
+
+- **Auth:** `Authorization: Bearer <CHAT_LINE_RELAY_KEY>` (the box key; a long random secret set as a Worker secret and in the box's `.env`). A missing or wrong key is `401`. The box treats `401` / `403` as "credentials rejected" (R-119), same as a revoked bot token.
+- **`after`:** the cursor the box last received (`0` the first time). Passing it back **is the acknowledgement**: the relay deletes every event with a cursor `<= after` and returns only newer ones. The box sends the next poll only after it handled the previous batch, so delivery is at-least-once; a crash re-delivers at most one batch (pairing codes and button tokens are single-use, so a replay is harmless).
+- **`timeout`:** seconds to hold the request open while there is nothing to return (the box sends `25`; the relay caps it at 25). `timeout=0` answers at once and is used by the box as a cheap key check (it passes the current cursor, so it never loses events). On timeout the relay answers `200` with an empty `events` list.
+- **Response `200`:**
+
+```json
+{
+  "cursor": "42",
+  "events": [
+    {
+      "id": "01H...",            // LINE webhookEventId (relay de-duplicates redeliveries on it)
+      "type": "message",         // "message" | "postback" | "follow" | "unfollow"
+      "received_at": 1766400000, // seconds, when the relay stored it
+      "user_id": "Uxxxxxxxx",    // source.userId; the immutable sender id (never a display name)
+      "chat_type": "user",       // "user" | "group" | "room"
+      "chat_id": "Uxxxxxxxx",    // reply target: userId for "user", groupId / roomId otherwise
+      "text": "/pair ABCD2345",  // only for type "message" with a text message
+      "data": "..."              // only for type "postback" (postback.data = the opaque button token)
+    }
+  ]
+}
+```
+
+`cursor` is the cursor of the last event in `events` (unchanged `after` when empty); it is opaque to the box (the relay uses an increasing integer). Other LINE event types and non-text messages are not stored.
+- **Errors:** `401`/`403` bad key; `429` with `Retry-After`; `5xx` and network errors are temporary (box backs off, R-119).
+
+### What the relay does on a webhook (`POST /webhook`, LINE calls it)
+
+1. Read the **raw** body; compute `base64(HMAC-SHA256(channel secret, body))`; compare in constant time with the `X-Line-Signature` header. Mismatch: `401`, nothing stored. Missing header: `401`.
+2. For each event of the four types above, normalize to the shape above and insert it (unique on `webhookEventId`, so a redelivery is dropped). LINE's verify request (empty `events`) just gets `200`.
+3. Answer `200` at once (LINE retries on non-2xx and expects a fast answer); wake any held long poll.
+
+### Retention
+
+Events are deleted when the box acknowledges them (`after`). Unacknowledged events are dropped after **24 hours** (the button tokens and codes inside them expire by then anyway). The relay keeps nothing else: no profiles, no sent messages. Message text is kept only until acknowledged.
+
+### Box to LINE (direct, with the channel access token)
+
+All calls send `Authorization: Bearer <CHAT_BOT_TOKEN>`:
+
+| Use | Call |
+|---|---|
+| Send | `POST https://api.line.me/v2/bot/message/push` body `{"to": <userId or groupId>, "messages": [one message]}`; response `{"sentMessages":[{"id": ...}]}`, whose `id` becomes `MessageRef.id` |
+| Check credentials and read the basic id | `GET /v2/bot/info` (`basicId` such as `@cloudhome`, `displayName`) |
+| Display name for pairing | `GET /v2/bot/profile/{userId}` (`displayName`); only called when someone sends `/pair` or a link code; failure falls back to `LINE` |
+| Quota (next slice) | `GET /v2/bot/message/quota` (`{type: "limited"\|"none", value}`) and `GET /v2/bot/message/quota/consumption` (`{totalUsage}`) |
+
+Message objects: no buttons = `{"type":"text","text"}` (limit 5000 characters, truncated with `…`). With buttons = a **flex** bubble (`altText` limited to 400 characters; a body text box; one `button` per core button in the footer whose action is `{"type":"postback","label"(max 20 characters),"data": <token>}`). Template buttons are not used because their body is limited to 160 characters and the approval text is longer. The box sends one message per push (a push of N messages counts N against the monthly quota).
+
+Errors, mapped in `line::classify` (the only place that knows LINE codes):
+
+| LINE | Kind |
+|---|---|
+| `401` (channel access token invalid, expired or revoked) | `CredentialsRejected` |
+| `403` on a push / profile call (recipient blocked the account or is not a friend) | `RecipientUnreachable` |
+| `400` whose message names the `to` property | `RecipientUnreachable` |
+| `429` (rate limit, or the monthly allowance is used up; `Retry-After` honoured), `5xx`, network, anything else | `Temporary` |
+
+### How the core's provider-neutral calls degrade on LINE
+
+- **`edit`**: LINE cannot edit a sent message. `edit` sends a follow-up message in the same chat (for a decision: the original text plus the "Approved by ..." line, no buttons). The original stays with its buttons; the tokens are single-use, so a second tap answers "already decided".
+- **`ack_button`**: nothing to answer; a no-op.
+- **Commands**: `/pair <code>`, `/pending` and the others are plain text starting with `/`. LINE has no `start` parameter, so a member sends the link code as an ordinary message; a text that is exactly one code (8 letters / digits, spaces, hyphens and case ignored) is treated as `/start <code>`. Any other chat text is ignored. Groups and rooms are never private, so nothing in them is acted on.
+- **Member link**: `MemberLinks` carries `friend_link` = `https://line.me/R/ti/p/<@basic-id>` (add the account, the QR) and `link` = `https://line.me/R/oaMessage/<@basic-id>/?<code>` (opens a chat with the code prefilled). The basic id comes from `/v2/bot/info`, so there is no config key for it.
+- **Cursor**: kept in memory; after a restart the box asks from `0` and the relay returns whatever is still unacknowledged.
+
+### Configuration
+
+| Key | Meaning |
+|---|---|
+| `CHAT_PROVIDER=line` | select LINE |
+| `CHAT_BOT_TOKEN` | LINE channel access token (long-lived); secret, redacted in `Debug`, never logged |
+| `CHAT_LINE_RELAY_URL` | base URL of the relay, e.g. `https://line-relay.<your-domain>` |
+| `CHAT_LINE_RELAY_KEY` | box key for the relay; secret, redacted, never logged |
+
+Startup fails with a clear message if `line` is selected and any of the three is missing. Rotating the token or the key needs a restart (like Telegram).
+
+### Not in this slice (next slices)
+
+The relay Worker itself; the quota object (`GET /admin/chat` for LINE: `{state, limit, used, resets_at, reserve_at}`), reading `/quota` and counting the box's own pushes, and the reserve that pauses reminders; the `follow` event stage (`awaiting_friend` / `awaiting_code`); `agent_name`; the per-account "still needs to connect {provider}" list; `DELETE /admin/chat/admins/:id` and the unlocked-page pairing / `chat.admin_paired` event (see `design/line-link-spec.md` section 11).
