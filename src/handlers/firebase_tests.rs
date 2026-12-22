@@ -13,9 +13,7 @@ use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
 use crate::auth::firebase::{ExternalProfile, FakeVerifier, FirebaseAuth};
-use crate::config::{
-    ChatConfig, ChatLanguage, Config, FirebaseConfig, RegistrationPolicy,
-};
+use crate::config::{ChatConfig, ChatLanguage, Config, FirebaseConfig, RegistrationPolicy};
 use crate::models::registration::RegistrationMode;
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};

@@ -292,7 +292,8 @@ impl ChatService {
         let updater = &self.inner.env.updater;
         let offered = updater.snapshot().available.map(|a| a.version);
         if offered.as_deref() != Some(version) {
-            self.reply(admin.app, &admin.chat_id, texts.update_gone()).await;
+            self.reply(admin.app, &admin.chat_id, texts.update_gone())
+                .await;
             return;
         }
         let text = match updater.install_in_background(false, "chat") {

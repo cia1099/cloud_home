@@ -332,10 +332,7 @@ impl ChatService {
             ip: row.ip.clone(),
         };
         // 旧消息上的按钮令牌随之作废；点旧按钮得到「已失效」。
-        if !self
-            .send_approval_message(&row.id, &to, &device)
-            .await?
-        {
+        if !self.send_approval_message(&row.id, &to, &device).await? {
             return Err(AppError::CodedConflict(
                 "CHAT_UNAVAILABLE",
                 "暂时无法把批准请求发到你的聊天".into(),
@@ -631,7 +628,8 @@ impl ChatService {
             return Ok(true);
         };
         self.ack(app, ack).await;
-        self.answer_session_button(app, &session_id, &action).await?;
+        self.answer_session_button(app, &session_id, &action)
+            .await?;
         Ok(true)
     }
 
@@ -654,11 +652,15 @@ impl ChatService {
                 .bind(session_id)
                 .fetch_one(db)
                 .await?;
-        // 同一条消息上的其它按钮随这次回答作废（重置提议的令牌在下面重新签发）。
-        sqlx::query("DELETE FROM session_chat_tokens WHERE session_id = ? AND used_at IS NULL")
-            .bind(session_id)
-            .execute(db)
-            .await?;
+        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废：标成已用而不是删掉，
+        // 之后有人点到旧按钮会得到「按钮已失效」的回复，而不是石沉大海（重置提议的令牌在下面重新签发）。
+        sqlx::query(
+            "UPDATE session_chat_tokens SET used_at = ? WHERE session_id = ? AND used_at IS NULL",
+        )
+        .bind(now_rfc3339())
+        .bind(session_id)
+        .execute(db)
+        .await?;
         let texts = self.inner.texts;
         let (outcome, text, offer_reset) = match action {
             "yes" => {

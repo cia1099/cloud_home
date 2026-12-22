@@ -12,9 +12,9 @@ use std::time::{Duration, Instant};
 use super::ChatService;
 use super::pairing::{Identity, new_code, normalize};
 use super::provider::Sender;
-use crate::models::chat::ChatApp;
 use super::text::{clean_name, show_identifier};
 use crate::error::{AppError, AppResult};
+use crate::models::chat::ChatApp;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, PROVIDER_PASSWORD, User, UserIdentity,
 };
@@ -85,17 +85,20 @@ impl ChatService {
     ) -> AppResult<Option<User>> {
         let texts = self.inner.texts;
         let Some((identifier, provider)) = parse_target(args) else {
-            self.reply(admin.app, &admin.chat_id, texts.usage(cmd)).await;
+            self.reply(admin.app, &admin.chat_id, texts.usage(cmd))
+                .await;
             return Ok(None);
         };
         match user_service::find_any(&self.inner.db, identifier, provider).await {
             Ok(user) => Ok(Some(user)),
             Err(AppError::NotFound) => {
-                self.reply(admin.app, &admin.chat_id, texts.account_not_found()).await;
+                self.reply(admin.app, &admin.chat_id, texts.account_not_found())
+                    .await;
                 Ok(None)
             }
             Err(AppError::Conflict(_)) => {
-                self.reply(admin.app, &admin.chat_id, texts.account_ambiguous()).await;
+                self.reply(admin.app, &admin.chat_id, texts.account_ambiguous())
+                    .await;
                 Ok(None)
             }
             Err(e) => Err(e),
@@ -109,13 +112,15 @@ impl ChatService {
             "" => None,
             s @ (APPROVAL_PENDING | APPROVAL_APPROVED | APPROVAL_REJECTED) => Some(s),
             _ => {
-                self.reply(admin.app, &admin.chat_id, texts.users_usage()).await;
+                self.reply(admin.app, &admin.chat_id, texts.users_usage())
+                    .await;
                 return Ok(());
             }
         };
         let rows = user_service::list_all(&self.inner.db, status).await?;
         if rows.is_empty() {
-            self.reply(admin.app, &admin.chat_id, texts.no_users()).await;
+            self.reply(admin.app, &admin.chat_id, texts.no_users())
+                .await;
             return Ok(());
         }
         let shown = rows.len().min(USERS_LIST_MAX);
@@ -173,13 +178,18 @@ impl ChatService {
             return Ok(());
         };
         let texts = self.inner.texts;
-        match admin_service::restore_account(&self.inner.db, &target, &self.actor(admin.app, from)).await {
+        match admin_service::restore_account(&self.inner.db, &target, &self.actor(admin.app, from))
+            .await
+        {
             Ok((user, n)) => {
                 let name = clean_name(&user.username);
                 self.reply(admin.app, &admin.chat_id, texts.account_restored(&name, n))
                     .await;
             }
-            Err(AppError::Conflict(_)) => self.reply(admin.app, &admin.chat_id, texts.not_done()).await,
+            Err(AppError::Conflict(_)) => {
+                self.reply(admin.app, &admin.chat_id, texts.not_done())
+                    .await
+            }
             Err(e) => return Err(e),
         }
         Ok(())
@@ -197,7 +207,10 @@ impl ChatService {
             return Ok(());
         };
         let texts = self.inner.texts;
-        match self.issue_admin_reset(&target, &self.actor(admin.app, from)).await {
+        match self
+            .issue_admin_reset(&target, &self.actor(admin.app, from))
+            .await
+        {
             Ok(link) => {
                 let name = clean_name(&target.username);
                 self.reply(
@@ -302,7 +315,8 @@ impl ChatService {
         let texts = self.inner.texts;
         let pending = self.inner.confirmations.lock().unwrap().remove(&admin.id);
         let Some(pending) = pending else {
-            self.reply(admin.app, &admin.chat_id, texts.nothing_to_confirm()).await;
+            self.reply(admin.app, &admin.chat_id, texts.nothing_to_confirm())
+                .await;
             return Ok(());
         };
         if pending.expires <= Instant::now() {
@@ -319,14 +333,16 @@ impl ChatService {
                 sender_id = %from.id,
                 "{}", crate::log_text!(ChatConfirmWrong)
             );
-            self.reply(admin.app, &admin.chat_id, texts.confirmation_wrong()).await;
+            self.reply(admin.app, &admin.chat_id, texts.confirmation_wrong())
+                .await;
             return Ok(());
         }
 
         let target = match user_service::get(&self.inner.db, &pending.user_id).await {
             Ok(u) => u,
             Err(AppError::NotFound) => {
-                self.reply(admin.app, &admin.chat_id, texts.account_not_found()).await;
+                self.reply(admin.app, &admin.chat_id, texts.account_not_found())
+                    .await;
                 return Ok(());
             }
             Err(e) => return Err(e),
@@ -355,9 +371,13 @@ impl ChatService {
         };
         match outcome {
             Ok(text) => self.reply(admin.app, &admin.chat_id, text).await,
-            Err(AppError::Conflict(_)) => self.reply(admin.app, &admin.chat_id, texts.not_done()).await,
+            Err(AppError::Conflict(_)) => {
+                self.reply(admin.app, &admin.chat_id, texts.not_done())
+                    .await
+            }
             Err(AppError::DriveUnavailable) => {
-                self.reply(admin.app, &admin.chat_id, texts.drive_unavailable()).await
+                self.reply(admin.app, &admin.chat_id, texts.drive_unavailable())
+                    .await
             }
             Err(e) => return Err(e),
         }

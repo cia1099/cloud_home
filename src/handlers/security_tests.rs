@@ -112,7 +112,12 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
         true
     );
 
-    let (s, b) = admin(&h, Method::DELETE, &format!("/admin/users/{id}/chat/telegram")).await;
+    let (s, b) = admin(
+        &h,
+        Method::DELETE,
+        &format!("/admin/users/{id}/chat/telegram"),
+    )
+    .await;
     assert_eq!((s, &b["data"]["was_linked"]), (200, &json!(true)), "{b}");
 
     // 与成员自己的断开一样：绑定没了、「新设备需批准」关了；另外成员下次看到提示。
@@ -132,7 +137,12 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
     assert_eq!(r.body["data"]["user"]["chat_unlinked_by_admin"], true);
 
     // 幂等：再来一次没有绑定可解除，也不改标记。
-    let (s, b) = admin(&h, Method::DELETE, &format!("/admin/users/{id}/chat/telegram")).await;
+    let (s, b) = admin(
+        &h,
+        Method::DELETE,
+        &format!("/admin/users/{id}/chat/telegram"),
+    )
+    .await;
     assert_eq!((s, &b["data"]["was_linked"]), (200, &json!(false)));
     // 不存在的账户 404。
     assert_eq!(
@@ -161,7 +171,12 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
 async fn linking_the_chat_again_clears_the_admin_unlink_notice() {
     let h = harness().await;
     let (id, alice, _) = alice_with_chat(&h).await;
-    admin(&h, Method::DELETE, &format!("/admin/users/{id}/chat/telegram")).await;
+    admin(
+        &h,
+        Method::DELETE,
+        &format!("/admin/users/{id}/chat/telegram"),
+    )
+    .await;
     assert_eq!(
         get(&h, "/auth/me", &alice).await.body["data"]["chat_unlinked_by_admin"],
         true

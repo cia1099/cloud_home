@@ -100,7 +100,6 @@ impl Server {
             .env("TRUST_PROXY_HEADERS", "true")
             .env("REGISTER_RATE_PER_IP_PER_HOUR", "1000")
             .env("PENDING_MAX", "1000")
-            .env("CHAT_PROVIDER", "none")
             .stdout(Stdio::from(stdout.try_clone().unwrap()))
             .stderr(Stdio::from(stdout));
         for (k, v) in env {

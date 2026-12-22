@@ -144,7 +144,6 @@ impl Server {
             .env("LOG_DIR", dir.join("logs"))
             .env("UPDATE_ROOT", dir.join("update"))
             .env("TRUST_PROXY_HEADERS", "true")
-            .env("CHAT_PROVIDER", "none")
             .stdout(Stdio::from(out.try_clone().unwrap()))
             .stderr(Stdio::from(out));
         for (k, v) in env {

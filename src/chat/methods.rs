@@ -13,9 +13,9 @@ use chrono::{Duration, Utc};
 use super::copies::Owner;
 use super::provider::{Button, Message, Sender};
 use super::recipients::MemberLink;
-use crate::models::chat::ChatApp;
 use super::{ChatService, digest};
 use crate::error::{AppError, AppResult};
+use crate::models::chat::ChatApp;
 use crate::services::oauth_service::{self, CODE_LAST_METHOD};
 use crate::services::session_service;
 use crate::util::now_rfc3339;
@@ -271,11 +271,14 @@ impl ChatService {
             return Ok(true);
         };
         self.ack(app, ack).await;
-        // 同一条消息上的其它按钮随这次回答作废。
-        sqlx::query("DELETE FROM method_change_tokens WHERE change_id = ? AND used_at IS NULL")
-            .bind(&change_id)
-            .execute(db)
-            .await?;
+        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废：标成已用，之后点到旧按钮会得到「已失效」的回复。
+        sqlx::query(
+            "UPDATE method_change_tokens SET used_at = ? WHERE change_id = ? AND used_at IS NULL",
+        )
+        .bind(now_rfc3339())
+        .bind(&change_id)
+        .execute(db)
+        .await?;
         let change: Change = sqlx::query_as(
             "SELECT id, user_id, kind, provider, session_id, status, expires_at \
              FROM method_changes WHERE id = ?",

@@ -31,7 +31,10 @@ pub async fn create_link(
     ApiJson(dto): ApiJson<ChatAppRequest>,
 ) -> AppResult<ApiResponse<MemberLinkResponse>> {
     Ok(ApiResponse::new(
-        state.chat.create_member_link(&user.user_id, dto.app).await?,
+        state
+            .chat
+            .create_member_link(&user.user_id, dto.app)
+            .await?,
     ))
 }
 

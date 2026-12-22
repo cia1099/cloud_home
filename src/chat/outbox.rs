@@ -7,10 +7,10 @@ use chrono::{Duration, Utc};
 
 use super::pairing::Identity;
 use super::provider::{Button, ErrorKind, Message, MessageRef};
-use crate::models::chat::ChatApp;
 use super::text::{clean_name, fmt_time, show_identifier};
 use super::{ChatService, TOKEN_TTL_HOURS, digest};
 use crate::error::AppResult;
+use crate::models::chat::ChatApp;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, PROVIDER_EMAIL, PROVIDER_PHONE, User,
 };

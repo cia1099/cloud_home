@@ -53,7 +53,6 @@ impl Server {
             .env("VOLUMES_WATCH_PATH", dir.join("no-volumes"))
             .env("LOG_DIR", dir.join("logs"))
             .env("UPDATE_ROOT", dir.join("update"))
-            .env("CHAT_PROVIDER", "none")
             .stdout(Stdio::from(out.try_clone().unwrap()))
             .stderr(Stdio::from(out))
             .spawn()

@@ -14,13 +14,11 @@ use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
+use crate::chat::flow_tests::app_status;
 use crate::chat::provider::{FakeProvider, MessageRef, Sender, Update};
 use crate::chat::{AdminEnv, ChatService};
-use crate::chat::flow_tests::app_status;
+use crate::config::{AlertConfig, ChatConfig, ChatLanguage, Config, RegistrationPolicy};
 use crate::models::chat::ChatApp;
-use crate::config::{
-    AlertConfig, ChatConfig, ChatLanguage, Config, RegistrationPolicy,
-};
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
 
@@ -118,7 +116,10 @@ pub(super) async fn harness() -> Harness {
     let chat = ChatService::new(
         db.clone(),
         &chat_cfg,
-        vec![(ChatApp::Telegram, fake.clone() as Arc<dyn crate::chat::provider::ChatProvider>)],
+        vec![(
+            ChatApp::Telegram,
+            fake.clone() as Arc<dyn crate::chat::provider::ChatProvider>,
+        )],
         AdminEnv {
             drive_manager: drive_manager.clone(),
             events: events.clone(),
@@ -226,7 +227,12 @@ where
 
 /// 配对聊天管理员：走真实的配对码与后台轮询。
 pub(super) async fn pair_owner(h: &Harness) {
-    let code = h.chat.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
+    let code = h
+        .chat
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
     h.fake.push_update(Update::Command {
         from: owner(),
         name: "pair".into(),

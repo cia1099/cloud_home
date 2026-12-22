@@ -11,8 +11,8 @@ use super::flow_tests::{
     active_user, app_status, capture_logs, cmd, harness, make_due, member_app, pending_user,
 };
 use super::provider::{ErrorKind, FaultInjector, Message};
-use crate::models::chat::ChatApp;
 use crate::db::Db;
+use crate::models::chat::ChatApp;
 use crate::models::chat::ChatState;
 
 const TEMP: ErrorKind = ErrorKind::Temporary { retry_after: None };
@@ -265,7 +265,8 @@ async fn fake_credentials_rejected() {
 #[tokio::test]
 async fn fake_credentials_rejected_on_send_pauses_outbox() {
     let h = harness().await;
-    scenario_credentials_rejected_on_send_pauses_outbox(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
+    scenario_credentials_rejected_on_send_pauses_outbox(&h.svc, ChatApp::Telegram, &h.db, &*h.fake)
+        .await;
 }
 
 #[tokio::test]
@@ -277,11 +278,13 @@ async fn fake_temporary_backs_off_and_logs_once() {
 #[tokio::test]
 async fn fake_unreachable_admin_is_flagged_and_cleared() {
     let h = harness().await;
-    scenario_unreachable_admin_is_flagged_and_cleared(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
+    scenario_unreachable_admin_is_flagged_and_cleared(&h.svc, ChatApp::Telegram, &h.db, &*h.fake)
+        .await;
 }
 
 #[tokio::test]
 async fn fake_unreachable_member_keeps_link_and_approval() {
     let h = harness().await;
-    scenario_unreachable_member_keeps_link_and_approval(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
+    scenario_unreachable_member_keeps_link_and_approval(&h.svc, ChatApp::Telegram, &h.db, &*h.fake)
+        .await;
 }

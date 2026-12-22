@@ -529,7 +529,9 @@ mod tests {
     #[test]
     fn a_partly_configured_line_names_the_missing_keys() {
         let some = |s: &str| Some(s.to_string());
-        let err = line_config(some("tok"), None, None).unwrap_err().to_string();
+        let err = line_config(some("tok"), None, None)
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("CHAT_LINE_RELAY_URL"), "{err}");
         assert!(err.contains("CHAT_LINE_RELAY_KEY"), "{err}");
         assert!(!err.contains("CHAT_LINE_CHANNEL_ACCESS_TOKEN"), "{err}");

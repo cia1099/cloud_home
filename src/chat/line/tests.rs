@@ -18,8 +18,8 @@ use crate::chat::error_tests::*;
 use crate::chat::flow_tests::{admin_env, app_status, member_app, pending_user};
 use crate::chat::provider::{ChatProvider, FaultInjector};
 use crate::config::{AlertConfig, ChatConfig, ChatLanguage};
-use crate::models::chat::ChatApp;
 use crate::db::{Db, test_pool};
+use crate::models::chat::ChatApp;
 use crate::services::user_service;
 
 const TOKEN: &str = "line-token-SECRET";
@@ -236,7 +236,12 @@ async fn harness() -> H {
         alerts: AlertConfig::default(),
     };
     let (env, _mount) = admin_env(&db, false).await;
-    let svc = ChatService::new(db.clone(), &cfg, vec![(ChatApp::Line, provider.clone() as Arc<dyn ChatProvider>)], env);
+    let svc = ChatService::new(
+        db.clone(),
+        &cfg,
+        vec![(ChatApp::Line, provider.clone() as Arc<dyn ChatProvider>)],
+        env,
+    );
     H {
         svc,
         fake,
@@ -256,7 +261,8 @@ async fn line_credentials_rejected() {
 #[tokio::test]
 async fn line_credentials_rejected_on_send_pauses_outbox() {
     let h = harness().await;
-    scenario_credentials_rejected_on_send_pauses_outbox(&h.svc, ChatApp::Line, &h.db, &h.fake).await;
+    scenario_credentials_rejected_on_send_pauses_outbox(&h.svc, ChatApp::Line, &h.db, &h.fake)
+        .await;
 }
 
 #[tokio::test]
@@ -274,7 +280,8 @@ async fn line_unreachable_admin_is_flagged_and_cleared() {
 #[tokio::test]
 async fn line_unreachable_member_keeps_link_and_approval() {
     let h = harness().await;
-    scenario_unreachable_member_keeps_link_and_approval(&h.svc, ChatApp::Line, &h.db, &h.fake).await;
+    scenario_unreachable_member_keeps_link_and_approval(&h.svc, ChatApp::Line, &h.db, &h.fake)
+        .await;
 }
 
 // ---- classify ----
@@ -562,7 +569,11 @@ async fn postback_from_a_stranger_does_nothing() {
 async fn member_links_by_sending_the_code_as_a_plain_message() {
     let h = harness().await;
     let user = crate::chat::flow_tests::active_user(&h.db, "Bob", "bob@gmail.com").await;
-    let link = h.svc.create_member_link(&user.id, ChatApp::Line).await.unwrap();
+    let link = h
+        .svc
+        .create_member_link(&user.id, ChatApp::Line)
+        .await
+        .unwrap();
     assert_eq!(link.app, ChatApp::Line);
     assert_eq!(
         link.friend_link.as_deref(),
@@ -634,7 +645,12 @@ async fn pair_admin(h: &H, user: &str) {
 async fn link_member(h: &H, name: &str, line_user: &str) -> crate::models::user::User {
     let user =
         crate::chat::flow_tests::active_user(&h.db, name, &format!("{name}@gmail.com")).await;
-    let code = h.svc.create_member_link(&user.id, ChatApp::Line).await.unwrap().code;
+    let code = h
+        .svc
+        .create_member_link(&user.id, ChatApp::Line)
+        .await
+        .unwrap()
+        .code;
     h.fake.text(line_user, &code);
     h.svc.poll_step(ChatApp::Line).await;
     assert!(member_app(&h.svc, &user.id, ChatApp::Line).await.linked);
@@ -963,7 +979,13 @@ async fn admin_status_counts_members_masks_admin_names_and_lists_unreachable_mem
     let bob = link_member(&h, "Bob", "U7").await;
     let _carol = crate::chat::flow_tests::active_user(&h.db, "Carol", "carol@gmail.com").await;
     let st = app_status(&h.svc, ChatApp::Line).await;
-    assert_eq!((st.members_connected, h.svc.status().await.unwrap().members_total), (1, 2));
+    assert_eq!(
+        (
+            st.members_connected,
+            h.svc.status().await.unwrap().members_total
+        ),
+        (1, 2)
+    );
     assert_eq!(st.admins[0].label, "Name-U1");
     assert_eq!(st.admins[0].masked_name, "N***");
     assert!(st.unreachable_members.is_empty());
@@ -979,7 +1001,13 @@ async fn admin_status_counts_members_masks_admin_names_and_lists_unreachable_mem
         .await
         .unwrap();
     let st = app_status(&h.svc, ChatApp::Line).await;
-    assert_eq!((st.members_connected, h.svc.status().await.unwrap().members_total), (0, 1));
+    assert_eq!(
+        (
+            st.members_connected,
+            h.svc.status().await.unwrap().members_total
+        ),
+        (0, 1)
+    );
     assert!(st.unreachable_members.is_empty());
 }
 
@@ -1022,9 +1050,15 @@ async fn the_link_stage_goes_from_awaiting_friend_to_awaiting_code() {
     use crate::models::chat::LinkStage;
     let h = harness().await;
     let user = crate::chat::flow_tests::active_user(&h.db, "Bob", "bob@gmail.com").await;
-    assert_eq!(member_app(&h.svc, &user.id, ChatApp::Line).await.stage, None);
+    assert_eq!(
+        member_app(&h.svc, &user.id, ChatApp::Line).await.stage,
+        None
+    );
 
-    h.svc.create_member_link(&user.id, ChatApp::Line).await.unwrap();
+    h.svc
+        .create_member_link(&user.id, ChatApp::Line)
+        .await
+        .unwrap();
     assert_eq!(
         member_app(&h.svc, &user.id, ChatApp::Line).await.stage,
         Some(LinkStage::AwaitingFriend)
@@ -1039,7 +1073,12 @@ async fn the_link_stage_goes_from_awaiting_friend_to_awaiting_code() {
     // 绑定后没有阶段。
     let code: String = {
         // 重新签发（旧码作废）后直接发码。
-        let c = h.svc.create_member_link(&user.id, ChatApp::Line).await.unwrap().code;
+        let c = h
+            .svc
+            .create_member_link(&user.id, ChatApp::Line)
+            .await
+            .unwrap()
+            .code;
         assert_eq!(
             member_app(&h.svc, &user.id, ChatApp::Line).await.stage,
             Some(LinkStage::AwaitingFriend),
@@ -1059,8 +1098,14 @@ async fn a_follow_with_two_waiting_codes_is_not_attributed_to_either() {
     let h = harness().await;
     let a = crate::chat::flow_tests::active_user(&h.db, "Ann", "ann@gmail.com").await;
     let b = crate::chat::flow_tests::active_user(&h.db, "Bob", "bob@gmail.com").await;
-    h.svc.create_member_link(&a.id, ChatApp::Line).await.unwrap();
-    h.svc.create_member_link(&b.id, ChatApp::Line).await.unwrap();
+    h.svc
+        .create_member_link(&a.id, ChatApp::Line)
+        .await
+        .unwrap();
+    h.svc
+        .create_member_link(&b.id, ChatApp::Line)
+        .await
+        .unwrap();
     follow(&h, "U7", "follow");
     h.svc.poll_step(ChatApp::Line).await;
     for u in [&a, &b] {
@@ -1077,7 +1122,12 @@ async fn a_chat_that_belongs_to_another_account_shows_chat_in_use_and_the_code_s
     let h = harness().await;
     let _bob = link_member(&h, "Bob", "U7").await;
     let carol = crate::chat::flow_tests::active_user(&h.db, "Carol", "carol@gmail.com").await;
-    let code = h.svc.create_member_link(&carol.id, ChatApp::Line).await.unwrap().code;
+    let code = h
+        .svc
+        .create_member_link(&carol.id, ChatApp::Line)
+        .await
+        .unwrap()
+        .code;
 
     h.fake.text("U7", &code); // Bob 的 LINE 账号发 Carol 的码
     h.svc.poll_step(ChatApp::Line).await;
@@ -1101,7 +1151,10 @@ async fn member_status_carries_the_agent_and_the_service_health() {
     assert_eq!((st.bot_username, st.agent_name), (None, None));
     assert_eq!(st.state, ChatState::Ok);
 
-    h.svc.create_member_link(&user.id, ChatApp::Line).await.unwrap();
+    h.svc
+        .create_member_link(&user.id, ChatApp::Line)
+        .await
+        .unwrap();
     let st = member_app(&h.svc, &user.id, ChatApp::Line).await;
     assert_eq!(st.bot_username.as_deref(), Some("cloudhome"));
     assert_eq!(st.agent_name.as_deref(), Some("Cloud Home"));

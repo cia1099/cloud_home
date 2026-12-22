@@ -46,10 +46,12 @@ impl ChatService {
     ) -> AppResult<()> {
         let (table, col) = (owner.table(), owner.id_column());
         let mut tx = self.inner.db.begin().await?;
-        sqlx::query(AssertSqlSafe(format!("DELETE FROM {table} WHERE {col} = ?")))
-            .bind(id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE {col} = ?"
+        )))
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
         for (app, r) in copies {
             sqlx::query(AssertSqlSafe(format!(
                 "INSERT OR REPLACE INTO {table} ({col}, app, chat, msg) VALUES (?, ?, ?, ?)"

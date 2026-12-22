@@ -8,14 +8,12 @@ use tokio_util::sync::CancellationToken;
 
 use super::provider::{ChatProvider, FakeProvider, MessageRef, Sender, Update};
 use super::{AdminEnv, ChatService};
-use crate::config::{
-    AlertConfig, ChatConfig, ChatLanguage, Config, RegistrationPolicy,
-};
-use crate::models::chat::{ChatApp, ChatAppStatus, MemberAppStatus};
+use crate::config::{AlertConfig, ChatConfig, ChatLanguage, Config, RegistrationPolicy};
 use crate::db::{Db, test_pool};
 use crate::drive::{DriveManager, path_resolver};
 use crate::events::{ChangeEvent, ChangeNotifier};
 use crate::lifecycle::ActivityTracker;
+use crate::models::chat::{ChatApp, ChatAppStatus, MemberAppStatus};
 use crate::models::registration::RegistrationMode;
 use crate::models::user::User;
 use crate::services::registration_service;
@@ -124,7 +122,12 @@ async fn harness_with(alerts: AlertConfig, managed: bool) -> H {
     };
     let (env, mount) = admin_env(&db, managed).await;
     let drive = env.drive_manager.clone();
-    let svc = ChatService::new(db.clone(), &cfg, vec![(ChatApp::Telegram, fake.clone() as Arc<dyn ChatProvider>)], env);
+    let svc = ChatService::new(
+        db.clone(),
+        &cfg,
+        vec![(ChatApp::Telegram, fake.clone() as Arc<dyn ChatProvider>)],
+        env,
+    );
     H {
         svc,
         fake,
@@ -154,6 +157,17 @@ pub(crate) async fn member_app(svc: &ChatService, user_id: &str, app: ChatApp) -
         .into_iter()
         .find(|a| a.app == app)
         .unwrap()
+}
+
+/// 等后台任务把条件变成真（最多 5 秒）。
+pub(super) async fn wait_until(cond: impl Fn() -> bool) {
+    for _ in 0..500 {
+        if cond() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    panic!("等待条件超时");
 }
 
 fn sender(id: &str) -> Sender {
@@ -186,8 +200,15 @@ fn press(id: &str, token: &str) -> Update {
 }
 
 pub(super) async fn pair(h: &H, id: &str) {
-    let code = h.svc.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
-    h.svc.handle_update(ChatApp::Telegram, cmd(id, "pair", &code)).await;
+    let code = h
+        .svc
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd(id, "pair", &code))
+        .await;
 }
 
 pub(super) async fn pending_user(db: &Db, name: &str, email: &str) -> User {
@@ -334,17 +355,23 @@ async fn users_lists_masked_identifiers_and_filters_by_status() {
     active_user(&h.db, "Alice", "alice@gmail.com").await;
     pending_user(&h.db, "Bob", "bob@x.org").await;
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "users", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "users", ""))
+        .await;
     let all = last_text(&h);
     assert!(all.contains("Alice | a***@gmail.com | approved"), "{all}");
     assert!(all.contains("Bob | b***@x.org | pending"), "{all}");
     assert!(!all.contains("alice@gmail"), "未打码的邮箱不得外发");
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "users", "pending")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "users", "pending"))
+        .await;
     let only = last_text(&h);
     assert!(only.contains("Bob") && !only.contains("Alice"), "{only}");
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "users", "bogus")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "users", "bogus"))
+        .await;
     assert!(last_text(&h).starts_with("Usage: /users"));
 }
 
@@ -355,7 +382,9 @@ async fn status_summarizes_drive_and_accounts() {
     active_user(&h.db, "Alice", "alice@gmail.com").await;
     pending_user(&h.db, "Bob", "bob@x.org").await;
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "status", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "status", ""))
+        .await;
     let t = last_text(&h);
     assert!(t.contains("Drive: connected"), "{t}");
     assert!(
@@ -364,7 +393,9 @@ async fn status_summarizes_drive_and_accounts() {
     );
 
     h.drive.set_active(None).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "status", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "status", ""))
+        .await;
     assert!(last_text(&h).contains("Drive: NOT available"));
 }
 
@@ -384,7 +415,10 @@ async fn delete_needs_confirmation_then_restore_brings_it_back() {
 
     let logs = capture_logs();
     h.svc
-        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code_in(&prompt).to_lowercase()))
+        .handle_update(
+            ChatApp::Telegram,
+            cmd("1", "confirm", &code_in(&prompt).to_lowercase()),
+        )
         .await;
     assert!(last_text(&h).starts_with("Deleted \"Alice\""));
     assert!(!is_active(&h, &u.id).await);
@@ -419,13 +453,17 @@ async fn wrong_code_does_nothing_and_cancels_the_pending_operation() {
     let code = code_in(&last_text(&h));
 
     let logs = capture_logs();
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", "ZZZZZZ")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", "ZZZZZZ"))
+        .await;
     assert!(last_text(&h).starts_with("Wrong code"));
     assert!(logs.text().contains("invalid_confirmation"));
     assert!(is_active(&h, &u.id).await);
 
     // 猜错一次就作废：此后连正确的码也不行。
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code))
+        .await;
     assert!(last_text(&h).starts_with("Nothing is waiting"));
     assert!(is_active(&h, &u.id).await);
 }
@@ -444,7 +482,9 @@ async fn expired_confirmation_does_nothing() {
         c.expires = std::time::Instant::now();
     }
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code))
+        .await;
     assert!(last_text(&h).contains("expired"));
     assert!(is_active(&h, &u.id).await);
 }
@@ -460,17 +500,25 @@ async fn cancel_and_newer_request_replace_the_pending_confirmation() {
         .handle_update(ChatApp::Telegram, cmd("1", "delete", "alice@gmail.com"))
         .await;
     let code_a = code_in(&last_text(&h));
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "cancel", "")).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", &code_a)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "cancel", ""))
+        .await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code_a))
+        .await;
     assert!(is_active(&h, &a.id).await);
 
     // 先申请 Alice 再申请 Bob：旧码作废，只有 Bob 的码执行 Bob。
     h.svc
         .handle_update(ChatApp::Telegram, cmd("1", "delete", "alice@gmail.com"))
         .await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "delete", "bob@x.org")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "delete", "bob@x.org"))
+        .await;
     let code_b = code_in(&last_text(&h));
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", &code_b)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code_b))
+        .await;
     assert!(is_active(&h, &a.id).await);
     assert!(!is_active(&h, &b.id).await);
 }
@@ -487,7 +535,9 @@ async fn confirmation_is_bound_to_the_admin_who_asked() {
         .await;
     let code = code_in(&last_text(&h));
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("2", "confirm", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("2", "confirm", &code))
+        .await;
     assert!(last_text(&h).starts_with("Nothing is waiting"));
     assert!(is_active(&h, &u.id).await);
 }
@@ -514,7 +564,9 @@ async fn purge_warns_irreversible_and_only_empties_the_target_trash() {
     // 先拔盘再确认：什么都不动。
     let code = code_in(&prompt);
     h.drive.set_active(None).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code))
+        .await;
     assert!(last_text(&h).contains("drive is not available"));
     assert!(file_a.exists() && trash_count(&h, &a.id).await == 1);
 
@@ -523,7 +575,10 @@ async fn purge_warns_irreversible_and_only_empties_the_target_trash() {
         .handle_update(ChatApp::Telegram, cmd("1", "purge", "alice@gmail.com"))
         .await;
     h.svc
-        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code_in(&last_text(&h))))
+        .handle_update(
+            ChatApp::Telegram,
+            cmd("1", "confirm", &code_in(&last_text(&h))),
+        )
         .await;
     assert!(last_text(&h).starts_with("Purged the trash of \"Alice\": 1 item(s)"));
     assert!(!file_a.exists());
@@ -537,9 +592,13 @@ async fn purge_warns_irreversible_and_only_empties_the_target_trash() {
 async fn bad_targets_get_usage_or_not_found_and_stage_nothing() {
     let h = harness().await;
     pair(&h, "1").await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "delete", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "delete", ""))
+        .await;
     assert!(last_text(&h).starts_with("Usage: /delete"));
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "purge", "ghost@x.org")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "purge", "ghost@x.org"))
+        .await;
     assert!(last_text(&h).starts_with("No such account"));
     h.svc
         .handle_update(ChatApp::Telegram, cmd("1", "restore", "ghost@x.org"))
@@ -573,11 +632,14 @@ async fn unpaired_and_group_senders_cannot_run_admin_commands() {
     let mut in_group = sender("1");
     in_group.private = false;
     h.svc
-        .handle_update(ChatApp::Telegram, Update::Command {
-            from: in_group,
-            name: "delete".into(),
-            args: "alice@gmail.com".into(),
-        })
+        .handle_update(
+            ChatApp::Telegram,
+            Update::Command {
+                from: in_group,
+                name: "delete".into(),
+                args: "alice@gmail.com".into(),
+            },
+        )
         .await;
 
     assert_eq!(h.fake.sent().len(), sent_before, "没有任何回复");
@@ -595,10 +657,14 @@ async fn unpairing_revokes_the_ability_to_confirm() {
         .await;
     let code = code_in(&last_text(&h));
 
-    let id = app_status(&h.svc, ChatApp::Telegram).await.admins[0].id.clone();
+    let id = app_status(&h.svc, ChatApp::Telegram).await.admins[0]
+        .id
+        .clone();
     h.svc.unpair(&id).await.unwrap();
     let sent = h.fake.sent().len();
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "confirm", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "confirm", &code))
+        .await;
     assert_eq!(h.fake.sent().len(), sent);
     assert!(is_active(&h, &u.id).await);
 }
@@ -606,7 +672,12 @@ async fn unpairing_revokes_the_ability_to_confirm() {
 #[tokio::test]
 async fn pairing_code_works_once_and_strangers_get_silence() {
     let h = harness().await;
-    let code = h.svc.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
+    let code = h
+        .svc
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
     assert_eq!(code.len(), 8);
 
     h.svc
@@ -616,39 +687,73 @@ async fn pairing_code_works_once_and_strangers_get_silence() {
     assert_eq!(h.fake.sent().len(), 1, "成功配对回一条确认");
 
     // 同一个码第二次（另一发送者）：沉默且不配对。
-    h.svc.handle_update(ChatApp::Telegram, cmd("2", "pair", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("2", "pair", &code))
+        .await;
     assert_eq!(app_status(&h.svc, ChatApp::Telegram).await.admins.len(), 1);
     // 陌生人的其他指令：沉默。
-    h.svc.handle_update(ChatApp::Telegram, cmd("2", "pending", "")).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("2", "help", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("2", "pending", ""))
+        .await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("2", "help", ""))
+        .await;
     assert_eq!(h.fake.sent().len(), 1, "陌生人没有收到任何回复");
 }
 
 #[tokio::test]
 async fn expired_code_is_refused() {
     let h = harness().await;
-    let code = h.svc.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
+    let code = h
+        .svc
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
     sqlx::query("UPDATE chat_pairing_codes SET expires_at = '2000-01-01T00:00:00+00:00'")
         .execute(&h.db)
         .await
         .unwrap();
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "pair", &code)).await;
-    assert!(app_status(&h.svc, ChatApp::Telegram).await.admins.is_empty());
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "pair", &code))
+        .await;
+    assert!(
+        app_status(&h.svc, ChatApp::Telegram)
+            .await
+            .admins
+            .is_empty()
+    );
     assert!(h.fake.sent().is_empty());
 }
 
 #[tokio::test]
 async fn wrong_codes_are_rate_limited_even_for_the_right_code() {
     let h = harness().await;
-    let code = h.svc.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
+    let code = h
+        .svc
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
     for _ in 0..5 {
-        h.svc.handle_update(ChatApp::Telegram, cmd("9", "pair", "WRONGCODE")).await;
+        h.svc
+            .handle_update(ChatApp::Telegram, cmd("9", "pair", "WRONGCODE"))
+            .await;
     }
     // 试错次数用尽：此后连正确的码也被拒（沉默）。
-    h.svc.handle_update(ChatApp::Telegram, cmd("9", "pair", &code)).await;
-    assert!(app_status(&h.svc, ChatApp::Telegram).await.admins.is_empty());
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("9", "pair", &code))
+        .await;
+    assert!(
+        app_status(&h.svc, ChatApp::Telegram)
+            .await
+            .admins
+            .is_empty()
+    );
     // 别的发送者不受单人限制影响。
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "pair", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "pair", &code))
+        .await;
     assert_eq!(app_status(&h.svc, ChatApp::Telegram).await.admins.len(), 1);
 }
 
@@ -709,7 +814,12 @@ async fn unmasked_when_configured() {
     let (env, mount) = admin_env(&db, false).await;
     let drive = env.drive_manager.clone();
     let h = H {
-        svc: ChatService::new(db.clone(), &cfg, vec![(ChatApp::Telegram, fake.clone() as Arc<dyn ChatProvider>)], env),
+        svc: ChatService::new(
+            db.clone(),
+            &cfg,
+            vec![(ChatApp::Telegram, fake.clone() as Arc<dyn ChatProvider>)],
+            env,
+        ),
         fake,
         db,
         drive,
@@ -733,7 +843,9 @@ async fn paired_admin_approves_and_message_is_edited() {
     let u = register_and_deliver(&h, "Alice", "alice@gmail.com").await;
     let (approve, _) = tokens_for(&h, "1");
 
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
 
     let (status, active, by) = status_of(&h, &u.id).await;
     assert_eq!((status.as_str(), active), ("approved", 1));
@@ -751,7 +863,9 @@ async fn paired_admin_approves_and_message_is_edited() {
 
     // 重放同一令牌：不再生效，并告知令牌无效。
     let replies = h.fake.sent().len();
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
     assert_eq!(h.fake.edits().len(), 2);
     assert!(h.fake.sent().len() > replies);
     assert!(
@@ -771,7 +885,9 @@ async fn reject_button_rejects() {
     pair(&h, "1").await;
     let u = register_and_deliver(&h, "Eve", "eve@x.org").await;
     let (_, reject) = tokens_for(&h, "1");
-    h.svc.handle_update(ChatApp::Telegram, press("1", &reject)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &reject))
+        .await;
     let (status, active, _) = status_of(&h, &u.id).await;
     assert_eq!((status.as_str(), active), ("rejected", 0));
     assert!(h.fake.edits()[0].1.text.contains("Rejected by"));
@@ -786,7 +902,9 @@ async fn unpaired_sender_cannot_press_and_is_audited() {
     let sent_before = h.fake.sent().len();
 
     let logs = capture_logs();
-    h.svc.handle_update(ChatApp::Telegram, press("666", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("666", &approve))
+        .await;
     let logged = logs.text();
 
     assert_eq!(status_of(&h, &u.id).await.0, "pending");
@@ -797,7 +915,9 @@ async fn unpaired_sender_cannot_press_and_is_audited() {
         "{logged}"
     );
     // 令牌未被消耗：真正的管理员仍可使用。
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
     assert_eq!(status_of(&h, &u.id).await.0, "approved");
 }
 
@@ -809,7 +929,9 @@ async fn token_bound_to_another_admin_is_refused() {
     let u = register_and_deliver(&h, "Alice", "alice@gmail.com").await;
     let (approve_of_1, _) = tokens_for(&h, "1");
 
-    h.svc.handle_update(ChatApp::Telegram, press("2", &approve_of_1)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("2", &approve_of_1))
+        .await;
     assert_eq!(status_of(&h, &u.id).await.0, "pending");
     assert!(
         h.fake
@@ -832,7 +954,9 @@ async fn expired_token_is_refused() {
         .execute(&h.db)
         .await
         .unwrap();
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
     assert_eq!(status_of(&h, &u.id).await.0, "pending");
 }
 
@@ -883,7 +1007,9 @@ async fn button_after_decision_elsewhere_reports_who_decided() {
     .await
     .unwrap();
 
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
     assert_eq!(status_of(&h, &u.id).await.0, "rejected");
     let last = h.fake.sent().last().unwrap().1.text.clone();
     assert!(
@@ -898,7 +1024,9 @@ async fn unpairing_revokes_immediately() {
     pair(&h, "1").await;
     let u = register_and_deliver(&h, "Alice", "alice@gmail.com").await;
     let (approve, _) = tokens_for(&h, "1");
-    let admin_id = app_status(&h.svc, ChatApp::Telegram).await.admins[0].id.clone();
+    let admin_id = app_status(&h.svc, ChatApp::Telegram).await.admins[0]
+        .id
+        .clone();
 
     h.svc.unpair(&admin_id).await.unwrap();
     assert!(matches!(
@@ -907,8 +1035,12 @@ async fn unpairing_revokes_immediately() {
     ));
 
     let sent_before = h.fake.sent().len();
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "pending", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "pending", ""))
+        .await;
     assert_eq!(status_of(&h, &u.id).await.0, "pending");
     assert_eq!(h.fake.sent().len(), sent_before);
 }
@@ -921,11 +1053,14 @@ async fn group_chats_are_ignored_even_for_admins() {
     let mut from = sender("1");
     from.private = false;
     h.svc
-        .handle_update(ChatApp::Telegram, Update::Command {
-            from,
-            name: "whoami".into(),
-            args: String::new(),
-        })
+        .handle_update(
+            ChatApp::Telegram,
+            Update::Command {
+                from,
+                name: "whoami".into(),
+                args: String::new(),
+            },
+        )
         .await;
     assert_eq!(h.fake.sent().len(), before);
 }
@@ -1067,11 +1202,17 @@ async fn commands_reply_to_paired_admins() {
     let h = harness().await;
     pair(&h, "1").await;
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "whoami", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "whoami", ""))
+        .await;
     assert!(h.fake.sent().last().unwrap().1.text.contains("Admin1"));
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "start", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "start", ""))
+        .await;
     assert!(h.fake.sent().last().unwrap().1.text.contains("/pending"));
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "pending", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "pending", ""))
+        .await;
     assert!(
         h.fake
             .sent()
@@ -1085,20 +1226,32 @@ async fn commands_reply_to_paired_admins() {
     // /pending 为每个待批准申请发一条带新令牌的消息，且能直接用来批准。
     let u = pending_user(&h.db, "Alice", "alice@gmail.com").await;
     let before = h.fake.sent().len();
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "pending", "")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "pending", ""))
+        .await;
     let sent = h.fake.sent();
     assert_eq!(sent.len(), before + 2, "标题 + 一条申请");
     let (approve, _) = tokens_for(&h, "1");
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
     assert_eq!(status_of(&h, &u.id).await.0, "approved");
 }
 
 #[tokio::test]
 async fn poll_once_feeds_updates_to_the_dispatcher() {
     let h = harness().await;
-    let code = h.svc.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
+    let code = h
+        .svc
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
     h.fake.push_update(cmd("7", "pair", &code));
-    assert_eq!(h.svc.poll_step(ChatApp::Telegram).await, std::time::Duration::ZERO);
+    assert_eq!(
+        h.svc.poll_step(ChatApp::Telegram).await,
+        std::time::Duration::ZERO
+    );
     assert_eq!(app_status(&h.svc, ChatApp::Telegram).await.admins.len(), 1);
     assert!(app_status(&h.svc, ChatApp::Telegram).await.connected);
 }
@@ -1107,12 +1260,23 @@ async fn poll_once_feeds_updates_to_the_dispatcher() {
 async fn no_secret_or_unmasked_identifier_reaches_the_logs() {
     let h = harness().await;
     let logs = capture_logs();
-    let code = h.svc.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
-    h.svc.handle_update(ChatApp::Telegram, cmd("1", "pair", &code)).await;
+    let code = h
+        .svc
+        .create_pairing_code(ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("1", "pair", &code))
+        .await;
     let u = register_and_deliver(&h, "Alice", "alice@gmail.com").await;
     let (approve, reject) = tokens_for(&h, "1");
-    h.svc.handle_update(ChatApp::Telegram, cmd("5", "pair", "BADBADBA")).await;
-    h.svc.handle_update(ChatApp::Telegram, press("1", &approve)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("5", "pair", "BADBADBA"))
+        .await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &approve))
+        .await;
 
     let logged = logs.text();
     assert!(!logged.contains("alice@gmail.com"), "邮箱不得进日志");
@@ -1232,14 +1396,18 @@ async fn tapping_install_starts_the_update_once_and_rejects_replay_and_other_adm
     let token_1 = install_token(&h, "1");
 
     // 别的管理员用不了这个令牌：按钮令牌绑定发起它的管理员。
-    h.svc.handle_update(ChatApp::Telegram, press("2", &token_1)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("2", &token_1))
+        .await;
     assert!(
         last_text(&h).contains("no longer valid"),
         "{}",
         last_text(&h)
     );
 
-    h.svc.handle_update(ChatApp::Telegram, press("1", &token_1)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &token_1))
+        .await;
     assert!(
         last_text(&h).contains("Installing 99.0.0"),
         "{}",
@@ -1247,7 +1415,9 @@ async fn tapping_install_starts_the_update_once_and_rejects_replay_and_other_adm
     );
 
     // 令牌单次有效。
-    h.svc.handle_update(ChatApp::Telegram, press("1", &token_1)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &token_1))
+        .await;
     assert!(
         last_text(&h).contains("no longer valid"),
         "{}",
@@ -1266,7 +1436,9 @@ async fn install_button_refuses_when_the_offered_version_changed() {
     let token = install_token(&h, "1");
 
     h.svc.inner.env.updater.seed_available_for_test("99.0.1");
-    h.svc.handle_update(ChatApp::Telegram, press("1", &token)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &token))
+        .await;
     assert!(
         last_text(&h).contains("no longer the one on offer"),
         "{}",
@@ -1283,7 +1455,9 @@ async fn install_button_explains_when_updates_are_disabled() {
         .on_event(ChangeEvent::UpdateAvailable("99.0.0".into()))
         .await;
     let token = install_token(&h, "1");
-    h.svc.handle_update(ChatApp::Telegram, press("1", &token)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, press("1", &token))
+        .await;
     assert!(last_text(&h).contains("disabled"), "{}", last_text(&h));
 }
 
@@ -1414,7 +1588,11 @@ fn group_cmd(id: &str, name: &str, args: &str) -> Update {
 }
 
 pub(super) async fn link_code(h: &H, user: &User) -> String {
-    h.svc.create_member_link(&user.id, ChatApp::Telegram).await.unwrap().code
+    h.svc
+        .create_member_link(&user.id, ChatApp::Telegram)
+        .await
+        .unwrap()
+        .code
 }
 
 #[tokio::test]
@@ -1424,7 +1602,11 @@ async fn member_links_a_private_chat_with_the_deep_link_code() {
     let status = member_app(&h.svc, &alice.id, ChatApp::Telegram).await;
     assert!(status.enabled && !status.linked && status.chat_name.is_none());
 
-    let resp = h.svc.create_member_link(&alice.id, ChatApp::Telegram).await.unwrap();
+    let resp = h
+        .svc
+        .create_member_link(&alice.id, ChatApp::Telegram)
+        .await
+        .unwrap();
     assert_eq!(resp.bot_username, "fake_bot");
     assert_eq!(
         resp.link,
@@ -1438,14 +1620,21 @@ async fn member_links_a_private_chat_with_the_deep_link_code() {
     assert_eq!(stored.len(), 1);
     assert_ne!(stored[0].0, resp.code);
 
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &resp.code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &resp.code))
+        .await;
     assert!(last_text(&h).starts_with("Linked"));
     let status = member_app(&h.svc, &alice.id, ChatApp::Telegram).await;
     assert!(status.linked && status.linked_at.is_some());
     assert_eq!(status.chat_name.as_deref(), Some("A***"), "名称脱敏");
 
     // 已绑定时不能再签发。
-    assert!(h.svc.create_member_link(&alice.id, ChatApp::Telegram).await.is_err());
+    assert!(
+        h.svc
+            .create_member_link(&alice.id, ChatApp::Telegram)
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
@@ -1455,23 +1644,35 @@ async fn member_code_is_single_use_and_expires() {
     let bob = active_user(&h.db, "Bob", "bob@gmail.com").await;
 
     let code = link_code(&h, &alice).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
     // 重用：另一个聊天拿同一个码。
-    h.svc.handle_update(ChatApp::Telegram, cmd("66", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("66", "start", &code))
+        .await;
     assert!(last_text(&h).contains("invalid, expired or already used"));
-    assert!(member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    assert!(
+        member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
 
     let code = link_code(&h, &bob).await;
     sqlx::query("UPDATE member_link_codes SET expires_at = '2000-01-01T00:00:00+00:00'")
         .execute(&h.db)
         .await
         .unwrap();
-    h.svc.handle_update(ChatApp::Telegram, cmd("66", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("66", "start", &code))
+        .await;
     assert!(last_text(&h).contains("invalid, expired or already used"));
     assert!(!member_app(&h.svc, &bob.id, ChatApp::Telegram).await.linked);
 
     // 完全未知的码。
-    h.svc.handle_update(ChatApp::Telegram, cmd("66", "start", "NOSUCHCD")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("66", "start", "NOSUCHCD"))
+        .await;
     assert!(last_text(&h).contains("invalid"));
 }
 
@@ -1482,13 +1683,25 @@ async fn member_code_from_a_group_chat_is_ignored() {
     let code = link_code(&h, &alice).await;
     let before = h.fake.sent().len();
 
-    h.svc.handle_update(ChatApp::Telegram, group_cmd("55", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, group_cmd("55", "start", &code))
+        .await;
     assert_eq!(h.fake.sent().len(), before, "群聊里沉默");
-    assert!(!member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    assert!(
+        !member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
 
     // 码没有被群聊消耗，之后在私聊里仍然可用。
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
-    assert!(member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
+    assert!(
+        member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
 }
 
 #[tokio::test]
@@ -1498,21 +1711,34 @@ async fn one_chat_per_user_and_chat_cannot_link_two_users() {
     let bob = active_user(&h.db, "Bob", "bob@gmail.com").await;
 
     let a = link_code(&h, &alice).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &a)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &a))
+        .await;
 
     // 已绑定给 Alice 的聊天不能再绑 Bob。
     let b = link_code(&h, &bob).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &b)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &b))
+        .await;
     assert!(last_text(&h).contains("already linked"));
     assert!(!member_app(&h.svc, &bob.id, ChatApp::Telegram).await.linked);
 
     // 被拒时 Bob 的码没被消耗：换一个聊天仍可绑定。
-    h.svc.handle_update(ChatApp::Telegram, cmd("66", "start", &b)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("66", "start", &b))
+        .await;
     assert!(member_app(&h.svc, &bob.id, ChatApp::Telegram).await.linked);
 
     // 隔离：解除 Bob 的绑定不影响 Alice。
-    h.svc.disconnect_member(&bob.id, ChatApp::Telegram).await.unwrap();
-    assert!(member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    h.svc
+        .disconnect_member(&bob.id, ChatApp::Telegram)
+        .await
+        .unwrap();
+    assert!(
+        member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
     assert!(!member_app(&h.svc, &bob.id, ChatApp::Telegram).await.linked);
 }
 
@@ -1523,7 +1749,9 @@ async fn linked_member_has_no_admin_power() {
     let victim = active_user(&h.db, "Victim", "victim@gmail.com").await;
     let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
     let code = link_code(&h, &alice).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
     let sent_before = h.fake.sent().len();
 
     for name in [
@@ -1535,12 +1763,20 @@ async fn linked_member_has_no_admin_power() {
             .await;
     }
     // 没有管理员码，/pair 也不会把成员变成管理员。
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "pair", "WRONGCODE")).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "pair", "WRONGCODE"))
+        .await;
 
     assert_eq!(h.fake.sent().len(), sent_before, "管理指令一律沉默");
     assert!(h.svc.inner.confirmations.lock().unwrap().is_empty());
     assert!(is_active(&h, &victim.id).await);
-    assert!(h.svc.identity_for(ChatApp::Telegram, "55").await.unwrap().is_none());
+    assert!(
+        h.svc
+            .identity_for(ChatApp::Telegram, "55")
+            .await
+            .unwrap()
+            .is_none()
+    );
     // 管理员配对仍只有 1 位。
     assert_eq!(h.svc.identities().await.unwrap().len(), 1);
 }
@@ -1550,21 +1786,52 @@ async fn disconnect_removes_link_and_pending_codes_and_is_idempotent() {
     let h = harness().await;
     let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
     let code = link_code(&h, &alice).await;
-    h.svc.disconnect_member(&alice.id, ChatApp::Telegram).await.unwrap();
+    h.svc
+        .disconnect_member(&alice.id, ChatApp::Telegram)
+        .await
+        .unwrap();
     // 码一并作废。
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
-    assert!(!member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
+    assert!(
+        !member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
 
     let code = link_code(&h, &alice).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
-    assert!(member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
-    h.svc.disconnect_member(&alice.id, ChatApp::Telegram).await.unwrap();
-    h.svc.disconnect_member(&alice.id, ChatApp::Telegram).await.unwrap();
-    assert!(!member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
+    assert!(
+        member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
+    h.svc
+        .disconnect_member(&alice.id, ChatApp::Telegram)
+        .await
+        .unwrap();
+    h.svc
+        .disconnect_member(&alice.id, ChatApp::Telegram)
+        .await
+        .unwrap();
+    assert!(
+        !member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
     // 解除后同一个聊天可以重新绑定。
     let code = link_code(&h, &alice).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
-    assert!(member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
+    assert!(
+        member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
 }
 
 #[tokio::test]
@@ -1573,16 +1840,24 @@ async fn wrong_member_codes_are_rate_limited() {
     let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
     let code = link_code(&h, &alice).await;
     for _ in 0..5 {
-        h.svc.handle_update(ChatApp::Telegram, cmd("9", "start", "WRONGCODE")).await;
+        h.svc
+            .handle_update(ChatApp::Telegram, cmd("9", "start", "WRONGCODE"))
+            .await;
     }
     let before = h.fake.sent().len();
-    h.svc.handle_update(ChatApp::Telegram, cmd("9", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("9", "start", &code))
+        .await;
     assert_eq!(
         h.fake.sent().len(),
         before,
         "超限后沉默，连正确的码也不处理"
     );
-    assert!(!member_app(&h.svc, &alice.id, ChatApp::Telegram).await.linked);
+    assert!(
+        !member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .linked
+    );
 }
 
 #[tokio::test]
@@ -1597,7 +1872,11 @@ async fn member_link_is_unavailable_without_a_provider() {
     };
     let svc = ChatService::new(db.clone(), &cfg, Vec::new(), admin_env(&db, false).await.0);
     let alice = active_user(&db, "Alice", "alice@gmail.com").await;
-    assert!(svc.create_member_link(&alice.id, ChatApp::Telegram).await.is_err());
+    assert!(
+        svc.create_member_link(&alice.id, ChatApp::Telegram)
+            .await
+            .is_err()
+    );
     let s = member_app(&svc, &alice.id, ChatApp::Telegram).await;
     assert!(!s.enabled && !s.linked);
 }
@@ -1640,7 +1919,9 @@ async fn an_unfollow_event_makes_a_linked_member_unreachable_without_unlinking()
     let h = harness().await;
     let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
     let code = link_code(&h, &alice).await;
-    h.svc.handle_update(ChatApp::Telegram, cmd("55", "start", &code)).await;
+    h.svc
+        .handle_update(ChatApp::Telegram, cmd("55", "start", &code))
+        .await;
 
     let friend = |following| Update::Friend {
         from: sender("55"),
@@ -1650,16 +1931,27 @@ async fn an_unfollow_event_makes_a_linked_member_unreachable_without_unlinking()
     let st = member_app(&h.svc, &alice.id, ChatApp::Telegram).await;
     assert!(st.linked && st.unreachable);
     h.svc.handle_update(ChatApp::Telegram, friend(true)).await;
-    assert!(!member_app(&h.svc, &alice.id, ChatApp::Telegram).await.unreachable);
+    assert!(
+        !member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .unreachable
+    );
 
     // 群里的 follow / unfollow 一概忽略。
     let mut from = sender("55");
     from.private = false;
     h.svc
-        .handle_update(ChatApp::Telegram, Update::Friend {
-            from,
-            following: false,
-        })
+        .handle_update(
+            ChatApp::Telegram,
+            Update::Friend {
+                from,
+                following: false,
+            },
+        )
         .await;
-    assert!(!member_app(&h.svc, &alice.id, ChatApp::Telegram).await.unreachable);
+    assert!(
+        !member_app(&h.svc, &alice.id, ChatApp::Telegram)
+            .await
+            .unreachable
+    );
 }

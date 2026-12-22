@@ -15,8 +15,8 @@ use tower::ServiceExt;
 use crate::chat::ChatService;
 use crate::chat::provider::{ChatProvider, FakeProvider};
 use crate::config::{ChatConfig, ChatLanguage, Config, RegistrationPolicy};
-use crate::models::chat::ChatApp;
 use crate::db::Db;
+use crate::models::chat::ChatApp;
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
 
@@ -90,7 +90,12 @@ async fn harness(apps: &[ChatApp]) -> Harness {
     .unwrap();
     let providers: Vec<(ChatApp, Arc<dyn ChatProvider>)> = apps
         .iter()
-        .map(|app| (*app, Arc::new(FakeProvider::default()) as Arc<dyn ChatProvider>))
+        .map(|app| {
+            (
+                *app,
+                Arc::new(FakeProvider::default()) as Arc<dyn ChatProvider>,
+            )
+        })
         .collect();
     let chat = ChatService::new(
         db.clone(),
@@ -243,7 +248,10 @@ async fn pairing_status_and_unpair_over_http() {
     assert_eq!(apps, ["telegram", "line"]);
     assert_eq!(body["data"]["members_total"], 0);
     let line = app_status(&h, "line").await;
-    assert_eq!((line["enabled"].as_bool(), line["state"].as_str()), (Some(false), Some("off")));
+    assert_eq!(
+        (line["enabled"].as_bool(), line["state"].as_str()),
+        (Some(false), Some("off"))
+    );
     assert_eq!(line["quota"], json!(null));
 
     let d = app_status(&h, "telegram").await;
@@ -279,7 +287,11 @@ async fn pairing_status_and_unpair_over_http() {
     assert_eq!(admin(&h, "DELETE", "/admin/chat/admins/nope").await.0, 404);
     let (s, body) = admin(&h, "DELETE", "/admin/chat/admins/a1").await;
     assert_eq!(
-        (s, body["data"]["label"].as_str(), body["data"]["app"].as_str()),
+        (
+            s,
+            body["data"]["label"].as_str(),
+            body["data"]["app"].as_str()
+        ),
         (200, Some("Ann"), Some("telegram"))
     );
     assert_eq!(app_status(&h, "telegram").await["admins"], json!([]));
@@ -311,7 +323,10 @@ async fn check_now_returns_the_status_and_is_refused_when_the_app_is_disabled() 
     assert!(app_status(&h, "telegram").await["last_checked_at"].is_string());
     assert_eq!(body["data"]["apps"][0]["state"], "ok");
     // 指定应用：启用的可以，没启用的 409。
-    assert_eq!(admin(&h, "POST", "/admin/chat/check?app=telegram").await.0, 200);
+    assert_eq!(
+        admin(&h, "POST", "/admin/chat/check?app=telegram").await.0,
+        200
+    );
     assert_eq!(admin(&h, "POST", "/admin/chat/check?app=line").await.0, 409);
 
     let h = harness(&[]).await;
@@ -326,7 +341,11 @@ async fn pairing_is_refused_when_no_app_is_enabled() {
     assert_eq!(s, 200);
     for app in body["data"]["apps"].as_array().unwrap() {
         assert_eq!(
-            (app["enabled"].as_bool(), app["state"].as_str(), app["connected"].as_bool()),
+            (
+                app["enabled"].as_bool(),
+                app["state"].as_str(),
+                app["connected"].as_bool()
+            ),
             (Some(false), Some("off"), Some(false))
         );
         assert_eq!(app["state_since"], json!(null));
@@ -529,7 +548,10 @@ async fn member_chat_link_status_disconnect_over_http() {
                 "unreachable": false, "bot_username": null, "agent_name": null, "state": "ok", "stage": null})
     );
     let line = member_app(&body, "line");
-    assert_eq!((line["enabled"].as_bool(), line["state"].as_str()), (Some(false), Some("off")));
+    assert_eq!(
+        (line["enabled"].as_bool(), line["state"].as_str()),
+        (Some(false), Some("off"))
+    );
 
     let (s, body) = link("telegram").await;
     assert_eq!(s, 200);
@@ -568,7 +590,10 @@ async fn member_chat_link_status_disconnect_over_http() {
     .unwrap();
     let (_, body) = as_member(&h, "GET", "/me/chat", Some(&token), None).await;
     let tg = member_app(&body, "telegram");
-    assert_eq!((tg["linked"].as_bool(), tg["chat_name"].as_str()), (Some(true), Some("M***")));
+    assert_eq!(
+        (tg["linked"].as_bool(), tg["chat_name"].as_str()),
+        (Some(true), Some("M***"))
+    );
     assert!(tg.get("sender_id").is_none());
 
     let (s, body) = link("telegram").await;
@@ -579,7 +604,9 @@ async fn member_chat_link_status_disconnect_over_http() {
 
     // 不认识的应用名：400；解除是幂等的。
     assert_eq!(
-        as_member(&h, "DELETE", "/me/chat/signal", Some(&token), None).await.0,
+        as_member(&h, "DELETE", "/me/chat/signal", Some(&token), None)
+            .await
+            .0,
         400
     );
     let (s, body) = as_member(&h, "DELETE", "/me/chat/telegram", Some(&token), None).await;
@@ -587,7 +614,9 @@ async fn member_chat_link_status_disconnect_over_http() {
     let (_, body) = as_member(&h, "GET", "/me/chat", Some(&token), None).await;
     assert_eq!(member_app(&body, "telegram")["linked"], false);
     assert_eq!(
-        as_member(&h, "DELETE", "/me/chat/telegram", Some(&token), None).await.0,
+        as_member(&h, "DELETE", "/me/chat/telegram", Some(&token), None)
+            .await
+            .0,
         200
     );
 }
@@ -647,7 +676,11 @@ async fn admin_removes_one_apps_link_and_the_account_list_shows_each() {
     assert_eq!(admin(&h, "DELETE", &format!("{path}/signal")).await.0, 400);
     let (s, body) = admin(&h, "DELETE", &format!("{path}/telegram")).await;
     assert_eq!(
-        (s, body["data"]["app"].as_str(), body["data"]["was_linked"].as_bool()),
+        (
+            s,
+            body["data"]["app"].as_str(),
+            body["data"]["was_linked"].as_bool()
+        ),
         (200, Some("telegram"), Some(true))
     );
     let (_, body) = admin(&h, "GET", "/admin/users").await;

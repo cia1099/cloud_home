@@ -70,10 +70,7 @@ impl ChatService {
                 stage,
             });
         }
-        let usable: Vec<&MemberAppStatus> = apps
-            .iter()
-            .filter(|a| a.enabled && a.linked)
-            .collect();
+        let usable: Vec<&MemberAppStatus> = apps.iter().filter(|a| a.enabled && a.linked).collect();
         let all_unreachable = !usable.is_empty() && usable.iter().all(|a| a.unreachable);
         Ok(MemberChatStatus {
             apps,

@@ -59,9 +59,7 @@ use crate::db::Db;
 use crate::drive::DriveManager;
 use crate::error::AppResult;
 use crate::events::ChangeNotifier;
-use crate::models::chat::{
-    ChatAdminItem, ChatApp, ChatAppStatus, ChatState, ChatStatusResponse,
-};
+use crate::models::chat::{ChatAdminItem, ChatApp, ChatAppStatus, ChatState, ChatStatusResponse};
 use crate::models::user::APPROVAL_APPROVED;
 pub use devices::ApprovalState;
 use provider::{Agent, ChatProvider};

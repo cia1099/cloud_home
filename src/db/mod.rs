@@ -44,3 +44,135 @@ pub async fn test_pool() -> Db {
     run_migrations(&pool).await.unwrap();
     pool
 }
+
+#[cfg(test)]
+mod tests {
+    use std::borrow::Cow;
+
+    use super::*;
+
+    /// 迁移 `..028`（多应用聊天）：旧表里的绑定带着它的应用搬进新表，发给聊天的消息位置搬进副本表，旧表与旧列消失。
+    #[tokio::test]
+    async fn multi_app_migration_keeps_existing_links_and_message_copies() {
+        let options = SqliteConnectOptions::from_str("sqlite::memory:")
+            .unwrap()
+            .foreign_keys(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+
+        // 先只跑到 027（升级前设备上的状态）。
+        let mut before = sqlx::migrate!("./migrations");
+        before.migrations = Cow::Owned(
+            before
+                .migrations
+                .iter()
+                .filter(|m| m.version <= 20240101000027)
+                .cloned()
+                .collect(),
+        );
+        before.run(&pool).await.unwrap();
+
+        for id in ["u1", "u2"] {
+            sqlx::query(
+                "INSERT INTO users (id, username, created_at, updated_at) VALUES (?, ?, 'x', 'x')",
+            )
+            .bind(id)
+            .bind(id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+        for (user, provider, sender, unreachable) in [
+            ("u1", "telegram", "77", None),
+            ("u2", "line", "U2", Some("2026-01-01T00:00:00+00:00")),
+        ] {
+            sqlx::query(
+                "INSERT INTO member_chat_links \
+                 (user_id, provider, sender_id, chat_id, label, linked_at, unreachable_at) \
+                 VALUES (?, ?, ?, ?, 'Mia', '2026-01-01T00:00:00+00:00', ?)",
+            )
+            .bind(user)
+            .bind(provider)
+            .bind(sender)
+            .bind(sender)
+            .bind(unreachable)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+        // u1 有一条等批准的会话，提醒消息已发到它的 Telegram 聊天。
+        sqlx::query(
+            "INSERT INTO sessions (id, user_id, status, device_hash, device_label, device_kind, ip, \
+             auth_method, created_at, last_seen_at, expires_at, alert_chat, alert_msg) \
+             VALUES ('s1', 'u1', 'pending', 'h', 'Firefox', 'computer', '1.2.3.4', 'password', \
+             'x', 'x', 'x', '77', '9001')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        run_migrations(&pool).await.unwrap();
+
+        let links: Vec<(String, String, String, String, Option<String>)> = sqlx::query_as(
+            "SELECT user_id, app, sender_id, chat_id, unreachable_at FROM member_app_links ORDER BY user_id",
+        )
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            links,
+            [
+                (
+                    "u1".into(),
+                    "telegram".into(),
+                    "77".into(),
+                    "77".into(),
+                    None
+                ),
+                (
+                    "u2".into(),
+                    "line".into(),
+                    "U2".into(),
+                    "U2".into(),
+                    Some("2026-01-01T00:00:00+00:00".into())
+                ),
+            ],
+            "现有的 Telegram 绑定原样保留，LINE 的也带着应用过来"
+        );
+        let copies: Vec<(String, String, String, String)> =
+            sqlx::query_as("SELECT session_id, app, chat, msg FROM session_chat_messages")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        assert_eq!(
+            copies,
+            [("s1".into(), "telegram".into(), "77".into(), "9001".into())]
+        );
+        // 旧表没了；同一个人可以再绑第二个应用，同一应用里的同一个聊天仍然只能绑一个账户。
+        assert!(
+            sqlx::query("SELECT 1 FROM member_chat_links")
+                .fetch_optional(&pool)
+                .await
+                .is_err()
+        );
+        sqlx::query(
+            "INSERT INTO member_app_links (user_id, app, sender_id, chat_id, label, linked_at) \
+             VALUES ('u1', 'line', 'U1', 'U1', 'Mia', 'x')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(
+            sqlx::query(
+                "INSERT INTO member_app_links (user_id, app, sender_id, chat_id, label, linked_at) \
+                 VALUES ('u2', 'telegram', '77', '77', 'Eve', 'x')",
+            )
+            .execute(&pool)
+            .await
+            .is_err()
+        );
+    }
+}
