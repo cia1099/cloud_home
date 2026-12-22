@@ -1195,7 +1195,7 @@ export const zhHant: Messages = {
   'ad.help': '開啟設定說明',
   'ad.chat': '聊天',
   'ad.chat_rej_t': '聊天機器人的權杖被拒絕',
-  'ad.chat_rej_x': 'Telegram 不再接受這個機器人權杖，訊息已暫停。請用 @BotFather 建立新的權杖，填入 /opt/cloud_home/.env 裡的 CHAT_BOT_TOKEN，然後重新啟動 Cloud Home。裝置每 15 分鐘會重新檢查一次，權杖有效後會自動恢復。',
+  'ad.chat_rej_x': 'Telegram 不再接受這個機器人權杖，訊息已暫停。請用 @BotFather 建立新的權杖，填入 /opt/cloud_home/.env 裡的 CHAT_BOT_TOKEN，然後重新啟動 Cloud Home。在此之前，裝置每 15 分鐘會重新核對一次目前的權杖。',
   'ad.chat_help': '開啟 Telegram 指南',
   'ad.chat_tmp': 'Cloud Home 暫時連不上 Telegram（自 {since} 起）。它會持續重試，並自行恢復。',
   'ad.chat_unreach': '聊天無法送達',
