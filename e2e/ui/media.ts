@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Page } from 'playwright-core'
+import type { Locator, Page } from 'playwright-core'
 
 export const MEDIA_DIR = process.env.E2E_MEDIA_DIR ?? ''
 
@@ -14,6 +14,15 @@ export async function shot(page: Page, name: string, sub = ''): Promise<void> {
   mkdirSync(dir, { recursive: true })
   await page.waitForTimeout(700) // let dialog / panel transitions and thumbnails finish
   await page.screenshot({ path: join(dir, `${name}.png`) })
+}
+
+/** A picture of one element (a group of a long page), written like `shot`. */
+export async function shotElement(target: Locator, name: string, sub = ''): Promise<void> {
+  if (!MEDIA_DIR) return
+  const dir = join(MEDIA_DIR, sub)
+  mkdirSync(dir, { recursive: true })
+  await target.page().waitForTimeout(700)
+  await target.screenshot({ path: join(dir, `${name}.png`) })
 }
 
 /** A 30 s test video with sound, so the player has something to play. */

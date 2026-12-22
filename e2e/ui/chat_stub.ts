@@ -233,18 +233,21 @@ export async function openAdmin(page: Page, serverUrl: string, locale: Locale, c
       json: { data: { app: body.app, code: 'Q8W3ER5T', expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), bot_username: BOT[body.app], friend_link: body.app === 'line' ? FRIEND : null, link: body.app === 'line' ? PAIR_SEND : null } },
     })
   })
+  const names = new Map<string, string>() // user id -> username, from the member list the page loaded
   await page.route(/\/api\/v1\/admin\/users\/[^/]+\/chat\/(telegram|line)$/, async (route) => {
-    const [, , , , id, , app] = new URL(route.request().url()).pathname.split('/')
-    const users = (await (await route.fetch({ url: `${serverUrl}/api/v1/admin/users`, method: 'GET' })).json()) as { data: { items: { id: string; username: string }[] } }
-    const username = users.data.items.find((u) => u.id === id)!.username
+    const [, , , , , id, , app] = new URL(route.request().url()).pathname.split('/')
+    const username = names.get(id!)!
     stub.removed.push([username, app as App])
     links[username] = (links[username] ?? []).filter((l) => l.app !== app)
     return route.fulfill({ json: { data: { user_id: id, app, was_linked: true } } })
   })
   await page.route('**/api/v1/admin/users', async (route) => {
     const response = await route.fetch()
-    const body = (await response.json()) as { data: { items: { username: string; chat_links: unknown[] }[] } }
-    for (const item of body.data.items) item.chat_links = links[item.username] ?? []
+    const body = (await response.json()) as { data: { items: { id: string; username: string; chat_links: unknown[] }[] } }
+    for (const item of body.data.items) {
+      names.set(item.id, item.username)
+      item.chat_links = links[item.username] ?? []
+    }
     await route.fulfill({ response, json: body })
   })
   await page.goto(`${serverUrl}/admin`)
