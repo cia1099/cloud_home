@@ -39,14 +39,16 @@ const overview = (): AdminOverview => ({
 const posts = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST').map(([url, init]) => ({ url: url as string, body: JSON.parse((init as RequestInit).body as string) as unknown, headers: (init as RequestInit).headers as Record<string, string> }))
 
+const routes = async (url: string, init?: RequestInit) => {
+  const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : url.endsWith('/admin/chat') ? { data: { provider: 'none', connected: false, state: 'off', state_since: null, admins: [] } } : { data: overview() }
+  return new Response(JSON.stringify(body), { status: 200 })
+}
+
 let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   stubDialog()
   localStorage.clear()
-  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : url.endsWith('/admin/chat') ? { data: { provider: 'none', connected: false, state: 'off', state_since: null, admins: [] } } : { data: overview() }
-    return new Response(JSON.stringify(body), { status: 200 })
-  })
+  fetchMock = vi.fn(routes)
   vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => {
@@ -81,9 +83,8 @@ describe('storage overview', () => {
   })
 
   it('warns when less than 10% of the drive is free', async () => {
-    const base = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
-      url.endsWith('/admin/users') ? new Response(JSON.stringify({ data: { ...overview(), drive_free_bytes: 100 * GB } }), { status: 200 }) : base(url, init),
+      url.endsWith('/admin/users') ? new Response(JSON.stringify({ data: { ...overview(), drive_free_bytes: 100 * GB } }), { status: 200 }) : routes(url, init),
     )
     await open()
     expect(screen.getByText('Less than 10% of the drive is free.')).toBeTruthy()
@@ -113,9 +114,8 @@ describe('storage overview', () => {
 
 describe('unreachable chats', () => {
   it('marks a member whose chat the box cannot reach, and only that member', async () => {
-    const base = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (!url.endsWith('/admin/users')) return base(url, init)
+      if (!url.endsWith('/admin/users')) return routes(url, init)
       const data = overview()
       data.items[1] = { ...data.items[1]!, chat_unreachable: true }
       return new Response(JSON.stringify({ data }), { status: 200 })
