@@ -19,7 +19,7 @@ use axum::http::StatusCode;
 use axum::http::request::Parts;
 
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
-use crate::models::chat::{AdminChatUnlinkResponse, AdminResetLinkResponse};
+use crate::models::chat::{AdminChatUnlinkResponse, AdminResetLinkResponse, ChatApp};
 use crate::models::registration::RegistrationSettings;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, APPROVAL_REJECTED, AdminActionResponse, AdminApproveDto,
@@ -177,7 +177,7 @@ pub async fn list_users(
         }
     };
     let rows = user_service::list_all(&state.db, status).await?;
-    let links = state.chat.chat_links().await?;
+    let mut links = state.chat.chat_links().await?;
     // 一次 GROUP BY 聚合出全部账户的占用，再按 id 对号入座（没有逐账户扫描）。
     let usage = usage_service::breakdown(&state.db, &state.drive_manager).await?;
     let mut per_user: HashMap<String, (i64, i64, i64, i64)> = usage
@@ -201,8 +201,7 @@ pub async fn list_users(
             let (bytes_files, bytes_trash, file_count, trash_file_count) =
                 per_user.remove(&u.id).unwrap_or_default();
             AdminUserItem {
-                chat_linked: links.contains_key(&u.id),
-                chat_unreachable: links.get(&u.id).copied().unwrap_or(false),
+                chat_links: links.remove(&u.id).unwrap_or_default(),
                 bytes_files,
                 bytes_trash,
                 file_count,
@@ -430,16 +429,17 @@ pub async fn create_reset_link(
     ))
 }
 
-/// DELETE /admin/users/{id}/chat — 解除某成员的聊天绑定（与成员自己的「断开」是同一个断开）。
+/// DELETE /admin/users/{id}/chat/{app} — 解除某成员在一个应用里的聊天绑定（与成员自己的「断开」是同一个断开）。
 ///
-/// 该账户的「新设备需批准」随之关闭（没有聊天就没法批准）；写审计；成员下次登录时
-/// 在 `UserResponse.chat_unlinked_by_admin` 里看到提示。幂等：本来就没有绑定也成功。
+/// 别的应用里的绑定不受影响；最后一个绑定没了，该账户的「新设备需批准」才随之关闭（没有聊天就没法批准）；
+/// 写审计；成员下次登录时在 `UserResponse.chat_unlinked_by_admin` 里看到提示。幂等：本来就没有绑定也成功。
 #[utoipa::path(
     delete,
-    path = "/admin/users/{id}/chat",
+    path = "/admin/users/{id}/chat/{app}",
     tag = "admin",
     params(
         ("id" = String, Path, description = "账户 id（来自 GET /admin/users）"),
+        ("app" = ChatApp, Path, description = "聊天应用：`telegram` | `line`"),
         ("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）"),
     ),
     responses(
@@ -452,15 +452,19 @@ pub async fn create_reset_link(
 pub async fn unlink_chat(
     State(state): State<AppState>,
     _guard: AdminGuard,
-    Path(id): Path<String>,
+    Path((id, app)): Path<(String, String)>,
 ) -> AppResult<ApiResponse<AdminChatUnlinkResponse>> {
+    let app: ChatApp = app
+        .parse()
+        .map_err(|_| AppError::BadRequest("app 只能是 telegram|line".into()))?;
     let user = user_service::get(&state.db, &id).await?;
     let was_linked = state
         .chat
-        .admin_disconnect_member(&user.id, ADMIN_ENDPOINT)
+        .admin_disconnect_member(&user.id, app, ADMIN_ENDPOINT)
         .await?;
     Ok(ApiResponse::new(AdminChatUnlinkResponse {
         user_id: user.id,
+        app,
         was_linked,
     }))
 }

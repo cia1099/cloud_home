@@ -285,9 +285,8 @@ mod tests {
                 pending_expire_days: 14,
             },
             chat: crate::config::ChatConfig {
-                provider: crate::config::ChatProviderKind::None,
-                bot_token: None,
-                relay: None,
+                telegram_bot_token: None,
+                line: None,
                 language: crate::config::ChatLanguage::En,
                 mask_identifiers: true,
                 alerts: crate::config::AlertConfig::default(),

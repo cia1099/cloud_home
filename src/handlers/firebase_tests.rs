@@ -13,9 +13,7 @@ use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
 use crate::auth::firebase::{ExternalProfile, FakeVerifier, FirebaseAuth};
-use crate::config::{
-    ChatConfig, ChatLanguage, ChatProviderKind, Config, FirebaseConfig, RegistrationPolicy,
-};
+use crate::config::{ChatConfig, ChatLanguage, Config, FirebaseConfig, RegistrationPolicy};
 use crate::models::registration::RegistrationMode;
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
@@ -54,9 +52,8 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
     let root = std::env::temp_dir().join(format!("ch-oauth-http-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     let chat = ChatConfig {
-        provider: ChatProviderKind::None,
-        bot_token: None,
-        relay: None,
+        telegram_bot_token: None,
+        line: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: crate::config::AlertConfig::default(),

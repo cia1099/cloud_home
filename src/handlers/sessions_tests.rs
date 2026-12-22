@@ -460,7 +460,7 @@ async fn approval_setting_needs_a_chat_and_turns_off_when_it_is_disconnected() {
     let d = call(
         &h,
         Method::DELETE,
-        "/me/chat",
+        "/me/chat/telegram",
         None,
         Some(&alice),
         None,

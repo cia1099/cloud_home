@@ -1,7 +1,7 @@
 # Cloud Home — Account approval and admin chat integration
 
 Status: Phases A (R-060/R-061), B (R-063, chat core) and C (R-064, admin operations) are **implemented**; D–E are design
-only (see sections 10 and 11 for what B and C do exactly). Tracked in `SPEC.md` as R-060 … R-068.
+only (see sections 10 and 11 for what B and C do exactly). Chat apps (Telegram, LINE) run **side by side**: section 20 is the multi-app model and the API shapes the UI implements. Tracked in `SPEC.md` as R-060 … R-068.
 Code comments follow the repo convention (Chinese); this document is English so the owner can review it.
 
 ## 1. Why
@@ -63,8 +63,8 @@ Same guard as today (`AdminGuard`: feature switch → local network → `X-Admin
 **same service functions**, not HTTP, so authority and audit are identical.
 - `GET /admin/users?status=pending|approved|rejected|all` (extends the existing list; includes `approval_status`, `registered_ip`)
 - `POST /admin/users/approve` `{identifier, note?}` and `POST /admin/users/reject` `{identifier, reason?}` — idempotent; deciding an already-decided account returns `409` with who decided.
-- `POST /admin/chat/pairing` → `{code, expires_at, bot_username, friend_link, link}` (one-time pairing code, see §5; the three extra fields are for the Administration page's pairing dialog, see §19)
-- `GET /admin/chat` → `{provider, connected, state, state_since, bot_username, agent_name, last_checked_at, members_connected, members_total, unreachable_members, quota, admins:[{id, label, masked_name, paired_at, unreachable}]}` (the new fields are in §19); `POST /admin/chat/check` re-checks the credentials and the quota now and returns the same body; `DELETE /admin/chat/admins/{id}` unpairs.
+- `POST /admin/chat/pairing` `{app}` → `{app, code, expires_at, bot_username, friend_link, link}` (one-time pairing code **for that app**, see §5; the three extra fields are for the Administration page's pairing dialog, see §19)
+- `GET /admin/chat` → `{members_total, apps:[{app, enabled, state, state_since, connected, bot_username, agent_name, last_checked_at, quota, members_connected, unreachable_members, admins:[{id, label, masked_name, paired_at, unreachable}]}]}`, one entry per app (exact shape in §20); `POST /admin/chat/check[?app=]` re-checks the credentials and the quota now and returns the same body; `DELETE /admin/chat/admins/{id}` unpairs (a pairing belongs to one app).
 
 ## 4. Chat integration architecture
 
@@ -78,8 +78,9 @@ Provider-neutral core in `src/chat/`:
 - `outbox` table: notifications are queued and delivered with exponential backoff; the chat being down loses nothing,
   and the pending list is always available through the admin endpoints.
 
-Configuration: `CHAT_PROVIDER=none|telegram|line` (default `none`; one chat app per box), `CHAT_BOT_TOKEN` (the Telegram bot token, or the LINE channel access token; LINE also needs `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`, section 18), `CHAT_LANGUAGE=en|zh-Hans|zh-Hant`
-(default `en`), `CHAT_MASK_IDENTIFIERS=true`. With `CHAT_PROVIDER=none` nothing changes except that approval is done with the admin endpoints.
+Configuration: each chat app turns on when its own keys are set and all configured apps run at the same time (section 20):
+`CHAT_TELEGRAM_BOT_TOKEN` (Telegram); `CHAT_LINE_CHANNEL_ACCESS_TOKEN` + `CHAT_LINE_RELAY_URL` + `CHAT_LINE_RELAY_KEY` (LINE, section 18; setting only some of the three is a startup error naming the missing ones);
+`CHAT_LANGUAGE=en|zh-Hans|zh-Hant` (default `en`), `CHAT_MASK_IDENTIFIERS=true`. With no app configured nothing changes except that approval is done with the admin endpoints.
 
 ### Flow (Phase B)
 1. A registration becomes `pending` → each paired admin gets a message: display name, **masked** identifier
@@ -160,8 +161,8 @@ Phase A ships first and is useful on its own (approval via the private endpoints
 ## 10. Phase B as built (R-063)
 
 Code: `src/chat/` (`provider`, `telegram`, `pairing`, `outbox`, `dispatch`, `text`), `src/handlers/admin_chat.rs`,
-migration `…0009_add_admin_chat.sql`. Config keys (all in `.env.example`): `CHAT_PROVIDER` (`none` default),
-`CHAT_BOT_TOKEN`, `CHAT_LANGUAGE`, `CHAT_MASK_IDENTIFIERS`. `CHAT_PROVIDER=telegram` without a token refuses to start.
+migration `…0009_add_admin_chat.sql`. Config keys (all in `.env.example`): `CHAT_TELEGRAM_BOT_TOKEN`,
+`CHAT_LANGUAGE`, `CHAT_MASK_IDENTIFIERS` (the LINE keys are in section 18).
 No new crate: Telegram uses the existing `reqwest` (plain JSON over HTTPS `getUpdates` long polling, 30 s).
 
 ### Exactly what is sent to the chat provider
@@ -208,7 +209,7 @@ Only to chats of paired admins, and only this:
 ### Token rotation
 
 If the bot token leaks or you want to change it: in @BotFather send `/revoke` for the bot, put the new token in
-`CHAT_BOT_TOKEN` (`.env` or the environment) and restart. Paired admins stay paired (they are keyed by their Telegram id).
+`CHAT_TELEGRAM_BOT_TOKEN` (`.env` or the environment) and restart. Paired admins stay paired (they are keyed by their Telegram id).
 The token appears nowhere else: `Config`'s `Debug` prints `<redacted>`, the provider strips URLs from network errors
 before they are logged, and audit events never carry message bodies.
 
@@ -286,18 +287,18 @@ Switching a type off sends nothing of that type. All limits are in memory (a res
 
 ## 13. Member chat link as built (R-091)
 
-Code: `src/chat/member_link.rs`, `src/handlers/me_chat.rs`, migration `…0018_add_member_chat_link.sql` (tables `member_chat_links`, `member_link_codes`). No new crate or config; the bot username is fetched once with Telegram `getMe`.
+Code: `src/chat/member_link.rs`, `src/handlers/me_chat.rs`, migration `…0018_add_member_chat_link.sql` (tables `member_chat_links`, `member_link_codes`; since R-068 the links live in `member_app_links`, migration `…0028`, section 20). No new crate or config; the bot username is fetched once with Telegram `getMe`.
 
 Any signed-in member (not only admins) can connect their own private chat with the bot to their account. This is **not** an admin channel: authorization of admin commands still reads only `admin_chat_identities`, so a linked member gets silence for every command except a valid `/start <code>`.
 
 | Endpoint (JWT) | Result |
 |---|---|
-| `POST /me/chat/link` | `{bot_username, code, link, expires_at}`; `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one. `409` `CHAT_NOT_CONFIGURED` / `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE` |
-| `GET /me/chat` | `{provider, configured, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage}`; `chat_name` is masked (first character + `***`); `state`, `stage` and the agent fields are in §19 |
-| `DELETE /me/chat` | `{ok:true}`; unlinks and voids unused codes; idempotent |
+| `POST /me/chat/link` `{app}` | `{app, bot_username, code, link, friend_link, expires_at}`; Telegram `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one **for that app**. `409` `CHAT_NOT_CONFIGURED` (that app is off) / `CHAT_ALREADY_LINKED` (already linked in that app) / `CHAT_UNAVAILABLE` |
+| `GET /me/chat` | `{apps:[{app, enabled, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage}], all_unreachable}`; `chat_name` is masked (first character + `***`); exact shape in §20 |
+| `DELETE /me/chat/{app}` | `{ok:true}`; unlinks that app and voids its unused codes; the other apps are untouched; idempotent |
 
 - **Code:** 8 characters, same alphabet as pairing, stored only as a SHA-256 hash, 10 minutes, consumed by one atomic `UPDATE ... RETURNING`.
-- **Bot side:** `/start <code>` in a **private** chat only; the same message in a group is ignored silently (the code is not consumed). One chat per account (`user_id` primary key) and one account per chat (`UNIQUE(provider, sender_id)`); a refused link (chat already linked) rolls back and leaves the code usable. Wrong, expired, used or unknown codes get a short refusal. Failed attempts count against the same limits as admin pairing (5 per sender, 20 total per 10 minutes); beyond them the bot is silent.
+- **Bot side:** `/start <code>` in a **private** chat only; the same message in a group is ignored silently (the code is not consumed). One chat per account **per app** (`(user_id, app)` primary key) and one account per chat in an app (`UNIQUE(app, sender_id)`); a refused link (chat already linked) rolls back and leaves the code usable. Wrong, expired, used or unknown codes get a short refusal. Failed attempts count against the same limits as admin pairing (5 per sender, 20 total per 10 minutes); beyond them the bot is silent.
 - **Isolation:** the endpoints take no id parameter and use only the authenticated user id; every query is scoped by `user_id`. Tables cascade when the account row is deleted.
 - **Sent to the provider:** only the short replies (linked / invalid code / chat already linked). The audit event `chat.link` (`code_issued|linked|removed|refused`) never records the code.
 
@@ -351,13 +352,13 @@ The `ChatProvider` trait reports **what kind** of failure happened (`ChatError.k
 |---|---|---|
 | `CredentialsRejected` | HTTP 401, 404 (malformed token) | One `error` log. Chat state `credentials_rejected`. Normal polling stops; the provider's `check_credentials` (Telegram `getMe`) runs every 15 min. The outbox is paused and **no attempt is counted**. One log line when the check passes again; then polling and delivery resume at once. |
 | `Temporary { retry_after }` | network error, timeout, 429 (`parameters.retry_after`), 5xx, unparsable reply, **anything unknown** | Poll loop backs off 5 s, 10 s, ... up to 5 min (never shorter than a provider `retry_after`, capped at 1 h); state `temporary_failure`. Logs: the first failure, at most one "still failing" line per 10 min, one "recovered" line. The outbox keeps its per-message backoff and attempt count (`MAX_ATTEMPTS`). |
-| `RecipientUnreachable` | HTTP 403 (bot blocked, user deactivated, kicked), 400 "chat not found"; LINE: 403 on a push or profile call, 400 with an invalid `to` | The recipient's `unreachable_at` is set (admin identity or member link) and one audit event `chat.recipient unreachable` is written. Nothing more is sent to them (direct sends fail fast, queued outbox rows stay queued without counting attempts). The link is **not** removed and Approve New Devices is **not** turned off, so approval stays fail-closed. The flag clears automatically when that person messages the bot again in a private chat (audit `chat.recipient reachable`). |
+| `RecipientUnreachable` | HTTP 403 (bot blocked, user deactivated, kicked), 400 "chat not found"; LINE: 403 on a push or profile call, 400 with an invalid `to` | The recipient's `unreachable_at` is set (admin identity or member app link) and one audit event `chat.recipient unreachable` is written. Nothing more is sent to them (direct sends fail fast, queued outbox rows stay queued without counting attempts). The link is **not** removed and Approve New Devices is **not** turned off, so approval stays fail-closed. The flag clears automatically when that person messages the bot again in a private chat (audit `chat.recipient reachable`). |
 
-API (additive): `GET /admin/chat` adds `state` (`off` | `ok` | `credentials_rejected` | `temporary_failure`) and `state_since` (RFC3339 of when the current non-ok state began, else null), and each admin gets `unreachable`. `GET /me/chat` adds `unreachable` (false when not linked). `GET /admin/users` items add `chat_unreachable`. The state lives in memory and is recomputed after a restart; the unreachable flag is stored (migration `..026`, `unreachable_at` on `admin_chat_identities` and `member_chat_links`).
+API (additive, per app since R-068: these fields sit on each entry of `apps`): `GET /admin/chat` adds `state` (`off` | `ok` | `credentials_rejected` | `temporary_failure`) and `state_since` (RFC3339 of when the current non-ok state began, else null), and each admin gets `unreachable`. `GET /me/chat` adds `unreachable` (false when not linked). `GET /admin/users` items list each link with its `unreachable`. The state lives in memory and is recomputed after a restart; the unreachable flag is stored (migration `..026`, `unreachable_at` on `admin_chat_identities` and the member links).
 
 ## 18. LINE provider and its relay (R-068)
 
-**One chat app per box.** `CHAT_PROVIDER=line` selects LINE; Telegram is unchanged and there is no fan-out to two apps. The chat core is provider-neutral; `src/chat/line.rs` implements `ChatProvider` for LINE.
+LINE is one of the chat apps that run side by side (section 20); it is on when its three keys are set. The chat core is provider-neutral; `src/chat/line.rs` implements `ChatProvider` for LINE.
 
 **Facts about LINE below (endpoints, error codes, message limits) were written from memory of the LINE Messaging API reference: the live docs could not be opened in the session that built this. They are confined to `line::classify`, `line::line_message` and the paths in `line.rs`, and must be confirmed against the live docs before the first live test.**
 
@@ -413,7 +414,7 @@ Events are deleted when the box acknowledges them (`after`). Unacknowledged even
 
 ### Box to LINE (direct, with the channel access token)
 
-All calls send `Authorization: Bearer <CHAT_BOT_TOKEN>`:
+All calls send `Authorization: Bearer <CHAT_LINE_CHANNEL_ACCESS_TOKEN>`:
 
 | Use | Call |
 |---|---|
@@ -447,20 +448,19 @@ Errors, mapped in `line::classify` (the only place that knows LINE codes):
 
 | Key | Meaning |
 |---|---|
-| `CHAT_PROVIDER=line` | select LINE |
-| `CHAT_BOT_TOKEN` | LINE channel access token (long-lived); secret, redacted in `Debug`, never logged |
+| `CHAT_LINE_CHANNEL_ACCESS_TOKEN` | LINE channel access token (long-lived); secret, redacted in `Debug`, never logged |
 | `CHAT_LINE_RELAY_URL` | base URL of the relay, e.g. `https://line-relay.<your-domain>` |
 | `CHAT_LINE_RELAY_KEY` | box key for the relay; secret, redacted, never logged |
 
-Startup fails with a clear message if `line` is selected and any of the three is missing. Rotating the token or the key needs a restart (like Telegram).
+Setting some but not all of the three keys fails the startup with a message naming the missing ones; setting none leaves LINE off. Rotating the token or the key needs a restart (like Telegram).
 
 ## 19. What the pages show: status fields, quota, friend stage (R-068, slice 3)
 
-Everything here is provider-neutral where it can be (Telegram returns the same fields with the values below) and was designed in `design/line-link-spec.md` sections 5, 6 and 11. The UI never calls LINE; the box reads and counts.
+Everything here is provider-neutral where it can be (Telegram returns the same fields with the values below) and was designed in `design/chat-apps-spec.md` sections 5, 6 and 11. The UI never calls LINE; the box reads and counts.
 
 ### `GET /admin/chat` (and `POST /admin/chat/check`, same body)
 
-New fields next to `provider`, `connected`, `state`, `state_since`, `admins`:
+These fields sit on each entry of `apps` (section 20) next to `app`, `enabled`, `connected`, `state`, `state_since`, `admins`:
 
 | Field | Meaning |
 |---|---|
@@ -471,7 +471,7 @@ New fields next to `provider`, `connected`, `state`, `state_since`, `admins`:
 | `quota` | LINE only, `null` for Telegram and when chat is off; see below. |
 | `admins[].masked_name` | The administrator's label masked like a member's (first character + `***`). |
 
-`POST /admin/chat/check` (password + local network, like the other `/admin/chat` calls; `409` when `CHAT_PROVIDER=none`) runs the credential check (the same one the 15-minute re-check uses, so a fixed token recovers at once) and re-reads the quota, then returns the status. It is the "Check Now" button.
+`POST /admin/chat/check` (password + local network, like the other `/admin/chat` calls; `409` when the named app, or every app, is off) runs the credential check (the same one the 15-minute re-check uses, so a fixed token recovers at once) and re-reads the quota, then returns the status. It is the "Check Now" button.
 
 ### Monthly quota (LINE)
 
@@ -502,7 +502,7 @@ The page derives its chip from these numbers: `unlimited` is "No monthly limit";
 
 `POST /admin/chat/pairing` and `DELETE /admin/chat/admins/{id}` already work from the unlocked Administration page: it sends `X-Admin-Password` from the local network like every other admin call. The pairing response gained `bot_username`, `friend_link` (LINE: `https://line.me/R/ti/p/@<id>`, the QR; Telegram `null`) and `link` (LINE: `https://line.me/R/oaMessage/@<id>/?%2Fpair%20<CODE>`, the phone button; Telegram `null`, the person types `/pair <CODE>`); all three are `null` when the provider cannot be reached for the profile (the code is still issued). There is **no push event** for "paired": the SSE stream belongs to signed-in members and the administrator list must not be broadcast to them, so the dialog polls `GET /admin/chat` while it is open and closes when `admins` grows (the new entry has `label`, `masked_name`, `paired_at`).
 
-### `GET /me/chat` additions
+### `GET /me/chat` additions (on each entry of `apps`, section 20)
 
 | Field | Meaning |
 |---|---|
@@ -510,10 +510,100 @@ The page derives its chip from these numbers: `unlimited` is "No monthly limit";
 | `state` | The chat service's health: `off` (not configured), `ok`, `credentials_rejected` (the page shows "Chat is paused"), `temporary_failure`. Independent of `unreachable`, which is this member's own flag. |
 | `stage` | Only while the account holds an unused, unexpired link code, else `null`: `awaiting_friend` (LINE: the account was not yet added), `awaiting_code` (LINE: the box saw a friend-add; Telegram: always this value, there is no friend step), `chat_in_use` (the code was sent from a chat that is already linked to another account; the code stays valid, so the person sends it from another account). |
 
-**Friend stage.** LINE's `follow` event carries the new friend's id but nothing that says which Cloud Home account asked, so the box records it on the single waiting link code (`member_link_codes.friend_at`, migration `..027`) and, if two or more codes are waiting, on none. It is a hint for the page ("Friend added"), never a security input; binding still needs the code. `chat_in_use` is `member_link_codes.refused_at`. A new code (`POST /me/chat/link`) starts again at `awaiting_friend`.
+**Friend stage.** LINE's `follow` event carries the new friend's id but nothing that says which Cloud Home account asked, so the box records it on the single waiting link code (`member_link_codes.friend_at`, migration `..027`) and, if two or more codes are waiting, on none. It is a hint for the page ("Friend added"), never a security input; binding still needs the code. `chat_in_use` is `member_link_codes.refused_at`. A new code for that app (`POST /me/chat/link`) starts again at `awaiting_friend`.
 
 **Unfollow.** A `follow`/`unfollow` event from a one-to-one chat becomes `Update::Friend { following }`. `unfollow` (unfriended or blocked) is "recipient unreachable" for the linked member or administrator (R-119: the link stays, Approve New Devices stays on, nothing more is sent to them); `follow`, or any message from them, clears it. Events from groups and rooms are ignored.
 
 ### Not built (needs a product decision)
 
-What happens to members' links when `CHAT_PROVIDER` is switched (Q-R068-designer-3) and the "people who still need to connect {provider}" list that depends on it. The refused-link "Chat in use" state is `stage = chat_in_use` (there is no separate HTTP error: the refusal happens in the chat, not in an API call).
+The "people who still need to connect {app}" list. The refused-link "Chat in use" state is `stage = chat_in_use` (there is no separate HTTP error: the refusal happens in the chat, not in an API call).
+
+## 20. Every configured chat app runs at once (R-068 multi-app core)
+
+Replaces the earlier "one chat app per box" model. Code: `src/chat/` (`mod.rs` holds one `Runtime` per enabled app), migration `…0028_multi_app_chat.sql`. Apps are `telegram` and `line` (`ChatApp`; the JSON and database name is the lowercase word).
+
+### Turning apps on and off
+
+An app is **enabled** when its keys are set (Telegram `CHAT_TELEGRAM_BOT_TOKEN`; LINE `CHAT_LINE_CHANNEL_ACCESS_TOKEN` + `CHAT_LINE_RELAY_URL` + `CHAT_LINE_RELAY_KEY`). The earlier single-choice provider key and the shared bot-token key no longer exist and are not read (see the Breaking note in `CHANGELOG.md`). All enabled apps run at once. Removing an app's keys turns it off: its admin pairings and member links **stay in the database**, nothing is sent to them and nothing is received from that app, and the status endpoints report the app with `enabled: false` and `state: "off"` (the links and pairings are still listed so the page can say "kept").
+
+Each enabled app has its own polling loop, health state (`ok` / `credentials_rejected` / `temporary_failure`, with the R-119 backoff), bot profile cache and (LINE) quota. An app that has rejected credentials or is backing off never pauses another app's polling or its share of the delivery queue.
+
+### Data
+
+- `member_app_links(user_id, app, sender_id, chat_id, label, linked_at, unreachable_at)`: primary key `(user_id, app)` (one link per account per app), `UNIQUE(app, sender_id)` (one account per chat per app). The migration copies the rows of the old `member_chat_links` (with their app, so existing Telegram links are unchanged) and drops the old table.
+- `admin_chat_identities` already is one row per `(provider, sender_id)`; an administrator pairs once per app.
+- `chat_pairing_codes.app` and `member_link_codes.app`: a code is issued for one app and only works in that app (a code typed in Telegram links or pairs Telegram, never LINE). Unused codes are cleared by the migration (they live 10 minutes).
+- `session_chat_messages(session_id, app, chat, msg)` and `method_change_messages(change_id, app, chat, msg)` hold the sent copy of every fanned-out button message (they replace the single `alert_chat` / `alert_msg` columns, which the migration drops after copying them).
+
+### Fan-out
+
+- **To a member:** new-device alerts, Approve / Decline requests (with the 4-digit code), login-method notices and unlink requests, password-reset links (and the "an administrator created a link" notice), the reset confirmation: sent to **every chat the account has linked on an enabled app and that is not marked unreachable**. A chat that fails does not stop the others.
+- **To an administrator:** registration requests, bursts and daily reminders, registration-mode notices, system alerts, the LINE quota heads-up: sent to **every paired administrator on every enabled app**. The delivery queue skips an app that is off or has rejected credentials and a recipient who is unreachable, and a temporary failure in one app only postpones that app's rows.
+- **Approve New Devices** stays on while the account has any link (also a link on an app that is off or unreachable): approval is fail-closed. If the account has links but none of them is on an enabled app, a new device is let in like when there is no chat (as with no app configured). If it has links on enabled apps but the approval request reaches none of them (all unreachable), the sign-in fails with `409 CHAT_UNAVAILABLE`. Unlinking the **last** link turns Approve New Devices off; unlinking one of several leaves it alone. `GET /me/chat` `all_unreachable` is true when the account is linked on at least one enabled app and every such link is unreachable (the R-119 notice).
+- **LINE quota:** every successful LINE send of a fan-out is one push on the LINE counter (including the follow-up that replaces an edit); Telegram sends are not counted. Pausing reminders and new-sign-in alerts at the reserve line is **per app**: LINE's pause does not stop Telegram messages.
+
+### First answer wins
+
+A fanned-out request has one set of single-use button tokens shared by all copies. Whoever presses first (in any chat of that account) consumes the tokens atomically; the other buttons are marked used. The box then **edits every copy** to the outcome plus a line `Answered in <App> · <time> UTC` (the 4-digit approval code is shown in every copy, they all belong to the same person), with no buttons. Telegram copies are edited in place. **LINE cannot edit a delivered message**, so its copy gets one short follow-up message with the same text (counted as a LINE push and allowed to use the quota reserve). A late tap on an old button answers "This button is no longer valid" (as a normal LINE push, which counts: the free reply-token answer needs the webhook reply token, which the relay does not carry yet, so it is not built; see the report). Registration requests to administrators work the same way through the existing decision rule: the first decision edits all admin copies, a later tap answers "Already decided" and changes nothing.
+
+### Commands
+
+`/pair <code>` pairs in the app where it is typed and only with a code issued for that app. `/start <code>` and (LINE) a bare code link in that app. `/unlink <account> [email|phone] [telegram|line]` removes the account's link in the named app, default the app the command was typed in. Replies always go to the app the command came from. `whoami` shows the app.
+
+### API (Breaking; the UI ships with the box)
+
+All paths keep their place under `/admin/chat*`, `/me/chat*`, `/admin/users*`. `app` is `"telegram"` or `"line"`; a wrong app name in a path is `400`.
+
+`GET /admin/chat` (and `POST /admin/chat/check[?app=telegram|line]`, which re-checks the credentials and the LINE quota of that app or of every enabled app and returns the same body; `409` when the named app, or every app, is off):
+
+```json
+{
+  "members_total": 5,
+  "apps": [
+    {
+      "app": "telegram",
+      "enabled": true,
+      "state": "ok",                 // "off" | "ok" | "credentials_rejected" | "temporary_failure"
+      "state_since": null,           // RFC3339 when a non-ok state began
+      "connected": true,
+      "bot_username": "cloudhome_bot",
+      "agent_name": "Cloud Home",
+      "last_checked_at": "2026-12-22T05:05:00+00:00",
+      "quota": null,                 // LINE only (shape in section 19)
+      "members_connected": 3,        // links in this app (usable accounts)
+      "unreachable_members": ["Bob"],
+      "admins": [{"id": "…", "label": "Ann", "masked_name": "A***", "paired_at": "…", "unreachable": false}]
+    },
+    {"app": "line", "enabled": false, "state": "off", "state_since": null, "connected": false,
+     "bot_username": null, "agent_name": null, "last_checked_at": null, "quota": null,
+     "members_connected": 1, "unreachable_members": [], "admins": []}
+  ]
+}
+```
+
+The array always has both apps in the order `telegram`, `line`. For an app that is off, `members_connected` and `admins` still count what is kept in the database (the page says "links kept").
+
+`POST /admin/chat/pairing` body `{"app": "telegram"|"line"}` → `{app, code, expires_at, bot_username, friend_link, link}` (§19); `409` when that app is off. `DELETE /admin/chat/admins/{id}` → `{id, app, label}` (a pairing id belongs to exactly one app).
+
+`GET /me/chat`:
+
+```json
+{
+  "all_unreachable": false,
+  "apps": [
+    {"app": "telegram", "enabled": true, "linked": true, "chat_name": "M***", "linked_at": "…",
+     "unreachable": false, "bot_username": "cloudhome_bot", "agent_name": "Cloud Home",
+     "state": "ok", "stage": null},
+    {"app": "line", "enabled": false, "linked": true, "chat_name": "M***", "linked_at": "…",
+     "unreachable": false, "bot_username": null, "agent_name": null, "state": "off", "stage": null}
+  ]
+}
+```
+
+`enabled: false` with `linked: true` is the "link kept, app is off" row; an app with `enabled: false` and `linked: false` carries nothing the page needs to show. `state` is that app's health; `stage` (§19) is per app.
+
+`POST /me/chat/link` body `{"app"}` → `{app, bot_username, code, link, friend_link, expires_at}`; `409 CHAT_NOT_CONFIGURED` when that app is off, `CHAT_ALREADY_LINKED` when the account already has a link in that app. `DELETE /me/chat/{app}` → `{ok: true}` (idempotent; only that app). `POST /me/chat/unlinked-notice/dismiss` is unchanged.
+
+`DELETE /admin/users/{id}/chat/{app}` → `{user_id, app, was_linked}` (idempotent; sets the member's "an administrator removed your chat" notice when a link was removed). `GET /admin/users` items replace `chat_linked` / `chat_unreachable` with `chat_links: [{"app", "unreachable"}]` (one entry per link, including links on apps that are off).
+
+Account isolation: every member query is scoped by the authenticated `user_id` (no id parameter on `/me/chat*`); admin endpoints stay behind `AdminGuard`; a button token is only consumed when the presser is one of the account's own linked chats in the app the press came from.

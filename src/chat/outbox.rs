@@ -10,6 +10,7 @@ use super::provider::{Button, ErrorKind, Message, MessageRef};
 use super::text::{clean_name, fmt_time, show_identifier};
 use super::{ChatService, TOKEN_TTL_HOURS, digest};
 use crate::error::AppResult;
+use crate::models::chat::ChatApp;
 use crate::models::user::{
     APPROVAL_APPROVED, APPROVAL_PENDING, PROVIDER_EMAIL, PROVIDER_PHONE, User,
 };
@@ -40,6 +41,7 @@ pub(super) fn new_token() -> String {
 #[derive(sqlx::FromRow)]
 struct Due {
     id: i64,
+    app: ChatApp,
     chat_id: String,
     kind: String,
     user_id: Option<String>,
@@ -218,23 +220,37 @@ impl ChatService {
     }
 
     async fn try_deliver_due(&self) -> AppResult<()> {
-        // 凭据被拒期间整个队列暂停，不消耗任何一条消息的重试次数；恢复后由唤醒信号继续。
-        if !self.is_enabled() || self.credentials_rejected() {
+        // 只投递「启用、且凭据没被拒」的应用的消息：凭据被拒的应用整条队列暂停，不消耗任何一条消息的重试次数，
+        // 恢复后由唤醒信号继续；关掉的应用的消息留在队列里。别的应用不受牵连。
+        let ready: Vec<ChatApp> = self
+            .enabled_apps()
+            .filter(|app| !self.credentials_rejected(*app))
+            .collect();
+        if ready.is_empty() {
             return Ok(());
         }
         let db = &self.inner.db;
+        // 本轮里遇到暂时性故障的应用：提供方整体不可达时别逐条硬撞，等下一轮（其它应用照常继续）。
+        let mut stalled: Vec<ChatApp> = Vec::new();
+        let apps_json = serde_json::to_string(&ready).unwrap_or_else(|_| "[]".into());
         let due: Vec<Due> = sqlx::query_as(
-            "SELECT o.id, i.chat_id, o.kind, o.user_id, o.text, o.buttons, o.attempts \
+            "SELECT o.id, i.provider AS app, i.chat_id, o.kind, o.user_id, o.text, o.buttons, o.attempts \
              FROM chat_outbox o JOIN admin_chat_identities i ON i.id = o.identity_id \
              WHERE o.state = 'queued' AND o.next_attempt_at <= ? AND i.unreachable_at IS NULL \
+               AND i.provider IN (SELECT value FROM json_each(?)) \
              ORDER BY o.id LIMIT ?",
         )
         .bind(now_rfc3339())
+        .bind(&apps_json)
         .bind(BATCH)
         .fetch_all(db)
         .await?;
 
         for row in due {
+            // 本轮里这个应用已经出了问题（暂时性故障 / 凭据被拒）：它的其余消息留到下一轮。
+            if stalled.contains(&row.app) || self.credentials_rejected(row.app) {
+                continue;
+            }
             // 排队期间已被决定的申请不再打扰管理员。
             if row.kind == "notify"
                 && let Some(uid) = &row.user_id
@@ -256,7 +272,7 @@ impl ChatService {
             }
 
             // 额度用到预留线：每日提醒不再发（过期的提醒到了下个月也没有意义），留给批准请求与重设链接。
-            if row.kind == "reminder" && !self.optional_allowed() {
+            if row.kind == "reminder" && !self.optional_allowed(row.app) {
                 sqlx::query("UPDATE chat_outbox SET state = 'suppressed' WHERE id = ?")
                     .bind(row.id)
                     .execute(db)
@@ -265,7 +281,7 @@ impl ChatService {
                     info,
                     "chat.quota",
                     "paused",
-                    provider = self.inner.kind.as_str(),
+                    provider = row.app.as_str(),
                     kind = "reminder",
                     "{}",
                     crate::log_text!(ChatQuotaPaused)
@@ -281,7 +297,7 @@ impl ChatService {
                     .and_then(|b| serde_json::from_str(b).ok())
                     .unwrap_or_default(),
             };
-            match self.provider_send(&row.chat_id, &msg).await {
+            match self.provider_send(row.app, &row.chat_id, &msg).await {
                 Ok(sent) => {
                     sqlx::query(
                         "UPDATE chat_outbox SET state = 'sent', buttons = NULL, sent_ref = ? WHERE id = ?",
@@ -291,9 +307,9 @@ impl ChatService {
                     .execute(db)
                     .await?;
                 }
-                // 凭据被拒（已进入暂停状态）与收件人不可达（已打标记）：这条消息此刻发不出去，
-                // 但不是它自己的错，不记重试次数；前者整个队列停下，后者只跳过这位收件人。
-                Err(e) if e.kind == ErrorKind::CredentialsRejected => break,
+                // 凭据被拒（这个应用已进入暂停状态）与收件人不可达（已打标记）：这条消息此刻发不出去，
+                // 但不是它自己的错，不记重试次数；前者这个应用的队列停下，后者只跳过这位收件人。
+                Err(e) if e.kind == ErrorKind::CredentialsRejected => continue,
                 Err(e) if e.kind == ErrorKind::RecipientUnreachable => continue,
                 Err(e) => {
                     let attempts = row.attempts + 1;
@@ -309,7 +325,7 @@ impl ChatService {
                             warn,
                             "chat.delivery",
                             "failure",
-                            provider = self.inner.kind.as_str(),
+                            provider = row.app.as_str(),
                             kind = %row.kind,
                             attempts = attempts,
                             error = %e,
@@ -327,8 +343,7 @@ impl ChatService {
                         .await?;
                         tracing::warn!(error = %e, attempts, "{}", crate::log_text!(ChatDeliveryRetry));
                     }
-                    // 提供方整体不可达时别逐条硬撞，等下一轮。
-                    break;
+                    stalled.push(row.app);
                 }
             }
         }
@@ -343,9 +358,6 @@ impl ChatService {
     }
 
     async fn try_remind(&self) -> AppResult<()> {
-        if !self.optional_allowed() {
-            return Ok(());
-        }
         let db = &self.inner.db;
         let cutoff = (Utc::now() - Duration::hours(24)).to_rfc3339();
         let (stale,): (i64,) = sqlx::query_as(
@@ -359,6 +371,10 @@ impl ChatService {
         }
         let text = self.inner.texts.reminder(stale as usize);
         for admin in self.identities().await? {
+            // 这个应用的额度用到预留线：不要紧的提醒不再发。
+            if !self.optional_allowed(admin.app) {
+                continue;
+            }
             let (recent,): (i64,) = sqlx::query_as(
                 "SELECT COUNT(*) FROM chat_outbox \
                  WHERE identity_id = ? AND kind = 'reminder' AND created_at > ?",
@@ -413,10 +429,12 @@ impl ChatService {
         let Some(line) = self.decided_line(user).await else {
             return;
         };
-        let claimed: Result<Vec<(String, Option<String>)>, _> = sqlx::query_as(
+        // 每位管理员（每个应用里的）收到的那一份都要改：应用取自该管理员的配对。
+        let claimed: Result<Vec<(String, Option<String>, ChatApp)>, _> = sqlx::query_as(
             "UPDATE chat_outbox SET state = 'decided' \
              WHERE user_id = ? AND kind = 'notify' AND state = 'sent' \
-             RETURNING text, sent_ref",
+             RETURNING text, sent_ref, \
+                 (SELECT provider FROM admin_chat_identities i WHERE i.id = chat_outbox.identity_id)",
         )
         .bind(&user.id)
         .fetch_all(&self.inner.db)
@@ -428,13 +446,16 @@ impl ChatService {
                 return;
             }
         };
-        for (text, sent_ref) in rows {
+        for (text, sent_ref, app) in rows {
+            if !self.app_enabled(app) {
+                continue;
+            }
             let Some(target) = sent_ref.and_then(|r| serde_json::from_str::<MessageRef>(&r).ok())
             else {
                 continue;
             };
             let msg = Message::text(format!("{text}\n\n{line}"));
-            if let Err(e) = self.provider_edit(&target, &msg).await {
+            if let Err(e) = self.provider_edit(app, &target, &msg).await {
                 tracing::warn!(error = %e, "{}", crate::log_text!(ChatEditFailed));
             }
         }

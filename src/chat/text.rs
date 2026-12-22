@@ -60,6 +60,14 @@ pub fn provider_label(provider: &str) -> String {
     }
 }
 
+/// 应用在文案里的名字。
+pub fn app_label(app: crate::models::chat::ChatApp) -> &'static str {
+    match app {
+        crate::models::chat::ChatApp::Telegram => "Telegram",
+        crate::models::chat::ChatApp::Line => "LINE",
+    }
+}
+
 /// 当前时间的展示格式（UTC，精确到分钟）。
 pub fn fmt_time(rfc3339: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(rfc3339)
@@ -295,6 +303,15 @@ impl Texts {
             format!("New sign-in to Cloud Home: {device}, {ip}, {time}.\nWas this you?"),
             format!("Cloud Home 新登录：{device}，{ip}，{time}。\n是你本人吗？"),
             format!("Cloud Home 新登入：{device}，{ip}，{time}。\n是你本人嗎？"),
+        )
+    }
+
+    /// 回答结果后面附的一行：谁在哪个应用里、什么时候回答的（其它聊天里的副本据此知道结果从哪来）。
+    pub fn answered_in(self, app: &str, time: &str) -> String {
+        self.pick(
+            format!("Answered in {app} · {time}"),
+            format!("已在 {app} 中回答 · {time}"),
+            format!("已在 {app} 中回答 · {time}"),
         )
     }
 

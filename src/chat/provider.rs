@@ -192,6 +192,8 @@ mod fake {
         blocked: HashSet<String>,
         calls: usize,
         next_id: u64,
+        /// 机器人用户名；空串表示默认的 `fake_bot`（两个假提供方同时注册时用来区分）。
+        name: String,
     }
 
     impl Inner {
@@ -201,6 +203,14 @@ mod fake {
             match self.fault {
                 Some(kind) => Err(ChatError::new(kind, "fake provider fault")),
                 None => Ok(()),
+            }
+        }
+
+        fn bot_name(&self) -> String {
+            if self.name.is_empty() {
+                "fake_bot".into()
+            } else {
+                self.name.clone()
             }
         }
 
@@ -220,6 +230,14 @@ mod fake {
     pub struct FakeProvider(Mutex<Inner>);
 
     impl FakeProvider {
+        /// 带名字的假提供方：机器人用户名是 `name`，同时注册两个时能分清谁是谁。
+        pub fn named(name: &str) -> Self {
+            Self(Mutex::new(Inner {
+                name: name.into(),
+                ..Inner::default()
+            }))
+        }
+
         pub fn push_update(&self, u: Update) {
             self.0.lock().unwrap().updates.push_back(u);
         }
@@ -295,10 +313,12 @@ mod fake {
 
         fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks> {
             Box::pin(async move {
-                self.0.lock().unwrap().enter()?;
+                let mut g = self.0.lock().unwrap();
+                g.enter()?;
+                let name = g.bot_name();
                 Ok(MemberLinks {
-                    bot_username: "fake_bot".into(),
-                    link: format!("https://t.me/fake_bot?start={code}"),
+                    link: format!("https://t.me/{name}?start={code}"),
+                    bot_username: name,
                     friend_link: None,
                 })
             })
@@ -306,10 +326,11 @@ mod fake {
 
         fn agent(&self) -> BoxFut<'_, Agent> {
             Box::pin(async move {
-                self.0.lock().unwrap().enter()?;
+                let mut g = self.0.lock().unwrap();
+                g.enter()?;
                 Ok(Agent {
                     name: "Fake Bot".into(),
-                    username: "fake_bot".into(),
+                    username: g.bot_name(),
                     friend_link: None,
                 })
             })

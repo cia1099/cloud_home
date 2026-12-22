@@ -13,9 +13,12 @@
 use axum::http::StatusCode;
 use chrono::{Duration, Utc};
 
-use super::provider::{Button, Message, MessageRef, Sender};
+use super::copies::Owner;
+use super::provider::{Button, Message, Sender};
+use super::recipients::MemberLink;
 use super::{ChatService, digest};
 use crate::error::{AppError, AppResult};
+use crate::models::chat::ChatApp;
 use crate::models::user::User;
 use crate::services::session_service::{self, DeviceInfo, NewSession};
 use crate::services::user_service;
@@ -68,9 +71,9 @@ pub enum ApprovalState {
 }
 
 impl ChatService {
-    /// 该账户已绑定、且聊天提供方可用？（决定「新设备需批准」能不能生效）
+    /// 该账户在某个已启用的应用里绑定了聊天？（决定「新设备需批准」能不能生效）
     pub async fn has_member_chat(&self, user_id: &str) -> AppResult<bool> {
-        Ok(self.member_chat_id(user_id).await?.is_some())
+        Ok(!self.member_links(user_id).await?.is_empty())
     }
 
     /// `PUT /me/settings`：开关「新设备需批准」。只有已绑定聊天才能打开（否则会把自己锁在门外）。
@@ -112,20 +115,24 @@ impl ChatService {
         session_id: &str,
         device: &DeviceInfo,
     ) -> AppResult<()> {
-        let Some(chat_id) = self.member_chat_id(user_id).await? else {
-            return Ok(());
-        };
-        // 额度用到预留线：新登录提醒不再发，留给批准请求与重设链接（登录本身照常放行）。
-        if !self.optional_allowed() {
-            crate::audit!(
-                info,
-                "chat.quota",
-                "paused",
-                provider = self.inner.kind.as_str(),
-                kind = "sign_in_alert",
-                "{}",
-                crate::log_text!(ChatQuotaPaused)
-            );
+        // 额度用到预留线的应用不再发新登录提醒，留给批准请求与重设链接（登录本身照常放行）；别的应用照发。
+        let mut to = Vec::new();
+        for link in self.member_recipients(user_id).await? {
+            if self.optional_allowed(link.app) {
+                to.push(link);
+            } else {
+                crate::audit!(
+                    info,
+                    "chat.quota",
+                    "paused",
+                    provider = link.app.as_str(),
+                    kind = "sign_in_alert",
+                    "{}",
+                    crate::log_text!(ChatQuotaPaused)
+                );
+            }
+        }
+        if to.is_empty() {
             return Ok(());
         }
         if !self.take_message_slot(user_id) {
@@ -147,7 +154,7 @@ impl ChatService {
         let sent = self
             .send_with_actions(
                 session_id,
-                &chat_id,
+                &to,
                 text,
                 &[("yes", texts.yes_button()), ("no", texts.no_button())],
                 24 * 60,
@@ -172,9 +179,11 @@ impl ChatService {
         user: &User,
         session: &NewSession<'_>,
     ) -> AppResult<Option<PendingApproval>> {
-        let Some(chat_id) = self.member_chat_id(&user.id).await? else {
+        // 账户在已启用的应用里没有任何绑定：按普通新设备放行（聊天没开就不把人锁在门外）。
+        if self.member_links(&user.id).await?.is_empty() {
             return Ok(None);
-        };
+        }
+        let to = self.member_recipients(&user.id).await?;
         if !self.take_message_slot(&user.id) {
             crate::audit!(
                 warn,
@@ -197,7 +206,7 @@ impl ChatService {
         )
         .await?;
         if !self
-            .send_approval_message(&session_id, &chat_id, session.device)
+            .send_approval_message(&session_id, &to, session.device)
             .await?
         {
             sqlx::query("DELETE FROM sessions WHERE id = ?")
@@ -228,7 +237,7 @@ impl ChatService {
             session_id,
             request_id,
             expires_at,
-            chat_name: self.member_status(&user.id).await?.chat_name,
+            chat_name: self.chat_names(&user.id).await?,
         }))
     }
 
@@ -236,7 +245,7 @@ impl ChatService {
     async fn send_approval_message(
         &self,
         session_id: &str,
-        chat_id: &str,
+        to: &[MemberLink],
         device: &DeviceInfo,
     ) -> AppResult<bool> {
         let texts = self.inner.texts;
@@ -248,7 +257,7 @@ impl ChatService {
         );
         self.send_with_actions(
             session_id,
-            chat_id,
+            to,
             text,
             &[
                 ("approve", texts.approve_button()),
@@ -310,22 +319,20 @@ impl ChatService {
         if too_soon || row.resend_count >= MAX_RESENDS || !self.take_message_slot(&row.user_id) {
             return Err(AppError::TooManyRequests("重发过于频繁，请稍后再试".into()));
         }
-        let Some(chat_id) = self.member_chat_id(&row.user_id).await? else {
+        let to = self.member_recipients(&row.user_id).await?;
+        if to.is_empty() {
             return Err(AppError::CodedConflict(
                 "CHAT_UNAVAILABLE",
                 "暂时无法把批准请求发到你的聊天".into(),
             ));
-        };
+        }
         let device = DeviceInfo {
             label: row.device_label.clone(),
             kind: "computer",
             ip: row.ip.clone(),
         };
         // 旧消息上的按钮令牌随之作废；点旧按钮得到「已失效」。
-        if !self
-            .send_approval_message(&row.id, &chat_id, &device)
-            .await?
-        {
+        if !self.send_approval_message(&row.id, &to, &device).await? {
             return Err(AppError::CodedConflict(
                 "CHAT_UNAVAILABLE",
                 "暂时无法把批准请求发到你的聊天".into(),
@@ -423,18 +430,14 @@ impl ChatService {
             ));
         };
         session_service::remember_device(&self.inner.db, &row.user_id, &device_hash).await?;
-        if let (Some(chat), Some(id)) = (&row.alert_chat, &row.alert_msg) {
-            // 把聊天里的数字码抹掉。
-            self.edit_message(
-                &MessageRef {
-                    chat: chat.clone(),
-                    id: id.clone(),
-                },
-                self.inner.texts.approval_approved(),
-                Vec::new(),
-            )
-            .await;
-        }
+        // 把每个聊天里的数字码抹掉。
+        self.edit_copies(
+            Owner::Session,
+            &row.id,
+            self.inner.texts.approval_approved(),
+            Vec::new(),
+        )
+        .await;
         crate::audit!(
             info,
             "session.approval",
@@ -451,8 +454,8 @@ impl ChatService {
 
     async fn approval_row(&self, request_id: &str) -> AppResult<ApprovalRow> {
         sqlx::query_as(
-            "SELECT id, user_id, status, end_reason, expires_at, device_label, ip, alert_chat, \
-             alert_msg, alert_sent_at, resend_count, code_attempts, \
+            "SELECT id, user_id, status, end_reason, expires_at, device_label, ip, alert_sent_at, \
+             resend_count, code_attempts, \
              approval_code_hash IS NOT NULL AS has_code FROM sessions WHERE approval_hash = ?",
         )
         .bind(digest(request_id))
@@ -479,22 +482,13 @@ impl ChatService {
             .bind(&row.id)
             .execute(&self.inner.db)
             .await?;
-        if let (Some(chat), Some(id)) = (&row.alert_chat, &row.alert_msg) {
-            let text = if reason == "code_failed" {
-                self.inner.texts.approval_code_failed()
-            } else {
-                self.inner.texts.approval_expired()
-            };
-            self.edit_message(
-                &MessageRef {
-                    chat: chat.clone(),
-                    id: id.clone(),
-                },
-                text,
-                Vec::new(),
-            )
+        let text = if reason == "code_failed" {
+            self.inner.texts.approval_code_failed()
+        } else {
+            self.inner.texts.approval_expired()
+        };
+        self.edit_copies(Owner::Session, &row.id, text, Vec::new())
             .await;
-        }
         crate::audit!(
             info,
             "session.approval",
@@ -516,17 +510,18 @@ impl ChatService {
         true
     }
 
-    /// 发一条带按钮的消息：为每个动作签发一次性令牌（会话上旧的未用令牌先作废），
-    /// 发送成功后记下消息位置以便事后编辑；发送失败则撤回刚签的令牌。
+    /// 发一条带按钮的消息到每个聊天：为每个动作签发一组一次性令牌（会话上旧的未用令牌先作废，
+    /// 各副本共用这一组：任何一处回答，令牌即被消费），记下每个副本的位置以便事后编辑；
+    /// 一个都没送达则撤回刚签的令牌。返回是否至少送达一个聊天。
     async fn send_with_actions(
         &self,
         session_id: &str,
-        chat_id: &str,
+        to: &[MemberLink],
         text: String,
         actions: &[(&str, String)],
         ttl_minutes: i64,
     ) -> AppResult<bool> {
-        if !self.is_enabled() {
+        if to.is_empty() {
             return Ok(false);
         }
         let db = &self.inner.db;
@@ -553,42 +548,34 @@ impl ChatService {
                 token,
             });
         }
-        match self
-            .provider_send(chat_id, &Message { text, buttons })
-            .await
-        {
-            Ok(sent) => {
-                sqlx::query(
-                    "UPDATE sessions SET alert_chat = ?, alert_msg = ?, alert_sent_at = ? WHERE id = ?",
-                )
-                .bind(&sent.chat)
-                .bind(&sent.id)
-                .bind(now_rfc3339())
+        let sent = self.send_all(to, &Message { text, buttons }).await;
+        if sent.is_empty() {
+            sqlx::query("DELETE FROM session_chat_tokens WHERE session_id = ?")
                 .bind(session_id)
                 .execute(db)
                 .await?;
-                Ok(true)
-            }
-            Err(e) => {
-                tracing::warn!(error = %e, "{}", crate::log_text!(ChatReplyFailed));
-                sqlx::query("DELETE FROM session_chat_tokens WHERE session_id = ?")
-                    .bind(session_id)
-                    .execute(db)
-                    .await?;
-                Ok(false)
-            }
+            return Ok(false);
         }
+        self.replace_copies(Owner::Session, session_id, &sent)
+            .await?;
+        sqlx::query("UPDATE sessions SET alert_sent_at = ? WHERE id = ?")
+            .bind(now_rfc3339())
+            .bind(session_id)
+            .execute(db)
+            .await?;
+        Ok(true)
     }
 
-    pub(super) async fn edit_message(
-        &self,
-        target: &MessageRef,
-        text: String,
-        buttons: Vec<Button>,
-    ) {
-        if let Err(e) = self.provider_edit(target, &Message { text, buttons }).await {
-            tracing::warn!(error = %e, "{}", crate::log_text!(ChatEditFailed));
-        }
+    /// 账户已绑定聊天的脱敏名称，逗号分隔（批准等待页显示「已发到哪些聊天」）；没有绑定为 None。
+    pub(super) async fn chat_names(&self, user_id: &str) -> AppResult<Option<String>> {
+        let status = self.member_status(user_id).await?;
+        let names: Vec<String> = status
+            .apps
+            .into_iter()
+            .filter(|a| a.enabled)
+            .filter_map(|a| a.chat_name)
+            .collect();
+        Ok((!names.is_empty()).then(|| names.join(", ")))
     }
 
     /// 私聊里的按钮点击：若是会话按钮（提醒 / 审批 / 重置提议）就在这里处理并返回 `true`；
@@ -597,8 +584,8 @@ impl ChatService {
     /// 令牌只有在发送者正是该账户绑定的聊天时才被消费；别人点（或令牌已用 / 过期）只会得到「已失效」。
     pub(super) async fn on_session_button(
         &self,
+        app: ChatApp,
         from: &Sender,
-        message: &MessageRef,
         token: &str,
         ack: &str,
     ) -> AppResult<bool> {
@@ -608,14 +595,14 @@ impl ChatService {
             "UPDATE session_chat_tokens SET used_at = ? \
              WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? \
              AND session_id IN (SELECT s.id FROM sessions s \
-                 JOIN member_chat_links m ON m.user_id = s.user_id \
-                 WHERE m.provider = ? AND m.sender_id = ?) \
+                 JOIN member_app_links m ON m.user_id = s.user_id \
+                 WHERE m.app = ? AND m.sender_id = ?) \
              RETURNING session_id, action",
         )
         .bind(&now)
         .bind(&hash)
         .bind(&now)
-        .bind(self.inner.kind.as_str())
+        .bind(app)
         .bind(&from.id)
         .fetch_optional(&self.inner.db)
         .await?;
@@ -628,7 +615,7 @@ impl ChatService {
             if known.is_none() {
                 return Ok(false);
             }
-            self.ack(ack).await;
+            self.ack(app, ack).await;
             crate::audit!(
                 warn,
                 "session.alert",
@@ -636,27 +623,28 @@ impl ChatService {
                 sender_id = %from.id,
                 "{}", crate::log_text!(ChatButtonTokenInvalid)
             );
-            self.reply(&from.chat, self.inner.texts.session_button_invalid())
+            self.reply(app, &from.chat, self.inner.texts.session_button_invalid())
                 .await;
             return Ok(true);
         };
-        self.ack(ack).await;
-        self.answer_session_button(&session_id, &action, message)
+        self.ack(app, ack).await;
+        self.answer_session_button(app, &session_id, &action)
             .await?;
         Ok(true)
     }
 
-    pub(super) async fn ack(&self, ack: &str) {
-        if let Some(provider) = &self.inner.provider {
-            let _ = provider.ack_button(ack).await;
+    pub(super) async fn ack(&self, app: ChatApp, ack: &str) {
+        if let Some(rt) = self.rt(app) {
+            let _ = rt.provider.ack_button(ack).await;
         }
     }
 
+    /// 处理一次有效的回答；结果写回这个请求在每个聊天里的副本（并注明在哪个应用里回答）。
     async fn answer_session_button(
         &self,
+        app: ChatApp,
         session_id: &str,
         action: &str,
-        message: &MessageRef,
     ) -> AppResult<()> {
         let db = &self.inner.db;
         let (user_id, device_hash): (String, String) =
@@ -664,11 +652,15 @@ impl ChatService {
                 .bind(session_id)
                 .fetch_one(db)
                 .await?;
-        // 同一条消息上的其它按钮随这次回答作废（重置提议的令牌在下面重新签发）。
-        sqlx::query("DELETE FROM session_chat_tokens WHERE session_id = ? AND used_at IS NULL")
-            .bind(session_id)
-            .execute(db)
-            .await?;
+        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废：标成已用而不是删掉，
+        // 之后有人点到旧按钮会得到「按钮已失效」的回复，而不是石沉大海（重置提议的令牌在下面重新签发）。
+        sqlx::query(
+            "UPDATE session_chat_tokens SET used_at = ? WHERE session_id = ? AND used_at IS NULL",
+        )
+        .bind(now_rfc3339())
+        .bind(session_id)
+        .execute(db)
+        .await?;
         let texts = self.inner.texts;
         let (outcome, text, offer_reset) = match action {
             "yes" => {
@@ -735,7 +727,8 @@ impl ChatService {
                 } else {
                     texts.reset_not_available()
                 };
-                self.edit_message(message, text, Vec::new()).await;
+                self.edit_copies(Owner::Session, session_id, text, Vec::new())
+                    .await;
                 crate::audit!(
                     info,
                     "session.alert",
@@ -764,7 +757,15 @@ impl ChatService {
         } else {
             Vec::new()
         };
-        self.edit_message(message, text, buttons).await;
+        let text = format!(
+            "{text}\n{}",
+            texts.answered_in(
+                super::text::app_label(app),
+                &super::text::fmt_time(&now_rfc3339())
+            )
+        );
+        self.edit_copies(Owner::Session, session_id, text, buttons)
+            .await;
         crate::audit!(
             info,
             "session.alert",
@@ -786,8 +787,6 @@ struct ApprovalRow {
     expires_at: String,
     device_label: String,
     ip: String,
-    alert_chat: Option<String>,
-    alert_msg: Option<String>,
     alert_sent_at: Option<String>,
     resend_count: i64,
     code_attempts: i64,

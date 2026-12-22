@@ -126,7 +126,7 @@ pub(super) async fn link_chat(h: &Harness, token: &str, sender_id: &str) {
         &h.app,
         Method::POST,
         "/me/chat/link",
-        None,
+        Some(json!({ "app": "telegram" })),
         Some(token),
         false,
         "127.0.0.1",
@@ -154,7 +154,7 @@ pub(super) async fn link_chat(h: &Harness, token: &str, sender_id: &str) {
             "127.0.0.1",
         )
         .await
-        .1["data"]["linked"]
+        .1["data"]["apps"][0]["linked"]
             == true
     })
     .await;

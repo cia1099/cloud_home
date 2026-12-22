@@ -77,16 +77,21 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
         .to_string();
 
     let (_, list) = admin(&h, Method::GET, "/admin/users").await;
-    assert_eq!(list["data"]["items"][0]["chat_linked"], true);
-    assert_eq!(list["data"]["items"][0]["chat_unreachable"], false);
-    sqlx::query("UPDATE member_chat_links SET unreachable_at = 'now'")
+    assert_eq!(
+        list["data"]["items"][0]["chat_links"],
+        json!([{"app": "telegram", "unreachable": false}])
+    );
+    sqlx::query("UPDATE member_app_links SET unreachable_at = 'now'")
         .execute(&h.db)
         .await
         .unwrap();
     let (_, list) = admin(&h, Method::GET, "/admin/users").await;
-    assert_eq!(list["data"]["items"][0]["chat_unreachable"], true);
     assert_eq!(
-        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["unreachable"],
+        list["data"]["items"][0]["chat_links"],
+        json!([{"app": "telegram", "unreachable": true}])
+    );
+    assert_eq!(
+        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["apps"][0]["unreachable"],
         true
     );
 
@@ -94,7 +99,7 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
     let denied = call(
         &h,
         Method::DELETE,
-        &format!("/admin/users/{id}/chat"),
+        &format!("/admin/users/{id}/chat/telegram"),
         None,
         None,
         None,
@@ -103,23 +108,28 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
     .await;
     assert_eq!(denied.status, 401);
     assert_eq!(
-        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["linked"],
+        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["apps"][0]["linked"],
         true
     );
 
-    let (s, b) = admin(&h, Method::DELETE, &format!("/admin/users/{id}/chat")).await;
+    let (s, b) = admin(
+        &h,
+        Method::DELETE,
+        &format!("/admin/users/{id}/chat/telegram"),
+    )
+    .await;
     assert_eq!((s, &b["data"]["was_linked"]), (200, &json!(true)), "{b}");
 
     // 与成员自己的断开一样：绑定没了、「新设备需批准」关了；另外成员下次看到提示。
     assert_eq!(
-        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["linked"],
+        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["apps"][0]["linked"],
         false
     );
     let me = get(&h, "/auth/me", &alice).await;
     assert_eq!(me.body["data"]["approve_new_devices"], false);
     assert_eq!(me.body["data"]["chat_unlinked_by_admin"], true);
     let (_, list) = admin(&h, Method::GET, "/admin/users").await;
-    assert_eq!(list["data"]["items"][0]["chat_linked"], false);
+    assert_eq!(list["data"]["items"][0]["chat_links"], json!([]));
 
     // 新设备现在直接放行（没有批准、没有聊天提醒）；登录响应里的用户信息带着提示标记。
     let r = login(&h, ALICE, WIN, None).await;
@@ -127,7 +137,12 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
     assert_eq!(r.body["data"]["user"]["chat_unlinked_by_admin"], true);
 
     // 幂等：再来一次没有绑定可解除，也不改标记。
-    let (s, b) = admin(&h, Method::DELETE, &format!("/admin/users/{id}/chat")).await;
+    let (s, b) = admin(
+        &h,
+        Method::DELETE,
+        &format!("/admin/users/{id}/chat/telegram"),
+    )
+    .await;
     assert_eq!((s, &b["data"]["was_linked"]), (200, &json!(false)));
     // 不存在的账户 404。
     assert_eq!(
@@ -156,7 +171,12 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
 async fn linking_the_chat_again_clears_the_admin_unlink_notice() {
     let h = harness().await;
     let (id, alice, _) = alice_with_chat(&h).await;
-    admin(&h, Method::DELETE, &format!("/admin/users/{id}/chat")).await;
+    admin(
+        &h,
+        Method::DELETE,
+        &format!("/admin/users/{id}/chat/telegram"),
+    )
+    .await;
     assert_eq!(
         get(&h, "/auth/me", &alice).await.body["data"]["chat_unlinked_by_admin"],
         true
@@ -188,7 +208,7 @@ async fn unlink_command_is_for_admins_and_matches_the_endpoint() {
     });
     settle().await;
     assert_eq!(
-        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["linked"],
+        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["apps"][0]["linked"],
         true
     );
 
@@ -201,7 +221,7 @@ async fn unlink_command_is_for_admins_and_matches_the_endpoint() {
     .await;
     let me = get(&h, "/auth/me", &alice).await;
     assert_eq!(
-        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["linked"],
+        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["apps"][0]["linked"],
         false
     );
     assert_eq!(me.body["data"]["chat_unlinked_by_admin"], true);
