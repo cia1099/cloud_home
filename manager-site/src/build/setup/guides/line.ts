@@ -123,15 +123,16 @@ export const LINE: Guide = {
           title: ['Add the account, then send /pair', '加好友，再发送 /pair'],
           body: [
             ['Pairing makes your LINE account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the account gets no answer.', '配对会让你的 LINE 账号成为设备的管理员：只有已配对的聊天才会收到审批按钮、才能用管理员命令。其他人给这个账号发消息，得不到任何回应。'],
-            ['On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](wiki:Configuration)).', '在家里的网络里，向设备申请一个一次性配对码（8 位，10 分钟内有效，只能用一次）。把占位符换成设备地址和你在设备上设置的管理员口令（设备 `.env` 里的 `ADMIN_PASSWORD`，见 [Configuration](wiki:Configuration)）。'],
+            ['On the home network, open the web app, Administration (enter the administrator password you set on the box: `ADMIN_PASSWORD` in its `.env`, see [Configuration](wiki:Configuration)), and in the Chat group press Pair an Administrator. The person who will approve does the rest on their phone. On a computer the page shows a QR code for step 1; on a phone it shows Add as Friend and Send Pairing Message in LINE.', '在家里的网络里，打开网页应用的“管理”页（输入你在设备上设置的管理员口令：设备 `.env` 里的 `ADMIN_PASSWORD`，见 [Configuration](wiki:Configuration)），在“聊天”组里点“配对管理员”。要负责批准的人在自己的手机上完成其余步骤。在电脑上，页面会为第 1 步显示二维码；在手机上，页面会显示“添加好友”和“在 LINE 中发送配对消息”。'],
+            ['Step 1: add the Official Account as a friend in LINE. Step 2: open the one-to-one chat with it and send the text `/pair <code>` (the page shows it, 8 characters, valid 10 minutes, usable once). Groups and rooms are ignored. When the box receives it, the page closes the dialog by itself, the list shows the new administrator, and the account answers in LINE that you are now an admin.', '第 1 步：在 LINE 里把官方账号加为好友。第 2 步：打开和它的一对一聊天，发送文字 `/pair <配对码>`（页面上会显示，8 位，10 分钟内有效，只能用一次）。群组和聊天室会被忽略。设备收到后，页面会自己关闭这个窗口、列表里出现新的管理员，官方账号也会在 LINE 里回复你已成为管理员。'],
+            ['Without the web app, the same code can be requested from the box on the home network:', '不用网页应用时，也可以在家里的网络里直接向设备申请同样的配对码：'],
             { code: ['curl -X POST -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/pairing'] },
-            ['In LINE, add your Official Account as a friend (in the console, the Messaging API tab shows its QR code). Open the one-to-one chat with it and send the text `/pair <code>`. Groups and rooms are ignored. The account answers that you are now an admin.', '在 LINE 里把你的官方账号加为好友（控制台的 Messaging API 页有它的二维码）。打开和它的一对一聊天，发送文字 `/pair <配对码>`。群组和聊天室会被忽略。账号会回复你已成为管理员。'],
           ],
         },
         {
           title: ['Unpair, or pair another phone', '取消配对，或配对另一部手机'],
           body: [
-            ['The commands are the same as for Telegram. Ask the box which chats are paired, and unpair one by its id. To add a second admin, repeat the pairing from that person’s LINE.', '命令和 Telegram 的一样。问设备哪些聊天已配对，并按编号取消其中一个。要增加第二位管理员，就在对方的 LINE 上重复配对。'],
+            ['The Chat group on the Administration page lists the paired administrators. The “…” button on a row opens Unpair (it asks first, because only a new code can pair them again). To add a second admin, press Pair an Administrator again and let that person send the code from their LINE. The same can be done with these commands:', '管理页“聊天”组里列出已配对的管理员。每一行的“…”按钮会打开“取消配对”（会先确认，因为只有新的配对码才能重新配对）。要增加第二位管理员，再点一次“配对管理员”，让对方在自己的 LINE 里发送配对码。也可以用这些命令完成：'],
             { code: ['curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat', 'curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/admins/<id>'] },
           ],
         },
@@ -145,7 +146,7 @@ export const LINE: Guide = {
           id: 'member-link',
           title: ['Two steps in Settings', '在“设置”里分两步'],
           body: [
-            ['A signed-in member opens the web app, Settings, Connect LINE. Step 1: add Cloud Home as a friend (scan the QR code with the phone camera, or press Add as Friend on a phone). Step 2: send the 8-character code shown on the page as a message in that chat (on a phone, Send Code in LINE fills it in). The page updates by itself. LINE has no “start” button like Telegram, which is why there are two steps.', '已登录的成员打开网页应用，进入“设置”，选“连接 LINE”。第 1 步：把 Cloud Home 加为好友（用手机相机扫二维码，或在手机上点“加为好友”）。第 2 步：在那个聊天里把页面上的 8 位码作为消息发出去（在手机上，“在 LINE 中发送验证码”会自动填好）。页面会自己更新。LINE 没有 Telegram 那样的“开始”按钮，所以要分两步。'],
+            ['A signed-in member opens the web app, Settings, Connect LINE. Step 1: add Cloud Home as a friend (scan the QR code with the phone camera, or press Add as Friend on a phone). Step 2: send the 8-character code shown on the page as a message in that chat (on a phone, Send Code in LINE fills it in). The page updates by itself: once the box sees the friend, step 1 shows Friend added. LINE has no “start” button like Telegram, which is why there are two steps.', '已登录的成员打开网页应用，进入“设置”，选“连接 LINE”。第 1 步：把 Cloud Home 加为好友（用手机相机扫二维码，或在手机上点“添加好友”）。第 2 步：在那个聊天里把页面上的 8 位码作为消息发出去（在手机上，“在 LINE 中发送连接码”会自动填好）。页面会自己更新：设备看到好友后，第 1 步会显示“已添加好友”。LINE 没有 Telegram 那样的“开始”按钮，所以要分两步。'],
             ['Only a one-to-one chat counts, one account links one chat, and a linked member gets no administrator rights. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. Each of these is a pushed message, which counts against the monthly allowance of your LINE plan.', '只有一对一聊天有效，一个账号只关联一个聊天，关联后的成员不会获得管理员权限。关联带来的是：在自己的聊天里收到重设密码链接，以及新设备登录时的提醒。这些都是推送消息，会计入你 LINE 方案的每月额度。'],
           ],
         },

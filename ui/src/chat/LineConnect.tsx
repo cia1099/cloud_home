@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ChatLink } from '../api/chat'
+import type { ChatLink, ChatStage } from '../api/chat'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { useToast } from '../toast/useToast'
@@ -13,14 +13,16 @@ import { useNow } from './useNow'
  * Connect LINE (R-068; design/line-link-spec.md section 2): LINE has no start parameter, so two steps: add the Official Account as a friend
  * (desktop: the QR of the permanent friend link; phone: Add as Friend), then send the one-time code as a message (desktop: the code as text;
  * phone: Send Code in LINE opens the chat with it filled in). Both phone buttons are always enabled: the person may already be a friend.
+ * `stage` comes from the box's follow event: `awaiting_code` marks step 1 done and step 2 current; `chat_in_use` explains the refusal (the QR stays usable).
  */
-export function LineConnect({ link, expired, expiresAt, onNewCode }: { link: ChatLink; expired: boolean; expiresAt: number; onNewCode: () => void }) {
+export function LineConnect({ link, stage, expired, expiresAt, onNewCode }: { link: ChatLink; stage: ChatStage | null; expired: boolean; expiresAt: number; onNewCode: () => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const phone = useIsPhone()
   const [showQr, setShowQr] = useState(false)
   const [touched, setTouched] = useState(false)
   const now = useNow(expired)
+  const friend = stage === 'awaiting_code'
 
   const friendLink = link.friend_link ?? ''
   const account = `@${link.bot_username}`
@@ -71,16 +73,30 @@ export function LineConnect({ link, expired, expiresAt, onNewCode }: { link: Cha
           <span>{t('chat.line_waiting')}</span>
         </p>
       )}
-      <section className="chat-step">
+      {stage === 'chat_in_use' && (
+        <p className="callout err" role="alert">
+          <Icon name="alert" size={18} />
+          <span>
+            <b>{t('chat.line_inuse_t')}</b> {t('chat.line_inuse_x')}
+          </span>
+        </p>
+      )}
+      <section className={friend ? 'chat-step done' : 'chat-step'}>
         <span className="n" aria-hidden="true">
           1
         </span>
         <div className="chat-step-body">
           <h2>{t('chat.line_s1')}</h2>
+          {friend && (
+            <span className="chip ok">
+              <Icon name="check" size={13} />
+              {t('chat.line_added')}
+            </span>
+          )}
           <p className="hint">{t(phone ? 'chat.line_s1_x_phone' : 'chat.line_s1_x')}</p>
           {phone ? (
             <>
-              <a className="btn primary lg block" href={friendLink} target="_blank" rel="noreferrer">
+              <a className={friend ? 'btn tint lg block' : 'btn primary lg block'} href={friendLink} target="_blank" rel="noreferrer">
                 <Icon name="share" size={18} />
                 {t('chat.line_add')}
               </a>
@@ -102,7 +118,7 @@ export function LineConnect({ link, expired, expiresAt, onNewCode }: { link: Cha
           )}
         </div>
       </section>
-      <section className="chat-step">
+      <section className={friend ? 'chat-step current' : 'chat-step'}>
         <span className="n" aria-hidden="true">
           2
         </span>

@@ -46,9 +46,17 @@ export function ChatPage() {
       )}
       {view.kind === 'error' && <LoadError error={view.error} onRetry={reload} />}
       {view.kind === 'off' && <StateView icon="info" tone="gray" title={t('chat.off_t')} text={t('chat.off_x')} />}
+      {(view.kind === 'link' || view.kind === 'linked') && provider && view.status.state === 'credentials_rejected' && (
+        <p className="callout warn" role="status">
+          <Icon name="alert" size={18} />
+          <span>
+            <b>{t('chat.paused_t')}</b> {t('chat.paused_x', { provider: providerName(provider) })}
+          </span>
+        </p>
+      )}
       {view.kind === 'link' &&
         (view.link.provider === 'line' ? (
-          <LineConnect link={view.link} expired={expired} expiresAt={expiresAt} onNewCode={reload} />
+          <LineConnect link={view.link} stage={view.status.stage} expired={expired} expiresAt={expiresAt} onNewCode={reload} />
         ) : (
           <Connect link={view.link} expired={expired} expiresAt={expiresAt} onNewCode={reload} />
         ))}
@@ -193,6 +201,7 @@ function Linked({ status, onDisconnected, onError }: { status: ChatStatus; onDis
           </span>
           <div className="chat-who">
             <span className="lbl">{status.chat_name}</span>
+            {line && status.agent_name && <span className="hint">{t('chat.line_with', { bot: status.bot_username ? `${status.agent_name} (@${status.bot_username})` : status.agent_name })}</span>}
             {status.linked_at && <span className="hint">{t('chat.since', { date: date(status.linked_at) })}</span>}
           </div>
           <span className="chip ok">

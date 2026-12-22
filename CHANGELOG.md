@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **LINE on the Administration and Connect pages (R-068).** Administration, Chat group: status chip, agent name, last check with *Check Now*, members connected, the members the chat cannot reach, the *Monthly LINE Messages* card (meter, chip, what happens when they run out), *Pair an Administrator* (QR and `/pair CODE`, closes itself when the pairing arrives) and *Unpair*. Settings, Connect LINE: *Friend added* and the current step follow the box's stage, a red notice when the LINE account belongs to another account, a *Chat is paused* notice while the token is rejected, and "Chat with {name}".
 - **LINE: what the Administration and Connect pages need from the box (R-068).** `GET /admin/chat` now also returns
   `bot_username`, `agent_name`, `last_checked_at`, `members_connected` / `members_total`, `unreachable_members`, each
   administrator's `masked_name` and, for LINE only, a `quota` object (`state`, `limit`, `used`, `remaining`, `warn_at`,

@@ -13,7 +13,17 @@ export interface ChatStatus {
   linked_at: string | null
   /** The box cannot message this chat (the bot was blocked or deleted) until the person presses Start in the bot. */
   unreachable: boolean
+  /** The bot or Official Account id without `@`; null until the box has looked it up. */
+  bot_username: string | null
+  /** The bot or Official Account display name; null before the first poll. */
+  agent_name: string | null
+  /** `credentials_rejected`: the box cannot send messages right now (the administrator sees why). */
+  state: 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
+  /** LINE connect progress: friend added, code not yet received (`awaiting_code`; Telegram starts here), or this LINE account belongs to another account (`chat_in_use`). Null once linked or when off. */
+  stage: ChatStage | null
 }
+
+export type ChatStage = 'awaiting_friend' | 'awaiting_code' | 'chat_in_use'
 
 export interface ChatLink {
   provider: 'telegram' | 'line'
