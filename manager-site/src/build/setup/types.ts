@@ -1,4 +1,4 @@
-/** Two texts of one string: [English, 简体中文]. Inline markup: `code` and [label](target), see inline.ts. */
+/** Two texts of one string: [English, 简体中文]. Inline markup: `code`, **bold** and [label](target), see inline.ts. */
 export type Bi2 = [string, string];
 
 /** One command in a copy box: an optional label and the text the Copy button copies. */

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GUIDES } from './guides/index.ts';
-import { markdown } from './inline.ts';
+import { html, markdown } from './inline.ts';
 import { wikiPages } from './markdown.ts';
 import { setupIndex, setupPage } from './render.ts';
 import type { Bi2, Block, Guide } from './types.ts';
@@ -106,6 +106,13 @@ describe('setup guides', () => {
     expect(markdown('see [Telegram](setup:telegram) and [Config](wiki:Configuration) and `x`', name, anchor)).toBe('see [Telegram](Setup-telegram) and [Config](Configuration) and `x`');
     expect(markdown('[A-015](id:A-015) [R-099](id:R-099)', name, anchor)).toBe('[A-015](https://report.cia1099.cloudns.ch/decisions/#A-015) [R-099](https://report.cia1099.cloudns.ch/requirements/#R-099)');
     expect(markdown('[drive](here:drive)', name, anchor)).toBe('[drive](#a-drive)');
+  });
+
+  test('bold becomes <strong> on the site, is escaped, is not parsed inside code, and stays as written in Markdown', () => {
+    const cx = { root: '../../', setup: '../' };
+    expect(html('open **Workers & Pages** now', cx)).toBe('open <strong>Workers &amp; Pages</strong> now');
+    expect(html('`**x**` and **<b>**', cx)).toBe('<code class="mono">**x**</code> and <strong>&lt;b&gt;</strong>');
+    expect(markdown('copy **Channel secret** and `**x**`', (s) => s, (s) => s)).toBe('copy **Channel secret** and `**x**`');
   });
 
   test('the committed wiki pages are exactly what the sources generate (run: bun run build:wiki)', () => {

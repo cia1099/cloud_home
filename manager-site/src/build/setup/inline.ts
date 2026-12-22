@@ -3,13 +3,14 @@ import { esc } from '../render/html.ts';
 /**
  * The inline markup of the guide sources, rendered twice: to HTML for the site and to Markdown for the wiki.
  *   `code`              code span
+ *   **bold**            bold text (site: <strong>; wiki: kept as written)
  *   [label](setup:x)    another guide (site: its page, wiki: its wiki page)
  *   [label](here:id)    a section of the same page (site: #id, wiki: the heading anchor)
  *   [label](wiki:Name)  a wiki page that is not a guide
  *   [label](id:A-005)   a decision or requirement on the report site
  *   [label](https://…)  any other address, kept as written
  */
-const TOKEN = /`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+const TOKEN = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
 const REPO = 'https://github.com/cia1099/cloud_home';
 const REPORT = 'https://report.cia1099.cloudns.ch';
@@ -39,8 +40,12 @@ export function html(text: string, cx: Ctx): string {
       out += `<code class="mono">${entities(esc(m[1]))}</code>`;
       continue;
     }
-    const label = esc(m[2] ?? '');
-    const target = m[3] ?? '';
+    if (m[2] !== undefined) {
+      out += `<strong>${esc(m[2])}</strong>`;
+      continue;
+    }
+    const label = esc(m[3] ?? '');
+    const target = m[4] ?? '';
     const [kind, rest = ''] = target.split(':', 2);
     if (kind === 'setup') out += `<a href="${cx.setup}${rest}/">${label}</a>`;
     else if (kind === 'here') out += `<a href="#${rest}">${label}</a>`;
@@ -52,7 +57,7 @@ export function html(text: string, cx: Ctx): string {
 }
 
 export function markdown(text: string, wikiName: (slug: string) => string, anchor: (sectionId: string) => string): string {
-  return text.replace(TOKEN, (whole, _code: string | undefined, label: string | undefined, target: string | undefined) => {
+  return text.replace(TOKEN, (whole, _code: string | undefined, _bold: string | undefined, label: string | undefined, target: string | undefined) => {
     if (label === undefined || target === undefined) return whole;
     const [kind, rest = ''] = target.split(':', 2);
     if (kind === 'setup') return `[${label}](${wikiName(rest)})`;

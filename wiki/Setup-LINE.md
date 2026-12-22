@@ -37,11 +37,11 @@ On the Messaging API tab, open the Official Account Manager link next to “Auto
 
 Cloudflare renames dashboard items from time to time, so a label here may differ a little on your screen. Cloudflare’s own page for this step is [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/); if something does not match, it is the one to check.
 
-Sign up at cloudflare.com (the free plan is enough). Then add your domain to Cloudflare (“Add a domain”) and, at the company where you bought the domain, point its nameservers to the two Cloudflare gives you. This must be finished before the custom domain step: the domain has to be an active zone on this same Cloudflare account. You can tell it is when the domain’s Overview page shows “Active”.
+Sign up at cloudflare.com (the free plan is enough). Then add your domain to Cloudflare (“Add a domain”) and, at the company where you bought the domain, point its nameservers to the two Cloudflare gives you. This must be finished before the custom domain step: the domain has to be active on this same Cloudflare account, which means Cloudflare already manages its DNS (Cloudflare calls this an “active zone”). You can tell it is when the domain’s Overview page shows “Active”.
 
 ### 2. Log in and create the database
 
-In a terminal, go to the project’s `relay/line/` folder and run these. The first one installs the tools; the second opens a browser window where you sign in to Cloudflare. The third prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it). Then run the last one, which creates the tables.
+In a terminal, go to the project’s `relay/line/` folder and run these. The first one installs the tools; the second opens a browser window where you sign in to Cloudflare. The third prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it). If wrangler offers to add the database to your configuration file, answer no: the binding is already in `wrangler.toml`, so copy only the `database_id`. Then run the last one, which creates the tables.
 
 ```sh
 bun install
@@ -93,7 +93,7 @@ Way A, in the dashboard. You are on: account home → Workers & Pages → `cloud
 
 Two things must be true. The domain is an active zone on this same Cloudflare account (the first step). And the name `line` has no record of its own yet: a Custom Domain cannot be created on a hostname that already has a CNAME record. If `line` already has one, for example from an earlier try with Workers Routes, delete it first: open the domain, then DNS → Records, and delete the `line` record.
 
-Way B, without the dashboard. In `relay/line/wrangler.toml`, remove the `#` in front of the `routes` line and put your real domain in it, then deploy again. Wrangler creates the Custom Domain, the DNS record and the certificate. Do not commit or share this edit (your `database_id` in the same file is also only for your computer). After the deploy has worked, you can undo both edits with `git checkout relay/line/wrangler.toml`; the custom domain stays.
+Way B, without the dashboard. In `relay/line/wrangler.toml`, remove the `#` in front of the `routes` line and put your real domain in it, then deploy again. Wrangler creates the Custom Domain, the DNS record and the certificate. Do not commit or share this edit (your `database_id` in the same file is also only for your computer). After the deploy has worked, undo only the `routes` edit: put the `#` back in front of that line, and keep your `database_id` in place on your computer, because a later `bun run deploy` fails on the `<your-d1-database-id>` placeholder. If you use `git checkout relay/line/wrangler.toml` instead, it also removes your `database_id`, so put it back before any later deploy. The custom domain stays either way.
 
 ```sh
 routes = [{ pattern = "line.<your-domain>", custom_domain = true }]
