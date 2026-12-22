@@ -33,9 +33,15 @@ On the Messaging API tab, open the Official Account Manager link next to “Auto
 
 ## Deploy the relay on Cloudflare (once)
 
-### 1. Log in and create the database
+### 1. A Cloudflare account, with your domain on it
 
-In a terminal, go to the project’s `relay/line/` folder and run these. The second command prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it).
+Cloudflare renames dashboard items from time to time, so a label here may differ a little on your screen. Cloudflare’s own page for this step is [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/); if something does not match, it is the one to check.
+
+Sign up at cloudflare.com (the free plan is enough). Then add your domain to Cloudflare (“Add a domain”) and, at the company where you bought the domain, point its nameservers to the two Cloudflare gives you. This must be finished before the custom domain step: the domain has to be an active zone on this same Cloudflare account. You can tell it is when the domain’s Overview page shows “Active”.
+
+### 2. Log in and create the database
+
+In a terminal, go to the project’s `relay/line/` folder and run these. The first one installs the tools; the second opens a browser window where you sign in to Cloudflare. The third prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it). Then run the last one, which creates the tables.
 
 ```sh
 bun install
@@ -53,9 +59,11 @@ bunx wrangler d1 create cloud-home-line-relay
 bunx wrangler d1 migrations apply cloud-home-line-relay --remote
 ```
 
-### 2. Store the two secrets
+### 3. Store the two secrets
 
 Each command asks for the value and writes it nowhere on your computer. For the first, paste the Channel secret. For the second, make a long random string (for example `openssl rand -base64 32`), paste it, and keep a copy: the box needs the same value.
+
+The Worker does not exist yet at this point, so wrangler may ask whether to create it. Answer yes: that is fine, the next step deploys the real code into it.
 
 ```sh
 bunx wrangler secret put LINE_CHANNEL_SECRET
@@ -65,25 +73,49 @@ bunx wrangler secret put LINE_CHANNEL_SECRET
 bunx wrangler secret put BOX_KEY
 ```
 
-### 3. Deploy and give it your domain
+### 4. Deploy
 
-Run the deploy. Then in the Cloudflare dashboard open Workers & Pages, this Worker, Settings, Domains & Routes, and add the custom domain `line.<your-domain>` (the domain must be on your Cloudflare account).
+Run the deploy. When it finishes, the Worker `cloud-home-line-relay` exists in your Cloudflare account. It does not have your own address yet: the next steps give it one.
 
 ```sh
 bun run deploy
 ```
 
-### 4. Tell LINE where the relay is
+### 5. Find the Worker in the dashboard
 
-In the LINE Developers console, Messaging API tab: set the Webhook URL to the line below, switch “Use webhook” on, and press Verify. It should report success.
+Open the Cloudflare dashboard (dash.cloudflare.com). Workers & Pages is on the account level, not inside a domain. If you are on a domain’s page, go back to the account home first (click the Cloudflare logo or your account name at the top left). Then, in the left sidebar, open **Workers & Pages** (newer dashboards label it **Compute (Workers)**). The list shows `cloud-home-line-relay`; it only appears there after the first `bun run deploy`.
+
+You are on: account home → Workers & Pages. Do not use “Workers Routes” inside the domain for this guide. That page is for Routes, which need a DNS record you add yourself; we use a Custom Domain instead, where Cloudflare does that for you.
+
+### 6. Give it your domain (Custom Domain)
+
+Way A, in the dashboard. You are on: account home → Workers & Pages → `cloud-home-line-relay`. Open **Settings**, then **Domains & Routes**, press **Add**, choose **Custom domain**, type `line.<your-domain>` and press **Add domain**. Cloudflare creates the DNS record and the HTTPS certificate by itself: do not add a DNS record by hand.
+
+Two things must be true. The domain is an active zone on this same Cloudflare account (the first step). And the name `line` has no record of its own yet: a Custom Domain cannot be created on a hostname that already has a CNAME record. If `line` already has one, for example from an earlier try with Workers Routes, delete it first: open the domain, then DNS → Records, and delete the `line` record.
+
+Way B, without the dashboard. In `relay/line/wrangler.toml`, remove the `#` in front of the `routes` line and put your real domain in it, then deploy again. Wrangler creates the Custom Domain, the DNS record and the certificate. Do not commit or share this edit (your `database_id` in the same file is also only for your computer). After the deploy has worked, you can undo both edits with `git checkout relay/line/wrangler.toml`; the custom domain stays.
+
+```sh
+routes = [{ pattern = "line.<your-domain>", custom_domain = true }]
+```
+
+```sh
+bun run deploy
+```
+
+### 7. Tell LINE where the relay is
+
+In the LINE Developers console, Messaging API tab: set the Webhook URL to the line below, switch “Use webhook” on, and press Verify. It should report success. If Verify fails right after adding the custom domain, wait a few minutes for the certificate and try again.
 
 ```sh
 https://line.<your-domain>/webhook
 ```
 
-### 5. Check the box key
+### 8. Check the address and the box key
 
-From your computer, ask the relay for messages with the box key. A working relay prints `{"cursor":"0","events":[]}`; a wrong key prints a 401.
+First look in the Cloudflare dashboard: open the domain, then DNS → Records. A `line` record that you did not add should now be there (its type is Worker or something similar; the label may differ). The certificate can take a few minutes to become ready.
+
+Then, from your computer, ask the relay for messages with the box key. A working relay prints `{"cursor":"0","events":[]}`; a wrong key prints a 401.
 
 ```sh
 curl -H 'Authorization: Bearer <your-box-key>' 'https://line.<your-domain>/updates?timeout=0'
@@ -197,6 +229,14 @@ Send `/whoami` in the chat: the account names you. Then register a test account 
 `GET /api/v1/admin/chat` with the admin password header (the first command under “Unpair”) shows each chat app separately: whether it is on, whether it is connected, and the paired admins.
 
 ## If it fails
+
+**I only see “Workers Routes”, not Workers & Pages**
+
+You are inside the domain. Workers Routes is the domain’s page for Routes, which is not what this guide uses. Go back to the account home (the Cloudflare logo or your account name at the top left) and open Workers & Pages (or Compute (Workers)) in the left sidebar. If `cloud-home-line-relay` is not in the list, the first `bun run deploy` has not run yet.
+
+**Custom domain refuses: a DNS record already exists**
+
+A Custom Domain cannot be created on a name that already has a CNAME record, for example one left from an earlier try with Workers Routes. Open the domain, DNS → Records, delete the `line` record, and add the custom domain again. Also check that the domain is on this same Cloudflare account and its Overview shows “Active”.
 
 **The box refuses to start**
 
