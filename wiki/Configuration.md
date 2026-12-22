@@ -114,12 +114,14 @@ Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what
 
 ## Chat approvals
 
-See [Chat approvals with Telegram](Chat-approvals-with-Telegram) for the full setup.
+See [Chat approvals with Telegram](Chat-approvals-with-Telegram) for the full setup, and [LINE](Setup-LINE) for the LINE variant (a box uses one chat app, Telegram or LINE).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `CHAT_PROVIDER` | `none` | `none` or `telegram`. |
-| `CHAT_BOT_TOKEN` | empty | Telegram bot token from @BotFather. Required when the provider is `telegram`; the program refuses to start without it. |
+| `CHAT_PROVIDER` | `none` | `none`, `telegram` or `line`. |
+| `CHAT_BOT_TOKEN` | empty | Telegram bot token from @BotFather, or the LINE long-lived channel access token. Required when the provider is `telegram` or `line`; the program refuses to start without it. |
+| `CHAT_LINE_RELAY_URL` | empty | Only with `line`: the address of your LINE relay, `https://line.<your-domain>`. Required for `line`. |
+| `CHAT_LINE_RELAY_KEY` | empty | Only with `line`: the same value as the relay's `BOX_KEY`. A secret; required for `line`. |
 | `CHAT_LANGUAGE` | `en` | Language of the bot's messages: `en`, `zh-Hans` or `zh-Hant`. |
 | `CHAT_MASK_IDENTIFIERS` | `true` | Send emails and phone numbers to the chat masked (`a***@gmail.com`). `false` sends them in full. |
 | `CHAT_ALERT_UPDATE` | `true` | Alert when a new version is available, with an Install now button. |
