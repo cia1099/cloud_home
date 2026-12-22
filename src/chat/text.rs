@@ -3,6 +3,8 @@
 //! 发往提供方的内容仅限：申请人的显示名、**打码后**的邮箱 / 手机号、申请时间、来源 IP、
 //! 管理员标签与指令回复。绝不含密码、令牌、文件名、文件内容。
 
+use chrono::Datelike;
+
 use crate::config::ChatLanguage;
 use crate::models::user::PROVIDER_EMAIL;
 
@@ -123,6 +125,28 @@ impl Texts {
             format!("Reminder: {pending} registration request(s) have been waiting for more than 24 hours. Send /pending to review them."),
             format!("提醒：有 {pending} 个注册申请已等待超过 24 小时。发送 /pending 查看。"),
             format!("提醒：有 {pending} 個註冊申請已等待超過 24 小時。傳送 /pending 查看。"),
+        )
+    }
+
+    /// LINE 每月额度越过提醒线时发给管理员的提示（设计稿 b.quota）。
+    pub fn quota_warning(
+        self,
+        used: i64,
+        limit: i64,
+        reserve_at: i64,
+        resets_on: chrono::NaiveDate,
+    ) -> String {
+        let en = resets_on.format("%b %-d, %Y");
+        let zh = format!(
+            "{}年{}月{}日",
+            resets_on.year(),
+            resets_on.month(),
+            resets_on.day()
+        );
+        self.pick(
+            format!("Cloud Home has used {used} of {limit} LINE messages this month. At {reserve_at}, reminders and sign-in alerts pause. Approvals and reset links keep working. The count resets on {en}."),
+            format!("Cloud Home 本月已用 {used} / {limit} 条 LINE 消息。用到 {reserve_at} 条时，提醒和登录提醒会暂停，批准请求和重设链接照常发送。额度将于 {zh} 重置。"),
+            format!("Cloud Home 本月已使用 {used} / {limit} 則 LINE 訊息。用到 {reserve_at} 則時，提醒與登入通知會暫停，核准要求與重設連結照常傳送。額度將於 {zh} 重置。"),
         )
     }
 

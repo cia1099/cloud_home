@@ -105,6 +105,11 @@ catalog! {
     ChatLinkRefused, "chat.link.refused", "Member chat link refused", "成员聊天绑定被拒绝";
     ChatLinkRemoved, "chat.link.removed", "Member chat unlinked", "成员聊天已解除绑定";
     ChatLinkRemovedByAdmin, "chat.link.removed_by_admin", "Member chat unlinked by an administrator", "管理员已解除成员的聊天绑定";
+    ChatLinkFriendAdded, "chat.link.friend_added", "Chat friend added while a member link code was waiting", "成员绑定码等待期间有人加了好友";
+    ChatQuotaReadFailed, "chat.quota.read_failed", "Chat: could not read the monthly message quota", "聊天：读取每月消息额度失败";
+    ChatQuotaWarned, "chat.quota.warned", "Chat: monthly message quota heads-up sent to administrators", "聊天：已向管理员发送每月消息额度提醒";
+    ChatQuotaPaused, "chat.quota.paused", "Chat: optional message skipped to keep the monthly quota reserve", "聊天：为保留每月额度，已跳过一条非必需消息";
+    ChatCheckNow, "chat.check.now", "Chat: administrator asked to check the chat provider now", "聊天：管理员要求立即核对聊天服务";
 
     SessionAlert, "session.alert", "New-device sign-in alert", "新设备登录提醒";
     SessionAlertFailed, "session.alert_failed", "New-device sign-in alert failed in the background", "新设备登录提醒在后台发送失败";

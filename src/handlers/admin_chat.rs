@@ -11,7 +11,7 @@ use crate::models::chat::{ChatStatusResponse, ChatUnpairResponse, PairingRespons
 use crate::openapi::ApiResponse;
 use crate::state::AppState;
 
-/// POST /admin/chat/pairing — 签发一次性配对码（8 位，10 分钟有效，单次使用）。
+/// POST /admin/chat/pairing — 签发一次性配对码（8 位，10 分钟有效，单次使用）；LINE 另给加好友链接与预填 `/pair <code>` 的发消息链接。
 #[utoipa::path(
     post,
     path = "/admin/chat/pairing",
@@ -49,6 +49,28 @@ pub async fn status(
     State(state): State<AppState>,
     _guard: AdminGuard,
 ) -> AppResult<ApiResponse<ChatStatusResponse>> {
+    Ok(ApiResponse::new(state.chat.status().await?))
+}
+
+/// POST /admin/chat/check — 立即核对聊天服务的凭据并重读 LINE 每月用量，返回最新状态。
+#[utoipa::path(
+    post,
+    path = "/admin/chat/check",
+    tag = "admin",
+    params(("X-Admin-Password" = String, Header, description = "共享运维口令（ADMIN_PASSWORD）")),
+    responses(
+        (status = 200, description = "核对后的聊天集成状态（与 `GET /admin/chat` 同形）", body = ApiResponse<ChatStatusResponse>),
+        (status = 401, description = "口令缺失或错误", body = ErrorResponse),
+        (status = 403, description = "非本机 / 内网调用", body = ErrorResponse),
+        (status = 404, description = "未配置 ADMIN_PASSWORD，功能未启用", body = ErrorResponse),
+        (status = 409, description = "CHAT_PROVIDER=none，聊天集成未启用", body = ErrorResponse),
+    )
+)]
+pub async fn check(
+    State(state): State<AppState>,
+    _guard: AdminGuard,
+) -> AppResult<ApiResponse<ChatStatusResponse>> {
+    state.chat.check_now().await?;
     Ok(ApiResponse::new(state.chat.status().await?))
 }
 

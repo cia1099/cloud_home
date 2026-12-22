@@ -17,7 +17,8 @@ use serde_json::{Value, json};
 
 use super::pairing::normalize;
 use super::provider::{
-    BoxFut, ChatError, ChatProvider, ErrorKind, MemberLinks, Message, MessageRef, Sender, Update,
+    Agent, BoxFut, ChatError, ChatProvider, ErrorKind, MemberLinks, Message, MessageRef,
+    QuotaReading, Sender, Update,
 };
 use super::telegram::parse_command;
 use crate::config::RelayConfig;
@@ -42,8 +43,8 @@ pub struct LineProvider {
     relay_key: String,
     /// 已确认的中继游标（下一次轮询带回去，即对此前事件的确认）。
     cursor: Mutex<String>,
-    /// `GET /v2/bot/info` 的结果（basic id 不会变，只取一次）。
-    basic_id: Mutex<Option<String>>,
+    /// `GET /v2/bot/info` 的结果（basic id 与名称基本不变，只取一次）。
+    agent: Mutex<Option<Agent>>,
     /// 发送者显示名缓存（只在配对 / 绑定时查询）。
     names: Mutex<HashMap<String, String>>,
 }
@@ -57,7 +58,7 @@ impl LineProvider {
             relay_url: relay.url.clone(),
             relay_key: relay.key.clone(),
             cursor: Mutex::new("0".into()),
-            basic_id: Mutex::new(None),
+            agent: Mutex::new(None),
             names: Mutex::new(HashMap::new()),
         })
     }
@@ -101,17 +102,22 @@ impl LineProvider {
         send(req, "line relay", classify_relay).await
     }
 
-    async fn basic_id(&self) -> Result<String, ChatError> {
-        let cached = self.basic_id.lock().unwrap().clone();
-        if let Some(id) = cached {
-            return Ok(id);
+    async fn agent_info(&self) -> Result<Agent, ChatError> {
+        let cached = self.agent.lock().unwrap().clone();
+        if let Some(agent) = cached {
+            return Ok(agent);
         }
         let info: RawInfo = self.call(Method::GET, "/v2/bot/info", None, false).await?;
-        let id = info
+        let basic_id = info
             .basic_id
             .ok_or_else(|| ChatError::temporary("line /v2/bot/info: 官方账号没有 basic id"))?;
-        *self.basic_id.lock().unwrap() = Some(id.clone());
-        Ok(id)
+        let agent = Agent {
+            name: info.display_name.unwrap_or_else(|| basic_id.clone()),
+            friend_link: Some(format!("https://line.me/R/ti/p/{basic_id}")),
+            username: basic_id.trim_start_matches('@').to_string(),
+        };
+        *self.agent.lock().unwrap() = Some(agent.clone());
+        Ok(agent)
     }
 
     /// 发送者显示名（仅配对 / 绑定时用）；查不到（未加好友等）就用通用名。
@@ -188,6 +194,11 @@ impl LineProvider {
                 token: ev.data?,
                 // LINE 的按钮点击不需要应答。
                 ack: String::new(),
+            }),
+            // 加好友 / 取消好友（含屏蔽）：只关心一对一聊天。
+            "follow" | "unfollow" if private => Some(Update::Friend {
+                from: sender("LINE".into()),
+                following: ev.kind == "follow",
             }),
             _ => None,
         }
@@ -328,13 +339,44 @@ impl ChatProvider for LineProvider {
 
     fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks> {
         Box::pin(async move {
-            let basic_id = self.basic_id().await?;
+            let agent = self.agent_info().await?;
             Ok(MemberLinks {
-                bot_username: basic_id.trim_start_matches('@').to_string(),
                 // 绑定码只含大写字母与数字，不需要百分号编码。
-                link: format!("https://line.me/R/oaMessage/{basic_id}/?{code}"),
-                friend_link: Some(format!("https://line.me/R/ti/p/{basic_id}")),
+                link: format!("https://line.me/R/oaMessage/@{}/?{code}", agent.username),
+                bot_username: agent.username,
+                friend_link: agent.friend_link,
             })
+        })
+    }
+
+    fn agent(&self) -> BoxFut<'_, Agent> {
+        Box::pin(async move { self.agent_info().await })
+    }
+
+    /// 预填 `/pair <code>`（`/` 与空格要百分号编码；配对码只含大写字母与数字）。
+    fn pairing_link<'a>(&'a self, code: &'a str) -> BoxFut<'a, Option<String>> {
+        Box::pin(async move {
+            let agent = self.agent_info().await?;
+            Ok(Some(format!(
+                "https://line.me/R/oaMessage/@{}/?%2Fpair%20{code}",
+                agent.username
+            )))
+        })
+    }
+
+    /// 额度上限（`/v2/bot/message/quota`）+ 本月已用（`/v2/bot/message/quota/consumption`）。
+    fn quota(&self) -> BoxFut<'_, Option<QuotaReading>> {
+        Box::pin(async move {
+            let quota: RawQuota = self
+                .call(Method::GET, "/v2/bot/message/quota", None, false)
+                .await?;
+            let used: RawConsumption = self
+                .call(Method::GET, "/v2/bot/message/quota/consumption", None, false)
+                .await?;
+            Ok(Some(QuotaReading {
+                limit: if quota.kind == "limited" { quota.value } else { None },
+                used: used.total_usage,
+            }))
         })
     }
 
@@ -373,6 +415,22 @@ struct RawError {
 struct RawInfo {
     #[serde(rename = "basicId")]
     basic_id: Option<String>,
+    #[serde(rename = "displayName")]
+    display_name: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RawQuota {
+    /// `limited`（有上限）或 `none`（无上限）。
+    #[serde(rename = "type")]
+    kind: String,
+    value: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct RawConsumption {
+    #[serde(rename = "totalUsage")]
+    total_usage: i64,
 }
 
 #[derive(Deserialize)]

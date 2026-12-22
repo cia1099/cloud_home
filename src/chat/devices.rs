@@ -115,6 +115,18 @@ impl ChatService {
         let Some(chat_id) = self.member_chat_id(user_id).await? else {
             return Ok(());
         };
+        // 额度用到预留线：新登录提醒不再发，留给批准请求与重设链接（登录本身照常放行）。
+        if !self.optional_allowed() {
+            crate::audit!(
+                info,
+                "chat.quota",
+                "paused",
+                provider = self.inner.kind.as_str(),
+                kind = "sign_in_alert",
+                "{}", crate::log_text!(ChatQuotaPaused)
+            );
+            return Ok(());
+        }
         if !self.take_message_slot(user_id) {
             crate::audit!(
                 warn,

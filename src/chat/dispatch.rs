@@ -47,8 +47,14 @@ impl ChatService {
     }
 
     async fn try_handle(&self, update: Update) -> AppResult<()> {
+        // 加好友 / 取消好友事件自成一路（不是对方发来的消息，不清除「收不到」标记），下面的指令 / 按钮流程不会见到它。
+        if let Update::Friend { from, following } = &update {
+            return self.on_friend(from, *following).await;
+        }
         let from = match &update {
-            Update::Command { from, .. } | Update::ButtonPress { from, .. } => from,
+            Update::Command { from, .. }
+            | Update::ButtonPress { from, .. }
+            | Update::Friend { from, .. } => from,
         };
         // 对方又给机器人发了消息：之前的「收不到」标记作废。
         if from.private {
@@ -56,7 +62,7 @@ impl ChatService {
         }
         let command = match &update {
             Update::Command { name, .. } => known_command(name),
-            Update::ButtonPress { .. } => "button",
+            Update::ButtonPress { .. } | Update::Friend { .. } => "button",
         };
 
         // 成员绑定：`/start <code>`（深链带来），只认私聊；群聊里的绑定码一律忽略。
@@ -161,6 +167,7 @@ impl ChatService {
             Update::ButtonPress { token, ack, .. } => {
                 self.on_button(&admin, from, token, ack).await?;
             }
+            Update::Friend { .. } => {}
         }
         Ok(())
     }

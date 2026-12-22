@@ -7,6 +7,7 @@
 //! - `devices`：新设备登录提醒与审批（R-094）：聊天里点「是我 / 不是我」或「批准 / 拒绝」；
 //! - `methods`：登录方式变更（R-103）：绑定后聊天通知 +「不是我，移除」，解除要在聊天里批准；
 //! - `reset`：找回密码（R-092）：经绑定的私聊发一次性重置链接，管理员可代发；
+//! - `quota`：LINE 每月消息额度（读用量、自己数发出的条数、接近上限时保留最后一段给批准与重设链接）；
 //! - `outbox`：待发送队列（指数退避重试）、突发合并、每日提醒、决定后编辑原消息；
 //! - `dispatch`：处理指令与按钮点击；
 //! - `admin_ops`：运维指令（`/users /status /delete /restore /purge`）与破坏性操作的确认；
@@ -30,6 +31,7 @@ mod methods;
 mod outbox;
 mod pairing;
 pub mod provider;
+mod quota;
 mod recipients;
 pub mod reset;
 pub mod telegram;
@@ -50,8 +52,9 @@ use crate::drive::DriveManager;
 use crate::error::AppResult;
 use crate::events::ChangeNotifier;
 use crate::models::chat::{ChatAdminItem, ChatState, ChatStatusResponse};
+use crate::models::user::APPROVAL_APPROVED;
 pub use devices::ApprovalState;
-use provider::ChatProvider;
+use provider::{Agent, ChatProvider};
 use text::Texts;
 
 /// 按钮令牌有效期。
@@ -94,6 +97,12 @@ struct Inner {
     connected: AtomicBool,
     /// 提供方健康状态机（内存；重启后重新判定）。
     health: Mutex<health::Health>,
+    /// 机器人 / 官方账号资料（取到一次就缓存；状态端点只读缓存，不为展示去调提供方）。
+    agent: Mutex<Option<Agent>>,
+    /// 最近一次与提供方通信（轮询、核对凭据，成功或失败）的时间。
+    checked_at: Mutex<Option<chrono::DateTime<chrono::Utc>>>,
+    /// 每月消息额度（仅 LINE 有读数）。
+    quota: Mutex<quota::Tracker>,
     /// 有新消息入队时唤醒发送循环。
     wake: Notify,
     /// 配对码错误次数的限流（内存；重启即清零）。
@@ -143,6 +152,9 @@ impl ChatService {
                 alert_state: Mutex::new(alerts::AlertState::new()),
                 connected: AtomicBool::new(false),
                 health: Mutex::new(health::Health::new()),
+                agent: Mutex::new(None),
+                checked_at: Mutex::new(None),
+                quota: Mutex::new(quota::Tracker::default()),
                 wake: Notify::new(),
                 pair_failures: Mutex::new(RateLimiter::new(Duration::from_secs(600))),
                 unauthorized_audit: Mutex::new(RateLimiter::new(Duration::from_secs(60))),
@@ -173,29 +185,90 @@ impl ChatService {
             .into_iter()
             .map(|i| ChatAdminItem {
                 unreachable: unreachable.contains(&i.id),
+                masked_name: member_link::mask_name(&i.label),
                 id: i.id,
                 label: i.label,
                 paired_at: i.paired_at,
             })
             .collect();
-        let (state, state_since) = if self.is_enabled() {
-            let h = self.inner.health.lock().unwrap();
-            let state = match h.state() {
-                health::State::Ok => ChatState::Ok,
-                health::State::CredentialsRejected => ChatState::CredentialsRejected,
-                health::State::TemporaryFailure => ChatState::TemporaryFailure,
-            };
-            (state, h.since().map(|t| t.to_rfc3339()))
-        } else {
-            (ChatState::Off, None)
-        };
+        let (members_total,): (i64,) = sqlx::query_as(
+            "SELECT COUNT(*) FROM users WHERE is_active = 1 AND deleted_at IS NULL AND approval_status = ?",
+        )
+        .bind(APPROVAL_APPROVED)
+        .fetch_one(&self.inner.db)
+        .await?;
+        // 只数仍然可用的账户（与上面的总数同一口径），账户被停用 / 删除后它的绑定不再算。
+        let linked: Vec<(String, bool)> = sqlx::query_as(
+            "SELECT u.username, l.unreachable_at IS NOT NULL FROM member_chat_links l \
+             JOIN users u ON u.id = l.user_id \
+             WHERE l.provider = ? AND u.is_active = 1 AND u.deleted_at IS NULL AND u.approval_status = ? \
+             ORDER BY u.username",
+        )
+        .bind(self.inner.kind.as_str())
+        .bind(APPROVAL_APPROVED)
+        .fetch_all(&self.inner.db)
+        .await?;
+        let (state, state_since) = self.health_state();
+        let agent = self.agent_cached();
         Ok(ChatStatusResponse {
             provider: self.inner.kind.as_str().into(),
+            bot_username: agent.as_ref().map(|a| a.username.clone()),
+            agent_name: agent.map(|a| a.name),
+            last_checked_at: self
+                .inner
+                .checked_at
+                .lock()
+                .unwrap()
+                .map(|t| t.to_rfc3339()),
+            members_connected: linked.len() as i64,
+            members_total,
+            unreachable_members: linked
+                .into_iter()
+                .filter(|(_, unreachable)| *unreachable)
+                .map(|(name, _)| name)
+                .collect(),
+            quota: self.quota_status(),
             connected: self.is_enabled() && self.inner.connected.load(Ordering::Relaxed),
             state,
             state_since,
             admins,
         })
+    }
+
+    /// 聊天服务的健康状态与该状态的开始时间（未启用为 `off`）。
+    fn health_state(&self) -> (ChatState, Option<String>) {
+        if !self.is_enabled() {
+            return (ChatState::Off, None);
+        }
+        let h = self.inner.health.lock().unwrap();
+        let state = match h.state() {
+            health::State::Ok => ChatState::Ok,
+            health::State::CredentialsRejected => ChatState::CredentialsRejected,
+            health::State::TemporaryFailure => ChatState::TemporaryFailure,
+        };
+        (state, h.since().map(|t| t.to_rfc3339()))
+    }
+
+    fn agent_cached(&self) -> Option<Agent> {
+        self.inner.agent.lock().unwrap().clone()
+    }
+
+    /// 机器人 / 官方账号资料：第一次向提供方取，之后用缓存；取不到返回 None（凭据被拒会进入暂停状态）。
+    pub(super) async fn agent(&self) -> Option<Agent> {
+        if let Some(agent) = self.agent_cached() {
+            return Some(agent);
+        }
+        let provider = self.inner.provider.as_ref()?;
+        match provider.agent().await {
+            Ok(agent) => {
+                *self.inner.agent.lock().unwrap() = Some(agent.clone());
+                Some(agent)
+            }
+            Err(e) => {
+                self.note_credentials_rejected(&e);
+                None
+            }
+        }
     }
 
     /// 启动后台任务：长轮询收更新 + 发送队列循环。未启用时什么也不做。
@@ -222,6 +295,7 @@ impl ChatService {
         });
 
         alerts::spawn_watchers(self, shutdown.clone());
+        self.spawn_quota_reader(shutdown.clone());
 
         let svc = self.clone();
         tokio::spawn(async move {
@@ -258,6 +332,7 @@ impl ChatService {
             Ok(updates) => {
                 self.note_success();
                 self.inner.connected.store(true, Ordering::Relaxed);
+                self.agent().await;
                 for u in updates {
                     self.handle_update(u).await;
                 }

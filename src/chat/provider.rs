@@ -103,6 +103,8 @@ pub enum Update {
         /// 提供方要求应答按钮点击时用的句柄（Telegram 的 callback_query id）。
         ack: String,
     },
+    /// 私聊里加了好友（`following`）或取消了好友 / 屏蔽（LINE 的 follow / unfollow；Telegram 不产生）。
+    Friend { from: Sender, following: bool },
 }
 
 /// 提供方给成员绑定页的链接。
@@ -116,6 +118,26 @@ pub struct MemberLinks {
     pub friend_link: Option<String>,
 }
 
+/// 机器人 / 官方账号本身的资料（取一次，之后缓存）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Agent {
+    /// 展示名（官方账号名 / 机器人名）。
+    pub name: String,
+    /// 用户名（不含 `@`；LINE 是 basic id）。
+    pub username: String,
+    /// 需要先加好友的提供方（LINE）的加好友链接；Telegram 为 None。
+    pub friend_link: Option<String>,
+}
+
+/// 提供方报告的每月消息额度读数。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuotaReading {
+    /// 每月上限；`None` 表示没有上限（付费方案）。
+    pub limit: Option<i64>,
+    /// 本月已计入额度的消息数。
+    pub used: i64,
+}
+
 pub trait ChatProvider: Send + Sync {
     fn send<'a>(&'a self, chat: &'a str, msg: &'a Message) -> BoxFut<'a, MessageRef>;
     /// 编辑已发出的消息；`msg.buttons` 为空即移除按钮。
@@ -125,6 +147,12 @@ pub trait ChatProvider: Send + Sync {
     fn ack_button<'a>(&'a self, ack: &'a str) -> BoxFut<'a, ()>;
     /// 成员绑定用的深链（见 `MemberLinks`）；`code` 是刚签发的一次性绑定码。
     fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks>;
+    /// 机器人 / 官方账号的资料（管理员配对与成员页展示用）。
+    fn agent(&self) -> BoxFut<'_, Agent>;
+    /// 管理员配对用的「预填 `/pair <code>` 的发消息链接」；没有这种链接的提供方（Telegram）返回 None。
+    fn pairing_link<'a>(&'a self, code: &'a str) -> BoxFut<'a, Option<String>>;
+    /// 每月消息额度读数；没有额度概念的提供方（Telegram）返回 None。
+    fn quota(&self) -> BoxFut<'_, Option<QuotaReading>>;
     /// 向提供方核对凭据（不走缓存）；凭据被拒时返回 `ErrorKind::CredentialsRejected`。
     fn check_credentials(&self) -> BoxFut<'_, ()>;
     /// 拉取新的更新（长轮询实现会阻塞到有更新或超时，超时返回空列表）。
@@ -164,6 +192,7 @@ mod fake {
         blocked: HashSet<String>,
         calls: usize,
         next_id: u64,
+        quota: Option<QuotaReading>,
     }
 
     impl Inner {
@@ -212,6 +241,11 @@ mod fake {
 
         pub fn acks(&self) -> Vec<String> {
             self.0.lock().unwrap().acks.clone()
+        }
+
+        /// 让 `quota()` 返回这份读数（默认没有额度概念）。
+        pub fn set_quota(&self, quota: Option<QuotaReading>) {
+            self.0.lock().unwrap().quota = quota;
         }
     }
 
@@ -273,6 +307,29 @@ mod fake {
                     link: format!("https://t.me/fake_bot?start={code}"),
                     friend_link: None,
                 })
+            })
+        }
+
+        fn agent(&self) -> BoxFut<'_, Agent> {
+            Box::pin(async move {
+                self.0.lock().unwrap().enter()?;
+                Ok(Agent {
+                    name: "Fake Bot".into(),
+                    username: "fake_bot".into(),
+                    friend_link: None,
+                })
+            })
+        }
+
+        fn pairing_link<'a>(&'a self, _code: &'a str) -> BoxFut<'a, Option<String>> {
+            Box::pin(async move { Ok(None) })
+        }
+
+        fn quota(&self) -> BoxFut<'_, Option<QuotaReading>> {
+            Box::pin(async move {
+                let mut g = self.0.lock().unwrap();
+                g.enter()?;
+                Ok(g.quota)
             })
         }
 

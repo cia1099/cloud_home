@@ -12,7 +12,8 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::provider::{
-    BoxFut, ChatError, ChatProvider, ErrorKind, MemberLinks, Message, MessageRef, Sender, Update,
+    Agent, BoxFut, ChatError, ChatProvider, ErrorKind, MemberLinks, Message, MessageRef,
+    QuotaReading, Sender, Update,
 };
 
 const API: &str = "https://api.telegram.org";
@@ -26,7 +27,7 @@ pub struct TelegramProvider {
     /// 下一次 getUpdates 的 offset（已确认的最大 update_id + 1）。
     offset: Mutex<i64>,
     /// `getMe` 的结果（用户名不会变，只取一次）。
-    username: Mutex<Option<String>>,
+    agent: Mutex<Option<Agent>>,
 }
 
 impl TelegramProvider {
@@ -35,8 +36,27 @@ impl TelegramProvider {
             http: super::http_client()?,
             base: format!("{API}/bot{token}"),
             offset: Mutex::new(0),
-            username: Mutex::new(None),
+            agent: Mutex::new(None),
         })
+    }
+
+    /// 机器人资料：第一次 `getMe`，之后用缓存。
+    async fn agent_info(&self) -> Result<Agent, ChatError> {
+        let cached = self.agent.lock().unwrap().clone();
+        if let Some(agent) = cached {
+            return Ok(agent);
+        }
+        let me: RawMe = self.call("getMe", json!({}), CALL_TIMEOUT).await?;
+        let username = me
+            .username
+            .ok_or_else(|| ChatError::temporary("telegram getMe: 机器人没有用户名"))?;
+        let agent = Agent {
+            name: me.first_name.unwrap_or_else(|| username.clone()),
+            username,
+            friend_link: None,
+        };
+        *self.agent.lock().unwrap() = Some(agent.clone());
+        Ok(agent)
     }
 
     async fn call<T: DeserializeOwned>(
@@ -165,17 +185,23 @@ impl ChatProvider for TelegramProvider {
 
     fn member_links<'a>(&'a self, code: &'a str) -> BoxFut<'a, MemberLinks> {
         Box::pin(async move {
-            let cached = self.username.lock().unwrap().clone();
-            if let Some(name) = cached {
-                return Ok(start_links(name, code));
-            }
-            let me: RawMe = self.call("getMe", json!({}), CALL_TIMEOUT).await?;
-            let name = me
-                .username
-                .ok_or_else(|| ChatError::temporary("telegram getMe: 机器人没有用户名"))?;
-            *self.username.lock().unwrap() = Some(name.clone());
-            Ok(start_links(name, code))
+            let agent = self.agent_info().await?;
+            Ok(start_links(agent.username, code))
         })
+    }
+
+    fn agent(&self) -> BoxFut<'_, Agent> {
+        Box::pin(async move { self.agent_info().await })
+    }
+
+    /// Telegram 配对是在聊天里手动发 `/pair <code>`，没有预填链接。
+    fn pairing_link<'a>(&'a self, _code: &'a str) -> BoxFut<'a, Option<String>> {
+        Box::pin(async move { Ok(None) })
+    }
+
+    /// Telegram 没有每月消息额度。
+    fn quota(&self) -> BoxFut<'_, Option<QuotaReading>> {
+        Box::pin(async move { Ok(None) })
     }
 
     fn check_credentials(&self) -> BoxFut<'_, ()> {
@@ -220,6 +246,7 @@ struct Parameters {
 #[derive(Deserialize)]
 struct RawMe {
     username: Option<String>,
+    first_name: Option<String>,
 }
 
 #[derive(Deserialize)]

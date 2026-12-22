@@ -94,7 +94,19 @@ impl ChatService {
             expires_at = %expires_at,
             "{}", crate::log_text!(ChatPairCodeIssued)
         );
-        Ok(PairingResponse { code, expires_at })
+        // 链接是锦上添花：查不到机器人资料也照样签发配对码（管理员手动发 `/pair <code>` 就行）。
+        let agent = self.agent().await;
+        let link = match &self.inner.provider {
+            Some(provider) => provider.pairing_link(&code).await.ok().flatten(),
+            None => None,
+        };
+        Ok(PairingResponse {
+            code,
+            expires_at,
+            bot_username: agent.as_ref().map(|a| a.username.clone()),
+            friend_link: agent.and_then(|a| a.friend_link),
+            link,
+        })
     }
 
     /// 处理 `/pair <code>`：成功返回新身份；码错 / 过期 / 已用 / 被限流都返回 `None`，
