@@ -124,4 +124,12 @@ Administrator calls answer only on the box itself or on the home network, and on
 
 Messages are queued and retried, so a short outage loses nothing. If it stays quiet, check that the box can reach the internet, that the token is the current one (a revoked token stops working), and that you are paired.
 
+**The token was rejected**
+
+Telegram refuses a token that was revoked (for example with `/revoke`) or mistyped. The box then pauses the chat quietly: the Administration page shows “The chat bot’s token was rejected”, and the log says Telegram rejected the bot token. Nothing else breaks and nobody is unlinked. Send `/revoke` to @BotFather, pick your bot and copy the new token. Put it in `CHAT_BOT_TOKEN` in `/opt/cloud_home/.env` and restart Cloud Home. Even without a restart the box checks again every 15 minutes, so it also resumes by itself once a valid token is in place.
+
+**A person’s chat is unreachable**
+
+If someone blocked or deleted the bot, Telegram refuses to deliver to them. The box stops sending to that person only and marks them “Chat unreachable” on the Administration page (in the paired admins and in the member list). Ask them to open the bot in Telegram and press Start (or send it any message): the mark clears by itself. Nothing is unlinked, and Approve New Devices stays on, so a new-device sign-in still waits for approval.
+
 Back to [Setup](Setup).
