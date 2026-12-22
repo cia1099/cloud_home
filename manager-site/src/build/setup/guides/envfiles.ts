@@ -20,6 +20,7 @@ export const ENV_FILES: Guide = {
         {
           list: [
             ['`chat.env`: the Telegram bot token and language. See [Telegram](setup:telegram).', '`chat.env`：Telegram 机器人令牌和语言。见 [Telegram](setup:telegram)。'],
+            ['For LINE, `chat.env` also holds `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`. See [LINE](setup:line).', '用 LINE 时，`chat.env` 里还有 `CHAT_LINE_RELAY_URL` 和 `CHAT_LINE_RELAY_KEY`。见 [LINE](setup:line)。'],
             ['`firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](setup:firebase).', '`firebase.env`：Google 登录所需的四个 Firebase 公开值。见 [Firebase](setup:firebase)。'],
             ['`oauth.env` and `AuthKey_<KeyID>.p8`: Sign in with Apple, later. See [Apple](setup:apple).', '`oauth.env` 和 `AuthKey_<KeyID>.p8`：Apple 登录，以后接入。见 [Apple](setup:apple)。'],
             ['The map keys for Photos are not a file of their own: they are four `MAPS_*` lines in the box’s main `.env`. See [Maps](setup:maps).', '“照片”地图的密钥没有单独的文件：它们是设备主 `.env` 里的四行 `MAPS_*`。见 [Maps](setup:maps)。'],
