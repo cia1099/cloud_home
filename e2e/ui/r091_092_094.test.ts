@@ -1,9 +1,9 @@
 // R-091 (member chat link + QR), R-092 (forgot password) and R-094 (devices and sessions) in a real Chromium
 // against the real server.
 //
-// The real binary only talks to api.telegram.org, which a test must not reach. So the QR/connect screens run against the
-// real server with `CHAT_PROVIDER=none` ("not set up") and, for the connected states, with the three `/me/chat` answers
-// stubbed in the browser. The chat-delivered reset link, the new-device alert and the approval buttons are covered by the
+// The real binary only talks to api.telegram.org and api.line.me, which a test must not reach. So the screens run against the
+// real server with no chat app on ("not set up") and, for the connected states, with the `/me/chat` answers stubbed in the
+// browser (chat_stub.ts). The chat-delivered reset link, the new-device alert and the approval buttons are covered by the
 // Rust HTTP tests with the fake chat provider (`cargo test`); here the reset link comes from the admin endpoint.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { renameSync } from 'node:fs'
@@ -12,6 +12,7 @@ import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { groupCode, qrPath } from '../../ui/src/chat/model'
 import { LOCALES, translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
+import { linkedApp, meApp, offApp, stubMe, TG_LINK, type MeStub } from './chat_stub'
 import { ADMIN_PASSWORD, launch, startServer, USER_PASSWORD, type Server } from './harness'
 import { MEDIA_DIR, shot } from './media'
 
@@ -88,94 +89,65 @@ async function resetPath(userId: string): Promise<string> {
 // ---------------------------------------------------------------------------------------------------------------------
 
 describe('Connect Telegram (R-091)', () => {
-  test('without a chat provider the Settings cell and the page say the owner must set it up', async () => {
+  test('without a chat app the Settings cell and the page say the owner must set it up', async () => {
     const ctx = await context()
     await register(ctx, uniq('Off'))
     const page = await ctx.newPage()
     await page.goto(server.url + '/settings')
     await page.getByText(t('chat.cell_unset')).waitFor()
-    await page.getByRole('link', { name: new RegExp(t('chat.title_generic')) }).click()
-    await page.getByRole('heading', { name: t('chat.off_t') }).waitFor()
+    await page.getByRole('link', { name: new RegExp(t('ap.title')) }).click()
+    await page.getByRole('heading', { name: t('ap.none_t') }).waitFor()
     expect(await page.locator('svg.qr').count()).toBe(0) // no code is shown when nothing could answer it
+    expect(await page.getByRole('link', { name: new RegExp(t('ap.connect')) }).count()).toBe(0)
     await shot(page, 'e2e-off-desktop-light-en', 'R-091')
     await ctx.close()
   })
 
-  interface Stub {
-    linked: boolean
-    codes: number
-    deleted: number
-    requests: string[]
-  }
-  /** Stubs the three `/me/chat` answers of a configured provider; every other request goes to the real server. */
-  async function stubChat(page: Page, firstCodeMs = 600_000): Promise<Stub> {
-    const stub: Stub = { linked: false, codes: 0, deleted: 0, requests: [] }
-    page.on('request', (r) => stub.requests.push(r.url()))
-    await page.route('**/api/v1/me/chat**', async (route) => {
-      const req = route.request()
-      const path = new URL(req.url()).pathname
-      if (path.endsWith('/chat/link') && req.method() === 'POST') {
-        stub.codes++
-        return route.fulfill({
-          json: {
-            data: {
-              provider: 'telegram',
-              friend_link: null,
-              bot_username: 'cloud_home_test_bot',
-              code: `K7Q2M9X${stub.codes}`,
-              link: `https://t.me/cloud_home_test_bot?start=K7Q2M9X${stub.codes}`,
-              expires_at: new Date(Date.now() + (stub.codes === 1 ? firstCodeMs : 600_000)).toISOString(),
-            },
-          },
-        })
-      }
-      if (req.method() === 'DELETE') {
-        stub.deleted++
-        stub.linked = false
-        return route.fulfill({ json: { data: { ok: true } } })
-      }
-      return route.fulfill({
-        json: { data: { provider: 'telegram', state: 'ok', stage: null, unreachable: false, bot_username: 'cloud_home_test_bot', agent_name: null, configured: true, linked: stub.linked, chat_name: stub.linked ? 'M***' : null, linked_at: stub.linked ? new Date().toISOString() : null } },
-      })
-    })
-    return stub
+  /** Telegram on and not linked, next to LINE, which the box has no keys for. */
+  async function stubChat(page: Page, firstCodeMs = 600_000): Promise<MeStub> {
+    return stubMe(page, [meApp('telegram'), offApp('line', false)], firstCodeMs)
   }
 
   for (const scheme of ['light', 'dark'] as const) {
-    test(`desktop ${scheme}: the QR code carries the bot link, the code is copyable text, linking is noticed and Disconnect works`, async () => {
+    test(`desktop ${scheme}: Chat Apps offers Connect, the QR code carries the bot link, linking is noticed and Unlink works`, async () => {
       const ctx = await context({ scheme })
       await register(ctx, uniq('Qr'))
       const page = await ctx.newPage()
       const stub = await stubChat(page)
       await page.goto(server.url + '/settings/chat')
+      expect(await page.getByRole('heading', { name: 'LINE', level: 2 }).count()).toBe(0) // an app that is off and not linked carries nothing
+      await page.getByRole('link', { name: `${t('ap.connect')}: Telegram` }).click()
 
       const qr = page.locator('svg.qr')
       await qr.waitFor()
       expect(await qr.getAttribute('aria-label')).toBe(t('chat.qr_alt'))
-      const link = 'https://t.me/cloud_home_test_bot?start=K7Q2M9X1'
+      const link = TG_LINK
       expect(await qr.locator('path').getAttribute('d')).toBe(qrPath(link).d) // the picture encodes exactly this link
       expect(await page.getByRole('link', { name: t('chat.open') }).getAttribute('href')).toBe(link)
-      await page.getByText('@cloud_home_test_bot').waitFor()
-      await page.getByText(groupCode('K7Q2M9X1'), { exact: true }).waitFor()
+      await page.getByText('@cloudhome_demo_bot').waitFor()
+      await page.getByText(groupCode('K7M2QX4P'), { exact: true }).waitFor()
       await page.getByText(t('chat.private_only')).waitFor()
+      expect(stub.codes).toEqual(['telegram'])
       await shot(page, `e2e-qr-desktop-${scheme}-en`, 'R-091')
 
       // the QR is drawn in the browser: nothing but the server itself was asked, no QR image service
       expect(stub.requests.filter((u) => !u.startsWith(server.url))).toEqual([])
 
-      // Start was tapped in the chat: the page notices without a reload
-      stub.linked = true
-      await page.getByText(t('chat.connected_toast', { provider: 'Telegram' })).waitFor({ timeout: 8000 })
+      // Start was tapped in the chat: the page notices without a reload and returns to Chat Apps
+      stub.apps = [linkedApp('telegram'), offApp('line', false)]
+      await page.getByText(t('ap.toast_conn', { app: 'Telegram' })).waitFor({ timeout: 8000 })
+      await page.getByRole('heading', { name: t('ap.title'), level: 1 }).waitFor()
       await page.getByText(t('chat.linked_t'), { exact: true }).waitFor()
       expect(await page.locator('svg.qr').count()).toBe(0)
       await shot(page, `e2e-linked-desktop-${scheme}-en`, 'R-091')
 
-      await page.getByRole('button', { name: t('chat.disconnect'), exact: true }).click()
-      await page.getByRole('button', { name: t('chat.disconnect'), exact: true }).last().click()
-      await page.getByText(t('chat.disconnected_toast', { provider: 'Telegram' })).waitFor()
-      await qr.waitFor() // back to a fresh code
-      expect(stub.deleted).toBe(1)
-      expect(stub.codes).toBe(2)
+      await page.getByRole('button', { name: `${t('ap.unlink')}: Telegram` }).click()
+      const dialog = page.getByRole('alertdialog')
+      await dialog.getByText(t('ap.unl_last')).waitFor()
+      await dialog.getByRole('button', { name: t('ap.unlink'), exact: true }).click()
+      await page.getByText(t('ap.toast_unl', { app: 'Telegram' })).waitFor()
+      await page.getByRole('link', { name: `${t('ap.connect')}: Telegram` }).waitFor() // back to Connect
+      expect(stub.unlinked).toEqual(['telegram'])
       await ctx.close()
     })
   }
@@ -186,7 +158,7 @@ describe('Connect Telegram (R-091)', () => {
       await register(ctx, uniq('QrPhone'))
       const page = await ctx.newPage()
       await stubChat(page)
-      await page.goto(server.url + '/settings/chat')
+      await page.goto(server.url + '/settings/chat/telegram')
       await page.getByRole('link', { name: t('chat.open') }).waitFor()
       expect(await page.locator('svg.qr').count()).toBe(0)
       await shot(page, `e2e-qr-phone-${scheme}-en`, 'R-091')
@@ -204,15 +176,15 @@ describe('Connect Telegram (R-091)', () => {
     await register(ctx, uniq('Exp'))
     const page = await ctx.newPage()
     const stub = await stubChat(page, 1500)
-    await page.goto(server.url + '/settings/chat')
+    await page.goto(server.url + '/settings/chat/telegram')
     await page.locator('svg.qr').waitFor()
     await page.getByText(t('chat.expired_t')).waitFor({ timeout: 6000 })
-    expect(await page.getByText('@cloud_home_test_bot').count()).toBe(0)
+    expect(await page.getByText('@cloudhome_demo_bot').count()).toBe(0)
     await shot(page, 'e2e-expired-desktop-light-en', 'R-091')
     await page.getByRole('button', { name: t('chat.new_code') }).click()
     await page.getByText(t('chat.expired_t')).waitFor({ state: 'detached' })
-    await page.getByText('@cloud_home_test_bot').waitFor()
-    expect(stub.codes).toBe(2)
+    await page.getByText('@cloudhome_demo_bot').waitFor()
+    expect(stub.codes).toEqual(['telegram', 'telegram'])
     await ctx.close()
   })
 
@@ -222,7 +194,7 @@ describe('Connect Telegram (R-091)', () => {
       await register(ctx, uniq('Tr'))
       const page = await ctx.newPage()
       await stubChat(page)
-      await page.goto(server.url + '/settings/chat')
+      await page.goto(server.url + '/settings/chat/telegram')
       await page.getByRole('heading', { name: t('chat.title', { provider: 'Telegram' }, locale) }).waitFor()
       await page.getByText(t('chat.step1', undefined, locale)).waitFor()
       await page.getByRole('link', { name: t('chat.open', undefined, locale) }).waitFor()
@@ -412,7 +384,7 @@ describe('Devices (R-094)', () => {
     await rowOf(page, 'Chrome on Android').waitFor()
     // Approve New Devices cannot be turned on without a chat: no lock-out
     expect(await page.getByRole('switch').isDisabled()).toBe(true)
-    await page.getByText(t('devices.approve_need')).waitFor()
+    await page.getByText(t('ap.appr_off')).waitFor()
     await shot(page, 'e2e-devices-desktop-light-en', 'R-094')
 
     await rowOf(page, 'Safari on iOS').getByRole('button', { name: t('devices.sign_out'), exact: true }).click()
