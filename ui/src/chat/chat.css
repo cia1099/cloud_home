@@ -52,3 +52,5 @@
   .chat-kv .v { grid-column: 1; }
   .chat-kv .ibtn { grid-column: 2; grid-row: 2; }
 }
+.chat-note { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border-radius: var(--r-m); font-size: 14px; background: var(--warn-bg); color: var(--warn); overflow-wrap: anywhere; }
+.chat-note svg { flex: none; margin-top: 1px; }

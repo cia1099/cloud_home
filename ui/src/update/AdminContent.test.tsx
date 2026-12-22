@@ -14,6 +14,7 @@ const account = (over: Partial<AdminAccount> & Pick<AdminAccount, 'id' | 'userna
   approval_status: 'approved',
   approval_decided_at: null,
   chat_linked: false,
+  chat_unreachable: false,
   bytes_files: 0,
   bytes_trash: 0,
   file_count: 0,
@@ -43,7 +44,7 @@ beforeEach(() => {
   stubDialog()
   localStorage.clear()
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : { data: overview() }
+    const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : url.endsWith('/admin/chat') ? { data: { provider: 'none', connected: false, state: 'off', state_since: null, admins: [] } } : { data: overview() }
     return new Response(JSON.stringify(body), { status: 200 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -80,7 +81,10 @@ describe('storage overview', () => {
   })
 
   it('warns when less than 10% of the drive is free', async () => {
-    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ data: { ...overview(), drive_free_bytes: 100 * GB } }), { status: 200 }))
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url.endsWith('/admin/users') ? new Response(JSON.stringify({ data: { ...overview(), drive_free_bytes: 100 * GB } }), { status: 200 }) : base(url, init),
+    )
     await open()
     expect(screen.getByText('Less than 10% of the drive is free.')).toBeTruthy()
   })
@@ -104,6 +108,21 @@ describe('storage overview', () => {
     expect(screen.getByText('Rejected')).toBeTruthy()
     expect(screen.getByText('You')).toBeTruthy()
     expect(screen.getByText('Deleted Dec 18. Files are kept until Dec 25.')).toBeTruthy()
+  })
+})
+
+describe('unreachable chats', () => {
+  it('marks a member whose chat the box cannot reach, and only that member', async () => {
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (!url.endsWith('/admin/users')) return base(url, init)
+      const data = overview()
+      data.items[1] = { ...data.items[1]!, chat_unreachable: true }
+      return new Response(JSON.stringify({ data }), { status: 200 })
+    })
+    await open()
+    expect(screen.getAllByText('Chat unreachable')).toHaveLength(1)
+    expect(screen.getByText('Ming').closest('li')?.textContent).toContain('open the bot and press Start')
   })
 })
 

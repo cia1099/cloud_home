@@ -21,6 +21,7 @@ import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
+import { ChatGroup } from './ChatGroup'
 import { DeleteMemberDialog, EraseDialog } from './MemberDialogs'
 import { MemberRow, type MemberActions } from './MemberRow'
 import { RegistrationGroup } from './RegistrationGroup'
@@ -207,6 +208,8 @@ export function AdminContent({ password }: { password: string }) {
       </section>
 
       <RegistrationGroup password={password} online={online} />
+
+      <ChatGroup password={password} />
 
       {groups.waiting.length > 0 && (
         <Group id="ad-waiting" title={`${t('ad.waiting')} · ${groups.waiting.length}`}>
