@@ -17,6 +17,21 @@ pub struct ChatAdminItem {
     pub id: String,
     pub label: String,
     pub paired_at: String,
+    /// 提供方告知这位管理员收不到消息（机器人被屏蔽等）：已停止向其发送，对方再给机器人发消息即自动清除。
+    pub unreachable: bool,
+}
+
+/// 聊天服务当前的健康状态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ChatState {
+    /// 未启用聊天（`CHAT_PROVIDER=none`）。
+    Off,
+    Ok,
+    /// 提供方拒绝了机器人凭据（令牌被撤销等）：已停止正常轮询并暂停发送队列，每 15 分钟重新核对一次。
+    CredentialsRejected,
+    /// 网络 / 超时 / 5xx / 限流等暂时性故障，正在退避重试。
+    TemporaryFailure,
 }
 
 /// 聊天集成状态。
@@ -26,6 +41,9 @@ pub struct ChatStatusResponse {
     pub provider: String,
     /// 最近一次拉取更新是否成功（`provider = none` 时恒为 false）。
     pub connected: bool,
+    pub state: ChatState,
+    /// 当前非 `ok` 状态开始的时间（RFC3339）；`off` / `ok` 时为 null。
+    pub state_since: Option<String>,
     pub admins: Vec<ChatAdminItem>,
 }
 
@@ -57,6 +75,8 @@ pub struct MemberChatStatus {
     /// 已绑定会话的脱敏名称（如 `A***`）；未绑定为 null。
     pub chat_name: Option<String>,
     pub linked_at: Option<String>,
+    /// 提供方告知该聊天收不到消息（机器人被屏蔽等）；你再给机器人发一条消息即自动恢复。未绑定为 false。
+    pub unreachable: bool,
 }
 
 /// 管理员代发的一次性密码重置链接（`POST /admin/users/{id}/reset-link`）。

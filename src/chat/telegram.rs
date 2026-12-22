@@ -11,7 +11,9 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use super::provider::{BoxFut, ChatError, ChatProvider, Message, MessageRef, Sender, Update};
+use super::provider::{
+    BoxFut, ChatError, ChatProvider, ErrorKind, Message, MessageRef, Sender, Update,
+};
 
 const API: &str = "https://api.telegram.org";
 /// 服务端长轮询等待秒数；客户端超时要比它长。
@@ -57,21 +59,51 @@ impl TelegramProvider {
             .timeout(timeout)
             .send()
             .await
-            .map_err(|e| ChatError(format!("telegram {method}: {}", e.without_url())))?;
+            .map_err(|e| ChatError::temporary(format!("telegram {method}: {}", e.without_url())))?;
         let status = resp.status();
         let bytes = resp
             .bytes()
             .await
-            .map_err(|e| ChatError(format!("telegram {method}: {}", e.without_url())))?;
-        let env: Envelope<T> = serde_json::from_slice(&bytes)
-            .map_err(|_| ChatError(format!("telegram {method}: HTTP {status}, 响应无法解析")))?;
+            .map_err(|e| ChatError::temporary(format!("telegram {method}: {}", e.without_url())))?;
+        // 解析失败（比如网关返回的 HTML）时仍按 HTTP 状态码归类。
+        let env: Envelope<T> = serde_json::from_slice(&bytes).unwrap_or(Envelope {
+            ok: false,
+            result: None,
+            description: None,
+            parameters: None,
+        });
         match (env.ok, env.result) {
             (true, Some(r)) => Ok(r),
-            _ => Err(ChatError(format!(
-                "telegram {method}: {}",
-                env.description.unwrap_or_else(|| format!("HTTP {status}"))
-            ))),
+            _ => {
+                let retry_after = env.parameters.and_then(|p| p.retry_after);
+                let kind = classify(status.as_u16(), env.description.as_deref(), retry_after);
+                Err(ChatError::new(
+                    kind,
+                    format!(
+                        "telegram {method}: HTTP {status} {}",
+                        env.description.as_deref().unwrap_or("响应无法解析")
+                    ),
+                ))
+            }
         }
+    }
+}
+
+/// Telegram 的 HTTP 状态码 + `description` + `parameters.retry_after` → 失败种类。
+/// 这是整个提供方里唯一认识 Telegram 错误码的地方。
+///
+/// - 401（令牌被撤销）与 404（令牌格式无效时 Bot API 的回答）→ 凭据被拒；
+/// - 403（机器人被屏蔽 / 用户已停用 / 被踢出）与 400 "chat not found" → 该收件人不可达；
+/// - 429 与 5xx、其余一切未知情形 → 暂时性故障（429 带上 `retry_after`）。
+fn classify(status: u16, description: Option<&str>, retry_after: Option<u64>) -> ErrorKind {
+    let desc = description.unwrap_or("").to_ascii_lowercase();
+    match status {
+        401 | 404 => ErrorKind::CredentialsRejected,
+        403 => ErrorKind::RecipientUnreachable,
+        400 if desc.contains("chat not found") => ErrorKind::RecipientUnreachable,
+        _ => ErrorKind::Temporary {
+            retry_after: retry_after.map(Duration::from_secs),
+        },
     }
 }
 
@@ -136,9 +168,16 @@ impl ChatProvider for TelegramProvider {
             let me: RawMe = self.call("getMe", json!({}), CALL_TIMEOUT).await?;
             let name = me
                 .username
-                .ok_or_else(|| ChatError("telegram getMe: 机器人没有用户名".into()))?;
+                .ok_or_else(|| ChatError::temporary("telegram getMe: 机器人没有用户名"))?;
             *self.username.lock().unwrap() = Some(name.clone());
             Ok(name)
+        })
+    }
+
+    fn check_credentials(&self) -> BoxFut<'_, ()> {
+        Box::pin(async move {
+            let _: RawMe = self.call("getMe", json!({}), CALL_TIMEOUT).await?;
+            Ok(())
         })
     }
 
@@ -166,6 +205,12 @@ struct Envelope<T> {
     ok: bool,
     result: Option<T>,
     description: Option<String>,
+    parameters: Option<Parameters>,
+}
+
+#[derive(Deserialize)]
+struct Parameters {
+    retry_after: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -312,6 +357,45 @@ mod tests {
             if token == "tok" && ack == "cb1" && message.id == "9")
         );
         assert!(matches!(&got[2], Update::Command { from, .. } if !from.private));
+    }
+
+    #[test]
+    fn classifies_http_status_and_description_into_kinds() {
+        use ErrorKind::*;
+        let temp = |s: Option<u64>| Temporary {
+            retry_after: s.map(Duration::from_secs),
+        };
+        assert_eq!(
+            classify(401, Some("Unauthorized"), None),
+            CredentialsRejected
+        );
+        assert_eq!(classify(404, Some("Not Found"), None), CredentialsRejected);
+        assert_eq!(
+            classify(403, Some("Forbidden: bot was blocked by the user"), None),
+            RecipientUnreachable
+        );
+        assert_eq!(
+            classify(403, Some("Forbidden: user is deactivated"), None),
+            RecipientUnreachable
+        );
+        assert_eq!(
+            classify(400, Some("Bad Request: chat not found"), None),
+            RecipientUnreachable
+        );
+        assert_eq!(
+            classify(400, Some("Bad Request: message is not modified"), None),
+            temp(None)
+        );
+        assert_eq!(
+            classify(429, Some("Too Many Requests: retry after 7"), Some(7)),
+            temp(Some(7))
+        );
+        assert_eq!(classify(502, None, None), temp(None));
+        assert_eq!(
+            classify(500, Some("Internal Server Error"), None),
+            temp(None)
+        );
+        assert_eq!(classify(418, None, None), temp(None), "未知一律当暂时性");
     }
 
     #[test]

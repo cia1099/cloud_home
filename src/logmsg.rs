@@ -82,7 +82,14 @@ catalog! {
     ChatSenderUnauthorized, "chat.command.unauthorized", "Chat: unauthorized sender ignored", "聊天：未授权发送者被忽略";
     ChatReplyFailed, "chat.reply.failed", "Chat: reply failed", "聊天：回复失败";
     ChatButtonTokenInvalid, "chat.button.token_invalid", "Chat: button token invalid (used, expired or not for this admin)", "聊天：按钮令牌无效（已用 / 过期 / 不属于该管理员）";
-    ChatPollFailed, "chat.poll.failed", "Chat: failed to fetch updates, retrying later", "聊天：拉取更新失败，稍后重试";
+    ChatPollFailed, "chat.poll.failed", "Chat: could not reach the chat provider", "聊天：连不上聊天服务";
+    ChatTemporaryFailure, "chat.health.temporary", "Chat provider unreachable, retrying with backoff", "聊天服务暂时不可用，按退避间隔重试";
+    ChatStillFailing, "chat.health.still_failing", "Chat provider still failing", "聊天服务仍然不可用";
+    ChatRecovered, "chat.health.recovered", "Chat provider recovered", "聊天服务已恢复";
+    ChatCredentialsRejected, "chat.health.credentials_rejected", "Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes", "聊天服务拒绝了机器人凭据：已暂停轮询与发送，每 15 分钟重新核对";
+    ChatCredentialsRecovered, "chat.health.credentials_recovered", "Chat bot credentials accepted again, resuming", "聊天机器人凭据重新通过，已恢复";
+    ChatRecipientUnreachable, "chat.recipient.unreachable", "Chat recipient unreachable: no longer sending to them until they message the bot again", "聊天收件人不可达：不再向其发送，直到对方再次给机器人发消息";
+    ChatRecipientReachable, "chat.recipient.reachable", "Chat recipient messaged the bot again: reachable", "聊天收件人再次给机器人发了消息：已恢复可达";
     ChatEnqueueFailed, "chat.outbox.enqueue_failed", "Chat: failed to queue the new-application notification", "聊天：新申请通知入队失败";
     ChatOutboxFailed, "chat.outbox.error", "Chat: delivery queue error", "聊天：投递队列出错";
     ChatDeliveryGaveUp, "chat.outbox.gave_up", "Chat message still undelivered after repeated retries, giving up", "聊天消息多次重试后仍未送达，已放弃";

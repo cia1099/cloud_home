@@ -5,13 +5,42 @@
 
 use std::future::Future;
 use std::pin::Pin;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+/// 失败的种类：聊天核心只按种类反应，不认识任何提供方的错误码（每个提供方自己负责映射）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorKind {
+    /// 令牌 / 凭据被拒（Telegram 401）：重试没有意义，要人换凭据。
+    CredentialsRejected,
+    /// 暂时性故障（网络、超时、5xx、限流）；`retry_after` 是提供方要求的等待。
+    /// 未知的错误也算这一类。
+    Temporary { retry_after: Option<Duration> },
+    /// 只有这一位收件人收不到（被屏蔽、账号停用、会话不存在）。
+    RecipientUnreachable,
+}
+
 /// 提供方调用失败。文本里不得出现机器人令牌（实现者负责脱敏）。
 #[derive(Debug, thiserror::Error)]
-#[error("{0}")]
-pub struct ChatError(pub String);
+#[error("{message}")]
+pub struct ChatError {
+    pub kind: ErrorKind,
+    pub message: String,
+}
+
+impl ChatError {
+    pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+        }
+    }
+
+    pub fn temporary(message: impl Into<String>) -> Self {
+        Self::new(ErrorKind::Temporary { retry_after: None }, message)
+    }
+}
 
 /// trait 要 dyn 兼容（`Arc<dyn ChatProvider>`），所以异步方法手写成装箱 future。
 pub type BoxFut<'a, T> = Pin<Box<dyn Future<Output = Result<T, ChatError>> + Send + 'a>>;
@@ -84,6 +113,8 @@ pub trait ChatProvider: Send + Sync {
     fn ack_button<'a>(&'a self, ack: &'a str) -> BoxFut<'a, ()>;
     /// 机器人的用户名（不含 `@`），用于拼深链。
     fn bot_username(&self) -> BoxFut<'_, String>;
+    /// 向提供方核对凭据（不走缓存）；凭据被拒时返回 `ErrorKind::CredentialsRejected`。
+    fn check_credentials(&self) -> BoxFut<'_, ()>;
     /// 拉取新的更新（长轮询实现会阻塞到有更新或超时，超时返回空列表）。
     fn next_updates(&self) -> BoxFut<'_, Vec<Update>>;
 }
@@ -92,9 +123,21 @@ pub trait ChatProvider: Send + Sync {
 #[cfg(test)]
 pub use fake::FakeProvider;
 
+/// 测试用的故障注入口：任何提供方的测试替身实现它，就能复用 `chat::error_tests` 里
+/// 与提供方无关的那一整套故障场景（凭据被拒 / 暂时故障 / 收件人不可达）。
+#[cfg(test)]
+pub trait FaultInjector {
+    /// 让之后所有 API 调用都以该种类失败；`None` 恢复正常。
+    fn fail_all(&self, kind: Option<ErrorKind>);
+    /// 让发往 / 编辑该会话的调用以 `RecipientUnreachable` 失败；`false` 解除。
+    fn block_chat(&self, chat: &str, blocked: bool);
+    /// 已发起的 API 调用次数（含失败的），用来证明没有空转。
+    fn calls(&self) -> usize;
+}
+
 #[cfg(test)]
 mod fake {
-    use std::collections::VecDeque;
+    use std::collections::{HashSet, VecDeque};
     use std::sync::Mutex;
 
     use super::*;
@@ -105,8 +148,32 @@ mod fake {
         edits: Vec<(MessageRef, Message)>,
         acks: Vec<String>,
         updates: VecDeque<Update>,
-        down: bool,
+        fault: Option<ErrorKind>,
+        blocked: HashSet<String>,
+        calls: usize,
         next_id: u64,
+    }
+
+    impl Inner {
+        /// 记一次调用，并按注入的全局故障决定是否失败。
+        fn enter(&mut self) -> Result<(), ChatError> {
+            self.calls += 1;
+            match self.fault {
+                Some(kind) => Err(ChatError::new(kind, "fake provider fault")),
+                None => Ok(()),
+            }
+        }
+
+        fn enter_chat(&mut self, chat: &str) -> Result<(), ChatError> {
+            self.enter()?;
+            if self.blocked.contains(chat) {
+                return Err(ChatError::new(
+                    ErrorKind::RecipientUnreachable,
+                    "fake recipient unreachable",
+                ));
+            }
+            Ok(())
+        }
     }
 
     #[derive(Default)]
@@ -117,9 +184,9 @@ mod fake {
             self.0.lock().unwrap().updates.push_back(u);
         }
 
-        /// 模拟聊天服务不可达：send / edit 全部失败。
+        /// 模拟聊天服务不可达：所有调用以暂时性故障失败。
         pub fn set_down(&self, down: bool) {
-            self.0.lock().unwrap().down = down;
+            self.fail_all(down.then_some(ErrorKind::Temporary { retry_after: None }));
         }
 
         /// 已发出的 (会话, 消息, 引用)。
@@ -136,13 +203,30 @@ mod fake {
         }
     }
 
+    impl FaultInjector for FakeProvider {
+        fn fail_all(&self, kind: Option<ErrorKind>) {
+            self.0.lock().unwrap().fault = kind;
+        }
+
+        fn block_chat(&self, chat: &str, blocked: bool) {
+            let mut g = self.0.lock().unwrap();
+            if blocked {
+                g.blocked.insert(chat.into());
+            } else {
+                g.blocked.remove(chat);
+            }
+        }
+
+        fn calls(&self) -> usize {
+            self.0.lock().unwrap().calls
+        }
+    }
+
     impl ChatProvider for FakeProvider {
         fn send<'a>(&'a self, chat: &'a str, msg: &'a Message) -> BoxFut<'a, MessageRef> {
             Box::pin(async move {
                 let mut g = self.0.lock().unwrap();
-                if g.down {
-                    return Err(ChatError("fake provider is down".into()));
-                }
+                g.enter_chat(chat)?;
                 g.next_id += 1;
                 let r = MessageRef {
                     chat: chat.into(),
@@ -156,9 +240,7 @@ mod fake {
         fn edit<'a>(&'a self, target: &'a MessageRef, msg: &'a Message) -> BoxFut<'a, ()> {
             Box::pin(async move {
                 let mut g = self.0.lock().unwrap();
-                if g.down {
-                    return Err(ChatError("fake provider is down".into()));
-                }
+                g.enter_chat(&target.chat)?;
                 g.edits.push((target.clone(), msg.clone()));
                 Ok(())
             })
@@ -172,12 +254,23 @@ mod fake {
         }
 
         fn bot_username(&self) -> BoxFut<'_, String> {
-            Box::pin(async move { Ok("fake_bot".to_string()) })
+            Box::pin(async move {
+                self.0.lock().unwrap().enter()?;
+                Ok("fake_bot".to_string())
+            })
+        }
+
+        fn check_credentials(&self) -> BoxFut<'_, ()> {
+            Box::pin(async move { self.0.lock().unwrap().enter() })
         }
 
         fn next_updates(&self) -> BoxFut<'_, Vec<Update>> {
             Box::pin(async move {
-                let batch: Vec<Update> = self.0.lock().unwrap().updates.drain(..).collect();
+                let batch: Vec<Update> = {
+                    let mut g = self.0.lock().unwrap();
+                    g.enter()?;
+                    g.updates.drain(..).collect()
+                };
                 if batch.is_empty() {
                     // 像真实的长轮询一样让出执行权，否则后台轮询循环会饿死同一线程上的其它任务。
                     tokio::time::sleep(std::time::Duration::from_millis(10)).await;

@@ -177,7 +177,7 @@ pub async fn list_users(
         }
     };
     let rows = user_service::list_all(&state.db, status).await?;
-    let linked = state.chat.linked_user_ids().await?;
+    let links = state.chat.chat_links().await?;
     // 一次 GROUP BY 聚合出全部账户的占用，再按 id 对号入座（没有逐账户扫描）。
     let usage = usage_service::breakdown(&state.db, &state.drive_manager).await?;
     let mut per_user: HashMap<String, (i64, i64, i64, i64)> = usage
@@ -201,7 +201,8 @@ pub async fn list_users(
             let (bytes_files, bytes_trash, file_count, trash_file_count) =
                 per_user.remove(&u.id).unwrap_or_default();
             AdminUserItem {
-                chat_linked: linked.contains(&u.id),
+                chat_linked: links.contains_key(&u.id),
+                chat_unreachable: links.get(&u.id).copied().unwrap_or(false),
                 bytes_files,
                 bytes_trash,
                 file_count,

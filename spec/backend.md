@@ -451,7 +451,7 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | POST   | /me/identifier/verify/request  | JWT | 向自己已登记的标识发送验证码 |
 | POST   | /me/identifier/verify          | JWT | 提交验证码，置 `verified_at` |
 | POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{bot_username, code, link, expires_at}`，`link` = `https://t.me/<bot>?start=<code>`；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
-| GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null` |
+| GET    | /me/chat                       | JWT | `{configured, linked, chat_name, linked_at, unreachable}`；`chat_name` 脱敏（如 `A***`），未绑定为 `null`；`unreachable` = 提供方告知该聊天收不到消息（R-119），未绑定为 false |
 | DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，同时关闭「新设备需批准」，幂等，返回 `{ok:true}` |
 | POST   | /me/chat/unlinked-notice/dismiss | JWT | 关掉「管理员解除了你的聊天绑定」提示（`UserResponse.chat_unlinked_by_admin` 变 false，幂等）；重新绑定聊天也会清除（R-103） |
 | GET    | /me/sessions                   | JWT | 当前有效的会话，最近活跃的在前：`{items:[{id, device_label, device_kind, ip, auth_method, created_at, last_seen_at, is_current, is_new}]}` |
@@ -1157,7 +1157,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
+| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）、`chat_unreachable`（该聊天被标记为不可达，R-119）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
 | DELETE | /admin/users/{id}/chat | 解除该账户的聊天绑定（R-103），与成员自己的 `DELETE /me/chat` 是同一个断开（「新设备需批准」随之关闭），审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
@@ -1168,7 +1168,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | POST | /admin/chat/pairing  | 签发一次性聊天配对码 `{code, expires_at}`（8 位，10 分钟，单次；`CHAT_PROVIDER=none` 时 `409`） |
 | GET  | /admin/registration  | 当前生效的注册模式 `{mode: "open"\|"approval"\|"closed"}`（R-117；没有存储值时按「空盒子 open / 已有账户 approval」推出） |
 | PUT  | /admin/registration  | body `{mode}`；取值不在 `open\|approval\|closed` → `422 INVALID_BODY`。立即生效，不碰既有账户；审计 `admin.registration_mode`（`old`、`new`，`actor=admin-endpoint`）；模式确有变化时向已配对的聊天管理员发一条纯文本通知（`chat_outbox.kind = 'notice'`，聊天未配置时无事发生）。与其余 `/admin/*` 同一道 `AdminGuard`；**不在**成员可见的 `/update/*` 上 |
-| GET  | /admin/chat          | `{provider, connected, admins:[{id, label, paired_at}]}`；`connected` = 最近一次拉取更新成功 |
+| GET  | /admin/chat          | `{provider, connected, state, state_since, admins:[{id, label, paired_at, unreachable}]}`；`connected` = 最近一次拉取更新成功；`state` = `off｜ok｜credentials_rejected｜temporary_failure`，`state_since` = 当前非 ok 状态的起始时间（RFC3339 或 null）；失败种类与行为见 `spec/admin_chat.md` 第 17 节（R-119） |
 | DELETE | /admin/chat/admins/{id} | 取消某管理员的配对，立即生效；返回 `{id, label}`，不存在 `404` |
 
 **这不是权限系统**：没有管理员角色，只有一个共享口令加一层来源限制。三道关卡按序执行，

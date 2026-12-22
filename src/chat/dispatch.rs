@@ -50,6 +50,10 @@ impl ChatService {
         let from = match &update {
             Update::Command { from, .. } | Update::ButtonPress { from, .. } => from,
         };
+        // 对方又给机器人发了消息：之前的「收不到」标记作废。
+        if from.private {
+            self.clear_unreachable(&from.id).await?;
+        }
         let command = match &update {
             Update::Command { name, .. } => known_command(name),
             Update::ButtonPress { .. } => "button",
@@ -186,10 +190,7 @@ impl ChatService {
 
     /// 直接回复（指令回应不进队列；失败只记日志）。
     pub(super) async fn reply(&self, chat: &str, text: String) {
-        let Some(provider) = &self.inner.provider else {
-            return;
-        };
-        if let Err(e) = provider.send(chat, &Message::text(text)).await {
+        if let Err(e) = self.provider_send(chat, &Message::text(text)).await {
             tracing::warn!(error = %e, "{}", crate::log_text!(ChatReplyFailed));
         }
     }

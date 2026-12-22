@@ -78,6 +78,17 @@ async fn admin_endpoint_disconnects_the_chat_turns_approval_off_and_flags_the_me
 
     let (_, list) = admin(&h, Method::GET, "/admin/users").await;
     assert_eq!(list["data"]["items"][0]["chat_linked"], true);
+    assert_eq!(list["data"]["items"][0]["chat_unreachable"], false);
+    sqlx::query("UPDATE member_chat_links SET unreachable_at = 'now'")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let (_, list) = admin(&h, Method::GET, "/admin/users").await;
+    assert_eq!(list["data"]["items"][0]["chat_unreachable"], true);
+    assert_eq!(
+        authed(&h, Method::GET, "/me/chat", &alice, None).await.body["data"]["unreachable"],
+        true
+    );
 
     // 没有管理员口令：401，什么也没变。
     let denied = call(
