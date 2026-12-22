@@ -1,4 +1,4 @@
-//! 找回密码（R-092）：重置链接经成员已绑定的私聊发出；管理员可代发一次性链接。
+//! 找回密码（R-092）：重置链接经成员在每个应用里已绑定的私聊发出（发到每个可达的聊天）；管理员可代发一次性链接。
 //!
 //! - 令牌是 32 字节随机数（64 位十六进制），库里只存 SHA-256 哈希；自助申请与管理员代发都是
 //!   15 分钟，单次有效（一条 `UPDATE ... RETURNING` 原子消费）；每个账户同时只有一个有效令牌；
@@ -10,7 +10,6 @@
 
 use chrono::{Duration, Utc};
 
-use super::provider::Message;
 use super::{ChatService, digest};
 use crate::auth::password;
 use crate::error::{AppError, AppResult};
@@ -129,9 +128,9 @@ impl ChatService {
         {
             return Ok(Err(Skipped::NoPassword));
         }
-        let Some(chat_id) = self.member_chat_id(&user.id).await? else {
+        if self.member_links(&user.id).await?.is_empty() {
             return Ok(Err(Skipped::NoChat));
-        };
+        }
         let (token, _) = self
             .create_reset_token(&user.id, "self", TTL_MINUTES)
             .await?;
@@ -139,7 +138,7 @@ impl ChatService {
             .inner
             .texts
             .reset_link(&self.reset_url(&token), TTL_MINUTES);
-        self.send_direct(&chat_id, text).await;
+        self.send_text_to_member(&user.id, text).await?;
         Ok(Ok(()))
     }
 
@@ -228,10 +227,8 @@ impl ChatService {
             user_id = %user_id,
             "{}", crate::log_text!(ResetDone)
         );
-        if let Some(chat_id) = self.member_chat_id(&user_id).await? {
-            self.send_direct(&chat_id, self.inner.texts.reset_done())
-                .await;
-        }
+        self.send_text_to_member(&user_id, self.inner.texts.reset_done())
+            .await?;
         Ok(())
     }
 
@@ -260,12 +257,9 @@ impl ChatService {
         let (token, expires_at) = self
             .create_reset_token(&user.id, "admin", TTL_MINUTES)
             .await?;
-        let mut chat_notified = false;
-        if let Some(chat_id) = self.member_chat_id(&user.id).await? {
-            chat_notified = self
-                .send_direct(&chat_id, self.inner.texts.reset_admin_notice())
-                .await;
-        }
+        let chat_notified = self
+            .send_text_to_member(&user.id, self.inner.texts.reset_admin_notice())
+            .await?;
         crate::audit!(
             info,
             "auth.reset",
@@ -321,32 +315,6 @@ impl ChatService {
         .await?;
         tx.commit().await?;
         Ok((token, expires_at))
-    }
-
-    /// 该账户已绑定的私聊会话 id。
-    pub(super) async fn member_chat_id(&self, user_id: &str) -> AppResult<Option<String>> {
-        if !self.is_enabled() {
-            return Ok(None);
-        }
-        let row: Option<(String,)> = sqlx::query_as(
-            "SELECT chat_id FROM member_chat_links WHERE user_id = ? AND provider = ?",
-        )
-        .bind(user_id)
-        .bind(self.inner.kind.as_str())
-        .fetch_optional(&self.inner.db)
-        .await?;
-        Ok(row.map(|(c,)| c))
-    }
-
-    /// 直接发送一条文本，不进队列（链接 15 分钟就过期，排队重试没有意义）；返回是否送达。
-    async fn send_direct(&self, chat: &str, text: String) -> bool {
-        match self.provider_send(chat, &Message::text(text)).await {
-            Ok(_) => true,
-            Err(e) => {
-                tracing::warn!(error = %e, "{}", crate::log_text!(ChatReplyFailed));
-                false
-            }
-        }
     }
 }
 

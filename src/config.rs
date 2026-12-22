@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use crate::models::chat::ChatApp;
+
 /// 注册的滥用限制（注册模式本身存数据库，见 `registration_service`）。
 #[derive(Debug, Clone, Copy)]
 pub struct RegistrationPolicy {
@@ -10,40 +12,6 @@ pub struct RegistrationPolicy {
     /// 被拒绝的标识在此天数内不得重新注册。
     /// pending 超过此天数自动拒绝。
     pub pending_expire_days: i64,
-}
-
-/// 聊天提供方（`CHAT_PROVIDER`）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChatProviderKind {
-    /// 不接聊天：审批只走 `/admin/*` 端点。
-    None,
-    Telegram,
-    /// LINE 官方账号：经本仓库的长轮询中继收事件（`relay/line/`），直接调 LINE Messaging API 发消息。
-    Line,
-}
-
-impl ChatProviderKind {
-    /// 配对身份与审计里使用的提供方名。
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::Telegram => "telegram",
-            Self::Line => "line",
-        }
-    }
-}
-
-impl std::str::FromStr for ChatProviderKind {
-    type Err = anyhow::Error;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "none" => Ok(Self::None),
-            "telegram" => Ok(Self::Telegram),
-            "line" => Ok(Self::Line),
-            other => anyhow::bail!("CHAT_PROVIDER 只能是 none|telegram|line，收到 {other:?}"),
-        }
-    }
 }
 
 /// 机器人消息语言（`CHAT_LANGUAGE`）。
@@ -197,14 +165,30 @@ impl std::fmt::Debug for RelayConfig {
     }
 }
 
-/// 聊天集成配置。机器人令牌是密钥：`Debug` 脱敏，且绝不写日志。
+/// LINE 配置：channel access token + 中继地址与盒子密钥，三项缺一不可。
+#[derive(Clone)]
+pub struct LineConfig {
+    pub access_token: String,
+    pub relay: RelayConfig,
+}
+
+impl std::fmt::Debug for LineConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LineConfig")
+            .field("access_token", &"<redacted>")
+            .field("relay", &self.relay)
+            .finish()
+    }
+}
+
+/// 聊天集成配置：每个应用在自己的密钥配好时启用，全部同时运行。
+/// 令牌与密钥是秘密：`Debug` 脱敏，且绝不写日志。
 #[derive(Clone)]
 pub struct ChatConfig {
-    pub provider: ChatProviderKind,
-    /// Telegram 机器人令牌 / LINE channel access token（`CHAT_BOT_TOKEN`，按 `provider` 解释）。
-    pub bot_token: Option<String>,
-    /// 仅 `line`：中继地址与盒子密钥。
-    pub relay: Option<RelayConfig>,
+    /// Telegram 机器人令牌（`CHAT_TELEGRAM_BOT_TOKEN`）；没配则 Telegram 不启用。
+    pub telegram_bot_token: Option<String>,
+    /// LINE（`CHAT_LINE_CHANNEL_ACCESS_TOKEN` + `CHAT_LINE_RELAY_URL` + `CHAT_LINE_RELAY_KEY`）；三项都没配则 LINE 不启用。
+    pub line: Option<LineConfig>,
     pub language: ChatLanguage,
     /// 发给聊天提供方的邮箱 / 手机号是否打码（默认是）。
     pub mask_identifiers: bool,
@@ -214,9 +198,11 @@ pub struct ChatConfig {
 impl std::fmt::Debug for ChatConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ChatConfig")
-            .field("provider", &self.provider)
-            .field("bot_token", &self.bot_token.as_ref().map(|_| "<redacted>"))
-            .field("relay", &self.relay)
+            .field(
+                "telegram_bot_token",
+                &self.telegram_bot_token.as_ref().map(|_| "<redacted>"),
+            )
+            .field("line", &self.line)
             .field("language", &self.language)
             .field("mask_identifiers", &self.mask_identifiers)
             .field("alerts", &self.alerts)
@@ -224,48 +210,67 @@ impl std::fmt::Debug for ChatConfig {
     }
 }
 
-impl ChatConfig {
-    fn from_env() -> anyhow::Result<Self> {
-        let provider: ChatProviderKind = env_or("CHAT_PROVIDER", "none").parse()?;
-        let bot_token = std::env::var("CHAT_BOT_TOKEN")
-            .ok()
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty());
-        if provider == ChatProviderKind::Telegram && bot_token.is_none() {
-            anyhow::bail!("CHAT_PROVIDER=telegram 需要设置 CHAT_BOT_TOKEN");
-        }
-        let relay = if provider == ChatProviderKind::Line {
-            let get = |k: &str| {
-                std::env::var(k)
-                    .ok()
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-            };
-            let (Some(_), Some(url), Some(key)) = (
-                bot_token.as_ref(),
-                get("CHAT_LINE_RELAY_URL"),
-                get("CHAT_LINE_RELAY_KEY"),
-            ) else {
-                anyhow::bail!(
-                    "CHAT_PROVIDER=line 需要设置 CHAT_BOT_TOKEN（LINE channel access token）、\
-                     CHAT_LINE_RELAY_URL 与 CHAT_LINE_RELAY_KEY"
-                );
-            };
-            Some(RelayConfig {
+/// 把 LINE 的三个键凑成配置：都没配 = 不启用；只配了一部分 = 启动错误，并点名缺哪几个。
+fn line_config(
+    access_token: Option<String>,
+    relay_url: Option<String>,
+    relay_key: Option<String>,
+) -> anyhow::Result<Option<LineConfig>> {
+    match (access_token, relay_url, relay_key) {
+        (None, None, None) => Ok(None),
+        (Some(access_token), Some(url), Some(key)) => Ok(Some(LineConfig {
+            access_token,
+            relay: RelayConfig {
                 url: url.trim_end_matches('/').to_string(),
                 key,
-            })
-        } else {
-            None
-        };
+            },
+        })),
+        (token, url, key) => {
+            let missing: Vec<&str> = [
+                (token.is_none(), "CHAT_LINE_CHANNEL_ACCESS_TOKEN"),
+                (url.is_none(), "CHAT_LINE_RELAY_URL"),
+                (key.is_none(), "CHAT_LINE_RELAY_KEY"),
+            ]
+            .into_iter()
+            .filter_map(|(absent, name)| absent.then_some(name))
+            .collect();
+            anyhow::bail!("LINE 的三个键要一起配置，还缺：{}", missing.join("、"))
+        }
+    }
+}
+
+/// 读一个可选的环境变量：去空白，空串当作没配。
+fn env_opt(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+impl ChatConfig {
+    fn from_env() -> anyhow::Result<Self> {
         Ok(Self {
-            provider,
-            bot_token,
-            relay,
+            telegram_bot_token: env_opt("CHAT_TELEGRAM_BOT_TOKEN"),
+            line: line_config(
+                env_opt("CHAT_LINE_CHANNEL_ACCESS_TOKEN"),
+                env_opt("CHAT_LINE_RELAY_URL"),
+                env_opt("CHAT_LINE_RELAY_KEY"),
+            )?,
             language: env_or("CHAT_LANGUAGE", "en").parse()?,
             mask_identifiers: env_parse("CHAT_MASK_IDENTIFIERS", true)?,
             alerts: AlertConfig::from_env()?,
         })
+    }
+
+    /// 已启用的应用（按 `ChatApp::ALL` 的顺序）。
+    pub fn enabled_apps(&self) -> Vec<ChatApp> {
+        ChatApp::ALL
+            .into_iter()
+            .filter(|app| match app {
+                ChatApp::Telegram => self.telegram_bot_token.is_some(),
+                ChatApp::Line => self.line.is_some(),
+            })
+            .collect()
     }
 }
 
@@ -469,35 +474,77 @@ mod tests {
     use super::*;
 
     #[test]
-    fn chat_config_debug_redacts_the_bot_token() {
+    fn chat_config_debug_redacts_every_secret() {
         let cfg = ChatConfig {
-            provider: ChatProviderKind::Telegram,
-            bot_token: Some("123456:SECRET-TOKEN".into()),
-            relay: Some(RelayConfig {
-                url: "https://relay.example".into(),
-                key: "RELAY-SECRET".into(),
+            telegram_bot_token: Some("123456:SECRET-TOKEN".into()),
+            line: Some(LineConfig {
+                access_token: "LINE-SECRET".into(),
+                relay: RelayConfig {
+                    url: "https://relay.example".into(),
+                    key: "RELAY-SECRET".into(),
+                },
             }),
             language: ChatLanguage::En,
             mask_identifiers: true,
             alerts: AlertConfig::default(),
         };
         let shown = format!("{cfg:?}");
-        assert!(!shown.contains("SECRET-TOKEN"), "{shown}");
-        assert!(!shown.contains("RELAY-SECRET"), "{shown}");
+        for secret in ["SECRET-TOKEN", "LINE-SECRET", "RELAY-SECRET"] {
+            assert!(!shown.contains(secret), "{shown}");
+        }
         assert!(shown.contains("<redacted>"));
     }
 
     #[test]
-    fn chat_enums_parse() {
+    fn each_app_turns_on_with_its_own_keys() {
+        let some = |s: &str| Some(s.to_string());
+        assert!(line_config(None, None, None).unwrap().is_none());
+        let line = line_config(some("tok"), some("https://relay.example/"), some("key"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(line.relay.url, "https://relay.example", "去掉末尾斜杠");
+
+        let cfg = |telegram: bool, line: bool| ChatConfig {
+            telegram_bot_token: telegram.then(|| "t".to_string()),
+            line: line.then(|| LineConfig {
+                access_token: "a".into(),
+                relay: RelayConfig {
+                    url: "u".into(),
+                    key: "k".into(),
+                },
+            }),
+            language: ChatLanguage::En,
+            mask_identifiers: true,
+            alerts: AlertConfig::default(),
+        };
+        assert!(cfg(false, false).enabled_apps().is_empty());
+        assert_eq!(cfg(true, false).enabled_apps(), [ChatApp::Telegram]);
+        assert_eq!(cfg(false, true).enabled_apps(), [ChatApp::Line]);
         assert_eq!(
-            "telegram".parse::<ChatProviderKind>().unwrap(),
-            ChatProviderKind::Telegram
+            cfg(true, true).enabled_apps(),
+            [ChatApp::Telegram, ChatApp::Line]
         );
-        assert_eq!(
-            "LINE".parse::<ChatProviderKind>().unwrap(),
-            ChatProviderKind::Line
-        );
-        assert!("signal".parse::<ChatProviderKind>().is_err());
+    }
+
+    #[test]
+    fn a_partly_configured_line_names_the_missing_keys() {
+        let some = |s: &str| Some(s.to_string());
+        let err = line_config(some("tok"), None, None).unwrap_err().to_string();
+        assert!(err.contains("CHAT_LINE_RELAY_URL"), "{err}");
+        assert!(err.contains("CHAT_LINE_RELAY_KEY"), "{err}");
+        assert!(!err.contains("CHAT_LINE_CHANNEL_ACCESS_TOKEN"), "{err}");
+        let err = line_config(None, some("u"), some("k"))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("CHAT_LINE_CHANNEL_ACCESS_TOKEN"), "{err}");
+        assert!(!err.contains("CHAT_LINE_RELAY_URL"), "{err}");
+    }
+
+    #[test]
+    fn chat_apps_parse() {
+        assert_eq!("telegram".parse::<ChatApp>().unwrap(), ChatApp::Telegram);
+        assert_eq!("LINE".parse::<ChatApp>().unwrap(), ChatApp::Line);
+        assert!("signal".parse::<ChatApp>().is_err());
         assert_eq!(
             "zh-Hant".parse::<ChatLanguage>().unwrap(),
             ChatLanguage::ZhHant

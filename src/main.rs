@@ -104,7 +104,13 @@ async fn main() -> anyhow::Result<()> {
 
     tracing::info!(
         registration_mode = services::registration_service::get(&pool).await?.as_str(),
-        chat_provider = config.chat.provider.as_str(),
+        chat_apps = config
+            .chat
+            .enabled_apps()
+            .iter()
+            .map(|a| a.as_str())
+            .collect::<Vec<_>>()
+            .join(","),
         "{}",
         crate::log_text!(RegistrationModeEffective)
     );

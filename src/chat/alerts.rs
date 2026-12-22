@@ -5,7 +5,7 @@
 //!   管理口令失败 10 分钟内累计 5 次才提醒一次，之后 30 分钟内不再提醒。限流全在内存里，重启即清零；
 //! - 告警**直接发送**、不走发送队列：它们有时效，过期重发只是噪音；而且「数据盘被拔出」时
 //!   数据库就在那块盘上，入队会失败。收件人取自数据库，读不到时退回内存里最近一次读到的管理员名单；
-//! - 只发给已配对的管理员，内容只含版本号、盘的状态与百分比、失败次数与来源 IP，不含任何用户数据或密钥。
+//! - 只发给已配对的管理员（每个启用的应用里的每一位），内容只含版本号、盘的状态与百分比、失败次数与来源 IP，不含任何用户数据或密钥。
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -239,7 +239,7 @@ impl ChatService {
                     }
                 }
             }
-            if let Err(e) = self.provider_send(&admin.chat_id, &msg).await {
+            if let Err(e) = self.provider_send(admin.app, &admin.chat_id, &msg).await {
                 tracing::warn!(error = %e, "{}", crate::log_text!(ChatAlertSendFailed));
             }
         }
@@ -292,7 +292,7 @@ impl ChatService {
         let updater = &self.inner.env.updater;
         let offered = updater.snapshot().available.map(|a| a.version);
         if offered.as_deref() != Some(version) {
-            self.reply(&admin.chat_id, texts.update_gone()).await;
+            self.reply(admin.app, &admin.chat_id, texts.update_gone()).await;
             return;
         }
         let text = match updater.install_in_background(false, "chat") {
@@ -301,7 +301,7 @@ impl ChatService {
                     info,
                     "chat.update",
                     "install",
-                    provider = self.inner.kind.as_str(),
+                    provider = admin.app.as_str(),
                     sender_id = %sender_id,
                     version = %version,
                     "{}", crate::log_text!(ChatInstallClicked)
@@ -312,6 +312,6 @@ impl ChatService {
             Err(UpdateError::NoUpdate) => texts.update_gone(),
             Err(_) => texts.update_refused(),
         };
-        self.reply(&admin.chat_id, text).await;
+        self.reply(admin.app, &admin.chat_id, text).await;
     }
 }

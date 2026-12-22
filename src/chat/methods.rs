@@ -10,7 +10,10 @@
 
 use chrono::{Duration, Utc};
 
-use super::provider::{Button, Message, MessageRef, Sender};
+use super::copies::Owner;
+use super::provider::{Button, Message, Sender};
+use super::recipients::MemberLink;
+use crate::models::chat::ChatApp;
 use super::{ChatService, digest};
 use crate::error::{AppError, AppResult};
 use crate::services::oauth_service::{self, CODE_LAST_METHOD};
@@ -38,8 +41,6 @@ struct Change {
     session_id: String,
     status: String,
     expires_at: String,
-    alert_chat: Option<String>,
-    alert_msg: Option<String>,
 }
 
 impl ChatService {
@@ -63,9 +64,10 @@ impl ChatService {
         session_id: &str,
         provider: &str,
     ) -> AppResult<()> {
-        let Some(chat_id) = self.member_chat_id(user_id).await? else {
+        let to = self.member_recipients(user_id).await?;
+        if to.is_empty() {
             return Ok(());
-        };
+        }
         let (device, ip) = self.session_device(session_id).await?;
         let id = self
             .new_change(
@@ -87,7 +89,7 @@ impl ChatService {
         let sent = self
             .send_change_message(
                 &id,
-                &chat_id,
+                &to,
                 text,
                 &[("remove", texts.remove_method_button())],
                 Duration::hours(ADDED_BUTTON_TTL_HOURS),
@@ -114,9 +116,11 @@ impl ChatService {
         session_id: &str,
         provider: &str,
     ) -> AppResult<Option<UnlinkRequest>> {
-        let Some(chat_id) = self.member_chat_id(user_id).await? else {
+        // 没有绑定任何（已启用应用里的）聊天：走「最近重新验证」。
+        if self.member_links(user_id).await?.is_empty() {
             return Ok(None);
-        };
+        }
+        let to = self.member_recipients(user_id).await?;
         if !self.take_message_slot(user_id) {
             return Err(AppError::TooManyRequests("请求过于频繁，请稍后再试".into()));
         }
@@ -150,7 +154,7 @@ impl ChatService {
         let sent = self
             .send_change_message(
                 &id,
-                &chat_id,
+                &to,
                 text,
                 &[
                     ("approve", texts.approve_button()),
@@ -182,7 +186,7 @@ impl ChatService {
         Ok(Some(UnlinkRequest {
             id,
             expires_at: change.expires_at,
-            chat_name: self.member_status(user_id).await?.chat_name,
+            chat_name: self.chat_names(user_id).await?,
         }))
     }
 
@@ -205,8 +209,13 @@ impl ChatService {
             .execute(&self.inner.db)
             .await?;
             if ended.rows_affected() == 1 {
-                self.edit_change_message(&change, self.inner.texts.approval_expired())
-                    .await;
+                self.edit_copies(
+                    Owner::MethodChange,
+                    &change.id,
+                    self.inner.texts.approval_expired(),
+                    Vec::new(),
+                )
+                .await;
             }
             return Ok(("expired".into(), change.expires_at));
         }
@@ -217,8 +226,8 @@ impl ChatService {
     /// 令牌只有在发送者正是该账户绑定的聊天时才被消费；别人点（或令牌已用 / 过期）只会得到「已失效」。
     pub(super) async fn on_method_button(
         &self,
+        app: ChatApp,
         from: &Sender,
-        message: &MessageRef,
         token: &str,
         ack: &str,
     ) -> AppResult<bool> {
@@ -229,14 +238,14 @@ impl ChatService {
             "UPDATE method_change_tokens SET used_at = ? \
              WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? \
              AND change_id IN (SELECT c.id FROM method_changes c \
-                 JOIN member_chat_links m ON m.user_id = c.user_id \
-                 WHERE m.provider = ? AND m.sender_id = ?) \
+                 JOIN member_app_links m ON m.user_id = c.user_id \
+                 WHERE m.app = ? AND m.sender_id = ?) \
              RETURNING change_id, action",
         )
         .bind(&now)
         .bind(&hash)
         .bind(&now)
-        .bind(self.inner.kind.as_str())
+        .bind(app)
         .bind(&from.id)
         .fetch_optional(db)
         .await?;
@@ -249,7 +258,7 @@ impl ChatService {
             if known.is_none() {
                 return Ok(false);
             }
-            self.ack(ack).await;
+            self.ack(app, ack).await;
             crate::audit!(
                 warn,
                 "method.notice",
@@ -257,19 +266,19 @@ impl ChatService {
                 sender_id = %from.id,
                 "{}", crate::log_text!(ChatButtonTokenInvalid)
             );
-            self.reply(&from.chat, self.inner.texts.session_button_invalid())
+            self.reply(app, &from.chat, self.inner.texts.session_button_invalid())
                 .await;
             return Ok(true);
         };
-        self.ack(ack).await;
+        self.ack(app, ack).await;
         // 同一条消息上的其它按钮随这次回答作废。
         sqlx::query("DELETE FROM method_change_tokens WHERE change_id = ? AND used_at IS NULL")
             .bind(&change_id)
             .execute(db)
             .await?;
         let change: Change = sqlx::query_as(
-            "SELECT id, user_id, kind, provider, session_id, status, expires_at, alert_chat, \
-             alert_msg FROM method_changes WHERE id = ?",
+            "SELECT id, user_id, kind, provider, session_id, status, expires_at \
+             FROM method_changes WHERE id = ?",
         )
         .bind(&change_id)
         .fetch_one(db)
@@ -284,7 +293,15 @@ impl ChatService {
             }
             _ => ("stale", texts.approval_expired()),
         };
-        self.edit_message(message, text, Vec::new()).await;
+        let text = format!(
+            "{text}\n{}",
+            texts.answered_in(
+                super::text::app_label(app),
+                &super::text::fmt_time(&now_rfc3339())
+            )
+        );
+        self.edit_copies(Owner::MethodChange, &change.id, text, Vec::new())
+            .await;
         crate::audit!(
             info,
             "method.notice",
@@ -422,8 +439,8 @@ impl ChatService {
 
     async fn change_for(&self, user_id: &str, id: &str) -> AppResult<Change> {
         sqlx::query_as(
-            "SELECT id, user_id, kind, provider, session_id, status, expires_at, alert_chat, \
-             alert_msg FROM method_changes WHERE id = ? AND user_id = ?",
+            "SELECT id, user_id, kind, provider, session_id, status, expires_at \
+             FROM method_changes WHERE id = ? AND user_id = ?",
         )
         .bind(id)
         .bind(user_id)
@@ -442,31 +459,17 @@ impl ChatService {
         Ok(row.unwrap_or_else(|| ("Unknown device".into(), "unknown".into())))
     }
 
-    async fn edit_change_message(&self, change: &Change, text: String) {
-        if let (Some(chat), Some(id)) = (&change.alert_chat, &change.alert_msg) {
-            self.edit_message(
-                &MessageRef {
-                    chat: chat.clone(),
-                    id: id.clone(),
-                },
-                text,
-                Vec::new(),
-            )
-            .await;
-        }
-    }
-
-    /// 发一条带按钮的消息：每个动作签发一次性令牌；发送成功后记下消息位置以便事后编辑，
-    /// 发送失败则撤回刚签的令牌。返回是否送达。
+    /// 发一条带按钮的消息到每个聊天：每个动作签发一组一次性令牌（各副本共用）；记下每个副本的位置以便事后编辑，
+    /// 一个都没送达则撤回刚签的令牌。返回是否至少送达一个聊天。
     async fn send_change_message(
         &self,
         change_id: &str,
-        chat_id: &str,
+        to: &[MemberLink],
         text: String,
         actions: &[(&str, String)],
         ttl: Duration,
     ) -> AppResult<bool> {
-        if !self.is_enabled() {
+        if to.is_empty() {
             return Ok(false);
         }
         let db = &self.inner.db;
@@ -489,28 +492,17 @@ impl ChatService {
                 token,
             });
         }
-        match self
-            .provider_send(chat_id, &Message { text, buttons })
-            .await
-        {
-            Ok(sent) => {
-                sqlx::query("UPDATE method_changes SET alert_chat = ?, alert_msg = ? WHERE id = ?")
-                    .bind(&sent.chat)
-                    .bind(&sent.id)
-                    .bind(change_id)
-                    .execute(db)
-                    .await?;
-                Ok(true)
-            }
-            Err(e) => {
-                tracing::warn!(error = %e, "{}", crate::log_text!(ChatReplyFailed));
-                sqlx::query("DELETE FROM method_change_tokens WHERE change_id = ?")
-                    .bind(change_id)
-                    .execute(db)
-                    .await?;
-                Ok(false)
-            }
+        let sent = self.send_all(to, &Message { text, buttons }).await;
+        if sent.is_empty() {
+            sqlx::query("DELETE FROM method_change_tokens WHERE change_id = ?")
+                .bind(change_id)
+                .execute(db)
+                .await?;
+            return Ok(false);
         }
+        self.replace_copies(Owner::MethodChange, change_id, &sent)
+            .await?;
+        Ok(true)
     }
 }
 

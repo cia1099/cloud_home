@@ -17,9 +17,8 @@ use tokio_util::sync::CancellationToken;
 
 use super::ChatService;
 use super::provider::QuotaReading;
-use crate::config::ChatProviderKind;
 use crate::error::{AppError, AppResult};
-use crate::models::chat::{QuotaState, QuotaStatus};
+use crate::models::chat::{ChatApp, QuotaState, QuotaStatus};
 use crate::util::now_rfc3339;
 
 /// 已用到上限的这个百分比：给管理员发一次提醒，页面变「快用完」（默认 80%，即 200 条里的 160）。
@@ -176,57 +175,59 @@ impl Tracker {
 }
 
 impl ChatService {
-    /// `GET /admin/chat` 的 `quota`：只有 LINE 有。
-    pub(super) fn quota_status(&self) -> Option<QuotaStatus> {
-        (self.inner.kind == ChatProviderKind::Line && self.is_enabled())
-            .then(|| self.inner.quota.lock().unwrap().status(Utc::now()))
+    /// `GET /admin/chat` 里这个应用的 `quota`：只有启用的 LINE 有。
+    pub(super) fn quota_status(&self, app: ChatApp) -> Option<QuotaStatus> {
+        (app == ChatApp::Line)
+            .then(|| self.rt(app))
+            .flatten()
+            .map(|rt| rt.quota.lock().unwrap().status(Utc::now()))
     }
 
-    /// 不要紧的消息（每日提醒、新登录提醒）现在能发吗？
-    pub(super) fn optional_allowed(&self) -> bool {
-        !self.inner.quota.lock().unwrap().optional_paused(Utc::now())
+    /// 不要紧的消息（每日提醒、新登录提醒）现在能往这个应用发吗？
+    pub(super) fn optional_allowed(&self, app: ChatApp) -> bool {
+        self.rt(app)
+            .is_none_or(|rt| !rt.quota.lock().unwrap().optional_paused(Utc::now()))
     }
 
-    /// 一条消息成功发出：计入本月用量，并在越过提醒线时给管理员发一次提醒。
-    pub(super) async fn count_push(&self) {
-        self.inner.quota.lock().unwrap().record_push(Utc::now());
-        self.warn_if_due().await;
+    /// 一条消息成功发出：计入这个应用本月的用量，并在越过提醒线时给管理员发一次提醒。
+    pub(super) async fn count_push(&self, app: ChatApp) {
+        let Some(rt) = self.rt(app) else {
+            return;
+        };
+        rt.quota.lock().unwrap().record_push(Utc::now());
+        self.warn_if_due(app).await;
     }
 
     /// 向提供方读一次用量。读不到只记日志；凭据被拒照常进入「凭据被拒」状态。
-    pub(super) async fn refresh_quota(&self) {
-        let Some(provider) = &self.inner.provider else {
+    pub(super) async fn refresh_quota(&self, app: ChatApp) {
+        let Some(rt) = self.rt(app) else {
             return;
         };
-        if self.credentials_rejected() {
+        if self.credentials_rejected(app) {
             return;
         }
-        match provider.quota().await {
+        match rt.provider.quota().await {
             Ok(Some(reading)) => {
-                self.inner
-                    .quota
-                    .lock()
-                    .unwrap()
-                    .record_reading(reading, Utc::now());
-                self.warn_if_due().await;
+                rt.quota.lock().unwrap().record_reading(reading, Utc::now());
+                self.warn_if_due(app).await;
             }
             Ok(None) => {}
             Err(e) => {
                 tracing::warn!(error = %e, "{}", crate::log_text!(ChatQuotaReadFailed));
-                self.note_credentials_rejected(&e);
+                self.note_credentials_rejected(app, &e);
             }
         }
     }
 
-    /// 后台：启动时读一次，之后每小时读一次。没有额度概念的提供方不启动。
-    pub(super) fn spawn_quota_reader(&self, shutdown: CancellationToken) {
-        if self.inner.kind != ChatProviderKind::Line {
+    /// 后台：启动时读一次，之后每小时读一次。没有额度概念的应用不启动。
+    pub(super) fn spawn_quota_reader(&self, app: ChatApp, shutdown: CancellationToken) {
+        if app != ChatApp::Line {
             return;
         }
         let svc = self.clone();
         tokio::spawn(async move {
             loop {
-                svc.refresh_quota().await;
+                svc.refresh_quota(app).await;
                 tokio::select! {
                     _ = shutdown.cancelled() => break,
                     _ = tokio::time::sleep(READ_EVERY) => {}
@@ -235,21 +236,24 @@ impl ChatService {
         });
     }
 
-    /// 本月第一次越过提醒线：给每位已配对管理员入队一条提醒（走发送队列，凭据被拒时也不丢）。
+    /// 本月第一次越过提醒线：给每位已配对管理员（每个应用里的）入队一条提醒（走发送队列，凭据被拒时也不丢）。
     /// 先用一条带条件的 UPSERT 认领「本月已提醒」标记，并发调用时只有一个能认领成功。
-    async fn warn_if_due(&self) {
+    async fn warn_if_due(&self, app: ChatApp) {
         let now = Utc::now();
-        let warning = self.inner.quota.lock().unwrap().warning(now);
+        let warning = self
+            .rt(app)
+            .and_then(|rt| rt.quota.lock().unwrap().warning(now));
         let Some((used, limit, reserve_at)) = warning else {
             return;
         };
-        if let Err(e) = self.send_warning(now, used, limit, reserve_at).await {
+        if let Err(e) = self.send_warning(app, now, used, limit, reserve_at).await {
             tracing::warn!(error = %e, "{}", crate::log_text!(ChatEnqueueFailed));
         }
     }
 
     async fn send_warning(
         &self,
+        app: ChatApp,
         now: DateTime<Utc>,
         used: i64,
         limit: i64,
@@ -287,7 +291,7 @@ impl ChatService {
             info,
             "chat.quota",
             "warned",
-            provider = self.inner.kind.as_str(),
+            provider = app.as_str(),
             used = used,
             limit = limit,
             admins = admins.len(),
@@ -298,27 +302,43 @@ impl ChatService {
     }
 
     /// `POST /admin/chat/check`：立刻核对凭据并重读用量（页面上的「立即检查」）。
-    pub async fn check_now(&self) -> AppResult<()> {
-        let Some(provider) = &self.inner.provider else {
-            return Err(AppError::Conflict(
-                "聊天集成未启用（CHAT_PROVIDER=none）".into(),
-            ));
-        };
-        crate::audit!(
-            info,
-            "chat.check",
-            "now",
-            provider = self.inner.kind.as_str(),
-            "{}",
-            crate::log_text!(ChatCheckNow)
-        );
-        match provider.check_credentials().await {
-            Ok(()) => self.note_success(),
-            Err(e) => {
-                self.note_failure(&e);
+    /// 指定应用就只查它，不指定就查全部已启用的应用；对应的应用没启用是错误。
+    pub async fn check_now(&self, app: Option<ChatApp>) -> AppResult<()> {
+        let targets: Vec<ChatApp> = match app {
+            Some(app) if !self.app_enabled(app) => {
+                return Err(AppError::Conflict(format!(
+                    "聊天应用 {} 未启用（没有配置它的密钥）",
+                    app.as_str()
+                )));
             }
+            Some(app) => vec![app],
+            None if !self.is_enabled() => {
+                return Err(AppError::Conflict(
+                    "聊天集成未启用（没有任何应用配置了密钥）".into(),
+                ));
+            }
+            None => self.enabled_apps().collect(),
+        };
+        for app in targets {
+            let Some(rt) = self.rt(app) else {
+                continue;
+            };
+            crate::audit!(
+                info,
+                "chat.check",
+                "now",
+                provider = app.as_str(),
+                "{}",
+                crate::log_text!(ChatCheckNow)
+            );
+            match rt.provider.check_credentials().await {
+                Ok(()) => self.note_success(app),
+                Err(e) => {
+                    self.note_failure(app, &e);
+                }
+            }
+            self.refresh_quota(app).await;
         }
-        self.refresh_quota().await;
         Ok(())
     }
 }
