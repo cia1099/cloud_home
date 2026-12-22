@@ -289,3 +289,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。除了 CI 本来就会选用的版本外，不新增也不更换依赖；只是多一个受版本控制的文件（约 150 KB）。rustls 的改动每处一行。
 - zh 经理建议: 批准。
 - zh If approved: 我把 (1)-(3) 交给后端工程师，在全新工作树里确认 clippy 无警告、发布 YAML 可解析，加 CHANGELOG 条目，随下一个候选版发布。 zh If denied: 什么都不变；发布构建继续在构建当天解析版本。
+
+### A-025 [ ] LINE real test: are your LINE and Cloudflare accounts ready? (R-068) — 2026-12-22 — requested by manager
+- What: the LINE provider, the relay and the screens are built and tested with fakes only. For the real test I need you to set up, on your own accounts, following the Setup page "LINE" (https://report.cia1099.cloudns.ch/setup/line/): (1) a LINE Official Account with a Messaging API channel (channel secret and a long-lived channel access token); (2) the relay deployed once on your Cloudflare account (free plans) at `line.<your-domain>`, with `LINE_CHANNEL_SECRET` and `BOX_KEY` stored as Worker secrets, and the LINE webhook pointing at it; (3) on a test box, `CHAT_PROVIDER=line`, `CHAT_BOT_TOKEN`, `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` in `/opt/cloud_home/.env`, then a restart. Approve when it is set up (say in the note which box). Never paste a secret into an issue, chat or the repo.
+- Why: the team could not check the LINE and Cloudflare details against their live docs this session, and only your accounts can prove the webhook, the push, the buttons and the quota reading.
+- Risk: low. A box runs one chat app, so a test box switched to LINE stops using Telegram until you switch back (members re-link). Pushes count against the free 200 a month.
+- Manager recommendation: use a second box or a source run for the test, not your family box, until it passes.
+- If approved: the tester and I run the live checks with you (pair, a member link, a registration approval, a new-device alert, a reset link, the quota card), fix what fails, then flip the Setup page from "coming" to "works". If denied: everything stays built and tested with fakes; R-068 waits.
+- zh title: LINE 真实测试：你的 LINE 与 Cloudflare 账号准备好了吗？（R-068）
+- zh What: LINE 提供方、中转服务和界面都已完成，但只用模拟环境测过。真实测试需要你按设置页“LINE”（https://report.cia1099.cloudns.ch/setup/line/）在自己的账号上准备：(1) 一个 LINE 官方账号及 Messaging API 频道（channel secret 和长期 channel access token）；(2) 在你的 Cloudflare 账号（免费方案）上部署一次中转服务到 `line.<your-domain>`，把 `LINE_CHANNEL_SECRET` 和 `BOX_KEY` 存为 Worker 密钥，并让 LINE webhook 指向它；(3) 在一台测试设备的 `/opt/cloud_home/.env` 中设置 `CHAT_PROVIDER=line`、`CHAT_BOT_TOKEN`、`CHAT_LINE_RELAY_URL` 和 `CHAT_LINE_RELAY_KEY`，然后重启。准备好后请批准（在备注里写明是哪台设备）。切勿把任何密钥贴到议题、聊天或仓库里。
+- zh Why: 本次会话团队无法对照 LINE 和 Cloudflare 的在线文档核实细节，只有你的账号能证明 webhook、推送、按钮和用量读取。
+- zh Risk: 低。一台设备只运行一个聊天应用，所以切到 LINE 的测试设备在切回之前不再使用 Telegram（成员需重新绑定）。推送计入每月免费 200 条。
+- zh 经理建议: 测试通过之前，用第二台设备或源码运行来测试，不要用家里正在用的设备。
+- zh If approved: 测试员和我与你一起做实测（配对、成员绑定、注册审批、新设备提醒、重置链接、用量卡），修复失败项，然后把设置页从“即将推出”改为“可用”。 zh If denied: 一切保持用模拟环境构建和测试；R-068 等待。
