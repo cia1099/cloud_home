@@ -46,6 +46,7 @@ impl ChatService {
         .fetch_optional(&self.inner.db)
         .await?;
         Ok(MemberChatStatus {
+            provider: self.inner.kind.as_str().into(),
             configured: self.is_enabled(),
             linked: link.is_some(),
             chat_name: link.as_ref().map(|(label, _, _)| mask_name(label)),
@@ -68,13 +69,12 @@ impl ChatService {
                 "该账户已绑定聊天，请先解除绑定".into(),
             ));
         }
-        let bot_username = provider.bot_username().await.map_err(|e| {
+        let code = new_code(8);
+        let links = provider.member_links(&code).await.map_err(|e| {
             tracing::warn!(error = %e, "{}", crate::log_text!(ChatPollFailed));
             self.note_credentials_rejected(&e);
             AppError::CodedConflict("CHAT_UNAVAILABLE", "暂时无法连接聊天服务".into())
         })?;
-
-        let code = new_code(8);
         let now = now_rfc3339();
         let expires_at = (Utc::now() + Duration::minutes(CODE_TTL_MINUTES)).to_rfc3339();
         let mut tx = self.inner.db.begin().await?;
@@ -104,8 +104,10 @@ impl ChatService {
             "{}", crate::log_text!(ChatLinkCodeIssued)
         );
         Ok(MemberLinkResponse {
-            link: format!("https://t.me/{bot_username}?start={code}"),
-            bot_username,
+            provider: self.inner.kind.as_str().into(),
+            link: links.link,
+            friend_link: links.friend_link,
+            bot_username: links.bot_username,
             code,
             expires_at,
         })

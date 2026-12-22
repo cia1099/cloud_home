@@ -32,6 +32,7 @@ async fn harness(kind: ChatProviderKind) -> Harness {
     let chat_cfg = ChatConfig {
         provider: kind,
         bot_token: None,
+        relay: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: crate::config::AlertConfig::default(),

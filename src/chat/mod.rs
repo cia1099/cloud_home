@@ -1,7 +1,7 @@
 //! 管理员聊天集成（R-063）：把待批准的注册申请推给已配对的管理员，
 //! 管理员在聊天里一键批准 / 拒绝。
 //!
-//! - `provider`：提供方 trait 与归一化类型；`telegram`：长轮询实现（只出站）；
+//! - `provider`：提供方 trait 与归一化类型；`telegram` / `line`：长轮询实现（只出站；LINE 经 `relay/line/` 中继收事件，直接调 Messaging API 发消息）；
 //! - `pairing`：一次性配对码与管理员身份；
 //! - `member_link`：普通成员用一次性绑定码把自己的聊天会话与账户关联（R-091，不授予管理权限）；
 //! - `devices`：新设备登录提醒与审批（R-094）：聊天里点「是我 / 不是我」或「批准 / 拒绝」；
@@ -30,6 +30,7 @@ mod outbox;
 mod pairing;
 pub mod provider;
 mod recipients;
+pub mod line;
 pub mod reset;
 pub mod telegram;
 mod text;
@@ -108,14 +109,18 @@ struct Inner {
 }
 
 impl ChatService {
-    /// 按配置建立服务：`telegram` 时创建长轮询提供方，`none` 时为空操作。
+    /// 按配置建立服务：`telegram` / `line` 时创建长轮询提供方，`none` 时为空操作。
     pub fn from_config(db: Db, cfg: &ChatConfig, env: AdminEnv) -> anyhow::Result<Self> {
-        let provider: Option<Arc<dyn ChatProvider>> = match (cfg.provider, &cfg.bot_token) {
-            (ChatProviderKind::Telegram, Some(token)) => {
-                Some(Arc::new(telegram::TelegramProvider::new(token)?))
-            }
-            _ => None,
-        };
+        let provider: Option<Arc<dyn ChatProvider>> =
+            match (cfg.provider, &cfg.bot_token, &cfg.relay) {
+                (ChatProviderKind::Telegram, Some(token), _) => {
+                    Some(Arc::new(telegram::TelegramProvider::new(token)?))
+                }
+                (ChatProviderKind::Line, Some(token), Some(relay)) => {
+                    Some(Arc::new(line::LineProvider::new(line::API, token, relay)?))
+                }
+                _ => None,
+            };
         Ok(Self::new(db, cfg, provider, env))
     }
 
@@ -261,6 +266,16 @@ impl ChatService {
             Err(e) => self.note_failure(&e),
         }
     }
+}
+
+/// 提供方共用的出站 HTTP 客户端。
+fn http_client() -> anyhow::Result<reqwest::Client> {
+    // reqwest 用 rustls-no-provider：这里显式装 ring。已装过则忽略。
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    Ok(reqwest::Client::builder()
+        .user_agent(format!("cloud_home/{}", crate::version::VERSION))
+        .connect_timeout(Duration::from_secs(15))
+        .build()?)
 }
 
 /// 令牌 / 配对码在库里只存 SHA-256 十六进制摘要。

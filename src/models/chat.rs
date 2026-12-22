@@ -57,18 +57,25 @@ pub struct ChatUnpairResponse {
 /// 成员聊天绑定码（`POST /me/chat/link`）。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct MemberLinkResponse {
-    /// 机器人的用户名（不含 `@`）。
+    /// `telegram` | `line`。
+    pub provider: String,
+    /// 机器人 / 官方账号的用户名（不含 `@`；LINE 是 basic id）。
     pub bot_username: String,
     /// 8 位一次性绑定码，只显示这一次。
     pub code: String,
-    /// 深链 `https://t.me/<bot>?start=<code>`，UI 渲染为二维码 / 按钮。
+    /// 主深链，UI 渲染为按钮：Telegram 是 `https://t.me/<bot>?start=<code>`（一步完成）；
+    /// LINE 是 `https://line.me/R/oaMessage/@<id>/?<code>`（预填绑定码的发消息链接，第二步）。
     pub link: String,
+    /// 仅 LINE：加好友链接 `https://line.me/R/ti/p/@<id>`（第一步，二维码）；Telegram 为 null。
+    pub friend_link: Option<String>,
     pub expires_at: String,
 }
 
 /// 成员聊天绑定状态（`GET /me/chat`）。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct MemberChatStatus {
+    /// `none` | `telegram` | `line`。
+    pub provider: String,
     /// 服务端是否配置了聊天提供方（`CHAT_PROVIDER` 不是 `none`）。
     pub configured: bool,
     pub linked: bool,
