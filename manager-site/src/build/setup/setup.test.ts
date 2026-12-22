@@ -82,7 +82,7 @@ describe('setup guides', () => {
     const text = (slug: string): string => JSON.stringify(GUIDES.find((x) => x.slug === slug) ?? {});
     for (const slug of ['telegram', 'line']) {
       const t = text(slug);
-      expect(t, slug).not.toMatch(/CHAT_PROVIDER=(telegram|line)|one chat app|一台设备只用一个/);
+      expect(t, slug).not.toMatch(/"CHAT_PROVIDER=|one chat app|一台设备只用一个/);
       expect(t, slug).toContain('s/^CHAT_BOT_TOKEN=/');
     }
     expect(text('telegram')).toContain('CHAT_TELEGRAM_BOT_TOKEN=<paste-your-token-here>');
