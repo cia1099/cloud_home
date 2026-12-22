@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-21T10:00:00Z (UTC)._
+_Last updated: 2026-12-22T10:30:00Z (UTC)._
 
 ## Overall
+2026-12-22 (session 54): owner issues #149 (R-117 done) and #150 (A-018 approved → R-068 todo/doing, rewritten). v0.4.0 pushed by the owner, release run 50915018494 success (asset list not checked: gh release view refused). R-119 built, merged, to review (cargo 487→503 with LINE slice 1, ui 535, e2e_ui 266 + r119 24). R-068: design done (eed5b1c), slice 1 box-side provider merged (e28e1a5); relay Worker and Connect LINE UI running. New A-024 (Cargo.lock untracked; releases resolve crates on the day). Wiki published 951cec7. main = c49afe6.
 2026-12-21 (session 53): processed owner issues #129-#146 (11 accepted → done; R-025a dropped; A-019 approved; R-114 reopened; R-117 Open confirmation). **Stable v0.4.0 tagged LOCALLY on e20d528 (rc.4 code + version bump; not pushed: owner runs `git push origin main`, then `git push origin v0.4.0`).** R-114 real cause fixed (Google loader waits for its `callback`) and R-117 confirmation merged, both review (ui 523). Wiki/Setup facts reviewed by tester (16 findings), fixed (cc8af25), GitHub wiki published ("GitHub wiki published (e065e25, from cc8af25)"). Shared source for Setup pages + generated wiki kept. Next rc (v0.4.1-rc.1 with R-114/R-117) does not meet the 5-requirement rule; ask the owner (A-023).
 2026-12-20 (session 52, resumed after the usage limit): recovered the tester's uncommitted R-117/R-118/R-111 browser tests (27/27, committed 0e9fd92); all suites pass on the merged tree; R-111/R-113/R-117/R-118 to review; R-118 phone address-card fix merged (e665006). **Release: v0.4.0-rc.4 tagged LOCALLY on e927e3e (not pushed; owner pushes main, then the tag)**; 37 commits, 4 requirements since rc.3. A-019 now points at rc.4. main = agent/manager. New owner question Q-R025-manager-1 (R-025a). Nothing else actionable without the owner.
 2026-12-20 (session 51): the owner pushed v0.4.0-rc.3; release run 50567698078 succeeded and the release lists all three packages (R-116 check). Owner answered 8 questions (#121-#128): R-117 and R-118 added, R-111 and R-113 changed. Three workers running (see Active tasks).
@@ -90,65 +91,65 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-21T14:40:00Z",
+  "updated": "2026-12-22T10:30:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.4.0 tagged locally · wiki published",
-      "zh": "已在本地打 v0.4.0 · wiki 已发布"
+      "en": "R-119 in review · LINE started",
+      "zh": "R-119 待验收 · LINE 已开始"
     }
   },
   "headline": {
-    "en": "You approved the stable release: v0.4.0 is tagged locally and ready for you to push. The first-open Google Maps bug has its real cause fixed, and the GitHub wiki is checked against the code and published.",
-    "zh": "你批准了稳定版：v0.4.0 已在本地打好标签，等你推送。Google 地图首次打开空白的真正原因已修复；GitHub wiki 已对照代码核对并发布。"
+    "en": "A revoked chat token no longer floods the log: the box now tells a rejected token, a network problem and a blocked chat apart, and says what to do. You approved LINE, so it started right after.",
+    "zh": "被吊销的聊天令牌不再刷屏日志：设备现在能区分令牌被拒、网络问题和被屏蔽的聊天，并说明该怎么做。你批准了 LINE，所以紧接着就开始了。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0 (2026-12-21, local only, not pushed: run git push origin main, then git push origin v0.4.0); since then 13 commits, 2 requirements (R-114, R-117 to review). Last released: v0.4.0-rc.4 (run 50803867531, success). Counted from SPEC.md: 84 requirements, 73 done, 3 in review, 2 todo, 2 doing, 3 blocked, 1 dropped. Wiki: published e065e25. Open for you: A-014, A-018, and the question whether to cut v0.4.1-rc.1 for the map fix (A-023).",
-    "zh": "最新标签：v0.4.0（2026-12-21，仅本地，未推送：请执行 git push origin main，再 git push origin v0.4.0）；此后 13 次提交、2 项需求（R-114、R-117 待验收）。最近发布：v0.4.0-rc.4（运行 50803867531，成功）。按 SPEC.md 统计：84 项需求，73 项完成，3 项待验收，2 项待办，2 项进行中，3 项阻塞，1 项取消。Wiki：已发布 e065e25。等你处理：A-014、A-018，以及是否为地图修复打 v0.4.1-rc.1（A-023）。"
+    "en": "Last tag: v0.4.0 (2026-12-21, pushed by you, release run 50915018494 success); since then 38 commits, 3 requirements (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 3 doing, 2 todo, 2 blocked, 1 dropped. Wiki: published 951cec7. Open for you: A-024 (lock dependency versions), A-023 (early rc), Q-R068-designer-1..3, A-014.",
+    "zh": "最新标签：v0.4.0（2026-12-21，已由你推送，发布运行 50915018494 成功）；此后 38 次提交、3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，3 项进行中，2 项待办，2 项阻塞，1 项取消。Wiki：已发布 951cec7。等你处理：A-024（锁定依赖版本）、A-023（提前出候选版）、Q-R068-designer-1..3、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · v0.4.0 tagged locally, waiting for your push and A-023",
-        "zh": "空闲 · 已在本地打 v0.4.0，等你推送并回答 A-023"
+        "en": "Merging LINE slices; R-119 in review",
+        "zh": "合并 LINE 各部分；R-119 待验收"
       },
-      "at": "2026-12-21T14:40:00Z"
+      "at": "2026-12-22T10:30:00Z"
     },
     "backend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · R-117 and R-118 server side merged",
-        "zh": "空闲 · R-117、R-118 服务端已合并"
+        "en": "R-068 LINE relay Worker",
+        "zh": "R-068 LINE 中转 Worker"
       },
-      "at": "2026-12-20T07:30:00Z"
+      "at": "2026-12-22T10:30:00Z"
     },
     "frontend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · fixed R-114 first map, 16 doc facts, R-117 Open confirmation",
-        "zh": "空闲 · 修复 R-114 首张地图、16 处文档事实、R-117 开放确认"
+        "en": "R-068 Connect LINE screens",
+        "zh": "R-068 “连接 LINE”页面"
       },
-      "at": "2026-12-21T10:00:00Z"
+      "at": "2026-12-22T10:30:00Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Idle · R-113/R-117/R-118 screens delivered",
-        "zh": "空闲 · 已交付 R-113/R-117/R-118 界面"
+        "en": "Idle · LINE design delivered",
+        "zh": "空闲 · 已交付 LINE 设计"
       },
-      "at": "2026-12-20T07:30:00Z"
+      "at": "2026-12-22T10:30:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · browser e2e 266/266 after fixing the Google stub; R-117 screenshots",
-        "zh": "空闲 · 修复 Google 模拟后浏览器 e2e 266/266；R-117 截图"
+        "en": "Idle · R-119 e2e 24/24, full suite 266/266, live token check",
+        "zh": "空闲 · R-119 e2e 24/24，完整套件 266/266，实测令牌"
       },
-      "at": "2026-12-21T14:40:00Z"
+      "at": "2026-12-22T10:30:00Z"
     }
   },
   "checks": [
@@ -159,8 +160,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.4.0 tagged locally on e20d528 (not pushed); last released v0.4.0-rc.4 (run 50803867531, success; assets not listed this session: gh release view refused)",
-        "zh": "v0.4.0 已在本地打在 e20d528（未推送）；最近发布 v0.4.0-rc.4（运行 50803867531 成功；本次未能列出附件：gh release view 被拒绝）"
+        "en": "v0.4.0 released (run 50915018494, success); asset list not checked this session (command refused)",
+        "zh": "v0.4.0 已发布（运行 50915018494 成功）；本次未能检查附件列表（命令被拒绝）"
       }
     },
     {
@@ -168,10 +169,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Backend tests",
         "zh": "后端测试"
       },
-      "state": "ok",
+      "state": "warn",
       "detail": {
-        "en": "476 passed on v0.4.0 (362 + 89 + 18 + 7), clippy no warnings; one known timing flake on the first run under load, 2026-12-21",
-        "zh": "v0.4.0 上 476 项通过（362 + 89 + 18 + 7），clippy 无警告；首次运行负载下一个已知时间相关测试失败，2026-12-21"
+        "en": "503 passed (389 + 89 + 18 + 7) with R-119 and LINE slice 1; clippy: 1 new warning in a LINE test helper, being fixed, 2026-12-22",
+        "zh": "含 R-119 与 LINE 第一部分 503 项通过（389 + 89 + 18 + 7）；clippy：LINE 测试辅助函数 1 条新警告，修复中，2026-12-22"
       }
     },
     {
@@ -181,8 +182,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "523 passed in 61 files (with R-114, R-117), build ok, 2026-12-21",
-        "zh": "61 个文件 523 项通过（含 R-114、R-117），构建成功，2026-12-21"
+        "en": "535 passed in 63 files, lint and build ok, 2026-12-22",
+        "zh": "63 个文件 535 项通过，lint 与构建成功，2026-12-22"
       }
     },
     {
@@ -203,8 +204,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "266 of 266 pass (tester run on the merged tree, 2026-12-21)",
-        "zh": "266 项全部通过（测试员在合并后代码上运行，2026-12-21）"
+        "en": "266 of 266 plus 24 new R-119 tests (tester, 2026-12-22)",
+        "zh": "266/266，另有 24 项新的 R-119 测试（测试员，2026-12-22）"
       }
     },
     {
@@ -214,8 +215,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published e065e25 from cc8af25 (18 pages); live Installation page checked",
-        "zh": "已发布 e065e25（来自 cc8af25，18 页）；已检查线上安装页"
+        "en": "Published 951cec7 from c49afe6",
+        "zh": "已发布 951cec7（来自 c49afe6）"
       }
     }
   ]

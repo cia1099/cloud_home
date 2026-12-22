@@ -265,13 +265,13 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - Owner note: APPROVED 2026-12-20 (issue #119): "Variant 1: keep 'all platforms or no release', with re-run by hand (A-021 style). Add a check that the manifest lists exactly the three supported targets before publishing, and have the manager verify the finished release has all three pacakges. Don't ship a release without macOS. You can try the `macos-14` pin as an extra, but it must not change the all-or-nothing rule." → new requirement R-116.
 
 ### A-023 [ ] Cut v0.4.1-rc.1 early so you can test the Google Maps fix (R-114) — 2026-12-21 — requested by manager
-- What: approve me to bump to `0.4.1-rc.1`, turn `[Unreleased]` into its section and tag `v0.4.1-rc.1` locally (not pushed), once the browser e2e suite passes on it. It carries only the R-114 fix (the Google loader now waits for Google's own `callback`, so the first map is built) and the R-117 confirmation before switching to Open.
+- What: (updated 2026-12-22: you have pushed v0.4.0; the rc would now also carry R-119, quiet chat errors, and the box side of the LINE provider, which stays off unless `CHAT_PROVIDER=line`.) Approve me to bump to `0.4.1-rc.1`, turn `[Unreleased]` into its section and tag `v0.4.1-rc.1` locally (not pushed), once the browser e2e suite passes on it. It carries the R-114 fix (the Google loader now waits for Google's own `callback`, so the first map is built) and the R-117 confirmation before switching to Open.
 - Why: my release rule waits for 5 requirements or a Breaking entry, and these are only 2. But you can only check the map fix with your real key on your box, and without a tag it never reaches the beta channel.
 - Risk: low. Two small UI changes; no migration, no API change. Push order stays with you: `git push origin main`, then `v0.4.0`, then `v0.4.1-rc.1`.
 - Manager recommendation: approve. Push v0.4.0 first, so stable boxes get it, then the rc for your beta box.
 - If approved: I cut the tag and tell you the push commands. If denied: the fixes wait for the normal rule (5 requirements).
 - zh title: 提前打 v0.4.1-rc.1，方便你测试 Google 地图修复（R-114）
-- zh What: 批准我把版本升到 `0.4.1-rc.1`，把 `[Unreleased]` 变成对应小节，并在浏览器 e2e 通过后在本地打 `v0.4.1-rc.1` 标签（不推送）。它只包含 R-114 修复（Google 加载器改为等待 Google 自己的 `callback`，第一张地图能正常建立）和 R-117 切换到开放前的确认。
+- zh What: （2026-12-22 更新：你已推送 v0.4.0；候选版现在还会包含 R-119 安静的聊天错误处理，以及 LINE 提供方的设备端，除非设置 `CHAT_PROVIDER=line`，否则不启用。）批准我把版本升到 `0.4.1-rc.1`，把 `[Unreleased]` 变成对应小节，并在浏览器 e2e 通过后在本地打 `v0.4.1-rc.1` 标签（不推送）。它只包含 R-114 修复（Google 加载器改为等待 Google 自己的 `callback`，第一张地图能正常建立）和 R-117 切换到开放前的确认。
 - zh Why: 我的发布规则要等 5 项需求或一个破坏性条目，这里只有 2 项。但地图修复只能由你用真实密钥在你的设备上检查，没有标签就到不了 beta 通道。
 - zh Risk: 低。两处小的界面改动；没有迁移，没有 API 变化。推送顺序由你决定：`git push origin main`，然后 `v0.4.0`，再 `v0.4.1-rc.1`。
 - zh 经理建议: 批准。先推送 v0.4.0 让稳定通道设备更新，再推送候选版给你的 beta 设备。
