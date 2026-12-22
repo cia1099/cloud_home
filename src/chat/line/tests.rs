@@ -82,7 +82,7 @@ impl FaultInjector for Fake {
 }
 
 /// 记一次调用并按注入的故障返回 LINE / 中继风格的失败响应。
-fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Result<(), Response> {
+fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Option<Response> {
     let want = if relay { RELAY_KEY } else { TOKEN };
     let ok = headers
         .get("authorization")
@@ -91,45 +91,45 @@ fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Result<(), Response> {
     let mut g = f.0.lock().unwrap();
     g.calls += 1;
     if !ok {
-        return Err((
+        return Some((
             StatusCode::UNAUTHORIZED,
             Json(json!({"message":"Authentication failed"})),
         )
             .into_response());
     }
     match g.fault {
-        Some(ErrorKind::CredentialsRejected) => Err((
+        Some(ErrorKind::CredentialsRejected) => Some((
             StatusCode::UNAUTHORIZED,
             Json(json!({"message":"Authentication failed due to the following reason: invalid token"})),
         )
             .into_response()),
-        Some(ErrorKind::Temporary { retry_after: Some(d) }) => Err((
+        Some(ErrorKind::Temporary { retry_after: Some(d) }) => Some((
             StatusCode::TOO_MANY_REQUESTS,
             [("retry-after", d.as_secs().to_string())],
             Json(json!({"message":"rate limit"})),
         )
             .into_response()),
-        Some(_) => Err((StatusCode::SERVICE_UNAVAILABLE, Json(json!({"message":"down"}))).into_response()),
-        None => Ok(()),
+        Some(_) => Some((StatusCode::SERVICE_UNAVAILABLE, Json(json!({"message":"down"}))).into_response()),
+        None => None,
     }
 }
 
 async fn info(State(f): State<Fake>, h: HeaderMap) -> Response {
-    if let Err(r) = enter(&f, &h, false) {
+    if let Some(r) = enter(&f, &h, false) {
         return r;
     }
     Json(json!({"userId":"Ubot","basicId":"@cloudhome","displayName":"Cloud Home"})).into_response()
 }
 
 async fn profile(State(f): State<Fake>, h: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = enter(&f, &h, false) {
+    if let Some(r) = enter(&f, &h, false) {
         return r;
     }
     Json(json!({"displayName": format!("Name-{id}")})).into_response()
 }
 
 async fn push(State(f): State<Fake>, h: HeaderMap, Json(body): Json<Value>) -> Response {
-    if let Err(r) = enter(&f, &h, false) {
+    if let Some(r) = enter(&f, &h, false) {
         return r;
     }
     let to = body["to"].as_str().unwrap_or_default().to_string();
@@ -151,7 +151,7 @@ async fn updates(
     h: HeaderMap,
     Query(q): Query<std::collections::HashMap<String, String>>,
 ) -> Response {
-    if let Err(r) = enter(&f, &h, true) {
+    if let Some(r) = enter(&f, &h, true) {
         return r;
     }
     let after: u64 = q["after"].parse().unwrap_or(0);
@@ -546,4 +546,42 @@ async fn member_links_by_sending_the_code_as_a_plain_message() {
     let st = h.svc.member_status(&user.id).await.unwrap();
     assert!(st.linked);
     assert_eq!(st.provider, "line");
+}
+
+// ---- 与中继共用的事件夹具 ----
+
+/// `relay/line/fixtures/events.json` 同时被中继的测试（webhook 归一成 `event`）和这里读取：
+/// 这里把同样的 `event` 当作中继的响应交给提供方，核对它认得每个字段、转成的 `Update` 与夹具一致，
+/// 所以中继改了事件形状而盒子没跟上（或反过来）时两边的测试会一起失败。
+#[tokio::test]
+async fn relay_fixture_events_parse_into_the_expected_updates() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../relay/line/fixtures/events.json")).unwrap();
+    let h = harness().await;
+    let mut checked = 0;
+    for case in fixture["cases"].as_array().unwrap() {
+        for item in case["expected"].as_array().unwrap() {
+            let ev: RelayEvent = serde_json::from_value(item["event"].clone()).unwrap();
+            let got = h.provider.normalize_event(ev).await;
+            let want = &item["update"];
+            match (got, want.is_null()) {
+                (None, true) => {}
+                (Some(Update::Command { from, name, args }), false) => {
+                    assert_eq!(want["kind"], "command", "{}", case["name"]);
+                    assert_eq!(want["name"], name.as_str());
+                    assert_eq!(want["args"], args.as_str());
+                    assert_eq!(want["private"], from.private);
+                    assert_eq!(want["label"], from.label.as_str());
+                }
+                (Some(Update::ButtonPress { from, token, .. }), false) => {
+                    assert_eq!(want["kind"], "button", "{}", case["name"]);
+                    assert_eq!(want["token"], token.as_str());
+                    assert_eq!(want["private"], from.private);
+                }
+                (got, _) => panic!("{}: got {got:?}, fixture says {want}", case["name"]),
+            }
+            checked += 1;
+        }
+    }
+    assert!(checked >= 7, "the fixture lost its cases");
 }

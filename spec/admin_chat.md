@@ -363,7 +363,7 @@ API (additive): `GET /admin/chat` adds `state` (`off` | `ok` | `credentials_reje
 
 ### Why a relay
 
-LINE only delivers events by POSTing to a public HTTPS webhook, and the box opens no inbound port. A small relay (`relay/line/`, a Cloudflare Worker + D1; written in the next slice) receives the webhook and keeps the events; the box **polls the relay outbound** with the same contract as the Telegram long poll. The channel secret lives only in the Worker's secret store; the channel access token lives only on the box. Nothing reaches the box.
+LINE only delivers events by POSTing to a public HTTPS webhook, and the box opens no inbound port. A small relay (`relay/line/`, a Cloudflare Worker + D1 database deployed once by the owner on their own Cloudflare account) receives the webhook and keeps the events; the box **polls the relay outbound** with the same contract as the Telegram long poll. The channel secret lives only in the Worker's secret store; the channel access token lives only on the box. Nothing reaches the box.
 
 ```
 LINE platform --webhook--> relay (verifies X-Line-Signature, stores) <--GET /updates (long poll)-- box
@@ -404,7 +404,8 @@ box --push (channel access token)--> https://api.line.me/v2/bot/message/push
 
 1. Read the **raw** body; compute `base64(HMAC-SHA256(channel secret, body))`; compare in constant time with the `X-Line-Signature` header. Mismatch: `401`, nothing stored. Missing header: `401`.
 2. For each event of the four types above, normalize to the shape above and insert it (unique on `webhookEventId`, so a redelivery is dropped). LINE's verify request (empty `events`) just gets `200`.
-3. Answer `200` at once (LINE retries on non-2xx and expects a fast answer); wake any held long poll.
+3. Answer `200` at once (LINE retries on non-2xx and expects a fast answer). A held long poll notices the new event on its next check (the Worker looks in D1 about once a second while it waits, so delivery to the box is at most ~1 s late). A malformed signed body is `400`; a bad `after` / `timeout` on `/updates` (not a non-negative integer) is `400`.
+4. A redelivery that arrives after the box already acknowledged the original is stored again (the relay remembers an event id only while the event is stored); LINE redelivers only shortly after a failed answer, and the box's pairing codes and button tokens are single-use, so the repeat is harmless.
 
 ### Retention
 
@@ -453,4 +454,4 @@ Startup fails with a clear message if `line` is selected and any of the three is
 
 ### Not in this slice (next slices)
 
-The relay Worker itself; the quota object (`GET /admin/chat` for LINE: `{state, limit, used, resets_at, reserve_at}`), reading `/quota` and counting the box's own pushes, and the reserve that pauses reminders; the `follow` event stage (`awaiting_friend` / `awaiting_code`); `agent_name`; the per-account "still needs to connect {provider}" list; `DELETE /admin/chat/admins/:id` and the unlocked-page pairing / `chat.admin_paired` event (see `design/line-link-spec.md` section 11).
+The quota object (`GET /admin/chat` for LINE: `{state, limit, used, resets_at, reserve_at}`), reading `/quota` and counting the box's own pushes, and the reserve that pauses reminders; the `follow` event stage (`awaiting_friend` / `awaiting_code`); `agent_name`; the per-account "still needs to connect {provider}" list; `DELETE /admin/chat/admins/:id` and the unlocked-page pairing / `chat.admin_paired` event (see `design/line-link-spec.md` section 11).

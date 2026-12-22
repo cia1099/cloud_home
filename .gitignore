@@ -12,3 +12,5 @@ Cargo.lock
 /ui/node_modules
 /cloud_home.wiki/
 /*-firebase-adminsdk-*.json
+/relay/line/node_modules
+/relay/line/.wrangler

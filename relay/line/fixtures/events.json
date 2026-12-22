@@ -1,0 +1,233 @@
+{
+  "_comment": "Shared by the relay tests (test/relay.test.ts) and the box tests (src/chat/line/tests.rs). webhook = the body LINE POSTs; expected[].event = what GET /updates returns for it (minus received_at, which the relay stamps); expected[].update = what the box turns that event into (null = ignored).",
+  "cases": [
+    {
+      "name": "private text /pair",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "message",
+            "mode": "active",
+            "timestamp": 1766400000000,
+            "webhookEventId": "01HEV00000000000000000PAIR",
+            "deliveryContext": { "isRedelivery": false },
+            "replyToken": "rt1",
+            "source": { "type": "user", "userId": "U1111" },
+            "message": { "type": "text", "id": "100", "text": "/pair ABCD2345" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV00000000000000000PAIR",
+            "type": "message",
+            "user_id": "U1111",
+            "chat_type": "user",
+            "chat_id": "U1111",
+            "text": "/pair ABCD2345"
+          },
+          "update": { "kind": "command", "name": "pair", "args": "ABCD2345", "private": true, "label": "Name-U1111" }
+        }
+      ]
+    },
+    {
+      "name": "private text that is a bare link code",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "message",
+            "mode": "active",
+            "timestamp": 1766400001000,
+            "webhookEventId": "01HEV00000000000000000CODE",
+            "source": { "type": "user", "userId": "U2222" },
+            "message": { "type": "text", "id": "101", "text": "abcd-2345" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV00000000000000000CODE",
+            "type": "message",
+            "user_id": "U2222",
+            "chat_type": "user",
+            "chat_id": "U2222",
+            "text": "abcd-2345"
+          },
+          "update": { "kind": "command", "name": "start", "args": "ABCD2345", "private": true, "label": "Name-U2222" }
+        }
+      ]
+    },
+    {
+      "name": "postback (button tap)",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "postback",
+            "mode": "active",
+            "timestamp": 1766400002000,
+            "webhookEventId": "01HEV0000000000000000POST1",
+            "replyToken": "rt2",
+            "source": { "type": "user", "userId": "U1111" },
+            "postback": { "data": "tok-approve-123" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV0000000000000000POST1",
+            "type": "postback",
+            "user_id": "U1111",
+            "chat_type": "user",
+            "chat_id": "U1111",
+            "data": "tok-approve-123"
+          },
+          "update": { "kind": "button", "token": "tok-approve-123", "private": true }
+        }
+      ]
+    },
+    {
+      "name": "follow",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "follow",
+            "mode": "active",
+            "timestamp": 1766400003000,
+            "webhookEventId": "01HEV0000000000000FOLLOW01",
+            "replyToken": "rt3",
+            "source": { "type": "user", "userId": "U3333" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV0000000000000FOLLOW01",
+            "type": "follow",
+            "user_id": "U3333",
+            "chat_type": "user",
+            "chat_id": "U3333"
+          },
+          "update": null
+        }
+      ]
+    },
+    {
+      "name": "unfollow",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "unfollow",
+            "mode": "active",
+            "timestamp": 1766400004000,
+            "webhookEventId": "01HEV000000000000UNFOLLOW1",
+            "source": { "type": "user", "userId": "U3333" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV000000000000UNFOLLOW1",
+            "type": "unfollow",
+            "user_id": "U3333",
+            "chat_type": "user",
+            "chat_id": "U3333"
+          },
+          "update": null
+        }
+      ]
+    },
+    {
+      "name": "group chat text",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "message",
+            "mode": "active",
+            "timestamp": 1766400005000,
+            "webhookEventId": "01HEV0000000000000000GROUP1",
+            "replyToken": "rt4",
+            "source": { "type": "group", "groupId": "C9999", "userId": "U1111" },
+            "message": { "type": "text", "id": "102", "text": "/pending" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV0000000000000000GROUP1",
+            "type": "message",
+            "user_id": "U1111",
+            "chat_type": "group",
+            "chat_id": "C9999",
+            "text": "/pending"
+          },
+          "update": { "kind": "command", "name": "pending", "args": "", "private": false, "label": "LINE" }
+        }
+      ]
+    },
+    {
+      "name": "multi-person room text",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "message",
+            "mode": "active",
+            "timestamp": 1766400006000,
+            "webhookEventId": "01HEV00000000000000000ROOM1",
+            "source": { "type": "room", "roomId": "R8888", "userId": "U1111" },
+            "message": { "type": "text", "id": "103", "text": "/pending" }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "event": {
+            "id": "01HEV00000000000000000ROOM1",
+            "type": "message",
+            "user_id": "U1111",
+            "chat_type": "room",
+            "chat_id": "R8888",
+            "text": "/pending"
+          },
+          "update": { "kind": "command", "name": "pending", "args": "", "private": false, "label": "LINE" }
+        }
+      ]
+    },
+    {
+      "name": "not stored: sticker, join, empty verify",
+      "webhook": {
+        "destination": "Ubot",
+        "events": [
+          {
+            "type": "message",
+            "mode": "active",
+            "timestamp": 1766400007000,
+            "webhookEventId": "01HEV000000000000STICKER01",
+            "source": { "type": "user", "userId": "U1111" },
+            "message": { "type": "sticker", "id": "104", "packageId": "1", "stickerId": "2" }
+          },
+          {
+            "type": "join",
+            "mode": "active",
+            "timestamp": 1766400008000,
+            "webhookEventId": "01HEV00000000000000000JOIN1",
+            "source": { "type": "group", "groupId": "C9999" }
+          }
+        ]
+      },
+      "expected": []
+    }
+  ]
+}
