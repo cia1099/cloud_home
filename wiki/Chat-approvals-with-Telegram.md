@@ -68,7 +68,7 @@ curl -X DELETE http://127.0.0.1:8080/api/v1/admin/chat/admins/<id> -H "X-Admin-P
 
 If the token leaks or you want a new one: in @BotFather send `/revoke` for the bot, put the new token in `CHAT_TELEGRAM_BOT_TOKEN`, restart. Paired administrators stay paired.
 
-**Breaking:** if you set Telegram up with an older version, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER` after updating, then restart (until you do, chat stays off; links are kept):
+**Breaking:** the per-app key applies from v0.5.0 (the next release); on v0.4.0 the box still reads `CHAT_PROVIDER=telegram` and `CHAT_BOT_TOKEN`. If you set Telegram up with v0.4.0 or earlier, when you update to v0.5.0 or later rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER` after updating, then restart (until you do, chat stays off; links are kept):
 
 ```sh
 sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_TELEGRAM_BOT_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env

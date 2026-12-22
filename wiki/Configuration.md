@@ -116,7 +116,7 @@ Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what
 
 Every chat app runs at the same time: an app is on when its keys are set, and both Telegram and LINE can be set at once. There is no provider switch (`CHAT_PROVIDER` is no longer read). See [Chat approvals with Telegram](Chat-approvals-with-Telegram) and [Setup: Telegram](Setup-Telegram), and [Setup: LINE](Setup-LINE).
 
-**Breaking:** on update, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` (or to `CHAT_LINE_CHANNEL_ACCESS_TOKEN` on a LINE box) and delete `CHAT_PROVIDER`. Until you do, chat stays off (links are kept):
+**Breaking:** the per-app keys apply from v0.5.0 (the next release). On v0.4.0 the box still reads `CHAT_PROVIDER` and `CHAT_BOT_TOKEN`, and LINE is not in it at all. When you update to v0.5.0 or later, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` (or to `CHAT_LINE_CHANNEL_ACCESS_TOKEN` on a LINE box) and delete `CHAT_PROVIDER`. Until you do, chat stays off (links are kept):
 
 ```sh
 sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_TELEGRAM_BOT_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env

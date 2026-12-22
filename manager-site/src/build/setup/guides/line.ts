@@ -108,6 +108,7 @@ export const LINE: Guide = {
       blocks: [
         ['Use these lines, replacing the placeholders. `CHAT_LINE_CHANNEL_ACCESS_TOKEN` is the long-lived channel access token; `CHAT_LINE_RELAY_URL` is the relay’s address; `CHAT_LINE_RELAY_KEY` is the same value you stored as `BOX_KEY`. Set all three or none: if only some are there, the box stops at startup and names the missing ones. The last line is optional: the language of the messages (`en`, `zh-Hans` or `zh-Hant`, default `en`). There is no switch to choose a chat app; if Telegram is set up, it keeps working beside LINE.', '用下面几行，把占位符换掉。`CHAT_LINE_CHANNEL_ACCESS_TOKEN` 是长期的频道访问令牌；`CHAT_LINE_RELAY_URL` 是中转服务的地址；`CHAT_LINE_RELAY_KEY` 和你保存为 `BOX_KEY` 的是同一个值。三项要么都设，要么都不设：只设了一部分，设备会在启动时停下，并说出缺哪几项。最后一行可不写：消息的语言（`en`、`zh-Hans` 或 `zh-Hant`，默认 `en`）。不需要选择聊天应用的开关；如果设置了 Telegram，它会和 LINE 同时工作。'],
         { code: ['CHAT_LINE_CHANNEL_ACCESS_TOKEN=<paste-your-channel-access-token-here>', 'CHAT_LINE_RELAY_URL=https://line.<your-domain>', 'CHAT_LINE_RELAY_KEY=<your-box-key>', 'CHAT_LANGUAGE=en'] },
+        ['LINE needs v0.5.0, the next release: v0.4.0 does not have LINE at all. Update first, then add these lines.', 'LINE 需要下一个版本 v0.5.0：v0.4.0 完全没有 LINE。请先更新，再加这几行。'],
         ['To turn LINE off, take the three lines out and restart. Nobody is unlinked: the links are kept and work again when you put the lines back.', '要关掉 LINE，把这三行去掉再重启。没有人会被取消关联：关联会保留，把这几行放回去就又能用了。'],
         ...applianceFile(),
         fromSource,

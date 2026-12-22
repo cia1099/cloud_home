@@ -57,6 +57,7 @@ export const TELEGRAM: Guide = {
       blocks: [
         ['Use these lines, replacing the placeholder with your token. The second line is optional: the language of the messages (`en`, `zh-Hans` or `zh-Hant`, default `en`). There is no switch to choose a chat app: Telegram is on as soon as its token is set, and it keeps working if you later set up LINE as well.', '用下面几行，把占位符换成你的令牌。第二行可不写：消息的语言（`en`、`zh-Hans` 或 `zh-Hant`，默认 `en`）。不需要选择聊天应用的开关：只要设置了令牌，Telegram 就开启；以后再加上 LINE，它照常工作。'],
         { code: ['CHAT_TELEGRAM_BOT_TOKEN=<paste-your-token-here>', 'CHAT_LANGUAGE=en'] },
+        ['These per-app settings apply from v0.5.0, the next release. On v0.4.0 the box still reads `CHAT_PROVIDER=telegram` and `CHAT_BOT_TOKEN`: update first, or use those two names.', '这些按应用分开的设置从下一个版本 v0.5.0 起生效。在 v0.4.0 上设备仍读取 `CHAT_PROVIDER=telegram` 和 `CHAT_BOT_TOKEN`：请先更新，或使用这两个旧名字。'],
         ['To turn Telegram off, take the line out and restart. Nobody is unlinked: the links are kept and work again when you put the token back.', '要关掉 Telegram，把这一行去掉再重启。没有人会被取消关联：关联会保留，把令牌放回去就又能用了。'],
         ...applianceFile(),
         fromSource,

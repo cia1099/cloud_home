@@ -48,8 +48,8 @@ export const renameChatKeys = (app: 'telegram' | 'line' | 'both'): Block[] => {
   const cmds = app === 'telegram' ? [telegram] : app === 'line' ? [line] : [telegram, line];
   return [
     [
-      '**Breaking: renamed settings.** Every chat app you set up now runs at the same time, and each has its own keys. `CHAT_PROVIDER` is no longer read, and `CHAT_BOT_TOKEN` is now `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) or `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE). If you set chat up with an older version, change the file right after the update: until you do, chat stays off (nothing else is affected, and nobody is unlinked). This renames the token line and deletes the provider line, then restarts:',
-      '**重大变更：设置改名了。** 你配置好的每个聊天应用现在都会同时运行，各自有自己的设置项。`CHAT_PROVIDER` 不再被读取，`CHAT_BOT_TOKEN` 改名为 `CHAT_TELEGRAM_BOT_TOKEN`（Telegram）或 `CHAT_LINE_CHANNEL_ACCESS_TOKEN`（LINE）。如果你用旧版本设置过聊天，更新后请马上改这个文件：改好之前聊天会保持关闭（其他功能不受影响，也没有人被取消关联）。下面的命令会改掉令牌那一行、删掉提供方那一行，然后重启：',
+      '**Breaking: renamed settings.** Every chat app you set up now runs at the same time, and each has its own keys. `CHAT_PROVIDER` is no longer read, and `CHAT_BOT_TOKEN` is now `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) or `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE). If you set chat up with v0.4.0 or earlier, change the file right when you update to v0.5.0 or later: until you do, chat stays off (nothing else is affected, and nobody is unlinked). This renames the token line and deletes the provider line, then restarts:',
+      '**重大变更：设置改名了。** 你配置好的每个聊天应用现在都会同时运行，各自有自己的设置项。`CHAT_PROVIDER` 不再被读取，`CHAT_BOT_TOKEN` 改名为 `CHAT_TELEGRAM_BOT_TOKEN`（Telegram）或 `CHAT_LINE_CHANNEL_ACCESS_TOKEN`（LINE）。如果你在 v0.4.0 或更早的版本上设置过聊天，更新到 v0.5.0 或更高版本时请马上改这个文件：改好之前聊天会保持关闭（其他功能不受影响，也没有人被取消关联）。下面的命令会改掉令牌那一行、删掉提供方那一行，然后重启：',
     ],
     { copy: cmds },
     { copy: [{ label: ['Restart (Linux)', '重启（Linux）'], text: 'sudo systemctl restart cloud_home' }, { label: ['Restart (macOS)', '重启（macOS）'], text: 'sudo launchctl kickstart -k system/com.cloudhome.server' }] },
