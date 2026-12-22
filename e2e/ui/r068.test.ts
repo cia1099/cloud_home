@@ -2,7 +2,7 @@
 // (GET /admin/chat, POST /admin/chat/check, POST /admin/chat/pairing, GET /me/chat, POST /me/chat/link) are answered by route
 // stubs; everything else goes to the real server. All names, ids and links are placeholders.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import type { Browser, BrowserContext, Page } from 'playwright-core'
+import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
 import { LOCALES, translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ADMIN_PASSWORD, launch, startServer, USER_PASSWORD, type Server } from './harness'
@@ -152,6 +152,22 @@ async function admin(v: View, chat: AdminChatBody): Promise<{ page: Page; stub: 
 
 const quotaCard = (page: Page) => page.locator('section.au-quota')
 
+/** The pause threshold is drawn on the meter as .au-reserve: it must be painted, not a stale .tick hook. */
+async function expectReserveMarkerVisible(card: Locator): Promise<void> {
+  const marker = card.locator('.au-meter .au-reserve')
+  expect(await marker.count()).toBe(1)
+  expect(Number(await marker.evaluate((el) => getComputedStyle(el).opacity))).not.toBe(0)
+  expect(await card.locator('.au-meter .tick').count()).toBe(0)
+}
+
+/** The number of text lines a (mono) element wraps to, from its height and line-height. */
+const lineCount = (loc: Locator): Promise<number> =>
+  loc.evaluate((el) => {
+    const cs = getComputedStyle(el)
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2
+    return Math.round(el.getBoundingClientRect().height / lh)
+  })
+
 async function connect(v: View, status: ReturnType<typeof meChat>, link = memberLink(status.provider as 'line' | 'telegram')): Promise<{ page: Page; stub: { status: ReturnType<typeof meChat>; gets: number } }> {
   const stub = { status, gets: 0 }
   const page = await signedIn(v)
@@ -192,6 +208,7 @@ describe('R-068: Administration, monthly LINE messages', () => {
     expect(text).toContain(t(locale, 'ad.q_chip_warn'))
     expect(text).toContain(t(locale, 'ad.q_warn_x', { n: 165, m: 200, r: 180 }))
     expect(await meter(page).getAttribute('aria-valuenow')).toBe('165')
+    await expectReserveMarkerVisible(card)
     expect(await card.getByRole('alert').count()).toBe(0)
     expect(await card.locator('details').getAttribute('open')).not.toBeNull()
     if (locale === 'en') {
@@ -215,6 +232,7 @@ describe('R-068: Administration, monthly LINE messages', () => {
     expect(text).toContain(t(locale, 'ad.q_reserve_x', { n: 185, m: 200 }))
     expect(text).not.toContain(t(locale, 'ad.q_warn_x', { n: 185, m: 200, r: 180 }))
     expect(await meter(page).getAttribute('aria-valuenow')).toBe('185')
+    await expectReserveMarkerVisible(card)
     await card.scrollIntoViewIfNeeded()
     if (locale === 'zh-Hans') await shot(page, 'admin-chat-quota-reserve-phone-light-zh-Hans', SUB)
     if (locale === 'zh-Hant') await shot(page, 'admin-chat-quota-reserve-phone-light-zh-Hant', SUB)
@@ -268,6 +286,17 @@ describe('R-068: Administration, monthly LINE messages', () => {
     expect(await card.getByRole('meter').count()).toBe(0)
   })
 
+  test('the Chat group reads top to bottom: status, Administrators, then the Quota card', async () => {
+    const { page } = await admin({}, adminChat('line', QUOTAS.ok))
+    const group = page.locator('section[aria-labelledby="ad-chat"]')
+    const y = async (loc: Locator) => (await loc.boundingBox())!.y
+    const status = await y(group.locator('.cell-list').first())
+    const admins = await y(group.getByRole('heading', { name: t('en', 'ad.chat_admins') }))
+    const quota = await y(quotaCard(page))
+    expect(status).toBeLessThan(admins)
+    expect(admins).toBeLessThan(quota)
+  })
+
   test('a Telegram box shows the status and administrators but no quota card', async () => {
     const { page } = await admin({}, adminChat('telegram', null))
     await page.getByText('Cloud Home Bot').waitFor()
@@ -299,6 +328,16 @@ describe('R-068: Pair an Administrator', () => {
     expect(await dialog.getByRole('link', { name: t('en', 'chat.line_add') }).getAttribute('href')).toBe(FRIEND)
     expect(await dialog.getByRole('link', { name: t('en', 'ad.pd_send') }).getAttribute('href')).toBe(PAIR_SEND)
     expect(await dialog.getByRole('img').count()).toBe(0)
+    const box = (await dialog.boundingBox())!
+    const body = dialog.locator('.au-pair-body')
+    expect(parseFloat(await body.evaluate((el) => getComputedStyle(el).paddingLeft))).toBeGreaterThanOrEqual(16)
+    for (const h3 of await dialog.locator('.au-pair-step h3').all()) {
+      expect((await h3.boundingBox())!.x - box.x).toBeGreaterThanOrEqual(16)
+    }
+    const code = dialog.locator('.au-pair-step .chat-kv .v.mono')
+    expect(await code.innerText()).toBe('/pair Q8W3ER5T')
+    expect(await lineCount(code)).toBe(1)
+    expect(await lineCount(dialog.locator('.au-pair-step .chat-kv .k'))).toBe(1)
     await shot(page, 'admin-pair-dialog-phone-light-en', SUB)
   })
 
