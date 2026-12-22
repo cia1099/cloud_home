@@ -181,3 +181,28 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-rg-err { margin-top: 8px; padding: 0 16px; font-size: 14px; color: var(--err); }
 .au-rg-foot { margin-top: 8px; padding: 0 16px; }
 @media (pointer: coarse) { .au-rg-row { min-height: 60px; } }
+
+/* Chat group (R-068): quota card and the pairing dialog */
+.au-chat-id { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.au-pair { justify-content: flex-start; min-height: 44px; height: auto; text-align: start; }
+.au-pair > span { display: grid; }
+.au-quota { display: grid; gap: 12px; background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 16px; margin-block: 12px; }
+.au-quota-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.au-quota-head h3 { font-size: 17px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.au-quota-fig { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; color: var(--text-2); }
+.au-quota-fig .big { font-size: 28px; font-weight: 600; color: var(--text); letter-spacing: -.02em; }
+.au-quota-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; }
+.au-meter { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); overflow: visible; }
+.au-meter .fill { display: block; height: 100%; border-radius: 6px; background: var(--ok-fill, var(--ok)); transition: width 280ms var(--ease); }
+.au-meter.warn .fill { background: var(--warn-dot); }
+.au-meter.out .fill { background: var(--err-fill); }
+.au-meter .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); border-radius: 1px; }
+.au-what summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.au-what ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.au-pair-step { display: grid; gap: 10px; justify-items: start; }
+.au-pair-step h3 { font-size: 15px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.au-pair-step .cell-list { width: 100%; }
+.au-pair-step .btn.block { width: 100%; }
+.qrbox.small { padding: 10px; border-radius: 14px; }
+.qrbox.small .qr { width: 132px; height: 132px; }
+@media (prefers-reduced-motion: reduce) { .au-meter .fill { transition: none; } }

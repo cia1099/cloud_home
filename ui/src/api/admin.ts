@@ -101,6 +101,8 @@ export const setRegistration = (password: string, mode: RegistrationMode) =>
 export interface AdminChatPaired {
   id: string
   label: string
+  /** The name with only its first character kept (`M***`). */
+  masked_name: string
   paired_at: string
   /** The box cannot message this admin until they message it in the chat again. */
   unreachable: boolean
@@ -109,8 +111,34 @@ export interface AdminChatPaired {
 /** `off`: no chat provider; `credentials_rejected`: the provider refused the bot token or channel access token; `temporary_failure`: the provider is unreachable for now. */
 export type AdminChatState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
 
+/** The monthly LINE allowance (LINE only). `unlimited`: no cap, only `used` is known; `unavailable`: the box could not read it, no numbers. */
+export interface ChatQuota {
+  state: 'known' | 'unavailable' | 'unlimited'
+  limit: number | null
+  used: number | null
+  remaining: number | null
+  /** One administrator message when `used` reaches this. */
+  warn_at: number | null
+  /** Reminders and new-sign-in alerts pause when `used` reaches this; approvals and reset links go on. */
+  reserve_at: number | null
+  /** The day the count starts again (`YYYY-MM-DD`). */
+  resets_at: string
+  updated_at: string | null
+}
+
 export interface AdminChat {
   provider: ChatProviderId
+  /** The bot or Official Account id without `@`; null until the box has looked it up. */
+  bot_username: string | null
+  /** The bot or Official Account display name; null before the first poll. */
+  agent_name: string | null
+  last_checked_at: string | null
+  members_connected: number
+  members_total: number
+  /** Display names of members the chat cannot reach. */
+  unreachable_members: string[]
+  /** Null for Telegram and when chat is off. */
+  quota: ChatQuota | null
   connected: boolean
   state: AdminChatState
   /** Since when the state holds (RFC3339), null while `ok` or `off`. */
@@ -119,3 +147,22 @@ export interface AdminChat {
 }
 
 export const fetchAdminChat = (password: string, signal?: AbortSignal) => api<AdminChat>('/admin/chat', { adminPassword: password, signal })
+
+/** Checks the credentials and re-reads the LINE usage now; returns the fresh status. */
+export const checkAdminChat = (password: string) => api<AdminChat>('/admin/chat/check', { method: 'POST', adminPassword: password })
+
+export interface AdminPairing {
+  /** Eight characters; the administrator sends `/pair CODE` in the chat. */
+  code: string
+  expires_at: string
+  bot_username: string | null
+  /** LINE only: the add-as-friend link (the QR). */
+  friend_link: string | null
+  /** LINE only: opens the chat with `/pair CODE` filled in. */
+  link: string | null
+}
+
+export const createAdminPairing = (password: string) => api<AdminPairing>('/admin/chat/pairing', { method: 'POST', adminPassword: password })
+
+export const unpairAdmin = (password: string, id: string) =>
+  api<{ id: string; label: string }>(`/admin/chat/admins/${encodeURIComponent(id)}`, { method: 'DELETE', adminPassword: password })

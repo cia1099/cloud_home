@@ -10,7 +10,7 @@ export type ChatView =
   | { kind: 'error'; error: unknown }
   | { kind: 'off' }
   | { kind: 'linked'; status: ChatStatus }
-  | { kind: 'link'; link: ChatLink }
+  | { kind: 'link'; link: ChatLink; status: ChatStatus }
 
 /**
  * Loads the chat state and, when not connected, issues a one-time code and polls until the person taps Start.
@@ -30,7 +30,7 @@ export function useChatConnect(onLinked: (provider: ChatLink['provider']) => voi
         const status = await getChat(controller.signal)
         if (!status.configured) return setView({ kind: 'off' })
         if (status.linked) return setView({ kind: 'linked', status })
-        setView({ kind: 'link', link: await createChatLink() })
+        setView({ kind: 'link', link: await createChatLink(), status })
       } catch (error) {
         if (controller.signal.aborted) return
         if (error instanceof ApiError && error.code === 'CHAT_NOT_CONFIGURED') setView({ kind: 'off' })
@@ -56,6 +56,9 @@ export function useChatConnect(onLinked: (provider: ChatLink['provider']) => voi
         if (status.linked) {
           setView({ kind: 'linked', status })
           onLinked(link.provider)
+        } else {
+          // The stage (friend added, chat in use) and the paused state follow the poll; an unchanged answer does not re-render.
+          setView((current) => (current.kind === 'link' && (current.status.stage !== status.stage || current.status.state !== status.state) ? { ...current, status } : current))
         }
       } catch {
         // A failed poll is not shown: the next one tries again, and the code stays usable.

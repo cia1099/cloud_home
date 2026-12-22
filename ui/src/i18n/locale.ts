@@ -53,6 +53,13 @@ export function formatDate(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium', timeStyle: 'short' }).format(time)
 }
 
+/** A calendar day given as `YYYY-MM-DD` ("Jan 1, 2027"), shown as that day in every time zone. */
+export function formatDay(locale: Locale, day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  if (!year || !month || !date) return ''
+  return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium' }).format(new Date(year, month - 1, date))
+}
+
 /** Month and day only ("Dec 20", "12月20日"). */
 export function formatShortDate(locale: Locale, iso: string): string {
   const time = Date.parse(iso)
