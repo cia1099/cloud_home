@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createAdminPairing, fetchAdminChat, type AdminChat, type AdminPairing } from '../api/admin'
+import type { ChatApp } from '../api/chat'
 import { errorKey } from '../api/errors'
 import { CopyRow } from '../chat/CopyRow'
-import { formatRemaining } from '../chat/model'
+import { appName, formatRemaining } from '../chat/model'
 import { QrCode } from '../chat/QrCode'
 import { useIsPhone } from '../chat/useIsPhone'
 import { useNow } from '../chat/useNow'
@@ -15,8 +16,8 @@ import { useToast } from '../toast/useToast'
 /** The box pushes nothing when someone pairs: while the dialog is open it asks for the administrators this often. */
 export const PAIR_POLL_MS = 3000
 
-/** "Pair an Administrator" (design/line-link-spec.md section 5): the message `/pair CODE`, and for LINE the friend QR / button first. Closes itself, with a toast, when the administrator list grows. */
-export function PairDialog({ password, provider, knownIds, onPaired, onClose }: { password: string; provider: 'telegram' | 'line'; knownIds: readonly string[]; onPaired: (chat: AdminChat, name: string) => void; onClose: () => void }) {
+/** "Pair an Administrator" for one app (design/chat-apps-spec.md section 6): the message `/pair CODE`, and for LINE the friend QR / button first. Closes itself, with a toast, when that app's administrator list grows. */
+export function PairDialog({ password, app, knownIds, onPaired, onClose }: { password: string; app: ChatApp; knownIds: readonly string[]; onPaired: (chat: AdminChat, name: string) => void; onClose: () => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const phone = useIsPhone()
@@ -36,16 +37,16 @@ export function PairDialog({ password, provider, knownIds, onPaired, onClose }: 
     setFailed(null)
     setAttempt((n) => n + 1)
   }
-  const line = provider === 'line'
+  const line = app === 'line'
 
   useEffect(() => {
     const controller = new AbortController()
-    createAdminPairing(password).then(setPairing, (cause: unknown) => {
+    createAdminPairing(password, app).then(setPairing, (cause: unknown) => {
       if (controller.signal.aborted) return
       setFailed(cause)
     })
     return () => controller.abort()
-  }, [password, attempt])
+  }, [password, app, attempt])
 
   const expiresAt = pairing ? Date.parse(pairing.expires_at) : 0
   useEffect(() => {
@@ -57,7 +58,7 @@ export function PairDialog({ password, provider, knownIds, onPaired, onClose }: 
       busy = true
       try {
         const chat = await fetchAdminChat(password, controller.signal)
-        const added = chat.admins.find((admin) => !known.current.includes(admin.id))
+        const added = chat.apps.find((candidate) => candidate.app === app)?.admins.find((admin) => !known.current.includes(admin.id))
         if (added) paired.current(chat, added.label)
       } catch {
         // The next poll tries again; the code stays usable.
@@ -74,7 +75,7 @@ export function PairDialog({ password, provider, knownIds, onPaired, onClose }: 
       window.clearTimeout(expiry)
       document.removeEventListener('visibilitychange', poll)
     }
-  }, [pairing, expired, expiresAt, password])
+  }, [pairing, expired, expiresAt, password, app])
 
   const copy = useCallback(
     (value: string) => {
@@ -88,7 +89,7 @@ export function PairDialog({ password, provider, knownIds, onPaired, onClose }: 
 
   const message = pairing ? `/pair ${pairing.code}` : ''
   return (
-    <Dialog title={t('ad.chat_pair')} onClose={onClose} sheet={phone}>
+    <Dialog title={`${t('ad.chat_pair')} · ${appName(app)}`} onClose={onClose} sheet={phone}>
       <div className="au-pair-body">
         <p className="hint">{t('ad.pd_lead')}</p>
         {failed !== null && (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
-import { createChatLink, getChat, type ChatLink, type ChatStatus } from '../api/chat'
+import { createChatLink, getChat, type ChatApp, type ChatAppStatus, type ChatLink } from '../api/chat'
 
 /** The server does not push: while a code is shown the page asks for the state this often. */
 const POLL_MS = 2000
@@ -8,15 +8,15 @@ const POLL_MS = 2000
 export type ChatView =
   | { kind: 'loading' }
   | { kind: 'error'; error: unknown }
-  | { kind: 'off' }
-  | { kind: 'linked'; status: ChatStatus }
-  | { kind: 'link'; link: ChatLink; status: ChatStatus }
+  /** The box has no keys for this app (or the person already has a link: nothing to connect). */
+  | { kind: 'unavailable' }
+  | { kind: 'link'; link: ChatLink; status: ChatAppStatus }
 
 /**
- * Loads the chat state and, when not connected, issues a one-time code and polls until the person taps Start.
+ * Issues a one-time code for one app and polls until the person's link shows up, then calls `onLinked`.
  * Polling stops on unmount, when the code expires and while the tab is hidden.
  */
-export function useChatConnect(onLinked: (provider: ChatLink['provider']) => void) {
+export function useChatConnect(app: ChatApp, onLinked: () => void) {
   const [view, setView] = useState<ChatView>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [expired, setExpired] = useState(false)
@@ -27,19 +27,18 @@ export function useChatConnect(onLinked: (provider: ChatLink['provider']) => voi
       setView({ kind: 'loading' })
       setExpired(false)
       try {
-        const status = await getChat(controller.signal)
-        if (!status.configured) return setView({ kind: 'off' })
-        if (status.linked) return setView({ kind: 'linked', status })
-        setView({ kind: 'link', link: await createChatLink(), status })
+        const status = (await getChat(controller.signal)).apps.find((candidate) => candidate.app === app)
+        if (!status?.enabled || status.linked) return setView({ kind: 'unavailable' })
+        setView({ kind: 'link', link: await createChatLink(app), status })
       } catch (error) {
         if (controller.signal.aborted) return
-        if (error instanceof ApiError && error.code === 'CHAT_NOT_CONFIGURED') setView({ kind: 'off' })
+        if (error instanceof ApiError && (error.code === 'CHAT_NOT_CONFIGURED' || error.code === 'CHAT_ALREADY_LINKED')) setView({ kind: 'unavailable' })
         else setView({ kind: 'error', error })
       }
     }
     void run()
     return () => controller.abort()
-  }, [attempt])
+  }, [app, attempt])
 
   const link = view.kind === 'link' ? view.link : null
   const expiresAt = link ? Date.parse(link.expires_at) : 0
@@ -52,11 +51,10 @@ export function useChatConnect(onLinked: (provider: ChatLink['provider']) => voi
       if (busy || document.hidden) return
       busy = true
       try {
-        const status = await getChat(controller.signal)
-        if (status.linked) {
-          setView({ kind: 'linked', status })
-          onLinked(link.provider)
-        } else {
+        const status = (await getChat(controller.signal)).apps.find((candidate) => candidate.app === app)
+        if (!status) return
+        if (status.linked) onLinked()
+        else {
           // The stage (friend added, chat in use) and the paused state follow the poll; an unchanged answer does not re-render.
           setView((current) => (current.kind === 'link' && (current.status.stage !== status.stage || current.status.state !== status.state) ? { ...current, status } : current))
         }
@@ -75,7 +73,7 @@ export function useChatConnect(onLinked: (provider: ChatLink['provider']) => voi
       window.clearTimeout(expiry)
       document.removeEventListener('visibilitychange', poll)
     }
-  }, [link, expired, expiresAt, onLinked])
+  }, [app, link, expired, expiresAt, onLinked])
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
   return { view, expired, expiresAt, reload }

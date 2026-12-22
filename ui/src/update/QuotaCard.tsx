@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/useI18n'
 
 type Level = 'ok' | 'warn' | 'out'
 
-/** The "Monthly LINE Messages" card (design/line-link-spec.md section 6): figures in text, a labelled meter and a chip with icon and word, so colour is never the only carrier. */
+/** The "Monthly LINE Messages" card (design/chat-apps-spec.md section 7): figures in text, a labelled meter and a chip with icon and word, so colour is never the only carrier. */
 export function QuotaCard({ quota, onCheck, checking }: { quota: ChatQuota; onCheck: () => void; checking: boolean }) {
   const { t, locale, date } = useI18n()
   const resets = formatDay(locale, quota.resets_at)

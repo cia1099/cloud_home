@@ -16,7 +16,8 @@ import { FilesPage } from './pages/FilesPage'
 import { FavoritesPage, HiddenPage, LibraryPage } from './pages/LibraryPages'
 import { PhotosPage } from './pages/PhotosPage'
 import { PublicSharePage } from './pages/PublicSharePage'
-import { ChatPage } from './pages/ChatPage'
+import { ChatAppsPage } from './pages/ChatAppsPage'
+import { ConnectChatPage } from './pages/ConnectChatPage'
 import { DevicesPage } from './pages/DevicesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
@@ -60,7 +61,8 @@ export function App() {
                   <Route path="/trash" element={<TrashPage />} />
                   <Route path="/storage" element={<StoragePage />} />
                   <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/settings/chat" element={<ChatPage />} />
+                  <Route path="/settings/chat" element={<ChatAppsPage />} />
+                  <Route path="/settings/chat/:app" element={<ConnectChatPage />} />
                   <Route path="/settings/devices" element={<DevicesPage />} />
                   <Route path="/update" element={<SystemUpdatePage />} />
                   <Route path="/admin" element={<AdminPage />} />

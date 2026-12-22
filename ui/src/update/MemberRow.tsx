@@ -12,7 +12,6 @@ export interface MemberActions {
   reject: (account: AdminAccount) => void
   restore: (account: AdminAccount) => void
   reset: (account: AdminAccount) => void
-  unlink: (account: AdminAccount) => void
   emptyTrash: (account: AdminAccount) => void
   remove: (account: AdminAccount) => void
 }
@@ -29,7 +28,6 @@ function menuItems(account: AdminAccount, self: boolean, t: ReturnType<typeof us
     items.push({ label: t('ad.approve'), icon: 'check', onSelect: () => actions.approve(account) })
   } else if (account.approval_status === 'approved') {
     items.push({ label: t('ad.reset'), icon: 'link', onSelect: () => actions.reset(account) })
-    if (account.chat_linked) items.push({ label: t('admin.acct.unlink'), icon: 'chat', onSelect: () => actions.unlink(account) })
     if (account.bytes_trash > 0) items.push({ label: t('ad.empty_trash'), icon: 'trash', danger: true, onSelect: () => actions.emptyTrash(account) })
   }
   items.push(
@@ -89,12 +87,6 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
               {t('ad.rejected')}
             </span>
           )}
-          {account.chat_unreachable && !deleted && (
-            <span className="chip warn">
-              <Icon name="alert" size={12} />
-              {t('ad.chat_unreach')}
-            </span>
-          )}
           {deleted && (
             <span className="chip">
               <Icon name="trash" size={12} />
@@ -103,7 +95,6 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
           )}
         </div>
         <div className="sub">{sub}</div>
-        {account.chat_unreachable && !deleted && <div className="sub">{t('ad.chat_unreach_x')}</div>}
       </div>
       {showBar && (
         <div className="au-mb">

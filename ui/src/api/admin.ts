@@ -1,9 +1,14 @@
 import { ApiError, api } from './client'
-import type { ChatProviderId } from './chat'
+import type { ChatApp, ChatAppState } from './chat'
 
 export interface AdminIdentity {
   provider: string
   identifier: string
+}
+
+export interface AdminChatLink {
+  app: ChatApp
+  unreachable: boolean
 }
 
 export interface AdminAccount {
@@ -15,10 +20,8 @@ export interface AdminAccount {
   created_at: string
   approval_status: 'pending' | 'approved' | 'rejected'
   approval_decided_at: string | null
-  /** The account has a connected chat. */
-  chat_linked: boolean
-  /** The box cannot message this person's chat (they blocked or deleted the bot) until they message it again. */
-  chat_unreachable: boolean
+  /** One entry per chat app the person linked, including apps the box has turned off. `unreachable`: the box cannot message that chat (they blocked or deleted the bot) until they message it again. */
+  chat_links: AdminChatLink[]
   /** Bytes of files in use (0 for a deleted account: everything is in the Trash). */
   bytes_files: number
   bytes_trash: number
@@ -85,9 +88,9 @@ export const purgeTrash = (password: string, account: AdminAccount) => act<{ del
 export const createResetLink = (password: string, id: string) =>
   api<ResetLink>(`/admin/users/${encodeURIComponent(id)}/reset-link`, { method: 'POST', adminPassword: password })
 
-/** Disconnects the member's chat (their *Approve New Devices* turns off with it); works even when none is linked. */
-export const removeChatLink = (password: string, id: string) =>
-  api<{ user_id: string; was_linked: boolean }>(`/admin/users/${encodeURIComponent(id)}/chat`, { method: 'DELETE', adminPassword: password })
+/** Removes the member's link in one chat app (the others stay; their *Approve New Devices* turns off only with the last link); works even when none is linked. */
+export const removeChatLink = (password: string, id: string, app: ChatApp) =>
+  api<{ user_id: string; app: ChatApp; was_linked: boolean }>(`/admin/users/${encodeURIComponent(id)}/chat/${app}`, { method: 'DELETE', adminPassword: password })
 
 /** Who may create an account: anyone at once, anyone after approval, or no one. */
 export type RegistrationMode = 'open' | 'approval' | 'closed'
@@ -108,9 +111,6 @@ export interface AdminChatPaired {
   unreachable: boolean
 }
 
-/** `off`: no chat provider; `credentials_rejected`: the provider refused the bot token or channel access token; `temporary_failure`: the provider is unreachable for now. */
-export type AdminChatState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
-
 /** The monthly LINE allowance (LINE only). `unlimited`: no cap, only `used` is known; `unavailable`: the box could not read it, no numbers. */
 export interface ChatQuota {
   state: 'known' | 'unavailable' | 'unlimited'
@@ -126,30 +126,37 @@ export interface ChatQuota {
   updated_at: string | null
 }
 
-export interface AdminChat {
-  provider: ChatProviderId
+/** One chat app on the Administration page. `enabled: false`: no keys are set, and `members_connected` / `admins` count what is kept. */
+export interface AdminChatApp {
+  app: ChatApp
+  enabled: boolean
   /** The bot or Official Account id without `@`; null until the box has looked it up. */
   bot_username: string | null
   /** The bot or Official Account display name; null before the first poll. */
   agent_name: string | null
   last_checked_at: string | null
   members_connected: number
-  members_total: number
-  /** Display names of members the chat cannot reach. */
+  /** Display names of members this app cannot reach. */
   unreachable_members: string[]
-  /** Null for Telegram and when chat is off. */
+  /** Null for every app but LINE. */
   quota: ChatQuota | null
-  connected: boolean
-  state: AdminChatState
+  /** `credentials_rejected`: the app refused its keys and is paused; `temporary_failure`: the app is unreachable for now. */
+  state: ChatAppState
   /** Since when the state holds (RFC3339), null while `ok` or `off`. */
   state_since: string | null
   admins: AdminChatPaired[]
 }
 
+/** Every app in a fixed order (Telegram, LINE), and how many accounts could connect. */
+export interface AdminChat {
+  members_total: number
+  apps: AdminChatApp[]
+}
+
 export const fetchAdminChat = (password: string, signal?: AbortSignal) => api<AdminChat>('/admin/chat', { adminPassword: password, signal })
 
-/** Checks the credentials and re-reads the LINE usage now; returns the fresh status. */
-export const checkAdminChat = (password: string) => api<AdminChat>('/admin/chat/check', { method: 'POST', adminPassword: password })
+/** Checks the keys and re-reads the LINE usage now, for one app or (without `app`) every app that is on; returns the fresh status. */
+export const checkAdminChat = (password: string, app?: ChatApp) => api<AdminChat>(`/admin/chat/check${app ? `?app=${app}` : ''}`, { method: 'POST', adminPassword: password })
 
 export interface AdminPairing {
   /** Eight characters; the administrator sends `/pair CODE` in the chat. */
@@ -162,7 +169,7 @@ export interface AdminPairing {
   link: string | null
 }
 
-export const createAdminPairing = (password: string) => api<AdminPairing>('/admin/chat/pairing', { method: 'POST', adminPassword: password })
+export const createAdminPairing = (password: string, app: ChatApp) => api<AdminPairing>('/admin/chat/pairing', { method: 'POST', adminPassword: password, body: { app } })
 
 export const unpairAdmin = (password: string, id: string) =>
-  api<{ id: string; label: string }>(`/admin/chat/admins/${encodeURIComponent(id)}`, { method: 'DELETE', adminPassword: password })
+  api<{ id: string; app: ChatApp; label: string }>(`/admin/chat/admins/${encodeURIComponent(id)}`, { method: 'DELETE', adminPassword: password })

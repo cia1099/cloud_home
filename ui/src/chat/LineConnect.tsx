@@ -10,7 +10,7 @@ import { useIsPhone } from './useIsPhone'
 import { useNow } from './useNow'
 
 /**
- * Connect LINE (R-068; design/line-link-spec.md section 2): LINE has no start parameter, so two steps: add the Official Account as a friend
+ * Connect LINE (R-068; design/chat-apps-spec.md section 4): LINE has no start parameter, so two steps: add the Official Account as a friend
  * (desktop: the QR of the permanent friend link; phone: Add as Friend), then send the one-time code as a message (desktop: the code as text;
  * phone: Send Code in LINE opens the chat with it filled in). Both phone buttons are always enabled: the person may already be a friend.
  * `stage` comes from the box's follow event: `awaiting_code` marks step 1 done and step 2 current; `chat_in_use` explains the refusal (the QR stays usable).
