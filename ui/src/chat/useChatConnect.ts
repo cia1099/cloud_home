@@ -16,7 +16,7 @@ export type ChatView =
  * Loads the chat state and, when not connected, issues a one-time code and polls until the person taps Start.
  * Polling stops on unmount, when the code expires and while the tab is hidden.
  */
-export function useChatConnect(onLinked: () => void) {
+export function useChatConnect(onLinked: (provider: ChatLink['provider']) => void) {
   const [view, setView] = useState<ChatView>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [expired, setExpired] = useState(false)
@@ -55,7 +55,7 @@ export function useChatConnect(onLinked: () => void) {
         const status = await getChat(controller.signal)
         if (status.linked) {
           setView({ kind: 'linked', status })
-          onLinked()
+          onLinked(link.provider)
         }
       } catch {
         // A failed poll is not shown: the next one tries again, and the code stays usable.

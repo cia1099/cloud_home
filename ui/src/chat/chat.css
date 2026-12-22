@@ -54,3 +54,18 @@
 }
 .chat-note { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border-radius: var(--r-m); font-size: 14px; background: var(--warn-bg); color: var(--warn); overflow-wrap: anywhere; }
 .chat-note svg { flex: none; margin-top: 1px; }
+
+/* Connect LINE (R-068, design/line-link-spec.md section 2): two numbered steps, the same on desktop and phone */
+.chat-step { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border-radius: var(--r-m); padding: 16px; }
+.chat-step > .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-tint-2); color: var(--accent); font-size: 13px; font-weight: 600; display: grid; place-items: center; flex: none; margin-top: 1px; }
+.chat-step-body { display: grid; gap: 12px; min-width: 0; flex: 1; justify-items: start; }
+.chat-step-body h2 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.chat-step-body .hint { overflow-wrap: anywhere; }
+.chat-step-body .btn.block { width: 100%; }
+.chat-friend { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.chat-code { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border-radius: 14px; padding: 8px 8px 8px 20px; }
+.chat-code .code { font-family: var(--mono); font-size: 26px; letter-spacing: .16em; user-select: all; overflow-wrap: anywhere; }
+.chat-code .code.expired { text-decoration: line-through; opacity: .5; user-select: none; }
+.chat-code .ibtn { width: 44px; height: 44px; }
+.chat-timer { font-size: 13px; color: var(--text-2); }
+.chat-step .chat-valid { max-width: none; justify-items: start; }

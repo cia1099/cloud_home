@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ChatStatus } from '../api/chat'
+import type { ChatLink, ChatStatus } from '../api/chat'
 import type { Locale } from '../i18n/locale'
 import { Providers } from '../update/testHarness'
 import { makeHarness, stubDialog } from '../update/testSupport'
 import { ChatPage } from './ChatPage'
 
-const linked = (unreachable: boolean): ChatStatus => ({ configured: true, linked: true, chat_name: 'M*** L**', linked_at: '2026-12-01T10:00:00Z', unreachable })
+const linked = (unreachable: boolean, provider: ChatStatus['provider'] = 'telegram'): ChatStatus => ({ provider, configured: true, linked: true, chat_name: 'M*** L**', linked_at: '2026-12-01T10:00:00Z', unreachable })
 
 const show = async (status: ChatStatus, locale: Locale = 'en') => {
   stubDialog()
@@ -21,6 +21,35 @@ const show = async (status: ChatStatus, locale: Locale = 'en') => {
     </MemoryRouter>,
   )
   await screen.findByText('M*** L**')
+}
+
+const unlinked = (provider: ChatStatus['provider']): ChatStatus => ({ provider, configured: true, linked: false, chat_name: null, linked_at: null, unreachable: false })
+const lineLink: ChatLink = {
+  provider: 'line',
+  bot_username: 'cloudhome',
+  code: 'K7QX92MD',
+  link: 'https://line.me/R/oaMessage/@cloudhome/?K7QX92MD',
+  friend_link: 'https://line.me/R/ti/p/@cloudhome',
+  expires_at: new Date(Date.now() + 600_000).toISOString(),
+}
+const telegramLink: ChatLink = { provider: 'telegram', bot_username: 'cloud_home_bot', code: 'K7QX92MD', link: 'https://t.me/cloud_home_bot?start=K7QX92MD', friend_link: null, expires_at: lineLink.expires_at }
+
+/** Shows the Connect page for an unlinked account of the given provider, on a phone-width or desktop-width screen. */
+const connect = async (link: ChatLink, phone: boolean, locale: Locale = 'en') => {
+  stubDialog()
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query.includes('max-width'), addEventListener: () => undefined, removeEventListener: () => undefined }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => new Response(JSON.stringify({ data: url.endsWith('/link') ? link : unlinked(link.provider) }), { status: 200 })),
+  )
+  render(
+    <MemoryRouter>
+      <Providers harness={makeHarness()} locale={locale}>
+        <ChatPage />
+      </Providers>
+    </MemoryRouter>,
+  )
+  await screen.findByRole('timer')
 }
 
 afterEach(() => {
@@ -46,5 +75,74 @@ describe('Connect Telegram, linked chat (R-119)', () => {
   ] as const)('speaks %s', async (locale, text) => {
     await show(linked(true), locale)
     expect((await screen.findByRole('alert')).textContent).toContain(text)
+  })
+})
+
+describe('Connect LINE (R-068)', () => {
+  it('desktop: the QR carries the friend link only, the code is selectable text with a countdown and Copy', async () => {
+    await connect(lineLink, false)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Connect LINE')
+    expect(screen.getByRole('img', { name: /Official Account in LINE/ })).toBeTruthy()
+    expect(screen.getByText('K7QX 92MD')).toBeTruthy()
+    expect(screen.getByRole('timer').textContent).toMatch(/Valid for \d+:\d\d/)
+    expect(screen.getByRole('button', { name: 'Copy Code' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open LINE on This Computer' }).getAttribute('href')).toBe(lineLink.friend_link)
+    expect(screen.queryByRole('link', { name: 'Send Code in LINE' })).toBeNull()
+    expect(document.body.innerHTML).not.toContain('Telegram')
+  })
+
+  it('desktop: copying the code copies the raw code and shows the waiting note', async () => {
+    const writeText = vi.fn(async () => undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    await connect(lineLink, false)
+    expect(screen.queryByText(/Waiting for you to send the code/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Code' }))
+    expect(writeText).toHaveBeenCalledWith('K7QX92MD')
+    expect(await screen.findByText(/Waiting for you to send the code in LINE/)).toBeTruthy()
+  })
+
+  it('phone: Add as Friend and Send Code in LINE are both links, always enabled, and the QR is behind a button', async () => {
+    await connect(lineLink, true)
+    expect(screen.getByRole('link', { name: 'Add as Friend' }).getAttribute('href')).toBe(lineLink.friend_link)
+    expect(screen.getByRole('link', { name: 'Send Code in LINE' }).getAttribute('href')).toBe(lineLink.link)
+    expect(screen.queryByRole('img', { name: /Official Account in LINE/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show QR Code for Another Device' }))
+    expect(screen.getByRole('img', { name: /Official Account in LINE/ })).toBeTruthy()
+  })
+
+  it.each([
+    ['zh-Hans', '连接 LINE', '添加好友'],
+    ['zh-Hant', '連接 LINE', '加入好友'],
+  ] as const)('speaks %s', async (locale, title, add) => {
+    await connect(lineLink, true, locale)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)
+    expect(screen.getByRole('link', { name: add })).toBeTruthy()
+  })
+
+  it('linked: provider-neutral labels, the LINE notice and the LINE disconnect text', async () => {
+    await show(linked(true, 'line'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Connect LINE')
+    expect((await screen.findByRole('alert')).textContent).toContain('Official Account')
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(await screen.findByText('Disconnect LINE?')).toBeTruthy()
+    expect(screen.getByText(/stays in your LINE friends/)).toBeTruthy()
+  })
+})
+
+describe('Connect Telegram is unchanged (R-091)', () => {
+  it('desktop: one step, the QR carries the start link, the open button and the /start message', async () => {
+    await connect(telegramLink, false)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Connect Telegram')
+    expect(screen.getByRole('img', { name: /bot in Telegram/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open Telegram' }).getAttribute('href')).toBe(telegramLink.link)
+    expect(screen.getByText('/start K7QX92MD')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Send Code in LINE' })).toBeNull()
+  })
+
+  it('linked: Telegram wording on the unreachable notice and the disconnect dialog', async () => {
+    await show(linked(true))
+    expect((await screen.findByRole('alert')).textContent).toContain('press Start')
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(await screen.findByText('Disconnect Telegram?')).toBeTruthy()
   })
 })

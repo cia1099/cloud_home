@@ -187,7 +187,7 @@ function ApproveSection({ disabled }: { disabled: boolean }) {
             </p>
             {state.status === 'ready' && !linked && (
               <p className="hint">
-                {t('devices.approve_need')} <Link to="/settings/chat">{t('chat.title')}</Link>
+                {t('devices.approve_need')} <Link to="/settings/chat">{t('chat.title_generic')}</Link>
               </p>
             )}
           </div>

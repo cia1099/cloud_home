@@ -1,9 +1,12 @@
 import { encode } from 'uqr'
 
 /** `K7QX92MD` -> `K7QX-92MD`, easier to read aloud and to compare. */
-export function groupCode(code: string): string {
-  return code.length > 4 ? `${code.slice(0, 4)}-${code.slice(4)}` : code
+export function groupCode(code: string, separator = '-'): string {
+  return code.length > 4 ? `${code.slice(0, 4)}${separator}${code.slice(4)}` : code
 }
+
+/** The provider's own name, for `{provider}` in the messages (a product name, never translated). */
+export const providerName = (provider: 'telegram' | 'line'): string => (provider === 'line' ? 'LINE' : 'Telegram')
 
 /** The message a person sends the bot when the QR cannot be scanned. */
 export const startMessage = (code: string): string => `/start ${code}`

@@ -1,24 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 import { disconnectChat, type ChatLink, type ChatStatus } from '../api/chat'
 import { errorKey } from '../api/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { LoadError, StateView } from '../components/StateView'
+import { CopyRow } from '../chat/CopyRow'
+import { LineConnect } from '../chat/LineConnect'
 import { QrCode } from '../chat/QrCode'
-import { formatRemaining, groupCode, startMessage } from '../chat/model'
+import { formatRemaining, groupCode, providerName, startMessage } from '../chat/model'
 import { useChatConnect } from '../chat/useChatConnect'
 import { useIsPhone } from '../chat/useIsPhone'
+import { useNow } from '../chat/useNow'
 import '../chat/chat.css'
 import { useI18n } from '../i18n/useI18n'
 import { useToast } from '../toast/useToast'
 
-/** Connect Telegram (R-091): a QR code and a one-time code that link this account to a private chat with the bot. */
+/** Connect the box's chat app (R-091 Telegram, R-068 LINE): a QR code and a one-time code that link this account to a chat with the bot or Official Account. */
 export function ChatPage() {
   const { t } = useI18n()
   const toast = useToast()
-  const onLinked = useCallback(() => toast({ text: t('chat.connected_toast') }), [toast, t])
-  const { view, expired, expiresAt, reload } = useChatConnect(onLinked)
+  const { view, expired, expiresAt, reload } = useChatConnect(
+    useCallback(
+      (provider) => toast({ text: t('chat.connected_toast', { provider: providerName(provider) }) }),
+      [toast, t],
+    ),
+  )
+  const provider = view.kind === 'link' ? view.link.provider : view.kind === 'linked' && view.status.provider !== 'none' ? view.status.provider : null
 
   return (
     <div className="page chat-page">
@@ -27,8 +35,8 @@ export function ChatPage() {
         {t('settings.title')}
       </Link>
       <header className="chat-head">
-        <h1 className="h1">{t('chat.title')}</h1>
-        <p className="hint">{t('chat.lead')}</p>
+        <h1 className="h1">{provider ? t('chat.title', { provider: providerName(provider) }) : t('chat.title_generic')}</h1>
+        {provider && <p className="hint">{t(provider === 'line' ? 'chat.line_lead' : 'chat.lead')}</p>}
       </header>
       {view.kind === 'loading' && (
         <div className="skeleton skeleton-list" role="status" aria-busy="true" aria-label={t('loading')}>
@@ -38,12 +46,17 @@ export function ChatPage() {
       )}
       {view.kind === 'error' && <LoadError error={view.error} onRetry={reload} />}
       {view.kind === 'off' && <StateView icon="info" tone="gray" title={t('chat.off_t')} text={t('chat.off_x')} />}
-      {view.kind === 'link' && <Connect link={view.link} expired={expired} expiresAt={expiresAt} onNewCode={reload} />}
+      {view.kind === 'link' &&
+        (view.link.provider === 'line' ? (
+          <LineConnect link={view.link} expired={expired} expiresAt={expiresAt} onNewCode={reload} />
+        ) : (
+          <Connect link={view.link} expired={expired} expiresAt={expiresAt} onNewCode={reload} />
+        ))}
       {view.kind === 'linked' && (
         <Linked
           status={view.status}
           onDisconnected={() => {
-            toast({ text: t('chat.disconnected_toast') })
+            toast({ text: t('chat.disconnected_toast', { provider: providerName(view.status.provider === 'line' ? 'line' : 'telegram') }) })
             reload()
           }}
           onError={(cause) => toast({ text: t(errorKey(cause)) })}
@@ -59,13 +72,7 @@ function Connect({ link, expired, expiresAt, onNewCode }: { link: ChatLink; expi
   const phone = useIsPhone()
   const [showQr, setShowQr] = useState(false)
   const [touched, setTouched] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (expired) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [expired])
+  const now = useNow(expired)
 
   const bot = `@${link.bot_username}`
   const copy = (value: string, what: string) => {
@@ -173,21 +180,9 @@ function Connect({ link, expired, expiresAt, onNewCode }: { link: ChatLink; expi
   )
 }
 
-function CopyRow({ label, value, mono = false, onCopy }: { label: string; value: string; mono?: boolean; onCopy: () => void }) {
-  const { t } = useI18n()
-  return (
-    <div className="cell chat-row">
-      <span className="k">{label}</span>
-      <span className={mono ? 'v mono' : 'v'}>{value}</span>
-      <button type="button" className="ibtn" aria-label={t('chat.copy', { what: label })} onClick={onCopy}>
-        <Icon name="copy" size={18} />
-      </button>
-    </div>
-  )
-}
-
 function Linked({ status, onDisconnected, onError }: { status: ChatStatus; onDisconnected: () => void; onError: (cause: unknown) => void }) {
   const { t, date } = useI18n()
+  const line = status.provider === 'line'
   const [confirming, setConfirming] = useState(false)
   return (
     <>
@@ -209,7 +204,7 @@ function Linked({ status, onDisconnected, onError }: { status: ChatStatus; onDis
       {status.unreachable && (
         <p className="chat-note" role="alert">
           <Icon name="alert" size={18} />
-          <span>{t('chat.unreachable')}</span>
+          <span>{t(line ? 'chat.line_unreachable' : 'chat.unreachable')}</span>
         </p>
       )}
       <p className="hint">{t('chat.masked_note')}</p>
@@ -228,8 +223,8 @@ function Linked({ status, onDisconnected, onError }: { status: ChatStatus; onDis
       </div>
       {confirming && (
         <ConfirmDialog
-          title={t('chat.disc_t')}
-          text={t('chat.disc_x')}
+          title={t('chat.disc_t', { provider: providerName(line ? 'line' : 'telegram') })}
+          text={line ? `${t('chat.disc_x')} ${t('chat.line_disc_n')}` : t('chat.disc_x')}
           confirmLabel={t('chat.disconnect')}
           onConfirm={() => disconnectChat().then(onDisconnected, onError)}
           onClose={() => setConfirming(false)}

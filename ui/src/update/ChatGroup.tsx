@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { adminRefusal, fetchAdminChat, isPasswordError, type AdminChat } from '../api/admin'
+import { providerName } from '../chat/model'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { useAdmin } from './useAdmin'
@@ -7,7 +8,7 @@ import { useAdmin } from './useAdmin'
 /** The report site's Telegram guide (R-119): where a new bot token goes and how the box recovers. */
 export const TELEGRAM_GUIDE_URL = 'https://report.cia1099.cloudns.ch/setup/telegram/'
 
-/** The "Chat" group of the Administration page (R-119): a notice when the bot token was rejected or Telegram cannot be reached, and the paired admins. Renders nothing while loading or when no chat is set up. */
+/** The "Chat" group of the Administration page (R-119): a notice when the bot token (Telegram) or channel access token (LINE) was rejected or the provider cannot be reached, and the paired admins. Renders nothing while loading or when no chat is set up. */
 export function ChatGroup({ password }: { password: string }) {
   const { t, date } = useI18n()
   const { recheck } = useAdmin()
@@ -24,6 +25,7 @@ export function ChatGroup({ password }: { password: string }) {
 
   if (!chat || chat.state === 'off') return null
   const since = chat.state_since ? date(chat.state_since) : ''
+  const line = chat.provider === 'line'
 
   return (
     <section aria-labelledby="ad-chat">
@@ -36,19 +38,21 @@ export function ChatGroup({ password }: { password: string }) {
         <p className="au-note err" role="alert">
           <Icon name="alert" size={18} />
           <span className="grow">
-            <b>{t('ad.chat_rej_t')}</b>
-            <span>{t('ad.chat_rej_x')}</span>
-            <a className="btn text" href={TELEGRAM_GUIDE_URL} target="_blank" rel="noopener noreferrer" aria-label={`${t('ad.chat_help')} (${t('ho.ext')})`}>
-              <Icon name="external" size={16} />
-              {t('ad.chat_help')}
-            </a>
+            <b>{t(line ? 'ad.chat_rej_t_line' : 'ad.chat_rej_t')}</b>
+            <span>{t(line ? 'ad.chat_rej_x_line' : 'ad.chat_rej_x')}</span>
+            {!line && (
+              <a className="btn text" href={TELEGRAM_GUIDE_URL} target="_blank" rel="noopener noreferrer" aria-label={`${t('ad.chat_help')} (${t('ho.ext')})`}>
+                <Icon name="external" size={16} />
+                {t('ad.chat_help')}
+              </a>
+            )}
           </span>
         </p>
       )}
       {chat.state === 'temporary_failure' && (
         <p className="au-note" role="status">
           <Icon name="wifioff" size={18} />
-          <span className="grow">{t('ad.chat_tmp', { since })}</span>
+          <span className="grow">{t('ad.chat_tmp', { since, provider: providerName(line ? 'line' : 'telegram') })}</span>
         </p>
       )}
       {chat.admins.length > 0 && (

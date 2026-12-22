@@ -122,7 +122,7 @@ describe('unreachable chats', () => {
     })
     await open()
     expect(screen.getAllByText('Chat unreachable')).toHaveLength(1)
-    expect(screen.getByText('Ming').closest('li')?.textContent).toContain('open the bot and press Start')
+    expect(screen.getByText('Ming').closest('li')?.textContent).toContain('send it any message')
   })
 })
 
