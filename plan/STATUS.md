@@ -22,7 +22,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 · backend-engineer · branch agent/R-068-line-relay · worktree (isolation) · state: delegated 2026-12-22 (slice 2: relay Worker + clippy result_large_err fix in src/chat/line/tests.rs) · next: verify, merge
+- R-068 · backend-engineer · slice 2 relay Worker merged 711a007 (relay 28/28, tsc clean; cargo 390+89+18+7, clippy clean) · slice 3 delegated: branch agent/R-068-line-fields (quota, admin pairing from page, unpair, follow stage, health on /me/chat, agent name, member counts) · next: verify, merge, then frontend slice 2 + LINE Setup page
 - R-068 · frontend-engineer · merged 1a0847c (Connect LINE UI, provider-neutral copy, Telegram doc event-name fix; ui 545) · wiki published 4e7dd57 · next UI slice waits for backend fields (quota, pairing dialog, follow stage, health on /me/chat)
 - Done this session: R-119 → review (merges 4866e78, 6d87bca, round-2 fix; tester be53974: e2e_ui 266/266 + r119 24/24); R-068 slice 1 merged e28e1a5 (cargo 389+89+18+7). Report 2026-12-22-r119-chat-errors to write/deploy.
 
