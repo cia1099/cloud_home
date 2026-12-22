@@ -199,10 +199,19 @@ async fn pairing_status_and_unpair_over_http() {
     assert_eq!(s, 200);
     assert_eq!(body["data"]["provider"], "telegram");
     assert_eq!(body["data"]["admins"], json!([]));
+    assert_eq!(body["data"]["state"], "ok");
+    assert_eq!(body["data"]["state_since"], json!(null));
 
     insert_admin(&h.db).await;
     let (_, body) = admin(&h, "GET", "/admin/chat").await;
     assert_eq!(body["data"]["admins"][0]["label"], "Ann");
+    assert_eq!(body["data"]["admins"][0]["unreachable"], false);
+    sqlx::query("UPDATE admin_chat_identities SET unreachable_at = 'now' WHERE id = 'a1'")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let (_, body) = admin(&h, "GET", "/admin/chat").await;
+    assert_eq!(body["data"]["admins"][0]["unreachable"], true);
     // 响应里不暴露提供方的 sender id。
     assert!(body["data"]["admins"][0].get("sender_id").is_none());
 
@@ -221,6 +230,8 @@ async fn pairing_is_refused_when_chat_is_disabled() {
     assert_eq!(s, 200);
     assert_eq!(body["data"]["provider"], "none");
     assert_eq!(body["data"]["connected"], false);
+    assert_eq!(body["data"]["state"], "off");
+    assert_eq!(body["data"]["state_since"], json!(null));
 }
 
 #[tokio::test]
@@ -378,7 +389,7 @@ async fn member_chat_link_status_disconnect_over_http() {
     assert_eq!(s, 200);
     assert_eq!(
         body["data"],
-        json!({"configured": true, "linked": false, "chat_name": null, "linked_at": null})
+        json!({"configured": true, "linked": false, "chat_name": null, "linked_at": null, "unreachable": false})
     );
 
     let (s, body) = as_member(&h, "POST", "/me/chat/link", Some(&token)).await;

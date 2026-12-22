@@ -121,7 +121,7 @@ pub trait ChatProvider: Send + Sync {
 
 /// 内存里的假提供方：整条聊天流程无需网络即可测试。
 #[cfg(test)]
-pub use fake::{FakeProvider, FaultInjector};
+pub use fake::FakeProvider;
 
 /// 测试用的故障注入口：任何提供方的测试替身实现它，就能复用 `chat::error_tests` 里
 /// 与提供方无关的那一整套故障场景（凭据被拒 / 暂时故障 / 收件人不可达）。

@@ -113,7 +113,10 @@ impl ChatService {
                 // 暂停期间攒下的消息现在可以投递了。
                 self.inner.wake.notify_one();
             }
-            Event::None | Event::TemporaryFailed | Event::StillFailing | Event::CredentialsRejected => {}
+            Event::None
+            | Event::TemporaryFailed
+            | Event::StillFailing
+            | Event::CredentialsRejected => {}
         }
     }
 
@@ -153,12 +156,12 @@ impl ChatService {
             ),
         ] {
             let n = sqlx::query(sql)
-            .bind(&now)
-            .bind(provider)
-            .bind(chat)
-            .execute(&self.inner.db)
-            .await?
-            .rows_affected();
+                .bind(&now)
+                .bind(provider)
+                .bind(chat)
+                .execute(&self.inner.db)
+                .await?
+                .rows_affected();
             if n > 0 {
                 marked.push(who);
             }
@@ -170,7 +173,8 @@ impl ChatService {
                 "unreachable",
                 provider = provider,
                 recipient = who,
-                "{}", crate::log_text!(ChatRecipientUnreachable)
+                "{}",
+                crate::log_text!(ChatRecipientUnreachable)
             );
         }
         Ok(())
@@ -187,11 +191,11 @@ impl ChatService {
              WHERE provider = ? AND sender_id = ? AND unreachable_at IS NOT NULL",
         ] {
             let n = sqlx::query(sql)
-            .bind(provider)
-            .bind(sender_id)
-            .execute(&self.inner.db)
-            .await?
-            .rows_affected();
+                .bind(provider)
+                .bind(sender_id)
+                .execute(&self.inner.db)
+                .await?
+                .rows_affected();
             cleared |= n > 0;
         }
         if cleared {
@@ -200,7 +204,8 @@ impl ChatService {
                 "chat.recipient",
                 "reachable",
                 provider = provider,
-                "{}", crate::log_text!(ChatRecipientReachable)
+                "{}",
+                crate::log_text!(ChatRecipientReachable)
             );
             // 攒着的消息现在可以投递了。
             self.inner.wake.notify_one();

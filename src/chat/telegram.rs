@@ -362,10 +362,13 @@ mod tests {
     #[test]
     fn classifies_http_status_and_description_into_kinds() {
         use ErrorKind::*;
-        let temp = |s| Temporary {
+        let temp = |s: Option<u64>| Temporary {
             retry_after: s.map(Duration::from_secs),
         };
-        assert_eq!(classify(401, Some("Unauthorized"), None), CredentialsRejected);
+        assert_eq!(
+            classify(401, Some("Unauthorized"), None),
+            CredentialsRejected
+        );
         assert_eq!(classify(404, Some("Not Found"), None), CredentialsRejected);
         assert_eq!(
             classify(403, Some("Forbidden: bot was blocked by the user"), None),
@@ -388,7 +391,10 @@ mod tests {
             temp(Some(7))
         );
         assert_eq!(classify(502, None, None), temp(None));
-        assert_eq!(classify(500, Some("Internal Server Error"), None), temp(None));
+        assert_eq!(
+            classify(500, Some("Internal Server Error"), None),
+            temp(None)
+        );
         assert_eq!(classify(418, None, None), temp(None), "未知一律当暂时性");
     }
 

@@ -22,10 +22,10 @@ use crate::services::user_service::{self, NewAccount, RegisterSource};
 use crate::update::Updater;
 use crate::update::settings::{Channel, Mode};
 
-struct H {
-    svc: ChatService,
-    fake: Arc<FakeProvider>,
-    db: Db,
+pub(super) struct H {
+    pub(super) svc: ChatService,
+    pub(super) fake: Arc<FakeProvider>,
+    pub(super) db: Db,
     drive: DriveManager,
     /// 数据盘挂载点（临时目录），清空回收站的测试在其下造真实文件。
     mount: PathBuf,
@@ -93,7 +93,7 @@ fn test_updater(db: &Db, drive_manager: &DriveManager, managed: bool) -> Updater
 }
 
 /// 聊天运维指令的依赖：接一个临时目录当数据盘。
-async fn admin_env(db: &Db, managed: bool) -> (AdminEnv, PathBuf) {
+pub(super) async fn admin_env(db: &Db, managed: bool) -> (AdminEnv, PathBuf) {
     let mount = std::env::temp_dir().join(format!("ch-chat-{}", uuid::Uuid::new_v4()));
     let drive_manager = DriveManager::new("d");
     drive_manager.set_active(Some(mount.clone())).await;
@@ -107,7 +107,7 @@ async fn admin_env(db: &Db, managed: bool) -> (AdminEnv, PathBuf) {
     (env, mount)
 }
 
-async fn harness() -> H {
+pub(super) async fn harness() -> H {
     harness_with(AlertConfig::default(), false).await
 }
 
@@ -142,7 +142,7 @@ fn sender(id: &str) -> Sender {
     }
 }
 
-fn cmd(id: &str, name: &str, args: &str) -> Update {
+pub(super) fn cmd(id: &str, name: &str, args: &str) -> Update {
     Update::Command {
         from: sender(id),
         name: name.into(),
@@ -162,12 +162,12 @@ fn press(id: &str, token: &str) -> Update {
     }
 }
 
-async fn pair(h: &H, id: &str) {
+pub(super) async fn pair(h: &H, id: &str) {
     let code = h.svc.create_pairing_code().await.unwrap().code;
     h.svc.handle_update(cmd(id, "pair", &code)).await;
 }
 
-async fn pending_user(db: &Db, name: &str, email: &str) -> User {
+pub(super) async fn pending_user(db: &Db, name: &str, email: &str) -> User {
     registration_service::set(db, RegistrationMode::Approval)
         .await
         .unwrap();
@@ -222,7 +222,7 @@ async fn status_of(h: &H, id: &str) -> (String, i64, Option<String>) {
 // ---- 运维指令（R-064） ----
 
 /// 开放注册下建一个直接可用的账户。
-async fn active_user(db: &Db, name: &str, email: &str) -> User {
+pub(super) async fn active_user(db: &Db, name: &str, email: &str) -> User {
     registration_service::set(db, RegistrationMode::Open)
         .await
         .unwrap();
@@ -966,7 +966,7 @@ async fn delivery_gives_up_after_max_attempts_and_audits() {
     assert!(buttons.is_none());
 }
 
-async fn make_due(db: &Db) {
+pub(super) async fn make_due(db: &Db) {
     sqlx::query("UPDATE chat_outbox SET next_attempt_at = '2000-01-01T00:00:00+00:00' WHERE state = 'queued'")
         .execute(db)
         .await
@@ -1075,7 +1075,7 @@ async fn poll_once_feeds_updates_to_the_dispatcher() {
     let h = harness().await;
     let code = h.svc.create_pairing_code().await.unwrap().code;
     h.fake.push_update(cmd("7", "pair", &code));
-    assert!(h.svc.poll_once().await);
+    assert_eq!(h.svc.poll_step().await, std::time::Duration::ZERO);
     assert_eq!(h.svc.status().await.unwrap().admins.len(), 1);
     assert!(h.svc.status().await.unwrap().connected);
 }
@@ -1126,15 +1126,15 @@ impl io::Write for ThreadBufWriter {
     }
 }
 
-struct LogCapture;
+pub(super) struct LogCapture;
 
 impl LogCapture {
-    fn text(&self) -> String {
+    pub(super) fn text(&self) -> String {
         LOG_BUF.with(|buf| String::from_utf8_lossy(&buf.borrow()).into_owned())
     }
 }
 
-fn capture_logs() -> LogCapture {
+pub(super) fn capture_logs() -> LogCapture {
     static INIT: std::sync::Once = std::sync::Once::new();
     INIT.call_once(|| {
         let subscriber = tracing_subscriber::fmt()
@@ -1390,7 +1390,7 @@ fn group_cmd(id: &str, name: &str, args: &str) -> Update {
     }
 }
 
-async fn link_code(h: &H, user: &User) -> String {
+pub(super) async fn link_code(h: &H, user: &User) -> String {
     h.svc.create_member_link(&user.id).await.unwrap().code
 }
 

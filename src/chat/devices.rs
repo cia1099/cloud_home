@@ -540,7 +540,10 @@ impl ChatService {
                 token,
             });
         }
-        match self.provider_send(chat_id, &Message { text, buttons }).await {
+        match self
+            .provider_send(chat_id, &Message { text, buttons })
+            .await
+        {
             Ok(sent) => {
                 sqlx::query(
                     "UPDATE sessions SET alert_chat = ?, alert_msg = ?, alert_sent_at = ? WHERE id = ?",

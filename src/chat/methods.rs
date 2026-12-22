@@ -489,7 +489,10 @@ impl ChatService {
                 token,
             });
         }
-        match self.provider_send(chat_id, &Message { text, buttons }).await {
+        match self
+            .provider_send(chat_id, &Message { text, buttons })
+            .await
+        {
             Ok(sent) => {
                 sqlx::query("UPDATE method_changes SET alert_chat = ?, alert_msg = ? WHERE id = ?")
                     .bind(&sent.chat)
