@@ -25,7 +25,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - R-068 · backend-engineer · merged cbb18c0 (a96e8df; migration ..028; API in spec/admin_chat.md §20); cargo 548, clippy 0; worktree removed · gap: late tap on old LINE button gets a push, not a free reply (relay has no reply token)
 - R-068 · frontend-engineer · UI merged fe59983 (d5b2d23); ui 592/65, lint, build ok; worktree removed
-- R-068 · tester · main checkout · state: delegated (e2e rewrite to per-app API, two-app browser checks, screenshots, visual check) · next: verify, report
+- R-068 · tester · done 867d031: e2e 386/386 (19 files; chat_apps 41 new), ui 592, cargo 548; 15 screenshots in reports/2026-12-22-1800-chat-multi-app/media; 11 visual defects, no bugs
+- R-068 · frontend-engineer · branch agent/R-068-multi-app-ui-fixes · worktree (isolation) · state: delegated round 1 (11 visual defects) · next: verify, merge, re-shoot
+- R-068 · backend-engineer · branch agent/R-068-chat-texts · worktree (isolation) · state: delegated ("Approved in X" outcome line, /help unlink, unlink text) · next: verify, merge
+- R-068 · designer · main checkout · state: delegated (mockup: code after Approve, outcome line, phone rows) · next: check commit
 - R-068 · designer · done 71af06b (design/chat-apps-spec.md, mockup redrawn, Q-R068-designer-4/5 added); not eyeballed (image reads refused) · next: tester captures the mockup when it checks the UI
 - R-068 · frontend-engineer · Setup pages + wiki merged (e7ce84e, 2d6ac4d), site deployed and live-checked 2026-12-22; worktree removed · next: publish wiki after the backend merge (error texts); UI task after backend + design
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
