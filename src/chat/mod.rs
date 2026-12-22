@@ -24,13 +24,13 @@ mod error_tests;
 #[cfg(test)]
 mod flow_tests;
 mod health;
+pub mod line;
 mod member_link;
 mod methods;
 mod outbox;
 mod pairing;
 pub mod provider;
 mod recipients;
-pub mod line;
 pub mod reset;
 pub mod telegram;
 mod text;

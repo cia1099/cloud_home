@@ -76,7 +76,9 @@ impl LineProvider {
             .header(AUTHORIZATION, format!("Bearer {}", self.token))
             .timeout(CALL_TIMEOUT);
         if let Some(body) = body {
-            req = req.header(CONTENT_TYPE, "application/json").body(body.to_string());
+            req = req
+                .header(CONTENT_TYPE, "application/json")
+                .body(body.to_string());
         }
         send(req, "line", |status, text, retry| {
             classify(status, text, recipient, retry)
@@ -104,9 +106,7 @@ impl LineProvider {
         if let Some(id) = cached {
             return Ok(id);
         }
-        let info: RawInfo = self
-            .call(Method::GET, "/v2/bot/info", None, false)
-            .await?;
+        let info: RawInfo = self.call(Method::GET, "/v2/bot/info", None, false).await?;
         let id = info
             .basic_id
             .ok_or_else(|| ChatError::temporary("line /v2/bot/info: 官方账号没有 basic id"))?;

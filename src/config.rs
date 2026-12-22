@@ -473,12 +473,17 @@ mod tests {
         let cfg = ChatConfig {
             provider: ChatProviderKind::Telegram,
             bot_token: Some("123456:SECRET-TOKEN".into()),
+            relay: Some(RelayConfig {
+                url: "https://relay.example".into(),
+                key: "RELAY-SECRET".into(),
+            }),
             language: ChatLanguage::En,
             mask_identifiers: true,
             alerts: AlertConfig::default(),
         };
         let shown = format!("{cfg:?}");
         assert!(!shown.contains("SECRET-TOKEN"), "{shown}");
+        assert!(!shown.contains("RELAY-SECRET"), "{shown}");
         assert!(shown.contains("<redacted>"));
     }
 
@@ -488,7 +493,11 @@ mod tests {
             "telegram".parse::<ChatProviderKind>().unwrap(),
             ChatProviderKind::Telegram
         );
-        assert!("line".parse::<ChatProviderKind>().is_err());
+        assert_eq!(
+            "LINE".parse::<ChatProviderKind>().unwrap(),
+            ChatProviderKind::Line
+        );
+        assert!("signal".parse::<ChatProviderKind>().is_err());
         assert_eq!(
             "zh-Hant".parse::<ChatLanguage>().unwrap(),
             ChatLanguage::ZhHant
