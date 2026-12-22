@@ -22,10 +22,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 · LINE Setup page + wiki merged (marked coming; flip `availability` in manager-site/src/build/setup/guides/line.ts to works after the owner's live test) · note: config startup errors (src/config.rs) are Chinese-only, quoted as is
-- R-068 · backend slices 1-3 merged (bdf9a53: quota, POST /admin/chat/check, pairing links, /me/chat state+stage, member counts; cargo 416+89+18+7, clippy 0) · frontend-engineer slice 2 delegated: branch agent/R-068-line-ui2 (quota card, pairing dialog, Check now, member counts, Chat paused, stage) · next: verify, merge, then tester, then ask owner for LINE credentials
-- R-068 · frontend-engineer · merged 1a0847c (Connect LINE UI, provider-neutral copy, Telegram doc event-name fix; ui 545) · wiki published 4e7dd57 · next UI slice waits for backend fields (quota, pairing dialog, follow stage, health on /me/chat)
-- Done this session: R-119 → review (merges 4866e78, 6d87bca, round-2 fix; tester be53974: e2e_ui 266/266 + r119 24/24); R-068 slice 1 merged e28e1a5 (cargo 389+89+18+7). Report 2026-12-22-r119-chat-errors to write/deploy.
+- R-068 · tester · main checkout · state: delegated (full e2e_ui + LINE UI visual pass with route stubs + screenshots into reports/2026-12-22-1300-line-screens/media) · all LINE slices merged (backend bdf9a53, relay 711a007, UI 1a0847c + ec5225d, Setup page c87781c; cargo 530, relay 28, ui 573; wiki published) · next: fix any visual bugs, report, R-068 stays doing until the owner's live test (A-025)
 
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
 
