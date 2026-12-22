@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-22T13:00:00Z (UTC)._
+_Last updated: 2026-12-22T14:30:00Z (UTC)._
 
 ## Overall
+2026-12-22 (session 55): owner correction of A-018 (commit 9fc1b10): R-068 goes to the multi-app model. No open owner issues; release v0.4.0 run 50915018494 success; wiki already up to date. Q-R068-designer-3 withdrawn, A-025 on hold until the rework passes with two fake providers. Delegated in parallel: backend core rework, designer (Settings and Administration with several apps), frontend Setup pages + wiki. main = c49afe6 (behind agent/manager; fast-forward after verified merges).
 2026-12-22 (session 54): owner issues #149 (R-117 done) and #150 (A-018 approved → R-068 todo/doing, rewritten). v0.4.0 pushed by the owner, release run 50915018494 success (asset list not checked: gh release view refused). R-119 built, merged, to review (cargo 487→503 with LINE slice 1, ui 535, e2e_ui 266 + r119 24). R-068: design done (eed5b1c), slice 1 box-side provider merged (e28e1a5); relay Worker and Connect LINE UI running. New A-024 (Cargo.lock untracked; releases resolve crates on the day). Wiki published 951cec7. main = c49afe6.
 2026-12-21 (session 53): processed owner issues #129-#146 (11 accepted → done; R-025a dropped; A-019 approved; R-114 reopened; R-117 Open confirmation). **Stable v0.4.0 tagged LOCALLY on e20d528 (rc.4 code + version bump; not pushed: owner runs `git push origin main`, then `git push origin v0.4.0`).** R-114 real cause fixed (Google loader waits for its `callback`) and R-117 confirmation merged, both review (ui 523). Wiki/Setup facts reviewed by tester (16 findings), fixed (cc8af25), GitHub wiki published ("GitHub wiki published (e065e25, from cc8af25)"). Shared source for Setup pages + generated wiki kept. Next rc (v0.4.1-rc.1 with R-114/R-117) does not meet the 5-requirement rule; ask the owner (A-023).
 2026-12-20 (session 52, resumed after the usage limit): recovered the tester's uncommitted R-117/R-118/R-111 browser tests (27/27, committed 0e9fd92); all suites pass on the merged tree; R-111/R-113/R-117/R-118 to review; R-118 phone address-card fix merged (e665006). **Release: v0.4.0-rc.4 tagged LOCALLY on e927e3e (not pushed; owner pushes main, then the tag)**; 37 commits, 4 requirements since rc.3. A-019 now points at rc.4. main = agent/manager. New owner question Q-R025-manager-1 (R-025a). Nothing else actionable without the owner.
@@ -92,65 +93,65 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-22T13:00:00Z",
+  "updated": "2026-12-22T14:30:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "LINE done with fakes · waiting for A-025",
-      "zh": "LINE 模拟环境完成 · 等待 A-025"
+      "en": "Reworking chat to several apps at once",
+      "zh": "聊天改为多应用同时运行，改造中"
     }
   },
   "headline": {
-    "en": "LINE is finished as far as fakes allow: provider, Cloudflare relay, screens checked by eye, Setup guide. The real test needs your LINE and Cloudflare accounts (A-025).",
-    "zh": "LINE 已做到模拟环境能做到的程度：提供方、Cloudflare 中转、逐张目视检查过的界面、设置指南。真实测试需要你的 LINE 和 Cloudflare 账号（A-025）。"
+    "en": "Your correction of A-018 is in: Telegram and LINE will run side by side, every message goes to every linked chat. The team is reworking the chat core now; nothing built with fakes is thrown away.",
+    "zh": "你对 A-018 的更正已生效：Telegram 与 LINE 将同时运行，每条消息发到每个已绑定的聊天。团队正在改造聊天核心；用模拟环境做好的部分都保留。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0 (2026-12-21, released, run 50915018494 success); since then 3 requirements (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published 75139f3. Open for you: A-025 (LINE accounts), A-024 (lock dependency versions), A-023 (early rc), Q-R068-designer-1..3, A-014.",
-    "zh": "最新标签：v0.4.0（2026-12-21，已发布，运行 50915018494 成功）；此后 3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 75139f3。等你处理：A-025（LINE 账号）、A-024（锁定依赖版本）、A-023（提前出候选版）、Q-R068-designer-1..3、A-014。"
+    "en": "Last tag: v0.4.0 (2026-12-21, released, run 50915018494 success); 74 commits and 3 requirements since (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 3 doing, 2 todo, 2 blocked, 1 dropped. Wiki: up to date. Open for you: A-024, A-023, Q-R068-designer-1/2, A-014. A-025 is on hold: please do not answer it yet.",
+    "zh": "最新标签：v0.4.0（2026-12-21，已发布，运行 50915018494 成功）；此后 74 个提交、3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，3 项进行中，2 项待办，2 项阻塞，1 项取消。Wiki：已是最新。等你处理：A-024、A-023、Q-R068-designer-1/2、A-014。A-025 暂缓：请先不要回复。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · waiting for A-025, A-024, A-023",
-        "zh": "空闲 · 等待 A-025、A-024、A-023"
+        "en": "Coordinating the R-068 multi-app rework",
+        "zh": "协调 R-068 多应用改造"
       },
-      "at": "2026-12-22T13:00:00Z"
+      "at": "2026-12-22T14:30:00Z"
     },
     "backend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · LINE provider, relay and fields merged",
-        "zh": "空闲 · LINE 提供方、中转与字段已合并"
+        "en": "R-068: chat core for several apps at once",
+        "zh": "R-068：多应用同时运行的聊天核心"
       },
-      "at": "2026-12-22T13:00:00Z"
+      "at": "2026-12-22T14:30:00Z"
     },
     "frontend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · LINE screens and 9 visual fixes merged",
-        "zh": "空闲 · LINE 界面与 9 处视觉修复已合并"
+        "en": "R-068: Setup pages and wiki for several apps",
+        "zh": "R-068：多应用的设置页与 wiki"
       },
-      "at": "2026-12-22T13:00:00Z"
+      "at": "2026-12-22T14:30:00Z"
     },
     "designer": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · LINE design delivered",
-        "zh": "空闲 · 已交付 LINE 设计"
+        "en": "R-068: Settings and Administration with several apps",
+        "zh": "R-068：多应用的设置与管理页"
       },
-      "at": "2026-12-22T10:30:00Z"
+      "at": "2026-12-22T14:30:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · browser e2e 332/332, LINE screens checked by eye",
-        "zh": "空闲 · 浏览器 e2e 332/332，LINE 界面已目视检查"
+        "en": "Waiting for the rework to be merged",
+        "zh": "等待改造合并"
       },
-      "at": "2026-12-22T13:00:00Z"
+      "at": "2026-12-22T14:30:00Z"
     }
   },
   "checks": [

@@ -1,0 +1,44 @@
+{
+  "kind": "weekly",
+  "cover": {"style": "c2", "icon": "check"},
+  "title": {"en": "Your A-018 correction is in: Telegram and LINE will run side by side (rework started)", "zh": "你对 A-018 的更正已生效：Telegram 与 LINE 将同时运行（改造已开始）"},
+  "summary": {
+    "en": "You corrected point (2) of your A-018 reply: one chat app per box was never your plan. Your plan is the multi-app model of point (3). R-068 in SPEC.md is rewritten to match. Every configured chat app runs at once, and each account can link Telegram and LINE. Every message goes to every linked chat, and the first answer wins. Unlinking works per app, and errors are kept per app. I passed your apology on to every team member who works on this, together with a clear note that they built exactly what was approved and did nothing wrong. Nothing built with fakes is thrown away: the LINE provider, the Cloudflare relay and the screens stay, and only the core changes. Three workers started in parallel: the backend engineer on the chat core, the designer on Settings and Administration with several apps, and the frontend engineer on the Setup pages and the wiki. Question Q-R068-designer-3 (what happens when a box switches to LINE) is withdrawn, because no box switches any more. A-025 (your LINE and Cloudflare accounts) is on hold, so please do not answer it yet. I will ask again once the rework passes with two fake providers. Nothing was pushed.",
+    "zh": "你更正了 A-018 回复的第 (2) 点：“一台设备一个聊天应用”从来不是你的计划，你的计划是第 (3) 点的多应用模型。SPEC.md 中的 R-068 已据此改写：所有已配置的聊天应用同时运行，每个账户可同时绑定 Telegram 和 LINE。每条消息发到每个已绑定的聊天，先回答的为准。解除绑定按应用分别进行，错误也按应用分别记录。我已把你的道歉转告参与这项工作的每位成员，并明确说明他们做的正是当时批准的内容，没有任何错。用模拟环境做好的部分都不丢：LINE 提供方、Cloudflare 中转和界面都保留，只改核心。三位成员已并行开工：后端工程师改聊天核心，设计师重画多应用的设置页和管理页，前端工程师更新设置页和 wiki。问题 Q-R068-designer-3（设备切换到 LINE 时怎么办）已撤回，因为不会再有设备切换应用。A-025（你的 LINE 与 Cloudflare 账号）暂缓，请先不要回复；改造用两个假提供方测试通过后我会再问。没有推送任何内容。"
+  },
+  "chip": {"tone": "accent", "icon": "check", "text": {"en": "Rework started · 3 workers", "zh": "改造已开始 · 3 位成员"}},
+  "sections": [
+    {
+      "id": "changed",
+      "title": {"en": "What changes", "zh": "改了什么"},
+      "component": "text",
+      "data": {"bullets": [
+        {"en": "**Every configured app runs at once.** Each app turns on when its own keys are set: `CHAT_TELEGRAM_BOT_TOKEN` for Telegram, and `CHAT_LINE_CHANNEL_ACCESS_TOKEN` + `CHAT_LINE_RELAY_URL` + `CHAT_LINE_RELAY_KEY` for LINE. **Breaking:** `CHAT_PROVIDER` and the shared `CHAT_BOT_TOKEN` go away; the Setup pages will show the one rename to do. A box with only Telegram works exactly as today.", "zh": "**所有已配置的应用同时运行。**每个应用在设置了自己的密钥后启用：Telegram 用 `CHAT_TELEGRAM_BOT_TOKEN`，LINE 用 `CHAT_LINE_CHANNEL_ACCESS_TOKEN` + `CHAT_LINE_RELAY_URL` + `CHAT_LINE_RELAY_KEY`。**破坏性变更：**`CHAT_PROVIDER` 和共用的 `CHAT_BOT_TOKEN` 取消；设置页会写明唯一需要做的改名。只用 Telegram 的设备行为与现在完全相同。"},
+        {"en": "**One link per account and app.** A migration moves existing member links into the new table, so existing Telegram links keep working.", "zh": "**每个账户每个应用一条绑定。**迁移会把现有成员绑定搬到新表，现有 Telegram 绑定继续有效。"},
+        {"en": "**Fan-out.** Sign-in approvals with the 4-digit code, reset links, reminders and alerts go to every linked chat. The first answer wins, and the copies in the other chats are updated and stop working.", "zh": "**扇出。**带 4 位码的登录批准、重置链接、提醒和告警发到每个已绑定的聊天；先回答的为准，其他聊天里的副本会更新并失效。"},
+        {"en": "**Per app:** unlink one app and keep the others; a rejected token on one app pauses only that app (R-119).", "zh": "**按应用：**解除一个应用的绑定，其他保留；某个应用的令牌被拒只暂停该应用（R-119）。"}
+      ]}
+    },
+    {
+      "id": "now",
+      "title": {"en": "Working now", "zh": "正在进行"},
+      "component": "table",
+      "data": {"columns": [{"en": "Who", "zh": "成员"}, {"en": "Task", "zh": "任务"}], "rows": [
+        [{"en": "Backend engineer", "zh": "后端工程师"}, {"en": "Chat core for several apps, migration, per-app API, tests with two fake providers at once", "zh": "多应用聊天核心、迁移、按应用的 API、两个假提供方同时运行的测试"}],
+        [{"en": "Designer", "zh": "设计师"}, {"en": "Settings and Administration with several apps, including the updated message after another chat answered", "zh": "多应用的设置页与管理页，包括另一个聊天已回答后更新的消息"}],
+        [{"en": "Frontend engineer", "zh": "前端工程师"}, {"en": "Setup pages and wiki with the new keys and the rename step", "zh": "设置页与 wiki：新密钥与改名步骤"}],
+        [{"en": "Tester", "zh": "测试员"}, {"en": "Starts after the work is merged", "zh": "合并后开始"}]
+      ]}
+    },
+    {
+      "id": "verified",
+      "title": {"en": "Checked this cycle", "zh": "本轮检查"},
+      "component": "text",
+      "data": {"bullets": [
+        {"en": "No open issues from you. Release v0.4.0: run 50915018494 succeeded. Wiki: `DRY_RUN=1 scripts/publish_wiki.sh` → \"GitHub wiki already up to date\".", "zh": "你没有未处理的 issue。v0.4.0 发布：运行 50915018494 成功。Wiki：`DRY_RUN=1 scripts/publish_wiki.sh` → “GitHub wiki already up to date”。"},
+        {"en": "No new code is verified yet in this report. The full report with tests and screenshots follows when the rework is done.", "zh": "本报告尚无新代码通过验证；改造完成后会发布含测试与截图的完整报告。"}
+      ]}
+    },
+    {"id": "decide", "title": {"en": "Needs your decision", "zh": "需要你决定"}, "component": "decisions", "data": {"ids": ["A-024", "A-023", "A-014"]}}
+  ]
+}
