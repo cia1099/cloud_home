@@ -176,6 +176,7 @@ async fn chat_endpoints_are_guarded() {
     for (m, p) in [
         ("POST", "/admin/chat/pairing"),
         ("GET", "/admin/chat"),
+        ("POST", "/admin/chat/check"),
         ("DELETE", "/admin/chat/admins/x"),
     ] {
         assert_eq!(call(&h, m, p, None, None, "127.0.0.1").await.0, 401);
@@ -195,6 +196,10 @@ async fn pairing_status_and_unpair_over_http() {
     assert_eq!(s, 200);
     assert_eq!(body["data"]["code"].as_str().unwrap().len(), 8);
     assert!(body["data"]["expires_at"].is_string());
+    // Telegram：没有加好友链接，也没有预填 `/pair` 的链接；管理员手动发 `/pair <code>`。
+    assert_eq!(body["data"]["bot_username"], "fake_bot");
+    assert_eq!(body["data"]["friend_link"], json!(null));
+    assert_eq!(body["data"]["link"], json!(null));
 
     let (s, body) = admin(&h, "GET", "/admin/chat").await;
     assert_eq!(s, 200);
@@ -202,10 +207,25 @@ async fn pairing_status_and_unpair_over_http() {
     assert_eq!(body["data"]["admins"], json!([]));
     assert_eq!(body["data"]["state"], "ok");
     assert_eq!(body["data"]["state_since"], json!(null));
+    // Telegram 没有额度；其余新字段都有确定的值。
+    let d = &body["data"];
+    assert_eq!(d["quota"], json!(null));
+    assert_eq!(
+        (d["members_connected"].as_i64(), d["members_total"].as_i64()),
+        (Some(0), Some(0))
+    );
+    assert_eq!(d["unreachable_members"], json!([]));
+    assert!(d["last_checked_at"].is_null());
+    // 机器人资料在签发配对码时取到并缓存。
+    assert_eq!(
+        (d["bot_username"].as_str(), d["agent_name"].as_str()),
+        (Some("fake_bot"), Some("Fake Bot"))
+    );
 
     insert_admin(&h.db).await;
     let (_, body) = admin(&h, "GET", "/admin/chat").await;
     assert_eq!(body["data"]["admins"][0]["label"], "Ann");
+    assert_eq!(body["data"]["admins"][0]["masked_name"], "A***");
     assert_eq!(body["data"]["admins"][0]["unreachable"], false);
     sqlx::query("UPDATE admin_chat_identities SET unreachable_at = 'now' WHERE id = 'a1'")
         .execute(&h.db)
@@ -221,6 +241,22 @@ async fn pairing_status_and_unpair_over_http() {
     assert_eq!((s, body["data"]["label"].as_str()), (200, Some("Ann")));
     let (_, body) = admin(&h, "GET", "/admin/chat").await;
     assert_eq!(body["data"]["admins"], json!([]));
+}
+
+#[tokio::test]
+async fn check_now_returns_the_status_and_is_refused_when_chat_is_disabled() {
+    let h = harness(ChatProviderKind::Telegram).await;
+    let (s, body) = admin(&h, "POST", "/admin/chat/check").await;
+    assert_eq!(s, 200);
+    assert_eq!(body["data"]["state"], "ok");
+    assert!(
+        body["data"]["last_checked_at"].is_string(),
+        "核对过就有时间"
+    );
+    assert_eq!(body["data"]["quota"], json!(null));
+
+    let h = harness(ChatProviderKind::None).await;
+    assert_eq!(admin(&h, "POST", "/admin/chat/check").await.0, 409);
 }
 
 #[tokio::test]
@@ -390,7 +426,8 @@ async fn member_chat_link_status_disconnect_over_http() {
     assert_eq!(s, 200);
     assert_eq!(
         body["data"],
-        json!({"provider": "telegram", "configured": true, "linked": false, "chat_name": null, "linked_at": null, "unreachable": false})
+        json!({"provider": "telegram", "configured": true, "linked": false, "chat_name": null, "linked_at": null, "unreachable": false,
+               "bot_username": null, "agent_name": null, "state": "ok", "stage": null})
     );
 
     let (s, body) = as_member(&h, "POST", "/me/chat/link", Some(&token)).await;
@@ -400,6 +437,16 @@ async fn member_chat_link_status_disconnect_over_http() {
     assert_eq!(d["friend_link"], Value::Null);
     assert_eq!(d["bot_username"], "fake_bot");
     let code = d["code"].as_str().unwrap();
+    // 有未用的码：Telegram 没有「加好友」这一步，直接是等码；机器人资料此时已缓存。
+    let (_, st) = as_member(&h, "GET", "/me/chat", Some(&token)).await;
+    assert_eq!(st["data"]["stage"], "awaiting_code");
+    assert_eq!(
+        (
+            st["data"]["bot_username"].as_str(),
+            st["data"]["agent_name"].as_str()
+        ),
+        (Some("fake_bot"), Some("Fake Bot"))
+    );
     assert_eq!(code.len(), 8);
     assert_eq!(d["link"], format!("https://t.me/fake_bot?start={code}"));
     assert!(d["expires_at"].is_string());

@@ -123,7 +123,8 @@ impl ChatService {
                 "paused",
                 provider = self.inner.kind.as_str(),
                 kind = "sign_in_alert",
-                "{}", crate::log_text!(ChatQuotaPaused)
+                "{}",
+                crate::log_text!(ChatQuotaPaused)
             );
             return Ok(());
         }

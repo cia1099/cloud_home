@@ -267,7 +267,8 @@ impl ChatService {
                     "paused",
                     provider = self.inner.kind.as_str(),
                     kind = "reminder",
-                    "{}", crate::log_text!(ChatQuotaPaused)
+                    "{}",
+                    crate::log_text!(ChatQuotaPaused)
                 );
                 continue;
             }

@@ -76,9 +76,7 @@ impl ChatService {
         .fetch_optional(&self.inner.db)
         .await?;
         Ok(code.map(|(friend_at, refused_at)| {
-            let needs_friend = self
-                .agent_cached()
-                .is_some_and(|a| a.friend_link.is_some());
+            let needs_friend = self.agent_cached().is_some_and(|a| a.friend_link.is_some());
             if refused_at.is_some() {
                 LinkStage::ChatInUse
             } else if needs_friend && friend_at.is_none() {
@@ -374,7 +372,8 @@ impl ChatService {
                 "chat.link",
                 "friend_added",
                 provider = self.inner.kind.as_str(),
-                "{}", crate::log_text!(ChatLinkFriendAdded)
+                "{}",
+                crate::log_text!(ChatLinkFriendAdded)
             );
         }
         Ok(())

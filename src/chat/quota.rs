@@ -110,7 +110,11 @@ impl Tracker {
         }
         Some(Current {
             limit: r.limit,
-            used: if r.month == month_start(now) { r.used } else { 0 },
+            used: if r.month == month_start(now) {
+                r.used
+            } else {
+                0
+            },
             read_at: r.read_at,
         })
     }
@@ -166,13 +170,8 @@ impl Tracker {
     fn warning(&self, now: DateTime<Utc>) -> Option<(i64, i64, i64)> {
         let c = self.current(now)?;
         let limit = c.limit?;
-        (c.used >= threshold(limit, WARN_PERCENT)).then(|| {
-            (
-                c.used,
-                limit,
-                threshold(limit, RESERVE_PERCENT),
-            )
-        })
+        (c.used >= threshold(limit, WARN_PERCENT))
+            .then(|| (c.used, limit, threshold(limit, RESERVE_PERCENT)))
     }
 }
 
@@ -292,7 +291,8 @@ impl ChatService {
             used = used,
             limit = limit,
             admins = admins.len(),
-            "{}", crate::log_text!(ChatQuotaWarned)
+            "{}",
+            crate::log_text!(ChatQuotaWarned)
         );
         Ok(())
     }
@@ -309,7 +309,8 @@ impl ChatService {
             "chat.check",
             "now",
             provider = self.inner.kind.as_str(),
-            "{}", crate::log_text!(ChatCheckNow)
+            "{}",
+            crate::log_text!(ChatCheckNow)
         );
         match provider.check_credentials().await {
             Ok(()) => self.note_success(),
@@ -353,8 +354,14 @@ mod tests {
             month_start(at("2026-12-31T14:59:00Z")).to_string(),
             "2026-12-01"
         );
-        assert_eq!(next_reset(at("2026-12-22T00:00:00Z")).to_string(), "2027-01-01");
-        assert_eq!(next_reset(at("2026-03-05T00:00:00Z")).to_string(), "2026-04-01");
+        assert_eq!(
+            next_reset(at("2026-12-22T00:00:00Z")).to_string(),
+            "2027-01-01"
+        );
+        assert_eq!(
+            next_reset(at("2026-03-05T00:00:00Z")).to_string(),
+            "2026-04-01"
+        );
     }
 
     #[test]

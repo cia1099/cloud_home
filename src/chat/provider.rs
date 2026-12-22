@@ -192,7 +192,6 @@ mod fake {
         blocked: HashSet<String>,
         calls: usize,
         next_id: u64,
-        quota: Option<QuotaReading>,
     }
 
     impl Inner {
@@ -241,11 +240,6 @@ mod fake {
 
         pub fn acks(&self) -> Vec<String> {
             self.0.lock().unwrap().acks.clone()
-        }
-
-        /// 让 `quota()` 返回这份读数（默认没有额度概念）。
-        pub fn set_quota(&self, quota: Option<QuotaReading>) {
-            self.0.lock().unwrap().quota = quota;
         }
     }
 
@@ -327,9 +321,8 @@ mod fake {
 
         fn quota(&self) -> BoxFut<'_, Option<QuotaReading>> {
             Box::pin(async move {
-                let mut g = self.0.lock().unwrap();
-                g.enter()?;
-                Ok(g.quota)
+                self.0.lock().unwrap().enter()?;
+                Ok(None)
             })
         }
 

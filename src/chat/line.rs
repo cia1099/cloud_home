@@ -371,10 +371,19 @@ impl ChatProvider for LineProvider {
                 .call(Method::GET, "/v2/bot/message/quota", None, false)
                 .await?;
             let used: RawConsumption = self
-                .call(Method::GET, "/v2/bot/message/quota/consumption", None, false)
+                .call(
+                    Method::GET,
+                    "/v2/bot/message/quota/consumption",
+                    None,
+                    false,
+                )
                 .await?;
             Ok(Some(QuotaReading {
-                limit: if quota.kind == "limited" { quota.value } else { None },
+                limit: if quota.kind == "limited" {
+                    quota.value
+                } else {
+                    None
+                },
                 used: used.total_usage,
             }))
         })

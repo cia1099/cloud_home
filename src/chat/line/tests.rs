@@ -97,11 +97,13 @@ fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Option<Response> {
     let mut g = f.0.lock().unwrap();
     g.calls += 1;
     if !ok {
-        return Some((
-            StatusCode::UNAUTHORIZED,
-            Json(json!({"message":"Authentication failed"})),
-        )
-            .into_response());
+        return Some(
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"message":"Authentication failed"})),
+            )
+                .into_response(),
+        );
     }
     match g.fault {
         Some(ErrorKind::CredentialsRejected) => Some((
@@ -721,7 +723,10 @@ async fn own_pushes_are_counted_and_the_warning_goes_out_once_a_month() {
     );
 
     // 继续发、再读一次：本月不再提醒。
-    h.svc.provider_send("U1", &Message::text("x")).await.unwrap();
+    h.svc
+        .provider_send("U1", &Message::text("x"))
+        .await
+        .unwrap();
     h.svc.refresh_quota().await;
     assert_eq!(quota_rows(&h.db).await.len(), 1);
     // 「重启」：同一个库上的新服务也不会重复提醒。
@@ -808,11 +813,10 @@ async fn at_the_reserve_line_reminders_and_sign_in_alerts_pause_but_approvals_go
     .await
     .unwrap();
     h.svc.deliver_due().await;
-    let state: String =
-        sqlx::query_scalar("SELECT state FROM chat_outbox WHERE kind = 'reminder'")
-            .fetch_one(&h.db)
-            .await
-            .unwrap();
+    let state: String = sqlx::query_scalar("SELECT state FROM chat_outbox WHERE kind = 'reminder'")
+        .fetch_one(&h.db)
+        .await
+        .unwrap();
     assert_eq!(state, "suppressed");
 
     // 新登录提醒：不发。
@@ -836,7 +840,8 @@ async fn at_the_reserve_line_reminders_and_sign_in_alerts_pause_but_approvals_go
     )
     .await
     .unwrap();
-    h.svc.alert_new_sign_in(member.id.clone(), sid, device.clone());
+    h.svc
+        .alert_new_sign_in(member.id.clone(), sid, device.clone());
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(h.fake.pushes().len(), before, "提醒与新登录提醒都没有发出");
 
@@ -848,16 +853,24 @@ async fn at_the_reserve_line_reminders_and_sign_in_alerts_pause_but_approvals_go
     let user_row = crate::services::user_service::get(&h.db, &member.id)
         .await
         .unwrap();
-    h.svc.request_approval(&user_row, &ns2).await.unwrap().unwrap();
+    h.svc
+        .request_approval(&user_row, &ns2)
+        .await
+        .unwrap()
+        .unwrap();
     h.svc.notify_registration(&u).await;
     h.svc.deliver_due().await;
     let pushes = h.fake.pushes();
     assert!(
-        pushes[before..].iter().any(|(c, m)| c == "U7" && m["type"] == "flex"),
+        pushes[before..]
+            .iter()
+            .any(|(c, m)| c == "U7" && m["type"] == "flex"),
         "登录批准请求照发"
     );
     assert!(
-        pushes[before..].iter().any(|(c, m)| c == "U1" && m["type"] == "flex"),
+        pushes[before..]
+            .iter()
+            .any(|(c, m)| c == "U1" && m["type"] == "flex"),
         "新注册的批准通知照发"
     );
 
@@ -874,7 +887,10 @@ async fn reading_the_quota_with_a_rejected_token_pauses_chat_and_leaves_the_quot
     h.fake.fail_all(Some(ErrorKind::CredentialsRejected));
     h.svc.refresh_quota().await;
     let st = h.svc.status().await.unwrap();
-    assert_eq!(st.state, crate::models::chat::ChatState::CredentialsRejected);
+    assert_eq!(
+        st.state,
+        crate::models::chat::ChatState::CredentialsRejected
+    );
     assert_eq!(
         st.quota.unwrap().state,
         crate::models::chat::QuotaState::Unavailable
@@ -885,7 +901,8 @@ async fn reading_the_quota_with_a_rejected_token_pauses_chat_and_leaves_the_quot
     assert_eq!(h.fake.calls(), calls);
     // 暂时性故障：读不到只是 unavailable，不改变聊天状态。
     let h = harness().await;
-    h.fake.fail_all(Some(ErrorKind::Temporary { retry_after: None }));
+    h.fake
+        .fail_all(Some(ErrorKind::Temporary { retry_after: None }));
     h.svc.refresh_quota().await;
     let st = h.svc.status().await.unwrap();
     assert_eq!(st.state, crate::models::chat::ChatState::Ok);
@@ -904,7 +921,10 @@ async fn check_now_rechecks_credentials_and_recovers_at_once() {
     // 还是被拒：状态不变，最近核对时间更新。
     h.svc.check_now().await.unwrap();
     let st = h.svc.status().await.unwrap();
-    assert_eq!(st.state, crate::models::chat::ChatState::CredentialsRejected);
+    assert_eq!(
+        st.state,
+        crate::models::chat::ChatState::CredentialsRejected
+    );
     assert!(st.last_checked_at.is_some());
 
     // 换了新令牌（假 API 恢复）：立即核对通过，状态回到 ok，用量也读到。
@@ -927,7 +947,13 @@ async fn pairing_response_carries_the_friend_and_prefilled_pair_links() {
     );
     assert_eq!(
         p.link.as_deref(),
-        Some(format!("https://line.me/R/oaMessage/@cloudhome/?%2Fpair%20{}", p.code).as_str())
+        Some(
+            format!(
+                "https://line.me/R/oaMessage/@cloudhome/?%2Fpair%20{}",
+                p.code
+            )
+            .as_str()
+        )
     );
 }
 
@@ -971,7 +997,10 @@ async fn unfollow_marks_the_linked_chat_unreachable_and_follow_clears_it() {
     let st = h.svc.member_status(&bob.id).await.unwrap();
     assert!(st.linked, "不解绑");
     assert!(st.unreachable);
-    assert!(h.svc.status().await.unwrap().admins[0].unreachable, "管理员同理");
+    assert!(
+        h.svc.status().await.unwrap().admins[0].unreachable,
+        "管理员同理"
+    );
     // 不再向收不到的人发送（直接失败，不打扰 LINE）。
     let calls = h.fake.calls();
     let e = h
@@ -1081,6 +1110,10 @@ async fn member_status_carries_the_agent_and_the_service_health() {
     h.fake.fail_all(Some(ErrorKind::CredentialsRejected));
     h.svc.poll_step().await;
     let st = h.svc.member_status(&user.id).await.unwrap();
-    assert_eq!(st.state, ChatState::CredentialsRejected, "页面据此显示「聊天已暂停」");
+    assert_eq!(
+        st.state,
+        ChatState::CredentialsRejected,
+        "页面据此显示「聊天已暂停」"
+    );
     assert!(!st.unreachable, "与这位成员自己收不到是两回事");
 }
