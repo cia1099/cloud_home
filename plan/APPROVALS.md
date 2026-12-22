@@ -267,7 +267,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 我在下个周期的备注里写明所选方案，把工作流改动交给后端工程师（打包），通过阅读、YAML 解析和清单演练来验证，加 CHANGELOG 条目，并告诉你哪些只有真实推送才能证明。 zh If denied: 方案 1，工作流保持不变。
 - Owner note: APPROVED 2026-12-20 (issue #119): "Variant 1: keep 'all platforms or no release', with re-run by hand (A-021 style). Add a check that the manifest lists exactly the three supported targets before publishing, and have the manager verify the finished release has all three pacakges. Don't ship a release without macOS. You can try the `macos-14` pin as an extra, but it must not change the all-or-nothing rule." → new requirement R-116.
 
-### A-023 [ ] No longer needed: v0.5.0-rc.1 carries the Google Maps fix (R-114) — 2026-12-21 — requested by manager
+### A-023 [!] No longer needed: v0.5.0-rc.1 carries the Google Maps fix (R-114) — 2026-12-21 — requested by manager
 - What: **No longer needed (2026-12-22):** the release rule was met by the Breaking chat-key change, so I tagged `v0.5.0-rc.1` locally; it carries R-114 and R-119 (see A-026). You may deny this one or leave it. Old text: (updated 2026-12-22: you have pushed v0.4.0; the rc would now also carry R-119, quiet chat errors, and the box side of the LINE provider, which stays off unless the LINE keys are set (multi-app rework of R-068 in progress).) Approve me to bump to `0.4.1-rc.1`, turn `[Unreleased]` into its section and tag `v0.4.1-rc.1` locally (not pushed), once the browser e2e suite passes on it. It carries the R-114 fix (the Google loader now waits for Google's own `callback`, so the first map is built) and the R-117 confirmation before switching to Open.
 - Why: my release rule waits for 5 requirements or a Breaking entry, and these are only 2. But you can only check the map fix with your real key on your box, and without a tag it never reaches the beta channel.
 - Risk: low. Two small UI changes; no migration, no API change. Push order stays with you: `git push origin main`, then `v0.4.0`, then `v0.4.1-rc.1`.
@@ -279,6 +279,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。两处小的界面改动；没有迁移，没有 API 变化。推送顺序由你决定：`git push origin main`，然后 `v0.4.0`，再 `v0.4.1-rc.1`。
 - zh 经理建议: 批准。先推送 v0.4.0 让稳定通道设备更新，再推送候选版给你的 beta 设备。
 - zh If approved: 我打标签并告诉你推送命令。 zh If denied: 修复等待常规规则（5 项需求）。
+- Owner note: DENIED 2026-12-23 (issue #151), no note. Closed: v0.5.0-rc.1 carries R-114 and R-117.
 
 ### A-024 [ ] Track Cargo.lock and build releases with --locked — 2026-12-22 — requested by manager
 - What: `Cargo.lock` is listed in `.gitignore`, so every fresh checkout, including the GitHub release runner, picks the newest compatible versions of every crate on the day it builds. I would (1) remove `Cargo.lock` from `.gitignore` and commit the lockfile the tests pass with today, (2) build releases with `cargo build --release --locked`, so a release contains exactly the tested versions, and (3) have the backend engineer replace the deprecated `rustls::crypto::ring::default_provider()` calls (3 places), which newer rustls 0.23.49 warns about. After that, crate updates happen only on purpose (`cargo update` in a task, tested, CHANGELOG line).
@@ -316,3 +317,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 你规定每次发布先出候选版，经你批准后才出稳定版（R-040）。这次是聊天设置项改名这一破坏性变更满足了发布规则。
 - zh Risk: 聊天部分为中等：Telegram 的流程经过改造；除 R-114 和 R-119 外，其他部分与 v0.4.0 相同。标签上的所有测试均通过（cargo 550、网页应用 594、浏览器 e2e 386/386、更新 100、安装 460、硬盘设置 126）。
 - zh If approved: 我在批准的提交上本地打 `v0.5.0` 标签（不推送），由你推送。 zh If denied: 告诉我哪里失败了；我修复后出 rc.2。
+
+### A-027 [ ] Re-run the failed macOS job of the v0.5.0-rc.1 release — 2026-12-23 — requested by manager
+- What: the release run for `v0.5.0-rc.1` (run 51091149756) failed: job `build (aarch64-apple-darwin, macos-latest)` says "The job was not acquired by Runner of type hosted even after multiple attempts" (GitHub had no macOS arm64 runner free). The two Linux builds passed, and `publish` was skipped, so there is no GitHub Release for v0.5.0-rc.1 yet. The fix is on GitHub, not in the code: open the run and tap "Re-run failed jobs" (or `gh run rerun 51091149756 --failed -R cia1099/cloud_home`). Approve after you have re-run it, or approve to tell me to wait for your re-run.
+- Why: I may not re-run, push or publish releases. This is the same capacity failure as A-021; your rule (A-022) keeps "all platforms or no release", so the release waits for the macOS build.
+- Risk: none for the code. If the runner stays busy, re-run later.
+- Manager recommendation: re-run the failed jobs; then I check that the release lists all three packages (R-116).
+- If approved: on the next cycle I check the new run and `gh release view v0.5.0-rc.1` for the three packages and report it. If denied: the rc stays unpublished; tell me what you want instead.
+- zh title: 重新运行 v0.5.0-rc.1 发布中失败的 macOS 任务
+- zh What: `v0.5.0-rc.1` 的发布运行（51091149756）失败：任务 `build (aarch64-apple-darwin, macos-latest)` 显示 "The job was not acquired by Runner of type hosted even after multiple attempts"（GitHub 当时没有空闲的 macOS arm64 运行器）。两个 Linux 构建通过，`publish` 被跳过，所以 v0.5.0-rc.1 还没有 GitHub Release。修复在 GitHub 上而不在代码里：打开该运行并点 "Re-run failed jobs"（或运行 `gh run rerun 51091149756 --failed -R cia1099/cloud_home`）。重新运行后请批准，或批准表示让我等待你重新运行。
+- zh Why: 我不能重新运行、推送或发布版本。这与 A-021 是同一种容量故障；你的规则（A-022）要求“所有平台齐全才发布”，所以发布要等 macOS 构建。
+- zh Risk: 对代码没有风险。如果运行器仍然繁忙，稍后再重新运行。
+- zh 经理建议: 重新运行失败的任务；之后我检查发布是否列出全部三个安装包（R-116）。
+- zh If approved: 下个周期我检查新的运行和 `gh release view v0.5.0-rc.1` 是否有三个安装包，并在报告中说明。 zh If denied: 候选版保持未发布；请告诉我你想怎么做。
