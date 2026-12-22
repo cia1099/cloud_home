@@ -29,7 +29,7 @@ mod dispatch;
 #[cfg(test)]
 mod error_tests;
 #[cfg(test)]
-mod flow_tests;
+pub(crate) mod flow_tests;
 mod health;
 pub mod line;
 mod member_link;

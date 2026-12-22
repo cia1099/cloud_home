@@ -16,8 +16,10 @@ use tower::ServiceExt;
 
 use crate::chat::provider::{FakeProvider, MessageRef, Sender, Update};
 use crate::chat::{AdminEnv, ChatService};
+use crate::chat::flow_tests::app_status;
+use crate::models::chat::ChatApp;
 use crate::config::{
-    AlertConfig, ChatConfig, ChatLanguage, ChatProviderKind, Config, RegistrationPolicy,
+    AlertConfig, ChatConfig, ChatLanguage, Config, RegistrationPolicy,
 };
 use crate::state::AppState;
 use crate::update::settings::{Channel, Mode};
@@ -46,9 +48,8 @@ pub(super) async fn harness() -> Harness {
     let root = std::env::temp_dir().join(format!("ch-reg-chat-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&root).unwrap();
     let chat_cfg = ChatConfig {
-        provider: ChatProviderKind::Telegram,
-        bot_token: None,
-        relay: None,
+        telegram_bot_token: None,
+        line: None,
         language: ChatLanguage::En,
         mask_identifiers: true,
         alerts: AlertConfig::default(),
@@ -117,7 +118,7 @@ pub(super) async fn harness() -> Harness {
     let chat = ChatService::new(
         db.clone(),
         &chat_cfg,
-        Some(fake.clone()),
+        vec![(ChatApp::Telegram, fake.clone() as Arc<dyn crate::chat::provider::ChatProvider>)],
         AdminEnv {
             drive_manager: drive_manager.clone(),
             events: events.clone(),
@@ -225,13 +226,13 @@ where
 
 /// 配对聊天管理员：走真实的配对码与后台轮询。
 pub(super) async fn pair_owner(h: &Harness) {
-    let code = h.chat.create_pairing_code().await.unwrap().code;
+    let code = h.chat.create_pairing_code(ChatApp::Telegram).await.unwrap().code;
     h.fake.push_update(Update::Command {
         from: owner(),
         name: "pair".into(),
         args: code,
     });
-    wait_for(|| async { h.chat.status().await.unwrap().admins.len() == 1 }).await;
+    wait_for(|| async { app_status(&h.chat, ChatApp::Telegram).await.admins.len() == 1 }).await;
 }
 
 /// 管理员收到的、带按钮的那条申请通知：(批准令牌, 拒绝令牌)。

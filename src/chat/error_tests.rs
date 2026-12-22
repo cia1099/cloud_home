@@ -7,8 +7,11 @@
 use std::time::Duration;
 
 use super::ChatService;
-use super::flow_tests::{active_user, capture_logs, cmd, harness, make_due, pending_user};
+use super::flow_tests::{
+    active_user, app_status, capture_logs, cmd, harness, make_due, member_app, pending_user,
+};
 use super::provider::{ErrorKind, FaultInjector, Message};
+use crate::models::chat::ChatApp;
 use crate::db::Db;
 use crate::models::chat::ChatState;
 
@@ -18,9 +21,9 @@ fn count(logs: &str, line: &str) -> usize {
     logs.matches(line).count()
 }
 
-async fn pair_admin(svc: &ChatService, id: &str) {
-    let code = svc.create_pairing_code().await.unwrap().code;
-    svc.handle_update(cmd(id, "pair", &code)).await;
+async fn pair_admin(svc: &ChatService, app: ChatApp, id: &str) {
+    let code = svc.create_pairing_code(app).await.unwrap().code;
+    svc.handle_update(app, cmd(id, "pair", &code)).await;
 }
 
 /// 给每位已配对管理员入队一条新申请通知。
@@ -40,24 +43,25 @@ async fn outbox(db: &Db) -> Vec<(String, i64)> {
 /// 恢复后一条日志并继续投递。
 pub(super) async fn scenario_credentials_rejected(
     svc: &ChatService,
+    app: ChatApp,
     db: &Db,
     faults: &dyn FaultInjector,
 ) {
-    pair_admin(svc, "1").await;
+    pair_admin(svc, app, "1").await;
     queue_notification(svc, db, "Alice").await;
     let logs = capture_logs();
 
     faults.fail_all(Some(ErrorKind::CredentialsRejected));
-    let wait = svc.poll_step().await;
+    let wait = svc.poll_step(app).await;
     assert_eq!(wait, Duration::from_secs(15 * 60), "不是 5 秒一次的循环");
-    let status = svc.status().await.unwrap();
+    let status = app_status(svc, app).await;
     assert_eq!(status.state, ChatState::CredentialsRejected);
     assert!(status.state_since.is_some() && !status.connected);
 
     // 之后每一步只做一次凭据核对（不再 getUpdates 之类的正常轮询），日志不再增加。
     let calls = faults.calls();
     for _ in 0..5 {
-        assert_eq!(svc.poll_step().await, Duration::from_secs(15 * 60));
+        assert_eq!(svc.poll_step(app).await, Duration::from_secs(15 * 60));
     }
     assert_eq!(faults.calls(), calls + 5, "每步恰好一次凭据核对");
 
@@ -77,8 +81,8 @@ pub(super) async fn scenario_credentials_rejected(
 
     // 凭据恢复：下一步立刻继续轮询，记一条恢复日志，排队的消息送出。
     faults.fail_all(None);
-    assert_eq!(svc.poll_step().await, Duration::ZERO);
-    assert_eq!(svc.status().await.unwrap().state, ChatState::Ok);
+    assert_eq!(svc.poll_step(app).await, Duration::ZERO);
+    assert_eq!(app_status(svc, app).await.state, ChatState::Ok);
     svc.deliver_due().await;
     assert_eq!(outbox(db).await, [("sent".to_string(), 0)]);
     let text = logs.text();
@@ -89,15 +93,16 @@ pub(super) async fn scenario_credentials_rejected(
 /// 一次发送就收到凭据被拒（不经过轮询）同样让队列暂停。
 pub(super) async fn scenario_credentials_rejected_on_send_pauses_outbox(
     svc: &ChatService,
+    app: ChatApp,
     db: &Db,
     faults: &dyn FaultInjector,
 ) {
-    pair_admin(svc, "1").await;
+    pair_admin(svc, app, "1").await;
     queue_notification(svc, db, "Alice").await;
     faults.fail_all(Some(ErrorKind::CredentialsRejected));
     svc.deliver_due().await;
     assert_eq!(
-        svc.status().await.unwrap().state,
+        app_status(svc, app).await.state,
         ChatState::CredentialsRejected
     );
     assert_eq!(
@@ -111,16 +116,17 @@ pub(super) async fn scenario_credentials_rejected_on_send_pauses_outbox(
 /// 提供方的 retry-after 被遵守。
 pub(super) async fn scenario_temporary_backs_off_and_logs_once(
     svc: &ChatService,
+    app: ChatApp,
     faults: &dyn FaultInjector,
 ) {
     let logs = capture_logs();
     faults.fail_all(Some(TEMP));
     let mut waits = Vec::new();
     for _ in 0..9 {
-        waits.push(svc.poll_step().await.as_secs());
+        waits.push(svc.poll_step(app).await.as_secs());
     }
     assert_eq!(waits, [5, 10, 20, 40, 80, 160, 300, 300, 300]);
-    let status = svc.status().await.unwrap();
+    let status = app_status(svc, app).await;
     assert_eq!(status.state, ChatState::TemporaryFailure);
     assert!(status.state_since.is_some() && !status.connected);
     assert_eq!(
@@ -130,8 +136,8 @@ pub(super) async fn scenario_temporary_backs_off_and_logs_once(
     assert_eq!(count(&logs.text(), crate::log_text!(ChatStillFailing)), 0);
 
     faults.fail_all(None);
-    assert_eq!(svc.poll_step().await, Duration::ZERO);
-    let status = svc.status().await.unwrap();
+    assert_eq!(svc.poll_step(app).await, Duration::ZERO);
+    let status = app_status(svc, app).await;
     assert_eq!((status.state, status.state_since), (ChatState::Ok, None));
     assert!(status.connected);
     assert_eq!(count(&logs.text(), crate::log_text!(ChatRecovered)), 1);
@@ -140,11 +146,11 @@ pub(super) async fn scenario_temporary_backs_off_and_logs_once(
     faults.fail_all(Some(ErrorKind::Temporary {
         retry_after: Some(Duration::from_secs(42)),
     }));
-    assert_eq!(svc.poll_step().await.as_secs(), 42);
+    assert_eq!(svc.poll_step(app).await.as_secs(), 42);
     faults.fail_all(None);
-    svc.poll_step().await;
+    svc.poll_step(app).await;
     faults.fail_all(Some(TEMP));
-    assert_eq!(svc.poll_step().await.as_secs(), 5);
+    assert_eq!(svc.poll_step(app).await.as_secs(), 5);
     faults.fail_all(None);
 }
 
@@ -152,16 +158,17 @@ pub(super) async fn scenario_temporary_backs_off_and_logs_once(
 /// 对方再发消息即清除；别的收件人不受影响。
 pub(super) async fn scenario_unreachable_admin_is_flagged_and_cleared(
     svc: &ChatService,
+    app: ChatApp,
     db: &Db,
     faults: &dyn FaultInjector,
 ) {
-    pair_admin(svc, "1").await;
-    pair_admin(svc, "2").await;
+    pair_admin(svc, app, "1").await;
+    pair_admin(svc, app, "2").await;
     faults.block_chat("1", true);
     queue_notification(svc, db, "Alice").await;
     svc.deliver_due().await;
 
-    let status = svc.status().await.unwrap();
+    let status = app_status(svc, app).await;
     assert_eq!(status.admins.len(), 2, "不解除配对");
     let flags: Vec<(String, bool)> = status
         .admins
@@ -184,8 +191,8 @@ pub(super) async fn scenario_unreachable_admin_is_flagged_and_cleared(
 
     // 对方再给机器人发消息：标记自动清除，积压的消息得以送出。
     faults.block_chat("1", false);
-    svc.handle_update(cmd("1", "help", "")).await;
-    assert!(!svc.status().await.unwrap().admins[0].unreachable);
+    svc.handle_update(app, cmd("1", "help", "")).await;
+    assert!(!app_status(svc, app).await.admins[0].unreachable);
     svc.deliver_due().await;
     assert_eq!(
         outbox(db).await,
@@ -196,39 +203,40 @@ pub(super) async fn scenario_unreachable_admin_is_flagged_and_cleared(
 /// 成员的聊天不可达：只出现标记，绑定与「新设备需批准」原样保留（审批仍然 fail-closed）。
 pub(super) async fn scenario_unreachable_member_keeps_link_and_approval(
     svc: &ChatService,
+    app: ChatApp,
     db: &Db,
     faults: &dyn FaultInjector,
 ) {
     let alice = active_user(db, "Alice", "alice@gmail.com").await;
     let bob = active_user(db, "Bob", "bob@gmail.com").await;
     for (user, chat) in [(&alice, "55"), (&bob, "66")] {
-        let code = svc.create_member_link(&user.id).await.unwrap().code;
-        svc.handle_update(cmd(chat, "start", &code)).await;
+        let code = svc.create_member_link(&user.id, app).await.unwrap().code;
+        svc.handle_update(app, cmd(chat, "start", &code)).await;
         svc.set_approve_new_devices(&user.id, true).await.unwrap();
     }
     faults.block_chat("55", true);
 
     let err = svc
-        .provider_send("55", &Message::text("hello"))
+        .provider_send(app, "55", &Message::text("hello"))
         .await
         .unwrap_err();
     assert_eq!(err.kind, ErrorKind::RecipientUnreachable);
     // 标记后再发不会打到提供方。
     let calls = faults.calls();
     assert!(
-        svc.provider_send("55", &Message::text("again"))
+        svc.provider_send(app, "55", &Message::text("again"))
             .await
             .is_err()
     );
     assert_eq!(faults.calls(), calls);
 
-    let a = svc.member_status(&alice.id).await.unwrap();
+    let a = member_app(svc, &alice.id, app).await;
     assert!(a.linked && a.unreachable);
-    let b = svc.member_status(&bob.id).await.unwrap();
+    let b = member_app(svc, &bob.id, app).await;
     assert!(b.linked && !b.unreachable, "别的账户不受影响");
     let links = svc.chat_links().await.unwrap();
-    assert_eq!(links.get(&alice.id), Some(&true));
-    assert_eq!(links.get(&bob.id), Some(&false));
+    assert!(links[&alice.id][0].unreachable);
+    assert!(!links[&bob.id][0].unreachable);
     let (approve,): (i64,) = sqlx::query_as("SELECT approve_new_devices FROM users WHERE id = ?")
         .bind(&alice.id)
         .fetch_one(db)
@@ -239,10 +247,10 @@ pub(super) async fn scenario_unreachable_member_keeps_link_and_approval(
 
     // 她再给机器人发消息：恢复。
     faults.block_chat("55", false);
-    svc.handle_update(cmd("55", "help", "")).await;
-    assert!(!svc.member_status(&alice.id).await.unwrap().unreachable);
+    svc.handle_update(app, cmd("55", "help", "")).await;
+    assert!(!member_app(svc, &alice.id, app).await.unreachable);
     assert!(
-        svc.provider_send("55", &Message::text("back"))
+        svc.provider_send(app, "55", &Message::text("back"))
             .await
             .is_ok()
     );
@@ -251,29 +259,29 @@ pub(super) async fn scenario_unreachable_member_keeps_link_and_approval(
 #[tokio::test]
 async fn fake_credentials_rejected() {
     let h = harness().await;
-    scenario_credentials_rejected(&h.svc, &h.db, &*h.fake).await;
+    scenario_credentials_rejected(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
 }
 
 #[tokio::test]
 async fn fake_credentials_rejected_on_send_pauses_outbox() {
     let h = harness().await;
-    scenario_credentials_rejected_on_send_pauses_outbox(&h.svc, &h.db, &*h.fake).await;
+    scenario_credentials_rejected_on_send_pauses_outbox(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
 }
 
 #[tokio::test]
 async fn fake_temporary_backs_off_and_logs_once() {
     let h = harness().await;
-    scenario_temporary_backs_off_and_logs_once(&h.svc, &*h.fake).await;
+    scenario_temporary_backs_off_and_logs_once(&h.svc, ChatApp::Telegram, &*h.fake).await;
 }
 
 #[tokio::test]
 async fn fake_unreachable_admin_is_flagged_and_cleared() {
     let h = harness().await;
-    scenario_unreachable_admin_is_flagged_and_cleared(&h.svc, &h.db, &*h.fake).await;
+    scenario_unreachable_admin_is_flagged_and_cleared(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
 }
 
 #[tokio::test]
 async fn fake_unreachable_member_keeps_link_and_approval() {
     let h = harness().await;
-    scenario_unreachable_member_keeps_link_and_approval(&h.svc, &h.db, &*h.fake).await;
+    scenario_unreachable_member_keeps_link_and_approval(&h.svc, ChatApp::Telegram, &h.db, &*h.fake).await;
 }
