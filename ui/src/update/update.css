@@ -183,12 +183,25 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 @media (pointer: coarse) { .au-rg-row { min-height: 60px; } }
 
 .au-chat-app { display: grid; gap: 12px; margin-bottom: 20px; }
+.au-chat .au-gl { min-height: 0; }
+.au-chat-app > .au-gl { margin-bottom: -12px; }
 .au-chat-app .au-chat-id h3 { margin: 0; font-size: 17px; font-weight: 600; }
 .au-chat-app > .hint, .au-chat > .hint { padding: 0 16px; }
-.chat-tile { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.chat-tile { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.au-chat-head > .chat-tile, .au-link-row > .chat-tile { align-self: flex-start; }
+.chat-tile.gray { background: #7d8490; }
+.au-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-chat-act { display: flex; align-items: center; gap: 8px; flex: none; }
+.au-chat-head, .au-link-row { align-items: flex-start; flex-wrap: nowrap; }
+.au-chat-head > .au-chat-act, .au-link-row > .au-chat-act { align-self: center; }
+@media (max-width: 699px) {
+  .au-chat-head, .au-link-row { flex-wrap: wrap; row-gap: 8px; }
+  .au-chat-head > .au-chat-id, .au-link-row > .au-chat-id { flex: 1 1 0; }
+  .au-chat-head > .au-chat-act, .au-link-row > .au-chat-act { flex: 1 1 100%; justify-content: flex-start; padding-inline-start: 46px; }
+}
 .au-note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Chat Apps group (R-068): one block per app, the quota card and the pairing dialog */
-.au-chat-id { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.au-chat-id { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: break-word; }
 .au-pair { justify-content: flex-start; min-height: 44px; height: auto; text-align: start; }
 .au-pair > span { display: grid; }
 .au-quota { display: grid; gap: 12px; background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 16px; margin-block: 12px; }

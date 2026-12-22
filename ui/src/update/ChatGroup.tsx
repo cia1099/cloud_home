@@ -4,7 +4,7 @@ import type { ChatApp } from '../api/chat'
 import { errorKey } from '../api/errors'
 import { appName } from '../chat/model'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { useToast } from '../toast/useToast'
 import { PairDialog } from './PairDialog'
@@ -86,6 +86,15 @@ export function ChatGroup({ password, accounts, onRemoveLink }: { password: stri
   )
 }
 
+/** The rounded icon tile of a list row (blue for the app, grey for the rest). */
+function Tile({ icon, accent = false }: { icon: IconName; accent?: boolean }) {
+  return (
+    <span className={accent ? 'chat-tile' : 'chat-tile gray'} aria-hidden="true">
+      <Icon name={icon} size={20} />
+    </span>
+  )
+}
+
 /** One chat app with its own health: a paused or off app never hides the others. */
 function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app: AdminChatApp; total: number; password: string; checking: boolean; onCheck: () => void; onChanged: (chat: AdminChat) => void }) {
   const { t, tn, date, locale } = useI18n()
@@ -101,8 +110,8 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
   const since = app.state_since ? date(app.state_since) : ''
   const agent = app.bot_username ? t(line ? 'ad.chat_agent_line' : 'ad.chat_agent_tg', { id: `@${app.bot_username}` }) : null
   const names = new Intl.ListFormat(locale, { type: 'conjunction' }).format(app.unreachable_members)
-  const checkButton = (
-    <button type="button" className="btn text" disabled={checking} onClick={onCheck}>
+  const checkButton = (cls: string) => (
+    <button type="button" className={`btn ${cls}`} disabled={checking} onClick={onCheck}>
       {checking && <Icon name="spinner" size={16} className="spin" />}
       {t('ad.chat_check')}
     </button>
@@ -122,11 +131,11 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
             <b>{t(line ? 'ad.chat_rej_t_line' : 'ad.chat_rej_t')}</b>
             <span>{t(line ? 'ad.chat_rej_x_line' : 'ad.chat_rej_x')}</span>
             <span className="au-note-actions">
-              <a className="btn text" href={guideUrl(app.app)} target="_blank" rel="noopener noreferrer" aria-label={`${t('ad.help')} (${t('ho.ext')})`}>
+              <a className="btn primary" href={guideUrl(app.app)} target="_blank" rel="noopener noreferrer" aria-label={`${t('ad.help')} (${t('ho.ext')})`}>
                 <Icon name="external" size={16} />
                 {t('ad.help')}
               </a>
-              {checkButton}
+              {checkButton('plain')}
             </span>
           </span>
         </p>
@@ -138,30 +147,32 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
         </p>
       )}
       <div className="cell-list">
-        <div className="cell">
-          <span className="chat-tile" aria-hidden="true">
-            <Icon name="chat" size={22} />
-          </span>
+        <div className="cell au-chat-head">
+          <Tile icon="chat" accent />
           <span className="au-chat-id">
             <h3 id={id} className="lbl">
               {name}
             </h3>
-            {agent && <span className="hint">{agent}</span>}
+            {agent && <span className="hint au-ellipsis">{agent}</span>}
             {app.enabled && <span className="hint">{app.last_checked_at ? t('ad.chat_checked', { time: date(app.last_checked_at) }) : t('ad.chat_never_checked')}</span>}
           </span>
-          <span className={!app.enabled ? 'chip' : rejected ? 'chip err' : 'chip ok'}>
-            <Icon name={!app.enabled ? 'minus' : rejected ? 'alert' : 'check'} size={12} />
-            {t(!app.enabled ? 'ap.chip_off' : rejected ? 'ad.chat_paused' : 'ad.chat_ok')}
+          <span className="au-chat-act">
+            <span className={!app.enabled ? 'chip' : rejected ? 'chip err' : 'chip ok'}>
+              <Icon name={!app.enabled ? 'minus' : rejected ? 'alert' : 'check'} size={12} />
+              {t(!app.enabled ? 'ap.chip_off' : rejected ? 'ad.chat_paused' : 'ad.chat_ok')}
+            </span>
+            {app.enabled && !rejected && checkButton('text')}
           </span>
-          {app.enabled && !rejected && checkButton}
         </div>
         {app.enabled && (
           <>
             <div className="cell">
-              <span className="lbl">{t('ad.chat_members')}</span>
+              <Tile icon="users" />
+              <span className="au-chat-id lbl">{t('ad.chat_members')}</span>
               <span className="num">{t('ad.chat_members_v', { n: app.members_connected, m: total })}</span>
             </div>
             <div className="cell">
+              <Tile icon="alert" />
               <span className="au-chat-id">
                 <span className="lbl">{t('ad.chat_unreach_members')}</span>
                 {app.unreachable_members.length > 0 && <span className="hint">{names}</span>}
@@ -187,11 +198,12 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
       {app.enabled && (
         <>
           <div className="au-gl">
-            <h4 className="group-label">{t('ad.chat_admins')}</h4>
+            <h4 className="group-label">{t('ad.chat_admins', { app: name })}</h4>
           </div>
           <ul className="cell-list">
             {app.admins.map((admin) => (
               <li key={admin.id} className="cell">
+                <Tile icon="users" />
                 <span className="au-chat-id">
                   <span className="lbl">{admin.label}</span>
                   {admin.masked_name !== admin.label && <span className="hint">{admin.masked_name}</span>}
@@ -209,7 +221,7 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
             ))}
             <li className="cell">
               <button type="button" className="btn text au-pair" aria-label={`${t('ad.chat_pair')} (${name})`} onClick={() => setPairing(true)}>
-                <Icon name="plus" size={18} />
+                <Tile icon="plus" accent />
                 <span>
                   {t('ad.chat_pair')}
                   <span className="hint">{t('ad.chat_pair_s')}</span>
@@ -266,11 +278,13 @@ function ChatLinks({ accounts, apps, onRemove }: { accounts: readonly AdminAccou
             .map((row) => {
               const name = appName(row.app)
               return (
-                <li key={`${account.id}-${row.app}`} className="cell">
+                <li key={`${account.id}-${row.app}`} className="cell au-link-row">
+                  <Tile icon="chat" accent />
                   <span className="au-chat-id">
                     <span className="lbl">{account.username}</span>
                     <span className="hint">{name}</span>
                   </span>
+                  <span className="au-chat-act">
                   {!row.enabled ? (
                     <span className="chip">
                       <Icon name="minus" size={12} />
@@ -285,6 +299,7 @@ function ChatLinks({ accounts, apps, onRemove }: { accounts: readonly AdminAccou
                   <button type="button" className="btn text" aria-label={`${t('admin.acct.unlink')}: ${account.username} (${name})`} onClick={() => onRemove(account, row.app)}>
                     {t('admin.acct.unlink')}
                   </button>
+                  </span>
                 </li>
               )
             }),

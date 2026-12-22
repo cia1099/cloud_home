@@ -38,21 +38,26 @@
 .chat-kv .ibtn { width: 44px; height: 44px; }
 .chat-private { display: flex; gap: 6px; align-items: center; padding: 0 16px; }
 
-.chat-linked { justify-content: flex-start; flex-wrap: nowrap; min-height: 72px; }
-.chat-linked .mark { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.chat-linked { justify-content: flex-start; align-items: flex-start; flex-wrap: nowrap; min-height: 72px; padding-block: 14px; }
+.chat-linked .mark { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; flex: none; }
+.chat-app .cell::before { display: none; }
+.chat-act { display: flex; align-items: center; gap: 10px; flex: none; align-self: center; }
 .mark.acc { background: var(--accent); color: #fff; }
 .chat-who h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.chat-app-line { min-height: 0; padding-block: 10px; }
-.chat-app-line .hint { overflow-wrap: anywhere; }
-.chat-app-act { justify-content: flex-start; }
-.chat-who { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.chat-who .lbl { overflow-wrap: anywhere; }
-.chat-benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.chat-app-note { margin: 0; padding: 0 16px 14px 70px; overflow-wrap: break-word; }
+.chat-who { display: grid; gap: 2px; min-width: 0; flex: 1; align-self: stretch; align-content: center; }
+.chat-who .lbl { overflow-wrap: break-word; }
+.chat-who .hint { overflow-wrap: break-word; }
+.chat-benefits { list-style: none; margin: 0; padding: 16px; display: grid; gap: 10px; background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); }
 .chat-benefits li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; overflow-wrap: anywhere; }
 .chat-benefits svg { color: var(--ok); margin-top: 2px; flex: none; }
 
 @media (max-width: 699px) {
-  .chat-app-act .btn { width: 100%; min-height: 44px; }
+  .chat-linked { flex-wrap: wrap; row-gap: 12px; }
+  .chat-who { flex: 1 1 0; }
+  .chat-act { flex: 1 1 100%; align-self: auto; justify-content: space-between; padding-inline-start: 52px; }
+  .chat-act .btn { min-height: 44px; }
+  .chat-app-note { padding-inline-start: 16px; }
   .chat-pair { grid-template-columns: 1fr; }
   .chat-kv .cell { grid-template-columns: minmax(0, 1fr) auto; }
   .chat-kv .k { grid-column: 1 / -1; }
