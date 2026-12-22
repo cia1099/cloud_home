@@ -4,7 +4,7 @@ Cloud Home reads its settings from environment variables. It also loads a `.env`
 
 [`.env.example`](https://github.com/cia1099/cloud_home/blob/main/.env.example) in the repository is a template. Every key below is read by `src/config.rs`, `src/main.rs`, `src/drive/select.rs` (`DEV_DRIVE_PATH`), `src/logging.rs` (`RUST_LOG`) or `src/maps.rs` (`MAPS_*`).
 
-**Secrets.** `JWT_SECRET`, `ADMIN_PASSWORD` and `CHAT_BOT_TOKEN` are secrets. Keep them in `.env` (the installer makes it readable by the service user only), never in a repository, a chat or a log.
+**Secrets.** `JWT_SECRET`, `ADMIN_PASSWORD`, `CHAT_TELEGRAM_BOT_TOKEN`, `CHAT_LINE_CHANNEL_ACCESS_TOKEN` and `CHAT_LINE_RELAY_KEY` are secrets. Keep them in `.env` (the installer makes it readable by the service user only), never in a repository, a chat or a log.
 
 ## Server and storage
 
@@ -114,15 +114,21 @@ Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter appends to what
 
 ## Chat approvals
 
-See [Chat approvals with Telegram](Chat-approvals-with-Telegram) for the full setup, and [LINE](Setup-LINE) for the LINE variant (a box uses one chat app, Telegram or LINE).
+Every chat app runs at the same time: an app is on when its keys are set, and both Telegram and LINE can be set at once. There is no provider switch (`CHAT_PROVIDER` is no longer read). See [Chat approvals with Telegram](Chat-approvals-with-Telegram) and [Setup: Telegram](Setup-Telegram), and [Setup: LINE](Setup-LINE).
+
+**Breaking:** on update, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` (or to `CHAT_LINE_CHANNEL_ACCESS_TOKEN` on a LINE box) and delete `CHAT_PROVIDER`. Until you do, chat stays off (links are kept):
+
+```sh
+sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_TELEGRAM_BOT_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env
+```
 
 | Key | Default | Meaning |
 |---|---|---|
-| `CHAT_PROVIDER` | `none` | `none`, `telegram` or `line`. |
-| `CHAT_BOT_TOKEN` | empty | Telegram bot token from @BotFather, or the LINE long-lived channel access token. Required when the provider is `telegram` or `line`; the program refuses to start without it. |
-| `CHAT_LINE_RELAY_URL` | empty | Only with `line`: the address of your LINE relay, `https://line.<your-domain>`. Required for `line`. |
-| `CHAT_LINE_RELAY_KEY` | empty | Only with `line`: the same value as the relay's `BOX_KEY`. A secret; required for `line`. |
-| `CHAT_LANGUAGE` | `en` | Language of the bot's messages: `en`, `zh-Hans` or `zh-Hant`. |
+| `CHAT_TELEGRAM_BOT_TOKEN` | empty | Telegram bot token from @BotFather. Telegram is on when it is set. |
+| `CHAT_LINE_CHANNEL_ACCESS_TOKEN` | empty | LINE long-lived channel access token. LINE is on when this and the next two are all set. |
+| `CHAT_LINE_RELAY_URL` | empty | The address of your LINE relay, `https://line.<your-domain>`. |
+| `CHAT_LINE_RELAY_KEY` | empty | The same value as the relay's `BOX_KEY`. A secret. All three `CHAT_LINE_*` keys or none: a partial set stops the program at start and names the missing keys. |
+| `CHAT_LANGUAGE` | `en` | Language of the messages sent to every chat app: `en`, `zh-Hans` or `zh-Hant`. |
 | `CHAT_MASK_IDENTIFIERS` | `true` | Send emails and phone numbers to the chat masked (`a***@gmail.com`). `false` sends them in full. |
 | `CHAT_ALERT_UPDATE` | `true` | Alert when a new version is available, with an Install now button. |
 | `CHAT_ALERT_DRIVE` | `true` | Alert when the data drive is unplugged or plugged back in. |

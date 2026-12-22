@@ -7,11 +7,7 @@ import { GUIDES } from './setup/guides/index.ts';
 import { setupIndex, setupPage } from './setup/render.ts';
 import { shell, type Bundle } from './render/layout.ts';
 import { loadSite } from './site.ts';
-import { OUT_DIR, readJson, REPORTS_DIR, warnings } from './util.ts';
-
-/** Same patterns as scripts/deploy_report.sh, plus e-mail addresses: nothing here may ever be published. */
-const FORBIDDEN =
-  /SITE_TOKEN|JWT_SECRET|ADMIN_PASSWORD|MINISIGN_SECRET|CHAT_BOT_TOKEN|chat\.env|[0-9]{8,10}:[A-Za-z0-9_-]{35}|BEGIN ([A-Z]+ )?PRIVATE KEY|\/Users\/|cia1099@|\.ssh\/|manager\.env|[\w.+-]+@[\w-]+\.[a-z]{2,}/;
+import { FORBIDDEN, OUT_DIR, readJson, REPORTS_DIR, warnings } from './util.ts';
 
 function readBundle(): Bundle {
   const manifest = readJson(join(OUT_DIR, '.vite/manifest.json')) as Record<string, { file: string; css?: string[]; isEntry?: boolean }>;

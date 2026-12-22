@@ -2,6 +2,8 @@
 
 Instead of running commands, you can approve new accounts from Telegram. The bot only makes **outgoing** HTTPS connections (it polls Telegram), so you open no port and need no public address for it.
 
+Telegram is one of the chat apps a box can run. Every app you configure runs at the same time (Telegram and [LINE](Setup-LINE) can both be on), and an app is on when its keys are set; there is no provider switch. This page is about Telegram.
+
 ## Set it up
 
 Creating the bot, putting its token on the box and pairing yourself as an administrator with `/pair <code>` are step by step on [Setup: Telegram](Setup-Telegram). Once you are paired, register a test account: you receive a message with **Approve** and **Deny** buttons.
@@ -25,7 +27,7 @@ Anyone else who writes to the bot gets no answer at all; the attempt is only rec
 
 ## Alerts
 
-Paired administrators also get alerts: a new version is available (with an **Install now** button), the data drive was unplugged or plugged back in, free space is low, repeated wrong administrator passwords. Each kind has its own switch (`CHAT_ALERT_*`, see [Configuration](Configuration)) and is rate limited so a problem cannot flood your phone.
+Paired administrators also get alerts, in every app they are paired in: a new version is available (with an **Install now** button), the data drive was unplugged or plugged back in, free space is low, repeated wrong administrator passwords. Each kind has its own switch (`CHAT_ALERT_*`, see [Configuration](Configuration)) and is rate limited so a problem cannot flood your phone.
 
 ## What is sent to Telegram
 
@@ -33,7 +35,9 @@ Only to paired administrators: the applicant's display name, the email or phone 
 
 ## Linking a member's own chat
 
-Any signed-in member can connect their own Telegram chat to their account. The app asks the box for a one-time link code (`POST /me/chat/link`) and shows it as a `https://t.me/<bot>?start=<code>` link or QR code; opening it sends `/start <code>` to the bot. The code has 8 characters, works once and expires in 10 minutes. Only a **private chat** with the bot counts (a code posted in a group is ignored), each account links one chat, and a chat already linked to an account cannot be linked to another. A wrong, expired or used code gets a short refusal; repeated wrong codes are rate limited like pairing. Linking gives **no administrator rights**: a linked member still cannot use any of the commands above. A member can check the state (`GET /me/chat`) and disconnect (`DELETE /me/chat`) at any time.
+Any signed-in member can connect their own Telegram chat to their account. The app asks the box for a one-time link code for Telegram and shows it as a `https://t.me/<bot>?start=<code>` link or QR code; opening it sends `/start <code>` to the bot. The code has 8 characters, works once and expires in 10 minutes. Only a **private chat** with the bot counts (a code posted in a group is ignored), each account links one chat per app (Telegram and LINE can both be linked), and a chat already linked to an account cannot be linked to another. A wrong, expired or used code gets a short refusal; repeated wrong codes are rate limited like pairing. Linking gives **no administrator rights**: a linked member still cannot use any of the commands above. A member can see each app's state and disconnect each app separately in Settings at any time (the endpoints are in the OpenAPI document at `/docs`).
+
+**Several chats at once.** Every message for a person (sign-in approvals with their code, password reset links, reminders, alerts) goes to every chat they linked. When a message asks for an answer, the first answer wins and the other chat's copy is updated to say it was already handled. Removing an app's keys turns that app off but keeps the links; they work again when the keys come back.
 
 ## Forgot password
 
@@ -54,7 +58,7 @@ Registrations still arrive and wait for approval; the messages are queued and se
 ## Checking and unpairing
 
 ```sh
-# provider, connection state, paired administrators
+# each chat app (Telegram, LINE): on or off, connection state, paired administrators
 curl http://127.0.0.1:8080/api/v1/admin/chat -H "X-Admin-Password: $ADMIN_PASSWORD"
 # unpair one administrator at once
 curl -X DELETE http://127.0.0.1:8080/api/v1/admin/chat/admins/<id> -H "X-Admin-Password: $ADMIN_PASSWORD"
@@ -62,11 +66,17 @@ curl -X DELETE http://127.0.0.1:8080/api/v1/admin/chat/admins/<id> -H "X-Admin-P
 
 ## Changing the bot token
 
-If the token leaks or you want a new one: in @BotFather send `/revoke` for the bot, put the new token in `CHAT_BOT_TOKEN`, restart. Paired administrators stay paired.
+If the token leaks or you want a new one: in @BotFather send `/revoke` for the bot, put the new token in `CHAT_TELEGRAM_BOT_TOKEN`, restart. Paired administrators stay paired.
+
+**Breaking:** if you set Telegram up with an older version, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER` after updating, then restart (until you do, chat stays off; links are kept):
+
+```sh
+sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_TELEGRAM_BOT_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env
+```
 
 ## When messages stop arriving
 
-- **The token was rejected** (revoked or mistyped): the box pauses the chat quietly, the Administration page says so, and the log says "Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes" (check with `journalctl -u cloud_home | grep "rejected the bot credentials"`). Get a new token from @BotFather (`/revoke`), put it in `CHAT_BOT_TOKEN` in `/opt/cloud_home/.env` and restart: the box reads `.env` only at startup, so the restart is what loads the new token. Until then it re-checks the current token every 15 minutes, which helps only if that same token works again (the log then says "Chat bot credentials accepted again, resuming"). Nobody is unlinked.
+- **The token was rejected** (revoked or mistyped): the box pauses Telegram only, quietly (LINE keeps working), the Administration page says so under Telegram, and the log says "Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes" (check with `journalctl -u cloud_home | grep "rejected the bot credentials"`). Get a new token from @BotFather (`/revoke`), put it in `CHAT_TELEGRAM_BOT_TOKEN` in `/opt/cloud_home/.env` and restart: the box reads `.env` only at startup, so the restart is what loads the new token. Until then it re-checks the current token every 15 minutes, which helps only if that same token works again (the log then says "Chat bot credentials accepted again, resuming"). Nobody is unlinked.
 - **Telegram cannot be reached** (no internet, an outage): the Administration page says so; the box retries with backoff and recovers by itself.
 - **One person's chat is unreachable** (they blocked or deleted the bot): nothing is sent to them, and they are marked "Chat unreachable" in the Administration page and (for themselves) in Settings; the log says "Chat recipient unreachable: no longer sending to them until they message the bot again". They open the bot and press Start (or send any message) and it clears by itself. The link is not removed and *Approve new devices* stays on, so new-device sign-ins still wait for approval.
 
