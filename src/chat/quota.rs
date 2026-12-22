@@ -423,7 +423,7 @@ mod tests {
     #[test]
     fn a_new_month_starts_from_zero_even_before_the_next_reading() {
         let mut t = Tracker::default();
-        t.record_reading(reading(Some(200), 190), at("2026-12-31T10:00:00Z"));
+        t.record_reading(reading(Some(200), 190), at("2026-12-31T13:30:00Z"));
         assert!(t.optional_paused(at("2026-12-31T14:00:00Z")));
         let later = at("2026-12-31T15:30:00Z"); // 日本时间 1 月 1 日 00:30
         assert_eq!(t.status(later).used, Some(0));
