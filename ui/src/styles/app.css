@@ -5,7 +5,7 @@
   --bg: #fbfbfd; --bg-alt: #f5f5f7; --surface: #ffffff; --surface-2: #f5f5f7; --surface-3: #ececf0;
   --text: #1d1d1f; --text-2: #6e6e73; --text-3: #86868b; --ph: #636366;
   --line: rgba(0,0,0,.09); --line-strong: #d2d2d7;
-  --glass: rgba(251,251,253,.72); --glass-pop: rgba(255,255,255,.88); --glass-side: rgba(245,245,247,.78); --track: #e8e8ed;
+  --glass: rgba(251,251,253,.72); --glass-pop: rgba(255,255,255,.88); --glass-side: rgba(245,245,247,.78); --track: #e8e8ed; --meter-track: #d1d1d6; --meter-edge: #8e8e93;
   --accent: #0066cc; --accent-fill: #0071e3; --btn-fill: #0071e3; --accent-tint: rgba(0,113,227,.10); --accent-tint-2: rgba(0,113,227,.16); --focus: #0071e3; --mq-fill: rgba(0,113,227,.12); --mq-line: #0071e3;
   --ok: #1b7339; --ok-bg: #e0f3e6; --warn: #8a4b00; --warn-bg: #fff3df; --warn-dot: #e08a00; --err: #bf2f1a; --err-bg: #fce8e4; --err-fill: #d93a22;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
@@ -32,7 +32,7 @@
   --bg: #000; --bg-alt: #0b0b0d; --surface: #1c1c1e; --surface-2: #2c2c2e; --surface-3: #3a3a3c;
   --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --ph: #a1a1a6;
   --line: rgba(255,255,255,.12); --line-strong: #48484a;
-  --glass: rgba(28,28,30,.72); --glass-pop: rgba(44,44,46,.9); --glass-side: rgba(28,28,30,.78); --track: #2c2c2e;
+  --glass: rgba(28,28,30,.72); --glass-pop: rgba(44,44,46,.9); --glass-side: rgba(28,28,30,.78); --track: #2c2c2e; --meter-track: #48484a; --meter-edge: #8e8e93;
   --accent: #2997ff; --accent-fill: #0a84ff; --btn-fill: #0071e3; --accent-tint: rgba(41,151,255,.16); --accent-tint-2: rgba(41,151,255,.24); --focus: #64b5ff; --mq-fill: rgba(10,132,255,.20); --mq-line: #0a84ff;
   --ok: #4cd77a; --ok-bg: #203d28; --warn: #ffc971; --warn-bg: #33260f; --warn-dot: #ff9f0a; --err: #ff8a7a; --err-bg: #452323; --err-fill: #ff453a;
   --folder: #4a9bff; --folder-2: #7cb8ff; --scrim: rgba(0,0,0,.55);
@@ -606,7 +606,10 @@ a.cell { color: var(--text); }
 .fc-note { font-size: 12px; color: var(--text-2); margin-top: 6px; }
 @media (forced-colors: active) { .fcb[aria-checked=true] .fcs { outline: 3px solid Highlight; } }
 .dialog.sheet { width: min(560px, 100%); max-width: none; margin: auto auto 0; border-radius: 22px 22px 0 0; padding: 20px 0 calc(20px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+.dialog.sheet::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--surface-3); justify-self: center; margin-bottom: 4px; }
 .dialog.sheet h2 { padding: 0 20px; font-size: 17px; }
+.dialog.sheet > .au-pair-body { padding-inline: 20px; }
+.dialog.sheet .au-pair-body .row-end .btn { flex: 1 1 100%; height: 50px; }
 .dialog.sheet > .btn { margin: 8px 20px 0; width: calc(100% - 40px); height: 50px; }
 .dialog.sheet > .fc-note { margin: 0 20px; }
 .dialog.sheet > .dialog-form { padding-inline: 20px; }

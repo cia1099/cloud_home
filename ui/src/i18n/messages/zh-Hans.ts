@@ -874,7 +874,7 @@ export const zhHans: Messages = {
   'chat.line_added': '已添加好友',
   'chat.line_with': '与 {bot} 的聊天',
   'chat.line_inuse_t': '该聊天已连接到另一个账户',
-  'chat.line_inuse_x': '一个 LINE 账号只能属于一个 Cloud Home 账户。请换一个 LINE 账号，或先在另一个账户中断开连接。',
+  'chat.line_inuse_x': '一个 LINE 账户只能属于一个 Cloud Home 账户。请换一个 LINE 账户，或先在另一个账户中断开连接。',
   'error.CHAT_NOT_CONFIGURED': '此 Cloud Home 尚未设置聊天功能。',
   'error.CHAT_ALREADY_LINKED': '此账户已连接聊天。',
   'error.CHAT_UNAVAILABLE': '暂时无法连接聊天服务，请稍后再试。',
