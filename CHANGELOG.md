@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   heads-up a month; at 90 percent (180) the daily reminder and the new-sign-in alert pause so the last messages are kept
   for approval requests and reset links. The two percentages are constants in `src/chat/quota.rs`. New
   `POST /admin/chat/check` ("Check Now") re-checks the credentials and the quota at once. `POST /admin/chat/pairing` also
-  returns `bot_username`, `friend_link` and a prefilled `link` for the pairing dialog. `GET /me/chat` also returns
-  `bot_username`, `agent_name`, `state` (so a member sees "chat paused" when the token is rejected) and `stage`
+  returns `bot_username`, `friend_link` and a prefilled `link` for the pairing dialog. Each app in `GET /me/chat` also
+  returns `bot_username`, `agent_name`, `state` (so a member sees "chat paused" when the token is rejected) and `stage`
   (`awaiting_friend`, `awaiting_code`, `chat_in_use`). A LINE unfollow or block now marks that person unreachable (R-119)
   and a new friend or a message clears it. Migration `..027` adds two progress columns to the member link codes.
 - **LINE relay (R-068).** `relay/line/` is the small Cloudflare Worker + D1 database that receives LINE's webhook
@@ -26,15 +26,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   them with its cursor (or 24 hours pass) and serves the box's long poll. You deploy it once on your own Cloudflare
   account (free plans; steps in `relay/line/README.md`); the channel secret and box key live only in Worker secrets.
   Its tests run locally with `bun run test` and share an event fixture with the box's Rust tests.
-- **LINE as a chat provider, backend first (R-068).** `CHAT_PROVIDER=line` makes LINE the box's one chat app (Telegram is
-  unchanged; there is no fan-out). The box polls a small relay outbound for LINE events (the relay contract is in
-  `spec/admin_chat.md`) and sends straight to the LINE Messaging API: pairing with `/pair`,
-  member links (add the account, then send the code as a message), Approve / Reject buttons, reminders, alerts and reset
-  links all work through the same chat core. LINE cannot edit a sent message, so after a decision the box sends a
-  follow-up instead. A rejected channel access token or relay key is "credentials rejected" and a blocked or unfriended
-  person is "unreachable" (R-119). New keys: `CHAT_LINE_RELAY_URL`, `CHAT_LINE_RELAY_KEY` (`CHAT_BOT_TOKEN` carries the
-  LINE channel access token). API additions: `POST /me/chat/link` gets `provider` and `friend_link`, `GET /me/chat`
-  gets `provider`. The monthly message quota and the page fields are in the next entry.
+- **LINE as a chat app, backend first (R-068).** LINE runs next to Telegram: every chat app whose keys are set runs at
+  the same time. The box polls a small relay outbound for LINE events (the relay contract is in `spec/admin_chat.md`) and
+  sends straight to the LINE Messaging API: pairing with `/pair`, member links (add the account, then send the code as a
+  message), Approve / Reject buttons, reminders, alerts and reset links all work through the same chat core. LINE cannot
+  edit a sent message, so after a decision the box sends a follow-up instead. A rejected channel access token or relay
+  key is "credentials rejected" and a blocked or unfriended person is "unreachable" (R-119). The monthly message quota
+  and the page fields are in the next entry.
+- **Every configured chat app runs at once (R-068).** Telegram and LINE no longer exclude each other. Each app has its own
+  polling loop, health, credentials state and quota: an app with rejected credentials or in backoff never pauses the
+  other app's polling or delivery queue. An account can link one chat per app and an administrator can pair from each
+  app; pairing codes and link codes belong to the app they were issued for (a code typed in Telegram only links
+  Telegram). Every message for an account (new-device alerts, Approve / Decline requests with the 4-digit code,
+  login-method notices, password-reset links, reminders) goes to every chat it has linked, and admin notices
+  (registrations, alerts, the quota heads-up) go to every paired administrator on every app. A button answered in one
+  chat wins once (the buttons share one single-use token); the copies in the other chats are updated to show the
+  outcome and where it was answered ("Answered in LINE · 2026-12-22 14:05 UTC"; on LINE as a follow-up message, which
+  counts as a LINE push), and a late tap on an old button gets "no longer valid". Chats marked unreachable are skipped.
+  Approve New Devices stays on while the account has any link; when every link is unreachable the member status says so
+  (`all_unreachable`). Unlinking one app keeps the others. Removing an app's keys turns it off: its pairings and links
+  stay in the database but nothing is sent to them and the status says the app is off. The LINE quota pause of reminders
+  and sign-in alerts is per app (Telegram keeps sending). Migration `..028` moves the links into a table keyed by
+  (account, app) and keeps the existing ones as they are.
 - **Quiet, self-healing chat errors for every chat provider (R-119).** Chat providers now report what kind of failure
   happened and the chat core reacts to the kind. A rejected bot token (Telegram 401) logs one error, shows
   `credentials_rejected` on the admin Chat page, stops polling, re-checks the credentials every 15 minutes and pauses the
@@ -42,11 +55,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   timeouts, 5xx, rate limits) back off from 5 seconds to 5 minutes, honour the provider's retry-after, and log the first
   failure, at most one "still failing" line per 10 minutes and one "recovered" line. A recipient who blocked the bot is
   flagged unreachable and no longer sent to; their link and Approve New Devices stay as they are (approval stays
-  fail-closed) and the flag clears when they message the bot again. API additions: `GET /admin/chat` gets `state`,
-  `state_since` and `admins[].unreachable`; `GET /me/chat` gets `unreachable`; `GET /admin/users` items get
-  `chat_unreachable`.
+  fail-closed) and the flag clears when they message the bot again. API additions: each app in `GET /admin/chat` gets
+  `state`, `state_since` and `admins[].unreachable`; each app in `GET /me/chat` gets `unreachable`; the links in
+  `GET /admin/users` items get `unreachable`.
 
 ### Changed
+- **Breaking: chat endpoints and keys are per app (R-068).** The env keys are renamed: `CHAT_PROVIDER` is gone (an app
+  turns on when its keys are set) and `CHAT_BOT_TOKEN` is replaced by `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) and
+  `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE; it needs `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` too, and a partly set
+  LINE refuses to start naming the missing keys). Update your `.env` before upgrading: a box that still only has
+  `CHAT_BOT_TOKEN` starts with no chat at all. API: `GET /admin/chat` returns `{members_total, apps: [...]}` with one
+  entry per app (`telegram`, `line`; each with `enabled`, `state`, `connected`, `bot_username`, `agent_name`,
+  `last_checked_at`, `quota`, `members_connected`, `unreachable_members`, `admins`); `POST /admin/chat/pairing` takes
+  `{"app"}` and returns it; `POST /admin/chat/check` takes an optional `?app=`; `GET /me/chat` returns
+  `{apps: [...], all_unreachable}` with one entry per app; `POST /me/chat/link` takes `{"app"}`;
+  `DELETE /me/chat` becomes `DELETE /me/chat/{app}`; `DELETE /admin/users/{id}/chat` becomes
+  `DELETE /admin/users/{id}/chat/{app}`; `GET /admin/users` items replace `chat_linked` / `chat_unreachable` with
+  `chat_links: [{app, unreachable}]`; the `provider` fields are now `app`. The chat command `/unlink` takes an optional
+  app name. The full shapes are in `spec/admin_chat.md`.
 - **Switching New Accounts to Open now asks first (R-117).** A short confirmation says that anyone who can reach the box can
   create an account without approval; Cancel changes nothing. Needs Approval and Closed still apply at once with Undo.
 

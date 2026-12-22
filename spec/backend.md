@@ -376,14 +376,14 @@ Base URL: `http://localhost:8080/api/v1`
 
 #### 管理员聊天集成（`src/chat/`，迁移 `…0009_add_admin_chat.sql`，设计见 `spec/admin_chat.md`）
 
-`CHAT_PROVIDER=none`（默认）时整个模块是空操作。四张表（只追加）：`admin_chat_identities`
+没有配置任何聊天应用（既无 `CHAT_TELEGRAM_BOT_TOKEN`，也没有成套的 `CHAT_LINE_*`）时整个模块是空操作；配置了的应用**同时运行**（R-068，`spec/admin_chat.md` 第 20 节）。成员链接在 `member_app_links`（迁移 `…0028_multi_app_chat.sql`，主键 `(user_id, app)`，`UNIQUE(app, sender_id)`），同一条通知在每个已绑定的聊天各发一份，先答者生效。四张表（只追加）：`admin_chat_identities`
 （已配对管理员，`UNIQUE(provider, sender_id)`，sender 是提供方的不可变数字 id）、`chat_pairing_codes`
 （只存哈希）、`chat_action_tokens`（按钮令牌：只存哈希，绑定 管理员 + 账户 + 动作，24 小时、单次）、
 `chat_outbox`（待发 / 已发消息，`state` = `queued|sent|failed|suppressed|decided`）。
 令牌与账户、管理员外键级联：取消配对或账户被物理删除（冷却期后重注册的 rejected 旧行）时随之清理。
 
 成员聊天绑定（R-091，迁移 `…0018_add_member_chat_link.sql`，`chat/member_link.rs`、`handlers/me_chat.rs`）：
-`member_chat_links`（`user_id` 主键 = 每账户一个绑定；`UNIQUE(provider, sender_id)` = 每聊天一个账户）与
+`member_app_links`（`(user_id, app)` 主键 = 每账户每应用一个绑定；`UNIQUE(app, sender_id)` = 每聊天一个账户）与
 `member_link_codes`（只存哈希，10 分钟、单次，随账户级联删除）。机器人只在**私聊**里认 `/start <code>`
 （群聊一律忽略），码错 / 过期 / 已用 / 聊天已被绑定都回一句简短拒绝（错码限流与管理员配对共用同一组计数，
 超限后沉默）。绑定**不授予管理权限**：授权只查 `admin_chat_identities`。机器人用户名由 Telegram `getMe`
@@ -398,13 +398,13 @@ Base URL: `http://localhost:8080/api/v1`
 - **SSE 切断**：撤销会话时广播 `ChangeEvent::SessionEnded(sid)`，持有该会话的 `/events/stream` 立即结束；另外 30 秒兜底复查（自然过期、账户停用），广播落后（Lagged）时也复查。
 - **设备**：Cookie `device_token`（32 字节随机，HttpOnly，SameSite=Lax，约 400 天，这次请求是 HTTPS 才加 Secure，规则同 auth_token）只存哈希，表 `user_devices(user_id, token_hash)`，按账户记录；不做任何指纹，清除 Cookie 就是新设备。已知设备登录静默；新设备（含被「不是我」忘掉的）按下面处理；刚注册 / 刚用 Google 建账户的那台设备直接记住、不提醒。
 - **提醒**（默认，需已绑定聊天）：新设备登录照常放行，成员聊天（R-091，不是管理员聊天）收到「New sign-in … Was this you?」，按钮 **Yes** / **No, sign it out**。Yes：消息改为确认、会话不再 `is_new`。No：会话立即结束（SSE 断开），这台设备被忘掉，消息改为「已登出」并带 **Send reset link** 按钮（点它把 R-092 的重置链接发到该私聊）。按钮令牌是不透明随机串，只存哈希、单次，**只有该账户绑定的那个聊天发送者能用**，别人点得到「已失效」。提醒与审批消息按账户限流：15 分钟 5 条，超出时提醒静默跳过（审计 `rate_limited`），审批请求返回 `429`。没绑聊天的账户不发提醒，设备页的 `is_new` 标记（7 天内、来自新设备、未点「是我」）就是它的提示。
-- **审批**（`users.approve_new_devices`；绑定聊天时自动打开，R-106，没有聊天的账户为 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准后**聊天里显示一个 4 位数字码**（R-103，像 Apple），新设备必须把它提交到 `POST /auth/approval/{request_id}/code` 才算登录完成（轮询在此之间得到 `code_required` 与剩余次数；码对了才签发令牌、记住设备、并把聊天里的码抹掉）；码只存按会话加盐的哈希，错 3 次请求作废（`APPROVAL_CODE_LOCKED`，轮询得到 `expired`），批准起算 5 分钟内要输入；批准后不能再「重发」；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码、Google（以及将来的 Apple）一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat`）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
+- **审批**（`users.approve_new_devices`；绑定聊天时自动打开，R-106，没有聊天的账户为 0）：打开后，新设备的登录先停在 `pending`，登录返回 `202` 与 `request_id`；聊天收到请求（**Approve** / **Decline**，点之前什么都不会发生），5 分钟内批准后**聊天里显示一个 4 位数字码**（R-103，像 Apple），新设备必须把它提交到 `POST /auth/approval/{request_id}/code` 才算登录完成（轮询在此之间得到 `code_required` 与剩余次数；码对了才签发令牌、记住设备、并把聊天里的码抹掉）；码只存按会话加盐的哈希，错 3 次请求作废（`APPROVAL_CODE_LOCKED`，轮询得到 `expired`），批准起算 5 分钟内要输入；批准后不能再「重发」；拒绝 → `declined`（消息带重置按钮，设备不被信任）；超时 → `expired`（轮询时就地作废并把聊天消息改成失效）；登录方取消 → `cancelled`。对密码、Google（以及将来的 Apple）一视同仁。`request_id` 是 32 字节随机数，库里只存哈希，只能领一次令牌。只有已绑定聊天才能打开（`PUT /me/settings` → `409 CHAT_NOT_LINKED`）；解除聊天绑定（`DELETE /me/chat/{app}`，最后一个绑定被解除时）会同时关闭它；登录时若聊天已不可用（提供方被关掉）则按普通新设备放行，不把人锁在门外。批准请求发不出去 → `409 CHAT_UNAVAILABLE`，不留 pending 会话。
 - **账户隔离**：`/me/sessions*` 只用 `AuthUser.user_id`，每条查询都带它，只能看到、结束自己的会话（别人的会话 id 一律 `404`）；聊天按钮要求发送者就是该会话所属账户绑定的聊天；`/auth/approval/*` 只凭 256 位随机的 `request_id`。
 - 审计：`session.alert`（sent / failed / rate_limited / confirmed / denied / declined / approved / reset_sent / invalid_token）、`session.approval`（requested / resent / expired / cancelled / rate_limited / failed / code_wrong / code_accepted / code_failed）、`session.signed_out`（one / others）、`session.setting`。设计见 `spec/admin_chat.md` §15。
 
 安全跟进（R-103，迁移 `…0021_add_security_followups.sql`，`chat/methods.rs`、`handlers/methods.rs`、`services/oauth_service.rs`）：
 - **新设备批准码**：见上「审批」。新列 `sessions.approval_code_hash`、`sessions.code_attempts`；4 位数字码，错 3 次作废；一视同仁适用于密码、Google、（将来的）Apple 登录，因为它们都经 `handlers/auth.rs::sign_in`。批准等待仍是 5 分钟，「重发」`POST /auth/approval/{id}/resend`（30 秒后、最多 3 次）只在还没批准时可用。
-- **管理员解除成员聊天**：`DELETE /admin/users/{id}/chat` 与管理员聊天指令 `/unlink <标识>` 调同一个 `ChatService::admin_disconnect_member`，内部就是成员自己断开的 `disconnect_member`（删绑定与未用绑定码、关闭 `approve_new_devices`），再写 `users.chat_unlinked_by_admin_at` 并审计 `chat.link removed_by_admin`（`actor` 为 `admin-endpoint` 或 `chat:<provider>:<sender-id>`）。成员下次登录 / `GET /auth/me` 的 `chat_unlinked_by_admin` 为 true，界面据此提示；`POST /me/chat/unlinked-notice/dismiss` 或重新绑定聊天清除。`GET /admin/users` 每项带 `chat_linked`。
+- **管理员解除成员聊天**：`DELETE /admin/users/{id}/chat/{app}` 与管理员聊天指令 `/unlink <标识> [telegram|line]` 调同一个 `ChatService::admin_disconnect_member`，内部就是成员自己断开的 `disconnect_member`（删绑定与未用绑定码、关闭 `approve_new_devices`），再写 `users.chat_unlinked_by_admin_at` 并审计 `chat.link removed_by_admin`（`actor` 为 `admin-endpoint` 或 `chat:<provider>:<sender-id>`）。成员下次登录 / `GET /auth/me` 的 `chat_unlinked_by_admin` 为 true，界面据此提示；`POST /me/chat/unlinked-notice/dismiss` 或重新绑定聊天清除。`GET /admin/users` 每项带 `chat_links`。
 - **绑定登录方式的通知**：`POST /auth/firebase/link`（以及 Google 登录经已验证邮箱并入既有账户）真的新增一种方式时，成员聊天收到「新增了 Google 登录方式 … 设备、IP、时间」与按钮 **Not me, remove it**（24 小时有效，表 `method_changes` kind=`added` + `method_change_tokens`，令牌只存哈希、单次、只有该账户绑定的聊天发送者能用）。点了：该方式被解除（`oauth_service::unlink`，仍遵守「最后一种不可解除」；若是最后一种则不移除，消息说明并建议重置密码）、**执行绑定的那条会话被登出**（SSE 断开）、那台设备被忘掉；无论如何会话都会被登出。绑定本身不要额外验证。
 - **解除登录方式**：`DELETE /me/identities/{provider}`（见端点表）。有聊天 → 聊天里批准（`method_changes` kind=`unlink`，5 分钟，同一账户同时只留一个待批准请求）；没有聊天 → 本会话须刚登录或 10 分钟内用 `POST /me/reauth`（密码，或已绑定的 Google 的 ID token）重新验证过（`sessions.reauth_at`，批准码流程完成的那一刻也算登录）。**最后一种登录方式永远不能解除**：计数 = 密码 + 每种 `managed_by = provider` 的第三方行，且「至少保留一种」写在同一条 `DELETE ... WHERE (SELECT COUNT(*) ...) > 1` 里，并发解除也留得下一种。
 - **账户隔离**：解除请求与方式变更记录的每条查询都带 `user_id`，别人的请求 id 一律 `404`；聊天按钮令牌只对该账户绑定的聊天发送者有效；`/me/reauth` 只认本账户自己的 Google 身份。
@@ -450,9 +450,9 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | DELETE | /me/identifier                 | JWT | 删除邮箱 / 手机号（至少须保留一个） |
 | POST   | /me/identifier/verify/request  | JWT | 向自己已登记的标识发送验证码 |
 | POST   | /me/identifier/verify          | JWT | 提交验证码，置 `verified_at` |
-| POST   | /me/chat/link                  | JWT | 签发一次性聊天绑定码（R-091）：`{provider, bot_username, code, link, friend_link, expires_at}`，Telegram 的 `link` = `https://t.me/<bot>?start=<code>`（`friend_link` 为 null），LINE 的 `friend_link` = 加好友链接、`link` = 预填绑定码的发消息链接；`409` `CHAT_NOT_CONFIGURED`（`CHAT_PROVIDER=none`）/ `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE`（取不到机器人用户名） |
-| GET    | /me/chat                       | JWT | `{provider, configured, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage}`（`provider` = `none`\|`telegram`\|`line`）；`chat_name` 脱敏（如 `A***`），未绑定为 `null`；`unreachable` = 提供方告知该聊天收不到消息（R-119，LINE 取消好友 / 屏蔽也算），未绑定为 false；`state` = 聊天服务健康（`off｜ok｜credentials_rejected｜temporary_failure`，页面据此显示「聊天已暂停」）；`stage` = 有未用绑定码时的阶段（`awaiting_friend｜awaiting_code｜chat_in_use`，否则 null）；`bot_username` / `agent_name` 取到前为 null（`spec/admin_chat.md` 第 19 节） |
-| DELETE | /me/chat                       | JWT | 解除绑定并作废未用的码，同时关闭「新设备需批准」，幂等，返回 `{ok:true}` |
+| POST   | /me/chat/link                  | JWT | body `{app}`（`telegram`\|`line`），签发该应用的一次性绑定码（R-091）：`{app, bot_username, code, link, friend_link, expires_at}`；`409` `CHAT_NOT_CONFIGURED`（该应用未启用）/ `CHAT_ALREADY_LINKED`（该应用已绑定）/ `CHAT_UNAVAILABLE`；各应用可各绑一个聊天 |
+| GET    | /me/chat                       | JWT | `{apps:[{app, enabled, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage}], all_unreachable}`；每个应用一项，字段含义与完整形状见 `spec/admin_chat.md` 第 20 节 |
+| DELETE | /me/chat/{app}                 | JWT | 解除该应用的绑定并作废该应用未用的码，其余应用不受影响；没有任何绑定剩下时才关闭「新设备需批准」，幂等，返回 `{id, app, label}`；`app` 非法 `400` |
 | POST   | /me/chat/unlinked-notice/dismiss | JWT | 关掉「管理员解除了你的聊天绑定」提示（`UserResponse.chat_unlinked_by_admin` 变 false，幂等）；重新绑定聊天也会清除（R-103） |
 | GET    | /me/sessions                   | JWT | 当前有效的会话，最近活跃的在前：`{items:[{id, device_label, device_kind, ip, auth_method, created_at, last_seen_at, is_current, is_new}]}` |
 | DELETE | /me/sessions/{id}              | JWT | 登出一台设备（会话立即结束、SSE 断开）；不是本账户的或已结束的 `404` |
@@ -1157,19 +1157,19 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_linked`（是否绑定了成员聊天，管理页据此显示「解除聊天」）、`chat_unreachable`（该聊天被标记为不可达，R-119）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
+| GET  | /admin/users         | 列出账户（含已停用）及其标识；`?status=pending\|approved\|rejected\|all`（默认 all）；含 `approval_status`、`approval_decided_at/by`、`approval_note`、`registered_ip`、`created_at`、`chat_links`（每个已绑定应用一项 `{app, unreachable}`，管理页据此显示各应用的「解除聊天」，R-068/R-119）；每账户另有占用 `bytes_files`、`bytes_trash`、`file_count`、`trash_file_count`、`trash_expires_at`，顶层有 `drive_total_bytes`、`drive_free_bytes`（见下「账户占用」）|
 | POST | /admin/users/approve | 批准账户：`{identifier, provider?, note?}` |
 | POST | /admin/users/reject  | 拒绝账户：`{identifier, provider?, reason?}` |
-| DELETE | /admin/users/{id}/chat | 解除该账户的聊天绑定（R-103），与成员自己的 `DELETE /me/chat` 是同一个断开（「新设备需批准」随之关闭），审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
+| DELETE | /admin/users/{id}/chat/{app} | 解除该账户在某个应用的聊天绑定（R-103/R-068），与成员自己的 `DELETE /me/chat/{app}` 是同一个断开，审计 `chat.link removed_by_admin`（`actor=admin-endpoint`）；成员下次登录在 `UserResponse.chat_unlinked_by_admin` 看到提示；返回 `{user_id, app, was_linked}`，没有绑定也成功（幂等）；账户不存在 `404` |
 | POST | /admin/users/{id}/reset-link | 为账户创建一次性密码重置链接（R-092，15 分钟、单次）：`{url, expires_at, chat_notified}`；`url` 只在这次响应里出现。管理员不选择也看不到密码。`409 ACCOUNT_NOT_ACTIVE`（待批准 / 已拒绝 / 已删除）/ `NO_PASSWORD`（只用第三方登录）；账户不存在 `404`。本人若绑定了聊天，只收到「管理员创建了链接」的提示（不含链接） |
 | POST | /admin/users/delete  | 软删除账户 |
 | POST | /admin/users/restore | 还原账户 |
 | POST | /admin/trash/purge   | 立即清空某账户的回收站（物理删除，**不可逆**） |
-| POST | /admin/chat/pairing  | 签发一次性聊天配对码 `{code, expires_at, bot_username, friend_link, link}`（8 位，10 分钟，单次；`CHAT_PROVIDER=none` 时 `409`）；LINE 另给加好友链接与预填 `/pair <code>` 的发消息链接，Telegram 这两项为 null |
+| POST | /admin/chat/pairing  | body `{app}`，签发该应用的一次性管理员配对码 `{app, code, expires_at, bot_username, friend_link, link}`（8 位，10 分钟，单次；应用未启用 `409`）；LINE 另给加好友链接与预填 `/pair <code>` 的发消息链接，Telegram 这两项为 null |
 | GET  | /admin/registration  | 当前生效的注册模式 `{mode: "open"\|"approval"\|"closed"}`（R-117；没有存储值时按「空盒子 open / 已有账户 approval」推出） |
 | PUT  | /admin/registration  | body `{mode}`；取值不在 `open\|approval\|closed` → `422 INVALID_BODY`。立即生效，不碰既有账户；审计 `admin.registration_mode`（`old`、`new`，`actor=admin-endpoint`）；模式确有变化时向已配对的聊天管理员发一条纯文本通知（`chat_outbox.kind = 'notice'`，聊天未配置时无事发生）。与其余 `/admin/*` 同一道 `AdminGuard`；**不在**成员可见的 `/update/*` 上 |
-| GET  | /admin/chat          | `{provider, connected, state, state_since, bot_username, agent_name, last_checked_at, members_connected, members_total, unreachable_members, quota, admins:[{id, label, masked_name, paired_at, unreachable}]}`；`quota` 仅 LINE（每月消息额度：`{state, limit, used, remaining, warn_at, reserve_at, resets_at, updated_at}`，Telegram 为 null），字段含义与预留规则见 `spec/admin_chat.md` 第 19 节；`connected` = 最近一次拉取更新成功；`state` = `off｜ok｜credentials_rejected｜temporary_failure`，`state_since` = 当前非 ok 状态的起始时间（RFC3339 或 null）；失败种类与行为见 `spec/admin_chat.md` 第 17 节（R-119） |
-| POST | /admin/chat/check   | 立即核对聊天服务凭据并重读 LINE 每月用量，返回与 `GET /admin/chat` 同形的最新状态（页面的「立即检查」；`CHAT_PROVIDER=none` 时 `409`） |
+| GET  | /admin/chat          | `{members_total, apps:[{app, enabled, connected, state, state_since, bot_username, agent_name, last_checked_at, members_connected, unreachable_members, quota, admins:[{id, label, masked_name, paired_at, unreachable}]}]}`；每个应用一项，健康、退避、凭据被拒各自独立；`quota` 仅 LINE；完整形状见 `spec/admin_chat.md` 第 20 节 |
+| POST | /admin/chat/check   | 立即核对聊天服务凭据并重读 LINE 每月用量；`?app=telegram\|line` 只查一个，不带则全查；返回与 `GET /admin/chat` 同形的最新状态（没有应用启用或指定应用未启用时 `409`） |
 | DELETE | /admin/chat/admins/{id} | 取消某管理员的配对，立即生效；返回 `{id, label}`，不存在 `404` |
 
 **这不是权限系统**：没有管理员角色，只有一个共享口令加一层来源限制。三道关卡按序执行，
@@ -1439,11 +1439,11 @@ REGISTER_RATE_PER_IP_PER_HOUR=5
 PENDING_MAX=20
 PENDING_EXPIRE_DAYS=14
 
-# 管理员聊天集成（spec/admin_chat.md）：none（默认）| telegram | line（一台盒子只接一个聊天应用）
-CHAT_PROVIDER=none
-CHAT_BOT_TOKEN=              # Telegram 机器人令牌 / LINE channel access token；密钥；Config 的 Debug 脱敏，绝不写日志
-# CHAT_LINE_RELAY_URL=       # 仅 line：长轮询中继（relay/line/）的地址
-# CHAT_LINE_RELAY_KEY=       # 仅 line：盒子访问中继的密钥；同样脱敏
+# 管理员聊天集成（spec/admin_chat.md）：配了哪个应用就开哪个，可同时开 Telegram 与 LINE；都不配则整个模块空操作
+CHAT_TELEGRAM_BOT_TOKEN=       # Telegram 机器人令牌；密钥；Config 的 Debug 脱敏，绝不写日志
+# CHAT_LINE_CHANNEL_ACCESS_TOKEN=  # LINE channel access token；密钥；与下面两项必须一起设，缺哪个启动时报错并点名
+# CHAT_LINE_RELAY_URL=       # 长轮询中继（relay/line/）的地址
+# CHAT_LINE_RELAY_KEY=       # 盒子访问中继的密钥；同样脱敏
 CHAT_LANGUAGE=en             # en | zh-Hans | zh-Hant
 CHAT_MASK_IDENTIFIERS=true
 # 系统告警（R-065）：各类告警独立开关，默认全开；只发给已配对的管理员。
