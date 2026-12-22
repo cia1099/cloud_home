@@ -192,17 +192,32 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-quota-fig { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; color: var(--text-2); }
 .au-quota-fig .big { font-size: 28px; font-weight: 600; color: var(--text); letter-spacing: -.02em; }
 .au-quota-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; }
-.au-meter { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); overflow: visible; }
-.au-meter .fill { display: block; height: 100%; border-radius: 6px; background: var(--ok-fill, var(--ok)); transition: width 280ms var(--ease); }
-.au-meter.warn .fill { background: var(--warn-dot); }
-.au-meter.out .fill { background: var(--err-fill); }
-.au-meter .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); border-radius: 1px; }
-.au-what summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.au-meter { position: relative; height: 12px; border-radius: 6px; background: var(--meter-track); box-shadow: inset 0 0 0 1px var(--meter-edge); overflow: visible; }
+.au-meter .fill { display: block; height: 100%; border-radius: 6px; background: var(--ok); transition: width 280ms var(--ease); }
+.au-meter.warn .fill { background: var(--warn); }
+.au-meter.out .fill { background: var(--err); }
+.au-meter .au-reserve { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); border-radius: 1px; }
+.au-what > summary { list-style: none; min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+.au-what > summary::-webkit-details-marker { display: none; }
+.au-what > summary .ic { flex: none; color: var(--text-3); transition: transform var(--d1) var(--ease); }
+.au-what[open] > summary .ic { transform: rotate(90deg); }
 .au-what ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
-.au-pair-step { display: grid; gap: 10px; justify-items: start; }
+.au-pair-body { display: grid; gap: 16px; }
+.au-pair-step { display: flex; gap: 12px; align-items: flex-start; }
+.au-pair-step > .n { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-tint-2); color: var(--accent); font-size: 14px; font-weight: 600; display: grid; place-items: center; flex: none; }
+.au-pair-step-body { display: grid; gap: 10px; justify-items: start; min-width: 0; flex: 1; }
 .au-pair-step h3 { font-size: 15px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
-.au-pair-step .cell-list { width: 100%; }
-.au-pair-step .btn.block { width: 100%; }
+.au-pair-step-body .cell-list { width: 100%; }
+.au-pair-step-body .btn.block { width: 100%; }
+/* the dialog is narrow: label above, code and Copy below, so the code never wraps */
+.au-pair-step-body .chat-kv .cell { grid-template-columns: minmax(0, 1fr) auto; }
+.au-pair-step-body .chat-kv .k { grid-column: 1 / -1; }
+.au-pair-step-body .chat-kv .v { grid-column: 1; }
+.au-pair-step-body .chat-kv .ibtn { grid-column: 2; grid-row: 2; }
+/* Chat group spacing: callouts clear the card above, footnotes line up with the group labels */
+.au-chat > .au-note { margin-block: 12px; }
+.au-chat > .au-gl + .au-note { margin-top: 0; }
+.au-chat > .hint { padding: 8px 16px 0; }
 .qrbox.small { padding: 10px; border-radius: 14px; }
 .qrbox.small .qr { width: 132px; height: 132px; }
 @media (prefers-reduced-motion: reduce) { .au-meter .fill { transition: none; } }

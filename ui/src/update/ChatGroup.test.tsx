@@ -173,13 +173,13 @@ describe('LINE status, members and Check Now (R-068)', () => {
 })
 
 describe('Monthly LINE Messages quota card (R-068)', () => {
-  it('enough left: green chip, meter with text, tick at the reserve line, closed disclosure', async () => {
+  it('enough left: green chip, meter with text, reserve marker at the reserve line, closed disclosure', async () => {
     await show(line())
     const meter = await screen.findByRole('meter')
     expect(meter.getAttribute('aria-label')).toBe('Monthly LINE Messages: 130 of 200 used')
     expect(meter.getAttribute('aria-valuenow')).toBe('130')
     expect(meter.getAttribute('aria-valuemax')).toBe('200')
-    expect((meter.querySelector('.tick') as HTMLElement).style.insetInlineStart).toBe('90%')
+    expect((meter.querySelector('.au-reserve') as HTMLElement).style.insetInlineStart).toBe('90%')
     expect(screen.getByText('Enough left')).toBeTruthy()
     expect(screen.getByText('70 left')).toBeTruthy()
     expect(screen.getByText('Resets on Jan 1, 2027')).toBeTruthy()

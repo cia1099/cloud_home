@@ -52,7 +52,7 @@ export function QuotaCard({ quota, onCheck, checking }: { quota: ChatQuota; onCh
             aria-valuetext={t('ad.q_used', { n: used, m: limit })}
           >
             <span className="fill" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
-            {quota.reserve_at !== null && <span className="tick" style={{ insetInlineStart: `${(quota.reserve_at / limit) * 100}%` }} />}
+            {quota.reserve_at !== null && <span className="au-reserve" style={{ insetInlineStart: `${(quota.reserve_at / limit) * 100}%` }} />}
           </div>
           {level === 'warn' && (
             <p className="au-note" role="status">
@@ -74,7 +74,10 @@ export function QuotaCard({ quota, onCheck, checking }: { quota: ChatQuota; onCh
           )}
           <p className="hint">{t('ad.q_free', { m: limit })}</p>
           <details className="au-what" open={level !== 'ok'}>
-            <summary>{t('ad.q_what')}</summary>
+            <summary>
+              <Icon name="chevR" size={14} />
+              {t('ad.q_what')}
+            </summary>
             <ul>
               <li>{t('ad.q_b0', { n: quota.warn_at ?? limit })}</li>
               <li>{t('ad.q_b1', { r: quota.reserve_at ?? limit })}</li>

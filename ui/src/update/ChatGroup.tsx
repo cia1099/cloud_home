@@ -67,7 +67,7 @@ export function ChatGroup({ password }: { password: string }) {
   )
 
   return (
-    <section aria-labelledby="ad-chat">
+    <section className="au-chat" aria-labelledby="ad-chat">
       <div className="au-gl">
         <h2 id="ad-chat" className="group-label">
           {t('ad.chat')}
@@ -121,7 +121,6 @@ export function ChatGroup({ password }: { password: string }) {
           </span>
         </p>
       )}
-      {chat.quota && <QuotaCard quota={chat.quota} onCheck={check} checking={checking} />}
       <div className="au-gl">
         <h3 className="group-label">{t('ad.chat_admins')}</h3>
       </div>
@@ -155,6 +154,7 @@ export function ChatGroup({ password }: { password: string }) {
       </ul>
       <p className="hint">{t('ad.chat_admins_x')}</p>
       {chat.admins.some((admin) => admin.unreachable) && <p className="hint">{t('ad.chat_unreach_x')}</p>}
+      {chat.quota && <QuotaCard quota={chat.quota} onCheck={check} checking={checking} />}
       {pairing && <PairDialog password={password} provider={line ? 'line' : 'telegram'} knownIds={chat.admins.map((admin) => admin.id)} onPaired={paired} onClose={() => setPairing(false)} />}
       {unpairing && (
         <ConfirmDialog
