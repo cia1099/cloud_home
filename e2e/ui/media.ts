@@ -16,12 +16,16 @@ export async function shot(page: Page, name: string, sub = ''): Promise<void> {
   await page.screenshot({ path: join(dir, `${name}.png`) })
 }
 
-/** A picture of one element (a group of a long page), written like `shot`. */
+/** A picture of one element (a group of a long page), written like `shot`; the window is made as tall as the element ends. */
 export async function shotElement(target: Locator, name: string, sub = ''): Promise<void> {
   if (!MEDIA_DIR) return
   const dir = join(MEDIA_DIR, sub)
   mkdirSync(dir, { recursive: true })
-  await target.page().waitForTimeout(700)
+  const page = target.page()
+  const size = page.viewportSize()!
+  const box = (await target.boundingBox())!
+  await page.setViewportSize({ width: size.width, height: Math.max(size.height, Math.ceil(box.y + box.height) + 24) }) // the app scrolls inside its window: make the window as tall as the element
+  await page.waitForTimeout(700)
   await target.screenshot({ path: join(dir, `${name}.png`) })
 }
 
