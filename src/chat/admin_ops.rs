@@ -244,15 +244,18 @@ impl ChatService {
         };
         let texts = self.inner.texts;
         let name = clean_name(&target.username);
+        let app = app.unwrap_or(admin.app);
         let removed = self
-            .admin_disconnect_member(
-                &target.id,
-                app.unwrap_or(admin.app),
-                &self.actor(admin.app, from),
-            )
+            .admin_disconnect_member(&target.id, app, &self.actor(admin.app, from))
             .await?;
         let text = if removed {
-            texts.chat_unlinked(&name)
+            // 该成员名下已没有任何绑定，说明「新设备需批准」随之关闭了。
+            let (left,): (i64,) =
+                sqlx::query_as("SELECT COUNT(*) FROM member_app_links WHERE user_id = ?")
+                    .bind(&target.id)
+                    .fetch_one(&self.inner.db)
+                    .await?;
+            texts.chat_unlinked(&name, super::text::app_label(app), left == 0)
         } else {
             texts.no_chat_to_unlink(&name)
         };

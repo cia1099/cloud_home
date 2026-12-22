@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `GET /admin/users` items get `unreachable`.
 
 ### Changed
+- **Chat texts name the outcome (R-068).** The line added to the other chats after a button was answered now says what happened, for example "Approved in LINE · 14:05" or "Declined in Telegram · 14:05" (neutral "Answered" only when the request had no clear outcome); the LINE follow-up message says the same. The admin `/help` lists `/unlink <account> [telegram|line]`, and the `/unlink` reply names the app that was disconnected and mentions "Approve new devices" turning off only when no chat link is left. English, Simplified and Traditional Chinese.
 - **Breaking: chat endpoints and keys are per app (R-068).** The env keys are renamed: `CHAT_PROVIDER` is gone (an app
   turns on when its keys are set) and `CHAT_BOT_TOKEN` is replaced by `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) and
   `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE; it needs `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` too, and a partly set

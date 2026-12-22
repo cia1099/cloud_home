@@ -232,7 +232,7 @@ async fn a_sign_in_alert_goes_to_every_linked_chat_and_the_first_answer_edits_th
     let edits_line = h.line.edits();
     assert_eq!((edits_tg.len(), edits_line.len()), (1, 1));
     for (_, msg) in edits_tg.iter().chain(edits_line.iter()) {
-        assert!(msg.text.contains("Answered in LINE"), "{}", msg.text);
+        assert!(msg.text.contains("Confirmed in LINE"), "{}", msg.text);
         assert!(msg.buttons.is_empty());
     }
     assert_eq!(edits_tg[0].0.chat, "T1");
@@ -272,7 +272,7 @@ async fn an_approval_request_fans_out_with_one_code_and_one_winner() {
     );
     for (app, edits) in [(TG, h.tg.edits()), (LN, h.line.edits())] {
         assert_eq!(edits.len(), 1, "{app:?} 的副本被编辑一次");
-        assert!(edits[0].1.text.contains("Answered in Telegram"));
+        assert!(edits[0].1.text.contains("Approved in Telegram"));
     }
 }
 

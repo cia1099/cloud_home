@@ -306,12 +306,21 @@ impl Texts {
         )
     }
 
-    /// 回答结果后面附的一行：谁在哪个应用里、什么时候回答的（其它聊天里的副本据此知道结果从哪来）。
-    pub fn answered_in(self, app: &str, time: &str) -> String {
+    /// 回答结果后面附的一行：结果是什么、谁在哪个应用里、什么时候回答的（其它聊天里的副本据此知道结果从哪来）。
+    /// `outcome` 是审计里的结果词；没有明确结果的（过期、失败、保留最后一种方式）用中性的「回答」。
+    pub fn answered_in(self, outcome: &str, app: &str, time: &str) -> String {
+        let (en, hans, hant) = match outcome {
+            "approved" => ("Approved", "批准", "批准"),
+            "declined" => ("Declined", "拒绝", "拒絕"),
+            "confirmed" => ("Confirmed", "确认", "確認"),
+            "denied" => ("Denied", "否认", "否認"),
+            "removed" => ("Removed", "移除", "移除"),
+            _ => ("Answered", "回答", "回答"),
+        };
         self.pick(
-            format!("Answered in {app} · {time}"),
-            format!("已在 {app} 中回答 · {time}"),
-            format!("已在 {app} 中回答 · {time}"),
+            format!("{en} in {app} · {time}"),
+            format!("已在 {app} 中{hans} · {time}"),
+            format!("已在 {app} 中{hant} · {time}"),
         )
     }
 
@@ -480,9 +489,9 @@ impl Texts {
 
     pub fn help(self) -> String {
         self.pick(
-            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/reset <account> - create a one-time password reset link\n/unlink <account> - disconnect the account's own chat\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
-            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/reset <账户> - 创建一次性密码重置链接\n/unlink <账户> - 解除该账户自己的聊天绑定\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
-            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/reset <帳戶> - 建立一次性密碼重設連結\n/unlink <帳戶> - 解除該帳戶自己的聊天綁定\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
+            "Cloud Home admin bot\n/pending - list registration requests\n/users [pending|approved|rejected] - list accounts\n/status - drive and account summary\n/delete <account> - delete an account (asks to confirm)\n/restore <account> - restore a deleted account\n/reset <account> - create a one-time password reset link\n/unlink <account> [telegram|line] - disconnect the account's chat in that app (default: the app you are writing from)\n/purge <account> - empty an account's trash for good (asks to confirm)\n/confirm <code> - confirm the last delete or purge\n/cancel - cancel it\n/whoami - show who you are\n/help - this message".into(),
+            "Cloud Home 管理员机器人\n/pending - 查看待处理的注册申请\n/users [pending|approved|rejected] - 列出账户\n/status - 硬盘与账户概况\n/delete <账户> - 删除账户（需确认）\n/restore <账户> - 还原已删除的账户\n/reset <账户> - 创建一次性密码重置链接\n/unlink <账户> [telegram|line] - 解除该账户在该应用里的聊天绑定（默认是你发指令的这个应用）\n/purge <账户> - 彻底清空该账户的回收站（需确认）\n/confirm <确认码> - 确认刚才的删除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 显示本帮助".into(),
+            "Cloud Home 管理員機器人\n/pending - 查看待處理的註冊申請\n/users [pending|approved|rejected] - 列出帳戶\n/status - 硬碟與帳戶概況\n/delete <帳戶> - 刪除帳戶（需確認）\n/restore <帳戶> - 還原已刪除的帳戶\n/reset <帳戶> - 建立一次性密碼重設連結\n/unlink <帳戶> [telegram|line] - 解除該帳戶在該應用程式裡的聊天綁定（預設是你發指令的這個應用程式）\n/purge <帳戶> - 徹底清空該帳戶的資源回收筒（需確認）\n/confirm <確認碼> - 確認剛才的刪除或清空\n/cancel - 取消\n/whoami - 查看你的身份\n/help - 顯示本說明".into(),
         )
     }
 
@@ -542,11 +551,21 @@ impl Texts {
         )
     }
 
-    pub fn chat_unlinked(self, name: &str) -> String {
+    /// `last` 为真表示这是该账户最后一个聊天绑定，「新设备需批准」随之关闭。
+    pub fn chat_unlinked(self, name: &str, app: &str, last: bool) -> String {
+        let (en, hans, hant) = if last {
+            (
+                " No chat is left, so \"Approve new devices\" is now off for that account.",
+                "已没有其它聊天绑定，该账户的「新设备需批准」已关闭。",
+                "已沒有其它聊天綁定，該帳戶的「新裝置需批准」已關閉。",
+            )
+        } else {
+            ("", "", "")
+        };
         self.pick(
-            format!("Disconnected the chat of \"{name}\". \"Approve new devices\" is now off for that account."),
-            format!("已解除「{name}」的聊天绑定，该账户的「新设备需批准」已关闭。"),
-            format!("已解除「{name}」的聊天綁定，該帳戶的「新裝置需批准」已關閉。"),
+            format!("Disconnected {app} for \"{name}\".{en}"),
+            format!("已解除「{name}」在 {app} 的聊天绑定。{hans}"),
+            format!("已解除「{name}」在 {app} 的聊天綁定。{hant}"),
         )
     }
 
@@ -801,6 +820,59 @@ mod tests {
             Texts(ChatLanguage::ZhHant)
                 .decided(false, "Ann", "T")
                 .contains("拒絕")
+        );
+    }
+
+    #[test]
+    fn answered_line_names_the_outcome() {
+        let en = Texts(ChatLanguage::En);
+        assert_eq!(
+            en.answered_in("approved", "LINE", "14:05"),
+            "Approved in LINE · 14:05"
+        );
+        assert_eq!(
+            en.answered_in("declined", "Telegram", "14:05"),
+            "Declined in Telegram · 14:05"
+        );
+        assert_eq!(
+            en.answered_in("confirmed", "LINE", "t"),
+            "Confirmed in LINE · t"
+        );
+        assert_eq!(en.answered_in("denied", "LINE", "t"), "Denied in LINE · t");
+        assert_eq!(
+            en.answered_in("removed", "LINE", "t"),
+            "Removed in LINE · t"
+        );
+        assert_eq!(en.answered_in("stale", "LINE", "t"), "Answered in LINE · t");
+        assert_eq!(
+            Texts(ChatLanguage::ZhHans).answered_in("approved", "LINE", "t"),
+            "已在 LINE 中批准 · t"
+        );
+        assert_eq!(
+            Texts(ChatLanguage::ZhHant).answered_in("declined", "LINE", "t"),
+            "已在 LINE 中拒絕 · t"
+        );
+    }
+
+    #[test]
+    fn admin_help_and_unlink_reply_mention_the_app() {
+        for lang in [ChatLanguage::En, ChatLanguage::ZhHans, ChatLanguage::ZhHant] {
+            let t = Texts(lang);
+            assert!(t.help().contains("[telegram|line]"));
+            let last = t.chat_unlinked("Ann", "LINE", true);
+            let more = t.chat_unlinked("Ann", "LINE", false);
+            assert!(last.contains("LINE") && more.contains("LINE"));
+            assert!(last.len() > more.len(), "只有最后一个绑定才提到审批关闭");
+        }
+        assert!(
+            Texts(ChatLanguage::En)
+                .chat_unlinked("Ann", "LINE", true)
+                .contains("is now off")
+        );
+        assert!(
+            !Texts(ChatLanguage::En)
+                .chat_unlinked("Ann", "LINE", false)
+                .contains("Approve new devices")
         );
     }
 }
