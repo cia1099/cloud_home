@@ -19,13 +19,21 @@ type State = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
 interface Admin {
   id: string
   label: string
+  masked_name: string
   paired_at: string
   unreachable: boolean
 }
 const group = (page: Page) => page.locator('section[aria-labelledby="ad-chat"]')
-const admins = (...unreachable: boolean[]): Admin[] => unreachable.map((u, i) => ({ id: `adm-${i}`, label: `Family admin ${i + 1}`, paired_at: '2026-12-01T10:00:00Z', unreachable: u }))
+const admins = (...unreachable: boolean[]): Admin[] => unreachable.map((u, i) => ({ id: `adm-${i}`, label: `Family admin ${i + 1}`, masked_name: `F*** ${i + 1}`, paired_at: '2026-12-01T10:00:00Z', unreachable: u }))
 const adminChat = (state: State, list: Admin[] = []) => ({
   provider: state === 'off' ? 'none' : 'telegram',
+  bot_username: 'cloud_home_test_bot',
+  agent_name: 'Cloud Home Bot',
+  last_checked_at: SINCE,
+  members_connected: 1,
+  members_total: 2,
+  unreachable_members: [],
+  quota: null,
   connected: state === 'ok',
   state,
   state_since: state === 'credentials_rejected' || state === 'temporary_failure' ? SINCE : null,
@@ -97,10 +105,10 @@ async function admin(v: View, chat: ReturnType<typeof adminChat> | null, unreach
 async function settingsChat(v: View, unreachable: boolean): Promise<Page> {
   const page = await signedIn(v)
   await page.route('**/api/v1/me/chat', (route) =>
-    route.fulfill({ json: { data: { configured: true, linked: true, chat_name: 'F*** M***', linked_at: '2026-12-01T10:00:00Z', unreachable } } }),
+    route.fulfill({ json: { data: { provider: 'telegram', state: 'ok', stage: null, bot_username: 'cloud_home_test_bot', agent_name: null, configured: true, linked: true, chat_name: 'F*** M***', linked_at: '2026-12-01T10:00:00Z', unreachable } } }),
   )
   await page.goto(`${server.url}/settings/chat`)
-  await page.getByRole('heading', { name: t(v.locale ?? 'en', 'chat.title') }).waitFor()
+  await page.getByRole('heading', { name: t(v.locale ?? 'en', 'chat.title', { provider: 'Telegram' }) }).waitFor()
   await page.getByText('F*** M***').waitFor()
   return page
 }
@@ -108,7 +116,7 @@ async function settingsChat(v: View, unreachable: boolean): Promise<Page> {
 describe('R-119: Administration, Chat group', () => {
   test.each(LOCALES)('credentials_rejected: an alert with the new-token steps and a link to the Telegram guide (%s)', async (locale) => {
     const page = await admin({ locale }, adminChat('credentials_rejected', admins(false)))
-    await page.getByRole('heading', { name: t(locale, 'ad.chat') }).waitFor()
+    await page.getByRole('heading', { name: t(locale, 'ad.chat'), exact: true }).waitFor()
     const alert = page.getByRole('alert').filter({ hasText: t(locale, 'ad.chat_rej_t') })
     await alert.waitFor()
     expect(await alert.innerText()).toContain(t(locale, 'ad.chat_rej_x'))
@@ -136,14 +144,14 @@ describe('R-119: Administration, Chat group', () => {
     await note.waitFor()
     const flat = (text: string) => text.replace(/\s+/g, ' ').trim() // English dates have a narrow no-break space before PM
     const since = await page.evaluate(([tag, iso]) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(iso!)), [INTL_TAGS[locale], SINCE]) // the browser's own ICU: Bun's prints "at" in English
-    expect(flat(await note.innerText())).toBe(flat(t(locale, 'ad.chat_tmp', { since })))
+    expect(flat(await note.innerText())).toBe(flat(t(locale, 'ad.chat_tmp', { since, provider: 'Telegram' })))
     expect(await group(page).getByRole('alert').count()).toBe(0)
     expect(await page.locator(`a[href="${GUIDE}"]`).count()).toBe(0)
   })
 
   test.each(LOCALES)('an unreachable admin gets a chip and the explanation; a reachable one does not (%s)', async (locale) => {
     const page = await admin({ locale }, adminChat('ok', admins(true, false)))
-    const rows = group(page).locator('li.cell')
+    const rows = group(page).locator('li.cell').filter({ hasText: 'Family admin' })
     await rows.first().waitFor()
     expect(await rows.count()).toBe(2)
     expect(await rows.nth(0).innerText()).toContain(t(locale, 'ad.chat_unreach'))

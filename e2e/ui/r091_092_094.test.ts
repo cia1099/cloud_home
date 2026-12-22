@@ -94,7 +94,7 @@ describe('Connect Telegram (R-091)', () => {
     const page = await ctx.newPage()
     await page.goto(server.url + '/settings')
     await page.getByText(t('chat.cell_unset')).waitFor()
-    await page.getByRole('link', { name: new RegExp(t('chat.title')) }).click()
+    await page.getByRole('link', { name: new RegExp(t('chat.title_generic')) }).click()
     await page.getByRole('heading', { name: t('chat.off_t') }).waitFor()
     expect(await page.locator('svg.qr').count()).toBe(0) // no code is shown when nothing could answer it
     await shot(page, 'e2e-off-desktop-light-en', 'R-091')
@@ -119,6 +119,8 @@ describe('Connect Telegram (R-091)', () => {
         return route.fulfill({
           json: {
             data: {
+              provider: 'telegram',
+              friend_link: null,
               bot_username: 'cloud_home_test_bot',
               code: `K7Q2M9X${stub.codes}`,
               link: `https://t.me/cloud_home_test_bot?start=K7Q2M9X${stub.codes}`,
@@ -133,7 +135,7 @@ describe('Connect Telegram (R-091)', () => {
         return route.fulfill({ json: { data: { ok: true } } })
       }
       return route.fulfill({
-        json: { data: { configured: true, linked: stub.linked, chat_name: stub.linked ? 'M***' : null, linked_at: stub.linked ? new Date().toISOString() : null } },
+        json: { data: { provider: 'telegram', state: 'ok', stage: null, unreachable: false, bot_username: 'cloud_home_test_bot', agent_name: null, configured: true, linked: stub.linked, chat_name: stub.linked ? 'M***' : null, linked_at: stub.linked ? new Date().toISOString() : null } },
       })
     })
     return stub
@@ -163,14 +165,14 @@ describe('Connect Telegram (R-091)', () => {
 
       // Start was tapped in the chat: the page notices without a reload
       stub.linked = true
-      await page.getByText(t('chat.connected_toast')).waitFor({ timeout: 8000 })
+      await page.getByText(t('chat.connected_toast', { provider: 'Telegram' })).waitFor({ timeout: 8000 })
       await page.getByText(t('chat.linked_t'), { exact: true }).waitFor()
       expect(await page.locator('svg.qr').count()).toBe(0)
       await shot(page, `e2e-linked-desktop-${scheme}-en`, 'R-091')
 
       await page.getByRole('button', { name: t('chat.disconnect'), exact: true }).click()
       await page.getByRole('button', { name: t('chat.disconnect'), exact: true }).last().click()
-      await page.getByText(t('chat.disconnected_toast')).waitFor()
+      await page.getByText(t('chat.disconnected_toast', { provider: 'Telegram' })).waitFor()
       await qr.waitFor() // back to a fresh code
       expect(stub.deleted).toBe(1)
       expect(stub.codes).toBe(2)
@@ -221,7 +223,7 @@ describe('Connect Telegram (R-091)', () => {
       const page = await ctx.newPage()
       await stubChat(page)
       await page.goto(server.url + '/settings/chat')
-      await page.getByRole('heading', { name: t('chat.title', undefined, locale) }).waitFor()
+      await page.getByRole('heading', { name: t('chat.title', { provider: 'Telegram' }, locale) }).waitFor()
       await page.getByText(t('chat.step1', undefined, locale)).waitFor()
       await page.getByRole('link', { name: t('chat.open', undefined, locale) }).waitFor()
       if (locale !== 'en') await shot(page, `e2e-qr-desktop-light-${locale}`, 'R-091')
