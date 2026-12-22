@@ -119,9 +119,9 @@ curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/
 
 ### 1. Link a member’s chat
 
-A signed-in member opens the web app, Settings, Connect Telegram, and scans the QR code (or presses Open Telegram). Telegram opens the bot; they tap Start and the page updates by itself. Behind the scenes the app asks the box for a one-time code (8 characters, 10 minutes, once) and Telegram sends it as `/start <code>`.
+A signed-in member opens the web app, Settings, Chat Apps, presses Connect on the Telegram card, and scans the QR code (or presses Open Telegram). Telegram opens the bot; they tap Start and the page updates by itself. Behind the scenes the app asks the box for a one-time code (8 characters, 10 minutes, once) and Telegram sends it as `/start <code>`.
 
-Only a private chat counts, and a linked member gets no administrator rights: `/pair` is for you only. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. A person can link Telegram and LINE at the same time (one chat per app); every message goes to every chat they linked, and when it asks a question (approving a new device, for instance) the first answer wins and the other chat’s copy is updated to say so. In Settings each app has its own Disconnect.
+Only a private chat counts, and a linked member gets no administrator rights: `/pair` is for you only. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. A person can link Telegram and LINE at the same time (one chat per app); every message goes to every chat they linked, and when it asks a question (approving a new device, for instance) the first answer wins and the other chat’s copy is updated to say so. In Settings, Chat Apps, each app has its own Unlink.
 
 ## Check it works
 
@@ -155,6 +155,6 @@ Telegram refuses a token that was revoked (for example with `/revoke`) or mistyp
 
 **A person’s chat is unreachable**
 
-If someone blocked or deleted the bot, Telegram refuses to deliver to them. The box stops sending to that person only and marks them “Chat unreachable” on the Administration page (the log says “Chat recipient unreachable: no longer sending to them until they message the bot again”) (in the paired admins and in the member list). Ask them to open the bot in Telegram and press Start (or send it any message): the mark clears by itself. Nothing is unlinked, and Approve New Devices stays on, so a new-device sign-in still waits for approval.
+If someone blocked or deleted the bot, Telegram refuses to deliver to them. The box stops sending to that person only and marks them “Can’t reach” on the Administration page (the log says “Chat recipient unreachable: no longer sending to them until they message the bot again”) (in the paired admins and in the member list). Ask them to open the bot in Telegram and press Start (or send it any message): the mark clears by itself. Nothing is unlinked, and Approve New Devices stays on, so a new-device sign-in still waits for approval.
 
 Back to [Setup](Setup).
