@@ -1,0 +1,48 @@
+{
+  "kind": "weekly",
+  "cover": {"style": "c2", "icon": "check"},
+  "title": {"en": "LINE is built end to end with fakes: provider, relay, Setup guide; your accounts are next (A-025)", "zh": "LINE 已在模拟环境中端到端完成：提供方、中转、设置指南；下一步需要你的账号（A-025）"},
+  "summary": {
+    "en": "Since this morning's report the team has built the rest of LINE (R-068), apart from the last screens, which are being built now. Three pieces are merged. The relay is a small Cloudflare Worker that LINE posts to and the box polls outward; it checks LINE's signature and keeps the channel secret only in Cloudflare. The box now reads its LINE message allowance (200 free a month), warns admins at 160 and pauses reminders and new-sign-in alerts at 180. It also lets you pair an admin from the Administration page and shows a member's progress while they connect. There is also a LINE Setup guide on this site and in the wiki, marked \"coming\" until it has been tried for real. Everything was tested with fakes and no network: 530 backend tests and 28 relay tests pass, and clippy reports nothing. **I could not check the LINE and Cloudflare details against their live documentation**: the team's web tools were refused this session. That is why the real test with your accounts matters (A-025). Nothing was pushed.",
+    "zh": "自今天上午的报告以来，团队完成了 LINE（R-068）的其余部分，只剩最后几个页面正在开发。已合并三部分。中转服务是一个小型 Cloudflare Worker：LINE 向它投递，设备向外轮询它；它校验 LINE 的签名，channel secret 只存在 Cloudflare 里。设备现在会读取 LINE 消息额度（每月免费 200 条），用到 160 条时提醒管理员，到 180 条时暂停提醒和新登录通知；还可以在管理页配对管理员，并显示成员连接的进度。本站和 wiki 上还有一份 LINE 设置指南，在真实试用之前标为“即将推出”。全部用模拟环境、不联网测试：530 项后端测试和 28 项中转测试通过，clippy 没有任何警告。**我无法对照 LINE 和 Cloudflare 的在线文档核实细节**：本次会话团队的网页工具被拒绝。所以用你的账号做真实测试很重要（A-025）。没有推送任何内容。"
+  },
+  "chip": {"tone": "accent", "icon": "check", "text": {"en": "LINE built with fakes · A-025", "zh": "LINE 模拟环境完成 · A-025"}},
+  "sections": [
+    {"id": "numbers", "title": {"en": "In numbers", "zh": "数字一览"}, "component": "kpis", "data": {"items": [
+      {"label": {"en": "Backend tests", "zh": "后端测试"}, "value": "530 / 530"},
+      {"label": {"en": "Relay tests", "zh": "中转测试"}, "value": "28 / 28"},
+      {"label": {"en": "Clippy warnings", "zh": "clippy 警告"}, "value": "0"},
+      {"label": {"en": "Web app tests", "zh": "网页应用测试"}, "value": "545 / 545"}
+    ]}},
+    {"id": "how", "title": {"en": "How LINE reaches the box", "zh": "LINE 如何联系到设备"}, "component": "text", "data": {"bullets": [
+      {"en": "**LINE → relay:** LINE posts each event to `https://line.<your-domain>/webhook`. The relay checks LINE's signature with the channel secret, stores the event once (redeliveries are dropped) and answers at once.", "zh": "**LINE → 中转：**LINE 把每个事件投递到 `https://line.<your-domain>/webhook`。中转用 channel secret 校验 LINE 的签名，事件只存一次（重复投递会被丢弃），并立即应答。"},
+      {"en": "**Box → relay:** the box asks for new events with the same 25-second long poll it uses for Telegram; passing the last position back confirms them, and the relay deletes them (or after 24 hours). Nothing reaches the box from outside.", "zh": "**设备 → 中转：**设备用与 Telegram 相同的 25 秒长轮询获取新事件；把最后的位置传回即确认，中转随即删除（或 24 小时后删除）。外部没有任何东西能连到设备。"},
+      {"en": "**Box → LINE:** messages go straight from the box to LINE. LINE cannot edit a sent message, so where Telegram would edit (\"Approved by …\") LINE gets a short follow-up.", "zh": "**设备 → LINE：**消息直接从设备发到 LINE。LINE 无法编辑已发送的消息，所以 Telegram 会编辑消息的地方（“已由……批准”），LINE 会收到一条简短的补充消息。"},
+      {"en": "**One shared sample file** of LINE events is read by both the relay's and the box's tests, so the two sides cannot drift apart.", "zh": "**一份共享的 LINE 事件样例文件**同时被中转和设备的测试读取，所以两边不会不一致。"}
+    ]}},
+    {"id": "quota", "title": {"en": "The monthly LINE allowance", "zh": "每月 LINE 额度"}, "component": "table", "data": {
+      "columns": [{"en": "Used (of 200)", "zh": "已用（共 200）"}, {"en": "What the box does", "zh": "设备的处理"}],
+      "rows": [
+        [{"en": "below 160", "zh": "160 以下"}, {"en": "everything normal", "zh": "一切正常"}],
+        [{"en": "160", "zh": "160"}, {"en": "one message to each admin, once a month; the Administration page shows a warning", "zh": "每月给每位管理员发一次消息；管理页显示警告"}],
+        [{"en": "180", "zh": "180"}, {"en": "daily reminders and new-sign-in alerts pause; approvals and reset links keep going", "zh": "暂停每日提醒和新登录通知；审批和重置链接照常"}],
+        [{"en": "200", "zh": "200"}, {"en": "LINE refuses until the 1st of next month; the box retries later", "zh": "LINE 拒绝发送直到下月 1 日；设备稍后重试"}]
+      ]}},
+    {"id": "verified", "title": {"en": "What was verified and how", "zh": "验证了什么、如何验证"}, "component": "text", "data": {"bullets": [
+      {"en": "**Manager, merged tree:** `cargo test --all-targets` 416 + 89 + 18 + 7 = 530 pass; `cargo clippy --all-targets` 0 warnings; relay `bun run test` 28 of 28, type check clean; web app 545 of 545; report-site build and link check pass.", "zh": "**经理在合并后代码上运行：**`cargo test --all-targets` 416 + 89 + 18 + 7 = 530 项通过；`cargo clippy --all-targets` 0 条警告；中转 `bun run test` 28/28，类型检查通过；网页应用 545/545；报告网站构建和链接检查通过。"},
+      {"en": "**Read by me:** the relay keeps the channel secret and the box key only in Cloudflare secrets and compares them in constant time; the repo holds only placeholders. The settings on the Setup page match the names and values in the code.", "zh": "**我亲自阅读核对：**中转只把 channel secret 和设备密钥存在 Cloudflare 密钥中，并做常量时间比较；仓库里只有占位符。设置页中的配置项名称和取值与代码一致。"},
+      {"en": "**Wiki:** published, “GitHub wiki published (2ebe49a, from c87781c)”, with the new LINE page.", "zh": "**Wiki：**已发布，“GitHub wiki published (2ebe49a, from c87781c)”，包含新的 LINE 页面。"}
+    ]}},
+    {"id": "choices", "title": {"en": "Choices I made (tell me if you disagree)", "zh": "我做的决定（如不同意请告诉我）"}, "component": "callouts", "data": {"items": [
+      {"tone": "info", "title": {"en": "No live event when an admin pairs", "zh": "管理员配对时不推送实时事件"}, "text": {"en": "The live event stream goes to every signed-in member, so announcing admin names there would leak them. The pairing dialog checks every few seconds instead.", "zh": "实时事件流会发给每位已登录成员，在其中公布管理员名字会泄露信息。配对对话框改为每隔几秒检查一次。"}},
+      {"tone": "info", "title": {"en": "No box-side hard stop at 200", "zh": "设备端不在 200 条时强行停止"}, "text": {"en": "LINE itself refuses at the limit. A miscount on the box could otherwise block an approval.", "zh": "到达上限时 LINE 自己会拒绝。如果设备端计数有误，强行停止反而可能挡住审批。"}},
+      {"tone": "risk", "title": {"en": "Replies count against the 200", "zh": "回复也计入 200 条"}, "text": {"en": "The box sends everything as a push, so even answers to a member's message count. Using LINE's free reply path is a later improvement.", "zh": "设备把所有消息都作为推送发送，所以即使是回复成员的消息也计数。改用 LINE 免费的回复方式是之后的改进。"}},
+      {"tone": "risk", "title": {"en": "Not checked against live docs", "zh": "未对照在线文档核实"}, "text": {"en": "LINE endpoints, error codes, webhook field names and Cloudflare's free-plan limits come from the engineers' knowledge. The real test (A-025) is the first check.", "zh": "LINE 的接口、错误码、webhook 字段名以及 Cloudflare 免费方案限制来自工程师的已有知识。真实测试（A-025）是第一次检验。"}}
+    ]}},
+    {"id": "decide", "title": {"en": "Needs your decision", "zh": "需要你决定"}, "component": "decisions", "data": {"ids": ["A-025", "A-024", "A-023", "A-014"]}},
+    {"id": "next", "title": {"en": "What is next", "zh": "下一步"}, "component": "text", "data": {"bullets": [
+      {"en": "**In progress:** the last LINE screens (allowance card, Pair an Administrator dialog, Check Now, member progress). Then the tester runs the browser suite and takes screenshots.", "zh": "**进行中：**最后几个 LINE 页面（额度卡、配对管理员对话框、立即检查、成员进度）。之后测试员运行浏览器测试并截图。"},
+      {"en": "**Release:** last tag v0.4.0 (released); since then 3 requirements reached review or done (R-114, R-117, R-119). A-023 asks for an early rc.", "zh": "**发布：**最新标签 v0.4.0（已发布）；此后 3 项需求进入待验收或完成（R-114、R-117、R-119）。A-023 询问是否提前出候选版。"}
+    ]}}
+  ]
+}

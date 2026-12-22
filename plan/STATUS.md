@@ -92,21 +92,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-22T10:30:00Z",
+  "updated": "2026-12-22T11:30:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "R-119 in review · LINE started",
-      "zh": "R-119 待验收 · LINE 已开始"
+      "en": "LINE built with fakes · A-025",
+      "zh": "LINE 模拟环境完成 · A-025"
     }
   },
   "headline": {
-    "en": "A revoked chat token no longer floods the log: the box now tells a rejected token, a network problem and a blocked chat apart, and says what to do. You approved LINE, so it started right after.",
-    "zh": "被吊销的聊天令牌不再刷屏日志：设备现在能区分令牌被拒、网络问题和被屏蔽的聊天，并说明该怎么做。你批准了 LINE，所以紧接着就开始了。"
+    "en": "LINE is built end to end with fakes: the provider, the Cloudflare relay and the Setup guide. The last screens are in progress, and the real test needs your LINE and Cloudflare accounts (A-025).",
+    "zh": "LINE 已在模拟环境中端到端完成：提供方、Cloudflare 中转和设置指南。最后几个页面正在开发；真实测试需要你的 LINE 和 Cloudflare 账号（A-025）。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0 (2026-12-21, pushed by you, release run 50915018494 success); since then 38 commits, 3 requirements (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 3 doing, 2 todo, 2 blocked, 1 dropped. Wiki: published 951cec7. Open for you: A-024 (lock dependency versions), A-023 (early rc), Q-R068-designer-1..3, A-014.",
-    "zh": "最新标签：v0.4.0（2026-12-21，已由你推送，发布运行 50915018494 成功）；此后 38 次提交、3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，3 项进行中，2 项待办，2 项阻塞，1 项取消。Wiki：已发布 951cec7。等你处理：A-024（锁定依赖版本）、A-023（提前出候选版）、Q-R068-designer-1..3、A-014。"
+    "en": "Last tag: v0.4.0 (2026-12-21, pushed by you, release run 50915018494 success); since then 38 commits, 3 requirements (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 3 doing, 2 todo, 2 blocked, 1 dropped. Wiki: published 2ebe49a. Open for you: A-025 (LINE accounts), A-024 (lock dependency versions), A-023 (early rc), Q-R068-designer-1..3, A-014.",
+    "zh": "最新标签：v0.4.0（2026-12-21，已由你推送，发布运行 50915018494 成功）；此后 38 次提交、3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，3 项进行中，2 项待办，2 项阻塞，1 项取消。Wiki：已发布 2ebe49a。等你处理：A-025（LINE 账号）、A-024（锁定依赖版本）、A-023（提前出候选版）、Q-R068-designer-1..3、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -115,26 +115,26 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "Merging LINE slices; R-119 in review",
-        "zh": "合并 LINE 各部分；R-119 待验收"
+        "en": "Merging LINE; A-025 asks for your accounts",
+        "zh": "合并 LINE；A-025 请你准备账号"
       },
-      "at": "2026-12-22T10:30:00Z"
+      "at": "2026-12-22T11:30:00Z"
     },
     "backend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-068 LINE relay Worker",
-        "zh": "R-068 LINE 中转 Worker"
+        "en": "Idle · LINE provider, relay, allowance and pairing fields merged",
+        "zh": "空闲 · LINE 提供方、中转、额度与配对字段已合并"
       },
-      "at": "2026-12-22T10:30:00Z"
+      "at": "2026-12-22T11:30:00Z"
     },
     "frontend": {
       "working": true,
       "task": {
-        "en": "R-068 Connect LINE screens",
-        "zh": "R-068 “连接 LINE”页面"
+        "en": "R-068 LINE allowance card and pairing dialog",
+        "zh": "R-068 LINE 额度卡与配对对话框"
       },
-      "at": "2026-12-22T10:30:00Z"
+      "at": "2026-12-22T11:30:00Z"
     },
     "designer": {
       "working": false,
@@ -170,10 +170,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Backend tests",
         "zh": "后端测试"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "503 passed (389 + 89 + 18 + 7) with R-119 and LINE slice 1; clippy: 1 new warning in a LINE test helper, being fixed, 2026-12-22",
-        "zh": "含 R-119 与 LINE 第一部分 503 项通过（389 + 89 + 18 + 7）；clippy：LINE 测试辅助函数 1 条新警告，修复中，2026-12-22"
+        "en": "530 passed (416 + 89 + 18 + 7), clippy 0 warnings; relay 28/28, 2026-12-22",
+        "zh": "530 项通过（416 + 89 + 18 + 7），clippy 0 警告；中转 28/28，2026-12-22"
       }
     },
     {
@@ -183,8 +183,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "535 passed in 63 files, lint and build ok, 2026-12-22",
-        "zh": "63 个文件 535 项通过，lint 与构建成功，2026-12-22"
+        "en": "545 passed in 63 files, lint and build ok, 2026-12-22",
+        "zh": "63 个文件 545 项通过，lint 与构建成功，2026-12-22"
       }
     },
     {
@@ -216,8 +216,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 951cec7 from c49afe6",
-        "zh": "已发布 951cec7（来自 c49afe6）"
+        "en": "Published 2ebe49a from c87781c (with Setup-LINE)",
+        "zh": "已发布 2ebe49a（来自 c87781c，含 Setup-LINE）"
       }
     }
   ]
