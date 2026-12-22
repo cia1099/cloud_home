@@ -23,7 +23,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-068 · backend-engineer · branch agent/R-068-line-relay · worktree (isolation) · state: delegated 2026-12-22 (slice 2: relay Worker + clippy result_large_err fix in src/chat/line/tests.rs) · next: verify, merge
-- R-068 · frontend-engineer · branch agent/R-068-line-ui · worktree (isolation) · state: delegated 2026-12-22 (Connect LINE UI per design/line-link-spec.md + fix the event-name claim in Telegram docs) · next: verify, merge, publish wiki
+- R-068 · frontend-engineer · merged 1a0847c (Connect LINE UI, provider-neutral copy, Telegram doc event-name fix; ui 545) · wiki published 4e7dd57 · next UI slice waits for backend fields (quota, pairing dialog, follow stage, health on /me/chat)
 - Done this session: R-119 → review (merges 4866e78, 6d87bca, round-2 fix; tester be53974: e2e_ui 266/266 + r119 24/24); R-068 slice 1 merged e28e1a5 (cargo 389+89+18+7). Report 2026-12-22-r119-chat-errors to write/deploy.
 
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
