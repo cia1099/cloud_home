@@ -1,8 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-22T18:30:00Z (UTC)._
+_Last updated: 2026-12-23T16:20:00Z (UTC)._
 
 ## Overall
+**RELEASE: v0.5.0-rc.1 release run 51091149756 FAILED** — job `build (aarch64-apple-darwin, macos-latest)`: "The job was not acquired by Runner of type hosted even after multiple attempts"; Linux builds passed, publish skipped, no GitHub Release. Recovery for the owner: re-run failed jobs (A-027).
+2026-12-23 (session 56): owner issue #151 (A-023 deny) recorded and closed. Owner request: LINE Setup page + wiki Cloudflare part rewritten step by step (8 steps: account/active zone, D1, secrets, deploy, find Worker at account level / Compute (Workers), Custom Domain way A dashboard / way B wrangler routes, webhook, check; 2 troubleshooting entries), tester read-through passed, 3 findings fixed (site inline `**bold**` now renders on all Setup pages). manager-site 35/35. Report 2026-12-23-1608-line-cloudflare deployed (live 200). Wiki published 57791ee. Last tag v0.5.0-rc.1 (2026-12-22); since then 7 commits (docs/plan only), 0 requirements changed status → no new rc. Nothing else actionable without the owner (A-024, A-025, A-026, A-027, A-014).
 2026-12-22 (session 55, end): **R-068 multi-app rework done with two fake providers** (backend cbb18c0+005f65a, UI fe59983+62bb2d9, Setup/wiki 2d6ac4d+fe59983, design 71af06b+ab3e49a, tests f1f8bc1..867d031); R-068 → blocked on A-025 (asked again). **v0.5.0-rc.1 tagged LOCALLY on 5417c3b (not pushed; owner: `git push origin main`, then `git push origin v0.5.0-rc.1`)**: 109 commits since v0.4.0; rule met by the Breaking chat-key entry. A-026 (stable v0.5.0) added; A-023 superseded. Tests on the tag: cargo 550, clippy 0, ui 594/65, e2e_ui 386/386, e2e_update 100, e2e_install 460, e2e_drive_setup 126. Wiki published 546770b. main = agent/manager = 5417c3b+.
 2026-12-22 (session 55): owner correction of A-018 (commit 9fc1b10): R-068 goes to the multi-app model. No open owner issues; release v0.4.0 run 50915018494 success; wiki already up to date. Q-R068-designer-3 withdrawn, A-025 on hold until the rework passes with two fake providers. Delegated in parallel: backend core rework, designer (Settings and Administration with several apps), frontend Setup pages + wiki. main = c49afe6 (behind agent/manager; fast-forward after verified merges).
 2026-12-22 (session 54): owner issues #149 (R-117 done) and #150 (A-018 approved → R-068 todo/doing, rewritten). v0.4.0 pushed by the owner, release run 50915018494 success (asset list not checked: gh release view refused). R-119 built, merged, to review (cargo 487→503 with LINE slice 1, ui 535, e2e_ui 266 + r119 24). R-068: design done (eed5b1c), slice 1 box-side provider merged (e28e1a5); relay Worker and Connect LINE UI running. New A-024 (Cargo.lock untracked; releases resolve crates on the day). Wiki published 951cec7. main = c49afe6.
@@ -24,7 +26,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 docs · frontend-engineer · branch agent/R-068-line-cloudflare-docs · worktree (isolation) · state: delegated · next: verify line.ts + wiki/Setup-LINE.md, merge, tester read-through, deploy, publish wiki
+_none_
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -93,21 +95,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-22T18:30:00Z",
+  "updated": "2026-12-23T16:20:00Z",
   "chip": {
-    "tone": "accent",
+    "tone": "warn",
     "text": {
-      "en": "Multi-app chat done with fakes · v0.5.0-rc.1 tagged locally",
-      "zh": "多应用聊天（模拟环境）完成 · v0.5.0-rc.1 已本地打标签"
+      "en": "Release run for v0.5.0-rc.1 failed (no macOS runner) · re-run needed (A-027)",
+      "zh": "v0.5.0-rc.1 发布运行失败（无 macOS 运行器）· 需重新运行（A-027）"
     }
   },
   "headline": {
-    "en": "Telegram and LINE now run side by side, as you meant in A-018. Everything passes with two fake apps; v0.5.0-rc.1 is tagged locally for you to push and try (A-026). LINE waits for your accounts (A-025).",
-    "zh": "按你在 A-018 中的本意，Telegram 与 LINE 现在同时运行。两个假应用下全部测试通过；v0.5.0-rc.1 已在本地打标签，等你推送试用（A-026）。LINE 等你的账号（A-025）。"
+    "en": "Release v0.5.0-rc.1 is not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). The LINE Setup page now explains the Cloudflare part step by step.",
+    "zh": "v0.5.0-rc.1 尚未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。LINE 设置页现在逐步讲解 Cloudflare 部分。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, local only, not pushed) on 5417c3b; 109 commits and 4 requirements since v0.4.0 (R-068 blocked on A-025, R-114 and R-119 in review, R-117 done); 0 commits since the rc. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published 546770b. Open for you: A-026 (stable v0.5.0 after your test), A-025 (LINE accounts), A-024, A-023 (no longer needed), Q-R068-designer-1/2/4/5, A-014.",
-    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，仅本地，未推送），位于 5417c3b；自 v0.4.0 起 109 个提交、4 项需求（R-068 阻塞于 A-025，R-114、R-119 待验收，R-117 完成）；候选版之后 0 个提交。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 546770b。等你处理：A-026（测试后批准稳定版 v0.5.0）、A-025（LINE 账号）、A-024、A-023（已不需要）、Q-R068-designer-1/2/4/5、A-014。"
+    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 7 commits (docs and plan only) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published 57791ee. A-023 closed as denied (#151). Open for you: A-027 (re-run release), A-026 (stable v0.5.0 after your test), A-025 (LINE accounts; follow the new Cloudflare steps), A-024, Q-R068-designer-1/2/4/5, A-014.",
+    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 7 个提交（仅文档和计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 57791ee。A-023 已按拒绝关闭（#151）。等你处理：A-027（重新运行发布）、A-026（测试后批准稳定版 v0.5.0）、A-025（LINE 账号；按新的 Cloudflare 步骤操作）、A-024、Q-R068-designer-1/2/4/5、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -116,10 +118,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "Idle · waiting for A-026, A-025",
-        "zh": "空闲 · 等待 A-026、A-025"
+        "en": "Idle · waiting for A-027, A-025, A-026",
+        "zh": "空闲 · 等待 A-027、A-025、A-026"
       },
-      "at": "2026-12-22T18:30:00Z"
+      "at": "2026-12-23T16:20:00Z"
     },
     "backend": {
       "working": false,

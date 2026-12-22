@@ -1,0 +1,272 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c2",
+    "icon": "check"
+  },
+  "title": {
+    "en": "LINE Setup page: the Cloudflare part rewritten step by step; release run for v0.5.0-rc.1 needs a re-run",
+    "zh": "LINE 设置页：Cloudflare 部分改写为逐步说明；v0.5.0-rc.1 的发布运行需要重新运行"
+  },
+  "summary": {
+    "en": "You got lost in the Cloudflare dashboard: you found only “Workers Routes” inside your domain and not Workers & Pages. The LINE Setup page and the wiki page now walk through the Cloudflare part in eight numbered steps, in the full order: account and domain on Cloudflare, the D1 database, the two secrets, deploy, finding the Worker, the custom domain, the LINE webhook and the check. Each dashboard step says which screen you are on. The page says that Workers & Pages is at the account level, not inside the domain (newer dashboards call it “Compute (Workers)”), and that the Worker is listed only after the first `bun run deploy`. It also says that a Custom Domain makes Cloudflare create the DNS record and the certificate itself, so you add no DNS record by hand and delete an old `line` record first. A second way, with wrangler and no dashboard, is described too. Two new troubleshooting entries cover “I only see Workers Routes” and “a DNS record already exists”. A tester read the page as a newcomer; their three findings were fixed in the same session. Separately: GitHub had no free macOS runner, so the v0.5.0-rc.1 release run failed and there is no release yet. Re-running the failed job is up to you (A-027).",
+    "zh": "你在 Cloudflare 后台迷路了：在域名里只找到“Workers Routes”，找不到 Workers & Pages。LINE 设置页和 wiki 页现在用八个编号步骤讲解 Cloudflare 部分，顺序完整：Cloudflare 上的账号和域名、D1 数据库、两个密钥、部署、找到 Worker、自定义域名、LINE webhook、检查。每个后台步骤都写明你当前所在的页面。页面说明：Workers & Pages 在账号层级，不在域名里面（新版后台叫“Compute (Workers)”）；Worker 要在第一次 `bun run deploy` 之后才会出现在列表里。自定义域名会让 Cloudflare 自己创建 DNS 记录和证书，所以不要手动添加 DNS 记录，旧的 `line` 记录要先删除。页面还介绍了第二种方式：用 wrangler，不用后台。新增两条故障排除：“我只看到 Workers Routes”和“已有 DNS 记录”。测试员以新手身份读了页面，发现的三处问题在本次会话中已修复。另外：GitHub 当时没有空闲的 macOS 运行器，v0.5.0-rc.1 的发布运行失败，目前还没有发布。是否重新运行失败的任务由你决定（A-027）。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "check",
+    "text": {
+      "en": "LINE Cloudflare steps rewritten · release re-run needed (A-027)",
+      "zh": "LINE 的 Cloudflare 步骤已改写 · 发布需重新运行（A-027）"
+    }
+  },
+  "sections": [
+    {
+      "id": "release",
+      "title": {
+        "en": "Release v0.5.0-rc.1: the macOS build was never started",
+        "zh": "发布 v0.5.0-rc.1：macOS 构建没有启动"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "risk",
+            "title": {
+              "en": "No GitHub Release for v0.5.0-rc.1 yet",
+              "zh": "v0.5.0-rc.1 还没有 GitHub Release"
+            },
+            "text": {
+              "en": "Run 51091149756 failed in job `build (aarch64-apple-darwin, macos-latest)`: “The job was not acquired by Runner of type hosted even after multiple attempts”. Both Linux builds passed; `publish` was skipped, as your all-platforms rule says. Nothing is wrong in the code. Open the run on GitHub and tap “Re-run failed jobs”, then approve A-027 and I will check that the release lists all three packages.",
+              "zh": "运行 51091149756 在任务 `build (aarch64-apple-darwin, macos-latest)` 失败：“The job was not acquired by Runner of type hosted even after multiple attempts”。两个 Linux 构建通过；按你的“所有平台齐全才发布”规则，`publish` 被跳过。代码没有问题。请在 GitHub 上打开该运行并点 “Re-run failed jobs”，然后批准 A-027，我会检查发布是否列出全部三个安装包。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "changed",
+      "title": {
+        "en": "What changed on the LINE page",
+        "zh": "LINE 页面改了什么"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "",
+            "zh": ""
+          },
+          {
+            "en": "Before",
+            "zh": "之前"
+          },
+          {
+            "en": "Now",
+            "zh": "现在"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "Order",
+              "zh": "顺序"
+            },
+            {
+              "en": "Five steps; the domain and the dashboard were one sentence",
+              "zh": "五步；域名和后台只有一句话"
+            },
+            {
+              "en": "Eight steps: account and active domain → D1 → secrets → deploy → find the Worker → custom domain → webhook → check",
+              "zh": "八步：账号与已生效的域名 → D1 → 密钥 → 部署 → 找到 Worker → 自定义域名 → webhook → 检查"
+            }
+          ],
+          [
+            {
+              "en": "Where Workers & Pages is",
+              "zh": "Workers & Pages 在哪里"
+            },
+            {
+              "en": "Not said",
+              "zh": "没有说明"
+            },
+            {
+              "en": "At the account level, in the left sidebar (or “Compute (Workers)”); “Workers Routes” inside the domain is the wrong page",
+              "zh": "在账号层级的左侧栏（或“Compute (Workers)”）；域名里的“Workers Routes”不是要用的页面"
+            }
+          ],
+          [
+            {
+              "en": "DNS record",
+              "zh": "DNS 记录"
+            },
+            {
+              "en": "Not said",
+              "zh": "没有说明"
+            },
+            {
+              "en": "Cloudflare creates it with the custom domain; add none by hand; delete an existing `line` record first",
+              "zh": "添加自定义域名时由 Cloudflare 创建；不要手动添加；已有的 `line` 记录要先删除"
+            }
+          ],
+          [
+            {
+              "en": "Without the dashboard",
+              "zh": "不用后台"
+            },
+            {
+              "en": "Only a comment in wrangler.toml",
+              "zh": "只有 wrangler.toml 里的一条注释"
+            },
+            {
+              "en": "Way B: the `routes` line plus `bun run deploy`; not committed; undo only that line and keep your database_id",
+              "zh": "方式 B：`routes` 那一行加 `bun run deploy`；不提交；只撤销那一行，保留 database_id"
+            }
+          ],
+          [
+            {
+              "en": "Check",
+              "zh": "检查"
+            },
+            {
+              "en": "curl only",
+              "zh": "只有 curl"
+            },
+            {
+              "en": "A `line` record you did not add appears in DNS, then the curl prints {\"cursor\":\"0\",\"events\":[]}",
+              "zh": "DNS 里出现一条你没加的 `line` 记录，然后 curl 输出 {\"cursor\":\"0\",\"events\":[]}"
+            }
+          ],
+          [
+            {
+              "en": "Bold labels",
+              "zh": "粗体标签"
+            },
+            {
+              "en": "The site showed literal ** around names on every Setup page",
+              "zh": "网站在所有设置页上把名称两边的 ** 原样显示"
+            },
+            {
+              "en": "Rendered as bold (fixed in the site builder, with a test)",
+              "zh": "显示为粗体（已在网站生成器中修复，并加了测试）"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "shots",
+      "title": {
+        "en": "The page now",
+        "zh": "现在的页面"
+      },
+      "component": "gallery",
+      "data": {
+        "shots": [
+          {
+            "src": "media/line-cloudflare-en.png",
+            "alt": {
+              "en": "LINE Setup page, steps 4 to 6: Deploy, Find the Worker at the account level, Give it your domain",
+              "zh": "LINE 设置页第 4 至 6 步：部署、在账号层级找到 Worker、给它你的域名"
+            },
+            "title": {
+              "en": "Steps 4–6 · English",
+              "zh": "第 4–6 步 · 英文"
+            }
+          },
+          {
+            "src": "media/line-cloudflare-zh.png",
+            "alt": {
+              "en": "The same steps in Simplified Chinese",
+              "zh": "同样的步骤（简体中文）"
+            },
+            "title": {
+              "en": "Steps 4–6 · 简体中文",
+              "zh": "第 4–6 步 · 简体中文"
+            }
+          },
+          {
+            "src": "media/line-troubleshoot-en.png",
+            "alt": {
+              "en": "Troubleshooting: I only see Workers Routes; Custom domain refuses",
+              "zh": "故障排除：我只看到 Workers Routes；自定义域名被拒"
+            },
+            "title": {
+              "en": "Troubleshooting",
+              "zh": "故障排除"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "verified",
+      "title": {
+        "en": "How it was checked",
+        "zh": "如何检查的"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Facts taken from Cloudflare's Custom Domains documentation; the page links it and says dashboard names change.",
+            "zh": "内容依据 Cloudflare 的 Custom Domains 文档；页面附上链接，并说明后台名称会变。"
+          },
+          {
+            "en": "A tester read the built page in English and Chinese and the wiki page as someone new to Cloudflare: order, screen markers, both languages, site/wiki agreement, commands against `relay/line/`, and no real domain, key or path. All passed. Three findings were fixed: literal `**` on the site, the undo in way B also removing the database_id, and wrangler offering to edit the config during `d1 create`.",
+            "zh": "测试员以 Cloudflare 新手身份读了生成的页面（英文和中文）和 wiki 页：顺序、所在页面说明、两种语言、网站与 wiki 一致、命令与 `relay/line/` 一致、没有真实域名、密钥或路径，全部通过。修复了三处发现：网站上原样显示的 `**`、方式 B 的撤销会连 database_id 一起删掉、`d1 create` 时 wrangler 提出修改配置。"
+          },
+          {
+            "en": "Report site builder: 35 of 35 tests, type check clean, 72 pages built. The wiki page is generated from the same source as the site page, so the facts match.",
+            "zh": "报告网站生成器：35/35 测试通过，类型检查无误，生成 72 页。wiki 页与网站页由同一份源生成，内容一致。"
+          },
+          {
+            "en": "Not checked: the real Cloudflare and LINE dashboards. Screen names come from Cloudflare's docs; if your screen differs, tell us what you see.",
+            "zh": "未检查：真实的 Cloudflare 和 LINE 后台。页面名称来自 Cloudflare 文档；如果你的屏幕不同，请告诉我们你看到的内容。"
+          },
+          {
+            "en": "Published: report site live check passed (HTTP 200, new report and images load); GitHub wiki published, script's last line: “GitHub wiki published (57791ee, from 48ec5d8)”.",
+            "zh": "已发布：报告网站在线检查通过（HTTP 200，新报告和图片都能加载）；GitHub wiki 已发布，脚本最后一行：“GitHub wiki published (57791ee, from 48ec5d8)”。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你决定"
+      },
+      "component": "decisions",
+      "data": {
+        "ids": [
+          "A-027",
+          "A-026",
+          "A-025",
+          "A-024",
+          "A-014"
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "Next",
+        "zh": "下一步"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**You:** re-run the failed macOS job of the release (A-027). When your LINE and Cloudflare accounts are ready, follow the new steps and approve A-025; if a screen does not match, open a question with what you saw.",
+            "zh": "**你：**重新运行发布中失败的 macOS 任务（A-027）。LINE 和 Cloudflare 账号准备好后，按新的步骤操作并批准 A-025；如果某个页面对不上，请提一个问题，写明你看到的内容。"
+          },
+          {
+            "en": "**Team:** nothing else is actionable without your answers. Last tag v0.5.0-rc.1 (2026-12-22, local tag, pushed by you); since then 1 requirement (R-068 docs) and only docs commits, so no new rc.",
+            "zh": "**团队：**没有你的回答，暂时没有其他可做的工作。上一个标签 v0.5.0-rc.1（2026-12-22，你已推送）；此后只有 1 项需求（R-068 文档）和文档类提交，所以不出新的候选版。"
+          }
+        ]
+      }
+    }
+  ]
+}
