@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0-rc.1] - 2026-12-22
+
+Release candidate for 0.5.0. **Breaking:** the chat keys are per app (`CHAT_PROVIDER` and `CHAT_BOT_TOKEN` are gone; rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` after updating, see the Telegram Setup page). LINE is built and tested with fake providers only and stays off unless its three keys are set; the real LINE test waits for the owner (A-025).
+
 ### Added
 - **LINE on the Administration and Connect pages (R-068).** Administration, Chat group: status chip, agent name, last check with *Check Now*, members connected, the members the chat cannot reach, the *Monthly LINE Messages* card (meter, chip, what happens when they run out), *Pair an Administrator* (QR and `/pair CODE`, closes itself when the pairing arrives) and *Unpair*. Settings, Connect LINE: *Friend added* and the current step follow the box's stage, a red notice when the LINE account belongs to another account, a *Chat is paused* notice while the token is rejected, and "Chat with {name}".
 - **LINE: what the Administration and Connect pages need from the box (R-068).** `GET /admin/chat` now also returns
@@ -930,7 +934,8 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.5.0-rc.1...HEAD
+[0.5.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.4.0...v0.5.0-rc.1
 [0.4.0]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0
 [0.4.0-rc.4]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...v0.4.0-rc.4
 [0.4.0-rc.3]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.2...v0.4.0-rc.3
