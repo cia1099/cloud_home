@@ -64,7 +64,7 @@ Same guard as today (`AdminGuard`: feature switch → local network → `X-Admin
 - `GET /admin/users?status=pending|approved|rejected|all` (extends the existing list; includes `approval_status`, `registered_ip`)
 - `POST /admin/users/approve` `{identifier, note?}` and `POST /admin/users/reject` `{identifier, reason?}` — idempotent; deciding an already-decided account returns `409` with who decided.
 - `POST /admin/chat/pairing` → `{code, expires_at}` (one-time pairing code, see §5)
-- `GET /admin/chat` → `{provider, connected, admins:[{id, label, paired_at}]}`; `DELETE /admin/chat/admins/{id}` unpairs.
+- `GET /admin/chat` → `{provider, connected, state, state_since, admins:[{id, label, paired_at, unreachable}]}`; `DELETE /admin/chat/admins/{id}` unpairs.
 
 ## 4. Chat integration architecture
 
@@ -293,7 +293,7 @@ Any signed-in member (not only admins) can connect their own private chat with t
 | Endpoint (JWT) | Result |
 |---|---|
 | `POST /me/chat/link` | `{bot_username, code, link, expires_at}`; `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one. `409` `CHAT_NOT_CONFIGURED` / `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE` |
-| `GET /me/chat` | `{configured, linked, chat_name, linked_at}`; `chat_name` is masked (first character + `***`) |
+| `GET /me/chat` | `{configured, linked, chat_name, linked_at, unreachable}`; `chat_name` is masked (first character + `***`) |
 | `DELETE /me/chat` | `{ok:true}`; unlinks and voids unused codes; idempotent |
 
 - **Code:** 8 characters, same alphabet as pairing, stored only as a SHA-256 hash, 10 minutes, consumed by one atomic `UPDATE ... RETURNING`.
@@ -342,3 +342,15 @@ Code: `src/chat/devices.rs` (approval code), `src/chat/methods.rs` (method notic
 **Method added.** Linking a sign-in method needs no extra check, but the member's chat gets a notice with **Not me, remove it** (24 h): it unlinks that method, signs out the session that added it and forgets its device. If the method is the only one left it is kept (the message says so) and the session is still signed out.
 
 **Unlinking a method.** `DELETE /me/identities/{provider}`: with a linked chat the chat must **Approve** (5 min, one open request per account); a chat that cannot be reached is an error, never a fallback. Without a chat the session must have signed in or re-authenticated (`POST /me/reauth` with the password or a linked Google ID token) within 10 minutes. The last sign-in method can never be removed.
+
+## 17. Failure kinds: quiet, self-healing chat errors as built (R-119)
+
+The `ChatProvider` trait reports **what kind** of failure happened (`ChatError.kind: ErrorKind`); the chat core reacts to the kind and never to a provider's own codes. Every provider maps its errors to these kinds (Telegram in `telegram::classify`; LINE, R-068, must do the same and reuse the fake-provider scenarios in `src/chat/error_tests.rs` through the `FaultInjector` test trait). Error texts never contain tokens or secrets.
+
+| Kind | Telegram | Behaviour |
+|---|---|---|
+| `CredentialsRejected` | HTTP 401, 404 (malformed token) | One `error` log. Chat state `credentials_rejected`. Normal polling stops; the provider's `check_credentials` (Telegram `getMe`) runs every 15 min. The outbox is paused and **no attempt is counted**. One log line when the check passes again; then polling and delivery resume at once. |
+| `Temporary { retry_after }` | network error, timeout, 429 (`parameters.retry_after`), 5xx, unparsable reply, **anything unknown** | Poll loop backs off 5 s, 10 s, ... up to 5 min (never shorter than a provider `retry_after`, capped at 1 h); state `temporary_failure`. Logs: the first failure, at most one "still failing" line per 10 min, one "recovered" line. The outbox keeps its per-message backoff and attempt count (`MAX_ATTEMPTS`). |
+| `RecipientUnreachable` | HTTP 403 (bot blocked, user deactivated, kicked), 400 "chat not found" | The recipient's `unreachable_at` is set (admin identity or member link) and one audit event `chat.recipient unreachable` is written. Nothing more is sent to them (direct sends fail fast, queued outbox rows stay queued without counting attempts). The link is **not** removed and Approve New Devices is **not** turned off, so approval stays fail-closed. The flag clears automatically when that person messages the bot again in a private chat (audit `chat.recipient reachable`). |
+
+API (additive): `GET /admin/chat` adds `state` (`off` | `ok` | `credentials_rejected` | `temporary_failure`) and `state_since` (RFC3339 of when the current non-ok state began, else null), and each admin gets `unreachable`. `GET /me/chat` adds `unreachable` (false when not linked). `GET /admin/users` items add `chat_unreachable`. The state lives in memory and is recomputed after a restart; the unreachable flag is stored (migration `..026`, `unreachable_at` on `admin_chat_identities` and `member_chat_links`).

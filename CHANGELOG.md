@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Quiet, self-healing chat errors for every chat provider (R-119).** Chat providers now report what kind of failure
+  happened and the chat core reacts to the kind. A rejected bot token (Telegram 401) logs one error, shows
+  `credentials_rejected` on the admin Chat page, stops polling, re-checks the credentials every 15 minutes and pauses the
+  delivery queue without using up message attempts; one line is logged when it recovers. Temporary failures (network,
+  timeouts, 5xx, rate limits) back off from 5 seconds to 5 minutes, honour the provider's retry-after, and log the first
+  failure, at most one "still failing" line per 10 minutes and one "recovered" line. A recipient who blocked the bot is
+  flagged unreachable and no longer sent to; their link and Approve New Devices stay as they are (approval stays
+  fail-closed) and the flag clears when they message the bot again. API additions: `GET /admin/chat` gets `state`,
+  `state_since` and `admins[].unreachable`; `GET /me/chat` gets `unreachable`; `GET /admin/users` items get
+  `chat_unreachable`.
+
 ### Changed
 - **Switching New Accounts to Open now asks first (R-117).** A short confirmation says that anyone who can reach the box can
   create an account without approval; Cancel changes nothing. Needs Approval and Closed still apply at once with Undo.
