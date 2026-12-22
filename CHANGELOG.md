@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **LINE: what the Administration and Connect pages need from the box (R-068).** `GET /admin/chat` now also returns
+  `bot_username`, `agent_name`, `last_checked_at`, `members_connected` / `members_total`, `unreachable_members`, each
+  administrator's `masked_name` and, for LINE only, a `quota` object (`state`, `limit`, `used`, `remaining`, `warn_at`,
+  `reserve_at`, `resets_at`, `updated_at`; `null` for Telegram). The box reads LINE's monthly message quota and usage
+  hourly and counts its own pushes in between. Default reserve rule: at 80 percent (160 of 200) each administrator gets one
+  heads-up a month; at 90 percent (180) the daily reminder and the new-sign-in alert pause so the last messages are kept
+  for approval requests and reset links. The two percentages are constants in `src/chat/quota.rs`. New
+  `POST /admin/chat/check` ("Check Now") re-checks the credentials and the quota at once. `POST /admin/chat/pairing` also
+  returns `bot_username`, `friend_link` and a prefilled `link` for the pairing dialog. `GET /me/chat` also returns
+  `bot_username`, `agent_name`, `state` (so a member sees "chat paused" when the token is rejected) and `stage`
+  (`awaiting_friend`, `awaiting_code`, `chat_in_use`). A LINE unfollow or block now marks that person unreachable (R-119)
+  and a new friend or a message clears it. Migration `..027` adds two progress columns to the member link codes.
 - **LINE relay (R-068).** `relay/line/` is the small Cloudflare Worker + D1 database that receives LINE's webhook
   (checks `X-Line-Signature`, drops redelivered events, answers at once), keeps the events until the box acknowledges
   them with its cursor (or 24 hours pass) and serves the box's long poll. You deploy it once on your own Cloudflare
@@ -21,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   follow-up instead. A rejected channel access token or relay key is "credentials rejected" and a blocked or unfriended
   person is "unreachable" (R-119). New keys: `CHAT_LINE_RELAY_URL`, `CHAT_LINE_RELAY_KEY` (`CHAT_BOT_TOKEN` carries the
   LINE channel access token). API additions: `POST /me/chat/link` gets `provider` and `friend_link`, `GET /me/chat`
-  gets `provider`. The monthly message quota warning is a separate follow-up.
+  gets `provider`. The monthly message quota and the page fields are in the next entry.
 - **Quiet, self-healing chat errors for every chat provider (R-119).** Chat providers now report what kind of failure
   happened and the chat core reacts to the kind. A rejected bot token (Telegram 401) logs one error, shows
   `credentials_rejected` on the admin Chat page, stops polling, re-checks the credentials every 15 minutes and pauses the

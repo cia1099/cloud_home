@@ -63,8 +63,8 @@ Same guard as today (`AdminGuard`: feature switch → local network → `X-Admin
 **same service functions**, not HTTP, so authority and audit are identical.
 - `GET /admin/users?status=pending|approved|rejected|all` (extends the existing list; includes `approval_status`, `registered_ip`)
 - `POST /admin/users/approve` `{identifier, note?}` and `POST /admin/users/reject` `{identifier, reason?}` — idempotent; deciding an already-decided account returns `409` with who decided.
-- `POST /admin/chat/pairing` → `{code, expires_at}` (one-time pairing code, see §5)
-- `GET /admin/chat` → `{provider, connected, state, state_since, admins:[{id, label, paired_at, unreachable}]}`; `DELETE /admin/chat/admins/{id}` unpairs.
+- `POST /admin/chat/pairing` → `{code, expires_at, bot_username, friend_link, link}` (one-time pairing code, see §5; the three extra fields are for the Administration page's pairing dialog, see §19)
+- `GET /admin/chat` → `{provider, connected, state, state_since, bot_username, agent_name, last_checked_at, members_connected, members_total, unreachable_members, quota, admins:[{id, label, masked_name, paired_at, unreachable}]}` (the new fields are in §19); `POST /admin/chat/check` re-checks the credentials and the quota now and returns the same body; `DELETE /admin/chat/admins/{id}` unpairs.
 
 ## 4. Chat integration architecture
 
@@ -293,7 +293,7 @@ Any signed-in member (not only admins) can connect their own private chat with t
 | Endpoint (JWT) | Result |
 |---|---|
 | `POST /me/chat/link` | `{bot_username, code, link, expires_at}`; `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one. `409` `CHAT_NOT_CONFIGURED` / `CHAT_ALREADY_LINKED` / `CHAT_UNAVAILABLE` |
-| `GET /me/chat` | `{configured, linked, chat_name, linked_at, unreachable}`; `chat_name` is masked (first character + `***`) |
+| `GET /me/chat` | `{provider, configured, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage}`; `chat_name` is masked (first character + `***`); `state`, `stage` and the agent fields are in §19 |
 | `DELETE /me/chat` | `{ok:true}`; unlinks and voids unused codes; idempotent |
 
 - **Code:** 8 characters, same alphabet as pairing, stored only as a SHA-256 hash, 10 minutes, consumed by one atomic `UPDATE ... RETURNING`.
@@ -420,6 +420,8 @@ All calls send `Authorization: Bearer <CHAT_BOT_TOKEN>`:
 | Send | `POST https://api.line.me/v2/bot/message/push` body `{"to": <userId or groupId>, "messages": [one message]}`; response `{"sentMessages":[{"id": ...}]}`, whose `id` becomes `MessageRef.id` |
 | Check credentials and read the basic id | `GET /v2/bot/info` (`basicId` such as `@cloudhome`, `displayName`) |
 | Display name for pairing | `GET /v2/bot/profile/{userId}` (`displayName`); only called when someone sends `/pair` or a link code; failure falls back to `LINE` |
+| Account name and basic id | `GET /v2/bot/info` (`displayName`, `basicId`), once, cached |
+| Monthly quota | `GET /v2/bot/message/quota` (`type` `limited` + `value`, or `none`) and `GET /v2/bot/message/quota/consumption` (`totalUsage`); hourly and on Check Now (section 19) |
 | Quota (next slice) | `GET /v2/bot/message/quota` (`{type: "limited"\|"none", value}`) and `GET /v2/bot/message/quota/consumption` (`{totalUsage}`) |
 
 Message objects: no buttons = `{"type":"text","text"}` (limit 5000 characters, truncated with `…`). With buttons = a **flex** bubble (`altText` limited to 400 characters; a body text box; one `button` per core button in the footer whose action is `{"type":"postback","label"(max 20 characters),"data": <token>}`). Template buttons are not used because their body is limited to 160 characters and the approval text is longer. The box sends one message per push (a push of N messages counts N against the monthly quota).
@@ -452,6 +454,66 @@ Errors, mapped in `line::classify` (the only place that knows LINE codes):
 
 Startup fails with a clear message if `line` is selected and any of the three is missing. Rotating the token or the key needs a restart (like Telegram).
 
-### Not in this slice (next slices)
+## 19. What the pages show: status fields, quota, friend stage (R-068, slice 3)
 
-The quota object (`GET /admin/chat` for LINE: `{state, limit, used, resets_at, reserve_at}`), reading `/quota` and counting the box's own pushes, and the reserve that pauses reminders; the `follow` event stage (`awaiting_friend` / `awaiting_code`); `agent_name`; the per-account "still needs to connect {provider}" list; `DELETE /admin/chat/admins/:id` and the unlocked-page pairing / `chat.admin_paired` event (see `design/line-link-spec.md` section 11).
+Everything here is provider-neutral where it can be (Telegram returns the same fields with the values below) and was designed in `design/line-link-spec.md` sections 5, 6 and 11. The UI never calls LINE; the box reads and counts.
+
+### `GET /admin/chat` (and `POST /admin/chat/check`, same body)
+
+New fields next to `provider`, `connected`, `state`, `state_since`, `admins`:
+
+| Field | Meaning |
+|---|---|
+| `bot_username`, `agent_name` | The bot / Official Account (`cloudhome`, `Cloud Home`; no `@`). Read once from the provider (`getMe`, `GET /v2/bot/info`) after the first successful poll and cached; `null` until then and when chat is off. The status endpoints only read the cache and never call the provider. |
+| `last_checked_at` | RFC3339 of the last time the box talked to the provider (a poll or a credential check, success or failure); `null` before the first. "Last checked 14:05". |
+| `members_connected`, `members_total` | Accounts with a chat link / usable accounts (approved, active, not deleted). A link of an account that is no longer usable is not counted. |
+| `unreachable_members` | Account names (the same names the account list shows) whose linked chat is flagged unreachable (R-119). |
+| `quota` | LINE only, `null` for Telegram and when chat is off; see below. |
+| `admins[].masked_name` | The administrator's label masked like a member's (first character + `***`). |
+
+`POST /admin/chat/check` (password + local network, like the other `/admin/chat` calls; `409` when `CHAT_PROVIDER=none`) runs the credential check (the same one the 15-minute re-check uses, so a fixed token recovers at once) and re-reads the quota, then returns the status. It is the "Check Now" button.
+
+### Monthly quota (LINE)
+
+The free plan allows 200 messages a month; every message the box starts (a push) counts, including the follow-up that replaces an edit. The box reads `GET /v2/bot/message/quota` (`{"type":"limited","value":200}` or `{"type":"none"}`) and `GET /v2/bot/message/quota/consumption` (`{"totalUsage":N}`) on start, then hourly, and on **Check Now**; between reads it counts its own successful pushes, and the next read corrects the number. LINE counts months in Japan time (UTC+9), so the month rolls over there. A reading older than 3 hours is shown as `unavailable` and nothing is paused because of it.
+
+```json
+"quota": {
+  "state": "known",            // "known" | "unavailable" | "unlimited"
+  "limit": 200,                // null when unlimited / unavailable
+  "used": 164,                 // null when unavailable
+  "remaining": 36,             // known only
+  "warn_at": 160,              // known only: the heads-up line
+  "reserve_at": 180,           // known only: the reserve line (the tick on the meter)
+  "resets_at": "2027-01-01",   // first of next month, Japan time, always present
+  "updated_at": "2026-12-22T05:05:00+00:00"  // last successful read; null if never
+}
+```
+
+The page derives its chip from these numbers: `unlimited` is "No monthly limit"; `known` is "Enough left" under `warn_at`, "Running low" from `warn_at`, "Used up" at `limit`; `unavailable` is "Unknown".
+
+**Reserve rule** (design default; the thresholds are the two constants `WARN_PERCENT = 80` and `RESERVE_PERCENT = 90` in `src/chat/quota.rs`, so an owner answer to Q-R068-designer-1 / 2 is a one-line change; they are percentages of the limit, rounded up):
+
+- at `warn_at` (160): once per calendar month each paired administrator gets one chat message ("Cloud Home has used 160 of 200 LINE messages this month. At 180, ..."), queued through the normal outbox. The "already sent this month" marker is `app_settings.chat_quota_notice_month` (survives a restart) and is only set when at least one administrator is paired;
+- at `reserve_at` (180): the daily pending-registration reminder and the new-sign-in alert pause (a queued reminder is dropped, the alert is not sent; the sign-in itself is not affected; one `chat.quota paused` audit event per skipped message). Everything else keeps going: approval requests (registration and new-device), reset links, command replies, the quota heads-up, system alerts;
+- at `limit` (200): LINE itself refuses (429), which the box treats as a temporary failure and retries with backoff; nothing special happens on the box.
+
+### Pairing from the Administration page
+
+`POST /admin/chat/pairing` and `DELETE /admin/chat/admins/{id}` already work from the unlocked Administration page: it sends `X-Admin-Password` from the local network like every other admin call. The pairing response gained `bot_username`, `friend_link` (LINE: `https://line.me/R/ti/p/@<id>`, the QR; Telegram `null`) and `link` (LINE: `https://line.me/R/oaMessage/@<id>/?%2Fpair%20<CODE>`, the phone button; Telegram `null`, the person types `/pair <CODE>`); all three are `null` when the provider cannot be reached for the profile (the code is still issued). There is **no push event** for "paired": the SSE stream belongs to signed-in members and the administrator list must not be broadcast to them, so the dialog polls `GET /admin/chat` while it is open and closes when `admins` grows (the new entry has `label`, `masked_name`, `paired_at`).
+
+### `GET /me/chat` additions
+
+| Field | Meaning |
+|---|---|
+| `bot_username`, `agent_name` | As above (cached; `null` until first read). |
+| `state` | The chat service's health: `off` (not configured), `ok`, `credentials_rejected` (the page shows "Chat is paused"), `temporary_failure`. Independent of `unreachable`, which is this member's own flag. |
+| `stage` | Only while the account holds an unused, unexpired link code, else `null`: `awaiting_friend` (LINE: the account was not yet added), `awaiting_code` (LINE: the box saw a friend-add; Telegram: always this value, there is no friend step), `chat_in_use` (the code was sent from a chat that is already linked to another account; the code stays valid, so the person sends it from another account). |
+
+**Friend stage.** LINE's `follow` event carries the new friend's id but nothing that says which Cloud Home account asked, so the box records it on the single waiting link code (`member_link_codes.friend_at`, migration `..027`) and, if two or more codes are waiting, on none. It is a hint for the page ("Friend added"), never a security input; binding still needs the code. `chat_in_use` is `member_link_codes.refused_at`. A new code (`POST /me/chat/link`) starts again at `awaiting_friend`.
+
+**Unfollow.** A `follow`/`unfollow` event from a one-to-one chat becomes `Update::Friend { following }`. `unfollow` (unfriended or blocked) is "recipient unreachable" for the linked member or administrator (R-119: the link stays, Approve New Devices stays on, nothing more is sent to them); `follow`, or any message from them, clears it. Events from groups and rooms are ignored.
+
+### Not built (needs a product decision)
+
+What happens to members' links when `CHAT_PROVIDER` is switched (Q-R068-designer-3) and the "people who still need to connect {provider}" list that depends on it. The refused-link "Chat in use" state is `stage = chat_in_use` (there is no separate HTTP error: the refusal happens in the chat, not in an API call).
