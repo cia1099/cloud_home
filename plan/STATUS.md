@@ -22,7 +22,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 · frontend-engineer · branch agent/R-068-line-ui-fixes · worktree (isolation) · state: rework round 1 delegated (tester defects 1-9: reserve tick class clash, phone pair sheet padding, wraps, disclosure, callouts, spacing, meter track, mockup order) · next: verify, merge, tester re-run r068 with 2 new assertions, report 2026-12-22-1300-line-screens
+- R-068 · visual fixes merged fd217ea (ui 577, adds dev dep @types/node for a CSS test) · tester re-check running (r068 assertions, full e2e_ui, re-captured screenshots) · next: report 2026-12-22-1300-line-screens, deploy
 - Tester results (a253ae4, 0d39af7): e2e_ui 331/331 (incl. r068 41, r091/r119 stubs updated to the provider-neutral API); 11 screenshots. Pre-existing, not R-068: sidebar Drive segment in dark mode has a dim blue icon on grey.
 
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
