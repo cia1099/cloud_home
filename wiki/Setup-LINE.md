@@ -136,17 +136,19 @@ set -a; . ~/.config/cloud_home/chat.env; set +a
 
 Pairing makes your LINE account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the account gets no answer.
 
-On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)).
+On the home network, open the web app, Administration (enter the administrator password you set on the box: `ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)), and in the Chat group press Pair an Administrator. The person who will approve does the rest on their phone. On a computer the page shows a QR code for step 1; on a phone it shows Add as Friend and Send Pairing Message in LINE.
+
+Step 1: add the Official Account as a friend in LINE. Step 2: open the one-to-one chat with it and send the text `/pair <code>` (the page shows it, 8 characters, valid 10 minutes, usable once). Groups and rooms are ignored. When the box receives it, the page closes the dialog by itself, the list shows the new administrator, and the account answers in LINE that you are now an admin.
+
+Without the web app, the same code can be requested from the box on the home network:
 
 ```sh
 curl -X POST -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/pairing
 ```
 
-In LINE, add your Official Account as a friend (in the console, the Messaging API tab shows its QR code). Open the one-to-one chat with it and send the text `/pair <code>`. Groups and rooms are ignored. The account answers that you are now an admin.
-
 ### 2. Unpair, or pair another phone
 
-The commands are the same as for Telegram. Ask the box which chats are paired, and unpair one by its id. To add a second admin, repeat the pairing from that person’s LINE.
+The Chat group on the Administration page lists the paired administrators. The “…” button on a row opens Unpair (it asks first, because only a new code can pair them again). To add a second admin, press Pair an Administrator again and let that person send the code from their LINE. The same can be done with these commands:
 
 ```sh
 curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat
@@ -157,7 +159,7 @@ curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/
 
 ### 1. Two steps in Settings
 
-A signed-in member opens the web app, Settings, Connect LINE. Step 1: add Cloud Home as a friend (scan the QR code with the phone camera, or press Add as Friend on a phone). Step 2: send the 8-character code shown on the page as a message in that chat (on a phone, Send Code in LINE fills it in). The page updates by itself. LINE has no “start” button like Telegram, which is why there are two steps.
+A signed-in member opens the web app, Settings, Connect LINE. Step 1: add Cloud Home as a friend (scan the QR code with the phone camera, or press Add as Friend on a phone). Step 2: send the 8-character code shown on the page as a message in that chat (on a phone, Send Code in LINE fills it in). The page updates by itself: once the box sees the friend, step 1 shows Friend added. LINE has no “start” button like Telegram, which is why there are two steps.
 
 Only a one-to-one chat counts, one account links one chat, and a linked member gets no administrator rights. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. Each of these is a pushed message, which counts against the monthly allowance of your LINE plan.
 
