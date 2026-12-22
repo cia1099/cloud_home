@@ -1,4 +1,5 @@
 import { ApiError, api } from './client'
+import type { ChatProviderId } from './chat'
 
 export interface AdminIdentity {
   provider: string
@@ -16,7 +17,7 @@ export interface AdminAccount {
   approval_decided_at: string | null
   /** The account has a connected chat. */
   chat_linked: boolean
-  /** The box cannot message this person's chat (they blocked or deleted the bot) until they press Start again. */
+  /** The box cannot message this person's chat (they blocked or deleted the bot) until they message it again. */
   chat_unreachable: boolean
   /** Bytes of files in use (0 for a deleted account: everything is in the Trash). */
   bytes_files: number
@@ -101,15 +102,15 @@ export interface AdminChatPaired {
   id: string
   label: string
   paired_at: string
-  /** The box cannot message this admin until they open the bot and press Start. */
+  /** The box cannot message this admin until they message it in the chat again. */
   unreachable: boolean
 }
 
-/** `off`: no chat provider; `credentials_rejected`: Telegram refused the bot token; `temporary_failure`: Telegram is unreachable for now. */
+/** `off`: no chat provider; `credentials_rejected`: the provider refused the bot token or channel access token; `temporary_failure`: the provider is unreachable for now. */
 export type AdminChatState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
 
 export interface AdminChat {
-  provider: string
+  provider: ChatProviderId
   connected: boolean
   state: AdminChatState
   /** Since when the state holds (RFC3339), null while `ok` or `off`. */

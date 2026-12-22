@@ -1,6 +1,10 @@
 import { api } from './client'
 
+/** The one chat app of this box (`CHAT_PROVIDER`); `none` when the owner has not set one up. */
+export type ChatProviderId = 'none' | 'telegram' | 'line'
+
 export interface ChatStatus {
+  provider: ChatProviderId
   /** False when the owner has not set up a chat provider (CHAT_PROVIDER=none). */
   configured: boolean
   linked: boolean
@@ -12,10 +16,14 @@ export interface ChatStatus {
 }
 
 export interface ChatLink {
+  provider: 'telegram' | 'line'
+  /** The Telegram bot username, or the LINE Official Account basic id, without the `@`. */
   bot_username: string
   code: string
-  /** The `https://t.me/<bot>?start=<code>` deep link; the QR and the Open Telegram button carry the same one. */
+  /** Telegram: the `https://t.me/<bot>?start=<code>` deep link (QR and Open Telegram). LINE: the `oaMessage` link that opens the chat with the code filled in (Send Code in LINE). */
   link: string
+  /** LINE only: the permanent add-as-friend link (the QR and Add as Friend); null for Telegram. */
+  friend_link: string | null
   expires_at: string
 }
 

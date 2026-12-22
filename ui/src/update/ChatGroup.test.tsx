@@ -53,6 +53,21 @@ describe('chat group on the Administration page', () => {
     expect(screen.getByRole('link', { name: /Open the Telegram guide/ }).getAttribute('href')).toBe(TELEGRAM_GUIDE_URL)
   })
 
+  it('LINE rejected token: names the channel access token in CHAT_BOT_TOKEN and links no guide', async () => {
+    await show(chat('credentials_rejected', { provider: 'line' }))
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('LINE rejected the access token')
+    expect(notice.textContent).toContain('channel access token')
+    expect(notice.textContent).toContain('CHAT_BOT_TOKEN')
+    expect(notice.textContent).not.toContain('Telegram')
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('LINE temporary failure names LINE', async () => {
+    await show(chat('temporary_failure', { provider: 'line' }))
+    expect((await screen.findByRole('status')).textContent).toContain('can’t reach LINE')
+  })
+
   it('temporary failure: a calm note with the time, no alert and no guide link', async () => {
     await show(chat('temporary_failure'))
     const note = await screen.findByRole('status')
@@ -69,13 +84,13 @@ describe('chat group on the Administration page', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getAllByText('Chat unreachable')).toHaveLength(1)
     expect(screen.getByText('Ming').parentElement?.textContent).toContain('Chat unreachable')
-    expect(screen.getByText(/press Start/)).toBeTruthy()
+    expect(screen.getByText(/send it any message/)).toBeTruthy()
   })
 
   it('no unreachable admin: no explanation line', async () => {
     await show(chat('ok', { admins: [{ id: 'a1', label: 'Mei', paired_at: '2026-12-01T10:00:00Z', unreachable: false }] }))
     await screen.findByText('Mei')
-    expect(screen.queryByText(/press Start/)).toBeNull()
+    expect(screen.queryByText(/send it any message/)).toBeNull()
   })
 
   it.each([
