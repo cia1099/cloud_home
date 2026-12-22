@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { getChat } from '../api/chat'
-import { listSessions, markSessionsSeen, setApproveNewDevices, signOutOthers, signOutSession, type DeviceSession } from '../api/devices'
+import { listSessions, markSessionsSeen, signOutOthers, signOutSession, type DeviceSession } from '../api/devices'
 import { errorKey } from '../api/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { ListSkeleton, LoadError } from '../components/StateView'
-import { Switch } from '../components/Switch'
 import { useRemote } from '../data/useRemote'
 import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
 import { currentFirst, isActiveNow, relativeTime } from '../settings/devices'
 import '../settings/devices.css'
-import { useSession } from '../session/useSession'
+import { ApproveSwitch } from '../settings/ApproveSwitch'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
 
@@ -146,54 +145,16 @@ function SessionRow({ session, disabled, onSignOut }: { session: DeviceSession; 
   )
 }
 
-/** The switch is dimmed with its reason written next to it until a chat is connected, so nobody can lock themselves out. */
+/** The switch row of Approve New Devices, once the chat apps are known. */
 function ApproveSection({ disabled }: { disabled: boolean }) {
   const { t } = useI18n()
-  const { session, setUser } = useSession()
-  const toast = useToast()
-  const ids = useId()
   const load = useCallback((signal: AbortSignal) => getChat(signal), [])
   const { state } = useRemote(load)
-  const [busy, setBusy] = useState(false)
-  const user = session.phase === 'authed' ? session.user : null
-  if (!user) return null
-  const linked = state.status === 'ready' && state.data.linked
-  const on = user.approve_new_devices
-
-  const change = (next: boolean) => {
-    setBusy(true)
-    setApproveNewDevices(next)
-      .then(
-        (updated) => {
-          setUser(updated)
-          if (next) toast({ text: t('devices.approve_toast') })
-        },
-        (cause: unknown) => toast({ text: t(errorKey(cause)) }),
-      )
-      .finally(() => setBusy(false))
-  }
-
+  const linked = state.status === 'ready' && state.data.apps.some((app) => app.linked)
   return (
     <section>
       <p className="hint dev-alerts">{t(linked ? 'devices.alerts_on' : 'devices.alerts_off')}</p>
-      <div className="cell-list">
-        <div className="cell dev-approve">
-          <div className="dev-text">
-            <div id={`${ids}-l`} className="lbl">
-              {t('devices.approve')}
-            </div>
-            <p id={`${ids}-h`} className="hint">
-              {t('devices.approve_x')}
-            </p>
-            {state.status === 'ready' && !linked && (
-              <p className="hint">
-                {t('devices.approve_need')} <Link to="/settings/chat">{t('chat.title_generic')}</Link>
-              </p>
-            )}
-          </div>
-          <Switch checked={on} labelledBy={`${ids}-l`} describedBy={`${ids}-h`} disabled={disabled || busy || (!linked && !on)} onChange={change} />
-        </div>
-      </div>
+      <ApproveSwitch linked={linked} disabled={disabled} showLink />
     </section>
   )
 }

@@ -1,12 +1,20 @@
 import { api } from './client'
 
-/** The one chat app of this box (`CHAT_PROVIDER`); `none` when the owner has not set one up. */
-export type ChatProviderId = 'none' | 'telegram' | 'line'
+/** The chat apps a box can run side by side; the order is the order of the cards. */
+export const CHAT_APPS = ['telegram', 'line'] as const
+export type ChatApp = (typeof CHAT_APPS)[number]
 
-export interface ChatStatus {
-  provider: ChatProviderId
-  /** False when the owner has not set up a chat provider (CHAT_PROVIDER=none). */
-  configured: boolean
+/** The health of one app: `credentials_rejected` pauses it (the administrator sees why), `temporary_failure` is a short outage. */
+export type ChatAppState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
+
+/** LINE connect progress: friend added, code not yet received (`awaiting_code`; Telegram starts here), or this LINE account belongs to another account (`chat_in_use`). */
+export type ChatStage = 'awaiting_friend' | 'awaiting_code' | 'chat_in_use'
+
+/** One app as the signed-in person sees it. */
+export interface ChatAppStatus {
+  app: ChatApp
+  /** False when the box has no keys for the app; a link the person made earlier is kept (`linked`) and works again when the app is back. */
+  enabled: boolean
   linked: boolean
   /** The display name of the linked chat, masked by the server. */
   chat_name: string | null
@@ -17,16 +25,18 @@ export interface ChatStatus {
   bot_username: string | null
   /** The bot or Official Account display name; null before the first poll. */
   agent_name: string | null
-  /** `credentials_rejected`: the box cannot send messages right now (the administrator sees why). */
-  state: 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
-  /** LINE connect progress: friend added, code not yet received (`awaiting_code`; Telegram starts here), or this LINE account belongs to another account (`chat_in_use`). Null once linked or when off. */
+  state: ChatAppState
   stage: ChatStage | null
 }
 
-export type ChatStage = 'awaiting_friend' | 'awaiting_code' | 'chat_in_use'
+export interface ChatOverview {
+  apps: ChatAppStatus[]
+  /** Linked on at least one enabled app and every such link is unreachable (R-119). */
+  all_unreachable: boolean
+}
 
 export interface ChatLink {
-  provider: 'telegram' | 'line'
+  app: ChatApp
   /** The Telegram bot username, or the LINE Official Account basic id, without the `@`. */
   bot_username: string
   code: string
@@ -37,9 +47,13 @@ export interface ChatLink {
   expires_at: string
 }
 
-export const getChat = (signal?: AbortSignal) => api<ChatStatus>('/me/chat', { signal })
+export const getChat = (signal?: AbortSignal) => api<ChatOverview>('/me/chat', { signal })
 
-/** Issues a new one-time code; an earlier unused code stops working. */
-export const createChatLink = () => api<ChatLink>('/me/chat/link', { method: 'POST' })
+/** Issues a new one-time code for the app; an earlier unused code stops working. */
+export const createChatLink = (app: ChatApp) => api<ChatLink>('/me/chat/link', { method: 'POST', body: { app } })
 
-export const disconnectChat = () => api<{ ok: true }>('/me/chat', { method: 'DELETE' })
+/** Removes this person's link in one app; the others stay. */
+export const unlinkChat = (app: ChatApp) => api<{ ok: true }>(`/me/chat/${app}`, { method: 'DELETE' })
+
+/** An app that is on, or that the person still has a link to; an app with neither carries nothing to show. */
+export const visibleApps = (overview: ChatOverview): ChatAppStatus[] => overview.apps.filter((status) => status.enabled || status.linked)

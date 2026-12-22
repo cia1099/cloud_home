@@ -13,8 +13,7 @@ const account = (over: Partial<AdminAccount> & Pick<AdminAccount, 'id' | 'userna
   created_at: '2026-12-01T10:00:00Z',
   approval_status: 'approved',
   approval_decided_at: null,
-  chat_linked: false,
-  chat_unreachable: false,
+  chat_links: [],
   bytes_files: 0,
   bytes_trash: 0,
   file_count: 0,
@@ -29,7 +28,7 @@ const overview = (): AdminOverview => ({
   drive_free_bytes: 1120 * GB,
   items: [
     account({ id: 'u1', username: 'Mei', bytes_files: 100 * GB, bytes_trash: 10 * GB, file_count: 48210 }),
-    account({ id: 'u2', username: 'Ming', bytes_files: 300 * GB, bytes_trash: 18 * GB, file_count: 9000, trash_file_count: 1234, chat_linked: true }),
+    account({ id: 'u2', username: 'Ming', bytes_files: 300 * GB, bytes_trash: 18 * GB, file_count: 9000, trash_file_count: 1234, chat_links: [{ app: 'telegram', unreachable: true }, { app: 'line', unreachable: false }] }),
     account({ id: 'u3', username: 'Waiting', approval_status: 'pending' }),
     account({ id: 'u4', username: 'Gone', deleted_at: '2026-12-18T00:00:00Z', bytes_trash: 4 * GB, trash_expires_at: '2026-12-25T00:00:00Z' }),
     account({ id: 'u5', username: 'Nope', approval_status: 'rejected', approval_decided_at: '2026-12-14T00:00:00Z' }),
@@ -39,8 +38,25 @@ const overview = (): AdminOverview => ({
 const posts = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST').map(([url, init]) => ({ url: url as string, body: JSON.parse((init as RequestInit).body as string) as unknown, headers: (init as RequestInit).headers as Record<string, string> }))
 
+/** `GET /admin/chat`: both apps on (Telegram, LINE) or both off with nothing kept. */
+const chatApps = (on: boolean) => ({
+  members_total: 5,
+  apps: (['telegram', 'line'] as const).map((app) => ({
+    app,
+    enabled: on,
+    state: on ? 'ok' : 'off',
+    state_since: null,
+    bot_username: null,
+    last_checked_at: null,
+    members_connected: on ? 1 : 0,
+    unreachable_members: [],
+    quota: null,
+    admins: [],
+  })),
+})
+
 const routes = async (url: string, init?: RequestInit) => {
-  const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : url.endsWith('/admin/chat') ? { data: { provider: 'none', connected: false, state: 'off', state_since: null, admins: [] } } : { data: overview() }
+  const body = init?.method === 'POST' ? { data: {} } : url.endsWith('/admin/registration') ? { data: { mode: 'approval' } } : url.endsWith('/admin/chat') ? { data: chatApps(false) } : { data: overview() }
   return new Response(JSON.stringify(body), { status: 200 })
 }
 
@@ -112,17 +128,37 @@ describe('storage overview', () => {
   })
 })
 
-describe('unreachable chats', () => {
-  it('marks a member whose chat the box cannot reach, and only that member', async () => {
-    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (!url.endsWith('/admin/users')) return routes(url, init)
-      const data = overview()
-      data.items[1] = { ...data.items[1]!, chat_unreachable: true }
-      return new Response(JSON.stringify({ data }), { status: 200 })
-    })
+describe('chat links', () => {
+  const withApps = () =>
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url.endsWith('/admin/chat') ? new Response(JSON.stringify({ data: chatApps(true) }), { status: 200 }) : init?.method === 'DELETE' ? new Response(JSON.stringify({ data: { user_id: 'u2', app: 'line', was_linked: true } }), { status: 200 }) : routes(url, init),
+    )
+
+  it('lists one row per person and app; only the unreachable link is marked', async () => {
+    withApps()
     await open()
-    expect(screen.getAllByText('Chat unreachable')).toHaveLength(1)
-    expect(screen.getByText('Ming').closest('li')?.textContent).toContain('send it any message')
+    const telegram = (await screen.findByRole('button', { name: 'Remove Chat Link: Ming (Telegram)' })).closest('li')
+    expect(telegram?.textContent).toContain('Can’t reach')
+    const line = screen.getByRole('button', { name: 'Remove Chat Link: Ming (LINE)' }).closest('li')
+    expect(line?.textContent).not.toContain('Can’t reach')
+    expect(screen.getAllByRole('button', { name: /^Remove Chat Link/ })).toHaveLength(2)
+  })
+
+  it('removing the LINE link asks first, names what stays, and deletes only that app’s link', async () => {
+    withApps()
+    await open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Chat Link: Ming (LINE)' }))
+    expect(await screen.findByText('Remove the LINE link for Ming?')).toBeTruthy()
+    expect(screen.getByText(/Other chat apps are not affected/)).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove Chat Link' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/v1/admin/users/u2/chat/line' && (init as RequestInit | undefined)?.method === 'DELETE')).toBe(true))
+  })
+
+  it('the member menu has no chat link action any more', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Ming' }))
+    expect(screen.queryByRole('menuitem', { name: 'Remove Chat Link' })).toBeNull()
   })
 })
 

@@ -1,37 +1,41 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AdminChat, AdminChatState, ChatQuota } from '../api/admin'
+import type { AdminAccount, AdminChat, AdminChatApp, ChatQuota } from '../api/admin'
+import type { ChatAppState } from '../api/chat'
 import type { Locale } from '../i18n/locale'
 import { ChatGroup, LINE_GUIDE_URL, TELEGRAM_GUIDE_URL } from './ChatGroup'
 import { PAIR_POLL_MS } from './PairDialog'
 import { Providers } from './testHarness'
 import { makeHarness, stubDialog } from './testSupport'
 
-const chat = (state: AdminChatState, over: Partial<AdminChat> = {}): AdminChat => ({
-  provider: 'telegram',
-  connected: state === 'ok',
+const mei = { id: 'a1', label: 'Mei', masked_name: 'M***', paired_at: '2026-12-01T10:00:00Z', unreachable: false }
+const ming = { id: 'a2', label: 'Ming', masked_name: 'M****', paired_at: '2026-12-02T10:00:00Z', unreachable: true }
+
+/** One app as `GET /admin/chat` reports it; defaults to Telegram, on and healthy, with two paired administrators. */
+const app = (state: ChatAppState, over: Partial<AdminChatApp> = {}): AdminChatApp => ({
+  app: 'telegram',
+  enabled: state !== 'off',
   state,
   state_since: state === 'ok' || state === 'off' ? null : '2026-12-20T08:30:00Z',
   bot_username: null,
-  agent_name: null,
   last_checked_at: null,
   members_connected: 0,
-  members_total: 0,
   unreachable_members: [],
   quota: null,
-  admins: [
-    { id: 'a1', label: 'Mei', masked_name: 'M***', paired_at: '2026-12-01T10:00:00Z', unreachable: false },
-    { id: 'a2', label: 'Ming', masked_name: 'M****', paired_at: '2026-12-02T10:00:00Z', unreachable: true },
-  ],
+  admins: [mei, ming],
   ...over,
 })
+const chat = (...apps: AdminChatApp[]): AdminChat => ({ members_total: 5, apps })
+const telegram = (state: ChatAppState = 'ok', over: Partial<AdminChatApp> = {}) => chat(app(state, over))
 
-const show = async (data: AdminChat, locale: Locale = 'en') => {
+const person = (id: string, username: string, links: AdminAccount['chat_links']): AdminAccount => ({ id, username, deleted_at: null, chat_links: links }) as AdminAccount // a test double: only the fields the list reads
+
+const show = async (data: AdminChat, locale: Locale = 'en', accounts: AdminAccount[] = [], onRemoveLink: (account: AdminAccount, app: string) => void = () => undefined) => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data }), { status: 200 })))
   render(
     <Providers harness={makeHarness()} locale={locale}>
-      <ChatGroup password="pw" />
+      <ChatGroup password="pw" accounts={accounts} onRemoveLink={onRemoveLink} />
     </Providers>,
   )
   await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled())
@@ -46,71 +50,122 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('chat group on the Administration page', () => {
-  it('shows nothing when no chat is set up', async () => {
-    await show(chat('off', { provider: 'none', admins: [] }))
-    expect(screen.queryByRole('heading', { name: 'Chat' })).toBeNull()
+describe('chat apps on the Administration page', () => {
+  it('no app set up: says so and offers the Setup Help, no blocks', async () => {
+    await show(chat(app('off', { admins: [] }), app('off', { app: 'line', admins: [] })))
+    expect(await screen.findByText('No chat app is set up')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Open Setup Help/ }).getAttribute('href')).toBe(TELEGRAM_GUIDE_URL)
+    expect(screen.queryByRole('heading', { name: 'Telegram' })).toBeNull()
   })
 
-  it('rejected token: a clear notice with the setting name and the guide link', async () => {
-    await show(chat('credentials_rejected'))
+  it('two apps: one block each, in the order Telegram then LINE', async () => {
+    await show(chat(app('ok', { bot_username: 'cloud_home_bot' }), app('ok', { app: 'line', bot_username: 'cloudhome', admins: [] })))
+    const names = (await screen.findAllByRole('heading', { level: 3 })).map((heading) => heading.textContent)
+    expect(names.indexOf('Telegram')).toBeGreaterThanOrEqual(0)
+    expect(names.indexOf('Telegram')).toBeLessThan(names.indexOf('LINE'))
+    expect(screen.getByText('Bot @cloud_home_bot')).toBeTruthy()
+    expect(screen.getByText('Official Account @cloudhome')).toBeTruthy()
+  })
+
+  it('Telegram paused, LINE fine: the red notice and the Paused chip belong to Telegram only', async () => {
+    await show(chat(app('credentials_rejected', { members_connected: 0 }), app('ok', { app: 'line', members_connected: 2, admins: [] })))
     const notice = await screen.findByRole('alert')
-    expect(notice.textContent).toContain('CHAT_BOT_TOKEN')
-    expect(notice.textContent).toContain('/opt/cloud_home/.env')
+    expect(notice.textContent).toContain('Telegram rejected the bot token')
     expect(notice.textContent).toContain('every 15 minutes')
-    expect(screen.getByRole('link', { name: /Open the Telegram guide/ }).getAttribute('href')).toBe(TELEGRAM_GUIDE_URL)
+    expect(notice.textContent).toContain('Your other chat apps keep working')
+    expect(notice.textContent).not.toContain('CHAT_')
+    expect(notice.textContent).not.toContain('.env')
+    expect(within(notice).getByRole('link', { name: /Open Setup Help/ }).getAttribute('href')).toBe(TELEGRAM_GUIDE_URL)
+    const telegramBlock = screen.getByRole('heading', { name: 'Telegram' }).closest('section')!
+    const lineBlock = screen.getByRole('heading', { name: 'LINE' }).closest('section')!
+    expect(within(telegramBlock).getByText('Paused')).toBeTruthy()
+    expect(within(lineBlock).getByText('Working')).toBeTruthy()
+    expect(within(lineBlock).queryByRole('alert')).toBeNull()
+    expect(within(lineBlock).getByText('2 of 5')).toBeTruthy()
   })
 
-  it('LINE rejected token: names the channel access token in CHAT_BOT_TOKEN and links no guide', async () => {
-    await show(chat('credentials_rejected', { provider: 'line' }))
+  it('LINE rejected token: names the channel access token and links the LINE guide', async () => {
+    await show(chat(app('ok'), app('credentials_rejected', { app: 'line', admins: [] })))
     const notice = await screen.findByRole('alert')
     expect(notice.textContent).toContain('LINE rejected the access token')
     expect(notice.textContent).toContain('channel access token')
-    expect(notice.textContent).toContain('CHAT_BOT_TOKEN')
     expect(notice.textContent).not.toContain('Telegram')
-    expect(screen.getByRole('link', { name: /Open Setup Help/ }).getAttribute('href')).toBe(LINE_GUIDE_URL)
+    expect(within(notice).getByRole('link', { name: /Open Setup Help/ }).getAttribute('href')).toBe(LINE_GUIDE_URL)
   })
 
-  it('LINE temporary failure names LINE', async () => {
-    await show(chat('temporary_failure', { provider: 'line' }))
-    expect((await screen.findByRole('status')).textContent).toContain('can’t reach LINE')
-  })
-
-  it('temporary failure: a calm note with the time, no alert and no guide link', async () => {
-    await show(chat('temporary_failure'))
+  it('temporary failure: a calm note naming the app and the time, no alert', async () => {
+    await show(chat(app('temporary_failure', { app: 'line', admins: [] })))
     const note = await screen.findByRole('status')
-    expect(note.textContent).toContain('can’t reach Telegram')
+    expect(note.textContent).toContain('can’t reach LINE')
     expect(note.textContent).toMatch(/since .*20/)
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('healthy chat: no notice, and only the unreachable admin is marked', async () => {
-    await show(chat('ok'))
+  it('an app that is off keeps its links: grey Off chip, one sentence, no Check Now, quota or pairing', async () => {
+    await show(chat(app('ok'), app('off', { app: 'line', members_connected: 2, admins: [mei] })))
+    await screen.findByText('Off')
+    expect(screen.getByText(/No keys are set for LINE/)).toBeTruthy()
+    expect(screen.getByText(/The 2 links people made are kept/)).toBeTruthy()
+    const lineBlock = screen.getByRole('heading', { name: 'LINE' }).closest('section')!
+    expect(within(lineBlock).queryByRole('button', { name: /Check Now/ })).toBeNull()
+    expect(within(lineBlock).queryByRole('button', { name: /Pair an Administrator/ })).toBeNull()
+    expect(screen.queryByText('Monthly LINE Messages')).toBeNull()
+  })
+
+  it('healthy: no notice, and only the unreachable admin is marked', async () => {
+    await show(telegram('ok'))
     await screen.findByText('Mei')
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
-    expect(screen.getAllByText('Chat unreachable')).toHaveLength(1)
-    expect(screen.getByText('Ming').closest('li')?.textContent).toContain('Chat unreachable')
+    expect(screen.getAllByText('Can’t reach')).toHaveLength(1)
+    expect(screen.getByText('Ming').closest('li')?.textContent).toContain('Can’t reach')
     expect(screen.getByText(/send it any message/)).toBeTruthy()
   })
 
   it('no unreachable admin: no explanation line', async () => {
-    await show(chat('ok', { admins: [{ id: 'a1', label: 'Mei', masked_name: 'M***', paired_at: '2026-12-01T10:00:00Z', unreachable: false }] }))
+    await show(telegram('ok', { admins: [mei] }))
     await screen.findByText('Mei')
     expect(screen.queryByText(/send it any message/)).toBeNull()
   })
 
   it.each([
-    ['zh-Hans', '被拒绝', '暂时连不上', '聊天无法送达'],
-    ['zh-Hant', '被拒絕', '暫時連不上', '聊天無法送達'],
+    ['zh-Hans', '拒绝了机器人令牌', '暂时连不上', '无法送达'],
+    ['zh-Hant', '拒絕了機器人權杖', '暫時連不上', '無法送達'],
   ] as const)('speaks %s', async (locale, rejected, temporary, unreachable) => {
-    await show(chat('credentials_rejected'), locale)
+    await show(telegram('credentials_rejected'), locale)
     expect((await screen.findByRole('alert')).textContent).toContain(rejected)
     expect(screen.getByText(unreachable)).toBeTruthy()
     cleanup()
-    await show(chat('temporary_failure'), locale)
+    await show(telegram('temporary_failure'), locale)
     expect((await screen.findByRole('status')).textContent).toContain(temporary)
+  })
+})
+
+describe('Chat links (R-068)', () => {
+  const both = chat(app('ok', { members_connected: 2 }), app('ok', { app: 'line', members_connected: 1, admins: [] }))
+
+  it('one row per person and app, each with its own Remove Chat Link', async () => {
+    const removed: string[] = []
+    await show(both, 'en', [person('u1', 'Mei Chen', [{ app: 'telegram', unreachable: false }, { app: 'line', unreachable: true }]), person('u2', 'Ming Li', [{ app: 'telegram', unreachable: false }]), person('u3', 'Nobody', [])], (account, linked) => removed.push(`${account.id}:${linked}`))
+    const row = (await screen.findByRole('button', { name: 'Remove Chat Link: Mei Chen (LINE)' })).closest('li')!
+    expect(row.textContent).toContain('Can’t reach')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Chat Link: Mei Chen (Telegram)' }))
+    fireEvent.click(row.querySelector('button')!)
+    expect(removed).toEqual(['u1:telegram', 'u1:line'])
+    expect(screen.getAllByRole('button', { name: /^Remove Chat Link/ })).toHaveLength(3)
+    expect(screen.queryByText('Nobody')).toBeNull()
+  })
+
+  it('a link on an app that is off says Off and can still be removed', async () => {
+    await show(chat(app('ok'), app('off', { app: 'line', members_connected: 1, admins: [] })), 'en', [person('u1', 'Mei Chen', [{ app: 'line', unreachable: false }])])
+    const row = (await screen.findByRole('button', { name: 'Remove Chat Link: Mei Chen (LINE)' })).closest('li')!
+    expect(row.textContent).toContain('Off')
+  })
+
+  it('no one linked: no list', async () => {
+    await show(both, 'en', [person('u3', 'Nobody', [])])
+    await screen.findAllByText('Working')
+    expect(screen.queryByText('Chat links')).toBeNull()
   })
 })
 
@@ -125,13 +180,14 @@ const quota = (over: Partial<ChatQuota> = {}): ChatQuota => ({
   updated_at: '2026-12-20T08:30:00Z',
   ...over,
 })
-const line = (over: Partial<AdminChat> = {}) =>
-  chat('ok', { provider: 'line', bot_username: 'cloudhome', agent_name: 'Cloud Home', last_checked_at: '2026-12-20T08:30:00Z', members_connected: 2, members_total: 5, quota: quota(), ...over })
+const lineApp = (state: ChatAppState, over: Partial<AdminChatApp> = {}) =>
+  app(state, { app: 'line', bot_username: 'cloudhome', last_checked_at: '2026-12-20T08:30:00Z', members_connected: 2, quota: quota(), ...over })
+const line = (over: Partial<AdminChatApp> = {}) => chat(lineApp('ok', over))
 
 describe('LINE status, members and Check Now (R-068)', () => {
   it('shows the account, the chip, last checked and members connected', async () => {
     await show(line())
-    expect(await screen.findByText('Cloud Home')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'LINE' })).toBeTruthy()
     expect(screen.getByText('Official Account @cloudhome')).toBeTruthy()
     expect(screen.getByText('Working')).toBeTruthy()
     expect(screen.getByText(/Last checked .*20/)).toBeTruthy()
@@ -139,7 +195,7 @@ describe('LINE status, members and Check Now (R-068)', () => {
   })
 
   it('paused chip when the token was rejected', async () => {
-    await show(line({ state: 'credentials_rejected', connected: false }))
+    await show(chat(lineApp('credentials_rejected', { members_connected: 0 })))
     expect(await screen.findByText('Paused')).toBeTruthy()
   })
 
@@ -162,13 +218,13 @@ describe('LINE status, members and Check Now (R-068)', () => {
     )
     render(
       <Providers harness={makeHarness()}>
-        <ChatGroup password="pw" />
+        <ChatGroup password="pw" accounts={[]} onRemoveLink={() => undefined} />
       </Providers>,
     )
     await screen.findByText('2 of 5')
     fireEvent.click(screen.getByRole('button', { name: 'Check Now' }))
     expect(await screen.findByText('4 of 5')).toBeTruthy()
-    expect(calls).toContain('POST /api/v1/admin/chat/check')
+    expect(calls).toContain('POST /api/v1/admin/chat/check?app=line')
   })
 })
 
@@ -222,10 +278,14 @@ describe('Monthly LINE Messages quota card (R-068)', () => {
     expect(screen.queryByRole('meter')).toBeNull()
   })
 
-  it('Telegram has no quota card', async () => {
-    await show(chat('ok'))
+  it('Telegram has no quota card, and with both apps the card sits inside the LINE block only', async () => {
+    await show(telegram('ok'))
     await screen.findByText('Mei')
     expect(screen.queryByText('Monthly LINE Messages')).toBeNull()
+    cleanup()
+    await show(chat(app('ok'), lineApp('ok', { admins: [] })))
+    const quotaTitle = await screen.findByText('Monthly LINE Messages')
+    expect(quotaTitle.closest('section.au-chat-app')).toBe(screen.getByRole('heading', { name: 'LINE' }).closest('section'))
   })
 
   it.each([
@@ -243,13 +303,16 @@ describe('Pair an Administrator and Unpair (R-068)', () => {
 
   /** A box whose admin list grows (`paired`) once the test says so. */
   const box = (base: AdminChat, grown: AdminChat) => {
-    const state = { paired: false, gets: 0, calls: [] as string[] }
+    const state = { paired: false, gets: 0, calls: [] as string[], bodies: [] as string[] }
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         const method = init?.method ?? 'GET'
         state.calls.push(`${method} ${url}`)
-        if (method === 'POST') return new Response(JSON.stringify({ data: pairing }), { status: 200 })
+        if (method === 'POST') {
+          state.bodies.push(String(init?.body))
+          return new Response(JSON.stringify({ data: pairing }), { status: 200 })
+        }
         if (method === 'DELETE') return new Response(JSON.stringify({ data: { id: 'a1', label: 'Mei' } }), { status: 200 })
         state.gets += 1
         return new Response(JSON.stringify({ data: state.paired ? grown : base }), { status: 200 })
@@ -257,12 +320,12 @@ describe('Pair an Administrator and Unpair (R-068)', () => {
     )
     return state
   }
-  const grownAdmins = (base: AdminChat): AdminChat => ({ ...base, admins: [...base.admins, { id: 'a3', label: 'Kai', masked_name: 'K**', paired_at: '2026-12-22T10:00:00Z', unreachable: false }] })
+  const grownAdmins = (base: AdminChat): AdminChat => ({ ...base, apps: base.apps.map((entry) => ({ ...entry, admins: [...entry.admins, { id: 'a3', label: 'Kai', masked_name: 'K**', paired_at: '2026-12-22T10:00:00Z', unreachable: false }] })) })
   const open = async () => {
     const harness = makeHarness()
     render(
       <Providers harness={harness}>
-        <ChatGroup password="pw" />
+        <ChatGroup password="pw" accounts={[]} onRemoveLink={() => undefined} />
       </Providers>,
     )
     await screen.findByText('Mei')
@@ -278,6 +341,8 @@ describe('Pair an Administrator and Unpair (R-068)', () => {
     const base = line()
     const state = box(base, grownAdmins(base))
     const harness = await open()
+    expect(screen.getByRole('dialog', { name: 'Pair an Administrator · LINE' })).toBeTruthy()
+    expect(state.bodies).toEqual(['{"app":"line"}'])
     expect(screen.getByRole('img', { name: /Official Account in LINE/ })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Send Pairing Message in LINE' })).toBeNull()
     expect(screen.getByText(/Waiting for the message/)).toBeTruthy()
@@ -332,26 +397,42 @@ describe('Pair an Administrator and Unpair (R-068)', () => {
     expect(screen.queryByRole('img')).toBeNull()
   })
 
+  it('pairing in one app does not touch the other block', async () => {
+    const base = chat(app('ok', { admins: [mei] }), lineApp('ok', { admins: [] }))
+    const state = box(base, base)
+    const harness = makeHarness()
+    render(
+      <Providers harness={harness}>
+        <ChatGroup password="pw" accounts={[]} onRemoveLink={() => undefined} />
+      </Providers>,
+    )
+    await screen.findByText('Mei')
+    fireEvent.click(screen.getByRole('button', { name: 'Pair an Administrator (LINE)' }))
+    await screen.findByText('/pair K7QX92MD')
+    expect(state.bodies).toEqual(['{"app":"line"}'])
+  })
+
   it('Telegram: only the /pair message, no QR and no friend step', async () => {
-    const base = chat('ok', { bot_username: 'cloud_home_bot' })
-    box(base, grownAdmins(base))
+    const base = telegram('ok', { bot_username: 'cloud_home_bot' })
+    const state = box(base, grownAdmins(base))
     await open()
+    expect(state.bodies).toEqual(['{"app":"telegram"}'])
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.queryByText('Add Cloud Home as a friend in LINE.')).toBeNull()
     expect(screen.getByText('Send this message in the chat.')).toBeTruthy()
   })
 
   it('Unpair asks first, names the consequence, then deletes the administrator', async () => {
-    const base = line({ admins: [{ id: 'a1', label: 'Mei', masked_name: 'M***', paired_at: '2026-12-01T10:00:00Z', unreachable: false }] })
-    const state = box(base, { ...base, admins: [] })
+    const base = line({ admins: [mei] })
+    const state = box(base, line({ admins: [] }))
     const harness = makeHarness()
     render(
       <Providers harness={harness}>
-        <ChatGroup password="pw" />
+        <ChatGroup password="pw" accounts={[]} onRemoveLink={() => undefined} />
       </Providers>,
     )
     await screen.findByText('Mei')
-    fireEvent.click(screen.getByRole('button', { name: 'Unpair: Mei' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unpair: Mei (LINE)' }))
     expect(await screen.findByText('Unpair Mei?')).toBeTruthy()
     expect(screen.getByText(/stops getting approval requests in LINE/)).toBeTruthy()
     expect(state.calls.some((call) => call.startsWith('DELETE'))).toBe(false)

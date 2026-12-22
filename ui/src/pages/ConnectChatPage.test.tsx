@@ -1,54 +1,59 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ChatLink, ChatStatus } from '../api/chat'
+import type { ChatApp, ChatAppStatus, ChatLink } from '../api/chat'
 import type { Locale } from '../i18n/locale'
 import { Providers } from '../update/testHarness'
 import { makeHarness, stubDialog } from '../update/testSupport'
-import { ChatPage } from './ChatPage'
+import { ConnectChatPage } from './ConnectChatPage'
 
-const linked = (unreachable: boolean, provider: ChatStatus['provider'] = 'telegram'): ChatStatus => ({ provider, configured: true, linked: true, chat_name: 'M*** L**', linked_at: '2026-12-01T10:00:00Z', unreachable, bot_username: null, agent_name: null, state: 'ok', stage: null })
+const status = (app: ChatApp, over: Partial<ChatAppStatus> = {}): ChatAppStatus => ({
+  app,
+  enabled: true,
+  linked: false,
+  chat_name: null,
+  linked_at: null,
+  unreachable: false,
+  bot_username: null,
+  agent_name: null,
+  state: 'ok',
+  stage: app === 'line' ? 'awaiting_friend' : 'awaiting_code',
+  ...over,
+})
+const overview = (...apps: ChatAppStatus[]) => ({ all_unreachable: false, apps })
 
-const show = async (status: ChatStatus, locale: Locale = 'en') => {
-  stubDialog()
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: status }), { status: 200 })))
-  render(
-    <MemoryRouter>
-      <Providers harness={makeHarness()} locale={locale}>
-        <ChatPage />
-      </Providers>
-    </MemoryRouter>,
-  )
-  await screen.findByText('M*** L**')
-}
-
-const unlinked = (provider: ChatStatus['provider']): ChatStatus => ({ provider, configured: true, linked: false, chat_name: null, linked_at: null, unreachable: false, bot_username: null, agent_name: null, state: 'ok', stage: provider === 'line' ? 'awaiting_friend' : 'awaiting_code' })
 const lineLink: ChatLink = {
-  provider: 'line',
+  app: 'line',
   bot_username: 'cloudhome',
   code: 'K7QX92MD',
   link: 'https://line.me/R/oaMessage/@cloudhome/?K7QX92MD',
   friend_link: 'https://line.me/R/ti/p/@cloudhome',
   expires_at: new Date(Date.now() + 600_000).toISOString(),
 }
-const telegramLink: ChatLink = { provider: 'telegram', bot_username: 'cloud_home_bot', code: 'K7QX92MD', link: 'https://t.me/cloud_home_bot?start=K7QX92MD', friend_link: null, expires_at: lineLink.expires_at }
+const telegramLink: ChatLink = { app: 'telegram', bot_username: 'cloud_home_bot', code: 'K7QX92MD', link: 'https://t.me/cloud_home_bot?start=K7QX92MD', friend_link: null, expires_at: lineLink.expires_at }
 
-/** Shows the Connect page for an unlinked account of the given provider, on a phone-width or desktop-width screen. */
-const connect = async (link: ChatLink, phone: boolean, locale: Locale = 'en', current: () => Partial<ChatStatus> = () => ({})) => {
+const mount = (app: string, locale: Locale) =>
+  render(
+    <MemoryRouter initialEntries={[`/settings/chat/${app}`]}>
+      <Providers harness={makeHarness()} locale={locale}>
+        <Routes>
+          <Route path="/settings/chat" element={<p>chat apps list</p>} />
+          <Route path="/settings/chat/:app" element={<ConnectChatPage />} />
+        </Routes>
+      </Providers>
+    </MemoryRouter>,
+  )
+
+/** Shows the Connect page for an unlinked account, on a phone-width or desktop-width screen. `current` overrides what the box reports for this app on every poll. */
+const connect = async (link: ChatLink, phone: boolean, locale: Locale = 'en', current: () => Partial<ChatAppStatus> = () => ({})) => {
   stubDialog()
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query.includes('max-width'), addEventListener: () => undefined, removeEventListener: () => undefined }))
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => new Response(JSON.stringify({ data: url.endsWith('/link') ? link : { ...unlinked(link.provider), ...current() } }), { status: 200 })),
+    vi.fn(async (url: string) => new Response(JSON.stringify({ data: url.endsWith('/link') ? link : overview(status(link.app, current())) }), { status: 200 })),
   )
-  render(
-    <MemoryRouter>
-      <Providers harness={makeHarness()} locale={locale}>
-        <ChatPage />
-      </Providers>
-    </MemoryRouter>,
-  )
+  mount(link.app, locale)
   await screen.findByRole('timer')
 }
 
@@ -58,24 +63,63 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Connect Telegram, linked chat (R-119)', () => {
-  it('tells a member the box cannot reach their chat and keeps Disconnect', async () => {
-    await show(linked(true))
-    expect((await screen.findByRole('alert')).textContent).toContain('press Start')
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy()
+describe('routing and leaving the page', () => {
+  it('an unknown app goes back to the list', async () => {
+    stubDialog()
+    mount('whatsapp', 'en')
+    expect(await screen.findByText('chat apps list')).toBeTruthy()
   })
 
-  it('shows no notice while the chat is reachable', async () => {
-    await show(linked(false))
-    expect(screen.queryByRole('alert')).toBeNull()
+  it('an app the box has turned off goes back to the list and issues no code', async () => {
+    stubDialog()
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ data: overview(status('line', { enabled: false })) }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    mount('line', 'en')
+    expect(await screen.findByText('chat apps list')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 
-  it.each([
-    ['zh-Hans', '点“开始”'],
-    ['zh-Hant', '按「開始」'],
-  ] as const)('speaks %s', async (locale, text) => {
-    await show(linked(true), locale)
-    expect((await screen.findByRole('alert')).textContent).toContain(text)
+  it('asks for a code of this app only, and returns to the list with a toast once the link shows up', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    stubDialog()
+    let linked = false
+    const bodies: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          bodies.push(String(init.body))
+          return new Response(JSON.stringify({ data: telegramLink }), { status: 200 })
+        }
+        return new Response(JSON.stringify({ data: overview(status('telegram', { linked })) }), { status: 200 })
+      }),
+    )
+    const harness = makeHarness()
+    render(
+      <MemoryRouter initialEntries={['/settings/chat/telegram']}>
+        <Providers harness={harness}>
+          <Routes>
+            <Route path="/settings/chat" element={<p>chat apps list</p>} />
+            <Route path="/settings/chat/:app" element={<ConnectChatPage />} />
+          </Routes>
+        </Providers>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('timer')
+    expect(bodies).toEqual(['{"app":"telegram"}'])
+    linked = true
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2100)
+    })
+    expect(await screen.findByText('chat apps list')).toBeTruthy()
+    expect(harness.toasts.map((toast) => toast.text)).toContain('Telegram connected')
+  })
+
+  it('a load error offers Try Again', async () => {
+    stubDialog()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'x' } }), { status: 500 })))
+    mount('line', 'en')
+    expect(await screen.findByRole('button', { name: 'Try Again' })).toBeTruthy()
   })
 })
 
@@ -120,17 +164,9 @@ describe('Connect LINE (R-068)', () => {
     expect(screen.getByRole('link', { name: add })).toBeTruthy()
   })
 
-  it('linked: provider-neutral labels, the LINE notice and the LINE disconnect text', async () => {
-    await show(linked(true, 'line'))
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Connect LINE')
-    expect((await screen.findByRole('alert')).textContent).toContain('Official Account')
-    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
-    expect(await screen.findByText('Disconnect LINE?')).toBeTruthy()
-    expect(screen.getByText(/stays in your LINE friends/)).toBeTruthy()
-  })
 })
 
-describe('Connect Telegram is unchanged (R-091)', () => {
+describe('Connect Telegram (R-091)', () => {
   it('desktop: one step, the QR carries the start link, the open button and the /start message', async () => {
     await connect(telegramLink, false)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Connect Telegram')
@@ -140,15 +176,9 @@ describe('Connect Telegram is unchanged (R-091)', () => {
     expect(screen.queryByRole('link', { name: 'Send Code in LINE' })).toBeNull()
   })
 
-  it('linked: Telegram wording on the unreachable notice and the disconnect dialog', async () => {
-    await show(linked(true))
-    expect((await screen.findByRole('alert')).textContent).toContain('press Start')
-    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
-    expect(await screen.findByText('Disconnect Telegram?')).toBeTruthy()
-  })
 })
 
-describe('Connect LINE stages and the paused chat (R-068)', () => {
+describe('Connect LINE stages and a paused app (R-068)', () => {
   it('awaiting_friend: no Friend added chip, nothing highlighted', async () => {
     await connect(lineLink, false)
     expect(screen.queryByText('Friend added')).toBeNull()
@@ -165,7 +195,7 @@ describe('Connect LINE stages and the paused chat (R-068)', () => {
 
   it('the stage follows the poll: friend added appears once the box saw the follow', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    let stage: ChatStatus['stage'] = 'awaiting_friend'
+    let stage: ChatAppStatus['stage'] = 'awaiting_friend'
     await connect(lineLink, false, 'en', () => ({ stage }))
     expect(screen.queryByText('Friend added')).toBeNull()
     stage = 'awaiting_code'
@@ -183,27 +213,19 @@ describe('Connect LINE stages and the paused chat (R-068)', () => {
     expect(screen.getByRole('img', { name: /Official Account in LINE/ })).toBeTruthy()
   })
 
-  it('credentials_rejected while connecting: a calm Chat is paused notice, no alert', async () => {
+  it('a paused app while connecting: a calm notice that names the app and says the other apps still work, no alert', async () => {
     await connect(lineLink, false, 'en', () => ({ state: 'credentials_rejected' }))
     const note = screen.getByRole('status')
-    expect(note.textContent).toContain('Chat is paused')
-    expect(note.textContent).toContain('LINE messages')
+    expect(note.textContent).toContain('LINE is paused')
+    expect(note.textContent).toContain('Your other chat apps still get every message')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('credentials_rejected when connected: the same notice above the connected card', async () => {
-    await show({ ...linked(false, 'line'), state: 'credentials_rejected' })
-    expect(screen.getByRole('status').textContent).toContain('Chat is paused')
-  })
 
-  it('connected: the agent name reads "Chat with {name} (@id)"', async () => {
-    await show({ ...linked(false, 'line'), agent_name: 'Cloud Home', bot_username: 'cloudhome' })
-    expect(screen.getByText('Chat with Cloud Home (@cloudhome)')).toBeTruthy()
-  })
 
   it.each([
-    ['zh-Hans', '聊天已暂停', '已添加好友', '该聊天已连接到另一个账户'],
-    ['zh-Hant', '聊天已暫停', '已加入好友', '該聊天已連接到另一個帳號'],
+    ['zh-Hans', 'LINE 已暂停', '已添加好友', '该聊天已连接到另一个账户'],
+    ['zh-Hant', 'LINE 已暫停', '已加入好友', '該聊天已連接到另一個帳號'],
   ] as const)('speaks %s', async (locale, paused, added, inUse) => {
     await connect(lineLink, false, locale, () => ({ stage: 'awaiting_code', state: 'credentials_rejected' }))
     expect(screen.getByText(added)).toBeTruthy()

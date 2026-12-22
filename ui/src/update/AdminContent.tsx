@@ -12,7 +12,9 @@ import {
   type AdminAccount,
   type AdminOverview,
 } from '../api/admin'
+import type { ChatApp } from '../api/chat'
 import { errorKey } from '../api/errors'
+import { appName } from '../chat/model'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { Menu, type MenuAnchor } from '../components/Menu'
@@ -33,7 +35,7 @@ import { useAdmin } from './useAdmin'
 
 const SORT_LABEL = { used: 'ad.s_used', files: 'ad.s_files', name: 'ad.s_name' } as const
 
-type Dialog = { kind: 'delete'; account: AdminAccount; expiresAt: string } | { kind: 'erase' | 'reset' | 'unlink'; account: AdminAccount } | null
+type Dialog = { kind: 'delete'; account: AdminAccount; expiresAt: string } | { kind: 'erase' | 'reset'; account: AdminAccount } | { kind: 'unlink'; account: AdminAccount; app: ChatApp } | null
 
 function Skeleton() {
   const { t } = useI18n()
@@ -136,7 +138,6 @@ export function AdminContent({ password }: { password: string }) {
     reject: (a) => void run(() => rejectAccount(password, a), () => toast({ text: t('ad.rejected_toast', { name: a.username }) })),
     restore,
     reset: (a) => setDialog({ kind: 'reset', account: a }),
-    unlink: (a) => setDialog({ kind: 'unlink', account: a }),
     emptyTrash: (a) => setDialog({ kind: 'erase', account: a }),
     remove: (a) => setDialog({ kind: 'delete', account: a, expiresAt: new Date(Date.now() + RETENTION_DAYS * 86_400_000).toISOString() }),
   }
@@ -209,7 +210,7 @@ export function AdminContent({ password }: { password: string }) {
 
       <RegistrationGroup password={password} online={online} />
 
-      <ChatGroup password={password} />
+      <ChatGroup password={password} accounts={data.items} onRemoveLink={(account, app) => setDialog({ kind: 'unlink', account, app })} />
 
       {groups.waiting.length > 0 && (
         <Group id="ad-waiting" title={`${t('ad.waiting')} · ${groups.waiting.length}`}>
@@ -295,11 +296,11 @@ export function AdminContent({ password }: { password: string }) {
       )}
       {dialog?.kind === 'unlink' && (
         <ConfirmDialog
-          title={t('admin.acct.unlink_t', { name: dialog.account.username })}
-          text={t('admin.acct.unlink_x', { name: dialog.account.username })}
-          confirmLabel={t('admin.acct.unlink_go')}
+          title={t('ad.chat_rm_t', { name: dialog.account.username, app: appName(dialog.app) })}
+          text={t('ad.chat_rm_x', { name: dialog.account.username, app: appName(dialog.app) })}
+          confirmLabel={t('admin.acct.unlink')}
           onClose={() => setDialog(null)}
-          onConfirm={() => run(() => removeChatLink(password, dialog.account.id), () => toast({ text: t('admin.acct.unlinked', { name: dialog.account.username }) }))}
+          onConfirm={() => run(() => removeChatLink(password, dialog.account.id, dialog.app), () => toast({ text: t('ad.chat_rm_toast', { name: dialog.account.username, app: appName(dialog.app) }) }))}
         />
       )}
       {dialog?.kind === 'reset' && <ResetLinkDialog password={password} account={dialog.account} onClose={() => setDialog(null)} />}

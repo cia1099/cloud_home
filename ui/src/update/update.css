@@ -182,7 +182,12 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-rg-foot { margin-top: 8px; padding: 0 16px; }
 @media (pointer: coarse) { .au-rg-row { min-height: 60px; } }
 
-/* Chat group (R-068): quota card and the pairing dialog */
+.au-chat-app { display: grid; gap: 12px; margin-bottom: 20px; }
+.au-chat-app .au-chat-id h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.au-chat-app > .hint, .au-chat > .hint { padding: 0 16px; }
+.chat-tile { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.au-note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Chat Apps group (R-068): one block per app, the quota card and the pairing dialog */
 .au-chat-id { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .au-pair { justify-content: flex-start; min-height: 44px; height: auto; text-align: start; }
 .au-pair > span { display: grid; }
@@ -215,9 +220,7 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-pair-step-body .chat-kv .v { grid-column: 1; }
 .au-pair-step-body .chat-kv .ibtn { grid-column: 2; grid-row: 2; }
 /* Chat group spacing: callouts clear the card above, footnotes line up with the group labels */
-.au-chat > .au-note { margin-block: 12px; }
-.au-chat > .au-gl + .au-note { margin-top: 0; }
-.au-chat > .hint { padding: 8px 16px 0; }
+.au-chat-app > .au-note { margin: 0; }
 .qrbox.small { padding: 10px; border-radius: 14px; }
 .qrbox.small .qr { width: 132px; height: 132px; }
 @media (prefers-reduced-motion: reduce) { .au-meter .fill { transition: none; } }

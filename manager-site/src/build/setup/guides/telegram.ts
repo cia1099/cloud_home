@@ -110,8 +110,8 @@ export const TELEGRAM: Guide = {
           id: 'member-link',
           title: ['Link a member’s chat', '关联成员自己的聊天'],
           body: [
-            ['A signed-in member opens the web app, Settings, Connect Telegram, and scans the QR code (or presses Open Telegram). Telegram opens the bot; they tap Start and the page updates by itself. Behind the scenes the app asks the box for a one-time code (8 characters, 10 minutes, once) and Telegram sends it as `/start <code>`.', '已登录的成员打开网页应用，进入“设置”，选“连接 Telegram”，扫二维码（或点“打开 Telegram”）。Telegram 会打开机器人，点“开始”，页面会自己更新。在后台，应用向设备申请一次性码（8 位，10 分钟，只能用一次），Telegram 把它作为 `/start <码>` 发出。'],
-            ['Only a private chat counts, and a linked member gets no administrator rights: `/pair` is for you only. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. A person can link Telegram and LINE at the same time (one chat per app); every message goes to every chat they linked, and when it asks a question (approving a new device, for instance) the first answer wins and the other chat’s copy is updated to say so. In Settings each app has its own Disconnect.', '只有私聊有效，关联后的成员不会获得管理员权限：`/pair` 只给你自己用。关联带来的是：在自己的聊天里收到重设密码链接，以及新设备登录时的提醒。一个人可以同时关联 Telegram 和 LINE（每个应用一个聊天）；每条消息都会发到他关联的每个聊天，如果消息要他回答（比如批准新设备），先回答的算数，另一个聊天里的那条会被更新成已处理。在“设置”里每个应用各有自己的“断开连接”。'],
+            ['A signed-in member opens the web app, Settings, Chat Apps, presses Connect on the Telegram card, and scans the QR code (or presses Open Telegram). Telegram opens the bot; they tap Start and the page updates by itself. Behind the scenes the app asks the box for a one-time code (8 characters, 10 minutes, once) and Telegram sends it as `/start <code>`.', '已登录的成员打开网页应用，进入“设置”，选“聊天应用”，在 Telegram 卡片上点“连接”，扫二维码（或点“打开 Telegram”）。Telegram 会打开机器人，点“开始”，页面会自己更新。在后台，应用向设备申请一次性码（8 位，10 分钟，只能用一次），Telegram 把它作为 `/start <码>` 发出。'],
+            ['Only a private chat counts, and a linked member gets no administrator rights: `/pair` is for you only. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. A person can link Telegram and LINE at the same time (one chat per app); every message goes to every chat they linked, and when it asks a question (approving a new device, for instance) the first answer wins and the other chat’s copy is updated to say so. In Settings, Chat Apps, each app has its own Unlink.', '只有私聊有效，关联后的成员不会获得管理员权限：`/pair` 只给你自己用。关联带来的是：在自己的聊天里收到重设密码链接，以及新设备登录时的提醒。一个人可以同时关联 Telegram 和 LINE（每个应用一个聊天）；每条消息都会发到他关联的每个聊天，如果消息要他回答（比如批准新设备），先回答的算数，另一个聊天里的那条会被更新成已处理。在“设置”的“聊天应用”里，每个应用各有自己的“解除连接”。'],
           ],
         },
       ],
@@ -147,8 +147,8 @@ export const TELEGRAM: Guide = {
         [
           ['A person’s chat is unreachable', '某个人的聊天无法送达'],
           [
-            'If someone blocked or deleted the bot, Telegram refuses to deliver to them. The box stops sending to that person only and marks them “Chat unreachable” on the Administration page (the log says “Chat recipient unreachable: no longer sending to them until they message the bot again”) (in the paired admins and in the member list). Ask them to open the bot in Telegram and press Start (or send it any message): the mark clears by itself. Nothing is unlinked, and Approve New Devices stays on, so a new-device sign-in still waits for approval.',
-            '如果有人屏蔽或删除了机器人，Telegram 就不会向他投递消息。设备只会停止向这个人发送，并在管理页面（已配对的管理员和成员列表里）标出“聊天无法送达”（日志里写着“聊天收件人不可达：不再向其发送，直到对方再次给机器人发消息”）。请他在 Telegram 里打开机器人并点“开始”（或随便发一条消息），标记会自行消失。没有任何关联被删除，“批准新设备”也保持开启，所以新设备登录仍要等待批准。',
+            'If someone blocked or deleted the bot, Telegram refuses to deliver to them. The box stops sending to that person only and marks them “Can’t reach” on the Administration page (the log says “Chat recipient unreachable: no longer sending to them until they message the bot again”) (in the paired admins and in the member list). Ask them to open the bot in Telegram and press Start (or send it any message): the mark clears by itself. Nothing is unlinked, and Approve New Devices stays on, so a new-device sign-in still waits for approval.',
+            '如果有人屏蔽或删除了机器人，Telegram 就不会向他投递消息。设备只会停止向这个人发送，并在管理页面（已配对的管理员和成员列表里）标出“无法送达”（日志里写着“聊天收件人不可达：不再向其发送，直到对方再次给机器人发消息”）。请他在 Telegram 里打开机器人并点“开始”（或随便发一条消息），标记会自行消失。没有任何关联被删除，“批准新设备”也保持开启，所以新设备登录仍要等待批准。',
           ],
         ],
       ],
