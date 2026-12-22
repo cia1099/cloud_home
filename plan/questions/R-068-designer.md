@@ -1,6 +1,6 @@
-# Questions from the designer: LINE as chat provider (R-068)
+# Questions from the designer: chat apps, Telegram and LINE side by side (R-068)
 
-Design: `design/line-link-spec.md`, mockup `design/mockups/line-link/index.html`.
+Design: `design/chat-apps-spec.md`, mockup `design/mockups/line-link/index.html`.
 
 ## Q-R068-designer-1: When the 200 free LINE messages run low, which messages keep going?
 **Context:** LINE refuses every message once the free 200 a month are used, and a sign-in approval or a reset link that cannot be sent locks a person out of a new device. Reminders and sign-in alerts are nice to have; approvals and reset links are not.
@@ -31,3 +31,22 @@ Design: `design/line-link-spec.md`, mockup `design/mockups/line-link/index.html`
 **Blocking:** no
 **Status:** answered 2026-12-22
 Withdrawn by the owner's correction of A-018 (2026-12-22): every configured chat app now runs at the same time, so no box switches from Telegram to LINE and existing Telegram links keep working next to LINE. Nothing to decide.
+
+## Q-R068-designer-4: LINE cannot edit a message it already delivered. How should the LINE copy show "Approved in Telegram"?
+**Context:** When a sign-in request is answered in one chat, the other chats' copies must show the outcome and stop working. Telegram can edit its message. LINE cannot edit a delivered message, so its copy cannot lose its buttons.
+**Options:**
+1. Send one short follow-up in LINE ("Approved in Telegram · 14:05") and answer a later tap on the old buttons with "Already approved" (a free reply). It costs one of the 200 free messages per approval, taken from the reserve kept for approvals (default).
+2. No follow-up: only answer a later tap with "Already approved". Nothing is spent, but a person who looks at LINE first still sees live-looking buttons until they tap.
+3. Send the request to LINE as a plain text message without buttons whenever the person also has another chat that can edit, and only the editable chat gets buttons (nothing to fix afterwards, but LINE users can no longer answer there).
+**Default in use:** option 1. The mockup page "Chat messages" draws it, with the Telegram copy edited in place.
+**Blocking:** no
+**Status: open**
+
+## Q-R068-designer-5: When LINE pauses reminders to protect the allowance, should Telegram keep sending them?
+**Context:** At 180 of 200 LINE messages, reminders and sign-in alerts pause so the last messages stay for approvals and reset links. With two apps, a person who is also on Telegram could still get reminders there for free.
+**Options:**
+1. The pause is per app: LINE pauses, Telegram keeps sending everything (default).
+2. Pause reminders for everyone, so every chat shows the same messages.
+**Default in use:** option 1. The quota card says it plainly ("Your other chat apps keep working" in the paused callout; the quota disclosure names the pause as LINE only).
+**Blocking:** no
+**Status: open**

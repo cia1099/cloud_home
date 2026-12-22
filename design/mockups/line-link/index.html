@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>Connect LINE and LINE quota (R-068)</title>
+<title>Chat apps: Telegram and LINE (R-068)</title>
 <style>
 :root{
   --bg:#fbfbfd;--surface:#fff;--surface-2:#f5f5f7;--surface-3:#ececf0;--text:#1d1d1f;--text-2:#6e6e73;--line:rgba(0,0,0,.1);--line-strong:#86868b;
@@ -240,15 +240,25 @@ html[lang^=zh] .at{letter-spacing:-.01em;line-height:1.3}
 .flexw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ccap{font-size:13px;color:var(--text-2);text-align:center;margin-top:8px;max-width:232px}
 .pairmsg{font-size:20px;background:var(--surface-2);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}
+
+/* ---- chat apps (multi-app) ---- */
+.appc{padding:16px}
+.acts2{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
+.frame.phone .acts2 .btn{width:100%}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.frame.phone .cols{grid-template-columns:1fr}
+.colh{font-size:12.5px;font-weight:600;color:var(--text-2);margin:0 4px 6px}
+.bub .done{display:flex;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:.5px solid var(--line);font-size:13.5px;color:var(--ok);font-weight:500}
+.rv label{display:flex;gap:6px;align-items:center}
 </style>
 </head>
 <body>
 <div class="rv" role="toolbar" aria-label="Mockup controls">
-  <b>R-068 LINE</b>
+  <b>R-068 Chat apps</b>
   <div class="grp" id="c-lang"></div>
   <div class="grp" id="c-theme"></div>
   <div class="grp" id="c-dev"></div>
-  <div class="grp" id="c-prov"></div>
+  <div class="grp" id="c-sc"></div>
 </div>
 <div class="states" id="c-states" role="group" aria-label="Screen"></div>
 <div class="stage"><div class="frame desk" id="frame"></div></div>
@@ -257,12 +267,7 @@ html[lang^=zh] .at{letter-spacing:-.01em;line-height:1.3}
 'use strict';
 /* strings: [English, 简体中文, 繁體中文 (Taiwan)]. Same keys and text as design/glossary.md table L. */
 var K={
-"st.title":["Settings","设置","設定"],
 "st.sec":["Security","安全","安全性"],
-"st.cell":["Connect LINE","连接 LINE","連接 LINE"],
-"st.cell_sub":["Get reset links and sign-in alerts in a chat","在聊天中接收重设链接和登录提醒","在聊天中接收重設連結與登入通知"],
-"st.cell_tg":["Connect Telegram","连接 Telegram","連接 Telegram"],
-"st.cell_tg_sub":["Get reset links and sign-in alerts in a private chat","在私聊中接收重设链接和登录提醒","在私人聊天中接收重設連結與登入通知"],
 "st.dev":["Devices","设备","裝置"],"st.dev_s":["Signed in on 3 devices","已在 3 台设备上登录","已在 3 台裝置上登入"],
 "st.mt":["Sign-in Methods","登录方式","登入方式"],"st.mt_s":["Password and Google","密码和 Google","密碼與 Google"],
 "ln.title":["Connect LINE","连接 LINE","連接 LINE"],
@@ -298,24 +303,13 @@ var K={
 "ln.b1":["A reset link if you forget your password","忘记密码时收到重设链接","忘記密碼時收到重設連結"],
 "ln.b2":["An alert when a new device signs in","新设备登录时收到提醒","有新裝置登入時收到通知"],
 "ln.b3":["Optional: new devices wait for your approval","可选：新设备需经你批准才能登录","可選：新裝置須經你核准才能登入"],
-"ln.disc":["Disconnect","断开连接","中斷連接"],
-"ln.disc_t":["Disconnect LINE?","断开 LINE 连接？","中斷 LINE 連接？"],
-"ln.disc_x":["You will stop getting reset links and sign-in alerts. “Approve New Devices” will be turned off.","你将不再收到重设链接和登录提醒，“批准新设备”会被关闭。","你將不再收到重設連結與登入通知，「核准新裝置」會被關閉。"],
 "ln.disc_n":["Cloud Home stays in your LINE friends. You can remove it there yourself.","Cloud Home 仍会留在你的 LINE 好友列表中，你可以自行在 LINE 中删除。","Cloud Home 仍會留在你的 LINE 好友名單中，你可以自行在 LINE 中刪除。"],
-"ln.toast_off":["LINE disconnected","已断开 LINE 连接","已中斷 LINE 連接"],
-"ln.off_t":["Chat is not set up","聊天尚未设置","聊天尚未設定"],
-"ln.off_x":["The owner of this Cloud Home needs to set up the LINE Official Account before accounts can connect. Ask them to do it; nothing is needed from you.","需要由这台 Cloud Home 的所有者先设置 LINE 官方账号，账户才能连接。请告诉他们，你这边无需任何操作。","需要由這台 Cloud Home 的擁有者先設定 LINE 官方帳號，帳號才能連接。請告訴他們，你這邊無需任何操作。"],
-"ln.err":["Couldn’t load the chat link","无法载入聊天连接","無法載入聊天連接"],
-"ln.open_line":["Open LINE","打开 LINE","開啟 LINE"],
-"nt.unr_t":["Cloud Home can’t reach you in {provider}","Cloud Home 无法在 {provider} 中联系你","Cloud Home 無法在 {provider} 中聯絡你"],
+"nt.unr_t":["Cloud Home can’t reach you in {app}","Cloud Home 无法在 {app} 中联系你","Cloud Home 無法在 {app} 中聯絡你"],
 "nt.unr_x.line":["You may have blocked or removed the Official Account. Add it again or unblock it, then send it any message. This notice goes away by itself.","你可能已屏蔽或删除了该官方账号。请重新添加或解除屏蔽，然后向它发送任意消息。此提示会自动消失。","你可能已封鎖或刪除了該官方帳號。請重新加入或解除封鎖，然後傳送任何訊息給它。此提示會自動消失。"],
 "nt.unr_x.tg":["You may have blocked the bot. Open it and tap Start, or reconnect. This notice goes away by itself.","你可能已屏蔽了该机器人。请打开它并点按“开始”，或重新连接。此提示会自动消失。","你可能已封鎖了該機器人。請開啟它並點一下「開始」，或重新連接。此提示會自動消失。"],
 "nt.unr_x2":["“Approve New Devices” is on, so new devices can’t sign in until this is fixed.","“批准新设备”已开启，在此问题解决前，新设备无法登录。","「核准新裝置」已開啟，在此問題解決前，新裝置無法登入。"],
-"nt.pause_t":["Chat is paused","聊天已暂停","聊天已暫停"],
-"nt.pause_x":["Cloud Home can’t send {provider} messages right now. Your administrator can see why on the Administration page. Nothing is needed from you.","Cloud Home 暂时无法发送 {provider} 消息。管理员可在“管理”页面查看原因，你无需做任何事。","Cloud Home 暫時無法傳送 {provider} 訊息。管理員可在「管理」頁面查看原因，你無需做任何事。"],
 "nt.cred_t.line":["LINE rejected the access token","LINE 拒绝了访问令牌","LINE 拒絕了存取權杖"],
 "nt.cred_t.tg":["Telegram rejected the bot token","Telegram 拒绝了机器人令牌","Telegram 拒絕了機器人權杖"],
-"nt.cred_x":["Chat is paused. Cloud Home checks again every 15 minutes and resumes by itself once it works.","聊天已暂停。Cloud Home 每 15 分钟重新检查一次，恢复正常后会自动继续。","聊天已暫停。Cloud Home 每 15 分鐘重新檢查一次，恢復正常後會自動繼續。"],
 "nt.cred_fix.line":["Issue a new channel access token in the LINE Developers Console and enter it in Cloud Home’s settings.","请在 LINE Developers Console 中重新签发 Channel access token，并填入 Cloud Home 的设置。","請在 LINE Developers Console 重新發行 Channel access token，並填入 Cloud Home 的設定。"],
 "nt.cred_fix.tg":["Create a new token with BotFather and enter it in Cloud Home’s settings.","请通过 BotFather 创建新的令牌，并填入 Cloud Home 的设置。","請透過 BotFather 建立新的權杖，並填入 Cloud Home 的設定。"],
 "nt.checked":["Last checked {time}","上次检查 {time}","上次檢查 {time}"],
@@ -326,7 +320,6 @@ var K={
 "nt.unra_x.tg":["{names} blocked the bot, so nothing is sent to them. It clears when they message the bot again.","{names} 已屏蔽机器人，因此不会向其发送任何消息。对方再次向机器人发送消息后会自动恢复。","{names} 已封鎖機器人，因此不會傳送任何訊息給對方。對方再次傳送訊息給機器人後會自動恢復。"],
 "nt.chip_unr":["Can’t reach","无法送达","無法送達"],
 "ad.title":["Administration","管理","管理"],
-"ad.chat":["Chat","聊天","聊天"],
 "ad.app_sub.line":["Official Account {id}","官方账号 {id}","官方帳號 {id}"],
 "ad.app_sub.tg":["Bot {id}","机器人 {id}","機器人 {id}"],
 "ad.ok":["Working","运行正常","運作正常"],
@@ -339,7 +332,7 @@ var K={
 "ad.pair_s":["One-time code, valid for 10 minutes","一次性配对码，10 分钟内有效","一次性配對碼，10 分鐘內有效"],
 "ad.unpair":["Unpair","取消配对","取消配對"],
 "ad.unpair_t":["Unpair {name}?","取消配对 {name}？","取消配對 {name}？"],
-"ad.unpair_x":["{name} stops getting approval requests in {provider}. They can be paired again with a new code.","{name} 将不再在 {provider} 中收到批准请求，之后可用新的配对码重新配对。","{name} 將不再於 {provider} 收到核准要求，之後可用新的配對碼重新配對。"],
+"ad.unpair_x":["{name} stops getting approval requests in {app}. They can be paired again with a new code.","{name} 将不再在 {app} 中收到批准请求，之后可用新的配对码重新配对。","{name} 將不再於 {app} 收到核准要求，之後可用新的配對碼重新配對。"],
 "ad.toast_unpair":["{name} unpaired","已取消配对 {name}","已取消配對 {name}"],
 "ad.toast_pair":["{name} is paired","已配对 {name}","已配對 {name}"],
 "pd.lead":["The person who will approve does this once, on their phone.","将要负责批准的人在自己的手机上操作一次。","將負責核准的人在自己的手機上操作一次。"],
@@ -378,29 +371,109 @@ var K={
 "b.paired":["Paired. You are now an administrator for Cloud Home. I will send approval requests here.","配对成功。你现在是 Cloud Home 的管理员，批准请求会发到这里。","配對成功。你現在是 Cloud Home 的管理員，核准要求會傳到這裡。"],
 "b.bad":["That code didn’t work. It may have expired. Get a new one in Settings.","这个连接码无效，可能已过期。请在“设置”中获取新的连接码。","這組連接碼無效，可能已過期。請在「設定」中取得新的連接碼。"],
 "b.quota":["Cloud Home has used {n} of {m} LINE messages this month. At {r}, reminders and sign-in alerts pause. Approvals and reset links keep working. The count resets on {date}.","Cloud Home 本月已用 {n} / {m} 条 LINE 消息。用到 {r} 条时，提醒和登录提醒会暂停，批准请求和重设链接照常发送。额度将于 {date} 重置。","Cloud Home 本月已使用 {n} / {m} 則 LINE 訊息。用到 {r} 則時，提醒與登入通知會暫停，核准要求與重設連結照常傳送。額度將於 {date} 重置。"],
-"b.cap1":["Member connects the chat","成员连接聊天","成員連接聊天"],
-"b.cap2":["Administrator pairing","管理员配对","管理員配對"],
-"b.cap3":["Quota heads-up (sent to administrators)","额度提醒（发给管理员）","額度提醒（傳給管理員）"],
-"b.title":["Chat messages","聊天消息","聊天訊息"],
 "cancel":["Cancel","取消","取消"],"retry":["Try Again","重试","重試"],
 "files":["Files","文件","檔案"],"shared":["Shared","共享","共享"],"trash":["Trash","回收站","垃圾桶"],"settings":["Settings","设置","設定"],
+"st.title":["Settings","设置","設定"],
+"st.cell":["Chat Apps","聊天应用","通訊軟體"],
+"st.cell_none":["Get reset links and sign-in alerts in a chat","在聊天中接收重设链接和登录提醒","在聊天中接收重設連結與登入通知"],
+"st.cell_on":["Connected: {apps}","已连接：{apps}","已連接：{apps}"],
+"st.cell_off":["Not set up on this Cloud Home","这台 Cloud Home 尚未设置","這台 Cloud Home 尚未設定"],
+"ap.title":["Chat Apps","聊天应用","通訊軟體"],
+"ap.lead":["Cloud Home sends every message to each chat app you connect. Answer in any one of them; the others update.","Cloud Home 会把每条消息发到你连接的每个聊天应用。在其中任意一个里回复即可，其他的会同步更新。","Cloud Home 會把每則訊息傳到你連接的每個通訊軟體。在其中任一個回覆即可，其他的會同步更新。"],
+"ap.connect":["Connect","连接","連接"],
+"ap.unlink":["Unlink","解除连接","解除連接"],
+"ap.not_linked":["Not connected","未连接","未連接"],
+"ap.sub_on":["{name} · Connected {date}","{name} · 连接于 {date}","{name} · 連接於 {date}"],
+"ap.off_x":["{app} is turned off on this Cloud Home, so nothing is sent there. Your link is kept and works again if the owner turns it back on.","这台 Cloud Home 已关闭 {app}，不会向它发送消息。你的连接会保留，所有者重新开启后即可继续使用。","這台 Cloud Home 已關閉 {app}，不會傳送訊息到該處。你的連接會保留，擁有者重新開啟後即可繼續使用。"],
+"ap.paused_x":["{app} is paused: Cloud Home can’t send there right now. Your administrator can see why on the Administration page. Your other chat apps still get every message.","{app} 已暂停：Cloud Home 暂时无法向它发送消息。管理员可在“管理”页面查看原因。你的其他聊天应用仍会收到每一条消息。","{app} 已暫停：Cloud Home 暫時無法傳送訊息到該處。管理員可在「管理」頁面查看原因。你的其他通訊軟體仍會收到每一則訊息。"],
+"ap.unr_t":["Cloud Home can’t reach you in any chat app","Cloud Home 在任何聊天应用中都无法联系你","Cloud Home 在任何通訊軟體中都無法聯絡你"],
+"ap.unr_x":["Every connected app is blocked or removed, so no message reaches you. Fix one of them below, or connect another app. This notice goes away by itself.","每个已连接的应用都被屏蔽或删除了，没有任何消息能送达你。请在下方修复其中一个，或连接另一个应用。此提示会自动消失。","每個已連接的軟體都被封鎖或刪除了，沒有任何訊息能送達你。請在下方修復其中一個，或連接另一個軟體。此提示會自動消失。"],
+"ap.appr":["Approve New Devices","批准新设备","核准新裝置"],
+"ap.appr_on":["Stays on while at least one chat app is connected.","只要还连接着一个聊天应用，就会保持开启。","只要還連接著一個通訊軟體，就會保持開啟。"],
+"ap.appr_off":["Connect a chat app first, so you can always approve.","请先连接一个聊天应用，这样你随时都能批准。","請先連接一個通訊軟體，這樣你隨時都能核准。"],
+"ap.none_t":["Chat is not set up","聊天尚未设置","聊天尚未設定"],
+"ap.none_x":["The owner of this Cloud Home needs to set up a chat app (Telegram or LINE) before accounts can connect. Ask them to do it; nothing is needed from you.","需要由这台 Cloud Home 的所有者先设置聊天应用（Telegram 或 LINE），账户才能连接。请告诉他们，你这边无需任何操作。","需要由這台 Cloud Home 的擁有者先設定通訊軟體（Telegram 或 LINE），帳號才能連接。請告訴他們，你這邊無需任何操作。"],
+"ap.err":["Couldn’t load your chat apps","无法载入你的聊天应用","無法載入你的通訊軟體"],
+"ap.unl_t":["Unlink {app}?","解除 {app} 的连接？","解除 {app} 的連接？"],
+"ap.unl_more":["You will stop getting messages in {app}. {others} stays connected.","你将不再在 {app} 中收到消息，{others} 仍保持连接。","你將不再於 {app} 收到訊息，{others} 仍保持連接。"],
+"ap.unl_last":["This is your last chat app. You will stop getting reset links and sign-in alerts, and “Approve New Devices” will be turned off.","这是你的最后一个聊天应用。你将不再收到重设链接和登录提醒，“批准新设备”会被关闭。","這是你的最後一個通訊軟體。你將不再收到重設連結與登入通知，「核准新裝置」會被關閉。"],
+"ap.unl_n.tg":["The bot stays in your Telegram chats. You can delete the chat there yourself.","机器人仍会留在你的 Telegram 聊天中，你可以自行在 Telegram 中删除。","機器人仍會留在你的 Telegram 聊天中，你可以自行在 Telegram 中刪除。"],
+"ap.toast_unl":["{app} unlinked","已解除 {app} 的连接","已解除 {app} 的連接"],
+"ap.toast_conn":["{app} connected","已连接 {app}","已連接 {app}"],
+"tg.title":["Connect Telegram","连接 Telegram","連接 Telegram"],
+"tg.lead":["Get password reset links and sign-in alerts in a private chat with the Cloud Home bot.","在与 Cloud Home 机器人的私聊中接收重设密码链接和登录提醒。","在與 Cloud Home 機器人的私人聊天中接收重設密碼連結與登入通知。"],
+"tg.s1":["Open the bot and tap Start","打开机器人并点按“开始”","開啟機器人並點一下「開始」"],
+"tg.s1_x":["Scan the code with your phone camera. Telegram opens the bot. Tap Start.","用手机相机扫描二维码。Telegram 会打开机器人，点按“开始”。","用手機相機掃描 QR code。Telegram 會開啟機器人，點一下「開始」。"],
+"tg.s1_x_ph":["Telegram opens the bot. Tap Start.","Telegram 会打开机器人，点按“开始”。","Telegram 會開啟機器人，點一下「開始」。"],
+"tg.open":["Open Telegram","打开 Telegram","開啟 Telegram"],
+"tg.open_pc":["Open Telegram on This Computer","在此电脑上打开 Telegram","在這台電腦上開啟 Telegram"],
+"tg.wait":["Waiting for you to tap Start in Telegram…","正在等待你在 Telegram 中点按“开始”…","正在等待你在 Telegram 中點一下「開始」…"],
+"tg.bot":["Bot","机器人","機器人"],
+"tg.bot_x":["Search for this name in Telegram and open it, then tap Start.","在 Telegram 中搜索这个名称并打开，然后点按“开始”。","在 Telegram 中搜尋這個名稱並開啟，然後點一下「開始」。"],
+"tg.chat_with":["Private chat with {bot}","与 {bot} 的私聊","與 {bot} 的私人聊天"],
+"nt.pause_t":["{app} is paused","{app} 已暂停","{app} 已暫停"],
+"nt.cred_x":["{app} is paused. Cloud Home checks again every 15 minutes and resumes by itself once it works.","{app} 已暂停。Cloud Home 每 15 分钟重新检查一次，恢复正常后会自动继续。","{app} 已暫停。Cloud Home 每 15 分鐘重新檢查一次，恢復正常後會自動繼續。"],
+"nt.others_ok":["Your other chat apps keep working.","你的其他聊天应用不受影响。","你的其他通訊軟體不受影響。"],
+"ad.chat":["Chat Apps","聊天应用","通訊軟體"],
+"ad.none_t":["No chat app is set up","尚未设置任何聊天应用","尚未設定任何通訊軟體"],
+"ad.none_x":["Set up Telegram or LINE to give people reset links and sign-in alerts in a chat. Both can run at the same time.","设置 Telegram 或 LINE，让大家在聊天中接收重设链接和登录提醒。两者可以同时运行。","設定 Telegram 或 LINE，讓大家在聊天中接收重設連結與登入通知。兩者可以同時運作。"],
+"ad.chip_off":["Off","已关闭","已關閉"],
+"ad.off_x":["No keys are set for {app} on this Cloud Home, so nothing is sent there. The {n} links people made are kept and work again when the app is turned on.","这台 Cloud Home 没有设置 {app} 的密钥，因此不会向它发送任何消息。大家已建立的 {n} 个连接会保留，重新开启后即可继续使用。","這台 Cloud Home 沒有設定 {app} 的金鑰，因此不會傳送任何訊息到該處。大家已建立的 {n} 個連接會保留，重新開啟後即可繼續使用。"],
+"ad.unreach":["Members who can’t be reached","无法送达的成员","無法送達的成員"],
+"ad.people":["Chat links","聊天连接","聊天連接"],
+"ad.people_x":["Each person can connect Telegram and LINE. Removing one link keeps the other.","每个人都可以同时连接 Telegram 和 LINE。移除其中一个连接，另一个会保留。","每個人都可以同時連接 Telegram 和 LINE。移除其中一個連接，另一個會保留。"],
+"ad.remove":["Remove Chat Link","移除聊天连接","移除聊天連接"],
+"ad.rm_t":["Remove the {app} link for {name}?","移除 {name} 的 {app} 连接？","移除 {name} 的 {app} 連接？"],
+"ad.rm_x":["{name} stops getting messages in {app}. Other chat apps are not affected. “Approve New Devices” is turned off only if this was their last link.","{name} 将不再在 {app} 中收到消息，其他聊天应用不受影响。只有当这是其最后一个连接时，“批准新设备”才会被关闭。","{name} 將不再於 {app} 收到訊息，其他通訊軟體不受影響。只有當這是其最後一個連接時，「核准新裝置」才會被關閉。"],
+"ad.toast_rm":["{app} link removed for {name}","已移除 {name} 的 {app} 连接","已移除 {name} 的 {app} 連接"],
+"ms.title":["Chat messages","聊天消息","聊天訊息"],
+"ms.cap1":["A member connects LINE","成员连接 LINE","成員連接 LINE"],
+"ms.cap2":["Administrator pairing","管理员配对","管理員配對"],
+"ms.cap3":["Quota heads-up (LINE only, sent to administrators)","额度提醒（仅 LINE，发给管理员）","額度提醒（僅 LINE，傳給管理員）"],
+"ms.req":["Sign-in request\nChrome on a Mac wants to sign in to your account. The code on its screen: 4821. Approve only if the code matches.","登录请求\nMac 上的 Chrome 想登录你的账户。其屏幕上的验证码：4821。仅在验证码一致时批准。","登入要求\nMac 上的 Chrome 想登入你的帳號。其畫面上的驗證碼：4821。僅在驗證碼相符時核准。"],
+"ms.approve":["Approve","批准","核准"],
+"ms.decline":["Decline","拒绝","拒絕"],
+"ms.done":["Approved in {app} · {time}","已在 {app} 中批准 · {time}","已在 {app} 核准 · {time}"],
+"ms.edited":["edited","已编辑","已編輯"],
+"ms.stale":["Already approved in {app} at {time}. Nothing more to do.","已在 {app} 中于 {time} 批准，无需再操作。","已在 {app} 於 {time} 核准，無需再操作。"],
+"ms.cap_req":["The request goes to every linked chat","请求会发到每个已连接的聊天","要求會傳到每個已連接的聊天"],
+"ms.cap_won":["Approved in {app}: the other chat is updated and its buttons stop working","在 {app} 中批准：另一个聊天随之更新，按钮失效","在 {app} 核准：另一個聊天隨之更新，按鈕失效"],
+"ms.cap_late":["A late tap on the old LINE buttons","点按 LINE 中已失效的旧按钮","點按 LINE 中已失效的舊按鈕"],
+"ms.note_line":["LINE cannot edit a message it has delivered. The LINE copy keeps its text and gets one short follow-up; a later tap on its buttons is answered with the line above (a reply, so it is free). See Q-R068-designer-4.","LINE 无法编辑已送达的消息。LINE 中的那条消息保持原样，并追加一条简短的后续消息；之后再点它的按钮，会收到上面这句回复（属于回复，不计额度）。见 Q-R068-designer-4。","LINE 無法編輯已送達的訊息。LINE 中的那則訊息維持原樣，並追加一則簡短的後續訊息；之後再點它的按鈕，會收到上面這句回覆（屬於回覆，不計額度）。見 Q-R068-designer-4。"],
+"ms.note_tg":["Telegram edits the original message in place.","Telegram 会就地编辑原消息。","Telegram 會就地編輯原訊息。"],
 "admin_nav":["Administration","管理","管理"]
 };
 var LANGS=[['en','English'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
 var LOC={en:'en','zh-Hans':'zh-Hans-CN','zh-Hant':'zh-Hant-TW'};
-var SCR=[['settings','Settings'],['m-qr','Connect: QR'],['m-friend','Friend added'],['m-wait','Waiting'],['m-expired','Expired'],['m-refused','Chat in use'],['m-linked','Connected'],['m-unr','Unreachable'],['m-paused','Paused'],['m-off','Not set up'],['m-load','Loading'],['m-err','Error'],['a-ok','Admin: quota ok'],['a-warn','Quota low'],['a-out','Quota used up'],['a-unk','Usage unknown'],['a-unl','No limit'],['a-cred','Credentials rejected'],['a-unr','Unreachable (admin)'],['a-pair','Pair dialog'],['bot','Chat messages']];
-var P={chevL:'M15 5l-7 7 7 7',chevR:'M9 5l7 7-7 7',chat:'M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z',check:'M5 12.5l4.5 4.5L19 7.5',copy:'M9 9h10v11H9zM5 15V4h10',warn:'M12 4l9 16H3zM12 10v4M12 17v.5',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',refresh:'M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5',files:'M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z',share:'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.3c2 .7 3.5 2.5 3.5 5.7',key:'M14 10a4 4 0 10-3.5 4L14 17.5V20h3v-2h2v-2.5L13.8 10.3',laptop:'M5 6h14v9H5zM3 19h18',plus:'M12 5v14M5 12h14',ext:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.5',send:'M21 3L10 14M21 3l-7 18-4-7-7-4z',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2',dots:'M5 12h.01M12 12h.01M19 12h.01'};
+/* box scenarios: cfg = app has keys (is on), link = this member's links, bad = credentials rejected, unr = every link unreachable, cnt = members connected per app */
+var SCN=[['none','No app set up'],['one','One app (Telegram)'],['half','Two apps, one linked'],['two','Two apps, both linked'],['paused','Telegram paused, LINE works'],['off','LINE turned off on the box'],['allunr','All links unreachable']];
+var SC={
+none:{cfg:{tg:0,line:0},link:{tg:0,line:0},bad:{},unr:{},cnt:{tg:0,line:0}},
+one:{cfg:{tg:1,line:0},link:{tg:1,line:0},bad:{},unr:{},cnt:{tg:3,line:0}},
+half:{cfg:{tg:1,line:1},link:{tg:1,line:0},bad:{},unr:{},cnt:{tg:3,line:0}},
+two:{cfg:{tg:1,line:1},link:{tg:1,line:1},bad:{},unr:{},cnt:{tg:3,line:2}},
+paused:{cfg:{tg:1,line:1},link:{tg:1,line:1},bad:{tg:1},unr:{},cnt:{tg:3,line:2}},
+off:{cfg:{tg:1,line:0},link:{tg:1,line:1},bad:{},unr:{},cnt:{tg:3,line:2}},
+allunr:{cfg:{tg:1,line:1},link:{tg:1,line:1},bad:{},unr:{tg:1,line:1},cnt:{tg:3,line:2}}};
+var SCR=[['settings','Settings'],['m-apps','Chat Apps'],['m-qr','Connect LINE'],['m-friend','Friend added'],['m-wait','Waiting (LINE)'],['m-expired','Expired'],['m-refused','Chat in use'],['m-tg','Connect Telegram'],['m-tgwait','Waiting (Telegram)'],['m-load','Loading'],['m-err','Error'],['a-ok','Admin: chat apps'],['a-warn','Quota low'],['a-out','Quota used up'],['a-unk','Usage unknown'],['a-unl','No limit'],['a-unr','Unreachable (admin)'],['a-pair','Pair dialog'],['bot','Chat messages'],['msg-tg','Approval answered in Telegram']];
+var P={chevL:'M15 5l-7 7 7 7',chevR:'M9 5l7 7-7 7',chat:'M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z',check:'M5 12.5l4.5 4.5L19 7.5',copy:'M9 9h10v11H9zM5 15V4h10',warn:'M12 4l9 16H3zM12 10v4M12 17v.5',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',refresh:'M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5',files:'M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z',share:'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.3c2 .7 3.5 2.5 3.5 5.7',plus:'M12 5v14M5 12h14',ext:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.5',send:'M21 3L10 14M21 3l-7 18-4-7-7-4z',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2',dots:'M5 12h.01M12 12h.01M19 12h.01',off:'M12 3v8M6.5 6.5a8 8 0 1011 0',key:'M14 10a4 4 0 10-3.5 4L14 17.5V20h3v-2h2v-2.5L13.8 10.3',laptop:'M5 6h14v9H5zM3 19h18'};
 function I(n,s,c){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+P[n]+'"/></svg>';}
-var S={lang:'en',theme:'light',dev:'desk',prov:'line',scr:'m-qr',ov:null,toast:null,qrOpen:false,copied:null};
-var qs=new URLSearchParams(location.search);['lang','theme','dev','prov'].forEach(function(k){if(qs.get(k))S[k]=qs.get(k);});
+var S={lang:'en',theme:'light',dev:'desk',sc:'two',scr:'settings',ov:null,toast:null,qrOpen:false,copied:null,link:null,approve:true,app:'line',rm:null};
+var qs=new URLSearchParams(location.search);['lang','theme','dev','sc'].forEach(function(k){if(qs.get(k))S[k]=qs.get(k);});
 if(location.hash.length>1)S.scr=location.hash.slice(1);
+if(!SC[S.sc])S.sc='two';
+function setSc(k){S.sc=k;S.link={tg:SC[k].link.tg,line:SC[k].link.line};S.approve=!!(S.link.tg||S.link.line);}
+setSc(S.sc);
 if(S.scr==='a-pair')S.ov='pair';
 function L(){return S.lang==='en'?0:S.lang==='zh-Hans'?1:2;}
 function t(k,v){var a=K[k];if(!a)return '['+k+']';var s=a[L()];if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function dt(y,m,d){return new Intl.DateTimeFormat(LOC[S.lang],{dateStyle:'medium'}).format(new Date(y,m-1,d));}
-function PN(){return S.prov==='line'?'LINE':'Telegram';}
-function pk(k){return t(k+'.'+S.prov);}
+function list(a){return new Intl.ListFormat(LOC[S.lang],{style:'long',type:'conjunction'}).format(a);}
+var APPS=['tg','line'];
+function AN(a){return a==='tg'?'Telegram':'LINE';}
+function AID(a){return a==='tg'?'@CloudHomeFamily_bot':'@cloudhome';}
+function cfg(a){return SC[S.sc].cfg[a];}
 var MASK='A••• L•••';
 
 /* non-scannable placeholder QR (production: a QR library in the browser, no network, as R-091) */
@@ -409,55 +482,77 @@ for(var y=0;y<n;y++)for(var x=0;x<n;x++){var fx=x<7?0:(x>n-8?n-7:-1),fy=y<7?0:(y
 if(fx>=0&&fy>=0&&!(fx&&fy)){var d=Math.max(Math.abs(x-fx-3),Math.abs(y-fy-3));on=d===3||d<=1;}
 else if((x<8||x>n-9)&&(y<8||y>n-9)&&!(x>n-9&&y>n-9))on=false;else on=rnd()>.52;
 if(on)cells+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02"/>';}
-return '<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" role="img" aria-label="'+esc(t('ln.qr_alt'))+'" fill="#1d1d1f" shape-rendering="crispEdges">'+cells+'</svg>';}
+return '<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" role="img" aria-label="'+esc(t(S.app==='tg'?'tg.s1_x':'ln.qr_alt'))+'" fill="#1d1d1f" shape-rendering="crispEdges">'+cells+'</svg>';}
 
-function btn(label,act,cls,ic){return '<button class="btn '+(cls||'')+'" data-act="'+act+'">'+(ic?I(ic,18):'')+esc(label)+'</button>';}
+function btn(label,act,cls,ic,extra){return '<button class="btn '+(cls||'')+'" data-act="'+act+'"'+(extra||'')+'>'+(ic?I(ic,18):'')+esc(label)+'</button>';}
 function chip(l,c,ic){return '<span class="chip '+(c||'')+'">'+(ic?I(ic,14):'')+esc(l)+'</span>';}
 function tile(ic,c){return '<span class="tile '+c+'">'+I(ic,20)+'</span>';}
-function cell(o){var tag=o.act?'button':'div';return '<'+tag+' class="cell"'+(o.act?' data-act="'+o.act+'"':'')+'>'+(o.tile?tile(o.tile[0],o.tile[1]):'')+'<span class="tx"><span class="tt">'+o.t+'</span>'+(o.s?'<span class="ss" style="display:block">'+o.s+'</span>':'')+'</span><span class="tr">'+(o.tr||'')+(o.go?'<span style="color:var(--line-strong)">'+I('chevR',18)+'</span>':'')+'</span></'+tag+'>';}
+function cell(o){var tag=o.act?'button':'div';return '<'+tag+' class="cell"'+(o.act?' data-act="'+o.act+'"'+(o.app?' data-app="'+o.app+'"':''):'')+'>'+(o.tile?tile(o.tile[0],o.tile[1]):'')+'<span class="tx"><span class="tt">'+o.t+'</span>'+(o.s?'<span class="ss" style="display:block">'+o.s+'</span>':'')+'</span><span class="tr">'+(o.tr||'')+(o.go?'<span style="color:var(--line-strong)">'+I('chevR',18)+'</span>':'')+'</span></'+tag+'>';}
 function callout(c,ic,title,body,extra){return '<div class="callout '+c+'" role="'+(c==='err'?'alert':'status')+'">'+I(ic,20)+'<div><b>'+esc(title)+'</b>'+(body?'<div style="margin-top:2px">'+body+'</div>':'')+(extra?'<div class="flexw" style="margin-top:10px">'+extra+'</div>':'')+'</div></div>';}
 function h1(x,l){return '<h1 class="h1">'+esc(x)+'</h1>'+(l?'<p class="lead">'+esc(l)+'</p>':'');}
 function sec(x){return '<div class="sec">'+esc(x)+'</div>';}
 function toastH(m){return '<div class="toast" role="status">'+I('check',18,'#34c759')+esc(m)+'</div>';}
 function dialog(inner,al){return '<div class="scrim" data-scrim><div class="dlg'+(al?' al':'')+'" role="'+(al?'alertdialog':'dialog')+'" aria-modal="true"><div class="grab"></div>'+inner+'</div></div>';}
-function skel(n){var h='';for(var i=0;i<n;i++)h+='<div class="cell"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="tx"><span class="sk" style="display:block;height:14px;width:'+(50+i*10)+'%;margin-bottom:8px"></span><span class="sk" style="display:block;height:11px;width:35%"></span></span></div>';return '<div class="cells" role="status" aria-busy="true">'+h+'</div>';}
+function skel(n){var h='';for(var i=0;i<n;i++)h+='<div class="cardx"><div class="row"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="tx" style="flex:1"><span class="sk" style="display:block;height:14px;width:'+(50+i*10)+'%;margin-bottom:8px"></span><span class="sk" style="display:block;height:11px;width:35%"></span></span></div></div>';return '<div role="status" aria-busy="true">'+h+'</div>';}
+function sw(on,dis,act,label){return '<button class="switch" role="switch" aria-checked="'+(!!on)+'" aria-label="'+esc(label)+'"'+(dis?' disabled':'')+' data-act="'+act+'"></button>';}
 
 function shell(active,title,body,o){o=o||{};
-var back=o.back?'<button class="back" data-go="'+o.back+'">'+I('chevL',22)+esc(t('settings'))+'</button>':'';
+var back=o.back?'<button class="back" data-go="'+o.back+'">'+I('chevL',22)+esc(t(o.backLabel||'settings'))+'</button>':'';
 var bar='<header class="bar">'+back+(o.back?'':'<b style="font-size:17px">'+esc(title)+'</b>')+'</header>';
 var navs=[['files','files'],['shared','share'],['trash','trash'],['settings','sliders']];
 if(S.dev==='phone')return '<div class="app"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>●●●</span></div><main class="main">'+bar+'<div class="content"><div class="wrap">'+body+'</div></div></main><nav class="tabs" aria-label="Main">'+navs.map(function(n){return '<a href="#" aria-current="'+(n[0]===active?'page':'false')+'">'+I(n[1],24)+esc(t(n[0]))+'</a>';}).join('')+'</nav></div>';
 var side='<aside class="side"><div class="brand"><span class="logo">'+I('files',16,'#fff')+'</span>Cloud Home</div>'+navs.map(function(n){return '<a class="navi" href="#" aria-current="'+(n[0]===active?'page':'false')+'">'+I(n[1],20)+esc(t(n[0]))+'</a>';}).join('')+'<a class="navi" href="#a-ok" data-go="a-ok" aria-current="'+(active==='admin'?'page':'false')+'">'+I('users',20)+esc(t('admin_nav'))+'</a></aside>';
 return '<div class="app">'+side+'<main class="main">'+bar+'<div class="content"><div class="wrap">'+body+'</div></div></main></div>';}
 
-/* ---------- member screens ---------- */
+/* ---------- member: connect pages ---------- */
 function codeBlock(){return '<div class="codeblk"><span class="mono code" aria-label="K 7 Q X 9 2 M D">K7QX 92MD</span><button class="ibtn" data-act="copy" aria-label="'+esc(t('ln.copy'))+'">'+I(S.copied?'check':'copy',20)+'</button></div><div class="flexw" style="justify-content:space-between"><span style="color:var(--text-2);font-size:13px" role="timer" aria-live="off">'+esc(t('ln.valid',{time:'9:41'}))+'</span>'+btn(t('ln.newcode'),'newcode','txt')+'</div>';}
-function cant(){return sec(t('ln.cant'))+'<div class="cells"><div class="cell"><span class="tx"><span class="ss" style="display:block">'+esc(t('ln.oa'))+'</span><span class="tt mono">@cloudhome</span><span class="ss" style="display:block">'+esc(t('ln.oa_x'))+'</span></span><button class="ibtn" data-act="noop" aria-label="'+esc(t('ln.oa')+': copy')+'">'+I('copy',20)+'</button></div></div>';}
+function cant(a){var line=a==='line';return sec(t('ln.cant'))+'<div class="cells"><div class="cell"><span class="tx"><span class="ss" style="display:block">'+esc(t(line?'ln.oa':'tg.bot'))+'</span><span class="tt mono">'+AID(a)+'</span><span class="ss" style="display:block">'+esc(t(line?'ln.oa_x':'tg.bot_x'))+'</span></span><button class="ibtn" data-act="noop" aria-label="'+esc(t(line?'ln.oa':'tg.bot')+': copy')+'">'+I('copy',20)+'</button></div></div>';}
+function simlink(){return '<p class="dis"><button class="btn txt" data-act="simlink" style="height:44px">Mockup: simulate “'+esc(t('ap.toast_conn',{app:AN(S.app)}))+'”</button></p>';}
 function steps(friend,wait){var ph=S.dev==='phone';
 var s1='<div class="cardx"><div class="stp'+(friend?' done':'')+'"><span class="n">'+(friend?I('check',16):'1')+'</span><div style="flex:1;min-width:0"><h3>'+esc(t('ln.s1'))+' '+(friend?chip(t('ln.added'),'ok','check'):'')+'</h3><p>'+esc(ph?t('ln.s1_x_ph'):t('ln.s1_x'))+'</p>'+
  (ph?(friend?'':btn(t('ln.add'),'friend','pri lg','chat'))+(S.qrOpen?'<div style="margin-top:12px;text-align:center"><span class="qrbox">'+qr()+'</span></div>':'<div style="margin-top:8px">'+btn(t('ln.show_qr'),'qr','txt','qr')+'</div>'):
  '<div class="gridq"><div><span class="qrbox">'+qr()+'</span></div><div class="flexw">'+btn(t('ln.open_pc'),'friend','tint','ext')+'</div></div>')+'</div></div></div>';
 var s2='<div class="cardx"><div class="stp"><span class="n">2</span><div style="flex:1;min-width:0"><h3>'+esc(t('ln.s2'))+'</h3><p>'+esc(t('ln.s2_x'))+'</p>'+codeBlock()+(ph?'<div style="margin-top:10px">'+btn(t('ln.send'),'send',(friend?'pri':'tint')+' lg','send')+'<p class="dis">'+esc(t('ln.send_hint'))+'</p></div>':'')+'</div></div></div>';
-return s1+s2+(wait?callout('acc','clock',t('ln.wait'),''):'')+'<p class="dis" style="display:flex;gap:6px">'+I('info',16)+esc(t('ln.one2one'))+'</p>'+cant();}
-function linkedCard(unr){return '<div class="cardx" style="text-align:center"><div class="mark ok" style="width:64px;height:64px;border-radius:18px">'+I('check',34)+'</div><div style="font-size:21px;font-weight:600;margin-bottom:2px">'+MASK+'</div><div style="color:var(--text-2)">'+esc(t('ln.chat_with',{bot:'Cloud Home (@cloudhome)'}))+'</div><div style="color:var(--text-2);font-size:13.5px;margin:2px 0 10px">'+esc(t('ln.since',{date:dt(2026,12,8)}))+'</div>'+(unr?chip(t('nt.chip_unr'),'warn','warn'):chip(t('ln.on_t'),'ok','check'))+'<p class="dis" style="margin-top:12px">'+esc(t('ln.masked'))+'</p></div>'+
- '<div class="cardx"><ul class="ul"><li>'+I('check',18)+esc(t('ln.b1'))+'</li><li>'+I('check',18)+esc(t('ln.b2'))+'</li><li>'+I('check',18)+esc(t('ln.b3'))+'</li></ul></div><div class="flexw" style="justify-content:center">'+btn(t('ln.disc'),'disc','dng')+'</div>';}
-function member(){var st=S.scr,b;
-var lead=(st==='m-qr'||st==='m-friend'||st==='m-wait'||st==='m-expired'||st==='m-refused')?t('ln.lead'):'';
-switch(st){
-case 'm-qr':b=steps(false,false);break;
-case 'm-friend':b=steps(true,false);break;
-case 'm-wait':b=steps(S.dev==='phone',true);break;
-case 'm-expired':b=callout('warn','clock',t('ln.exp_t'),esc(t('ln.exp_x')),btn(t('ln.newcode'),'newcode','pri'))+'<div class="cardx dim" aria-hidden="true"><div class="stp"><span class="n">2</span><div><h3>'+esc(t('ln.s2'))+'</h3><div class="codeblk"><span class="mono code" style="text-decoration:line-through">K7QX 92MD</span></div></div></div></div>';break;
-case 'm-refused':b=callout('err','warn',t('ln.ref_t'),esc(t('ln.ref_x')))+steps(false,false);break;
-case 'm-linked':b=linkedCard(false);break;
-case 'm-unr':b=callout('warn','warn',t('nt.unr_t',{provider:PN()}),esc(pk('nt.unr_x'))+'<div style="margin-top:6px">'+esc(t('nt.unr_x2'))+'</div>',S.prov==='line'?btn(t('ln.open_line'),'friend','tint','ext'):'')+linkedCard(true);break;
-case 'm-paused':b=callout('warn','clock',t('nt.pause_t'),esc(t('nt.pause_x',{provider:PN()})))+linkedCard(false);break;
-case 'm-off':b='<div class="state"><div class="mark gry">'+I('chat',40)+'</div><h2>'+esc(t('ln.off_t'))+'</h2><p>'+esc(t('ln.off_x'))+'</p></div>';break;
-case 'm-load':b=skel(2);break;
-default:b='<div class="state" role="alert"><div class="mark err">'+I('warn',40)+'</div><h2>'+esc(t('ln.err'))+'</h2><p> </p>'+btn(t('retry'),'noop','tint','refresh')+'</div>';}
-return shell('settings',t('ln.title'),h1(t('ln.title'),lead)+b,{back:'settings'});}
-function settings(){var on=S.prov==='line';
-var body=h1(t('st.title'))+sec(t('st.sec'))+'<div class="cells">'+cell({tile:['chat','t-acc'],t:esc(t(on?'st.cell':'st.cell_tg')),s:esc(t(on?'st.cell_sub':'st.cell_tg_sub')),go:1,act:'goqr'})+cell({tile:['laptop','t-gry'],t:esc(t('st.dev')),s:esc(t('st.dev_s')),go:1})+cell({tile:['key','t-pur'],t:esc(t('st.mt')),s:esc(t('st.mt_s')),go:1})+'</div>';
+return s1+s2+(wait?callout('acc','clock',t('ln.wait'),'')+simlink():'')+'<p class="dis" style="display:flex;gap:6px">'+I('info',16)+esc(t('ln.one2one'))+'</p>'+cant('line');}
+function tgSteps(wait){var ph=S.dev==='phone';
+return '<div class="cardx"><div class="stp"><span class="n">1</span><div style="flex:1;min-width:0"><h3>'+esc(t('tg.s1'))+'</h3><p>'+esc(ph?t('tg.s1_x_ph'):t('tg.s1_x'))+'</p>'+
+ (ph?btn(t('tg.open'),'tgopen','pri lg','chat')+(S.qrOpen?'<div style="margin-top:12px;text-align:center"><span class="qrbox">'+qr()+'</span></div>':'<div style="margin-top:8px">'+btn(t('ln.show_qr'),'qr','txt','qr')+'</div>'):
+ '<div class="gridq"><div><span class="qrbox">'+qr()+'</span></div><div class="flexw">'+btn(t('tg.open_pc'),'tgopen','tint','ext')+'</div></div>')+'</div></div></div>'+
+ (wait?callout('acc','clock',t('tg.wait'),'')+simlink():'')+cant('tg');}
+function connect(){var st=S.scr,b,title,lead='';
+if(st==='m-tg'||st==='m-tgwait'){S.app='tg';title=t('tg.title');lead=t('tg.lead');b=tgSteps(st==='m-tgwait');}
+else{S.app='line';title=t('ln.title');
+ var lead0=(st==='m-qr'||st==='m-friend'||st==='m-wait'||st==='m-expired'||st==='m-refused');lead=lead0?t('ln.lead'):'';
+ switch(st){
+ case 'm-qr':b=steps(false,false);break;
+ case 'm-friend':b=steps(true,false);break;
+ case 'm-wait':b=steps(S.dev==='phone',true);break;
+ case 'm-expired':b=callout('warn','clock',t('ln.exp_t'),esc(t('ln.exp_x')),btn(t('ln.newcode'),'newcode','pri'))+'<div class="cardx dim" aria-hidden="true"><div class="stp"><span class="n">2</span><div><h3>'+esc(t('ln.s2'))+'</h3><div class="codeblk"><span class="mono code" style="text-decoration:line-through">K7QX 92MD</span></div></div></div></div>';break;
+ case 'm-refused':b=callout('err','warn',t('ln.ref_t'),esc(t('ln.ref_x')))+steps(false,false);break;
+ case 'm-load':title=t('ap.title');b=skel(2);break;
+ default:title=t('ap.title');b='<div class="state" role="alert"><div class="mark err">'+I('warn',40)+'</div><h2>'+esc(t('ap.err'))+'</h2><p> </p>'+btn(t('retry'),'noop','tint','refresh')+'</div>';}}
+return shell('settings',title,h1(title,lead)+b,{back:(st==='m-load'||st==='m-err')?'settings':'m-apps',backLabel:(st==='m-load'||st==='m-err')?'settings':'ap.title'});}
+
+/* ---------- member: Chat Apps page ---------- */
+function appCard(a){var c=SC[S.sc],linked=S.link[a],off=!c.cfg[a],bad=c.bad[a]&&c.cfg[a],unr=c.unr[a]&&linked&&c.cfg[a];
+var ch=off?chip(t('ad.chip_off'),'','off'):!linked?chip(t('ap.not_linked'),'','')+'':bad?chip(t('ad.paused'),'warn','warn'):unr?chip(t('nt.chip_unr'),'warn','warn'):chip(t('ln.on_t'),'ok','check');
+var agent=a==='line'?t('ln.chat_with',{bot:'Cloud Home ('+AID(a)+')'}):t('tg.chat_with',{bot:AID(a)});
+var sub=linked?esc(t('ap.sub_on',{name:MASK,date:dt(2026,12,8)})):esc(t(a==='line'?'ad.app_sub.line':'ad.app_sub.tg',{id:AID(a)}));
+var note=off?'<p class="dis" style="margin:10px 0 0">'+esc(t('ap.off_x',{app:AN(a)}))+'</p>':bad&&linked?'<p class="dis" style="margin:10px 0 0">'+esc(t('ap.paused_x',{app:AN(a)}))+'</p>':unr?'<p class="dis" style="margin:10px 0 0">'+esc(t('nt.unr_x.'+a))+'</p>':'';
+var act=linked?btn(t('ap.unlink'),'unl','dng',null,' data-app="'+a+'" aria-label="'+esc(t('ap.unlink')+' '+AN(a))+'"'):off?'':btn(t('ap.connect'),'conn','pri',null,' data-app="'+a+'" aria-label="'+esc(t('ap.connect')+' '+AN(a))+'"');
+return '<section class="cardx appc" aria-label="'+AN(a)+'"><div class="row"><span class="tile t-acc">'+I('chat',20)+'</span><div class="tx" style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:600">'+AN(a)+'</div><div class="ss" style="font-size:13px;color:var(--text-2);overflow-wrap:anywhere">'+sub+'</div>'+(linked&&!off?'<div class="ss" style="font-size:13px;color:var(--text-2);overflow-wrap:anywhere">'+esc(agent)+'</div>':'')+'</div>'+ch+'</div>'+note+(act?'<div class="acts2">'+act+'</div>':'')+'</section>';}
+function apps(){var c=SC[S.sc],any=S.link.tg||S.link.line,shown=APPS.filter(function(a){return c.cfg[a]||S.link[a];});
+var b;
+if(!shown.length)b='<div class="state"><div class="mark gry">'+I('chat',40)+'</div><h2>'+esc(t('ap.none_t'))+'</h2><p>'+esc(t('ap.none_x'))+'</p></div>';
+else{b='';
+ if(c.unr.tg&&c.unr.line&&any)b+=callout('warn','warn',t('ap.unr_t'),esc(t('ap.unr_x'))+'<div style="margin-top:6px">'+esc(t('nt.unr_x2'))+'</div>');
+ b+=shown.map(appCard).join('');
+ b+='<div class="cells" style="margin-top:6px"><div class="cell"><span class="tx"><span class="tt">'+esc(t('ap.appr'))+'</span><span class="ss" style="display:block">'+esc(t(any?'ap.appr_on':'ap.appr_off'))+'</span></span><span class="tr">'+sw(S.approve&&any,!any,'appr',t('ap.appr'))+'</span></div></div>'+
+ '<div class="cardx" style="margin-top:14px"><ul class="ul" style="margin:0"><li>'+I('check',18)+esc(t('ln.b1'))+'</li><li>'+I('check',18)+esc(t('ln.b2'))+'</li><li>'+I('check',18)+esc(t('ln.b3'))+'</li></ul></div>';}
+return shell('settings',t('ap.title'),h1(t('ap.title'),shown.length?t('ap.lead'):'')+b,{back:'settings'});}
+function settings(){var c=SC[S.sc],names=APPS.filter(function(a){return S.link[a];}).map(AN),anyCfg=c.cfg.tg||c.cfg.line;
+var s=names.length?t('st.cell_on',{apps:list(names)}):anyCfg?t('st.cell_none'):t('st.cell_off');
+var body=h1(t('st.title'))+sec(t('st.sec'))+'<div class="cells">'+cell({tile:['chat','t-acc'],t:esc(t('st.cell')),s:esc(s),go:1,act:'goapps'})+cell({tile:['laptop','t-gry'],t:esc(t('st.dev')),s:esc(t('st.dev_s')),go:1})+cell({tile:['key','t-pur'],t:esc(t('st.mt')),s:esc(t('st.mt_s')),go:1})+'</div>';
 return shell('settings',t('st.title'),body);}
 
 /* ---------- admin ---------- */
@@ -473,37 +568,74 @@ else{body='<div class="qline" style="margin-top:8px"><span class="qbig num">'+es
  body+='<p class="dis">'+esc(t('q.free',{m:m}))+'</p>';}
 var what=(k==='unk'||k==='unl')?'':'<details '+(k!=='ok'?'open':'')+' style="margin-top:8px"><summary style="cursor:pointer;color:var(--on-tint);font-weight:500;min-height:44px;display:flex;align-items:center">'+esc(t('q.what'))+'</summary><ul class="ul"><li>'+I('send',16)+esc(t('q.b0',{n:160}))+'</li><li>'+I('clock',16)+esc(t('q.b1',{r:r}))+'</li><li>'+I('warn',16)+esc(t('q.b2',{m:m,date:dt(2027,1,1)}))+'</li><li>'+I('users',16)+esc(t('q.b3'))+'</li></ul></details>';
 return '<div class="qcard"><div class="qline"><span style="font-size:17px;font-weight:600">'+esc(t('q.title'))+'</span>'+chipH+'</div>'+body+what+'</div>';}
-function admin(){var cred=S.scr==='a-cred',unr=S.scr==='a-unr';
-var b=h1(t('ad.title'))+sec(t('ad.chat'));
-if(cred)b+=callout('err','warn',pk('nt.cred_t'),esc(t('nt.cred_x'))+' '+esc(pk('nt.cred_fix')),btn(t('nt.help'),'noop','pri','ext')+btn(t('nt.check_now'),'noop','tint','refresh'))+'<p class="dis" style="margin:-8px 4px 14px">'+esc(t('nt.checked',{time:'14:05'}))+'</p>';
-if(unr)b+=callout('warn','warn',t('nt.unra_t'),esc(pk('nt.unra_x').split('{names}').join('Ming Li')));
-b+='<div class="cells">'+cell({tile:['chat','t-acc'],t:esc(PN()),s:esc(t('ad.app_sub.'+S.prov,{id:S.prov==='line'?'@cloudhome':'@CloudHomeFamily_bot'})),tr:cred?chip(t('ad.paused'),'err','warn'):chip(t('ad.ok'),'ok','check')})+cell({tile:['users','t-gry'],t:esc(t('ad.members')),tr:'<span class="num" style="color:var(--text-2)">'+esc(t('ad.members_v',{n:cred?0:2,m:5}))+'</span>'})+'</div>';
-b+=sec(t('ad.admins'))+'<div class="cells">'+
- cell({tile:['users','t-gry'],t:'Mei Chen',s:'M••• C•••',tr:'<button class="ibtn" data-act="menu" aria-label="'+esc(t('ad.unpair')+': Mei Chen')+'">'+I('dots',20)+'</button>'})+
- cell({tile:['users','t-gry'],t:'Ming Li',s:unr?esc(t('nt.chip_unr')):'M••• L•••',tr:(unr?chip(t('nt.chip_unr'),'warn','warn'):'')+'<button class="ibtn" data-act="menu" aria-label="'+esc(t('ad.unpair')+': Ming Li')+'">'+I('dots',20)+'</button>'})+
- cell({tile:['plus','t-acc'],t:'<span style="color:var(--on-tint)">'+esc(t('ad.pair'))+'</span>',s:esc(t('ad.pair_s')),act:'pair'})+'</div><p class="note">'+esc(t('ad.admins_x'))+'</p>';
-if(S.prov==='line')b+=sec(t('q.title'))+quota();
+var ADM={tg:['Mei Chen','Ming Li'],line:['Mei Chen']};
+function unrNames(a){var c=SC[S.sc];if(S.scr==='a-unr'&&a==='line'&&c.cfg.line)return ['Ming Li'];if(c.unr[a]&&c.cfg[a])return a==='tg'?['Ming Li','Mei Chen','Tom Wu']:['Ming Li','Mei Chen'];return [];}
+function adminApp(a){var c=SC[S.sc],on=c.cfg[a],bad=c.bad[a]&&on,n=c.cnt[a],un=unrNames(a),b=sec(AN(a));
+if(!on){var keep=c.cnt[a];
+ return b+'<div class="cells">'+cell({tile:['chat','t-gry'],t:esc(AN(a)),s:esc(t(a==='line'?'ad.app_sub.line':'ad.app_sub.tg',{id:AID(a)})),tr:chip(t('ad.chip_off'),'','off')})+'</div><p class="note">'+I('info',16)+esc(t('ad.off_x',{app:AN(a),n:keep}))+'</p>';}
+if(bad)b+=callout('err','warn',pkT(a),esc(t('nt.cred_x',{app:AN(a)}))+' '+esc(t('nt.cred_fix.'+a))+'<div style="margin-top:6px">'+esc(t('nt.others_ok'))+'</div>',btn(t('nt.help'),'noop','pri','ext')+btn(t('nt.check_now'),'noop','tint','refresh'));
+if(un.length)b+=callout('warn','warn',t('nt.unra_t'),esc(t('nt.unra_x.'+a,{names:list(un)})));
+b+='<div class="cells">'+cell({tile:['chat','t-acc'],t:esc(AN(a)),s:esc(t(a==='line'?'ad.app_sub.line':'ad.app_sub.tg',{id:AID(a)}))+' · '+esc(t('nt.checked',{time:'14:05'})),tr:(bad?chip(t('ad.paused'),'err','warn'):chip(t('ad.ok'),'ok','check'))+btn(t('nt.check_now'),'noop','tint','refresh')})+
+ cell({tile:['users','t-gry'],t:esc(t('ad.members')),tr:'<span class="num" style="color:var(--text-2)">'+esc(t('ad.members_v',{n:bad?0:n,m:5}))+'</span>'})+
+ cell({tile:['warn','t-gry'],t:esc(t('ad.unreach')),s:un.length?esc(list(un)):'',tr:'<span class="num" style="color:var(--text-2)">'+un.length+'</span>'})+'</div>';
+if(a==='line')b+='<div style="height:14px"></div>'+quota();
+b+='<div class="sec" style="margin-top:20px">'+esc(t('ad.admins')+' · '+AN(a))+'</div><div class="cells">'+
+ ADM[a].map(function(nm){var u=un.indexOf(nm)>=0;return cell({tile:['users','t-gry'],t:nm,s:u?esc(t('nt.chip_unr')):'M••• '+nm.charAt(0)+'•••',tr:(u?chip(t('nt.chip_unr'),'warn','warn'):'')+'<button class="ibtn" data-act="menu" data-app="'+a+'" data-name="'+nm+'" aria-label="'+esc(t('ad.unpair')+': '+nm+' ('+AN(a)+')')+'">'+I('dots',20)+'</button>'});}).join('')+
+ cell({tile:['plus','t-acc'],t:'<span style="color:var(--on-tint)">'+esc(t('ad.pair'))+'</span>',s:esc(t('ad.pair_s')),act:'pair',app:a})+'</div><p class="note">'+esc(t('ad.admins_x'))+'</p>';
+return b;}
+function pkT(a){return t(a==='line'?'nt.cred_t.line':'nt.cred_t.tg');}
+var PEOPLE=[['Mei Chen',1,1],['Ming Li',1,1],['Tom Wu',1,0]];
+function people(){var c=SC[S.sc],b='';
+PEOPLE.forEach(function(p){var rows=[];APPS.forEach(function(a,i){if(p[i+1]&&c.cnt[a]>0){var off=!c.cfg[a],un=unrNames(a).indexOf(p[0])>=0;rows.push(cell({tile:['chat','t-acc'],t:AN(a),s:esc(off?t('ad.chip_off'):un?t('nt.chip_unr'):t('ln.on_t')),tr:'<button class="btn txt" data-act="rm" data-app="'+a+'" data-name="'+p[0]+'" aria-label="'+esc(t('ad.remove')+': '+p[0]+' ('+AN(a)+')')+'">'+esc(t('ad.remove'))+'</button>'}));}});
+ if(rows.length)b+='<div class="cells" style="margin-bottom:12px"><div class="cell" style="min-height:48px"><span class="tx"><span class="tt">'+p[0]+'</span></span></div>'+rows.join('')+'</div>';});
+return b?sec(t('ad.people'))+b+'<p class="note">'+esc(t('ad.people_x'))+'</p>':'';}
+function admin(){var c=SC[S.sc],b=h1(t('ad.title'));
+if(!c.cfg.tg&&!c.cfg.line)b+=sec(t('ad.chat'))+'<div class="state" style="padding:24px 12px"><div class="mark gry">'+I('chat',40)+'</div><h2>'+esc(t('ad.none_t'))+'</h2><p>'+esc(t('ad.none_x'))+'</p>'+btn(t('nt.help'),'noop','pri','ext')+'</div>';
+else{b+='<div class="sec" style="margin-bottom:0">'+esc(t('ad.chat'))+'</div>'+APPS.map(adminApp).join('')+people();}
 return shell('admin',t('ad.title'),b);}
-function pairDialog(){var ph=S.dev==='phone';
-return dialog('<h3>'+esc(t('ad.pair'))+'</h3><p>'+esc(t('pd.lead'))+'</p><div class="stp"><span class="n">1</span><div style="flex:1"><h3 style="font-size:16px;margin-bottom:8px">'+esc(t('pd.s1'))+'</h3>'+(ph?btn(t('ln.add'),'noop','tint','chat'):'<div style="text-align:center"><span class="qrbox" style="padding:10px"><span style="display:block;width:132px;height:132px">'+qr().replace('<svg ','<svg width="132" height="132" ')+'</span></span></div>')+'</div></div>'+
- '<div class="stp" style="margin-top:14px"><span class="n">2</span><div style="flex:1;min-width:0"><h3 style="font-size:16px;margin-bottom:8px">'+esc(t('pd.s2'))+'</h3><div class="pairmsg"><span class="mono">/pair K7QX92MD</span><button class="ibtn" data-act="copy" aria-label="'+esc(t('pd.copy'))+'">'+I(S.copied?'check':'copy',20)+'</button></div>'+(ph?'<div style="margin-top:8px">'+btn(t('pd.send'),'noop','pri','send')+'</div>':'')+'<div style="font-size:13px;color:var(--text-2);margin-top:6px" role="timer" aria-live="off">'+esc(t('ln.valid',{time:'9:41'}))+'</div></div></div>'+
+function pairDialog(){var ph=S.dev==='phone',a=S.app==='tg'?'tg':'line',ln=a==='line';
+return dialog('<h3>'+esc(t('ad.pair')+' · '+AN(a))+'</h3><p>'+esc(t('pd.lead'))+'</p><div class="stp"><span class="n">1</span><div style="flex:1"><h3 style="font-size:16px;margin-bottom:8px">'+esc(ln?t('pd.s1'):t('tg.s1'))+'</h3>'+(ph?btn(ln?t('ln.add'):t('tg.open'),'noop','tint','chat'):'<div style="text-align:center"><span class="qrbox" style="padding:10px"><span style="display:block;width:132px;height:132px">'+qr().replace('<svg ','<svg width="132" height="132" ')+'</span></span></div>')+'</div></div>'+
+ '<div class="stp" style="margin-top:14px"><span class="n">2</span><div style="flex:1;min-width:0"><h3 style="font-size:16px;margin-bottom:8px">'+esc(t('pd.s2'))+'</h3><div class="pairmsg"><span class="mono">/pair K7QX92MD</span><button class="ibtn" data-act="copy" aria-label="'+esc(t('pd.copy'))+'">'+I(S.copied?'check':'copy',20)+'</button></div>'+(ph?'<div style="margin-top:8px">'+btn(ln?t('pd.send'):t('tg.open'),'noop','pri','send')+'</div>':'')+'<div style="font-size:13px;color:var(--text-2);margin-top:6px" role="timer" aria-live="off">'+esc(t('ln.valid',{time:'9:41'}))+'</div></div></div>'+
  '<p class="dis">'+esc(t('pd.only'))+'</p>'+callout('acc','clock',t('pd.wait'),'')+'<div class="acts">'+btn(t('cancel'),'close','')+btn(t('pd.close'),'paired','pri')+'</div>');}
-function bot(){var c=function(k,x){return '<div class="cap">'+esc(t(k))+'</div><div class="chat" style="max-width:100%">'+x+'</div>';};
-var me=function(x){return '<div class="bub me">'+x+'</div>';},ch=function(x){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(x)+'</div>';};
-return shell('settings',t('b.title'),h1(t('b.title'))+c('b.cap1',me(t('b.in'))+ch(t('b.linked',{name:'Mei Chen'}))+me('K7QX92MX')+ch(t('b.bad')))+c('b.cap2',me('/pair K7QX92MD')+ch(t('b.paired')))+c('b.cap3',ch(t('b.quota',{n:160,m:200,r:180,date:dt(2027,1,1)}))));}
+
+/* ---------- messages in the chats ---------- */
+function bubs(){var me=function(x){return '<div class="bub me">'+x+'</div>';},ch=function(x){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(x)+'</div>';};
+var cap=function(k,x,v){return '<div class="cap">'+esc(t(k,v))+'</div>'+x;};
+var box=function(x){return '<div class="chat" style="max-width:100%">'+x+'</div>';};
+/* a request with its two buttons, an edited copy, a follow-up */
+var req=function(btns){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.req'))+'</div>'+(btns?'<div class="ibtns"><span>'+esc(t('ms.approve'))+'</span><span>'+esc(t('ms.decline'))+'</span></div>':'');};
+var edited=function(app){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.req'))+'<span class="done">'+I('check',14)+esc(t('ms.done',{app:app,time:'14:05'}))+'</span><span class="mt">'+esc(t('ms.edited'))+'</span></div>';};
+var follow=function(app){return '<div class="bub"><span class="who">Cloud Home</span><span class="done" style="margin:0">'+I('check',14)+esc(t('ms.done',{app:app,time:'14:05'}))+'</span></div>';};
+var stale=function(app){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.stale',{app:app,time:'14:05'}))+'</div>';};
+var col=function(name,x,note){return '<div><div class="colh">'+name+'</div>'+box(x)+'<p class="dis">'+esc(note)+'</p></div>';};
+var b=h1(t('ms.title'));
+b+=cap('ms.cap_req','<div class="cols"><div><div class="colh">Telegram</div>'+box(req(true))+'</div><div><div class="colh">LINE</div>'+box(req(true))+'</div></div>');
+if(S.scr==='msg-tg'){
+ b+=cap('ms.cap_won','<div class="cols">'+col('Telegram',me(esc(t('ms.approve'))+' ✓')+edited('Telegram'),t('ms.note_tg'))+col('LINE',req(true)+follow('Telegram'),t('ms.note_line'))+'</div>',{app:'Telegram'});
+ b+=cap('ms.cap_late','<div class="cols"><div></div><div><div class="colh">LINE</div>'+box(me(esc(t('ms.approve')))+stale('Telegram'))+'</div></div>');
+}else{
+ b+=cap('ms.cap_won','<div class="cols">'+col('Telegram',edited('LINE'),t('ms.note_tg'))+col('LINE',me(esc(t('ms.approve'))+' ✓')+follow('LINE'),t('ms.note_line'))+'</div>',{app:'LINE'});
+ b+=cap('ms.cap_late','<div class="cols"><div><div class="colh">Telegram</div>'+box(me(esc(t('ms.approve')))+stale('LINE'))+'</div><div></div></div>');
+}
+b+=cap('ms.cap1',box(me('K7QX92MD')+ch(t('b.linked',{name:'Mei Chen'}))+me('K7QX92MX')+ch(t('b.bad'))))+cap('ms.cap2',box(me('/pair K7QX92MD')+ch(t('b.paired'))))+cap('ms.cap3',box(ch(t('b.quota',{n:160,m:200,r:180,date:dt(2027,1,1)}))));
+return shell('settings',t('ms.title'),b);}
 
 var F=document.getElementById('frame');
 function render(){
 document.documentElement.lang=S.lang;document.documentElement.setAttribute('data-theme',S.theme);
 F.className='frame '+(S.dev==='phone'?'phone':'desk');
-var s=S.scr,html=s==='settings'?settings():s==='bot'?bot():s.charAt(0)==='m'?member():admin();
+var s=S.scr,html=s==='settings'?settings():s==='m-apps'?apps():s==='bot'||s==='msg-tg'?bubs():s.charAt(0)==='m'?connect():admin();
 if(S.ov==='pair')html+=pairDialog();
-if(S.ov==='disc')html+=dialog('<h3>'+esc(t('ln.disc_t'))+'</h3><p>'+esc(t('ln.disc_x'))+'</p><p>'+esc(t('ln.disc_n'))+'</p><div class="stack">'+btn(t('ln.disc'),'discgo','dngf lg')+btn(t('cancel'),'close','lg')+'</div>',true);
-if(S.ov==='unpair')html+=dialog('<h3>'+esc(t('ad.unpair_t',{name:'Mei Chen'}))+'</h3><p>'+esc(t('ad.unpair_x',{name:'Mei Chen',provider:PN()}))+'</p><div class="stack">'+btn(t('ad.unpair'),'unpairgo','dngf lg')+btn(t('cancel'),'close','lg')+'</div>',true);
+if(S.ov==='unl'){var a=S.app,others=APPS.filter(function(x){return x!==a&&S.link[x];}).map(AN),last=!others.length;
+ html+=dialog('<h3>'+esc(t('ap.unl_t',{app:AN(a)}))+'</h3><p>'+esc(last?t('ap.unl_last'):t('ap.unl_more',{app:AN(a),others:list(others)}))+'</p><p>'+esc(a==='line'?t('ln.disc_n'):t('ap.unl_n.tg'))+'</p><div class="stack">'+btn(t('ap.unlink'),'unlgo','dngf lg')+btn(t('cancel'),'close','lg')+'</div>',true);}
+if(S.ov==='unpair')html+=dialog('<h3>'+esc(t('ad.unpair_t',{name:S.rm.name}))+'</h3><p>'+esc(t('ad.unpair_x',{name:S.rm.name,app:AN(S.rm.app)}))+'</p><div class="stack">'+btn(t('ad.unpair'),'unpairgo','dngf lg')+btn(t('cancel'),'close','lg')+'</div>',true);
+if(S.ov==='rm')html+=dialog('<h3>'+esc(t('ad.rm_t',{name:S.rm.name,app:AN(S.rm.app)}))+'</h3><p>'+esc(t('ad.rm_x',{name:S.rm.name,app:AN(S.rm.app)}))+'</p><div class="stack">'+btn(t('ad.remove'),'rmgo','dngf lg')+btn(t('cancel'),'close','lg')+'</div>',true);
 if(S.toast)html+=toastH(S.toast);
 F.innerHTML=html;chrome();}
 function seg(id,items,key){document.getElementById(id).innerHTML='<span class="seg" role="group">'+items.map(function(i){return '<button aria-pressed="'+(S[key]===i[0])+'" data-set="'+key+':'+i[0]+'">'+i[1]+'</button>';}).join('')+'</span>';}
-function chrome(){seg('c-lang',LANGS,'lang');seg('c-theme',[['light','Light'],['dark','Dark']],'theme');seg('c-dev',[['desk','Desktop'],['phone','Phone']],'dev');seg('c-prov',[['line','LINE'],['tg','Telegram']],'prov');
+function chrome(){seg('c-lang',LANGS,'lang');seg('c-theme',[['light','Light'],['dark','Dark']],'theme');seg('c-dev',[['desk','Desktop'],['phone','Phone']],'dev');
+document.getElementById('c-sc').innerHTML='<label>Box: <select id="scsel" aria-label="Box scenario">'+SCN.map(function(x){return '<option value="'+x[0]+'"'+(S.sc===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>';
+document.getElementById('scsel').onchange=function(e){setSc(e.target.value);S.ov=null;render();};
 document.getElementById('c-states').innerHTML=SCR.map(function(x){return '<button aria-pressed="'+(S.scr===x[0])+'" data-scr="'+x[0]+'">'+x[1]+'</button>';}).join('');}
 var tt;function say(m){S.toast=m;render();clearTimeout(tt);tt=setTimeout(function(){S.toast=null;render();},4500);}
 document.addEventListener('click',function(e){
@@ -511,22 +643,28 @@ var el=e.target.closest('[data-set],[data-scr],[data-act],[data-go],[data-scrim]
 if(!el)return;
 if(el.dataset.scrim!==undefined){if(e.target===el){S.ov=null;render();}return;}
 if(el.dataset.set){var p=el.dataset.set.split(':');S[p[0]]=p[1];render();return;}
-if(el.dataset.scr){S.scr=el.dataset.scr;S.ov=S.scr==='a-pair'?'pair':null;S.qrOpen=false;history.replaceState(null,'','#'+S.scr);render();return;}
+if(el.dataset.scr){S.scr=el.dataset.scr;S.ov=S.scr==='a-pair'?'pair':null;S.qrOpen=false;if(/^a-(warn|out|unk|unl|unr|pair)$/.test(S.scr)&&!SC[S.sc].cfg.line)setSc('two');history.replaceState(null,'','#'+S.scr);render();return;}
 if(el.dataset.go){e.preventDefault();S.scr=el.dataset.go;S.ov=null;render();return;}
-var a=el.dataset.act;
-if(a==='goqr')S.scr='m-qr';
+var a=el.dataset.act,ap=el.dataset.app;
+if(a==='goapps')S.scr='m-apps';
+else if(a==='conn'){S.app=ap;S.scr=ap==='tg'?'m-tg':'m-qr';S.qrOpen=false;}
+else if(a==='tgopen')S.scr='m-tgwait';
+else if(a==='simlink'){S.link[S.app]=true;S.scr='m-apps';S.toast=t('ap.toast_conn',{app:AN(S.app)});}
+else if(a==='unl'){S.app=ap;S.ov='unl';}
+else if(a==='unlgo'){S.link[S.app]=false;if(!S.link.tg&&!S.link.line)S.approve=false;S.ov=null;say(t('ap.toast_unl',{app:AN(S.app)}));return;}
+else if(a==='appr')S.approve=!S.approve;
 else if(a==='qr')S.qrOpen=true;
 else if(a==='friend')S.scr='m-friend';
 else if(a==='send')S.scr='m-wait';
 else if(a==='copy'){S.copied=1;setTimeout(function(){S.copied=null;render();},1500);if(S.scr==='m-qr'||S.scr==='m-friend')S.scr='m-wait';}
 else if(a==='newcode')S.scr='m-qr';
-else if(a==='disc')S.ov='disc';
-else if(a==='discgo'){S.ov=null;S.scr='m-qr';say(t('ln.toast_off'));return;}
-else if(a==='pair')S.ov='pair';
+else if(a==='pair'){S.app=ap;S.ov='pair';}
 else if(a==='paired'){S.ov=null;S.toast=t('ad.toast_pair',{name:'Ming Li'});}
 else if(a==='close')S.ov=null;
-else if(a==='menu')S.ov='unpair';
-else if(a==='unpairgo'){S.ov=null;say(t('ad.toast_unpair',{name:'Mei Chen'}));return;}
+else if(a==='menu'){S.rm={app:ap,name:el.dataset.name};S.ov='unpair';}
+else if(a==='unpairgo'){S.ov=null;say(t('ad.toast_unpair',{name:S.rm.name}));return;}
+else if(a==='rm'){S.rm={app:ap,name:el.dataset.name};S.ov='rm';}
+else if(a==='rmgo'){S.ov=null;say(t('ad.toast_rm',{name:S.rm.name,app:AN(S.rm.app)}));return;}
 render();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.ov){S.ov=null;render();}});
 window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(h&&h!==S.scr){S.scr=h;S.ov=h==='a-pair'?'pair':null;render();}});

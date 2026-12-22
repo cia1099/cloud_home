@@ -1563,30 +1563,35 @@ Source: `design/mockups/admin-update.html` (keys in its `K` table, prefixes `rg.
 | dl.r_disk | Couldn’t write to the folder | 无法写入该文件夹 | 無法寫入該資料夾 | |
 | dl.saved / dl.wait / dl.failed | Saved / Waiting / Failed | 已保存 / 等待中 / 失败 | 已儲存 / 等待中 / 失敗 | row status words (screen readers) |
 
-## L. LINE chat provider (R-068)
+## L. Chat apps: Telegram and LINE side by side (R-068)
 
-Generated from the strings in `design/mockups/line-link/index.html` (object `K`); the mockup is the source: change the string there, then update this table. Placeholders `{name}`, `{date}`, `{time}`, `{n}`, `{m}`, `{r}`, `{bot}`, `{id}`, `{provider}`, `{names}` are filled by the app. Keys ending `.line` or `.tg` are the provider variants of one string (the frontend picks by `provider` from `GET /me/chat`); every other key is provider-neutral once `LINE` / `Telegram` is passed as `{provider}`. Words reused from tables E and I keep their wording (Cancel, Try Again, Done, Copy, Approve New Devices 批准新设备 / 核准新裝置, Remove Chat Link 移除聊天连接 / 移除聊天連接).
+Generated from the strings in `design/mockups/line-link/index.html` (object `K`); the mockup is the source: change the string there, then regenerate this table. Spec: `design/chat-apps-spec.md`. Placeholders `{app}`, `{apps}`, `{others}`, `{name}`, `{date}`, `{time}`, `{n}`, `{m}`, `{r}`, `{bot}`, `{id}`, `{names}` are filled by the app (`{app}` is `Telegram` or `LINE`; `{apps}` and `{others}` are lists built with `Intl.ListFormat`). Keys ending `.line` or `.tg` are the per-app variants of one string (the frontend picks by `app`). Words reused from tables E and I keep their wording (Cancel, Try Again, Done, Copy, Remove Chat Link 移除聊天连接 / 移除聊天連接). Telegram connect strings `tg.*` mirror table I; table I wins where they differ. Retired with the one-app design: `st.cell_tg`, `st.cell_tg_sub`, `ln.disc`, `ln.disc_t`, `ln.disc_x`, `ln.toast_off`, `ln.off_t`, `ln.off_x`, `ln.err`, `ln.open_line`.
 
 ### L1. Terms
 
 | Term | English | 简体中文 | 繁體中文 (Taiwan) | Note |
 |---|---|---|---|---|
+| Chat app | chat app | 聊天应用 | 通訊軟體 | generic noun for Telegram, LINE and later ones; Taiwan: 通訊軟體 (not 應用程式) |
 | Official Account | Official Account | 官方账号 | 官方帳號 | LINE’s own name; Taiwan LINE writes 官方帳號 |
+| Bot | bot | 机器人 | 機器人 | Telegram |
 | Friend (add) | Add as Friend | 添加好友 | 加入好友 | Taiwan LINE button is 加入; mainland 添加 |
 | Block | blocked | 屏蔽 | 封鎖 | LINE Taiwan: 封鎖 |
 | Token | access token | 访问令牌 | 存取權杖 | Taiwan: 權杖 (not 令牌); keep “Channel access token” in English where it names a console field |
-| Pair (administrator) | Pair | 配对 | 配對 | admin identity in the chat; Connect (連接) stays for members |
-| Agent noun | Official Account (LINE) / bot (Telegram) | 官方账号 / 机器人 | 官方帳號 / 機器人 | pick by provider |
+| Unlink (member) | Unlink | 解除连接 | 解除連接 | member’s verb on a chat app card; replaces “Disconnect” |
+| Pair (administrator) | Pair / Unpair | 配对 / 取消配对 | 配對 / 取消配對 | admin identity in a chat; Connect (連接) stays for members |
+| Off (app) | Off | 已关闭 | 已關閉 | the box has no keys for the app; different from Paused (keys rejected) |
+| Paused | Paused | 已暂停 | 已暫停 | keys rejected; checked again every 15 minutes |
+| Verification code | code on the new device | 验证码 | 驗證碼 | the 4-digit approval code |
 
 ### L2. Strings
 
 | Key | English | 简体中文 | 繁體中文 (Taiwan) |
 |---|---|---|---|
 | st.sec | Security | 安全 | 安全性 |
-| st.cell | Connect LINE | 连接 LINE | 連接 LINE |
-| st.cell_sub | Get reset links and sign-in alerts in a chat | 在聊天中接收重设链接和登录提醒 | 在聊天中接收重設連結與登入通知 |
-| st.cell_tg | Connect Telegram | 连接 Telegram | 連接 Telegram |
-| st.cell_tg_sub | Get reset links and sign-in alerts in a private chat | 在私聊中接收重设链接和登录提醒 | 在私人聊天中接收重設連結與登入通知 |
+| st.dev | Devices | 设备 | 裝置 |
+| st.dev_s | Signed in on 3 devices | 已在 3 台设备上登录 | 已在 3 台裝置上登入 |
+| st.mt | Sign-in Methods | 登录方式 | 登入方式 |
+| st.mt_s | Password and Google | 密码和 Google | 密碼與 Google |
 | ln.title | Connect LINE | 连接 LINE | 連接 LINE |
 | ln.lead | Get password reset links and sign-in alerts in a chat with the Cloud Home Official Account. | 在与 Cloud Home 官方账号的聊天中接收重设密码链接和登录提醒。 | 在與 Cloud Home 官方帳號的聊天中接收重設密碼連結與登入通知。 |
 | ln.s1 | Add Cloud Home as a friend | 添加 Cloud Home 为好友 | 加入 Cloud Home 為好友 |
@@ -1620,24 +1625,13 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | ln.b1 | A reset link if you forget your password | 忘记密码时收到重设链接 | 忘記密碼時收到重設連結 |
 | ln.b2 | An alert when a new device signs in | 新设备登录时收到提醒 | 有新裝置登入時收到通知 |
 | ln.b3 | Optional: new devices wait for your approval | 可选：新设备需经你批准才能登录 | 可選：新裝置須經你核准才能登入 |
-| ln.disc | Disconnect | 断开连接 | 中斷連接 |
-| ln.disc_t | Disconnect LINE? | 断开 LINE 连接？ | 中斷 LINE 連接？ |
-| ln.disc_x | You will stop getting reset links and sign-in alerts. “Approve New Devices” will be turned off. | 你将不再收到重设链接和登录提醒，“批准新设备”会被关闭。 | 你將不再收到重設連結與登入通知，「核准新裝置」會被關閉。 |
 | ln.disc_n | Cloud Home stays in your LINE friends. You can remove it there yourself. | Cloud Home 仍会留在你的 LINE 好友列表中，你可以自行在 LINE 中删除。 | Cloud Home 仍會留在你的 LINE 好友名單中，你可以自行在 LINE 中刪除。 |
-| ln.toast_off | LINE disconnected | 已断开 LINE 连接 | 已中斷 LINE 連接 |
-| ln.off_t | Chat is not set up | 聊天尚未设置 | 聊天尚未設定 |
-| ln.off_x | The owner of this Cloud Home needs to set up the LINE Official Account before accounts can connect. Ask them to do it; nothing is needed from you. | 需要由这台 Cloud Home 的所有者先设置 LINE 官方账号，账户才能连接。请告诉他们，你这边无需任何操作。 | 需要由這台 Cloud Home 的擁有者先設定 LINE 官方帳號，帳號才能連接。請告訴他們，你這邊無需任何操作。 |
-| ln.err | Couldn’t load the chat link | 无法载入聊天连接 | 無法載入聊天連接 |
-| ln.open_line | Open LINE | 打开 LINE | 開啟 LINE |
-| nt.unr_t | Cloud Home can’t reach you in {provider} | Cloud Home 无法在 {provider} 中联系你 | Cloud Home 無法在 {provider} 中聯絡你 |
+| nt.unr_t | Cloud Home can’t reach you in {app} | Cloud Home 无法在 {app} 中联系你 | Cloud Home 無法在 {app} 中聯絡你 |
 | nt.unr_x.line | You may have blocked or removed the Official Account. Add it again or unblock it, then send it any message. This notice goes away by itself. | 你可能已屏蔽或删除了该官方账号。请重新添加或解除屏蔽，然后向它发送任意消息。此提示会自动消失。 | 你可能已封鎖或刪除了該官方帳號。請重新加入或解除封鎖，然後傳送任何訊息給它。此提示會自動消失。 |
 | nt.unr_x.tg | You may have blocked the bot. Open it and tap Start, or reconnect. This notice goes away by itself. | 你可能已屏蔽了该机器人。请打开它并点按“开始”，或重新连接。此提示会自动消失。 | 你可能已封鎖了該機器人。請開啟它並點一下「開始」，或重新連接。此提示會自動消失。 |
 | nt.unr_x2 | “Approve New Devices” is on, so new devices can’t sign in until this is fixed. | “批准新设备”已开启，在此问题解决前，新设备无法登录。 | 「核准新裝置」已開啟，在此問題解決前，新裝置無法登入。 |
-| nt.pause_t | Chat is paused | 聊天已暂停 | 聊天已暫停 |
-| nt.pause_x | Cloud Home can’t send {provider} messages right now. Your administrator can see why on the Administration page. Nothing is needed from you. | Cloud Home 暂时无法发送 {provider} 消息。管理员可在“管理”页面查看原因，你无需做任何事。 | Cloud Home 暫時無法傳送 {provider} 訊息。管理員可在「管理」頁面查看原因，你無需做任何事。 |
 | nt.cred_t.line | LINE rejected the access token | LINE 拒绝了访问令牌 | LINE 拒絕了存取權杖 |
 | nt.cred_t.tg | Telegram rejected the bot token | Telegram 拒绝了机器人令牌 | Telegram 拒絕了機器人權杖 |
-| nt.cred_x | Chat is paused. Cloud Home checks again every 15 minutes and resumes by itself once it works. | 聊天已暂停。Cloud Home 每 15 分钟重新检查一次，恢复正常后会自动继续。 | 聊天已暫停。Cloud Home 每 15 分鐘重新檢查一次，恢復正常後會自動繼續。 |
 | nt.cred_fix.line | Issue a new channel access token in the LINE Developers Console and enter it in Cloud Home’s settings. | 请在 LINE Developers Console 中重新签发 Channel access token，并填入 Cloud Home 的设置。 | 請在 LINE Developers Console 重新發行 Channel access token，並填入 Cloud Home 的設定。 |
 | nt.cred_fix.tg | Create a new token with BotFather and enter it in Cloud Home’s settings. | 请通过 BotFather 创建新的令牌，并填入 Cloud Home 的设置。 | 請透過 BotFather 建立新的權杖，並填入 Cloud Home 的設定。 |
 | nt.checked | Last checked {time} | 上次检查 {time} | 上次檢查 {time} |
@@ -1648,7 +1642,6 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | nt.unra_x.tg | {names} blocked the bot, so nothing is sent to them. It clears when they message the bot again. | {names} 已屏蔽机器人，因此不会向其发送任何消息。对方再次向机器人发送消息后会自动恢复。 | {names} 已封鎖機器人，因此不會傳送任何訊息給對方。對方再次傳送訊息給機器人後會自動恢復。 |
 | nt.chip_unr | Can’t reach | 无法送达 | 無法送達 |
 | ad.title | Administration | 管理 | 管理 |
-| ad.chat | Chat | 聊天 | 聊天 |
 | ad.app_sub.line | Official Account {id} | 官方账号 {id} | 官方帳號 {id} |
 | ad.app_sub.tg | Bot {id} | 机器人 {id} | 機器人 {id} |
 | ad.ok | Working | 运行正常 | 運作正常 |
@@ -1661,7 +1654,7 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | ad.pair_s | One-time code, valid for 10 minutes | 一次性配对码，10 分钟内有效 | 一次性配對碼，10 分鐘內有效 |
 | ad.unpair | Unpair | 取消配对 | 取消配對 |
 | ad.unpair_t | Unpair {name}? | 取消配对 {name}？ | 取消配對 {name}？ |
-| ad.unpair_x | {name} stops getting approval requests in {provider}. They can be paired again with a new code. | {name} 将不再在 {provider} 中收到批准请求，之后可用新的配对码重新配对。 | {name} 將不再於 {provider} 收到核准要求，之後可用新的配對碼重新配對。 |
+| ad.unpair_x | {name} stops getting approval requests in {app}. They can be paired again with a new code. | {name} 将不再在 {app} 中收到批准请求，之后可用新的配对码重新配对。 | {name} 將不再於 {app} 收到核准要求，之後可用新的配對碼重新配對。 |
 | ad.toast_unpair | {name} unpaired | 已取消配对 {name} | 已取消配對 {name} |
 | ad.toast_pair | {name} is paired | 已配对 {name} | 已配對 {name} |
 | pd.lead | The person who will approve does this once, on their phone. | 将要负责批准的人在自己的手机上操作一次。 | 將負責核准的人在自己的手機上操作一次。 |
@@ -1699,7 +1692,70 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | b.paired | Paired. You are now an administrator for Cloud Home. I will send approval requests here. | 配对成功。你现在是 Cloud Home 的管理员，批准请求会发到这里。 | 配對成功。你現在是 Cloud Home 的管理員，核准要求會傳到這裡。 |
 | b.bad | That code didn’t work. It may have expired. Get a new one in Settings. | 这个连接码无效，可能已过期。请在“设置”中获取新的连接码。 | 這組連接碼無效，可能已過期。請在「設定」中取得新的連接碼。 |
 | b.quota | Cloud Home has used {n} of {m} LINE messages this month. At {r}, reminders and sign-in alerts pause. Approvals and reset links keep working. The count resets on {date}. | Cloud Home 本月已用 {n} / {m} 条 LINE 消息。用到 {r} 条时，提醒和登录提醒会暂停，批准请求和重设链接照常发送。额度将于 {date} 重置。 | Cloud Home 本月已使用 {n} / {m} 則 LINE 訊息。用到 {r} 則時，提醒與登入通知會暫停，核准要求與重設連結照常傳送。額度將於 {date} 重置。 |
-| b.cap1 | Member connects the chat | 成员连接聊天 | 成員連接聊天 |
-| b.cap2 | Administrator pairing | 管理员配对 | 管理員配對 |
-| b.cap3 | Quota heads-up (sent to administrators) | 额度提醒（发给管理员） | 額度提醒（傳給管理員） |
-| b.title | Chat messages | 聊天消息 | 聊天訊息 |
+| st.cell | Chat Apps | 聊天应用 | 通訊軟體 |
+| st.cell_none | Get reset links and sign-in alerts in a chat | 在聊天中接收重设链接和登录提醒 | 在聊天中接收重設連結與登入通知 |
+| st.cell_on | Connected: {apps} | 已连接：{apps} | 已連接：{apps} |
+| st.cell_off | Not set up on this Cloud Home | 这台 Cloud Home 尚未设置 | 這台 Cloud Home 尚未設定 |
+| ap.title | Chat Apps | 聊天应用 | 通訊軟體 |
+| ap.lead | Cloud Home sends every message to each chat app you connect. Answer in any one of them; the others update. | Cloud Home 会把每条消息发到你连接的每个聊天应用。在其中任意一个里回复即可，其他的会同步更新。 | Cloud Home 會把每則訊息傳到你連接的每個通訊軟體。在其中任一個回覆即可，其他的會同步更新。 |
+| ap.connect | Connect | 连接 | 連接 |
+| ap.unlink | Unlink | 解除连接 | 解除連接 |
+| ap.not_linked | Not connected | 未连接 | 未連接 |
+| ap.sub_on | {name} · Connected {date} | {name} · 连接于 {date} | {name} · 連接於 {date} |
+| ap.off_x | {app} is turned off on this Cloud Home, so nothing is sent there. Your link is kept and works again if the owner turns it back on. | 这台 Cloud Home 已关闭 {app}，不会向它发送消息。你的连接会保留，所有者重新开启后即可继续使用。 | 這台 Cloud Home 已關閉 {app}，不會傳送訊息到該處。你的連接會保留，擁有者重新開啟後即可繼續使用。 |
+| ap.paused_x | {app} is paused: Cloud Home can’t send there right now. Your administrator can see why on the Administration page. Your other chat apps still get every message. | {app} 已暂停：Cloud Home 暂时无法向它发送消息。管理员可在“管理”页面查看原因。你的其他聊天应用仍会收到每一条消息。 | {app} 已暫停：Cloud Home 暫時無法傳送訊息到該處。管理員可在「管理」頁面查看原因。你的其他通訊軟體仍會收到每一則訊息。 |
+| ap.unr_t | Cloud Home can’t reach you in any chat app | Cloud Home 在任何聊天应用中都无法联系你 | Cloud Home 在任何通訊軟體中都無法聯絡你 |
+| ap.unr_x | Every connected app is blocked or removed, so no message reaches you. Fix one of them below, or connect another app. This notice goes away by itself. | 每个已连接的应用都被屏蔽或删除了，没有任何消息能送达你。请在下方修复其中一个，或连接另一个应用。此提示会自动消失。 | 每個已連接的軟體都被封鎖或刪除了，沒有任何訊息能送達你。請在下方修復其中一個，或連接另一個軟體。此提示會自動消失。 |
+| ap.appr | Approve New Devices | 批准新设备 | 核准新裝置 |
+| ap.appr_on | Stays on while at least one chat app is connected. | 只要还连接着一个聊天应用，就会保持开启。 | 只要還連接著一個通訊軟體，就會保持開啟。 |
+| ap.appr_off | Connect a chat app first, so you can always approve. | 请先连接一个聊天应用，这样你随时都能批准。 | 請先連接一個通訊軟體，這樣你隨時都能核准。 |
+| ap.none_t | Chat is not set up | 聊天尚未设置 | 聊天尚未設定 |
+| ap.none_x | The owner of this Cloud Home needs to set up a chat app (Telegram or LINE) before accounts can connect. Ask them to do it; nothing is needed from you. | 需要由这台 Cloud Home 的所有者先设置聊天应用（Telegram 或 LINE），账户才能连接。请告诉他们，你这边无需任何操作。 | 需要由這台 Cloud Home 的擁有者先設定通訊軟體（Telegram 或 LINE），帳號才能連接。請告訴他們，你這邊無需任何操作。 |
+| ap.err | Couldn’t load your chat apps | 无法载入你的聊天应用 | 無法載入你的通訊軟體 |
+| ap.unl_t | Unlink {app}? | 解除 {app} 的连接？ | 解除 {app} 的連接？ |
+| ap.unl_more | You will stop getting messages in {app}. {others} stays connected. | 你将不再在 {app} 中收到消息，{others} 仍保持连接。 | 你將不再於 {app} 收到訊息，{others} 仍保持連接。 |
+| ap.unl_last | This is your last chat app. You will stop getting reset links and sign-in alerts, and “Approve New Devices” will be turned off. | 这是你的最后一个聊天应用。你将不再收到重设链接和登录提醒，“批准新设备”会被关闭。 | 這是你的最後一個通訊軟體。你將不再收到重設連結與登入通知，「核准新裝置」會被關閉。 |
+| ap.unl_n.tg | The bot stays in your Telegram chats. You can delete the chat there yourself. | 机器人仍会留在你的 Telegram 聊天中，你可以自行在 Telegram 中删除。 | 機器人仍會留在你的 Telegram 聊天中，你可以自行在 Telegram 中刪除。 |
+| ap.toast_unl | {app} unlinked | 已解除 {app} 的连接 | 已解除 {app} 的連接 |
+| ap.toast_conn | {app} connected | 已连接 {app} | 已連接 {app} |
+| tg.title | Connect Telegram | 连接 Telegram | 連接 Telegram |
+| tg.lead | Get password reset links and sign-in alerts in a private chat with the Cloud Home bot. | 在与 Cloud Home 机器人的私聊中接收重设密码链接和登录提醒。 | 在與 Cloud Home 機器人的私人聊天中接收重設密碼連結與登入通知。 |
+| tg.s1 | Open the bot and tap Start | 打开机器人并点按“开始” | 開啟機器人並點一下「開始」 |
+| tg.s1_x | Scan the code with your phone camera. Telegram opens the bot. Tap Start. | 用手机相机扫描二维码。Telegram 会打开机器人，点按“开始”。 | 用手機相機掃描 QR code。Telegram 會開啟機器人，點一下「開始」。 |
+| tg.s1_x_ph | Telegram opens the bot. Tap Start. | Telegram 会打开机器人，点按“开始”。 | Telegram 會開啟機器人，點一下「開始」。 |
+| tg.open | Open Telegram | 打开 Telegram | 開啟 Telegram |
+| tg.open_pc | Open Telegram on This Computer | 在此电脑上打开 Telegram | 在這台電腦上開啟 Telegram |
+| tg.wait | Waiting for you to tap Start in Telegram… | 正在等待你在 Telegram 中点按“开始”… | 正在等待你在 Telegram 中點一下「開始」… |
+| tg.bot | Bot | 机器人 | 機器人 |
+| tg.bot_x | Search for this name in Telegram and open it, then tap Start. | 在 Telegram 中搜索这个名称并打开，然后点按“开始”。 | 在 Telegram 中搜尋這個名稱並開啟，然後點一下「開始」。 |
+| tg.chat_with | Private chat with {bot} | 与 {bot} 的私聊 | 與 {bot} 的私人聊天 |
+| nt.pause_t | {app} is paused | {app} 已暂停 | {app} 已暫停 |
+| nt.cred_x | {app} is paused. Cloud Home checks again every 15 minutes and resumes by itself once it works. | {app} 已暂停。Cloud Home 每 15 分钟重新检查一次，恢复正常后会自动继续。 | {app} 已暫停。Cloud Home 每 15 分鐘重新檢查一次，恢復正常後會自動繼續。 |
+| nt.others_ok | Your other chat apps keep working. | 你的其他聊天应用不受影响。 | 你的其他通訊軟體不受影響。 |
+| ad.chat | Chat Apps | 聊天应用 | 通訊軟體 |
+| ad.none_t | No chat app is set up | 尚未设置任何聊天应用 | 尚未設定任何通訊軟體 |
+| ad.none_x | Set up Telegram or LINE to give people reset links and sign-in alerts in a chat. Both can run at the same time. | 设置 Telegram 或 LINE，让大家在聊天中接收重设链接和登录提醒。两者可以同时运行。 | 設定 Telegram 或 LINE，讓大家在聊天中接收重設連結與登入通知。兩者可以同時運作。 |
+| ad.chip_off | Off | 已关闭 | 已關閉 |
+| ad.off_x | No keys are set for {app} on this Cloud Home, so nothing is sent there. The {n} links people made are kept and work again when the app is turned on. | 这台 Cloud Home 没有设置 {app} 的密钥，因此不会向它发送任何消息。大家已建立的 {n} 个连接会保留，重新开启后即可继续使用。 | 這台 Cloud Home 沒有設定 {app} 的金鑰，因此不會傳送任何訊息到該處。大家已建立的 {n} 個連接會保留，重新開啟後即可繼續使用。 |
+| ad.unreach | Members who can’t be reached | 无法送达的成员 | 無法送達的成員 |
+| ad.people | Chat links | 聊天连接 | 聊天連接 |
+| ad.people_x | Each person can connect Telegram and LINE. Removing one link keeps the other. | 每个人都可以同时连接 Telegram 和 LINE。移除其中一个连接，另一个会保留。 | 每個人都可以同時連接 Telegram 和 LINE。移除其中一個連接，另一個會保留。 |
+| ad.remove | Remove Chat Link | 移除聊天连接 | 移除聊天連接 |
+| ad.rm_t | Remove the {app} link for {name}? | 移除 {name} 的 {app} 连接？ | 移除 {name} 的 {app} 連接？ |
+| ad.rm_x | {name} stops getting messages in {app}. Other chat apps are not affected. “Approve New Devices” is turned off only if this was their last link. | {name} 将不再在 {app} 中收到消息，其他聊天应用不受影响。只有当这是其最后一个连接时，“批准新设备”才会被关闭。 | {name} 將不再於 {app} 收到訊息，其他通訊軟體不受影響。只有當這是其最後一個連接時，「核准新裝置」才會被關閉。 |
+| ad.toast_rm | {app} link removed for {name} | 已移除 {name} 的 {app} 连接 | 已移除 {name} 的 {app} 連接 |
+| ms.title | Chat messages | 聊天消息 | 聊天訊息 |
+| ms.cap1 | A member connects LINE | 成员连接 LINE | 成員連接 LINE |
+| ms.cap2 | Administrator pairing | 管理员配对 | 管理員配對 |
+| ms.cap3 | Quota heads-up (LINE only, sent to administrators) | 额度提醒（仅 LINE，发给管理员） | 額度提醒（僅 LINE，傳給管理員） |
+| ms.req | Sign-in request<br>Chrome on a Mac wants to sign in to your account. The code on its screen: 4821. Approve only if the code matches. | 登录请求<br>Mac 上的 Chrome 想登录你的账户。其屏幕上的验证码：4821。仅在验证码一致时批准。 | 登入要求<br>Mac 上的 Chrome 想登入你的帳號。其畫面上的驗證碼：4821。僅在驗證碼相符時核准。 |
+| ms.approve | Approve | 批准 | 核准 |
+| ms.decline | Decline | 拒绝 | 拒絕 |
+| ms.done | Approved in {app} · {time} | 已在 {app} 中批准 · {time} | 已在 {app} 核准 · {time} |
+| ms.edited | edited | 已编辑 | 已編輯 |
+| ms.stale | Already approved in {app} at {time}. Nothing more to do. | 已在 {app} 中于 {time} 批准，无需再操作。 | 已在 {app} 於 {time} 核准，無需再操作。 |
+| ms.cap_req | The request goes to every linked chat | 请求会发到每个已连接的聊天 | 要求會傳到每個已連接的聊天 |
+| ms.cap_won | Approved in {app}: the other chat is updated and its buttons stop working | 在 {app} 中批准：另一个聊天随之更新，按钮失效 | 在 {app} 核准：另一個聊天隨之更新，按鈕失效 |
+| ms.cap_late | A late tap on the old LINE buttons | 点按 LINE 中已失效的旧按钮 | 點按 LINE 中已失效的舊按鈕 |
+| ms.note_line | LINE cannot edit a message it has delivered. The LINE copy keeps its text and gets one short follow-up; a later tap on its buttons is answered with the line above (a reply, so it is free). See Q-R068-designer-4. | LINE 无法编辑已送达的消息。LINE 中的那条消息保持原样，并追加一条简短的后续消息；之后再点它的按钮，会收到上面这句回复（属于回复，不计额度）。见 Q-R068-designer-4。 | LINE 無法編輯已送達的訊息。LINE 中的那則訊息維持原樣，並追加一則簡短的後續訊息；之後再點它的按鈕，會收到上面這句回覆（屬於回覆，不計額度）。見 Q-R068-designer-4。 |
+| ms.note_tg | Telegram edits the original message in place. | Telegram 会就地编辑原消息。 | Telegram 會就地編輯原訊息。 |
