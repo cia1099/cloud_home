@@ -122,6 +122,14 @@ a.cell:hover,button.cell:hover{background:var(--surface-2)}
 .cell .tt{font-size:16px;font-weight:500;overflow-wrap:anywhere}
 .cell .ss{font-size:13px;color:var(--text-2);overflow-wrap:anywhere}
 .cell .tr{display:flex;gap:8px;align-items:center;flex:none}
+.bub .done.no{color:var(--err)}
+/* phone: chip and action drop to their own line under the name; ids ellipsize, words never break mid-word */
+.frame.phone .cell.wr{flex-wrap:wrap;row-gap:6px}
+.frame.phone .cell.wr .tt,.frame.phone .cell.wr .ss{overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frame.phone .cell.wr .tr{flex:1 0 100%;flex-wrap:wrap;padding-inline-start:46px}
+.frame.phone .appc .row{flex-wrap:wrap;row-gap:8px}
+.frame.phone .appc .row>.chip{margin-inline-start:44px}
+.frame.phone .appc .tx .ss{overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note{color:var(--text-2);font-size:13px;margin:8px 14px 0;display:flex;gap:6px}
 .note svg{margin-top:2px}
 .callout{display:flex;gap:10px;border-radius:14px;padding:12px 14px;font-size:14px;background:var(--surface-2);margin:0 0 16px}
@@ -326,7 +334,7 @@ var K={
 "ad.paused":["Paused","已暂停","已暫停"],
 "ad.members":["Members connected","已连接的成员","已連接的成員"],
 "ad.members_v":["{n} of {m}","{n} / {m}","{n} / {m}"],
-"ad.admins":["Administrators in chat","聊天中的管理员","聊天中的管理員"],
+"ad.admins":["Administrators in chat · {app}","聊天中的管理员 · {app}","聊天中的管理員 · {app}"],
 "ad.admins_x":["Administrators get approval requests and new-account alerts here.","管理员会在这里收到批准请求和新账户提醒。","管理員會在這裡收到核准要求與新帳號通知。"],
 "ad.pair":["Pair an Administrator","配对管理员","配對管理員"],
 "ad.pair_s":["One-time code, valid for 10 minutes","一次性配对码，10 分钟内有效","一次性配對碼，10 分鐘內有效"],
@@ -430,10 +438,13 @@ var K={
 "ms.cap1":["A member connects LINE","成员连接 LINE","成員連接 LINE"],
 "ms.cap2":["Administrator pairing","管理员配对","管理員配對"],
 "ms.cap3":["Quota heads-up (LINE only, sent to administrators)","额度提醒（仅 LINE，发给管理员）","額度提醒（僅 LINE，傳給管理員）"],
-"ms.req":["Sign-in request\nChrome on a Mac wants to sign in to your account. The code on its screen: 4821. Approve only if the code matches.","登录请求\nMac 上的 Chrome 想登录你的账户。其屏幕上的验证码：4821。仅在验证码一致时批准。","登入要求\nMac 上的 Chrome 想登入你的帳號。其畫面上的驗證碼：4821。僅在驗證碼相符時核准。"],
-"ms.approve":["Approve","批准","核准"],
+"ms.req":["Someone is signing in to Cloud Home from a new device: {device}, {ip}, {time}.\nNothing happens until you tap Approve. The request expires in {minutes} minutes.","有人正在用新设备登录 Cloud Home：{device}，{ip}，{time}。\n点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。","有人正在用新裝置登入 Cloud Home：{device}，{ip}，{time}。\n點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。"],
+"ms.code":["Approved. Type this code on the new device to finish signing in:\n\n{code}\n\nIt works for {minutes} minutes. Never share it with anyone.","已批准。请在新设备上输入这个数字码完成登录：\n\n{code}\n\n{minutes} 分钟内有效，不要告诉任何人。","已批准。請在新裝置上輸入這個數字碼完成登入：\n\n{code}\n\n{minutes} 分鐘內有效，不要告訴任何人。"],
+"ms.done_no":["Declined in {app} · {time}","已在 {app} 拒绝 · {time}","已在 {app} 拒絕 · {time}"],
+"ms.cap_no":["Declined in one chat: the other chats get the same outcome line and no code is issued","在一个聊天中拒绝：其他聊天收到同样的结果行，不会签发数字码","在一個聊天中拒絕：其他聊天收到同樣的結果行，不會簽發數字碼"],
+"ms.approve":["Approve","批准","批准"],
 "ms.decline":["Decline","拒绝","拒絕"],
-"ms.done":["Approved in {app} · {time}","已在 {app} 中批准 · {time}","已在 {app} 核准 · {time}"],
+"ms.done":["Approved in {app} · {time}","已在 {app} 批准 · {time}","已在 {app} 批准 · {time}"],
 "ms.edited":["edited","已编辑","已編輯"],
 "ms.stale":["Already approved in {app} at {time}. Nothing more to do.","已在 {app} 中于 {time} 批准，无需再操作。","已在 {app} 於 {time} 核准，無需再操作。"],
 "ms.cap_req":["The request goes to every linked chat","请求会发到每个已连接的聊天","要求會傳到每個已連接的聊天"],
@@ -456,7 +467,7 @@ paused:{cfg:{tg:1,line:1},link:{tg:1,line:1},bad:{tg:1},unr:{},cnt:{tg:3,line:2}
 off:{cfg:{tg:1,line:0},link:{tg:1,line:1},bad:{},unr:{},cnt:{tg:3,line:2}},
 allunr:{cfg:{tg:1,line:1},link:{tg:1,line:1},bad:{},unr:{tg:1,line:1},cnt:{tg:3,line:2}}};
 var SCR=[['settings','Settings'],['m-apps','Chat Apps'],['m-qr','Connect LINE'],['m-friend','Friend added'],['m-wait','Waiting (LINE)'],['m-expired','Expired'],['m-refused','Chat in use'],['m-tg','Connect Telegram'],['m-tgwait','Waiting (Telegram)'],['m-load','Loading'],['m-err','Error'],['a-ok','Admin: chat apps'],['a-warn','Quota low'],['a-out','Quota used up'],['a-unk','Usage unknown'],['a-unl','No limit'],['a-unr','Unreachable (admin)'],['a-pair','Pair dialog'],['bot','Chat messages'],['msg-tg','Approval answered in Telegram']];
-var P={chevL:'M15 5l-7 7 7 7',chevR:'M9 5l7 7-7 7',chat:'M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z',check:'M5 12.5l4.5 4.5L19 7.5',copy:'M9 9h10v11H9zM5 15V4h10',warn:'M12 4l9 16H3zM12 10v4M12 17v.5',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',refresh:'M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5',files:'M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z',share:'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.3c2 .7 3.5 2.5 3.5 5.7',plus:'M12 5v14M5 12h14',ext:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.5',send:'M21 3L10 14M21 3l-7 18-4-7-7-4z',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2',dots:'M5 12h.01M12 12h.01M19 12h.01',off:'M12 3v8M6.5 6.5a8 8 0 1011 0',key:'M14 10a4 4 0 10-3.5 4L14 17.5V20h3v-2h2v-2.5L13.8 10.3',laptop:'M5 6h14v9H5zM3 19h18'};
+var P={x:'M6 6l12 12M18 6L6 18',chevL:'M15 5l-7 7 7 7',chevR:'M9 5l7 7-7 7',chat:'M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z',check:'M5 12.5l4.5 4.5L19 7.5',copy:'M9 9h10v11H9zM5 15V4h10',warn:'M12 4l9 16H3zM12 10v4M12 17v.5',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',refresh:'M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5',files:'M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z',share:'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.3c2 .7 3.5 2.5 3.5 5.7',plus:'M12 5v14M5 12h14',ext:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.5',send:'M21 3L10 14M21 3l-7 18-4-7-7-4z',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2',dots:'M5 12h.01M12 12h.01M19 12h.01',off:'M12 3v8M6.5 6.5a8 8 0 1011 0',key:'M14 10a4 4 0 10-3.5 4L14 17.5V20h3v-2h2v-2.5L13.8 10.3',laptop:'M5 6h14v9H5zM3 19h18'};
 function I(n,s,c){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+P[n]+'"/></svg>';}
 var S={lang:'en',theme:'light',dev:'desk',sc:'two',scr:'settings',ov:null,toast:null,qrOpen:false,copied:null,link:null,approve:true,app:'line',rm:null};
 var qs=new URLSearchParams(location.search);['lang','theme','dev','sc'].forEach(function(k){if(qs.get(k))S[k]=qs.get(k);});
@@ -487,7 +498,7 @@ return '<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" role="img" aria-label="'+esc(t(
 function btn(label,act,cls,ic,extra){return '<button class="btn '+(cls||'')+'" data-act="'+act+'"'+(extra||'')+'>'+(ic?I(ic,18):'')+esc(label)+'</button>';}
 function chip(l,c,ic){return '<span class="chip '+(c||'')+'">'+(ic?I(ic,14):'')+esc(l)+'</span>';}
 function tile(ic,c){return '<span class="tile '+c+'">'+I(ic,20)+'</span>';}
-function cell(o){var tag=o.act?'button':'div';return '<'+tag+' class="cell"'+(o.act?' data-act="'+o.act+'"'+(o.app?' data-app="'+o.app+'"':''):'')+'>'+(o.tile?tile(o.tile[0],o.tile[1]):'')+'<span class="tx"><span class="tt">'+o.t+'</span>'+(o.s?'<span class="ss" style="display:block">'+o.s+'</span>':'')+'</span><span class="tr">'+(o.tr||'')+(o.go?'<span style="color:var(--line-strong)">'+I('chevR',18)+'</span>':'')+'</span></'+tag+'>';}
+function cell(o){var tag=o.act?'button':'div';return '<'+tag+' class="cell'+(o.wr?' wr':'')+'"'+(o.act?' data-act="'+o.act+'"'+(o.app?' data-app="'+o.app+'"':''):'')+'>'+(o.tile?tile(o.tile[0],o.tile[1]):'')+'<span class="tx"><span class="tt">'+o.t+'</span>'+(o.s?'<span class="ss" style="display:block">'+o.s+'</span>':'')+'</span><span class="tr">'+(o.tr||'')+(o.go?'<span style="color:var(--line-strong)">'+I('chevR',18)+'</span>':'')+'</span></'+tag+'>';}
 function callout(c,ic,title,body,extra){return '<div class="callout '+c+'" role="'+(c==='err'?'alert':'status')+'">'+I(ic,20)+'<div><b>'+esc(title)+'</b>'+(body?'<div style="margin-top:2px">'+body+'</div>':'')+(extra?'<div class="flexw" style="margin-top:10px">'+extra+'</div>':'')+'</div></div>';}
 function h1(x,l){return '<h1 class="h1">'+esc(x)+'</h1>'+(l?'<p class="lead">'+esc(l)+'</p>':'');}
 function sec(x){return '<div class="sec">'+esc(x)+'</div>';}
@@ -575,18 +586,18 @@ if(!on){var keep=c.cnt[a];
  return b+'<div class="cells">'+cell({tile:['chat','t-gry'],t:esc(AN(a)),s:esc(t(a==='line'?'ad.app_sub.line':'ad.app_sub.tg',{id:AID(a)})),tr:chip(t('ad.chip_off'),'','off')})+'</div><p class="note">'+I('info',16)+esc(t('ad.off_x',{app:AN(a),n:keep}))+'</p>';}
 if(bad)b+=callout('err','warn',pkT(a),esc(t('nt.cred_x',{app:AN(a)}))+' '+esc(t('nt.cred_fix.'+a))+'<div style="margin-top:6px">'+esc(t('nt.others_ok'))+'</div>',btn(t('nt.help'),'noop','pri','ext')+btn(t('nt.check_now'),'noop','tint','refresh'));
 if(un.length)b+=callout('warn','warn',t('nt.unra_t'),esc(t('nt.unra_x.'+a,{names:list(un)})));
-b+='<div class="cells">'+cell({tile:['chat','t-acc'],t:esc(AN(a)),s:esc(t(a==='line'?'ad.app_sub.line':'ad.app_sub.tg',{id:AID(a)}))+' · '+esc(t('nt.checked',{time:'14:05'})),tr:(bad?chip(t('ad.paused'),'err','warn'):chip(t('ad.ok'),'ok','check'))+btn(t('nt.check_now'),'noop','tint','refresh')})+
+b+='<div class="cells">'+cell({tile:['chat','t-acc'],t:esc(AN(a)),s:esc(t(a==='line'?'ad.app_sub.line':'ad.app_sub.tg',{id:AID(a)}))+' · '+esc(t('nt.checked',{time:'14:05'})),wr:1,tr:(bad?chip(t('ad.paused'),'err','warn'):chip(t('ad.ok'),'ok','check'))+btn(t('nt.check_now'),'noop','tint','refresh')})+
  cell({tile:['users','t-gry'],t:esc(t('ad.members')),tr:'<span class="num" style="color:var(--text-2)">'+esc(t('ad.members_v',{n:bad?0:n,m:5}))+'</span>'})+
  cell({tile:['warn','t-gry'],t:esc(t('ad.unreach')),s:un.length?esc(list(un)):'',tr:'<span class="num" style="color:var(--text-2)">'+un.length+'</span>'})+'</div>';
 if(a==='line')b+='<div style="height:14px"></div>'+quota();
-b+='<div class="sec" style="margin-top:20px">'+esc(t('ad.admins')+' · '+AN(a))+'</div><div class="cells">'+
- ADM[a].map(function(nm){var u=un.indexOf(nm)>=0;return cell({tile:['users','t-gry'],t:nm,s:u?esc(t('nt.chip_unr')):'M••• '+nm.charAt(0)+'•••',tr:(u?chip(t('nt.chip_unr'),'warn','warn'):'')+'<button class="ibtn" data-act="menu" data-app="'+a+'" data-name="'+nm+'" aria-label="'+esc(t('ad.unpair')+': '+nm+' ('+AN(a)+')')+'">'+I('dots',20)+'</button>'});}).join('')+
+b+='<div class="sec" style="margin-top:20px">'+esc(t('ad.admins',{app:AN(a)}))+'</div><div class="cells">'+
+ ADM[a].map(function(nm){var u=un.indexOf(nm)>=0;return cell({wr:1,tile:['users','t-gry'],t:nm,s:u?esc(t('nt.chip_unr')):'M••• '+nm.charAt(0)+'•••',tr:(u?chip(t('nt.chip_unr'),'warn','warn'):'')+'<button class="ibtn" data-act="menu" data-app="'+a+'" data-name="'+nm+'" aria-label="'+esc(t('ad.unpair')+': '+nm+' ('+AN(a)+')')+'">'+I('dots',20)+'</button>'});}).join('')+
  cell({tile:['plus','t-acc'],t:'<span style="color:var(--on-tint)">'+esc(t('ad.pair'))+'</span>',s:esc(t('ad.pair_s')),act:'pair',app:a})+'</div><p class="note">'+esc(t('ad.admins_x'))+'</p>';
 return b;}
 function pkT(a){return t(a==='line'?'nt.cred_t.line':'nt.cred_t.tg');}
 var PEOPLE=[['Mei Chen',1,1],['Ming Li',1,1],['Tom Wu',1,0]];
 function people(){var c=SC[S.sc],b='';
-PEOPLE.forEach(function(p){var rows=[];APPS.forEach(function(a,i){if(p[i+1]&&c.cnt[a]>0){var off=!c.cfg[a],un=unrNames(a).indexOf(p[0])>=0;rows.push(cell({tile:['chat','t-acc'],t:AN(a),s:esc(off?t('ad.chip_off'):un?t('nt.chip_unr'):t('ln.on_t')),tr:'<button class="btn txt" data-act="rm" data-app="'+a+'" data-name="'+p[0]+'" aria-label="'+esc(t('ad.remove')+': '+p[0]+' ('+AN(a)+')')+'">'+esc(t('ad.remove'))+'</button>'}));}});
+PEOPLE.forEach(function(p){var rows=[];APPS.forEach(function(a,i){if(p[i+1]&&c.cnt[a]>0){var off=!c.cfg[a],un=unrNames(a).indexOf(p[0])>=0;rows.push(cell({wr:1,tile:['chat','t-acc'],t:AN(a),s:esc(off?t('ad.chip_off'):un?t('nt.chip_unr'):t('ln.on_t')),tr:'<button class="btn txt" data-act="rm" data-app="'+a+'" data-name="'+p[0]+'" aria-label="'+esc(t('ad.remove')+': '+p[0]+' ('+AN(a)+')')+'">'+esc(t('ad.remove'))+'</button>'}));}});
  if(rows.length)b+='<div class="cells" style="margin-bottom:12px"><div class="cell" style="min-height:48px"><span class="tx"><span class="tt">'+p[0]+'</span></span></div>'+rows.join('')+'</div>';});
 return b?sec(t('ad.people'))+b+'<p class="note">'+esc(t('ad.people_x'))+'</p>':'';}
 function admin(){var c=SC[S.sc],b=h1(t('ad.title'));
@@ -603,18 +614,24 @@ function bubs(){var me=function(x){return '<div class="bub me">'+x+'</div>';},ch
 var cap=function(k,x,v){return '<div class="cap">'+esc(t(k,v))+'</div>'+x;};
 var box=function(x){return '<div class="chat" style="max-width:100%">'+x+'</div>';};
 /* a request with its two buttons, an edited copy, a follow-up */
-var req=function(btns){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.req'))+'</div>'+(btns?'<div class="ibtns"><span>'+esc(t('ms.approve'))+'</span><span>'+esc(t('ms.decline'))+'</span></div>':'');};
-var edited=function(app){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.req'))+'<span class="done">'+I('check',14)+esc(t('ms.done',{app:app,time:'14:05'}))+'</span><span class="mt">'+esc(t('ms.edited'))+'</span></div>';};
-var follow=function(app){return '<div class="bub"><span class="who">Cloud Home</span><span class="done" style="margin:0">'+I('check',14)+esc(t('ms.done',{app:app,time:'14:05'}))+'</span></div>';};
+var RQ={device:'Chrome on a Mac',ip:'192.0.2.17',time:'14:03',minutes:5};
+var rtx=function(){return esc(t('ms.req',RQ));};
+var req=function(btns){return '<div class="bub"><span class="who">Cloud Home</span>'+rtx()+'</div>'+(btns?'<div class="ibtns"><span>'+esc(t('ms.approve'))+'</span><span>'+esc(t('ms.decline'))+'</span></div>':'');};
+var outc=function(app,ok){return esc(t(ok?'ms.done':'ms.done_no',{app:app,time:'14:05'}));};
+var edited=function(app,ok){return '<div class="bub"><span class="who">Cloud Home</span>'+rtx()+'<span class="done'+(ok===false?' no':'')+'">'+I(ok===false?'x':'check',14)+outc(app,ok!==false)+'</span><span class="mt">'+esc(t('ms.edited'))+'</span></div>';};
+var follow=function(app,ok){return '<div class="bub"><span class="who">Cloud Home</span><span class="done'+(ok===false?' no':'')+'" style="margin:0;padding:0;border:0">'+I(ok===false?'x':'check',14)+outc(app,ok!==false)+'</span></div>';};
+var code=function(){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.code',{code:'4821',minutes:5}))+'</div>';};
 var stale=function(app){return '<div class="bub"><span class="who">Cloud Home</span>'+esc(t('ms.stale',{app:app,time:'14:05'}))+'</div>';};
 var col=function(name,x,note){return '<div><div class="colh">'+name+'</div>'+box(x)+'<p class="dis">'+esc(note)+'</p></div>';};
 var b=h1(t('ms.title'));
 b+=cap('ms.cap_req','<div class="cols"><div><div class="colh">Telegram</div>'+box(req(true))+'</div><div><div class="colh">LINE</div>'+box(req(true))+'</div></div>');
 if(S.scr==='msg-tg'){
- b+=cap('ms.cap_won','<div class="cols">'+col('Telegram',me(esc(t('ms.approve'))+' ✓')+edited('Telegram'),t('ms.note_tg'))+col('LINE',req(true)+follow('Telegram'),t('ms.note_line'))+'</div>',{app:'Telegram'});
+ b+=cap('ms.cap_won','<div class="cols">'+col('Telegram',me(esc(t('ms.approve'))+' ✓')+edited('Telegram')+code(),t('ms.note_tg'))+col('LINE',req(true)+follow('Telegram'),t('ms.note_line'))+'</div>',{app:'Telegram'});
+ b+=cap('ms.cap_no','<div class="cols">'+col('Telegram',me(esc(t('ms.decline'))+' ✓')+edited('Telegram',false),t('ms.note_tg'))+col('LINE',req(true)+follow('Telegram',false),t('ms.note_line'))+'</div>');
  b+=cap('ms.cap_late','<div class="cols"><div></div><div><div class="colh">LINE</div>'+box(me(esc(t('ms.approve')))+stale('Telegram'))+'</div></div>');
 }else{
- b+=cap('ms.cap_won','<div class="cols">'+col('Telegram',edited('LINE'),t('ms.note_tg'))+col('LINE',me(esc(t('ms.approve'))+' ✓')+follow('LINE'),t('ms.note_line'))+'</div>',{app:'LINE'});
+ b+=cap('ms.cap_won','<div class="cols">'+col('Telegram',edited('LINE'),t('ms.note_tg'))+col('LINE',me(esc(t('ms.approve'))+' ✓')+code()+follow('LINE'),t('ms.note_line'))+'</div>',{app:'LINE'});
+ b+=cap('ms.cap_no','<div class="cols">'+col('Telegram',edited('LINE',false),t('ms.note_tg'))+col('LINE',me(esc(t('ms.decline'))+' ✓')+follow('LINE',false),t('ms.note_line'))+'</div>');
  b+=cap('ms.cap_late','<div class="cols"><div><div class="colh">Telegram</div>'+box(me(esc(t('ms.approve')))+stale('LINE'))+'</div><div></div></div>');
 }
 b+=cap('ms.cap1',box(me('K7QX92MD')+ch(t('b.linked',{name:'Mei Chen'}))+me('K7QX92MX')+ch(t('b.bad'))))+cap('ms.cap2',box(me('/pair K7QX92MD')+ch(t('b.paired'))))+cap('ms.cap3',box(ch(t('b.quota',{n:160,m:200,r:180,date:dt(2027,1,1)}))));

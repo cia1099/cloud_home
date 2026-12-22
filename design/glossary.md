@@ -1648,7 +1648,7 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | ad.paused | Paused | 已暂停 | 已暫停 |
 | ad.members | Members connected | 已连接的成员 | 已連接的成員 |
 | ad.members_v | {n} of {m} | {n} / {m} | {n} / {m} |
-| ad.admins | Administrators in chat | 聊天中的管理员 | 聊天中的管理員 |
+| ad.admins | Administrators in chat · {app} | 聊天中的管理员 · {app} | 聊天中的管理員 · {app} |
 | ad.admins_x | Administrators get approval requests and new-account alerts here. | 管理员会在这里收到批准请求和新账户提醒。 | 管理員會在這裡收到核准要求與新帳號通知。 |
 | ad.pair | Pair an Administrator | 配对管理员 | 配對管理員 |
 | ad.pair_s | One-time code, valid for 10 minutes | 一次性配对码，10 分钟内有效 | 一次性配對碼，10 分鐘內有效 |
@@ -1748,14 +1748,17 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | ms.cap1 | A member connects LINE | 成员连接 LINE | 成員連接 LINE |
 | ms.cap2 | Administrator pairing | 管理员配对 | 管理員配對 |
 | ms.cap3 | Quota heads-up (LINE only, sent to administrators) | 额度提醒（仅 LINE，发给管理员） | 額度提醒（僅 LINE，傳給管理員） |
-| ms.req | Sign-in request<br>Chrome on a Mac wants to sign in to your account. The code on its screen: 4821. Approve only if the code matches. | 登录请求<br>Mac 上的 Chrome 想登录你的账户。其屏幕上的验证码：4821。仅在验证码一致时批准。 | 登入要求<br>Mac 上的 Chrome 想登入你的帳號。其畫面上的驗證碼：4821。僅在驗證碼相符時核准。 |
-| ms.approve | Approve | 批准 | 核准 |
+| ms.req | Someone is signing in to Cloud Home from a new device: {device}, {ip}, {time}.<br>Nothing happens until you tap Approve. The request expires in {minutes} minutes. | 有人正在用新设备登录 Cloud Home：{device}，{ip}，{time}。<br>点「批准」之前不会有任何变化。请求 {minutes} 分钟后失效。 | 有人正在用新裝置登入 Cloud Home：{device}，{ip}，{time}。<br>點「批准」之前不會有任何變化。請求 {minutes} 分鐘後失效。 |
+| ms.code | Approved. Type this code on the new device to finish signing in:<br><br>{code}<br><br>It works for {minutes} minutes. Never share it with anyone. | 已批准。请在新设备上输入这个数字码完成登录：<br><br>{code}<br><br>{minutes} 分钟内有效，不要告诉任何人。 | 已批准。請在新裝置上輸入這個數字碼完成登入：<br><br>{code}<br><br>{minutes} 分鐘內有效，不要告訴任何人。 |
+| ms.approve | Approve | 批准 | 批准 |
 | ms.decline | Decline | 拒绝 | 拒絕 |
-| ms.done | Approved in {app} · {time} | 已在 {app} 中批准 · {time} | 已在 {app} 核准 · {time} |
+| ms.done | Approved in {app} · {time} | 已在 {app} 批准 · {time} | 已在 {app} 批准 · {time} |
+| ms.done_no | Declined in {app} · {time} | 已在 {app} 拒绝 · {time} | 已在 {app} 拒絕 · {time} |
 | ms.edited | edited | 已编辑 | 已編輯 |
 | ms.stale | Already approved in {app} at {time}. Nothing more to do. | 已在 {app} 中于 {time} 批准，无需再操作。 | 已在 {app} 於 {time} 核准，無需再操作。 |
 | ms.cap_req | The request goes to every linked chat | 请求会发到每个已连接的聊天 | 要求會傳到每個已連接的聊天 |
 | ms.cap_won | Approved in {app}: the other chat is updated and its buttons stop working | 在 {app} 中批准：另一个聊天随之更新，按钮失效 | 在 {app} 核准：另一個聊天隨之更新，按鈕失效 |
+| ms.cap_no | Declined in one chat: the other chats get the same outcome line and no code is issued | 在一个聊天中拒绝：其他聊天收到同样的结果行，不会签发数字码 | 在一個聊天中拒絕：其他聊天收到同樣的結果行，不會簽發數字碼 |
 | ms.cap_late | A late tap on the old LINE buttons | 点按 LINE 中已失效的旧按钮 | 點按 LINE 中已失效的舊按鈕 |
 | ms.note_line | LINE cannot edit a message it has delivered. The LINE copy keeps its text and gets one short follow-up; a later tap on its buttons is answered with the line above (a reply, so it is free). See Q-R068-designer-4. | LINE 无法编辑已送达的消息。LINE 中的那条消息保持原样，并追加一条简短的后续消息；之后再点它的按钮，会收到上面这句回复（属于回复，不计额度）。见 Q-R068-designer-4。 | LINE 無法編輯已送達的訊息。LINE 中的那則訊息維持原樣，並追加一則簡短的後續訊息；之後再點它的按鈕，會收到上面這句回覆（屬於回覆，不計額度）。見 Q-R068-designer-4。 |
 | ms.note_tg | Telegram edits the original message in place. | Telegram 会就地编辑原消息。 | Telegram 會就地編輯原訊息。 |
