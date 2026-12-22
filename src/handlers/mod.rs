@@ -120,6 +120,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(admin::unlink_chat))
         .routes(routes!(admin_chat::create_pairing))
         .routes(routes!(admin_chat::status))
+        .routes(routes!(admin_chat::check))
         .routes(routes!(admin_chat::unpair))
         .routes(routes!(media::install_ffmpeg))
         // 本机地址（成员可见）

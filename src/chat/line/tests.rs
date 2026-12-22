@@ -36,6 +36,8 @@ struct Inner {
     next_cursor: u64,
     /// 最近一次轮询带来的 `after`（即确认）。
     last_after: Option<String>,
+    /// 假的每月额度：(上限，None 为无上限；本月已用)。
+    quota: (Option<i64>, i64),
 }
 
 #[derive(Clone, Default)]
@@ -55,6 +57,10 @@ impl Fake {
         self.event(
             json!({"type":"message","user_id":user,"chat_type":"user","chat_id":user,"text":text}),
         );
+    }
+
+    fn set_quota(&self, limit: Option<i64>, used: i64) {
+        self.0.lock().unwrap().quota = (limit, used);
     }
 
     fn pushes(&self) -> Vec<(String, Value)> {
@@ -91,11 +97,13 @@ fn enter(f: &Fake, headers: &HeaderMap, relay: bool) -> Option<Response> {
     let mut g = f.0.lock().unwrap();
     g.calls += 1;
     if !ok {
-        return Some((
-            StatusCode::UNAUTHORIZED,
-            Json(json!({"message":"Authentication failed"})),
-        )
-            .into_response());
+        return Some(
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"message":"Authentication failed"})),
+            )
+                .into_response(),
+        );
     }
     match g.fault {
         Some(ErrorKind::CredentialsRejected) => Some((
@@ -119,6 +127,24 @@ async fn info(State(f): State<Fake>, h: HeaderMap) -> Response {
         return r;
     }
     Json(json!({"userId":"Ubot","basicId":"@cloudhome","displayName":"Cloud Home"})).into_response()
+}
+
+async fn quota(State(f): State<Fake>, h: HeaderMap) -> Response {
+    if let Some(r) = enter(&f, &h, false) {
+        return r;
+    }
+    match f.0.lock().unwrap().quota.0 {
+        Some(n) => Json(json!({"type":"limited","value":n})),
+        None => Json(json!({"type":"none"})),
+    }
+    .into_response()
+}
+
+async fn consumption(State(f): State<Fake>, h: HeaderMap) -> Response {
+    if let Some(r) = enter(&f, &h, false) {
+        return r;
+    }
+    Json(json!({"totalUsage": f.0.lock().unwrap().quota.1})).into_response()
 }
 
 async fn profile(State(f): State<Fake>, h: HeaderMap, Path(id): Path<String>) -> Response {
@@ -175,6 +201,8 @@ async fn serve(f: &Fake) -> String {
         .route("/v2/bot/info", get(info))
         .route("/v2/bot/profile/{id}", get(profile))
         .route("/v2/bot/message/push", post(push))
+        .route("/v2/bot/message/quota", get(quota))
+        .route("/v2/bot/message/quota/consumption", get(consumption))
         .route("/updates", get(updates))
         .with_state(f.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -446,7 +474,7 @@ async fn polling_normalizes_events_and_the_cursor_acknowledges() {
         .event(json!({"type":"follow","user_id":"U3","chat_type":"user","chat_id":"U3"}));
     h.fake.text("U4", "just chatting");
     let got = h.provider.next_updates().await.unwrap();
-    assert_eq!(got.len(), 3, "follow 与普通文字被丢弃");
+    assert_eq!(got.len(), 4, "普通文字被丢弃，follow 成为 Friend 更新");
     assert!(
         matches!(&got[0], Update::Command { from, name, .. } if from.id == "U1" && from.private && name == "pending")
     );
@@ -454,6 +482,9 @@ async fn polling_normalizes_events_and_the_cursor_acknowledges() {
         matches!(&got[1], Update::ButtonPress { token, message, .. } if token == "tok" && message.chat == "U1")
     );
     assert!(matches!(&got[2], Update::Command { from, .. } if !from.private && from.chat == "C9"));
+    assert!(
+        matches!(&got[3], Update::Friend { from, following: true } if from.id == "U3" && from.private)
+    );
     // 下一次轮询带回游标 = 确认，中继随即清掉这些事件。
     assert!(h.provider.next_updates().await.unwrap().is_empty());
     assert_eq!(h.fake.0.lock().unwrap().last_after.as_deref(), Some("5"));
@@ -578,10 +609,511 @@ async fn relay_fixture_events_parse_into_the_expected_updates() {
                     assert_eq!(want["token"], token.as_str());
                     assert_eq!(want["private"], from.private);
                 }
+                (Some(Update::Friend { from, following }), false) => {
+                    assert_eq!(want["kind"], "friend", "{}", case["name"]);
+                    assert_eq!(want["following"], following);
+                    assert_eq!(want["private"], from.private);
+                }
                 (got, _) => panic!("{}: got {got:?}, fixture says {want}", case["name"]),
             }
             checked += 1;
         }
     }
     assert!(checked >= 7, "the fixture lost its cases");
+}
+
+// ---- R-068 slice 3：额度、好友阶段、状态字段 ----
+
+async fn pair_admin(h: &H, user: &str) {
+    let code = h.svc.create_pairing_code().await.unwrap().code;
+    h.fake.text(user, &format!("/pair {code}"));
+    h.svc.poll_step().await;
+}
+
+/// 建一个账户并让 LINE 用户 `line_user` 发码绑定。
+async fn link_member(h: &H, name: &str, line_user: &str) -> crate::models::user::User {
+    let user =
+        crate::chat::flow_tests::active_user(&h.db, name, &format!("{name}@gmail.com")).await;
+    let code = h.svc.create_member_link(&user.id).await.unwrap().code;
+    h.fake.text(line_user, &code);
+    h.svc.poll_step().await;
+    assert!(h.svc.member_status(&user.id).await.unwrap().linked);
+    user
+}
+
+fn follow(h: &H, user: &str, kind: &str) {
+    h.fake
+        .event(json!({"type":kind,"user_id":user,"chat_type":"user","chat_id":user}));
+}
+
+async fn quota_rows(db: &Db) -> Vec<String> {
+    sqlx::query_scalar("SELECT text FROM chat_outbox WHERE kind = 'quota' ORDER BY id")
+        .fetch_all(db)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn provider_reads_the_quota_limit_and_consumption() {
+    let h = harness().await;
+    h.fake.set_quota(Some(200), 164);
+    let r = h.provider.quota().await.unwrap().unwrap();
+    assert_eq!((r.limit, r.used), (Some(200), 164));
+    h.fake.set_quota(None, 4321);
+    let r = h.provider.quota().await.unwrap().unwrap();
+    assert_eq!((r.limit, r.used), (None, 4321), "type none = 没有每月上限");
+}
+
+#[tokio::test]
+async fn admin_status_reports_the_line_quota_and_agent() {
+    let h = harness().await;
+    // 还没读到：unavailable，不影响其余字段。
+    let st = h.svc.status().await.unwrap();
+    let q = st.quota.expect("LINE 有 quota 对象");
+    assert_eq!(q.state, crate::models::chat::QuotaState::Unavailable);
+    assert_eq!((q.used, q.limit), (None, None));
+    assert!(st.bot_username.is_none() && st.last_checked_at.is_none());
+
+    h.fake.set_quota(Some(200), 164);
+    h.svc.poll_step().await; // 轮询成功时顺手取机器人资料
+    h.svc.refresh_quota().await;
+    let st = h.svc.status().await.unwrap();
+    assert_eq!(st.provider, "line");
+    assert_eq!(st.bot_username.as_deref(), Some("cloudhome"));
+    assert_eq!(st.agent_name.as_deref(), Some("Cloud Home"));
+    assert!(st.last_checked_at.is_some());
+    let q = st.quota.unwrap();
+    assert_eq!(q.state, crate::models::chat::QuotaState::Known);
+    assert_eq!(
+        (q.limit, q.used, q.remaining, q.warn_at, q.reserve_at),
+        (Some(200), Some(164), Some(36), Some(160), Some(180))
+    );
+    assert!(q.updated_at.is_some());
+    assert!(q.resets_at.ends_with("-01") && q.resets_at.len() == 10);
+
+    h.fake.set_quota(None, 7);
+    h.svc.refresh_quota().await;
+    let q = h.svc.status().await.unwrap().quota.unwrap();
+    assert_eq!(q.state, crate::models::chat::QuotaState::Unlimited);
+    assert_eq!((q.used, q.limit, q.reserve_at), (Some(7), None, None));
+}
+
+#[tokio::test]
+async fn own_pushes_are_counted_and_the_warning_goes_out_once_a_month() {
+    let h = harness().await;
+    pair_admin(&h, "U1").await;
+    h.fake.set_quota(Some(200), 157);
+    h.svc.refresh_quota().await;
+    assert!(quota_rows(&h.db).await.is_empty(), "157 还没到提醒线");
+
+    // 三条推送把用量从 157 推到 160。
+    for i in 0..3 {
+        h.svc
+            .provider_send("U1", &Message::text(format!("m{i}")))
+            .await
+            .unwrap();
+    }
+    let q = h.svc.status().await.unwrap().quota.unwrap();
+    assert_eq!(q.used, Some(160), "两次读取之间自己数");
+    let rows = quota_rows(&h.db).await;
+    assert_eq!(rows.len(), 1, "每位管理员一条");
+    assert!(
+        rows[0].contains("used 160 of 200") && rows[0].contains("At 180"),
+        "{rows:?}"
+    );
+
+    // 继续发、再读一次：本月不再提醒。
+    h.svc
+        .provider_send("U1", &Message::text("x"))
+        .await
+        .unwrap();
+    h.svc.refresh_quota().await;
+    assert_eq!(quota_rows(&h.db).await.len(), 1);
+    // 「重启」：同一个库上的新服务也不会重复提醒。
+    let again = ChatService::new(
+        h.db.clone(),
+        &ChatConfig {
+            provider: ChatProviderKind::Line,
+            bot_token: Some(TOKEN.into()),
+            relay: None,
+            language: ChatLanguage::En,
+            mask_identifiers: true,
+            alerts: AlertConfig::default(),
+        },
+        Some(h.provider.clone()),
+        admin_env(&h.db, false).await.0,
+    );
+    again.refresh_quota().await;
+    assert_eq!(quota_rows(&h.db).await.len(), 1);
+
+    // 提醒走发送队列，真的送到管理员聊天。
+    h.svc.deliver_due().await;
+    assert!(
+        h.fake
+            .pushes()
+            .iter()
+            .any(|(c, m)| c == "U1" && m["text"].as_str().is_some_and(|t| t.contains("160 of 200")))
+    );
+}
+
+#[tokio::test]
+async fn the_warning_is_not_marked_sent_while_nobody_is_paired() {
+    let h = harness().await;
+    h.fake.set_quota(Some(200), 170);
+    h.svc.refresh_quota().await;
+    assert!(quota_rows(&h.db).await.is_empty());
+    pair_admin(&h, "U1").await;
+    h.svc.refresh_quota().await;
+    assert_eq!(quota_rows(&h.db).await.len(), 1, "配对后的下一次读取补发");
+}
+
+#[tokio::test]
+async fn at_the_reserve_line_reminders_and_sign_in_alerts_pause_but_approvals_go_on() {
+    let h = harness().await;
+    pair_admin(&h, "U1").await;
+    let member = link_member(&h, "Bob", "U7").await;
+    let u = pending_user(&h.db, "Old", "old@x.org").await;
+    let old = (chrono::Utc::now() - chrono::Duration::hours(30)).to_rfc3339();
+    sqlx::query("UPDATE users SET created_at = ? WHERE id = ?")
+        .bind(&old)
+        .bind(&u.id)
+        .execute(&h.db)
+        .await
+        .unwrap();
+    h.svc.deliver_due().await;
+
+    // 越过提醒线时额度提醒本身照发（它在预留线之下的那段额度里）。
+    h.fake.set_quota(Some(200), 180);
+    h.svc.refresh_quota().await;
+    h.svc.deliver_due().await;
+    assert!(
+        h.fake
+            .pushes()
+            .iter()
+            .any(|(c, m)| c == "U1" && m["text"].as_str().is_some_and(|t| t.contains("180 of 200")))
+    );
+    let before = h.fake.pushes().len();
+    let reminders = || async {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM chat_outbox WHERE kind = 'reminder'")
+            .fetch_one(&h.db)
+            .await
+            .unwrap()
+    };
+
+    // 每日提醒：不入队。
+    h.svc.remind_if_due().await;
+    assert_eq!(reminders().await, 0);
+    // 已经在队里的提醒：投递时作废。
+    sqlx::query(
+        "INSERT INTO chat_outbox (identity_id, kind, text, state, next_attempt_at, created_at) \
+         SELECT id, 'reminder', 'old reminder', 'queued', '2000-01-01T00:00:00+00:00', '2000-01-01T00:00:00+00:00' \
+         FROM admin_chat_identities",
+    )
+    .execute(&h.db)
+    .await
+    .unwrap();
+    h.svc.deliver_due().await;
+    let state: String = sqlx::query_scalar("SELECT state FROM chat_outbox WHERE kind = 'reminder'")
+        .fetch_one(&h.db)
+        .await
+        .unwrap();
+    assert_eq!(state, "suppressed");
+
+    // 新登录提醒：不发。
+    let device = crate::services::session_service::DeviceInfo {
+        label: "Mac".into(),
+        kind: "computer",
+        ip: "10.0.0.2".into(),
+    };
+    let ns = crate::services::session_service::NewSession {
+        user_id: &member.id,
+        device_hash: "h1",
+        device: &device,
+        auth_method: "password",
+        new_device: true,
+    };
+    let sid = crate::services::session_service::start_pending(
+        &h.db,
+        &ns,
+        "request-hash",
+        &(chrono::Utc::now() + chrono::Duration::minutes(5)).to_rfc3339(),
+    )
+    .await
+    .unwrap();
+    h.svc
+        .alert_new_sign_in(member.id.clone(), sid, device.clone());
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(h.fake.pushes().len(), before, "提醒与新登录提醒都没有发出");
+
+    // 批准请求（登录审批）与新注册通知照常发送。
+    let ns2 = crate::services::session_service::NewSession {
+        device_hash: "h2",
+        ..ns
+    };
+    let user_row = crate::services::user_service::get(&h.db, &member.id)
+        .await
+        .unwrap();
+    h.svc
+        .request_approval(&user_row, &ns2)
+        .await
+        .unwrap()
+        .unwrap();
+    h.svc.notify_registration(&u).await;
+    h.svc.deliver_due().await;
+    let pushes = h.fake.pushes();
+    assert!(
+        pushes[before..]
+            .iter()
+            .any(|(c, m)| c == "U7" && m["type"] == "flex"),
+        "登录批准请求照发"
+    );
+    assert!(
+        pushes[before..]
+            .iter()
+            .any(|(c, m)| c == "U1" && m["type"] == "flex"),
+        "新注册的批准通知照发"
+    );
+
+    // 下个月（读数回到低位）一切恢复。
+    h.fake.set_quota(Some(200), 3);
+    h.svc.refresh_quota().await;
+    h.svc.remind_if_due().await;
+    assert_eq!(reminders().await, 2, "旧的作废行 + 新入队的一条");
+}
+
+#[tokio::test]
+async fn reading_the_quota_with_a_rejected_token_pauses_chat_and_leaves_the_quota_unavailable() {
+    let h = harness().await;
+    h.fake.fail_all(Some(ErrorKind::CredentialsRejected));
+    h.svc.refresh_quota().await;
+    let st = h.svc.status().await.unwrap();
+    assert_eq!(
+        st.state,
+        crate::models::chat::ChatState::CredentialsRejected
+    );
+    assert_eq!(
+        st.quota.unwrap().state,
+        crate::models::chat::QuotaState::Unavailable
+    );
+    // 暂停期间不再读用量（不空转）。
+    let calls = h.fake.calls();
+    h.svc.refresh_quota().await;
+    assert_eq!(h.fake.calls(), calls);
+    // 暂时性故障：读不到只是 unavailable，不改变聊天状态。
+    let h = harness().await;
+    h.fake
+        .fail_all(Some(ErrorKind::Temporary { retry_after: None }));
+    h.svc.refresh_quota().await;
+    let st = h.svc.status().await.unwrap();
+    assert_eq!(st.state, crate::models::chat::ChatState::Ok);
+}
+
+#[tokio::test]
+async fn check_now_rechecks_credentials_and_recovers_at_once() {
+    let h = harness().await;
+    h.fake.fail_all(Some(ErrorKind::CredentialsRejected));
+    h.svc.poll_step().await;
+    assert_eq!(
+        h.svc.status().await.unwrap().state,
+        crate::models::chat::ChatState::CredentialsRejected
+    );
+
+    // 还是被拒：状态不变，最近核对时间更新。
+    h.svc.check_now().await.unwrap();
+    let st = h.svc.status().await.unwrap();
+    assert_eq!(
+        st.state,
+        crate::models::chat::ChatState::CredentialsRejected
+    );
+    assert!(st.last_checked_at.is_some());
+
+    // 换了新令牌（假 API 恢复）：立即核对通过，状态回到 ok，用量也读到。
+    h.fake.fail_all(None);
+    h.fake.set_quota(Some(200), 10);
+    h.svc.check_now().await.unwrap();
+    let st = h.svc.status().await.unwrap();
+    assert_eq!(st.state, crate::models::chat::ChatState::Ok);
+    assert_eq!(st.quota.unwrap().used, Some(10));
+}
+
+#[tokio::test]
+async fn pairing_response_carries_the_friend_and_prefilled_pair_links() {
+    let h = harness().await;
+    let p = h.svc.create_pairing_code().await.unwrap();
+    assert_eq!(p.bot_username.as_deref(), Some("cloudhome"));
+    assert_eq!(
+        p.friend_link.as_deref(),
+        Some("https://line.me/R/ti/p/@cloudhome")
+    );
+    assert_eq!(
+        p.link.as_deref(),
+        Some(
+            format!(
+                "https://line.me/R/oaMessage/@cloudhome/?%2Fpair%20{}",
+                p.code
+            )
+            .as_str()
+        )
+    );
+}
+
+#[tokio::test]
+async fn admin_status_counts_members_masks_admin_names_and_lists_unreachable_members() {
+    let h = harness().await;
+    pair_admin(&h, "U1").await;
+    let bob = link_member(&h, "Bob", "U7").await;
+    let _carol = crate::chat::flow_tests::active_user(&h.db, "Carol", "carol@gmail.com").await;
+    let st = h.svc.status().await.unwrap();
+    assert_eq!((st.members_connected, st.members_total), (1, 2));
+    assert_eq!(st.admins[0].label, "Name-U1");
+    assert_eq!(st.admins[0].masked_name, "N***");
+    assert!(st.unreachable_members.is_empty());
+
+    follow(&h, "U7", "unfollow");
+    h.svc.poll_step().await;
+    let st = h.svc.status().await.unwrap();
+    assert_eq!(st.unreachable_members, ["Bob"]);
+    // 停用的账户不再计入。
+    sqlx::query("UPDATE users SET is_active = 0 WHERE id = ?")
+        .bind(&bob.id)
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let st = h.svc.status().await.unwrap();
+    assert_eq!((st.members_connected, st.members_total), (0, 1));
+    assert!(st.unreachable_members.is_empty());
+}
+
+#[tokio::test]
+async fn unfollow_marks_the_linked_chat_unreachable_and_follow_clears_it() {
+    let h = harness().await;
+    pair_admin(&h, "U1").await;
+    let bob = link_member(&h, "Bob", "U7").await;
+
+    follow(&h, "U7", "unfollow");
+    follow(&h, "U1", "unfollow");
+    follow(&h, "Ustranger", "unfollow");
+    h.svc.poll_step().await;
+    let st = h.svc.member_status(&bob.id).await.unwrap();
+    assert!(st.linked, "不解绑");
+    assert!(st.unreachable);
+    assert!(
+        h.svc.status().await.unwrap().admins[0].unreachable,
+        "管理员同理"
+    );
+    // 不再向收不到的人发送（直接失败，不打扰 LINE）。
+    let calls = h.fake.calls();
+    let e = h
+        .svc
+        .provider_send("U7", &Message::text("x"))
+        .await
+        .unwrap_err();
+    assert_eq!(e.kind, ErrorKind::RecipientUnreachable);
+    assert_eq!(h.fake.calls(), calls);
+
+    // 对方重新加好友：标记清除。
+    follow(&h, "U7", "follow");
+    h.svc.poll_step().await;
+    assert!(!h.svc.member_status(&bob.id).await.unwrap().unreachable);
+    assert!(h.svc.status().await.unwrap().admins[0].unreachable);
+}
+
+#[tokio::test]
+async fn the_link_stage_goes_from_awaiting_friend_to_awaiting_code() {
+    use crate::models::chat::LinkStage;
+    let h = harness().await;
+    let user = crate::chat::flow_tests::active_user(&h.db, "Bob", "bob@gmail.com").await;
+    assert_eq!(h.svc.member_status(&user.id).await.unwrap().stage, None);
+
+    h.svc.create_member_link(&user.id).await.unwrap();
+    assert_eq!(
+        h.svc.member_status(&user.id).await.unwrap().stage,
+        Some(LinkStage::AwaitingFriend)
+    );
+    follow(&h, "U7", "follow");
+    h.svc.poll_step().await;
+    assert_eq!(
+        h.svc.member_status(&user.id).await.unwrap().stage,
+        Some(LinkStage::AwaitingCode)
+    );
+
+    // 绑定后没有阶段。
+    let code: String = {
+        // 重新签发（旧码作废）后直接发码。
+        let c = h.svc.create_member_link(&user.id).await.unwrap().code;
+        assert_eq!(
+            h.svc.member_status(&user.id).await.unwrap().stage,
+            Some(LinkStage::AwaitingFriend),
+            "新码从头开始"
+        );
+        c
+    };
+    h.fake.text("U7", &code);
+    h.svc.poll_step().await;
+    let st = h.svc.member_status(&user.id).await.unwrap();
+    assert!(st.linked && st.stage.is_none());
+}
+
+#[tokio::test]
+async fn a_follow_with_two_waiting_codes_is_not_attributed_to_either() {
+    use crate::models::chat::LinkStage;
+    let h = harness().await;
+    let a = crate::chat::flow_tests::active_user(&h.db, "Ann", "ann@gmail.com").await;
+    let b = crate::chat::flow_tests::active_user(&h.db, "Bob", "bob@gmail.com").await;
+    h.svc.create_member_link(&a.id).await.unwrap();
+    h.svc.create_member_link(&b.id).await.unwrap();
+    follow(&h, "U7", "follow");
+    h.svc.poll_step().await;
+    for u in [&a, &b] {
+        assert_eq!(
+            h.svc.member_status(&u.id).await.unwrap().stage,
+            Some(LinkStage::AwaitingFriend)
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_chat_that_belongs_to_another_account_shows_chat_in_use_and_the_code_stays_valid() {
+    use crate::models::chat::LinkStage;
+    let h = harness().await;
+    let _bob = link_member(&h, "Bob", "U7").await;
+    let carol = crate::chat::flow_tests::active_user(&h.db, "Carol", "carol@gmail.com").await;
+    let code = h.svc.create_member_link(&carol.id).await.unwrap().code;
+
+    h.fake.text("U7", &code); // Bob 的 LINE 账号发 Carol 的码
+    h.svc.poll_step().await;
+    let st = h.svc.member_status(&carol.id).await.unwrap();
+    assert!(!st.linked);
+    assert_eq!(st.stage, Some(LinkStage::ChatInUse));
+
+    // 码没被消耗：换一个 LINE 账号发就成功。
+    h.fake.text("U8", &code);
+    h.svc.poll_step().await;
+    let st = h.svc.member_status(&carol.id).await.unwrap();
+    assert!(st.linked && st.stage.is_none());
+}
+
+#[tokio::test]
+async fn member_status_carries_the_agent_and_the_service_health() {
+    use crate::models::chat::ChatState;
+    let h = harness().await;
+    let user = crate::chat::flow_tests::active_user(&h.db, "Bob", "bob@gmail.com").await;
+    let st = h.svc.member_status(&user.id).await.unwrap();
+    assert_eq!((st.bot_username, st.agent_name), (None, None));
+    assert_eq!(st.state, ChatState::Ok);
+
+    h.svc.create_member_link(&user.id).await.unwrap();
+    let st = h.svc.member_status(&user.id).await.unwrap();
+    assert_eq!(st.bot_username.as_deref(), Some("cloudhome"));
+    assert_eq!(st.agent_name.as_deref(), Some("Cloud Home"));
+
+    h.fake.fail_all(Some(ErrorKind::CredentialsRejected));
+    h.svc.poll_step().await;
+    let st = h.svc.member_status(&user.id).await.unwrap();
+    assert_eq!(
+        st.state,
+        ChatState::CredentialsRejected,
+        "页面据此显示「聊天已暂停」"
+    );
+    assert!(!st.unreachable, "与这位成员自己收不到是两回事");
 }

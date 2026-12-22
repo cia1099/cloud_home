@@ -15,7 +15,7 @@ use super::provider::Sender;
 use super::text::clean_name;
 use super::{ChatService, digest};
 use crate::error::{AppError, AppResult};
-use crate::models::chat::{MemberChatStatus, MemberLinkResponse};
+use crate::models::chat::{LinkStage, MemberChatStatus, MemberLinkResponse};
 use crate::util::now_rfc3339;
 
 /// 绑定被拒的原因（只影响给用户的回复）。
@@ -27,7 +27,7 @@ enum Refusal {
 }
 
 /// 名称脱敏：只留第一个字符，其余用 `***` 代替。
-fn mask_name(name: &str) -> String {
+pub(super) fn mask_name(name: &str) -> String {
     match name.chars().next() {
         Some(c) => format!("{c}***"),
         None => "***".into(),
@@ -45,6 +45,12 @@ impl ChatService {
         .bind(self.inner.kind.as_str())
         .fetch_optional(&self.inner.db)
         .await?;
+        let stage = if link.is_some() || !self.is_enabled() {
+            None
+        } else {
+            self.link_stage(user_id).await?
+        };
+        let agent = self.agent_cached();
         Ok(MemberChatStatus {
             provider: self.inner.kind.as_str().into(),
             configured: self.is_enabled(),
@@ -52,7 +58,33 @@ impl ChatService {
             chat_name: link.as_ref().map(|(label, _, _)| mask_name(label)),
             unreachable: link.as_ref().is_some_and(|(_, _, u)| *u),
             linked_at: link.map(|(_, at, _)| at),
+            bot_username: agent.as_ref().map(|a| a.username.clone()),
+            agent_name: agent.map(|a| a.name),
+            state: self.health_state().0,
+            stage,
         })
+    }
+
+    /// 这个账户手上有未用的绑定码时处于哪一步；没有码为 None。只读自己的码（按 `user_id` 限定）。
+    async fn link_stage(&self, user_id: &str) -> AppResult<Option<LinkStage>> {
+        let code: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+            "SELECT friend_at, refused_at FROM member_link_codes \
+             WHERE user_id = ? AND used_at IS NULL AND expires_at > ?",
+        )
+        .bind(user_id)
+        .bind(now_rfc3339())
+        .fetch_optional(&self.inner.db)
+        .await?;
+        Ok(code.map(|(friend_at, refused_at)| {
+            let needs_friend = self.agent_cached().is_some_and(|a| a.friend_link.is_some());
+            if refused_at.is_some() {
+                LinkStage::ChatInUse
+            } else if needs_friend && friend_at.is_none() {
+                LinkStage::AwaitingFriend
+            } else {
+                LinkStage::AwaitingCode
+            }
+        }))
     }
 
     /// `POST /me/chat/link`：为该账户签发绑定码（旧的未用码同时作废）。
@@ -70,6 +102,7 @@ impl ChatService {
             ));
         }
         let code = new_code(8);
+        self.agent().await;
         let links = provider.member_links(&code).await.map_err(|e| {
             tracing::warn!(error = %e, "{}", crate::log_text!(ChatPollFailed));
             self.note_credentials_rejected(&e);
@@ -259,7 +292,15 @@ impl ChatService {
         .fetch_optional(&mut *tx)
         .await?;
         if taken.is_some() {
-            tx.rollback().await?;
+            // 码保持可用（换一个聊天账号再发即可），只记下「被拒过」让页面显示「聊天已被占用」。
+            sqlx::query(
+                "UPDATE member_link_codes SET used_at = NULL, refused_at = ? WHERE code_hash = ?",
+            )
+            .bind(&now)
+            .bind(digest(&normalize(code)))
+            .execute(&mut *tx)
+            .await?;
+            tx.commit().await?;
             return Ok(Err(Refusal::ChatTaken));
         }
 
@@ -297,5 +338,44 @@ impl ChatService {
             "{}", crate::log_text!(ChatLinked)
         );
         Ok(Ok(()))
+    }
+
+    /// LINE 的加好友 / 取消好友事件（私聊）。
+    ///
+    /// - 取消好友（含屏蔽）：这位收件人从此收不到消息，按 R-119 标记为不可达（不解绑、不关审批）；
+    /// - 加好友：对方回来了，清除「收不到」标记；并把它记到「此刻唯一一个等待中的绑定码」上，
+    ///   页面据此显示「好友已加」。加好友事件里没有任何能认出是哪位成员的信息，
+    ///   所以同时有多个等待中的码时宁可不记（只是页面上的一个提示，不影响绑定本身）。
+    pub(super) async fn on_friend(&self, from: &Sender, following: bool) -> AppResult<()> {
+        if !from.private {
+            return Ok(());
+        }
+        if !following {
+            return self.mark_unreachable(&from.chat).await;
+        }
+        self.clear_unreachable(&from.id).await?;
+        let now = now_rfc3339();
+        let marked = sqlx::query(
+            "UPDATE member_link_codes SET friend_at = ? \
+             WHERE used_at IS NULL AND expires_at > ? AND friend_at IS NULL \
+             AND (SELECT COUNT(*) FROM member_link_codes WHERE used_at IS NULL AND expires_at > ?) = 1",
+        )
+        .bind(&now)
+        .bind(&now)
+        .bind(&now)
+        .execute(&self.inner.db)
+        .await?
+        .rows_affected();
+        if marked > 0 {
+            crate::audit!(
+                info,
+                "chat.link",
+                "friend_added",
+                provider = self.inner.kind.as_str(),
+                "{}",
+                crate::log_text!(ChatLinkFriendAdded)
+            );
+        }
+        Ok(())
     }
 }

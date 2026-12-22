@@ -1601,3 +1601,47 @@ async fn registration_mode_change_is_sent_to_every_paired_admin() {
         assert!(msg.buttons.is_empty(), "纯通知，不带按钮");
     }
 }
+
+// ---- R-068 slice 3：与提供方无关的部分（Telegram 假提供方） ----
+
+#[tokio::test]
+async fn telegram_has_no_quota_and_never_pauses_optional_messages() {
+    let h = harness().await;
+    assert!(h.svc.status().await.unwrap().quota.is_none());
+    h.svc.refresh_quota().await; // 没有额度概念：什么也不记
+    assert!(h.svc.status().await.unwrap().quota.is_none());
+    assert!(h.svc.optional_allowed());
+    for _ in 0..300 {
+        h.svc.count_push().await;
+    }
+    assert!(h.svc.optional_allowed());
+}
+
+#[tokio::test]
+async fn an_unfollow_event_makes_a_linked_member_unreachable_without_unlinking() {
+    let h = harness().await;
+    let alice = active_user(&h.db, "Alice", "alice@gmail.com").await;
+    let code = link_code(&h, &alice).await;
+    h.svc.handle_update(cmd("55", "start", &code)).await;
+
+    let friend = |following| Update::Friend {
+        from: sender("55"),
+        following,
+    };
+    h.svc.handle_update(friend(false)).await;
+    let st = h.svc.member_status(&alice.id).await.unwrap();
+    assert!(st.linked && st.unreachable);
+    h.svc.handle_update(friend(true)).await;
+    assert!(!h.svc.member_status(&alice.id).await.unwrap().unreachable);
+
+    // 群里的 follow / unfollow 一概忽略。
+    let mut from = sender("55");
+    from.private = false;
+    h.svc
+        .handle_update(Update::Friend {
+            from,
+            following: false,
+        })
+        .await;
+    assert!(!h.svc.member_status(&alice.id).await.unwrap().unreachable);
+}

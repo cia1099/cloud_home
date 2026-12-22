@@ -31,8 +31,9 @@ impl ChatService {
             ));
         }
         let sent = provider.send(chat, msg).await;
-        if let Err(e) = &sent {
-            self.react(chat, e).await;
+        match &sent {
+            Ok(_) => self.count_push().await,
+            Err(e) => self.react(chat, e).await,
         }
         sent
     }
@@ -45,8 +46,10 @@ impl ChatService {
     ) -> Result<(), ChatError> {
         let provider = self.provider_or_err()?;
         let edited = provider.edit(target, msg).await;
-        if let Err(e) = &edited {
-            self.react(&target.chat, e).await;
+        match &edited {
+            // 不能编辑消息的提供方（LINE）改发一条跟进消息，同样计入额度；Telegram 没有额度，计数无处可记。
+            Ok(()) => self.count_push().await,
+            Err(e) => self.react(&target.chat, e).await,
         }
         edited
     }
@@ -82,6 +85,7 @@ impl ChatService {
 
     /// 把一次失败记入健康状态机并打对应日志；返回下一次尝试前该等多久。
     pub(super) fn note_failure(&self, e: &ChatError) -> Duration {
+        *self.inner.checked_at.lock().unwrap() = Some(Utc::now());
         let (event, delay) = self
             .inner
             .health
@@ -106,6 +110,7 @@ impl ChatService {
 
     /// 一次成功的轮询 / 凭据核对：从故障中恢复时记一行。
     pub(super) fn note_success(&self) {
+        *self.inner.checked_at.lock().unwrap() = Some(Utc::now());
         match self.inner.health.lock().unwrap().on_success() {
             Event::Recovered => tracing::info!("{}", crate::log_text!(ChatRecovered)),
             Event::CredentialsRecovered => {
@@ -139,7 +144,7 @@ impl ChatService {
     }
 
     /// 标记该会话的管理员 / 成员不可达（只在新标记时记一条审计）。
-    async fn mark_unreachable(&self, chat: &str) -> AppResult<()> {
+    pub(super) async fn mark_unreachable(&self, chat: &str) -> AppResult<()> {
         let provider = self.inner.kind.as_str();
         let now = now_rfc3339();
         let mut marked = Vec::new();

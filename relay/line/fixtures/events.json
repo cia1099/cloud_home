@@ -115,7 +115,7 @@
             "chat_type": "user",
             "chat_id": "U3333"
           },
-          "update": null
+          "update": { "kind": "friend", "following": true, "private": true }
         }
       ]
     },
@@ -142,7 +142,7 @@
             "chat_type": "user",
             "chat_id": "U3333"
           },
-          "update": null
+          "update": { "kind": "friend", "following": false, "private": true }
         }
       ]
     },

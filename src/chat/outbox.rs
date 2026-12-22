@@ -182,7 +182,7 @@ impl ChatService {
         Ok(())
     }
 
-    async fn insert_row(
+    pub(super) async fn insert_row(
         &self,
         identity_id: &str,
         kind: &str,
@@ -255,6 +255,24 @@ impl ChatService {
                 }
             }
 
+            // 额度用到预留线：每日提醒不再发（过期的提醒到了下个月也没有意义），留给批准请求与重设链接。
+            if row.kind == "reminder" && !self.optional_allowed() {
+                sqlx::query("UPDATE chat_outbox SET state = 'suppressed' WHERE id = ?")
+                    .bind(row.id)
+                    .execute(db)
+                    .await?;
+                crate::audit!(
+                    info,
+                    "chat.quota",
+                    "paused",
+                    provider = self.inner.kind.as_str(),
+                    kind = "reminder",
+                    "{}",
+                    crate::log_text!(ChatQuotaPaused)
+                );
+                continue;
+            }
+
             let msg = Message {
                 text: row.text.clone(),
                 buttons: row
@@ -325,6 +343,9 @@ impl ChatService {
     }
 
     async fn try_remind(&self) -> AppResult<()> {
+        if !self.optional_allowed() {
+            return Ok(());
+        }
         let db = &self.inner.db;
         let cutoff = (Utc::now() - Duration::hours(24)).to_rfc3339();
         let (stale,): (i64,) = sqlx::query_as(
