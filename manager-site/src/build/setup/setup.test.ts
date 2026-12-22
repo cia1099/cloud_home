@@ -74,8 +74,21 @@ describe('setup guides', () => {
   test('secret setting names reach the page only as entities', () => {
     const telegram = GUIDES.find((g) => g.slug === 'telegram');
     const html = telegram ? setupPage(telegram).main : '';
-    expect(html).not.toContain('CHAT_BOT_TOKEN');
-    expect(html).toContain('CHAT&#95;BOT&#95;TOKEN');
+    expect(html).not.toContain('CHAT_TELEGRAM_BOT_TOKEN');
+    expect(html).toContain('CHAT&#95;TELEGRAM&#95;BOT&#95;TOKEN');
+  });
+
+  test('chat keys: every app has its own, CHAT_PROVIDER is gone, and the Breaking rename is on Installation, Telegram and LINE', () => {
+    const text = (slug: string): string => JSON.stringify(GUIDES.find((x) => x.slug === slug) ?? {});
+    for (const slug of ['telegram', 'line']) {
+      const t = text(slug);
+      expect(t, slug).not.toMatch(/CHAT_PROVIDER=(telegram|line)|one chat app|一台设备只用一个/);
+      expect(t, slug).toContain('s/^CHAT_BOT_TOKEN=/');
+    }
+    expect(text('telegram')).toContain('CHAT_TELEGRAM_BOT_TOKEN=<paste-your-token-here>');
+    expect(text('line')).toContain('CHAT_LINE_CHANNEL_ACCESS_TOKEN=<paste-your-channel-access-token-here>');
+    expect(text('line')).toContain('CHAT_LINE_RELAY_KEY=<your-box-key>');
+    expect(text('install')).toContain('/^CHAT_PROVIDER=/d');
   });
 
   test('wiki links in the generated pages point at pages that exist', () => {

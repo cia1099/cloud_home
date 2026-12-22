@@ -10,8 +10,7 @@ Every integration on these pages ends the same way: a few lines in a settings fi
 
 On an installed box there is one file, `/opt/cloud_home/.env`, with every setting in it (see [The installed service](#2-the-installed-service)). The files below are for running from source or while developing: they live in `~/.config/cloud_home/` on the computer where you start the box, one file per integration, so you can change or delete one without touching the others. The lines inside are the same ones you add to `/opt/cloud_home/.env` on an installed box.
 
-- `chat.env`: the Telegram bot token and language. See [Telegram](Setup-Telegram).
-- For LINE, `chat.env` also holds `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`. See [LINE](Setup-LINE).
+- `chat.env`: the settings of the chat apps and the message language: `CHAT_TELEGRAM_BOT_TOKEN` for Telegram (see [Telegram](Setup-Telegram)), and `CHAT_LINE_CHANNEL_ACCESS_TOKEN`, `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` for LINE (see [LINE](Setup-LINE)). Each app is on when its settings are in, and both can be set at once.
 - `firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](Setup-Firebase).
 - `oauth.env` and `AuthKey_<KeyID>.p8`: Sign in with Apple, later. See [Apple](Setup-Apple).
 - The map keys for Photos are not a file of their own: they are four `MAPS_*` lines in the box’s main `.env`. See [Maps](Setup-Maps).
@@ -63,7 +62,7 @@ Values in the real environment win over the `.env` file. More in [Configuration]
 
 ## Check it works
 
-Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows the provider and the paired admins.
+Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows each chat app and its paired admins.
 
 ```sh
 curl http://<box-address>/api/v1/auth/providers

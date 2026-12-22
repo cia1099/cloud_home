@@ -61,3 +61,7 @@ export function oneOf<T extends string>(v: unknown, allowed: readonly T[], where
 }
 
 export const optBi = (v: unknown, where: string): Bi | undefined => (v === undefined ? undefined : asBi(v, where));
+
+/** Same patterns as scripts/deploy_report.sh, plus e-mail addresses: nothing here may ever be published. */
+export const FORBIDDEN =
+  /SITE_TOKEN|JWT_SECRET|ADMIN_PASSWORD|MINISIGN_SECRET|CHAT_[A-Z_]*TOKEN=[^\s<]{8,}|chat\.env|[0-9]{8,10}:[A-Za-z0-9_-]{35}|BEGIN ([A-Z]+ )?PRIVATE KEY|\/Users\/|cia1099@|\.ssh\/|manager\.env|[\w.+-]+@[\w-]+\.[a-z]{2,}/;

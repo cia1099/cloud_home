@@ -613,6 +613,32 @@ Not verified: this comes from research, not from a Mac with an external drive at
 
 The installer does not overwrite an existing install. To get a newer version, use the online update in the app (see [Updates and rollback](Updates-and-rollback)), not a second install.
 
+**Breaking: renamed settings.** Every chat app you set up now runs at the same time, and each has its own keys. `CHAT_PROVIDER` is no longer read, and `CHAT_BOT_TOKEN` is now `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) or `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE). If you set chat up with an older version, change the file right after the update: until you do, chat stays off (nothing else is affected, and nobody is unlinked). This renames the token line and deletes the provider line, then restarts:
+
+**Telegram box**
+
+```sh
+sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_TELEGRAM_BOT_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env
+```
+
+**LINE box**
+
+```sh
+sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_LINE_CHANNEL_ACCESS_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env
+```
+
+**Restart (Linux)**
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+**Restart (macOS)**
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
 Do not unpack the release tarball by hand. The updater needs the `/opt/cloud_home/current` layout that only the installer creates.
 
 ### 1. Switch an existing box to beta

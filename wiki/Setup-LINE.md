@@ -6,7 +6,7 @@
 
 > **Coming: not tried with a real LINE account yet.** The box side and the relay are built and pass their tests with a fake LINE, but nobody has yet run them against a real LINE Official Account and a real Cloudflare account. Expect small differences between this guide and what you see on screen (the LINE Developers console and the Cloudflare dashboard change their labels from time to time). If a step does not match, stop and tell us what you saw instead.
 
-The same job as the Telegram guide, for people who use LINE: when someone signs up, the box messages you with Approve and Deny buttons, and family members can connect their own LINE for password reset links and new-device alerts. LINE cannot call a box that opens no port, so you deploy one tiny relay on your own free Cloudflare account, once (about 20 minutes). The box then asks the relay for new messages; nothing reaches the box from outside. A box uses one chat app, Telegram or LINE, not both.
+The same job as the Telegram guide, for people who use LINE: when someone signs up, the box messages you with Approve and Deny buttons, and family members can connect their own LINE for password reset links and new-device alerts. LINE cannot call a box that opens no port, so you deploy one tiny relay on your own free Cloudflare account, once (about 20 minutes). The box then asks the relay for new messages; nothing reaches the box from outside. LINE works at the same time as Telegram if you set up both: each app is on when its own settings are in.
 
 ## Before you start
 
@@ -93,15 +93,16 @@ curl -H 'Authorization: Bearer <your-box-key>' 'https://line.<your-domain>/updat
 
 ## Put it on the box
 
-Use these lines, replacing the placeholders. `CHAT_BOT_TOKEN` is the long-lived channel access token; `CHAT_LINE_RELAY_URL` is the relay’s address; `CHAT_LINE_RELAY_KEY` is the same value you stored as `BOX_KEY`. The last line is optional: the language of the messages (`en`, `zh-Hans` or `zh-Hant`, default `en`).
+Use these lines, replacing the placeholders. `CHAT_LINE_CHANNEL_ACCESS_TOKEN` is the long-lived channel access token; `CHAT_LINE_RELAY_URL` is the relay’s address; `CHAT_LINE_RELAY_KEY` is the same value you stored as `BOX_KEY`. Set all three or none: if only some are there, the box stops at startup and names the missing ones. The last line is optional: the language of the messages (`en`, `zh-Hans` or `zh-Hant`, default `en`). There is no switch to choose a chat app; if Telegram is set up, it keeps working beside LINE.
 
 ```sh
-CHAT_PROVIDER=line
-CHAT_BOT_TOKEN=<paste-your-channel-access-token-here>
+CHAT_LINE_CHANNEL_ACCESS_TOKEN=<paste-your-channel-access-token-here>
 CHAT_LINE_RELAY_URL=https://line.<your-domain>
 CHAT_LINE_RELAY_KEY=<your-box-key>
 CHAT_LANGUAGE=en
 ```
+
+To turn LINE off, take the three lines out and restart. Nobody is unlinked: the links are kept and work again when you put the lines back.
 
 On an installed box (the normal case) these lines go into the box’s main settings file, `/opt/cloud_home/.env`, which only the service user and root can read. Open it with `sudo nano /opt/cloud_home/.env` (or the editor you use, with `sudo`), add the lines at the end and save. Then restart, because the box reads its settings only when it starts:
 
@@ -130,11 +131,33 @@ set -a; . ~/.config/cloud_home/chat.env; set +a
 
 > **Keep it secret.** Never paste a token, secret or key into a chat, a GitHub issue, a report or the repository. Those places are public or kept forever. The only place for it is the file on the box, readable by you alone.
 
+## Updating from an older version
+
+**Breaking: renamed settings.** Every chat app you set up now runs at the same time, and each has its own keys. `CHAT_PROVIDER` is no longer read, and `CHAT_BOT_TOKEN` is now `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) or `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE). If you set chat up with an older version, change the file right after the update: until you do, chat stays off (nothing else is affected, and nobody is unlinked). This renames the token line and deletes the provider line, then restarts:
+
+**LINE box**
+
+```sh
+sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_LINE_CHANNEL_ACCESS_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env
+```
+
+**Restart (Linux)**
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+**Restart (macOS)**
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
 ## Pair yourself as admin
 
 ### 1. Add the account, then send /pair
 
-Pairing makes your LINE account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the account gets no answer.
+Pairing makes your LINE account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the account gets no answer. Pairing is per chat app: pairing here does not pair you in Telegram, and the Administration page shows LINE with its own paired administrators.
 
 On the home network, open the web app, Administration (enter the administrator password you set on the box: `ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)), and in the Chat group press Pair an Administrator. The person who will approve does the rest on their phone. On a computer the page shows a QR code for step 1; on a phone it shows Add as Friend and Send Pairing Message in LINE.
 
@@ -161,7 +184,7 @@ curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/
 
 A signed-in member opens the web app, Settings, Connect LINE. Step 1: add Cloud Home as a friend (scan the QR code with the phone camera, or press Add as Friend on a phone). Step 2: send the 8-character code shown on the page as a message in that chat (on a phone, Send Code in LINE fills it in). The page updates by itself: once the box sees the friend, step 1 shows Friend added. LINE has no “start” button like Telegram, which is why there are two steps.
 
-Only a one-to-one chat counts, one account links one chat, and a linked member gets no administrator rights. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. Each of these is a pushed message, which counts against the monthly allowance of your LINE plan.
+Only a one-to-one chat counts, and a linked member gets no administrator rights. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. A person can link LINE and Telegram at the same time (one chat per app); every message goes to every chat they linked, and when it asks a question (approving a new device, for instance) the first answer wins and the other chat’s copy is updated to say so. In Settings each app has its own Disconnect. Every copy sent to LINE is a pushed message and counts against the monthly allowance of your LINE plan, so a person who linked both uses LINE’s allowance for each message too.
 
 ## Check it works
 
@@ -169,13 +192,13 @@ Only a one-to-one chat counts, one account links one chat, and a linked member g
 
 Send `/whoami` in the chat: the account names you. Then register a test account on the box: within seconds your phone shows a message with Approve and Deny buttons, and Approve activates the account.
 
-`GET /api/v1/admin/chat` with the admin password header (the first command under “Unpair”) shows the provider, whether it is connected, and the paired admins.
+`GET /api/v1/admin/chat` with the admin password header (the first command under “Unpair”) shows each chat app separately: whether it is on, whether it is connected, and the paired admins.
 
 ## If it fails
 
 **The box refuses to start**
 
-With the provider set to `line`, the token, the relay address and the box key are all required, and a missing one stops the start on purpose. The message in the log is `CHAT_PROVIDER=line 需要设置 CHAT_BOT_TOKEN（LINE channel access token）、CHAT_LINE_RELAY_URL 与 CHAT_LINE_RELAY_KEY` (this one is in Chinese only). Check that all three lines are in `/opt/cloud_home/.env`, with no spaces around the equals sign, and that you restarted afterwards.
+LINE needs all three settings, `CHAT_LINE_CHANNEL_ACCESS_TOKEN`, `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`. If only some of them are set, the box stops at startup on purpose and the log names the missing ones. Check that all three lines are in `/opt/cloud_home/.env`, with no spaces around the equals sign, or take all three out to leave LINE off, and restart. If you set LINE up with an older version, the old `CHAT_BOT_TOKEN` and `CHAT_PROVIDER` lines are ignored now: do the rename in “Updating from an older version” above.
 
 **LINE’s Verify fails, or the curl check prints 401**
 
@@ -187,7 +210,7 @@ Strangers and wrong codes get silence on purpose. Ask for a fresh code (10 minut
 
 **The token was rejected**
 
-LINE refuses a channel access token that was reissued or mistyped. The box then pauses the chat quietly: the Administration page shows that the chat token was rejected, and the log says “Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes”. Nothing else breaks and nobody is unlinked. Issue a new long-lived token in the LINE Developers console, put it in `CHAT_BOT_TOKEN` in `/opt/cloud_home/.env` and restart Cloud Home: the box reads `.env` only at startup.
+LINE refuses a channel access token that was reissued or mistyped. The box then pauses LINE only, quietly (Telegram, if you set it up, keeps working): the Administration page shows the rejection under LINE, and the log says “Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes”. Nothing else breaks and nobody is unlinked. Issue a new long-lived token in the LINE Developers console, put it in `CHAT_LINE_CHANNEL_ACCESS_TOKEN` in `/opt/cloud_home/.env` and restart Cloud Home: the box reads `.env` only at startup.
 
 **A person’s chat is unreachable**
 
@@ -195,6 +218,6 @@ If someone blocked the account or removed it from their friends, LINE refuses to
 
 **The monthly allowance runs out**
 
-On the free plan LINE stops delivering pushed messages after 200 a month. Reset links and alerts then do not arrive until the next month, or until you move to a paid LINE plan. Approvals can still be done on the Administration page.
+On the free plan LINE stops delivering pushed messages after 200 a month, and every copy sent to LINE counts. Reset links and alerts then do not arrive in LINE (Telegram is not affected) until the next month, or until you move to a paid LINE plan. Approvals can still be done on the Administration page.
 
 Back to [Setup](Setup).

@@ -4,7 +4,7 @@
 
 *Works today.* Approved by [A-005](https://report.cia1099.cloudns.ch/decisions/#A-005).
 
-When someone signs up, the box sends you a message with Approve and Deny buttons. For that you need a Telegram bot of your own (free, about five minutes), and you pair your own Telegram account to it once with `/pair <code>`. Family members can connect their own chat later, for password reset links and new-device alerts.
+When someone signs up, the box sends you a message with Approve and Deny buttons. For that you need a Telegram bot of your own (free, about five minutes), and you pair your own Telegram account to it once with `/pair <code>`. Family members can connect their own chat later, for password reset links and new-device alerts. Telegram is one of the chat apps a box can run: LINE can be set up beside it, and both work at the same time (see [LINE](Setup-LINE)).
 
 ## Before you start
 
@@ -28,13 +28,14 @@ Treat it like a password: whoever has it controls the bot. If it ever leaks, sen
 
 ## Put it on the box
 
-Use these lines, replacing the placeholder with your token. The third line is optional: the language of the bot’s messages (`en`, `zh-Hans` or `zh-Hant`, default `en`).
+Use these lines, replacing the placeholder with your token. The second line is optional: the language of the messages (`en`, `zh-Hans` or `zh-Hant`, default `en`). There is no switch to choose a chat app: Telegram is on as soon as its token is set, and it keeps working if you later set up LINE as well.
 
 ```sh
-CHAT_PROVIDER=telegram
-CHAT_BOT_TOKEN=<paste-your-token-here>
+CHAT_TELEGRAM_BOT_TOKEN=<paste-your-token-here>
 CHAT_LANGUAGE=en
 ```
+
+To turn Telegram off, take the line out and restart. Nobody is unlinked: the links are kept and work again when you put the token back.
 
 On an installed box (the normal case) these lines go into the box’s main settings file, `/opt/cloud_home/.env`, which only the service user and root can read. Open it with `sudo nano /opt/cloud_home/.env` (or the editor you use, with `sudo`), add the lines at the end and save. Then restart, because the box reads its settings only when it starts:
 
@@ -63,11 +64,33 @@ set -a; . ~/.config/cloud_home/chat.env; set +a
 
 > **Keep it secret.** Never paste a token, secret or key into a chat, a GitHub issue, a report or the repository. Those places are public or kept forever. The only place for it is the file on the box, readable by you alone.
 
+## Updating from an older version
+
+**Breaking: renamed settings.** Every chat app you set up now runs at the same time, and each has its own keys. `CHAT_PROVIDER` is no longer read, and `CHAT_BOT_TOKEN` is now `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) or `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE). If you set chat up with an older version, change the file right after the update: until you do, chat stays off (nothing else is affected, and nobody is unlinked). This renames the token line and deletes the provider line, then restarts:
+
+**Telegram box**
+
+```sh
+sudo sed -i -e 's/^CHAT_BOT_TOKEN=/CHAT_TELEGRAM_BOT_TOKEN=/' -e '/^CHAT_PROVIDER=/d' /opt/cloud_home/.env
+```
+
+**Restart (Linux)**
+
+```sh
+sudo systemctl restart cloud_home
+```
+
+**Restart (macOS)**
+
+```sh
+sudo launchctl kickstart -k system/com.cloudhome.server
+```
+
 ## Pair yourself as admin
 
 ### 1. Pair your phone with /pair
 
-Pairing makes your Telegram account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the bot gets no answer at all.
+Pairing makes your Telegram account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the bot gets no answer at all. Pairing is per chat app: pairing here does not pair you in LINE, and the Administration page shows each app with its own paired administrators.
 
 On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)).
 
@@ -96,7 +119,7 @@ curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/
 
 A signed-in member opens the web app, Settings, Connect Telegram, and scans the QR code (or presses Open Telegram). Telegram opens the bot; they tap Start and the page updates by itself. Behind the scenes the app asks the box for a one-time code (8 characters, 10 minutes, once) and Telegram sends it as `/start <code>`.
 
-Only a private chat counts, one account links one chat, and a linked member gets no administrator rights: `/pair` is for you only. What the link gives them: a password reset link in their own chat and an alert when a new device signs in.
+Only a private chat counts, and a linked member gets no administrator rights: `/pair` is for you only. What the link gives them: a password reset link in their own chat and an alert when a new device signs in. A person can link Telegram and LINE at the same time (one chat per app); every message goes to every chat they linked, and when it asks a question (approving a new device, for instance) the first answer wins and the other chat’s copy is updated to say so. In Settings each app has its own Disconnect.
 
 ## Check it works
 
@@ -104,13 +127,13 @@ Only a private chat counts, one account links one chat, and a linked member gets
 
 Send `/whoami`: the bot names you. Then register a test account on the box: within seconds your phone shows a message with Approve and Deny buttons, and Approve activates the account.
 
-You can also ask the box itself: `GET /api/v1/admin/chat` with the same admin password header (the first command under “Unpair” above) shows the provider, whether it is connected, and the paired admins.
+You can also ask the box itself: `GET /api/v1/admin/chat` with the same admin password header (the first command under “Unpair” above) shows each chat app separately: whether it is on, whether it is connected, and the paired admins.
 
 ## If it fails
 
-**The box refuses to start**
+**The bot does nothing at all**
 
-With the provider set to `telegram`, a missing or empty token stops the start on purpose. Check the file has both lines, no spaces around the equals sign, and that you loaded it before starting.
+Telegram is on only when `CHAT_TELEGRAM_BOT_TOKEN` is set and not empty, and the Administration page then lists Telegram as on. If you set chat up with an older version, the old name `CHAT_BOT_TOKEN` is ignored now: do the rename in “Updating from an older version” above. Also check there are no spaces around the equals sign, and that you restarted (or loaded the file) before starting.
 
 **`/pair` gets no answer**
 
@@ -126,7 +149,7 @@ Messages are queued and retried, so a short outage loses nothing. If it stays qu
 
 **The token was rejected**
 
-Telegram refuses a token that was revoked (for example with `/revoke`) or mistyped. The box then pauses the chat quietly: the Administration page shows “The chat bot’s token was rejected”, and the log says “Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes”. To check, run `journalctl -u cloud_home | grep "rejected the bot credentials"`. Nothing else breaks and nobody is unlinked. Send `/revoke` to @BotFather, pick your bot and copy the new token. Put it in `CHAT_BOT_TOKEN` in `/opt/cloud_home/.env` and restart Cloud Home: the restart is what loads the new token, because the box reads `.env` only at startup. Until then it re-checks the current token every 15 minutes, which helps only if that same token works again (for example after a problem on Telegram’s side); when it does, the log says “Chat bot credentials accepted again, resuming”.
+Telegram refuses a token that was revoked (for example with `/revoke`) or mistyped. The box then pauses Telegram only, quietly (LINE, if you set it up, keeps working): the Administration page shows the rejection under Telegram, and the log says “Chat provider rejected the bot credentials: polling and delivery paused, re-checking every 15 minutes”. To check, run `journalctl -u cloud_home | grep "rejected the bot credentials"`. Nothing else breaks and nobody is unlinked. Send `/revoke` to @BotFather, pick your bot and copy the new token. Put it in `CHAT_TELEGRAM_BOT_TOKEN` in `/opt/cloud_home/.env` and restart Cloud Home: the restart is what loads the new token, because the box reads `.env` only at startup. Until then it re-checks the current token every 15 minutes, which helps only if that same token works again (for example after a problem on Telegram’s side); when it does, the log says “Chat bot credentials accepted again, resuming”.
 
 **A person’s chat is unreachable**
 

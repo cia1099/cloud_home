@@ -1,4 +1,5 @@
 import type { Guide } from '../types.ts';
+import { renameChatKeys } from './common.ts';
 
 const RELEASES = 'https://github.com/cia1099/cloud_home/releases/latest/download';
 const ENV = '/opt/cloud_home/.env';
@@ -422,6 +423,7 @@ export const INSTALL: Guide = {
       title: ['Already installed?', '已经装过了？'],
       blocks: [
         ['The installer does not overwrite an existing install. To get a newer version, use the online update in the app (see [Updates and rollback](wiki:Updates-and-rollback)), not a second install.', '安装脚本不会覆盖已有的安装。要升级到新版本，请使用应用里的在线更新（见 [Updates and rollback](wiki:Updates-and-rollback)），不要再装一遍。'],
+        ...renameChatKeys('both'),
         ['Do not unpack the release tarball by hand. The updater needs the `/opt/cloud_home/current` layout that only the installer creates.', '不要手动解压发布的压缩包。更新程序需要 `/opt/cloud_home/current` 这种目录结构，只有安装脚本才会创建它。'],
       ],
       steps: [

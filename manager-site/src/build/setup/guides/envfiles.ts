@@ -19,8 +19,7 @@ export const ENV_FILES: Guide = {
         ['On an installed box there is one file, `/opt/cloud_home/.env`, with every setting in it (see [The installed service](here:service)). The files below are for running from source or while developing: they live in `~/.config/cloud_home/` on the computer where you start the box, one file per integration, so you can change or delete one without touching the others. The lines inside are the same ones you add to `/opt/cloud_home/.env` on an installed box.', '已安装的设备上只有一个文件 `/opt/cloud_home/.env`，所有设置都在里面（见[已安装的服务](here:service)）。下面这些文件用于从源码运行或开发时：它们在你启动设备的那台电脑的 `~/.config/cloud_home/` 里，每项集成一个文件，改动或删除其中一个不影响其他。里面的内容和已安装设备上要加进 `/opt/cloud_home/.env` 的行是一样的。'],
         {
           list: [
-            ['`chat.env`: the Telegram bot token and language. See [Telegram](setup:telegram).', '`chat.env`：Telegram 机器人令牌和语言。见 [Telegram](setup:telegram)。'],
-            ['For LINE, `chat.env` also holds `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`. See [LINE](setup:line).', '用 LINE 时，`chat.env` 里还有 `CHAT_LINE_RELAY_URL` 和 `CHAT_LINE_RELAY_KEY`。见 [LINE](setup:line)。'],
+            ['`chat.env`: the settings of the chat apps and the message language: `CHAT_TELEGRAM_BOT_TOKEN` for Telegram (see [Telegram](setup:telegram)), and `CHAT_LINE_CHANNEL_ACCESS_TOKEN`, `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` for LINE (see [LINE](setup:line)). Each app is on when its settings are in, and both can be set at once.', '`chat.env`：聊天应用的设置和消息语言：Telegram 用 `CHAT_TELEGRAM_BOT_TOKEN`（见 [Telegram](setup:telegram)），LINE 用 `CHAT_LINE_CHANNEL_ACCESS_TOKEN`、`CHAT_LINE_RELAY_URL` 和 `CHAT_LINE_RELAY_KEY`（见 [LINE](setup:line)）。每个应用只要自己的设置齐全就会开启，两个可以同时设置。'],
             ['`firebase.env`: the four public Firebase values for Google sign-in. See [Firebase](setup:firebase).', '`firebase.env`：Google 登录所需的四个 Firebase 公开值。见 [Firebase](setup:firebase)。'],
             ['`oauth.env` and `AuthKey_<KeyID>.p8`: Sign in with Apple, later. See [Apple](setup:apple).', '`oauth.env` 和 `AuthKey_<KeyID>.p8`：Apple 登录，以后接入。见 [Apple](setup:apple)。'],
             ['The map keys for Photos are not a file of their own: they are four `MAPS_*` lines in the box’s main `.env`. See [Maps](setup:maps).', '“照片”地图的密钥没有单独的文件：它们是设备主 `.env` 里的四行 `MAPS_*`。见 [Maps](setup:maps)。'],
@@ -72,7 +71,7 @@ export const ENV_FILES: Guide = {
       id: 'check',
       title: ['Check it works', '检查是否正常'],
       blocks: [
-        ['Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows the provider and the paired admins.', '问设备它加载了什么，而且不会打印任何秘密：Firebase 的值生效后，登录提供方列表里会出现 `google`；聊天状态会显示提供方和已配对的管理员。'],
+        ['Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows each chat app and its paired admins.', '问设备它加载了什么，而且不会打印任何秘密：Firebase 的值生效后，登录提供方列表里会出现 `google`；聊天状态会分别显示每个聊天应用和它已配对的管理员。'],
         { code: ['curl http://<box-address>/api/v1/auth/providers', 'curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat'] },
       ],
     },
