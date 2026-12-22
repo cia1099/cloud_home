@@ -22,6 +22,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-119 · backend-engineer · branch agent/R-119-chat-errors · worktree (isolation) · state: delegated 2026-12-22 · next: verify cargo test/clippy, merge
+- R-068 · designer · main checkout (design/line-link-spec.md) · state: delegated 2026-12-22 · next: review spec, move questions, deploy
 - R-119 · frontend-engineer · branch agent/R-119-chat-errors-ui · worktree (isolation) · state: delegated 2026-12-22 · next: verify bun test/lint/build, merge, publish wiki, deploy
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
 
