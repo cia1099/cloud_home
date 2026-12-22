@@ -1,0 +1,602 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c2",
+    "icon": "check"
+  },
+  "title": {
+    "en": "Telegram and LINE now run side by side: R-068 reworked to your multi-app model, release candidate v0.5.0-rc.1 tagged",
+    "zh": "Telegram 与 LINE 现在同时运行：R-068 已按你的多应用模型改造，候选版 v0.5.0-rc.1 已打标签"
+  },
+  "summary": {
+    "en": "The chat core is rebuilt the way you meant A-018. Every chat app that has its keys set runs at the same time, and each account can link Telegram and LINE. Every message goes to every linked chat: sign-in approvals, reset links, reminders and alerts. The first answer wins. Telegram edits its copy in place to \"Approved in LINE · 14:05\", and LINE gets a short follow-up because LINE cannot edit a delivered message. Unlinking works per app, and errors stay per app: a rejected LINE token pauses only LINE. Existing Telegram links carry over through a migration. Settings has a new Chat Apps page, and Administration shows one block per app. The Setup pages and the wiki are updated. **Breaking:** after updating, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER`; the Setup page has the command. Everything is tested with two fake apps at once, and every suite passes: 550 backend, 594 web app and 386 of 386 in the browser. The update, install and drive-setup scripts pass too. I tagged v0.5.0-rc.1 locally; it is not pushed. LINE now waits only for your real test (A-025, asked again).",
+    "zh": "聊天核心已按你在 A-018 中的本意重建。设置了密钥的每个聊天应用同时运行，每个账户可以同时绑定 Telegram 和 LINE。每条消息都发到所有已绑定的聊天：登录批准、重置链接、提醒和告警。先回答的为准。Telegram 会把自己那份原地改成“已在 LINE 中批准 · 14:05”；LINE 无法修改已送达的消息，所以会收到一条简短的跟进消息。解除绑定按应用进行，错误也按应用分开：LINE 令牌被拒只暂停 LINE。现有的 Telegram 绑定通过迁移原样保留。设置里新增“聊天应用”页，管理页按应用分块显示。设置页和 wiki 已更新。**破坏性变更：**更新后把 `CHAT_BOT_TOKEN` 改名为 `CHAT_TELEGRAM_BOT_TOKEN` 并删除 `CHAT_PROVIDER`；设置页有现成的命令。全部功能都用两个同时运行的假应用测试过，所有测试套件都通过：后端 550 项、网页应用 594 项、浏览器 386/386。更新、安装和硬盘设置脚本也都通过。我已在本地打了 v0.5.0-rc.1 标签，尚未推送。LINE 现在只等你的真实测试（A-025，已重新提问）。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "check",
+    "text": {
+      "en": "Multi-app chat done with fakes · v0.5.0-rc.1 (local)",
+      "zh": "多应用聊天（模拟环境）完成 · v0.5.0-rc.1（本地）"
+    }
+  },
+  "sections": [
+    {
+      "id": "apology",
+      "title": {
+        "en": "Your apology, passed on",
+        "zh": "你的道歉已转达"
+      },
+      "component": "text",
+      "data": {
+        "paragraphs": [
+          {
+            "en": "You wrote: \"Apologies to my team. Point (2) of my A-018 reply, one chat app per box first with CHAT_PROVIDER=line|telegram, was a heavy mistake and not my plan. My plan is the multi-app model of A-018 point (3).\" I passed this on to every team member who worked on the rework (backend engineer, designer, frontend engineer, tester), with your note that they built exactly what was approved and that nothing they did was wrong.",
+            "zh": "你写道：“向我的团队道歉。我对 A-018 回复的第 (2) 点，即先一台设备一个聊天应用、用 CHAT_PROVIDER=line|telegram 选择，是一个严重的错误，不是我的计划。我的计划是 A-018 第 (3) 点的多应用模型。”我已把这段话转告参与改造的每位成员（后端工程师、设计师、前端工程师、测试员），并附上你的说明：他们做的正是当时批准的内容，没有任何错。"
+          },
+          {
+            "en": "Nothing built for the first version was thrown away. The LINE provider, the Cloudflare relay, the quota card and the LINE screens were kept; only the core and the screens around it changed.",
+            "zh": "第一版做的东西都没有丢掉。LINE 提供方、Cloudflare 中转、额度卡和 LINE 界面都保留了；只改了核心以及它周围的界面。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "numbers",
+      "title": {
+        "en": "In numbers",
+        "zh": "数字一览"
+      },
+      "component": "kpis",
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "Browser e2e",
+              "zh": "浏览器 e2e"
+            },
+            "value": "386 / 386",
+            "sub": {
+              "en": "41 new two-app tests",
+              "zh": "新增 41 项双应用测试"
+            }
+          },
+          {
+            "label": {
+              "en": "Backend tests",
+              "zh": "后端测试"
+            },
+            "value": "550 / 550",
+            "sub": {
+              "en": "13 with two fake apps at once",
+              "zh": "13 项双假应用同时运行"
+            }
+          },
+          {
+            "label": {
+              "en": "Web app tests",
+              "zh": "网页应用测试"
+            },
+            "value": "594 / 594"
+          },
+          {
+            "label": {
+              "en": "Visual defects fixed",
+              "zh": "已修复视觉缺陷"
+            },
+            "value": "11 / 11"
+          }
+        ]
+      }
+    },
+    {
+      "id": "model",
+      "title": {
+        "en": "Before and after",
+        "zh": "改造前后"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          {
+            "en": "",
+            "zh": ""
+          },
+          {
+            "en": "One app per box (withdrawn)",
+            "zh": "一台设备一个应用（已撤回）"
+          },
+          {
+            "en": "Multi-app (now)",
+            "zh": "多应用（现在）"
+          }
+        ],
+        "rows": [
+          [
+            {
+              "en": "Which apps run",
+              "zh": "运行哪些应用"
+            },
+            {
+              "en": "The one named in `CHAT_PROVIDER`",
+              "zh": "`CHAT_PROVIDER` 指定的那一个"
+            },
+            {
+              "en": "Every app whose keys are set",
+              "zh": "设置了密钥的每个应用"
+            }
+          ],
+          [
+            {
+              "en": "Keys",
+              "zh": "设置项"
+            },
+            {
+              "en": "`CHAT_PROVIDER` + shared `CHAT_BOT_TOKEN`",
+              "zh": "`CHAT_PROVIDER` + 共用的 `CHAT_BOT_TOKEN`"
+            },
+            {
+              "en": "`CHAT_TELEGRAM_BOT_TOKEN`; LINE: `CHAT_LINE_CHANNEL_ACCESS_TOKEN`, `CHAT_LINE_RELAY_URL`, `CHAT_LINE_RELAY_KEY`",
+              "zh": "`CHAT_TELEGRAM_BOT_TOKEN`；LINE：`CHAT_LINE_CHANNEL_ACCESS_TOKEN`、`CHAT_LINE_RELAY_URL`、`CHAT_LINE_RELAY_KEY`"
+            }
+          ],
+          [
+            {
+              "en": "Links per account",
+              "zh": "每个账户的绑定"
+            },
+            {
+              "en": "One",
+              "zh": "一条"
+            },
+            {
+              "en": "One per app (existing Telegram links kept by migration ..028)",
+              "zh": "每个应用一条（迁移 ..028 保留现有 Telegram 绑定）"
+            }
+          ],
+          [
+            {
+              "en": "Messages",
+              "zh": "消息"
+            },
+            {
+              "en": "To the one chat",
+              "zh": "发到那一个聊天"
+            },
+            {
+              "en": "To every linked chat; first answer wins, the other copies show the outcome",
+              "zh": "发到所有已绑定的聊天；先回答的为准，其他副本显示结果"
+            }
+          ],
+          [
+            {
+              "en": "Errors",
+              "zh": "错误"
+            },
+            {
+              "en": "Pause the only app",
+              "zh": "暂停唯一的应用"
+            },
+            {
+              "en": "Per app: a rejected token on one app never pauses the other",
+              "zh": "按应用：一个应用的令牌被拒不会暂停另一个"
+            }
+          ],
+          [
+            {
+              "en": "Unlink",
+              "zh": "解除绑定"
+            },
+            {
+              "en": "The account's chat",
+              "zh": "账户的聊天"
+            },
+            {
+              "en": "Per app; approval of new devices stays on while any link is left",
+              "zh": "按应用；只要还有绑定，新设备审批就保持开启"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": {
+        "en": "Settings → Chat Apps",
+        "zh": "设置 → 聊天应用"
+      },
+      "component": "gallery",
+      "data": {
+        "shots": [
+          {
+            "src": "media/settings-chat-apps-two-desktop-light-en.png",
+            "alt": {
+              "en": "Chat Apps page: Telegram connected with Unlink, LINE not connected with Connect, the Approve New Devices switch and what chat is for",
+              "zh": "聊天应用页：Telegram 已连接（解除连接），LINE 未连接（连接），以及“批准新设备”开关和聊天的用途"
+            },
+            "title": {
+              "en": "Two apps · desktop, light",
+              "zh": "两个应用 · 桌面，浅色"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/settings-chat-apps-two-phone-dark-zh-Hans.png",
+            "alt": {
+              "en": "The same page on a phone in the dark scheme, Simplified Chinese",
+              "zh": "手机深色模式下的同一页面，简体中文"
+            },
+            "title": {
+              "en": "Phone, dark, 简体中文",
+              "zh": "手机，深色，简体中文"
+            },
+            "theme": "dark",
+            "language": "zh"
+          },
+          {
+            "src": "media/settings-chat-apps-both-linked-phone-light-en.png",
+            "alt": {
+              "en": "Both apps linked, each with its own Unlink",
+              "zh": "两个应用都已绑定，各有自己的解除连接按钮"
+            },
+            "title": {
+              "en": "Both linked",
+              "zh": "都已绑定"
+            },
+            "theme": "light",
+            "language": "en"
+          },
+          {
+            "src": "media/settings-unlink-alert-one-of-two-desktop-light-en.png",
+            "alt": {
+              "en": "Unlink LINE alert saying Telegram stays connected",
+              "zh": "解除 LINE 的提示，说明 Telegram 仍保持连接"
+            },
+            "title": {
+              "en": "Unlink one of two",
+              "zh": "解除两个中的一个"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/settings-unlink-alert-last-phone-dark-zh-Hans.png",
+            "alt": {
+              "en": "Unlinking the last app: the alert says approval of new devices turns off",
+              "zh": "解除最后一个应用：提示说明新设备审批将关闭"
+            },
+            "title": {
+              "en": "Last link",
+              "zh": "最后一个绑定"
+            },
+            "theme": "dark",
+            "language": "zh"
+          },
+          {
+            "src": "media/settings-chat-apps-one-paused-desktop-dark-en.png",
+            "alt": {
+              "en": "Telegram paused after a rejected token while LINE keeps working",
+              "zh": "Telegram 令牌被拒后暂停，LINE 照常工作"
+            },
+            "title": {
+              "en": "One app paused · dark",
+              "zh": "一个应用暂停 · 深色"
+            },
+            "theme": "dark",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/settings-chat-apps-line-off-phone-light-zh-Hant.png",
+            "alt": {
+              "en": "LINE turned off on the box: the link is kept and the card says the app is off",
+              "zh": "设备上关闭了 LINE：绑定保留，卡片显示该应用已关闭"
+            },
+            "title": {
+              "en": "App off, 繁體中文",
+              "zh": "应用关闭，繁體中文"
+            },
+            "theme": "light",
+            "language": "zh"
+          },
+          {
+            "src": "media/settings-chat-apps-all-unreachable-phone-dark-en.png",
+            "alt": {
+              "en": "No linked chat can be reached: one notice above the cards",
+              "zh": "所有已绑定的聊天都无法送达：卡片上方显示一条提示"
+            },
+            "title": {
+              "en": "All unreachable",
+              "zh": "全部无法送达"
+            },
+            "theme": "dark",
+            "language": "en"
+          }
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": {
+        "en": "Administration → one block per app",
+        "zh": "管理 → 每个应用一块"
+      },
+      "component": "gallery",
+      "data": {
+        "shots": [
+          {
+            "src": "media/admin-chat-two-apps-one-paused-desktop-light-en.png",
+            "alt": {
+              "en": "Telegram block paused with Open Setup Help and Check Now, LINE block running with the monthly quota card, administrators per app and the Chat links list",
+              "zh": "Telegram 块已暂停（打开设置帮助、立即检查），LINE 块正常运行并显示每月额度卡，每个应用各自的管理员，以及聊天连接列表"
+            },
+            "title": {
+              "en": "Two apps, one paused · desktop",
+              "zh": "两个应用，一个暂停 · 桌面"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/admin-chat-two-apps-one-paused-phone-dark-zh-Hans.png",
+            "alt": {
+              "en": "The same on a phone in the dark scheme: chips and Check Now on their own line, no words broken",
+              "zh": "手机深色模式下的同一页面：状态标签和立即检查单独一行，没有断词"
+            },
+            "title": {
+              "en": "Phone, dark, 简体中文",
+              "zh": "手机，深色，简体中文"
+            },
+            "theme": "dark",
+            "language": "zh"
+          },
+          {
+            "src": "media/admin-chat-links-desktop-light-en.png",
+            "alt": {
+              "en": "Chat links: one row per person and app, each with Remove Chat Link",
+              "zh": "聊天连接：每人每个应用一行，各有“移除聊天连接”"
+            },
+            "title": {
+              "en": "Chat links",
+              "zh": "聊天连接"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/admin-chat-line-off-phone-light-en.png",
+            "alt": {
+              "en": "LINE block turned off: Off chip, no quota, no pairing, links kept",
+              "zh": "LINE 块已关闭：显示“已关闭”，无额度、无配对，绑定保留"
+            },
+            "title": {
+              "en": "LINE off · phone",
+              "zh": "LINE 关闭 · 手机"
+            },
+            "theme": "light",
+            "language": "en"
+          }
+        ]
+      }
+    },
+    {
+      "id": "messages",
+      "title": {
+        "en": "The same request in both chats (design mockup)",
+        "zh": "两个聊天里的同一请求（设计稿）"
+      },
+      "intro": {
+        "en": "These pictures are from the design mockup, because the real messages only exist inside Telegram and LINE. The wording matches the product's texts.",
+        "zh": "这些图片来自设计稿，因为真实消息只存在于 Telegram 和 LINE 里。文字与产品一致。"
+      },
+      "component": "gallery",
+      "data": {
+        "shots": [
+          {
+            "src": "media/mockup-answered-once-request-both-chats-desktop-light-en.png",
+            "alt": {
+              "en": "Sign-in request in Telegram and LINE; after Approve in LINE, the code arrives in LINE, Telegram's copy is edited to Approved in LINE, and a late tap is answered",
+              "zh": "Telegram 和 LINE 里的登录请求；在 LINE 中批准后，验证码发到 LINE，Telegram 的副本改为“已在 LINE 中批准”，迟到的点按也会得到答复"
+            },
+            "title": {
+              "en": "Approved in LINE",
+              "zh": "已在 LINE 中批准"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/mockup-answered-once-approved-in-telegram-desktop-light-en.png",
+            "alt": {
+              "en": "Approved in Telegram: LINE gets a short follow-up with the outcome",
+              "zh": "在 Telegram 中批准：LINE 收到一条简短的结果跟进"
+            },
+            "title": {
+              "en": "Approved in Telegram",
+              "zh": "已在 Telegram 中批准"
+            },
+            "theme": "light",
+            "language": "en",
+            "wide": true
+          },
+          {
+            "src": "media/mockup-answered-once-request-both-chats-phone-dark-zh-Hans.png",
+            "alt": {
+              "en": "The same in Simplified Chinese on a phone, dark",
+              "zh": "手机深色模式，简体中文"
+            },
+            "title": {
+              "en": "Phone, dark, 简体中文",
+              "zh": "手机，深色，简体中文"
+            },
+            "theme": "dark",
+            "language": "zh"
+          }
+        ]
+      }
+    },
+    {
+      "id": "areas",
+      "title": {
+        "en": "Progress by area",
+        "zh": "各领域进度"
+      },
+      "component": "areas",
+      "data": {}
+    },
+    {
+      "id": "verified",
+      "title": {
+        "en": "What I verified, and how",
+        "zh": "我验证了什么、如何验证"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**On the tagged tree (5417c3b):** `cargo test --all-targets` 550 pass (436 + 89 + 18 + 7); `cargo clippy --all-targets` 0 warnings; web app 594 of 594, lint and build pass; browser e2e 386 of 386 across 19 files (811 s); `e2e_update` 100/100, `e2e_install` 460/460, `e2e_drive_setup` 126/126.",
+            "zh": "**在打标签的代码上（5417c3b）：**`cargo test --all-targets` 550 项通过（436 + 89 + 18 + 7）；`cargo clippy --all-targets` 0 警告；网页应用 594/594，lint 与构建通过；浏览器 e2e 19 个文件 386/386（811 秒）；`e2e_update` 100/100、`e2e_install` 460/460、`e2e_drive_setup` 126/126。"
+          },
+          {
+            "en": "**Two fake apps at once (13 backend tests):** fan-out of every message kind, first answer wins and the other copies update, a code only works in the app it was made for, unlinking one app keeps the other, rejected credentials or a temporary failure in one app never hold back the other, an unreachable chat is skipped, LINE pushes are counted only for LINE, a turned-off app keeps its links and gets nothing, and the migration keeps existing Telegram links.",
+            "zh": "**两个假应用同时运行（13 项后端测试）：**每种消息都扇出、先回答的为准且其他副本更新、绑定码只在发出它的应用里有效、解除一个应用不影响另一个、一个应用凭据被拒或临时故障不拖累另一个、跳过无法送达的聊天、LINE 推送只计入 LINE、关闭的应用保留绑定且不收消息、迁移保留现有 Telegram 绑定。"
+          },
+          {
+            "en": "**Real box, by the frontend engineer:** the binary with both apps configured against unreachable endpoints showed both apps paused on their own cards, the LINE connect page, and the quota card only in the LINE block. Starting with only one of the three LINE keys stopped the box with a message naming the missing keys.",
+            "zh": "**真实设备运行（前端工程师）：**配置两个应用并指向不可达地址，两个应用各自在自己的卡片上显示暂停；LINE 连接页正常；额度卡只出现在 LINE 块。只设置三个 LINE 键中的一个时，设备拒绝启动并列出缺少的键。"
+          },
+          {
+            "en": "**Looked at by eye:** the tester checked all 15 screenshots and found 11 visual defects, all fixed in one round. I looked at the regenerated phone (dark, Chinese) and desktop screenshots myself.",
+            "zh": "**目视检查：**测试员查看了全部 15 张截图，发现 11 处视觉缺陷，一轮全部修复。我亲自查看了重新生成的手机（深色、中文）和桌面截图。"
+          },
+          {
+            "en": "**Docs:** the Setup pages (Telegram, LINE, Installation, settings files) and the wiki say \"from v0.5.0\" and give the rename command. Site and wiki facts agree. Wiki published: \"GitHub wiki published (546770b, from 78510ca)\".",
+            "zh": "**文档：**设置页（Telegram、LINE、安装、设置文件）和 wiki 都写明“从 v0.5.0 起”并给出改名命令；网站与 wiki 内容一致。Wiki 已发布：“GitHub wiki published (546770b, from 78510ca)”。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "risks",
+      "title": {
+        "en": "Gaps, risks and decisions I made",
+        "zh": "缺口、风险与我做的决定"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "risk",
+            "title": {
+              "en": "An old .env turns chat off",
+              "zh": "旧的 .env 会让聊天关闭"
+            },
+            "text": {
+              "en": "A box updated to v0.5.0 whose `.env` still has `CHAT_BOT_TOKEN` starts with no chat, and the log does not say why (no code reads the old names, per the code rules). The Breaking note, the Setup pages and A-026 give the one-line rename.",
+              "zh": "更新到 v0.5.0 后，如果 `.env` 里仍是 `CHAT_BOT_TOKEN`，设备启动后没有聊天，日志也不会说明原因（按代码准则，不读取旧名称）。破坏性变更说明、设置页和 A-026 都给出了一行改名命令。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "A late tap on an old LINE button costs a message",
+              "zh": "迟到点按旧的 LINE 按钮会消耗一条消息"
+            },
+            "text": {
+              "en": "The design (Q-R068-designer-4) answers a late tap with a free reply. The relay does not pass LINE's reply token yet, so the box answers with a normal push, which counts against the 200 free messages. Fixing it needs a small relay change; I will do it after the real test shows how often it happens.",
+              "zh": "设计（Q-R068-designer-4）用免费回复来答复迟到的点按。中转服务目前还不转发 LINE 的回复令牌，所以设备用普通推送答复，会计入每月免费 200 条。修复需要小改中转服务；等真实测试看出它出现的频率后再做。"
+            }
+          },
+          {
+            "tone": "info",
+            "title": {
+              "en": "Decisions I made",
+              "zh": "我做的决定"
+            },
+            "text": {
+              "en": "The edited copy names the outcome (\"Approved in LINE · 14:05\", \"Declined in Telegram\") instead of the neutral \"Answered in\". The sign-in code is sent only to the chat that approved, never to the others. The secret scan of the site now blocks real token values instead of the key names, so the Setup pages can name the keys. A-025 was put on hold as you asked and is asked again now. A-023 (an early v0.4.1-rc.1) is no longer needed, because v0.5.0-rc.1 carries the same fixes.",
+              "zh": "被修改的副本写明结果（“已在 LINE 中批准 · 14:05”“已在 Telegram 中拒绝”），而不是中性的“已在…中回答”。登录验证码只发给批准的那个聊天，不发给其他聊天。网站的密钥扫描现在拦截真实的令牌值而不是设置项名称，这样设置页可以写出设置项名称。A-025 按你的要求暂缓过，现在重新提问。A-023（提前出 v0.4.1-rc.1）已不需要，因为 v0.5.0-rc.1 包含同样的修复。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "release",
+      "title": {
+        "en": "Release candidate v0.5.0-rc.1 (local only, not pushed)",
+        "zh": "候选版 v0.5.0-rc.1（仅本地，未推送）"
+      },
+      "component": "copybox",
+      "intro": {
+        "en": "Since v0.4.0: 109 commits; R-068 (multi-app, LINE with fakes), R-119, R-114, R-117. To try it on your beta box, push in this order, then, after the box has updated, run the rename command from the Telegram Setup page (section \"Updating from an older version\").",
+        "zh": "自 v0.4.0 起：109 个提交；R-068（多应用，LINE 为模拟环境）、R-119、R-114、R-117。要在 beta 设备上试用，请按此顺序推送；设备更新后，运行 Telegram 设置页“从旧版本更新”一节里的改名命令。"
+      },
+      "data": {
+        "items": [
+          {
+            "label": {
+              "en": "1. Push main",
+              "zh": "1. 推送 main"
+            },
+            "text": "git push origin main"
+          },
+          {
+            "label": {
+              "en": "2. Push the tag",
+              "zh": "2. 推送标签"
+            },
+            "text": "git push origin v0.5.0-rc.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你决定"
+      },
+      "component": "decisions",
+      "data": {
+        "ids": [
+          "A-026",
+          "A-025",
+          "A-024",
+          "A-023",
+          "A-014"
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "What is next",
+        "zh": "接下来"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**You:** push v0.5.0-rc.1, update a beta box, rename the Telegram key and try one new-device approval and one reset link (A-026). When your LINE and Cloudflare accounts are ready, approve A-025 and we run the LINE live checks with you.",
+            "zh": "**你：**推送 v0.5.0-rc.1，更新一台 beta 设备，改好 Telegram 的设置项，试一次新设备审批和一个重置链接（A-026）。LINE 和 Cloudflare 账号准备好后批准 A-025，我们和你一起做 LINE 实测。"
+          },
+          {
+            "en": "**Open questions on the Decisions page:** Q-R068-designer-1/2 (the LINE quota reserve and the 80 % heads-up) and the new Q-R068-designer-4/5 (the LINE follow-up after an answer elsewhere; whether reminders paused on LINE keep going on Telegram). Their defaults are in use; Q-R068-designer-3 is withdrawn.",
+            "zh": "**决定页上的未决问题：**Q-R068-designer-1/2（LINE 额度保留与 80% 提醒）和新增的 Q-R068-designer-4/5（在别处回答后 LINE 的跟进消息；LINE 暂停提醒时 Telegram 是否继续发送）。目前使用默认值；Q-R068-designer-3 已撤回。"
+          },
+          {
+            "en": "**Team:** idle. Nothing else in SPEC.md is actionable without you.",
+            "zh": "**团队：**空闲。SPEC.md 中没有其他不需要你就能推进的事项。"
+          }
+        ]
+      }
+    }
+  ]
+}

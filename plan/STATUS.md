@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-22T14:30:00Z (UTC)._
+_Last updated: 2026-12-22T18:30:00Z (UTC)._
 
 ## Overall
+2026-12-22 (session 55, end): **R-068 multi-app rework done with two fake providers** (backend cbb18c0+005f65a, UI fe59983+62bb2d9, Setup/wiki 2d6ac4d+fe59983, design 71af06b+ab3e49a, tests f1f8bc1..867d031); R-068 → blocked on A-025 (asked again). **v0.5.0-rc.1 tagged LOCALLY on 5417c3b (not pushed; owner: `git push origin main`, then `git push origin v0.5.0-rc.1`)**: 109 commits since v0.4.0; rule met by the Breaking chat-key entry. A-026 (stable v0.5.0) added; A-023 superseded. Tests on the tag: cargo 550, clippy 0, ui 594/65, e2e_ui 386/386, e2e_update 100, e2e_install 460, e2e_drive_setup 126. Wiki published 546770b. main = agent/manager = 5417c3b+.
 2026-12-22 (session 55): owner correction of A-018 (commit 9fc1b10): R-068 goes to the multi-app model. No open owner issues; release v0.4.0 run 50915018494 success; wiki already up to date. Q-R068-designer-3 withdrawn, A-025 on hold until the rework passes with two fake providers. Delegated in parallel: backend core rework, designer (Settings and Administration with several apps), frontend Setup pages + wiki. main = c49afe6 (behind agent/manager; fast-forward after verified merges).
 2026-12-22 (session 54): owner issues #149 (R-117 done) and #150 (A-018 approved → R-068 todo/doing, rewritten). v0.4.0 pushed by the owner, release run 50915018494 success (asset list not checked: gh release view refused). R-119 built, merged, to review (cargo 487→503 with LINE slice 1, ui 535, e2e_ui 266 + r119 24). R-068: design done (eed5b1c), slice 1 box-side provider merged (e28e1a5); relay Worker and Connect LINE UI running. New A-024 (Cargo.lock untracked; releases resolve crates on the day). Wiki published 951cec7. main = c49afe6.
 2026-12-21 (session 53): processed owner issues #129-#146 (11 accepted → done; R-025a dropped; A-019 approved; R-114 reopened; R-117 Open confirmation). **Stable v0.4.0 tagged LOCALLY on e20d528 (rc.4 code + version bump; not pushed: owner runs `git push origin main`, then `git push origin v0.4.0`).** R-114 real cause fixed (Google loader waits for its `callback`) and R-117 confirmation merged, both review (ui 523). Wiki/Setup facts reviewed by tester (16 findings), fixed (cc8af25), GitHub wiki published ("GitHub wiki published (e065e25, from cc8af25)"). Shared source for Setup pages + generated wiki kept. Next rc (v0.4.1-rc.1 with R-114/R-117) does not meet the 5-requirement rule; ask the owner (A-023).
@@ -23,14 +24,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 · backend-engineer · merged cbb18c0 (a96e8df; migration ..028; API in spec/admin_chat.md §20); cargo 548, clippy 0; worktree removed · gap: late tap on old LINE button gets a push, not a free reply (relay has no reply token)
-- R-068 · frontend-engineer · UI merged fe59983 (d5b2d23); ui 592/65, lint, build ok; worktree removed
-- R-068 · tester · done 867d031: e2e 386/386 (19 files; chat_apps 41 new), ui 592, cargo 548; 15 screenshots in reports/2026-12-22-1800-chat-multi-app/media; 11 visual defects, no bugs
-- R-068 · frontend-engineer · branch agent/R-068-multi-app-ui-fixes · worktree (isolation) · state: delegated round 1 (11 visual defects) · next: verify, merge, re-shoot
-- R-068 · backend-engineer · branch agent/R-068-chat-texts · worktree (isolation) · state: delegated ("Approved in X" outcome line, /help unlink, unlink text) · next: verify, merge
-- R-068 · designer · main checkout · state: delegated (mockup: code after Approve, outcome line, phone rows) · next: check commit
-- R-068 · designer · done 71af06b (design/chat-apps-spec.md, mockup redrawn, Q-R068-designer-4/5 added); not eyeballed (image reads refused) · next: tester captures the mockup when it checks the UI
-- R-068 · frontend-engineer · Setup pages + wiki merged (e7ce84e, 2d6ac4d), site deployed and live-checked 2026-12-22; worktree removed · next: publish wiki after the backend merge (error texts); UI task after backend + design
+_none_
+- Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
 - Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
@@ -98,65 +93,65 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-22T14:30:00Z",
+  "updated": "2026-12-22T18:30:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "Reworking chat to several apps at once",
-      "zh": "聊天改为多应用同时运行，改造中"
+      "en": "Multi-app chat done with fakes · v0.5.0-rc.1 tagged locally",
+      "zh": "多应用聊天（模拟环境）完成 · v0.5.0-rc.1 已本地打标签"
     }
   },
   "headline": {
-    "en": "Your correction of A-018 is in: Telegram and LINE will run side by side, every message goes to every linked chat. The team is reworking the chat core now; nothing built with fakes is thrown away.",
-    "zh": "你对 A-018 的更正已生效：Telegram 与 LINE 将同时运行，每条消息发到每个已绑定的聊天。团队正在改造聊天核心；用模拟环境做好的部分都保留。"
+    "en": "Telegram and LINE now run side by side, as you meant in A-018. Everything passes with two fake apps; v0.5.0-rc.1 is tagged locally for you to push and try (A-026). LINE waits for your accounts (A-025).",
+    "zh": "按你在 A-018 中的本意，Telegram 与 LINE 现在同时运行。两个假应用下全部测试通过；v0.5.0-rc.1 已在本地打标签，等你推送试用（A-026）。LINE 等你的账号（A-025）。"
   },
   "lede": {
-    "en": "Last tag: v0.4.0 (2026-12-21, released, run 50915018494 success); 74 commits and 3 requirements since (R-114, R-119 in review; R-117 done). Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 3 doing, 2 todo, 2 blocked, 1 dropped. Wiki: up to date. Open for you: A-024, A-023, Q-R068-designer-1/2, A-014. A-025 is on hold: please do not answer it yet.",
-    "zh": "最新标签：v0.4.0（2026-12-21，已发布，运行 50915018494 成功）；此后 74 个提交、3 项需求（R-114、R-119 待验收；R-117 完成）。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，3 项进行中，2 项待办，2 项阻塞，1 项取消。Wiki：已是最新。等你处理：A-024、A-023、Q-R068-designer-1/2、A-014。A-025 暂缓：请先不要回复。"
+    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, local only, not pushed) on 5417c3b; 109 commits and 4 requirements since v0.4.0 (R-068 blocked on A-025, R-114 and R-119 in review, R-117 done); 0 commits since the rc. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published 546770b. Open for you: A-026 (stable v0.5.0 after your test), A-025 (LINE accounts), A-024, A-023 (no longer needed), Q-R068-designer-1/2/4/5, A-014.",
+    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，仅本地，未推送），位于 5417c3b；自 v0.4.0 起 109 个提交、4 项需求（R-068 阻塞于 A-025，R-114、R-119 待验收，R-117 完成）；候选版之后 0 个提交。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 546770b。等你处理：A-026（测试后批准稳定版 v0.5.0）、A-025（LINE 账号）、A-024、A-023（已不需要）、Q-R068-designer-1/2/4/5、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Coordinating the R-068 multi-app rework",
-        "zh": "协调 R-068 多应用改造"
+        "en": "Idle · waiting for A-026, A-025",
+        "zh": "空闲 · 等待 A-026、A-025"
       },
-      "at": "2026-12-22T14:30:00Z"
+      "at": "2026-12-22T18:30:00Z"
     },
     "backend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-068: chat core for several apps at once",
-        "zh": "R-068：多应用同时运行的聊天核心"
+        "en": "Idle · multi-app chat core merged",
+        "zh": "空闲 · 多应用聊天核心已合并"
       },
-      "at": "2026-12-22T14:30:00Z"
+      "at": "2026-12-22T18:30:00Z"
     },
     "frontend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-068: Setup pages and wiki for several apps",
-        "zh": "R-068：多应用的设置页与 wiki"
+        "en": "Idle · Chat Apps screens and Setup pages merged",
+        "zh": "空闲 · 聊天应用界面与设置页已合并"
       },
-      "at": "2026-12-22T14:30:00Z"
+      "at": "2026-12-22T18:30:00Z"
     },
     "designer": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-068: Settings and Administration with several apps",
-        "zh": "R-068：多应用的设置与管理页"
+        "en": "Idle · several-apps design delivered",
+        "zh": "空闲 · 多应用设计已交付"
       },
-      "at": "2026-12-22T14:30:00Z"
+      "at": "2026-12-22T18:30:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Waiting for the rework to be merged",
-        "zh": "等待改造合并"
+        "en": "Idle · browser e2e 386/386, screens checked by eye",
+        "zh": "空闲 · 浏览器 e2e 386/386，界面已目视检查"
       },
-      "at": "2026-12-22T14:30:00Z"
+      "at": "2026-12-22T18:30:00Z"
     }
   },
   "checks": [
@@ -167,8 +162,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.4.0 released (run 50915018494, success); asset list not checked this session (command refused)",
-        "zh": "v0.4.0 已发布（运行 50915018494 成功）；本次未能检查附件列表（命令被拒绝）"
+        "en": "v0.5.0-rc.1 tagged locally on 5417c3b, not pushed; v0.4.0 released (run 50915018494 success)",
+        "zh": "v0.5.0-rc.1 已在本地打在 5417c3b，未推送；v0.4.0 已发布（运行 50915018494 成功）"
       }
     },
     {
@@ -178,8 +173,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "530 passed (416 + 89 + 18 + 7), clippy 0 warnings; relay 28/28, 2026-12-22",
-        "zh": "530 项通过（416 + 89 + 18 + 7），clippy 0 警告；中转 28/28，2026-12-22"
+        "en": "550 passed (436 + 89 + 18 + 7), clippy 0 warnings, 2026-12-22",
+        "zh": "550 项通过（436 + 89 + 18 + 7），clippy 0 警告，2026-12-22"
       }
     },
     {
@@ -189,8 +184,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "577 passed in 64 files, lint and build ok, 2026-12-22",
-        "zh": "64 个文件 577 项通过，lint 与构建成功，2026-12-22"
+        "en": "594 passed in 65 files, lint and build ok, 2026-12-22",
+        "zh": "65 个文件 594 项通过，lint 与构建成功，2026-12-22"
       }
     },
     {
@@ -200,8 +195,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-20",
-        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-20"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126 on the rc, 2026-12-22",
+        "zh": "候选版上 e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-22"
       }
     },
     {
@@ -211,8 +206,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "332 of 332 (18 files, incl. 42 LINE and 24 R-119 tests), tester 2026-12-22",
-        "zh": "332/332（18 个文件，含 42 项 LINE 与 24 项 R-119 测试），测试员 2026-12-22"
+        "en": "386 of 386 (19 files, incl. 41 new two-app tests), 2026-12-22",
+        "zh": "386/386（19 个文件，含 41 项新的双应用测试），2026-12-22"
       }
     },
     {
@@ -222,8 +217,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 75139f3 from ec5225d; up to date",
-        "zh": "已发布 75139f3（来自 ec5225d）；已是最新"
+        "en": "Published 546770b from 78510ca; up to date",
+        "zh": "已发布 546770b（来自 78510ca）；已是最新"
       }
     }
   ]
