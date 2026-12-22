@@ -1195,7 +1195,7 @@ export const en = {
   'ad.help': 'Open Setup Help',
   'ad.chat': 'Chat',
   'ad.chat_rej_t': 'The chat bot’s token was rejected',
-  'ad.chat_rej_x': 'Telegram no longer accepts the bot token, so messages are paused. Create a new token with @BotFather, put it in CHAT_BOT_TOKEN in /opt/cloud_home/.env and restart Cloud Home. The box checks again every 15 minutes and resumes by itself once the token is valid.',
+  'ad.chat_rej_x': 'Telegram no longer accepts the bot token, so messages are paused. Create a new token with @BotFather, put it in CHAT_BOT_TOKEN in /opt/cloud_home/.env and restart Cloud Home. Until then the box re-checks the current token every 15 minutes.',
   'ad.chat_help': 'Open the Telegram guide',
   'ad.chat_tmp': 'Cloud Home can’t reach Telegram right now (since {since}). It keeps retrying and recovers by itself.',
   'ad.chat_unreach': 'Chat unreachable',

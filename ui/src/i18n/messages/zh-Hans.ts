@@ -1194,7 +1194,7 @@ export const zhHans: Messages = {
   'ad.help': '打开设置帮助',
   'ad.chat': '聊天',
   'ad.chat_rej_t': '聊天机器人的令牌被拒绝',
-  'ad.chat_rej_x': 'Telegram 不再接受这个机器人令牌，消息已暂停。请用 @BotFather 创建新令牌，填入 /opt/cloud_home/.env 里的 CHAT_BOT_TOKEN，然后重启 Cloud Home。设备每 15 分钟会重新检查一次，令牌有效后会自动恢复。',
+  'ad.chat_rej_x': 'Telegram 不再接受这个机器人令牌，消息已暂停。请用 @BotFather 创建新令牌，填入 /opt/cloud_home/.env 里的 CHAT_BOT_TOKEN，然后重启 Cloud Home。在此之前，设备每 15 分钟会重新核对一次当前的令牌。',
   'ad.chat_help': '打开 Telegram 指南',
   'ad.chat_tmp': 'Cloud Home 暂时连不上 Telegram（自 {since} 起）。它会不断重试，并自行恢复。',
   'ad.chat_unreach': '聊天无法送达',
