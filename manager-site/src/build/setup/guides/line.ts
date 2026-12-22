@@ -65,9 +65,16 @@ export const LINE: Guide = {
       secret: true,
       steps: [
         {
+          title: ['A Cloudflare account, with your domain on it', '一个 Cloudflare 账号，并且域名已加进去'],
+          body: [
+            ['Cloudflare renames dashboard items from time to time, so a label here may differ a little on your screen. Cloudflare’s own page for this step is [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/); if something does not match, it is the one to check.', 'Cloudflare 会不时给后台的菜单改名，所以这里的名称在你的屏幕上可能略有不同。这一步 Cloudflare 自己的说明页是 [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)，对不上时以它为准。'],
+            ['Sign up at cloudflare.com (the free plan is enough). Then add your domain to Cloudflare (“Add a domain”) and, at the company where you bought the domain, point its nameservers to the two Cloudflare gives you. This must be finished before the custom domain step: the domain has to be an active zone on this same Cloudflare account. You can tell it is when the domain’s Overview page shows “Active”.', '在 cloudflare.com 注册账号（免费方案就够）。然后把你的域名加进 Cloudflare（“Add a domain”），再到你买域名的那家公司，把域名的 nameserver（域名服务器）改成 Cloudflare 给你的两个。这一步必须在“自定义域名”之前做完：域名必须是这同一个 Cloudflare 账号里已生效（active）的域名。域名的 Overview 页显示 “Active” 就说明好了。'],
+          ],
+        },
+        {
           title: ['Log in and create the database', '登录并创建数据库'],
           body: [
-            ['In a terminal, go to the project’s `relay/line/` folder and run these. The second command prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it).', '在终端里进入项目的 `relay/line/` 文件夹，依次运行下面的命令。第二条会打印一个 `database_id`：填进 `wrangler.toml` 里写着 `<your-d1-database-id>` 的地方（带着真实编号的文件不要分享出去）。'],
+            ['In a terminal, go to the project’s `relay/line/` folder and run these. The first one installs the tools; the second opens a browser window where you sign in to Cloudflare. The third prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it). Then run the last one, which creates the tables.', '在终端里进入项目的 `relay/line/` 文件夹，依次运行下面的命令。第一条安装工具；第二条会打开浏览器窗口，让你登录 Cloudflare。第三条会打印一个 `database_id`：填进 `wrangler.toml` 里写着 `<your-d1-database-id>` 的地方（带着真实编号的文件不要分享出去）。填好后再运行最后一条，它会建好数据表。'],
             { copy: [{ text: 'bun install' }, { text: 'bunx wrangler login' }, { text: 'bunx wrangler d1 create cloud-home-line-relay' }, { text: 'bunx wrangler d1 migrations apply cloud-home-line-relay --remote' }] },
           ],
         },
@@ -75,27 +82,46 @@ export const LINE: Guide = {
           title: ['Store the two secrets', '保存两个密钥'],
           body: [
             ['Each command asks for the value and writes it nowhere on your computer. For the first, paste the Channel secret. For the second, make a long random string (for example `openssl rand -base64 32`), paste it, and keep a copy: the box needs the same value.', '每条命令都会询问取值，并且不会写到你电脑的任何地方。第一条粘贴 Channel secret。第二条先生成一个很长的随机字符串（例如 `openssl rand -base64 32`），粘贴进去，并留一份副本：设备需要同一个值。'],
+            ['The Worker does not exist yet at this point, so wrangler may ask whether to create it. Answer yes: that is fine, the next step deploys the real code into it.', '这时 Worker 还不存在，所以 wrangler 可能会问你要不要创建。回答是（yes）就行，下一步会把真正的程序部署进去。'],
             { copy: [{ text: 'bunx wrangler secret put LINE_CHANNEL_SECRET' }, { text: 'bunx wrangler secret put BOX_KEY' }] },
           ],
         },
         {
-          title: ['Deploy and give it your domain', '部署并绑定你的域名'],
+          title: ['Deploy', '部署'],
           body: [
-            ['Run the deploy. Then in the Cloudflare dashboard open Workers & Pages, this Worker, Settings, Domains & Routes, and add the custom domain `line.<your-domain>` (the domain must be on your Cloudflare account).', '运行部署。然后在 Cloudflare 后台打开 Workers & Pages，选这个 Worker，进 Settings、Domains & Routes，添加自定义域名 `line.<your-domain>`（这个域名必须在你的 Cloudflare 账号里）。'],
+            ['Run the deploy. When it finishes, the Worker `cloud-home-line-relay` exists in your Cloudflare account. It does not have your own address yet: the next steps give it one.', '运行部署。完成后，你的 Cloudflare 账号里就有了名为 `cloud-home-line-relay` 的 Worker。它还没有你自己的网址，后面几步会给它一个。'],
+            { copy: [{ text: 'bun run deploy' }] },
+          ],
+        },
+        {
+          title: ['Find the Worker in the dashboard', '在后台找到这个 Worker'],
+          body: [
+            ['Open the Cloudflare dashboard (dash.cloudflare.com). Workers & Pages is on the account level, not inside a domain. If you are on a domain’s page, go back to the account home first (click the Cloudflare logo or your account name at the top left). Then, in the left sidebar, open **Workers & Pages** (newer dashboards label it **Compute (Workers)**). The list shows `cloud-home-line-relay`; it only appears there after the first `bun run deploy`.', '打开 Cloudflare 后台（dash.cloudflare.com）。Workers & Pages 在“账号”这一层，不在某个域名里面。如果你正停在某个域名的页面，先回到账号首页（点左上角的 Cloudflare 图标或你的账号名）。然后在左侧栏打开 **Workers & Pages**（较新的后台叫 **Compute (Workers)**）。列表里会有 `cloud-home-line-relay`；第一次 `bun run deploy` 之后它才会出现在这里。'],
+            ['You are on: account home → Workers & Pages. Do not use “Workers Routes” inside the domain for this guide. That page is for Routes, which need a DNS record you add yourself; we use a Custom Domain instead, where Cloudflare does that for you.', '你现在在：账号首页 → Workers & Pages。本指南不要用域名里面的 “Workers Routes”。那一页是给 Routes（路由）用的，需要你自己加 DNS 记录；我们改用“自定义域名”（Custom Domain），这些由 Cloudflare 替你完成。'],
+          ],
+        },
+        {
+          title: ['Give it your domain (Custom Domain)', '绑定你的域名（Custom Domain）'],
+          body: [
+            ['Way A, in the dashboard. You are on: account home → Workers & Pages → `cloud-home-line-relay`. Open **Settings**, then **Domains & Routes**, press **Add**, choose **Custom domain**, type `line.<your-domain>` and press **Add domain**. Cloudflare creates the DNS record and the HTTPS certificate by itself: do not add a DNS record by hand.', '方式 A，在后台操作。你现在在：账号首页 → Workers & Pages → `cloud-home-line-relay`。打开 **Settings**，再进 **Domains & Routes**，点 **Add**，选 **Custom domain**，输入 `line.<your-domain>`，点 **Add domain**。DNS 记录和 HTTPS 证书都由 Cloudflare 自己创建：不要手动加 DNS 记录。'],
+            ['Two things must be true. The domain is an active zone on this same Cloudflare account (the first step). And the name `line` has no record of its own yet: a Custom Domain cannot be created on a hostname that already has a CNAME record. If `line` already has one, for example from an earlier try with Workers Routes, delete it first: open the domain, then DNS → Records, and delete the `line` record.', '有两个前提。域名是这同一个 Cloudflare 账号里已生效的域名（第一步）。并且 `line` 这个名字下还没有记录：已经有 CNAME 记录的主机名，不能创建自定义域名。如果 `line` 下已经有一条，比如之前用 Workers Routes 试过留下的，请先删掉：打开这个域名，进 DNS → Records，删除 `line` 那条记录。'],
+            ['Way B, without the dashboard. In `relay/line/wrangler.toml`, remove the `#` in front of the `routes` line and put your real domain in it, then deploy again. Wrangler creates the Custom Domain, the DNS record and the certificate. Do not commit or share this edit (your `database_id` in the same file is also only for your computer). After the deploy has worked, you can undo both edits with `git checkout relay/line/wrangler.toml`; the custom domain stays.', '方式 B，不用后台。在 `relay/line/wrangler.toml` 里，去掉 `routes` 那一行前面的 `#`，并填上你真实的域名，然后再部署一次。Wrangler 会创建自定义域名、DNS 记录和证书。这处改动不要提交，也不要分享（同一个文件里的 `database_id` 同样只属于你的电脑）。部署成功之后，可以用 `git checkout relay/line/wrangler.toml` 撤销这两处改动；自定义域名会保留。'],
+            { code: ['routes = [{ pattern = "line.<your-domain>", custom_domain = true }]'] },
             { copy: [{ text: 'bun run deploy' }] },
           ],
         },
         {
           title: ['Tell LINE where the relay is', '告诉 LINE 中转服务在哪'],
           body: [
-            ['In the LINE Developers console, Messaging API tab: set the Webhook URL to the line below, switch “Use webhook” on, and press Verify. It should report success.', '在 LINE Developers 控制台的 Messaging API 页：把 Webhook URL 设成下面这一行，打开 “Use webhook”，再点 Verify，应当提示成功。'],
+            ['In the LINE Developers console, Messaging API tab: set the Webhook URL to the line below, switch “Use webhook” on, and press Verify. It should report success. If Verify fails right after adding the custom domain, wait a few minutes for the certificate and try again.', '在 LINE Developers 控制台的 Messaging API 页：把 Webhook URL 设成下面这一行，打开 “Use webhook”，再点 Verify，应当提示成功。如果刚添加完自定义域名就失败，等几分钟让证书生效，再试一次。'],
             { code: ['https://line.<your-domain>/webhook'] },
           ],
         },
         {
-          title: ['Check the box key', '检查设备密钥'],
+          title: ['Check the address and the box key', '检查网址和设备密钥'],
           body: [
-            ['From your computer, ask the relay for messages with the box key. A working relay prints `{"cursor":"0","events":[]}`; a wrong key prints a 401.', '在你的电脑上，用设备密钥向中转服务取消息。正常时会打印 `{"cursor":"0","events":[]}`；密钥不对会返回 401。'],
+            ['First look in the Cloudflare dashboard: open the domain, then DNS → Records. A `line` record that you did not add should now be there (its type is Worker or something similar; the label may differ). The certificate can take a few minutes to become ready.', '先看 Cloudflare 后台：打开这个域名，进 DNS → Records。应当出现一条不是你自己加的 `line` 记录（类型是 Worker 或类似的；名称可能不同）。证书可能要几分钟才会准备好。'],
+            ['Then, from your computer, ask the relay for messages with the box key. A working relay prints `{"cursor":"0","events":[]}`; a wrong key prints a 401.', '然后在你的电脑上，用设备密钥向中转服务取消息。正常时会打印 `{"cursor":"0","events":[]}`；密钥不对会返回 401。'],
             { code: ["curl -H 'Authorization: Bearer <your-box-key>' 'https://line.<your-domain>/updates?timeout=0'"] },
           ],
         },
@@ -176,6 +202,14 @@ export const LINE: Guide = {
       id: 'fails',
       title: ['If it fails', '失败了怎么办'],
       faq: [
+        [
+          ['I only see “Workers Routes”, not Workers & Pages', '我只看到 “Workers Routes”，找不到 Workers & Pages'],
+          ['You are inside the domain. Workers Routes is the domain’s page for Routes, which is not what this guide uses. Go back to the account home (the Cloudflare logo or your account name at the top left) and open Workers & Pages (or Compute (Workers)) in the left sidebar. If `cloud-home-line-relay` is not in the list, the first `bun run deploy` has not run yet.', '你正停在域名里面。Workers Routes 是域名页面里给 Routes 用的，本指南不用它。回到账号首页（左上角的 Cloudflare 图标或你的账号名），在左侧栏打开 Workers & Pages（或 Compute (Workers)）。如果列表里没有 `cloud-home-line-relay`，说明第一次 `bun run deploy` 还没运行。'],
+        ],
+        [
+          ['Custom domain refuses: a DNS record already exists', '添加自定义域名被拒绝：已经存在 DNS 记录'],
+          ['A Custom Domain cannot be created on a name that already has a CNAME record, for example one left from an earlier try with Workers Routes. Open the domain, DNS → Records, delete the `line` record, and add the custom domain again. Also check that the domain is on this same Cloudflare account and its Overview shows “Active”.', '已经有 CNAME 记录的名字，不能创建自定义域名，比如之前用 Workers Routes 试过留下的那条。打开这个域名，进 DNS → Records，删除 `line` 那条记录，再重新添加自定义域名。还要确认域名就在这同一个 Cloudflare 账号里，并且 Overview 显示 “Active”。'],
+        ],
         [['The box refuses to start', '设备启动失败'], ['LINE needs all three settings, `CHAT_LINE_CHANNEL_ACCESS_TOKEN`, `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY`. If only some of them are set, the box stops at startup on purpose and the log names the missing ones. Check that all three lines are in `/opt/cloud_home/.env`, with no spaces around the equals sign, or take all three out to leave LINE off, and restart. If you set LINE up with an older version, the old `CHAT_BOT_TOKEN` and `CHAT_PROVIDER` lines are ignored now: do the rename in “Updating from an older version” above.', 'LINE 需要三项设置齐全：`CHAT_LINE_CHANNEL_ACCESS_TOKEN`、`CHAT_LINE_RELAY_URL` 和 `CHAT_LINE_RELAY_KEY`。只设了其中一部分时，设备会故意在启动时停下，日志里会说出缺哪几项。检查三行都在 `/opt/cloud_home/.env` 里、等号两边没有空格；或者三行都去掉，让 LINE 保持关闭；然后重启。如果你是用旧版本设置的 LINE，旧的 `CHAT_BOT_TOKEN` 和 `CHAT_PROVIDER` 两行现在会被忽略：请按上面“从旧版本更新”改名。']],
         [['LINE’s Verify fails, or the curl check prints 401', 'LINE 的 Verify 失败，或 curl 检查返回 401'], ['Verify fails when the Channel secret stored in the relay is wrong or the webhook URL is mistyped: store the secret again with `bunx wrangler secret put LINE_CHANNEL_SECRET` and deploy again. A 401 from curl means the key you sent is not the `BOX_KEY` stored in the relay.', '中转服务里保存的 Channel secret 不对，或者 webhook 地址写错，Verify 就会失败：用 `bunx wrangler secret put LINE_CHANNEL_SECRET` 重新保存，再部署一次。curl 返回 401 说明你发的密钥和中转服务里保存的 `BOX_KEY` 不一致。']],
         [['`/pair` gets no answer', '`/pair` 没有反应'], ['Strangers and wrong codes get silence on purpose. Ask for a fresh code (10 minutes, once) and send it in the one-to-one chat, not in a group. Check that “Use webhook” is on and that auto-reply is off. Repeated wrong codes are rate limited, so wait a few minutes.', '陌生人和错误的码是故意不回应的。重新申请一个码（10 分钟、只能用一次），并在一对一聊天里发送，不要在群里。检查 “Use webhook” 已打开、自动回复已关闭。连续输错会被限速，请等几分钟。']],
