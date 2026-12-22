@@ -64,6 +64,14 @@ curl -X DELETE http://127.0.0.1:8080/api/v1/admin/chat/admins/<id> -H "X-Admin-P
 
 If the token leaks or you want a new one: in @BotFather send `/revoke` for the bot, put the new token in `CHAT_BOT_TOKEN`, restart. Paired administrators stay paired.
 
+## When messages stop arriving
+
+- **The token was rejected** (revoked or mistyped): the box pauses the chat quietly, the Administration page says so, and the log notes that Telegram rejected the bot token. Get a new token from @BotFather (`/revoke`), put it in `CHAT_BOT_TOKEN` in `/opt/cloud_home/.env` and restart. The box re-checks every 15 minutes, so it also resumes by itself once the token is valid. Nobody is unlinked.
+- **Telegram cannot be reached** (no internet, an outage): the Administration page says so; the box retries with backoff and recovers by itself.
+- **One person's chat is unreachable** (they blocked or deleted the bot): nothing is sent to them, and they are marked "Chat unreachable" in the Administration page and (for themselves) in Settings. They open the bot and press Start (or send any message) and it clears by itself. The link is not removed and *Approve new devices* stays on, so new-device sign-ins still wait for approval.
+
+Step by step: [Setup Telegram](Setup-Telegram).
+
 ## Sign-in methods
 
 When a sign-in method (for example Google) is added to your account, the bot tells your chat with a **Not me, remove it** button: it removes that method and signs out the session that added it. Removing a method yourself is approved in the same chat (**Approve** within 5 minutes); an account without a linked chat must have signed in again within the last 10 minutes. The last remaining way to sign in can never be removed. If an administrator disconnects your chat, you are told at your next sign-in and *Approve new devices* turns off.

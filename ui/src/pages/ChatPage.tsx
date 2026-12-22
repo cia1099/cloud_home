@@ -206,6 +206,12 @@ function Linked({ status, onDisconnected, onError }: { status: ChatStatus; onDis
           </span>
         </div>
       </section>
+      {status.unreachable && (
+        <p className="chat-note" role="alert">
+          <Icon name="alert" size={18} />
+          <span>{t('chat.unreachable')}</span>
+        </p>
+      )}
       <p className="hint">{t('chat.masked_note')}</p>
       <ul className="chat-benefits">
         {(['chat.benefit1', 'chat.benefit2', 'chat.benefit3'] as const).map((key) => (

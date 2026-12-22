@@ -130,6 +130,20 @@ export const TELEGRAM: Guide = {
         [['`/pair` gets no answer', '`/pair` 没有反应'], ['Strangers and wrong codes get silence on purpose. Ask for a fresh code (they expire after 10 minutes and work once) and send it in a private chat with the bot, not in a group. Repeated wrong codes are rate limited, so wait a few minutes after several tries.', '陌生人和错误的码是故意不回应的。重新申请一个码（10 分钟过期、只能用一次），并在和机器人的私聊里发送，不要在群里。连续输错会被限速，试了几次之后请等几分钟。']],
         [['The pairing request is refused', '申请配对码被拒绝'], ['Administrator calls answer only on the box itself or on the home network, and only with the right admin password. If `ADMIN_PASSWORD` is not set on the box they answer 404 as if they did not exist. Behind a reverse proxy the box sees the proxy, which is what `TRUST_PROXY_HEADERS` is for (see [Configuration](wiki:Configuration)).', '管理员接口只在设备本机或家庭网络里应答，而且必须是正确的管理员口令。如果设备上没有设置 `ADMIN_PASSWORD`，它们会回答 404，就像不存在一样。放在反向代理后面时，设备看到的是代理的地址，`TRUST_PROXY_HEADERS` 就是为此而设（见 [Configuration](wiki:Configuration)）。']],
         [['No message arrives for a new sign-up', '新注册没有收到消息'], ['Messages are queued and retried, so a short outage loses nothing. If it stays quiet, check that the box can reach the internet, that the token is the current one (a revoked token stops working), and that you are paired.', '消息会排队并重试，短暂的故障不会丢失。如果一直没有，检查设备能否上网、令牌是否是现行的（已撤销的令牌会失效），以及你是否已配对。']],
+        [
+          ['The token was rejected', '令牌被拒绝了'],
+          [
+            'Telegram refuses a token that was revoked (for example with `/revoke`) or mistyped. The box then pauses the chat quietly: the Administration page shows “The chat bot’s token was rejected”, and the log says Telegram rejected the bot token. Nothing else breaks and nobody is unlinked. Send `/revoke` to @BotFather, pick your bot and copy the new token. Put it in `CHAT_BOT_TOKEN` in `/opt/cloud_home/.env` and restart Cloud Home. Even without a restart the box checks again every 15 minutes, so it also resumes by itself once a valid token is in place.',
+            'Telegram 会拒绝已撤销（例如用 `/revoke`）或写错的令牌。设备随后会安静地暂停聊天：管理页面显示“聊天机器人的令牌被拒绝”，日志里写着 Telegram 拒绝了机器人令牌。其他功能不受影响，也没有人被取消关联。向 @BotFather 发送 `/revoke`，选你的机器人，复制新令牌，填入 `/opt/cloud_home/.env` 里的 `CHAT_BOT_TOKEN`，然后重启 Cloud Home。即使不重启，设备也会每 15 分钟重新检查一次，所以令牌有效后它会自行恢复。',
+          ],
+        ],
+        [
+          ['A person’s chat is unreachable', '某个人的聊天无法送达'],
+          [
+            'If someone blocked or deleted the bot, Telegram refuses to deliver to them. The box stops sending to that person only and marks them “Chat unreachable” on the Administration page (in the paired admins and in the member list). Ask them to open the bot in Telegram and press Start (or send it any message): the mark clears by itself. Nothing is unlinked, and Approve New Devices stays on, so a new-device sign-in still waits for approval.',
+            '如果有人屏蔽或删除了机器人，Telegram 就不会向他投递消息。设备只会停止向这个人发送，并在管理页面（已配对的管理员和成员列表里）标出“聊天无法送达”。请他在 Telegram 里打开机器人并点“开始”（或随便发一条消息），标记会自行消失。没有任何关联被删除，“批准新设备”也保持开启，所以新设备登录仍要等待批准。',
+          ],
+        ],
       ],
     },
   ],

@@ -89,6 +89,12 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
               {t('ad.rejected')}
             </span>
           )}
+          {account.chat_unreachable && !deleted && (
+            <span className="chip warn">
+              <Icon name="alert" size={12} />
+              {t('ad.chat_unreach')}
+            </span>
+          )}
           {deleted && (
             <span className="chip">
               <Icon name="trash" size={12} />
@@ -97,6 +103,7 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
           )}
         </div>
         <div className="sub">{sub}</div>
+        {account.chat_unreachable && !deleted && <div className="sub">{t('ad.chat_unreach_x')}</div>}
       </div>
       {showBar && (
         <div className="au-mb">

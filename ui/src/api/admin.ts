@@ -16,6 +16,8 @@ export interface AdminAccount {
   approval_decided_at: string | null
   /** The account has a connected chat. */
   chat_linked: boolean
+  /** The box cannot message this person's chat (they blocked or deleted the bot) until they press Start again. */
+  chat_unreachable: boolean
   /** Bytes of files in use (0 for a deleted account: everything is in the Trash). */
   bytes_files: number
   bytes_trash: number
@@ -94,3 +96,25 @@ export const fetchRegistration = (password: string, signal?: AbortSignal) =>
 
 export const setRegistration = (password: string, mode: RegistrationMode) =>
   api<{ mode: RegistrationMode }>('/admin/registration', { method: 'PUT', adminPassword: password, body: { mode } }).then((data) => data.mode)
+
+export interface AdminChatPaired {
+  id: string
+  label: string
+  paired_at: string
+  /** The box cannot message this admin until they open the bot and press Start. */
+  unreachable: boolean
+}
+
+/** `off`: no chat provider; `credentials_rejected`: Telegram refused the bot token; `temporary_failure`: Telegram is unreachable for now. */
+export type AdminChatState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
+
+export interface AdminChat {
+  provider: string
+  connected: boolean
+  state: AdminChatState
+  /** Since when the state holds (RFC3339), null while `ok` or `off`. */
+  state_since: string | null
+  admins: AdminChatPaired[]
+}
+
+export const fetchAdminChat = (password: string, signal?: AbortSignal) => api<AdminChat>('/admin/chat', { adminPassword: password, signal })

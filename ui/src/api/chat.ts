@@ -7,6 +7,8 @@ export interface ChatStatus {
   /** The display name of the linked chat, masked by the server. */
   chat_name: string | null
   linked_at: string | null
+  /** The box cannot message this chat (the bot was blocked or deleted) until the person presses Start in the bot. */
+  unreachable: boolean
 }
 
 export interface ChatLink {
