@@ -53,6 +53,18 @@ export function formatDate(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium', timeStyle: 'short' }).format(time)
 }
 
+/** The calendar date of a timestamp, without the time ("Dec 8, 2026"). */
+export function formatDateOnly(locale: Locale, iso: string): string {
+  const time = Date.parse(iso)
+  if (Number.isNaN(time)) return ''
+  return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium' }).format(time)
+}
+
+/** Sentences set one after another: a space between them, none in Chinese, which has no word spaces. */
+export function joinSentences(locale: Locale, parts: readonly string[]): string {
+  return parts.filter(Boolean).join(locale === 'en' ? ' ' : '')
+}
+
 /** A calendar day given as `YYYY-MM-DD` ("Jan 1, 2027"), shown as that day in every time zone. */
 export function formatDay(locale: Locale, day: string): string {
   const [year, month, date] = day.split('-').map(Number)

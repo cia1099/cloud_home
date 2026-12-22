@@ -10,6 +10,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { StateView } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import type { MessageKey } from '../i18n/messages/en'
+import { formatDateOnly, joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
 import { ApproveSwitch } from '../settings/ApproveSwitch'
@@ -71,8 +72,7 @@ export function ChatAppsPage() {
             <p className="callout warn" role="status">
               <Icon name="alert" size={18} />
               <span>
-                <b>{t('ap.unr_t')}</b> {t('ap.unr_x')}
-                {approvalOn && ` ${t('ap.unr_x2')}`}
+                <b>{t('ap.unr_t')}</b> {joinSentences(locale, [t('ap.unr_x'), approvalOn ? t('ap.unr_x2') : ''])}
               </span>
             </p>
           )}
@@ -93,7 +93,10 @@ export function ChatAppsPage() {
       {unlinking && (
         <ConfirmDialog
           title={t('ap.unl_t', { app: appName(unlinking) })}
-          text={`${others(unlinking).length > 0 ? t('ap.unl_more', { app: appName(unlinking), others: new Intl.ListFormat(locale, { type: 'conjunction' }).format(others(unlinking)) }) : t('ap.unl_last')} ${t(unlinking === 'line' ? 'ap.unl_n.line' : 'ap.unl_n.tg')}`}
+          text={[
+            others(unlinking).length > 0 ? t('ap.unl_more', { app: appName(unlinking), others: new Intl.ListFormat(locale, { type: 'conjunction' }).format(others(unlinking)) }) : t('ap.unl_last'),
+            t(unlinking === 'line' ? 'ap.unl_n.line' : 'ap.unl_n.tg'),
+          ]}
           confirmLabel={t('ap.unlink')}
           onConfirm={() =>
             unlinkChat(unlinking).then(
@@ -110,7 +113,7 @@ export function ChatAppsPage() {
 
 /** One chat app: its tile, name, state chip, what is known about the link, and the one action (Connect or Unlink). */
 function AppCard({ status, online, onUnlink }: { status: ChatAppStatus; online: boolean; onUnlink: () => void }) {
-  const { t, date } = useI18n()
+  const { t, locale } = useI18n()
   const name = appName(status.app)
   const line = status.app === 'line'
   const paused = status.enabled && status.state === 'credentials_rejected'
@@ -118,7 +121,7 @@ function AppCard({ status, online, onUnlink }: { status: ChatAppStatus; online: 
   const bot = status.bot_username ? (line && status.agent_name ? `${status.agent_name} (@${status.bot_username})` : `@${status.bot_username}`) : null
   const id = `chat-app-${status.app}`
   const sub = status.linked
-    ? t('ap.sub_on', { name: status.chat_name ?? '', date: status.linked_at ? date(status.linked_at) : '' })
+    ? t('ap.sub_on', { name: status.chat_name ?? '', date: status.linked_at ? formatDateOnly(locale, status.linked_at) : '' })
     : status.bot_username
       ? t(line ? 'ad.chat_agent_line' : 'ad.chat_agent_tg', { id: `@${status.bot_username}` })
       : null
@@ -139,52 +142,42 @@ function AppCard({ status, online, onUnlink }: { status: ChatAppStatus; online: 
         ? t(line ? 'ap.unr_x.line' : 'ap.unr_x.tg')
         : null
 
+  const verb = !(status.linked || status.enabled) ? null : status.linked ? (
+    <button type="button" className="btn dng-tint" disabled={!online} aria-label={`${t('ap.unlink')}: ${name}`} onClick={onUnlink}>
+      {t('ap.unlink')}
+    </button>
+  ) : online ? (
+    <Link className="btn primary" aria-label={`${t('ap.connect')}: ${name}`} to={`/settings/chat/${status.app}`}>
+      {t('ap.connect')}
+    </Link>
+  ) : (
+    <button type="button" className="btn primary" disabled aria-label={`${t('ap.connect')}: ${name}`}>
+      {t('ap.connect')}
+    </button>
+  )
+
   return (
     <section className="cell-list chat-app" aria-labelledby={id}>
       <div className="cell chat-linked">
         <span className="mark acc" aria-hidden="true">
-          <Icon name="chat" size={26} />
+          <Icon name="chat" size={22} />
         </span>
         <div className="chat-who">
           <h2 id={id} className="lbl">
             {name}
           </h2>
           {sub && <span className="hint">{sub}</span>}
+          {status.linked && bot && <span className="hint">{t(line ? 'chat.line_with' : 'chat.tg_with', { bot })}</span>}
         </div>
-        <span className={chip.cls}>
-          <Icon name={chip.icon} size={13} />
-          {t(chip.key)}
-        </span>
+        <div className="chat-act">
+          <span className={chip.cls}>
+            <Icon name={chip.icon} size={13} />
+            {t(chip.key)}
+          </span>
+          {verb}
+        </div>
       </div>
-      {status.linked && bot && (
-        <div className="cell chat-app-line">
-          <span className="hint">{t(line ? 'chat.line_with' : 'chat.tg_with', { bot })}</span>
-        </div>
-      )}
-      {note && (
-        <div className="cell chat-app-line">
-          <span className="hint">{note}</span>
-        </div>
-      )}
-      {(status.linked || status.enabled) && (
-        <div className="cell chat-app-act">
-          {status.linked ? (
-            <button type="button" className="btn dng-tint" disabled={!online} aria-label={`${t('ap.unlink')}: ${name}`} onClick={onUnlink}>
-              {t('ap.unlink')}
-            </button>
-          ) : (
-            online ? (
-              <Link className="btn primary" aria-label={`${t('ap.connect')}: ${name}`} to={`/settings/chat/${status.app}`}>
-                {t('ap.connect')}
-              </Link>
-            ) : (
-              <button type="button" className="btn primary" disabled aria-label={`${t('ap.connect')}: ${name}`}>
-                {t('ap.connect')}
-              </button>
-            )
-          )}
-        </div>
-      )}
+      {note && <p className="chat-app-note hint">{note}</p>}
     </section>
   )
 }

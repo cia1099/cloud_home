@@ -5,6 +5,7 @@ import { checkForUpdate, fetchUpdateStatus, installUpdate } from '../api/update'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { LoadError } from '../components/StateView'
+import { joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
@@ -64,7 +65,7 @@ function Skeleton() {
 
 /** System Update (R-111): version, what is available, Check and Install for every member; the settings are read-only until the administrator password is entered. */
 export function SystemUpdatePage() {
-  const { t, date } = useI18n()
+  const { t, date, locale } = useI18n()
   const toast = useToast()
   const online = useOnline()
   const { status, error, refresh, setStatus } = useUpdateStatus()
@@ -305,13 +306,7 @@ export function SystemUpdatePage() {
       )}
       {status.enabled && <UpdateSettingsGroup settings={status.settings} onSaved={setStatus} />}
       <p className="au-fine">
-        {t('up.covers')}
-        {status.last_installed_at && (
-          <>
-            {' '}
-            {installerText(t, status.last_installed_by, { member: 'up.last', chat: 'up.last_chat', auto: 'up.last_auto' }, { date: date(status.last_installed_at) })}
-          </>
-        )}
+        {joinSentences(locale, [t('up.covers'), status.last_installed_at ? installerText(t, status.last_installed_by, { member: 'up.last', chat: 'up.last_chat', auto: 'up.last_auto' }, { date: date(status.last_installed_at) }) : ''])}
       </p>
 
       {confirm === 'install' && available && <InstallDialog version={available.version} onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); install(null) }} busy={installing} />}

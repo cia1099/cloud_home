@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogs, detectLocale, formatBytes, formatDate, LOCALES, pluralKey, translate } from './locale'
+import { catalogs, detectLocale, formatBytes, formatDate, formatDateOnly, joinSentences, LOCALES, pluralKey, translate } from './locale'
 import { en } from './messages/en'
 
 describe('catalogs', () => {
@@ -69,5 +69,16 @@ describe('formatBytes', () => {
     expect(formatBytes('en', 1_500_000)).toBe('1.5 MB')
     expect(formatBytes('en', 3_600_000_000)).toBe('3.6 GB')
     expect(formatBytes('zh-Hans', 2_000_000_000)).toMatch(/^2\s?GB$/)
+  })
+})
+
+describe('joinSentences and formatDateOnly', () => {
+  it('puts a space between sentences in English and none in Chinese', () => {
+    expect(joinSentences('en', ['One.', 'Two.', ''])).toBe('One. Two.')
+    expect(joinSentences('zh-Hans', ['一。', '二。'])).toBe('一。二。')
+    expect(joinSentences('zh-Hant', ['一。', '二。'])).toBe('一。二。')
+  })
+  it('leaves the time out', () => {
+    expect(formatDateOnly('en', '2026-12-08T18:00:00Z')).toMatch(/^Dec (8|9), 2026$/)
   })
 })
