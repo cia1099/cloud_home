@@ -37,8 +37,9 @@ fn mask_name(name: &str) -> String {
 impl ChatService {
     /// `GET /me/chat`。
     pub async fn member_status(&self, user_id: &str) -> AppResult<MemberChatStatus> {
-        let link: Option<(String, String)> = sqlx::query_as(
-            "SELECT label, linked_at FROM member_chat_links WHERE user_id = ? AND provider = ?",
+        let link: Option<(String, String, bool)> = sqlx::query_as(
+            "SELECT label, linked_at, unreachable_at IS NOT NULL FROM member_chat_links \
+             WHERE user_id = ? AND provider = ?",
         )
         .bind(user_id)
         .bind(self.inner.kind.as_str())
@@ -47,8 +48,9 @@ impl ChatService {
         Ok(MemberChatStatus {
             configured: self.is_enabled(),
             linked: link.is_some(),
-            chat_name: link.as_ref().map(|(label, _)| mask_name(label)),
-            linked_at: link.map(|(_, at)| at),
+            chat_name: link.as_ref().map(|(label, _, _)| mask_name(label)),
+            unreachable: link.as_ref().is_some_and(|(_, _, u)| *u),
+            linked_at: link.map(|(_, at, _)| at),
         })
     }
 
@@ -68,6 +70,7 @@ impl ChatService {
         }
         let bot_username = provider.bot_username().await.map_err(|e| {
             tracing::warn!(error = %e, "{}", crate::log_text!(ChatPollFailed));
+            self.note_credentials_rejected(&e);
             AppError::CodedConflict("CHAT_UNAVAILABLE", "暂时无法连接聊天服务".into())
         })?;
 
@@ -171,14 +174,15 @@ impl ChatService {
         Ok(())
     }
 
-    /// 哪些账户当前绑定着聊天（管理页账户列表用）。
-    pub async fn linked_user_ids(&self) -> AppResult<std::collections::HashSet<String>> {
-        let rows: Vec<(String,)> =
-            sqlx::query_as("SELECT user_id FROM member_chat_links WHERE provider = ?")
-                .bind(self.inner.kind.as_str())
-                .fetch_all(&self.inner.db)
-                .await?;
-        Ok(rows.into_iter().map(|(id,)| id).collect())
+    /// 当前绑定着聊天的账户 → 该聊天是否被标记为不可达（管理页账户列表用）。
+    pub async fn chat_links(&self) -> AppResult<std::collections::HashMap<String, bool>> {
+        let rows: Vec<(String, bool)> = sqlx::query_as(
+            "SELECT user_id, unreachable_at IS NOT NULL FROM member_chat_links WHERE provider = ?",
+        )
+        .bind(self.inner.kind.as_str())
+        .fetch_all(&self.inner.db)
+        .await?;
+        Ok(rows.into_iter().collect())
     }
 
     /// 私聊里的 `/start <code>`：绑定成功或被拒都给一句简短回复；被限流时保持沉默。

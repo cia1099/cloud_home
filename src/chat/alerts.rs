@@ -223,9 +223,9 @@ impl ChatService {
 
     /// 直接发给每位管理员；`install_version` 有值时附「立即安装」按钮。失败只记日志。
     async fn broadcast(&self, text: String, install_version: Option<&str>) {
-        let Some(provider) = &self.inner.provider else {
+        if !self.is_enabled() {
             return;
-        };
+        }
         for admin in self.alert_recipients().await {
             let mut msg = Message::text(text.clone());
             if let Some(version) = install_version {
@@ -239,7 +239,7 @@ impl ChatService {
                     }
                 }
             }
-            if let Err(e) = provider.send(&admin.chat_id, &msg).await {
+            if let Err(e) = self.provider_send(&admin.chat_id, &msg).await {
                 tracing::warn!(error = %e, "{}", crate::log_text!(ChatAlertSendFailed));
             }
         }

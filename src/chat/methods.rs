@@ -466,9 +466,9 @@ impl ChatService {
         actions: &[(&str, String)],
         ttl: Duration,
     ) -> AppResult<bool> {
-        let Some(provider) = &self.inner.provider else {
+        if !self.is_enabled() {
             return Ok(false);
-        };
+        }
         let db = &self.inner.db;
         let expires_at = (Utc::now() + ttl).to_rfc3339();
         let mut buttons = Vec::new();
@@ -489,7 +489,7 @@ impl ChatService {
                 token,
             });
         }
-        match provider.send(chat_id, &Message { text, buttons }).await {
+        match self.provider_send(chat_id, &Message { text, buttons }).await {
             Ok(sent) => {
                 sqlx::query("UPDATE method_changes SET alert_chat = ?, alert_msg = ? WHERE id = ?")
                     .bind(&sent.chat)

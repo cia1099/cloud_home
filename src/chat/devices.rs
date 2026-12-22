@@ -513,9 +513,9 @@ impl ChatService {
         actions: &[(&str, String)],
         ttl_minutes: i64,
     ) -> AppResult<bool> {
-        let Some(provider) = &self.inner.provider else {
+        if !self.is_enabled() {
             return Ok(false);
-        };
+        }
         let db = &self.inner.db;
         sqlx::query("DELETE FROM session_chat_tokens WHERE session_id = ? AND used_at IS NULL")
             .bind(session_id)
@@ -540,7 +540,7 @@ impl ChatService {
                 token,
             });
         }
-        match provider.send(chat_id, &Message { text, buttons }).await {
+        match self.provider_send(chat_id, &Message { text, buttons }).await {
             Ok(sent) => {
                 sqlx::query(
                     "UPDATE sessions SET alert_chat = ?, alert_msg = ?, alert_sent_at = ? WHERE id = ?",
@@ -570,10 +570,7 @@ impl ChatService {
         text: String,
         buttons: Vec<Button>,
     ) {
-        let Some(provider) = &self.inner.provider else {
-            return;
-        };
-        if let Err(e) = provider.edit(target, &Message { text, buttons }).await {
+        if let Err(e) = self.provider_edit(target, &Message { text, buttons }).await {
             tracing::warn!(error = %e, "{}", crate::log_text!(ChatEditFailed));
         }
     }

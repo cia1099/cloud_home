@@ -20,12 +20,16 @@ mod alerts;
 mod devices;
 mod dispatch;
 #[cfg(test)]
+mod error_tests;
+#[cfg(test)]
 mod flow_tests;
+mod health;
 mod member_link;
 mod methods;
 mod outbox;
 mod pairing;
 pub mod provider;
+mod recipients;
 pub mod reset;
 pub mod telegram;
 mod text;
@@ -44,7 +48,7 @@ use crate::db::Db;
 use crate::drive::DriveManager;
 use crate::error::AppResult;
 use crate::events::ChangeNotifier;
-use crate::models::chat::{ChatAdminItem, ChatStatusResponse};
+use crate::models::chat::{ChatAdminItem, ChatState, ChatStatusResponse};
 pub use devices::ApprovalState;
 use provider::ChatProvider;
 use text::Texts;
@@ -55,8 +59,6 @@ const TOKEN_TTL_HOURS: i64 = 24;
 const OUTBOX_TICK: Duration = Duration::from_secs(15);
 /// 找回密码与新设备消息限流的窗口。
 const RESET_WINDOW: Duration = Duration::from_secs(15 * 60);
-/// 拉取更新失败后的等待。
-const POLL_RETRY: Duration = Duration::from_secs(5);
 
 /// 聊天指令执行运维操作所需的依赖（与 `/admin/*` 端点用的是同一批）。
 #[derive(Clone)]
@@ -89,6 +91,8 @@ struct Inner {
     alert_state: Mutex<alerts::AlertState>,
     /// 最近一次拉取更新是否成功。
     connected: AtomicBool,
+    /// 提供方健康状态机（内存；重启后重新判定）。
+    health: Mutex<health::Health>,
     /// 有新消息入队时唤醒发送循环。
     wake: Notify,
     /// 配对码错误次数的限流（内存；重启即清零）。
@@ -133,6 +137,7 @@ impl ChatService {
                 alerts: cfg.alerts,
                 alert_state: Mutex::new(alerts::AlertState::new()),
                 connected: AtomicBool::new(false),
+                health: Mutex::new(health::Health::new()),
                 wake: Notify::new(),
                 pair_failures: Mutex::new(RateLimiter::new(Duration::from_secs(600))),
                 unauthorized_audit: Mutex::new(RateLimiter::new(Duration::from_secs(60))),
@@ -149,19 +154,41 @@ impl ChatService {
 
     /// `GET /admin/chat` 的内容。
     pub async fn status(&self) -> AppResult<ChatStatusResponse> {
+        let unreachable: std::collections::HashSet<String> = sqlx::query_scalar(
+            "SELECT id FROM admin_chat_identities WHERE provider = ? AND unreachable_at IS NOT NULL",
+        )
+        .bind(self.inner.kind.as_str())
+        .fetch_all(&self.inner.db)
+        .await?
+        .into_iter()
+        .collect();
         let admins = self
             .identities()
             .await?
             .into_iter()
             .map(|i| ChatAdminItem {
+                unreachable: unreachable.contains(&i.id),
                 id: i.id,
                 label: i.label,
                 paired_at: i.paired_at,
             })
             .collect();
+        let (state, state_since) = if self.is_enabled() {
+            let h = self.inner.health.lock().unwrap();
+            let state = match h.state() {
+                health::State::Ok => ChatState::Ok,
+                health::State::CredentialsRejected => ChatState::CredentialsRejected,
+                health::State::TemporaryFailure => ChatState::TemporaryFailure,
+            };
+            (state, h.since().map(|t| t.to_rfc3339()))
+        } else {
+            (ChatState::Off, None)
+        };
         Ok(ChatStatusResponse {
             provider: self.inner.kind.as_str().into(),
             connected: self.is_enabled() && self.inner.connected.load(Ordering::Relaxed),
+            state,
+            state_since,
             admins,
         })
     }
@@ -177,11 +204,11 @@ impl ChatService {
             loop {
                 tokio::select! {
                     _ = stop.cancelled() => break,
-                    ok = svc.poll_once() => {
-                        if !ok {
+                    wait = svc.poll_step() => {
+                        if !wait.is_zero() {
                             tokio::select! {
                                 _ = stop.cancelled() => break,
-                                _ = tokio::time::sleep(POLL_RETRY) => {}
+                                _ = tokio::time::sleep(wait) => {}
                             }
                         }
                     }
@@ -205,24 +232,33 @@ impl ChatService {
         });
     }
 
-    /// 拉取并处理一批更新；拉取失败返回 false（调用方稍后重试）。
-    async fn poll_once(&self) -> bool {
+    /// 轮询循环的一步，返回下一步之前要等多久（成功为零：长轮询本身就是节奏）。
+    ///
+    /// 凭据被拒时不再拉取更新，只每 15 分钟核对一次凭据；暂时性故障按退避等待
+    /// （5 秒起、上限 5 分钟，提供方给了 retry-after 就以它为准）。
+    async fn poll_step(&self) -> Duration {
         let Some(provider) = &self.inner.provider else {
-            return false;
+            return Duration::from_secs(60);
         };
+        if self.credentials_rejected() {
+            return match provider.check_credentials().await {
+                Ok(()) => {
+                    self.note_success();
+                    Duration::ZERO
+                }
+                Err(e) => self.note_failure(&e),
+            };
+        }
         match provider.next_updates().await {
             Ok(updates) => {
+                self.note_success();
                 self.inner.connected.store(true, Ordering::Relaxed);
                 for u in updates {
                     self.handle_update(u).await;
                 }
-                true
+                Duration::ZERO
             }
-            Err(e) => {
-                self.inner.connected.store(false, Ordering::Relaxed);
-                tracing::warn!(error = %e, "{}", crate::log_text!(ChatPollFailed));
-                false
-            }
+            Err(e) => self.note_failure(&e),
         }
     }
 }

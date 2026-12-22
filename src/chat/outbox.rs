@@ -6,7 +6,7 @@
 use chrono::{Duration, Utc};
 
 use super::pairing::Identity;
-use super::provider::{Button, Message, MessageRef};
+use super::provider::{Button, ErrorKind, Message, MessageRef};
 use super::text::{clean_name, fmt_time, show_identifier};
 use super::{ChatService, TOKEN_TTL_HOURS, digest};
 use crate::error::AppResult;
@@ -218,14 +218,16 @@ impl ChatService {
     }
 
     async fn try_deliver_due(&self) -> AppResult<()> {
-        let Some(provider) = &self.inner.provider else {
+        // 凭据被拒期间整个队列暂停，不消耗任何一条消息的重试次数；恢复后由唤醒信号继续。
+        if !self.is_enabled() || self.credentials_rejected() {
             return Ok(());
-        };
+        }
         let db = &self.inner.db;
         let due: Vec<Due> = sqlx::query_as(
             "SELECT o.id, i.chat_id, o.kind, o.user_id, o.text, o.buttons, o.attempts \
              FROM chat_outbox o JOIN admin_chat_identities i ON i.id = o.identity_id \
-             WHERE o.state = 'queued' AND o.next_attempt_at <= ? ORDER BY o.id LIMIT ?",
+             WHERE o.state = 'queued' AND o.next_attempt_at <= ? AND i.unreachable_at IS NULL \
+             ORDER BY o.id LIMIT ?",
         )
         .bind(now_rfc3339())
         .bind(BATCH)
@@ -261,7 +263,7 @@ impl ChatService {
                     .and_then(|b| serde_json::from_str(b).ok())
                     .unwrap_or_default(),
             };
-            match provider.send(&row.chat_id, &msg).await {
+            match self.provider_send(&row.chat_id, &msg).await {
                 Ok(sent) => {
                     sqlx::query(
                         "UPDATE chat_outbox SET state = 'sent', buttons = NULL, sent_ref = ? WHERE id = ?",
@@ -271,6 +273,10 @@ impl ChatService {
                     .execute(db)
                     .await?;
                 }
+                // 凭据被拒（已进入暂停状态）与收件人不可达（已打标记）：这条消息此刻发不出去，
+                // 但不是它自己的错，不记重试次数；前者整个队列停下，后者只跳过这位收件人。
+                Err(e) if e.kind == ErrorKind::CredentialsRejected => break,
+                Err(e) if e.kind == ErrorKind::RecipientUnreachable => continue,
                 Err(e) => {
                     let attempts = row.attempts + 1;
                     if attempts >= MAX_ATTEMPTS {
@@ -380,9 +386,9 @@ impl ChatService {
     /// 账户已被决定：把它所有已发出的通知改成结果文字并移除按钮。
     /// 先用一条带条件的 UPDATE 认领这些行，并发调用时每条消息只会被编辑一次。
     pub(super) async fn refresh_notifications(&self, user: &User) {
-        let Some(provider) = &self.inner.provider else {
+        if !self.is_enabled() {
             return;
-        };
+        }
         let Some(line) = self.decided_line(user).await else {
             return;
         };
@@ -407,7 +413,7 @@ impl ChatService {
                 continue;
             };
             let msg = Message::text(format!("{text}\n\n{line}"));
-            if let Err(e) = provider.edit(&target, &msg).await {
+            if let Err(e) = self.provider_edit(&target, &msg).await {
                 tracing::warn!(error = %e, "{}", crate::log_text!(ChatEditFailed));
             }
         }

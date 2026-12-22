@@ -340,10 +340,7 @@ impl ChatService {
 
     /// 直接发送一条文本，不进队列（链接 15 分钟就过期，排队重试没有意义）；返回是否送达。
     async fn send_direct(&self, chat: &str, text: String) -> bool {
-        let Some(provider) = &self.inner.provider else {
-            return false;
-        };
-        match provider.send(chat, &Message::text(text)).await {
+        match self.provider_send(chat, &Message::text(text)).await {
             Ok(_) => true,
             Err(e) => {
                 tracing::warn!(error = %e, "{}", crate::log_text!(ChatReplyFailed));

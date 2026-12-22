@@ -274,6 +274,8 @@ pub struct AdminUserItem {
     pub registered_ip: Option<String>,
     /// 该账户绑定了聊天（管理页据此显示「已绑定聊天」与「解除聊天」按钮）。
     pub chat_linked: bool,
+    /// 已绑定的聊天被标记为不可达（对方屏蔽了机器人等）；未绑定为 false。
+    pub chat_unreachable: bool,
     /// 该账户未进回收站的文件占用字节数（已删除账户为 0，全部在 `bytes_trash`）。
     pub bytes_files: i64,
     /// 该账户回收站占用字节数。
