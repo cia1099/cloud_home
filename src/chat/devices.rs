@@ -760,6 +760,7 @@ impl ChatService {
         let text = format!(
             "{text}\n{}",
             texts.answered_in(
+                outcome,
                 super::text::app_label(app),
                 &super::text::fmt_time(&now_rfc3339())
             )
