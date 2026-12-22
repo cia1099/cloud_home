@@ -276,3 +276,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。两处小的界面改动；没有迁移，没有 API 变化。推送顺序由你决定：`git push origin main`，然后 `v0.4.0`，再 `v0.4.1-rc.1`。
 - zh 经理建议: 批准。先推送 v0.4.0 让稳定通道设备更新，再推送候选版给你的 beta 设备。
 - zh If approved: 我打标签并告诉你推送命令。 zh If denied: 修复等待常规规则（5 项需求）。
+
+### A-024 [ ] Track Cargo.lock and build releases with --locked — 2026-12-22 — requested by manager
+- What: `Cargo.lock` is listed in `.gitignore`, so every fresh checkout, including the GitHub release runner, picks the newest compatible versions of every crate on the day it builds. I would (1) remove `Cargo.lock` from `.gitignore` and commit the lockfile the tests pass with today, (2) build releases with `cargo build --release --locked`, so a release contains exactly the tested versions, and (3) have the backend engineer replace the deprecated `rustls::crypto::ring::default_provider()` calls (3 places), which newer rustls 0.23.49 warns about. After that, crate updates happen only on purpose (`cargo update` in a task, tested, CHANGELOG line).
+- Why: found today. The team's worktrees resolved rustls 0.23.49 while the main checkout has 0.23.46, so the same commit builds with different code in different places. A release could ship crate versions no test ever ran. Cargo's own guidance is to commit the lockfile for programs.
+- Risk: low. No dependency is added or changed beyond what CI already picks; the lockfile adds one tracked file (~150 KB). The rustls change is a one-line call per place.
+- Manager recommendation: approve.
+- If approved: I delegate (1)-(3) to backend-engineer, check clippy is clean in a fresh worktree and that the release YAML parses, add a CHANGELOG line, and it ships with the next rc. If denied: nothing changes; release builds keep resolving versions on the day.
+- zh title: 将 Cargo.lock 纳入版本控制，发布构建使用 --locked
+- zh What: `Cargo.lock` 被写在 `.gitignore` 里，所以每次全新检出（包括 GitHub 发布运行器）都会在构建当天选用每个依赖库的最新兼容版本。我打算 (1) 把 `Cargo.lock` 从 `.gitignore` 移除，并提交今天测试通过时的锁文件；(2) 发布用 `cargo build --release --locked` 构建，使发布内容正是测试过的版本；(3) 让后端工程师替换已弃用的 `rustls::crypto::ring::default_provider()` 调用（3 处），较新的 rustls 0.23.49 会对其发出警告。之后依赖升级只会有意进行（在任务中 `cargo update`、测试并写 CHANGELOG）。
+- zh Why: 今天发现：团队的工作树解析到 rustls 0.23.49，而主检出是 0.23.46，同一个提交在不同地方用不同代码构建。发布可能带上任何测试都没运行过的依赖版本。Cargo 官方建议程序项目提交锁文件。
+- zh Risk: 低。除了 CI 本来就会选用的版本外，不新增也不更换依赖；只是多一个受版本控制的文件（约 150 KB）。rustls 的改动每处一行。
+- zh 经理建议: 批准。
+- zh If approved: 我把 (1)-(3) 交给后端工程师，在全新工作树里确认 clippy 无警告、发布 YAML 可解析，加 CHANGELOG 条目，随下一个候选版发布。 zh If denied: 什么都不变；发布构建继续在构建当天解析版本。
