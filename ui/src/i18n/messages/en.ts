@@ -1233,7 +1233,6 @@ export const en = {
   'ad.pd_send': 'Send Pairing Message in LINE',
   'ad.pd_wait': 'Waiting for the message…',
   'ad.pd_only': 'Only the person who sends the code is paired. Anyone else who writes to the account is ignored.',
-  'ad.pd_copy': 'Copy Message',
   'ad.pd_message': 'Pairing message',
   'ad.pd_done': 'Done',
   'ad.q_title': 'Monthly LINE Messages',

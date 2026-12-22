@@ -68,11 +68,11 @@ describe('unlinking a sign-in method', () => {
 })
 
 describe('chat link notices and sessions', () => {
-  it('removes a member’s chat link with the admin password header', async () => {
-    respond(200, { data: { user_id: 'u 1', was_linked: true } })
-    await removeChatLink('secret', 'u 1')
+  it('removes a member’s chat link in one app with the admin password header', async () => {
+    respond(200, { data: { user_id: 'u 1', app: 'line', was_linked: true } })
+    await removeChatLink('secret', 'u 1', 'line')
     const [url, init] = vi.mocked(fetch).mock.calls[0]
-    expect(url).toBe('/api/v1/admin/users/u%201/chat')
+    expect(url).toBe('/api/v1/admin/users/u%201/chat/line')
     expect(init?.method).toBe('DELETE')
     expect((init?.headers as Record<string, string>)['X-Admin-Password']).toBe('secret')
   })

@@ -1233,7 +1233,6 @@ export const zhHant: Messages = {
   'ad.pd_send': '在 LINE 中傳送配對訊息',
   'ad.pd_wait': '正在等待訊息…',
   'ad.pd_only': '只有傳送此配對碼的人會被配對，其他人傳來的訊息都會被忽略。',
-  'ad.pd_copy': '複製訊息',
   'ad.pd_message': '配對訊息',
   'ad.pd_done': '完成',
   'ad.q_title': '每月 LINE 訊息額度',

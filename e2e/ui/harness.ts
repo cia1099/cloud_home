@@ -37,7 +37,7 @@ export async function startServer(env: Record<string, string> = {}): Promise<Ser
         VOLUMES_WATCH_PATH: join(dir, 'no-volumes'),
         LOG_DIR: join(dir, 'logs'),
         UPDATE_ROOT: join(dir, 'update'),
-        CHAT_PROVIDER: 'none',
+        // No CHAT_TELEGRAM_BOT_TOKEN and no CHAT_LINE_* keys: no chat app is on. A test that needs one passes the keys in `env`.
         ...env,
       },
     })

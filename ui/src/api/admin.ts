@@ -132,8 +132,6 @@ export interface AdminChatApp {
   enabled: boolean
   /** The bot or Official Account id without `@`; null until the box has looked it up. */
   bot_username: string | null
-  /** The bot or Official Account display name; null before the first poll. */
-  agent_name: string | null
   last_checked_at: string | null
   members_connected: number
   /** Display names of members this app cannot reach. */

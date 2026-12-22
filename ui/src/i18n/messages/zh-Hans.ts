@@ -1232,7 +1232,6 @@ export const zhHans: Messages = {
   'ad.pd_send': '在 LINE 中发送配对消息',
   'ad.pd_wait': '正在等待消息…',
   'ad.pd_only': '只有发送此配对码的人会被配对，其他人发来的消息都会被忽略。',
-  'ad.pd_copy': '复制消息',
   'ad.pd_message': '配对消息',
   'ad.pd_done': '完成',
   'ad.q_title': '每月 LINE 消息额度',
