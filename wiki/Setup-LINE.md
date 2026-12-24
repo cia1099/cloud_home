@@ -41,7 +41,7 @@ Sign up at cloudflare.com (the free plan is enough). Then add your domain to Clo
 
 ### 2. Log in and create the database
 
-In a terminal, go to the project’s `relay/line/` folder and run these. The first one installs the tools; the second opens a browser window where you sign in to Cloudflare. The third prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>` (do not share the file with your real id in it). If wrangler offers to add the database to your configuration file, answer no: the binding is already in `wrangler.toml`, so copy only the `database_id`. Then run the last one, which creates the tables.
+In a terminal, go to the project’s `relay/line/` folder and run these. The first one installs the tools; the second opens a browser window where you sign in to Cloudflare. The third prints a `database_id`: put it in `wrangler.toml` where it says `<your-d1-database-id>`. The `database_id` is not a secret, and it is not lost if `wrangler.toml` is reset: you can see it again at any time with `bunx wrangler d1 list` (run in `relay/line/`), or in the Cloudflare dashboard under Storage & Databases, D1, `cloud-home-line-relay`. The database and its data stay on Cloudflare. So you do not need to worry about keeping the id; just never commit your real id. If wrangler offers to add the database to your configuration file, answer no: the binding is already in `wrangler.toml`, so copy only the `database_id`. Then run the last one, which creates the tables.
 
 ```sh
 bun install
@@ -61,7 +61,7 @@ bunx wrangler d1 migrations apply cloud-home-line-relay --remote
 
 ### 3. Store the two secrets
 
-Each command asks for the value and writes it nowhere on your computer. For the first, paste the Channel secret. For the second, make a long random string (for example `openssl rand -base64 32`), paste it, and keep a copy: the box needs the same value.
+Type only the name, as in the lines below, then paste the value when wrangler asks “Enter a secret value”. Do not write `NAME=<value>`: wrangler would take the whole text as the secret’s name, and the value would end up in your shell history. The value is written nowhere on your computer. For the first, paste the Channel secret. For the second, make a long random string (for example `openssl rand -base64 32`), paste it, and keep a copy: the box needs the same value.
 
 The Worker does not exist yet at this point, so wrangler may ask whether to create it. Answer yes: that is fine, the next step deploys the real code into it.
 
@@ -93,7 +93,7 @@ Way A, in the dashboard. You are on: account home → Workers & Pages → `cloud
 
 Two things must be true. The domain is an active zone on this same Cloudflare account (the first step). And the name `line` has no record of its own yet: a Custom Domain cannot be created on a hostname that already has a CNAME record. If `line` already has one, for example from an earlier try with Workers Routes, delete it first: open the domain, then DNS → Records, and delete the `line` record.
 
-Way B, without the dashboard. In `relay/line/wrangler.toml`, remove the `#` in front of the `routes` line and put your real domain in it, then deploy again. Wrangler creates the Custom Domain, the DNS record and the certificate. Do not commit or share this edit (your `database_id` in the same file is also only for your computer). After the deploy has worked, undo only the `routes` edit: put the `#` back in front of that line, and keep your `database_id` in place on your computer, because a later `bun run deploy` fails on the `<your-d1-database-id>` placeholder. If you use `git checkout relay/line/wrangler.toml` instead, it also removes your `database_id`, so put it back before any later deploy. The custom domain stays either way.
+Way B, without the dashboard. In `relay/line/wrangler.toml`, remove the `#` in front of the `routes` line and put your real domain in it, then deploy again. Wrangler creates the Custom Domain, the DNS record and the certificate. Do not commit or share this edit (your `database_id` in the same file should not be committed either). After the deploy has worked, undo only the `routes` edit: put the `#` back in front of that line, and keep your `database_id` in place on your computer, because a later `bun run deploy` fails on the `<your-d1-database-id>` placeholder. If you use `git checkout relay/line/wrangler.toml` instead, it also removes your `database_id`, so put it back before any later deploy (see the database step: it is not a secret, and `bunx wrangler d1 list` shows it again). The custom domain stays either way.
 
 ```sh
 routes = [{ pattern = "line.<your-domain>", custom_domain = true }]
