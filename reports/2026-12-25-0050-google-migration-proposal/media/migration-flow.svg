@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 670" width="1200" height="670" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', sans-serif">
+  <rect width="1200" height="670" rx="28" fill="#f5f5f7"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#86868b"/></marker>
+  </defs>
+  <text x="48" y="64" font-size="26" font-weight="700" fill="#1d1d1f">Moving out of Google · 从 Google 迁出</text>
+  <text x="48" y="94" font-size="16" fill="#6e6e73">Solid: today's product. Dashed: proposed changes waiting for your answers.</text>
+  <text x="48" y="116" font-size="16" fill="#6e6e73">实线：当前产品。虚线：等待你回答的拟议改动。</text>
+
+  <!-- Drive lane -->
+  <text x="48" y="150" font-size="15" font-weight="700" fill="#0071e3" letter-spacing="1">GOOGLE DRIVE</text>
+  <g font-size="15" fill="#1d1d1f">
+    <rect x="48" y="166" width="240" height="120" rx="18" fill="#fff" stroke="#d2d2d7"/>
+    <text x="68" y="198" font-weight="700">1 · Full local copy</text>
+    <text x="68" y="222" fill="#6e6e73">Drive for desktop,</text>
+    <text x="68" y="242" fill="#6e6e73">Mirror mode; Takeout</text>
+    <text x="68" y="262" fill="#6e6e73">for Docs/Sheets/Slides</text>
+
+    <rect x="336" y="166" width="240" height="120" rx="18" fill="#fff" stroke="#d2d2d7"/>
+    <text x="356" y="198" font-weight="700">2 · Measure</text>
+    <text x="356" y="222" fill="#6e6e73">size, file count,</text>
+    <text x="356" y="242" fill="#6e6e73">files over 4 GB</text>
+    <text x="356" y="262" fill="#6e6e73">(du, find)</text>
+
+    <rect x="624" y="166" width="240" height="120" rx="18" fill="#fff" stroke="#d2d2d7"/>
+    <text x="644" y="198" font-weight="700">3 · Drag into Files</text>
+    <text x="644" y="222" fill="#6e6e73">one top folder at a time,</text>
+    <text x="644" y="242" fill="#6e6e73">tab open, Mac awake</text>
+    <text x="644" y="262" fill="#6e6e73">nested layout kept</text>
+
+    <rect x="912" y="166" width="240" height="120" rx="18" fill="#fff" stroke="#d2d2d7"/>
+    <text x="932" y="198" font-weight="700">4 · Check</text>
+    <text x="932" y="222" fill="#6e6e73">Storage page: files</text>
+    <text x="932" y="242" fill="#6e6e73">and size vs. du / find</text>
+  </g>
+  <g stroke="#86868b" stroke-width="2" marker-end="url(#a)">
+    <line x1="290" y1="226" x2="332" y2="226"/>
+    <line x1="578" y1="226" x2="620" y2="226"/>
+    <line x1="866" y1="226" x2="908" y2="226"/>
+  </g>
+  <rect x="624" y="300" width="528" height="58" rx="14" fill="#fff" stroke="#0071e3" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="644" y="325" font-size="15" font-weight="700" fill="#0071e3">Proposed R-120 · migration-safe folder upload</text>
+  <text x="644" y="346" font-size="14" fill="#1d1d1f">merge, skip existing, empty folders, dates, files over 4 GB</text>
+
+  <!-- Photos lane -->
+  <text x="48" y="414" font-size="15" font-weight="700" fill="#bf4800" letter-spacing="1">GOOGLE PHOTOS</text>
+  <g font-size="15" fill="#1d1d1f">
+    <rect x="48" y="430" width="240" height="120" rx="18" fill="#fff" stroke="#d2d2d7"/>
+    <text x="68" y="462" font-weight="700">1 · Takeout export</text>
+    <text x="68" y="486" fill="#6e6e73">the only bulk way out;</text>
+    <text x="68" y="506" fill="#6e6e73">unzip every archive</text>
+    <text x="68" y="526" fill="#6e6e73">into one folder</text>
+  </g>
+  <rect x="336" y="430" width="380" height="84" rx="18" fill="#fff" stroke="#d2d2d7"/>
+  <text x="356" y="462" font-size="15" font-weight="700" fill="#1d1d1f">Option A · tidy locally, then drag</text>
+  <text x="356" y="486" font-size="14" fill="#6e6e73">GPTH or exiftool writes dates and GPS into the photos;</text>
+  <text x="356" y="504" font-size="14" fill="#6e6e73">albums, favourites, descriptions are lost</text>
+
+  <rect x="336" y="526" width="380" height="120" rx="18" fill="#fff" stroke="#bf4800" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="356" y="556" font-size="15" font-weight="700" fill="#bf4800">Option B · proposed R-121 (recommended)</text>
+  <text x="356" y="580" font-size="14" fill="#1d1d1f">import in the web app reads the JSON files:</text>
+  <text x="356" y="600" font-size="14" fill="#1d1d1f">date, GPS, favourites, albums; each photo once;</text>
+  <text x="356" y="620" font-size="14" fill="#1d1d1f">resumable with R-120's skip-existing logic</text>
+
+  <rect x="764" y="474" width="388" height="104" rx="18" fill="#fff" stroke="#d2d2d7"/>
+  <text x="784" y="506" font-size="15" font-weight="700" fill="#1d1d1f">Cloud Home Photos</text>
+  <text x="784" y="530" font-size="14" fill="#6e6e73">timeline, map and places, albums, favourites,</text>
+  <text x="784" y="550" font-size="14" fill="#6e6e73">duplicates (SHA-256); images only</text>
+  <g stroke="#86868b" stroke-width="2" marker-end="url(#a)" fill="none">
+    <path d="M290 476 L332 470"/>
+    <path d="M290 506 L332 566"/>
+    <path d="M718 472 L760 512"/>
+    <path d="M718 574 L760 540" stroke-dasharray="6 5"/>
+  </g>
+</svg>

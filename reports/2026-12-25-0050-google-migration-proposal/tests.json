@@ -1,0 +1,8 @@
+{ "suites": [
+  { "name": "cargo test (unit)", "passed": 436, "failed": 0, "skipped": 0 },
+  { "name": "cargo test api_http", "passed": 89, "failed": 0, "skipped": 0 },
+  { "name": "cargo test approval_http", "passed": 18, "failed": 0, "skipped": 0 },
+  { "name": "cargo test setup_guides_http", "passed": 3, "failed": 0, "skipped": 0 },
+  { "name": "cargo test share_recipients_http", "passed": 7, "failed": 0, "skipped": 0 },
+  { "name": "report site (bun test)", "passed": 36, "failed": 0, "skipped": 0 }
+] }

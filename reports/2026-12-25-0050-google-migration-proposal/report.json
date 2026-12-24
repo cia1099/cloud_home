@@ -1,0 +1,526 @@
+{
+  "kind": "weekly",
+  "title": {
+    "en": "Moving your Google Drive and Google Photos into Cloud Home: a plan, a how-to for today, and 6 questions",
+    "zh": "把 Google 云端硬盘和 Google 相册搬进 Cloud Home：方案、现在就能用的操作指南，以及 6 个问题"
+  },
+  "summary": {
+    "en": "You asked how to move your data out of Google Drive and Google Photos. I checked every Cloud Home fact in our December 16 plan against today's code: 9 of 11 still hold, and I corrected 2 (a photo with no date in its file gets the upload day, not the export day; a folder dropped onto Photos keeps its subfolders). You can move a Drive today with Drive for desktop in Mirror mode and a drag into Files, with the risks listed below. For Google Photos I propose a Takeout import in the web app (Option B) over tidying the export on your computer (Option A). Two product changes are proposed, not started: they wait for your answers to 6 questions on the Decisions page. No code changed in this round.",
+    "zh": "你问怎样把数据从 Google 云端硬盘和 Google 相册搬出来。我把 12 月 16 日方案里关于 Cloud Home 的每一条事实都和现在的代码核对了一遍：11 条中 9 条仍然成立，修正了 2 条（文件里没有拍摄日期的照片得到的是上传日，而不是导出日；拖到“照片”上的文件夹会保留子文件夹）。现在就可以用“Google 云端硬盘桌面版”的镜像模式，再拖进“文件”来搬云端硬盘，风险列在下面。对 Google 相册，我建议在网页应用里做一个 Takeout 导入（方案 B），而不是在电脑上整理导出文件（方案 A）。提出了两项产品改动，尚未开工：它们等你在“决定”页回答 6 个问题。本轮没有改动代码。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "swap",
+    "text": {
+      "en": "Proposal · 6 questions for you · nothing built yet",
+      "zh": "方案 · 6 个问题等你回答 · 尚未开工"
+    }
+  },
+  "cover": { "style": "c3", "icon": "swap" },
+  "sections": [
+    {
+      "id": "release",
+      "title": { "en": "First: the release is still not published", "zh": "先说：版本仍未发布" },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "block",
+            "title": { "en": "v0.5.0-rc.1: release run 51091149756 failed, no GitHub Release (A-027)", "zh": "v0.5.0-rc.1：发布运行 51091149756 失败，没有 GitHub Release（A-027）" },
+            "text": {
+              "en": "Unchanged since the last report: job `build (aarch64-apple-darwin, macos-latest)` says \"The job was not acquired by Runner of type hosted even after multiple attempts\". The Linux builds passed and publish was skipped. The fix is on GitHub: tap \"Re-run failed jobs\" on that run. I may not re-run it myself.",
+              "zh": "与上次报告相同：任务 `build (aarch64-apple-darwin, macos-latest)` 显示 \"The job was not acquired by Runner of type hosted even after multiple attempts\"。Linux 构建通过，发布步骤被跳过。修复在 GitHub 上：在该运行上点 \"Re-run failed jobs\"。我自己不能重新运行。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "numbers",
+      "title": { "en": "This round in numbers", "zh": "本轮数字" },
+      "component": "kpis",
+      "data": {
+        "items": [
+          { "label": { "en": "Cloud Home facts checked against the code", "zh": "与代码核对的 Cloud Home 事实" }, "value": 11 },
+          { "label": { "en": "Facts corrected", "zh": "修正的事实" }, "value": 2, "of": 11 },
+          { "label": { "en": "Google facts tested on a real account", "zh": "在真实账户上测试过的 Google 事实" }, "value": 0, "sub": { "en": "research only, see below", "zh": "仅为调研，见下文" } },
+          { "label": { "en": "Questions for you", "zh": "等你回答的问题" }, "value": 6 },
+          { "label": { "en": "Proposed requirements (not in SPEC yet)", "zh": "拟议需求（尚未写入 SPEC）" }, "value": 2 },
+          { "label": { "en": "Backend tests today", "zh": "今天的后端测试" }, "value": 553, "sub": { "en": "0 failed, clippy 0 warnings", "zh": "0 失败，clippy 0 警告" } }
+        ]
+      }
+    },
+    {
+      "id": "flow",
+      "title": { "en": "The plan at a glance", "zh": "方案一览" },
+      "intro": {
+        "en": "Solid boxes work with today's product. Dashed boxes are the two proposed changes; they wait for your answers.",
+        "zh": "实线框用当前产品就能做。虚线框是两项拟议改动，等你回答后才开始。"
+      },
+      "component": "gallery",
+      "data": {
+        "shots": [
+          {
+            "src": "media/migration-flow.svg",
+            "alt": { "en": "Flow: Google Drive in four steps (local copy, measure, drag into Files, check), with proposed R-120 under the drag step; Google Photos from a Takeout export through Option A or Option B (proposed R-121, recommended) into Cloud Home Photos", "zh": "流程图：Google 云端硬盘分四步（本地副本、测量、拖进文件、核对），拖放步骤下方是拟议 R-120；Google 相册从 Takeout 导出，经方案 A 或方案 B（拟议 R-121，推荐）进入 Cloud Home 照片" },
+            "title": { "en": "Drive and Photos migration paths", "zh": "云端硬盘与相册的迁移路径" },
+            "wide": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "verified",
+      "title": { "en": "What I checked in our code, and what changed", "zh": "我在代码里核对了什么，哪些有变化" },
+      "intro": {
+        "en": "The plan was written on December 16 from commit 5510c84. Since then no commit has touched the upload code (`git log 5510c84..HEAD` on `ui/src/upload`, `ui/src/photos`, the file and photo handlers). I read each place again on today's branch.",
+        "zh": "方案是 12 月 16 日根据提交 5510c84 写的。此后没有任何提交改动上传代码（在 `ui/src/upload`、`ui/src/photos` 及文件和照片处理代码上运行 `git log 5510c84..HEAD`）。我在今天的分支上重新阅读了每一处。"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Fact", "zh": "事实" },
+          { "en": "Today's code", "zh": "现在的代码" },
+          { "en": "Result", "zh": "结果" }
+        ],
+        "rows": [
+          [
+            { "en": "Folder drop and folder picker keep the nested layout", "zh": "拖放文件夹和文件夹选择器保留嵌套结构" },
+            { "en": "The drop walks every folder; the picker uses each file's relative path; the upload creates each folder once, top down (`ui/src/upload/collect.ts`, `UploadProvider.tsx`)", "zh": "拖放会遍历每个文件夹；选择器使用每个文件的相对路径；上传时自上而下每个文件夹只建一次（`ui/src/upload/collect.ts`、`UploadProvider.tsx`）" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "A name conflict is renamed, so dropping the same folder again duplicates it", "zh": "重名会被自动改名，所以再次拖入同一文件夹会产生副本" },
+            { "en": "Both new folders and uploaded files go through `dedupe_name`: `My Drive` becomes `My Drive(1)`, `a.jpg` becomes `a(1).jpg` (`src/services/file_service.rs`)", "zh": "新建文件夹和上传文件都经过 `dedupe_name`：`My Drive` 变成 `My Drive(1)`，`a.jpg` 变成 `a(1).jpg`（`src/services/file_service.rs`）" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "Empty folders are skipped", "zh": "空文件夹会被跳过" },
+            { "en": "The walk only collects files; a folder is created only when a file needs it", "zh": "遍历只收集文件；只有当某个文件需要时才创建文件夹" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "`file.lastModified` is not sent", "zh": "不发送 `file.lastModified`" },
+            { "en": "Not sent with the upload, and the box never sets a file's modified time. **Addition:** the browser does read it in one place: with \"organize by month\" on, a drop onto Photos picks the `Photos/YYYY/MM` folder from it", "zh": "上传时不发送，盒子也从不设置文件的修改时间。**补充：**浏览器有一处会读取它：开启“按月整理”时，拖到“照片”的文件按它选择 `Photos/YYYY/MM` 文件夹" },
+            { "en": "**holds, with an addition**", "zh": "**成立，有补充**" }
+          ],
+          [
+            { "en": "`MAX_UPLOAD_SIZE_MB` is 4096", "zh": "`MAX_UPLOAD_SIZE_MB` 为 4096" },
+            { "en": "Default 4096 in `src/config.rs`, `.env.example` and `spec/backend.md`; one file per request, no chunked upload; a bigger file gets `PAYLOAD_TOO_LARGE`", "zh": "`src/config.rs`、`.env.example` 和 `spec/backend.md` 中默认都是 4096；每个请求一个文件，没有分块上传；更大的文件得到 `PAYLOAD_TOO_LARGE`" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "2 uploads at a time", "zh": "同时上传 2 个" },
+            { "en": "`MAX_CONCURRENT = 2` in `ui/src/upload/model.ts`, with a test", "zh": "`ui/src/upload/model.ts` 中 `MAX_CONCURRENT = 2`，有测试" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "Photos mode shows images only", "zh": "照片模式只显示图片" },
+            { "en": "The server lists only `image/*` files; a drop onto Photos keeps only pictures and says \"Other files were skipped\"", "zh": "服务器只列出 `image/*` 文件；拖到“照片”时只保留图片，并提示“其他文件已跳过”" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "Albums and favourites APIs exist", "zh": "相簿和收藏有 API" },
+            { "en": "`/photos/albums` (create, add and remove items, order, cover) and `/photos/favorites` (add, remove)", "zh": "`/photos/albums`（创建、添加和移除照片、排序、封面）和 `/photos/favorites`（添加、移除）" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ],
+          [
+            { "en": "Photo date: EXIF, then modified time, then upload time", "zh": "照片日期：EXIF，然后修改时间，然后上传时间" },
+            { "en": "Order holds (`src/services/photo_service.rs`). But the modified time is that of the copy on the box, written during the upload, so a photo with no EXIF date lands on the **upload day**", "zh": "顺序成立（`src/services/photo_service.rs`）。但修改时间是盒子上那份副本的时间，在上传时写入，所以没有 EXIF 日期的照片会落在**上传当天**" },
+            { "en": "**corrected** (the plan said \"export day\")", "zh": "**已修正**（方案原写“导出日”）" }
+          ],
+          [
+            { "en": "Where a drop onto Photos goes", "zh": "拖到“照片”的文件去哪里" },
+            { "en": "Into the `Photos` folder (or `Photos/YYYY/MM`), **keeping the dropped folder's subfolders** below it. A Takeout folder dropped as-is arrives as `Photos/Takeout/Google Photos/…`, album folders included", "zh": "进入 `Photos` 文件夹（或 `Photos/YYYY/MM`），并在其下**保留所拖文件夹的子文件夹**。原样拖入的 Takeout 文件夹会变成 `Photos/Takeout/Google Photos/…`，包括相簿文件夹" },
+            { "en": "**corrected** (new detail)", "zh": "**已修正**（新细节）" }
+          ],
+          [
+            { "en": "Already in Cloud Home: month folders, SHA-256 duplicates, HEIC, places from EXIF GPS, Photos shows every folder unless hidden", "zh": "Cloud Home 已有：按月文件夹、SHA-256 重复检测、HEIC、按 EXIF GPS 的地点、照片显示所有文件夹（可单独隐藏）" },
+            { "en": "Setting `organize_by_month`; duplicates view; HEIF decoder in thumbnails; places and map; per-folder hide", "zh": "设置 `organize_by_month`；重复项视图；缩略图中的 HEIF 解码；地点与地图；按文件夹隐藏" },
+            { "en": "**holds**", "zh": "**成立**" }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "honesty",
+      "title": { "en": "What was verified, and what was not", "zh": "哪些核实过，哪些没有" },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "info",
+            "title": { "en": "Cloud Home facts: verified against the code today", "zh": "Cloud Home 事实：今天已与代码核对" },
+            "text": {
+              "en": "Every row in the table above was read in today's code on `agent/manager`. I did not run a real migration: no Drive or Photos export was uploaded to a box in this round. The full backend suite passed today (553 tests, clippy 0 warnings); no code changed.",
+              "zh": "上表每一行都在今天 `agent/manager` 的代码里读过。我没有做真实的迁移：本轮没有把任何云端硬盘或相册导出上传到盒子。完整后端测试今天通过（553 项，clippy 0 警告）；没有改动代码。"
+            }
+          },
+          {
+            "tone": "risk",
+            "title": { "en": "Google facts: from research, not tested on a real Google account", "zh": "Google 事实：来自调研，没有在真实 Google 账户上测试" },
+            "text": {
+              "en": "The Takeout folder layout, the JSON files next to each photo, Stream versus Mirror mode in Drive for desktop, the `.gdoc` link files, and the Google Photos API limits since March 2025 all come from research during our planning session. Google changes these without notice (for example, newer exports name the JSON files differently). Please treat them as likely, not certain; a small test export is the first step of any build.",
+              "zh": "Takeout 的文件夹结构、每张照片旁的 JSON 文件、桌面版的“流式传输”与“镜像”模式、`.gdoc` 链接文件，以及 2025 年 3 月起 Google 相册 API 的限制，都来自规划会议中的调研。Google 会不经通知地修改这些（例如较新的导出给 JSON 文件起的名字不同）。请把它们当作很可能如此，而非确定；任何开发的第一步都是做一次小规模的测试导出。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "drive-howto",
+      "title": { "en": "Google Drive: a how-to you can follow today", "zh": "Google 云端硬盘：现在就能照做的操作指南" },
+      "intro": {
+        "en": "This uses only the current product. The Cloud Home steps are checked in the code; the Google menu names in steps 1 and 2 come from research and may read slightly differently on your computer. Read the risks right after it before you start.",
+        "zh": "只用当前产品。Cloud Home 的步骤已在代码中核对；第 1、2 步里 Google 的菜单名称来自调研，在你的电脑上可能略有不同。开始之前请先读紧接着的风险部分。"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "**1. Get real local copies.** In Google Drive for desktop open Settings → Preferences → Google Drive and choose **Mirror files** (the default, Stream files, keeps only placeholders). Wait until it says everything is synced. Files \"Shared with me\" and Shared drives are not in My Drive: add the ones you want to My Drive first, then check they appear as real files in the mirrored folder.",
+            "zh": "**1. 取得真正的本地副本。**在“Google 云端硬盘桌面版”里打开 设置 → 偏好设置 → Google 云端硬盘，选择**镜像文件**（默认的“流式传输文件”只留占位文件）。等它显示全部同步完成。“与我共享”的文件和共享云端硬盘不在“我的云端硬盘”里：先把需要的加到“我的云端硬盘”，再确认它们在镜像文件夹里是真实文件。"
+          },
+          {
+            "en": "**2. Docs, Sheets and Slides (only if you want them).** The mirror holds only `.gdoc` / `.gsheet` / `.gslides` links with no content. Request a Google Takeout export of Drive; it converts them to docx / xlsx / pptx. Unzip every archive into the same folder (Takeout splits one tree over several zips) and copy the converted files next to the mirror.",
+            "zh": "**2. 文档、表格和幻灯片（仅在需要时）。**镜像里只有不含内容的 `.gdoc` / `.gsheet` / `.gslides` 链接。申请一次云端硬盘的 Google Takeout 导出，它会把它们转成 docx / xlsx / pptx。把所有压缩包解压到同一个文件夹（Takeout 会把一棵目录树拆到多个 zip 里），再把转换后的文件复制到镜像旁边。"
+          },
+          {
+            "en": "**3. Measure.** Note the total size, the number of files, and every file over 4 GB (commands below). Write the numbers down: you compare them at the end.",
+            "zh": "**3. 测量。**记下总大小、文件数，以及每个超过 4 GB 的文件（命令见下）。把数字记下来：最后要用来核对。"
+          },
+          {
+            "en": "**4. Upload from home.** Open Cloud Home in the browser on your home network (faster, and nothing between you and the box). In Files create a folder such as `Google Drive` and open it. Drag the top-level folders of `My Drive` in one at a time, or a few at a time, rather than the whole drive at once: if something stops, you only redo one folder.",
+            "zh": "**4. 在家里上传。**在家庭网络里用浏览器打开 Cloud Home（更快，中间没有其他环节）。在“文件”里新建一个文件夹，例如 `Google Drive`，然后打开它。把 `My Drive` 的顶层文件夹一次一个（或几个）拖进去，而不是整个云端硬盘一次拖入：中途出问题时只需重做一个文件夹。"
+          },
+          {
+            "en": "**5. Keep it running.** The upload runs in the browser tab, 2 files at a time: keep the tab open and the Mac awake (`caffeinate -i` in Terminal does that until you press Ctrl-C). A file that fails shows a retry button in the upload panel.",
+            "zh": "**5. 保持运行。**上传在浏览器标签页里进行，每次 2 个文件：保持标签页打开、Mac 不睡眠（在终端运行 `caffeinate -i`，直到按 Ctrl-C）。失败的文件在上传面板里有重试按钮。"
+          },
+          {
+            "en": "**6. If it stopped part-way.** Do **not** drag the same folder into the same place again: it becomes `Name(1)` and everything uploads a second time. Instead delete the half-uploaded folder in Cloud Home, empty it from Trash (Trash otherwise keeps the space for 7 days), and drag that folder again.",
+            "zh": "**6. 如果中途停了。**不要把同一个文件夹再拖到同一位置：它会变成 `Name(1)`，所有文件再传一遍。应在 Cloud Home 里删除传了一半的文件夹，在废纸篓里彻底清除（否则废纸篓会占用空间 7 天），再重新拖入该文件夹。"
+          },
+          {
+            "en": "**7. Files over 4 GB.** They fail with \"This file is larger than Cloud Home accepts.\" Keep them on the computer for now; proposed R-120 handles them.",
+            "zh": "**7. 超过 4 GB 的文件。**会失败并提示“文件超过 Cloud Home 接受的大小”。暂时把它们留在电脑上；拟议 R-120 会处理它们。"
+          },
+          {
+            "en": "**8. Check.** The Storage page shows how many files you have and how much space they use. Compare them with the numbers from step 3 (plus what you had before; it counts files, not folders, like the `find` command, and `du` rounds, so expect small size differences). Open a few deep folders and a few large files to spot-check.",
+            "zh": "**8. 核对。**“存储”页显示你的文件数量和占用空间。和第 3 步的数字（加上原有的；它和 `find` 命令一样只数文件、不数文件夹，`du` 会取整，所以大小略有差异属正常）对比。打开几个深层文件夹和几个大文件抽查。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "drive-commands",
+      "title": { "en": "Commands for step 3 (Mac, Terminal)", "zh": "第 3 步的命令（Mac 终端）" },
+      "intro": {
+        "en": "They only read the mirrored folder. If your mirror is somewhere else, change the path.",
+        "zh": "这些命令只读取镜像文件夹。如果你的镜像在别处，请改路径。"
+      },
+      "component": "copybox",
+      "data": {
+        "items": [
+          { "label": { "en": "Total size", "zh": "总大小" }, "text": "du -sh ~/\"My Drive\"" },
+          { "label": { "en": "Number of files", "zh": "文件数" }, "text": "find ~/\"My Drive\" -type f | wc -l" },
+          { "label": { "en": "Files over 4 GB", "zh": "超过 4 GB 的文件" }, "text": "find ~/\"My Drive\" -type f -size +4G -exec ls -lh {} \\;" },
+          { "label": { "en": "Empty folders (Cloud Home will not create these today)", "zh": "空文件夹（目前 Cloud Home 不会创建）" }, "text": "find ~/\"My Drive\" -type d -empty" },
+          { "label": { "en": "Keep the Mac awake during the upload", "zh": "上传期间让 Mac 保持唤醒" }, "text": "caffeinate -i" }
+        ]
+      }
+    },
+    {
+      "id": "drive-risks",
+      "title": { "en": "Risks of moving a Drive with today's product", "zh": "用当前产品搬云端硬盘的风险" },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Risk", "zh": "风险" },
+          { "en": "What happens", "zh": "会发生什么" },
+          { "en": "How to live with it today", "zh": "目前如何应对" }
+        ],
+        "rows": [
+          [
+            { "en": "No resume", "zh": "无法续传" },
+            { "en": "Dropping a folder again creates `Name(1)` and uploads every file again", "zh": "再次拖入会产生 `Name(1)`，所有文件重传" },
+            { "en": "Upload folder by folder; delete and redo only the one that stopped", "zh": "逐个文件夹上传；只删除并重做中断的那个" }
+          ],
+          [
+            { "en": "Dates lost", "zh": "日期丢失" },
+            { "en": "Every file shows the upload day as its modified date; photos without EXIF land on the upload day in Photos", "zh": "每个文件的修改日期都显示为上传当天；没有 EXIF 的照片在“照片”里落在上传当天" },
+            { "en": "None today; in Photos you can hide the `Google Drive` folder so it does not crowd the timeline", "zh": "目前无法避免；在“照片”里可以隐藏 `Google Drive` 文件夹，避免挤占时间线" }
+          ],
+          [
+            { "en": "Empty folders", "zh": "空文件夹" },
+            { "en": "Not created", "zh": "不会创建" },
+            { "en": "List them with the command above and create the few you need by hand", "zh": "用上面的命令列出，手动创建需要的几个" }
+          ],
+          [
+            { "en": "Files over 4 GB", "zh": "超过 4 GB 的文件" },
+            { "en": "Rejected", "zh": "被拒绝" },
+            { "en": "Keep them on the computer until R-120 decides", "zh": "在 R-120 决定前留在电脑上" }
+          ],
+          [
+            { "en": "Long run in one tab", "zh": "单个标签页长时间运行" },
+            { "en": "Closing the tab, sleep or a network drop stops the queue", "zh": "关闭标签页、睡眠或断网都会停止队列" },
+            { "en": "Home network, `caffeinate -i`, smaller batches", "zh": "家庭网络、`caffeinate -i`、分小批" }
+          ],
+          [
+            { "en": "Google-side gaps", "zh": "Google 方面的缺口" },
+            { "en": "Docs without content, placeholders in Stream mode, shared files missing", "zh": "文档没有内容、流式模式只有占位、共享文件缺失" },
+            { "en": "Steps 1 and 2 of the how-to", "zh": "操作指南第 1、2 步" }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "photos-quirks",
+      "title": { "en": "Google Photos: why it is harder", "zh": "Google 相册：为什么更难" },
+      "intro": {
+        "en": "Takeout is the only bulk way out: Drive for desktop stopped syncing Photos in 2019, and since March 2025 the Google Photos API only lets an app read photos it uploaded itself (research, not tested). Here is what an export does if it is uploaded as-is.",
+        "zh": "Takeout 是唯一的批量导出方式：桌面版 2019 年起不再同步相册，2025 年 3 月起 Google 相册 API 只允许应用读取它自己上传的照片（调研，未测试）。下面是原样上传一份导出会发生的情况。"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Takeout behaviour (research)", "zh": "Takeout 的行为（调研）" },
+          { "en": "Effect in Cloud Home if uploaded as-is (checked in the code)", "zh": "原样上传到 Cloud Home 的效果（已在代码中核对）" }
+        ],
+        "rows": [
+          [
+            { "en": "`Photos from YYYY` folders plus one folder per album with a second copy of each album photo", "zh": "`Photos from YYYY` 文件夹，外加每个相簿一个文件夹，相簿里的照片再存一份" },
+            { "en": "Album photos are stored twice; the Duplicates view finds them, cleanup is by hand", "zh": "相簿照片存两份；“重复项”视图能找到，但要手动清理" }
+          ],
+          [
+            { "en": "A `.json` file next to each photo with date taken, GPS, description, favourite", "zh": "每张照片旁有一个 `.json` 文件，含拍摄时间、GPS、描述、收藏" },
+            { "en": "Dropped on Photos: the JSON files are skipped. Dropped in Files: they clutter the folders. Either way Cloud Home ignores their content", "zh": "拖到“照片”：JSON 文件被跳过。拖到“文件”：它们堆在文件夹里。两种情况下 Cloud Home 都不读取其内容" }
+          ],
+          [
+            { "en": "Photos with no EXIF date (screenshots, messaging apps, scans, dates edited in Google)", "zh": "没有 EXIF 日期的照片（截图、聊天应用图片、扫描件、在 Google 里改过日期的）" },
+            { "en": "They land on the **upload day** in the timeline", "zh": "它们在时间线上落在**上传当天**" }
+          ],
+          [
+            { "en": "GPS only in the JSON, not in the photo", "zh": "GPS 只在 JSON 里，不在照片里" },
+            { "en": "Missing from Map and Places", "zh": "不出现在地图和地点里" }
+          ],
+          [
+            { "en": "`-edited` copies next to the originals", "zh": "原图旁边的 `-edited` 副本" },
+            { "en": "Both versions appear in Photos", "zh": "两个版本都出现在“照片”里" }
+          ],
+          [
+            { "en": "Videos, Live Photo movies, motion photos", "zh": "视频、实况照片的视频部分、动态照片" },
+            { "en": "Photos mode is images only; videos play in Drive mode only (question 5)", "zh": "照片模式只有图片；视频只能在云端硬盘模式里播放（问题 5）" }
+          ],
+          [
+            { "en": "Locked Folder is not exported; \"Storage saver\" photos are already compressed", "zh": "“锁定的文件夹”不导出；“节省空间”画质的照片已被压缩" },
+            { "en": "The originals cannot be recovered; move items out of Locked Folder before exporting", "zh": "无法找回原图；导出前把照片移出“锁定的文件夹”" }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "photos-options",
+      "title": { "en": "Google Photos: Option A or Option B (I recommend B)", "zh": "Google 相册：方案 A 还是方案 B（我推荐 B）" },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Aspect", "zh": "方面" },
+          { "en": "Option A: tidy locally, then drag", "zh": "方案 A：本地整理后拖入" },
+          { "en": "Option B: Takeout import in the web app (proposed R-121)", "zh": "方案 B：网页应用中的 Takeout 导入（拟议 R-121）" }
+        ],
+        "rows": [
+          [
+            { "en": "How", "zh": "做法" },
+            { "en": "Unzip all archives into one folder, run Google Photos Takeout Helper (GPTH) or `exiftool` to write dates and GPS from the JSON into the photos, drop album copies and JSON files, then drag the result onto Photos", "zh": "把所有压缩包解压到一个文件夹，运行 Google Photos Takeout Helper（GPTH）或 `exiftool`，把 JSON 里的日期和 GPS 写进照片，去掉相簿副本和 JSON 文件，再把结果拖到“照片”" },
+            { "en": "Drop the unzipped Takeout folder onto Photos; the browser pairs each photo with its JSON and does the rest", "zh": "把解压后的 Takeout 文件夹拖到“照片”；浏览器把每张照片与其 JSON 配对，其余自动完成" }
+          ],
+          [
+            { "en": "Dates and places", "zh": "日期和地点" },
+            { "en": "Kept (written into the files)", "zh": "保留（写进文件）" },
+            { "en": "Kept (sent with the upload and stored as the photo's date and location)", "zh": "保留（随上传发送，保存为照片的日期和位置）" }
+          ],
+          [
+            { "en": "Albums and favourites", "zh": "相簿和收藏" },
+            { "en": "**Lost**, with descriptions", "zh": "**丢失**，描述也丢失" },
+            { "en": "Recreated with the existing album and favourites features", "zh": "用现有的相簿和收藏功能重建" }
+          ],
+          [
+            { "en": "Album copies", "zh": "相簿副本" },
+            { "en": "Removed by the tool", "zh": "由工具去掉" },
+            { "en": "Each photo uploaded once, album copies matched to it", "zh": "每张照片只上传一次，相簿副本与之匹配" }
+          ],
+          [
+            { "en": "Resume after a stop", "zh": "中断后续传" },
+            { "en": "No (same as Drive today)", "zh": "不能（与目前的云端硬盘相同）" },
+            { "en": "Yes, with the skip-existing logic shared with R-120", "zh": "能，使用与 R-120 共用的“跳过已存在”逻辑" }
+          ],
+          [
+            { "en": "Your effort", "zh": "你的工作量" },
+            { "en": "Install and run a command-line tool; one try per library", "zh": "安装并运行一个命令行工具；每个图库试一次" },
+            { "en": "One drop and a summary at the end (photos, albums, favourites, skipped, failed)", "zh": "拖一次，最后看汇总（照片、相簿、收藏、跳过、失败）" }
+          ],
+          [
+            { "en": "Product change", "zh": "产品改动" },
+            { "en": "None", "zh": "无" },
+            { "en": "Web app import, plus one small backend addition to accept a date and location from the upload (a new date source next to EXIF, modified time and upload time)", "zh": "网页应用导入，加上后端一处小改动：接受上传时附带的日期和位置（在 EXIF、修改时间、上传时间之外新增一个日期来源）" }
+          ]
+        ]
+      },
+      "caption": {
+        "en": "Why B: albums and favourites are years of your own curation, and A throws them away. B also runs inside the product you already use, needs no extra tool on the computer, and can be resumed. A remains a fine fallback if albums do not matter to you.",
+        "zh": "为什么选 B：相簿和收藏是你多年整理的成果，A 会把它们丢掉。B 也在你已经在用的产品里运行，电脑上不需要额外工具，并且可以续传。如果相簿对你不重要，A 仍是不错的备选。"
+      }
+    },
+    {
+      "id": "proposed",
+      "title": { "en": "Proposed requirements (waiting for your answers, not in SPEC yet)", "zh": "拟议需求（等待你的回答，尚未写入 SPEC）" },
+      "intro": {
+        "en": "I reserved the numbers R-120 and R-121 so the questions can point at them. Nothing is built and SPEC.md is unchanged until you answer. Both change the existing upload; there is no second upload path.",
+        "zh": "我预留了编号 R-120 和 R-121，方便问题指向它们。在你回答之前不会开发，SPEC.md 也不变。两者都是改造现有上传，不新增第二条上传路径。"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Proposed", "zh": "拟议" },
+          { "en": "What it adds", "zh": "新增内容" },
+          { "en": "Decided by", "zh": "由哪个问题决定" }
+        ],
+        "rows": [
+          [
+            { "en": "**R-120** Migration-safe folder upload", "zh": "**R-120** 适合迁移的文件夹上传" },
+            { "en": "Merge into an existing folder of the same name instead of `(1)`; skip files that already exist with the same name and size, so a stopped import can be resumed; create empty folders; keep each file's modified time (the browser sends it, the box stores it); handle files over 4 GB (raise the limit or list them)", "zh": "同名文件夹合并而不是变成 `(1)`；跳过同名同大小的已存在文件，中断后可续传；创建空文件夹；保留每个文件的修改时间（浏览器发送，盒子保存）；处理超过 4 GB 的文件（提高上限或列出）" },
+            { "en": "Q-R120-manager-1, 2, 3", "zh": "Q-R120-manager-1、2、3" }
+          ],
+          [
+            { "en": "**R-121** Google Photos Takeout import", "zh": "**R-121** Google 相册 Takeout 导入" },
+            { "en": "Read the JSON files for date, GPS, favourites and albums; upload each photo once (album copies matched); file photos under `Photos` with the month-folder setting; resumable with R-120's skip-existing logic; a summary at the end", "zh": "读取 JSON 文件中的日期、GPS、收藏和相簿；每张照片只上传一次（匹配相簿副本）；按月文件夹设置放进 `Photos`；用 R-120 的“跳过已存在”逻辑续传；最后给出汇总" },
+            { "en": "Q-R121-manager-1, 2, 3", "zh": "Q-R121-manager-1、2、3" }
+          ]
+        ]
+      },
+      "caption": {
+        "en": "Because both share the skip-existing logic, I would specify them together and build R-120 first. The Setup page and wiki how-to come after you approve, so they describe the product you will actually use.",
+        "zh": "两者共用“跳过已存在”逻辑，所以我会一起写规格，先开发 R-120。设置页和 wiki 指南等你批准后再写，这样它们描述的是你实际会用到的产品。"
+      }
+    },
+    {
+      "id": "decide",
+      "title": { "en": "Needs your decision: 6 questions", "zh": "需要你决定：6 个问题" },
+      "intro": {
+        "en": "Answer them on the Decisions page (each has an Answer button that opens a pre-filled GitHub issue). A rough number is enough for the size questions.",
+        "zh": "请在“决定”页回答（每个问题都有“回答”按钮，会打开预填好的 GitHub issue）。大小问题给个大概数字就够了。"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Question", "zh": "问题" },
+          { "en": "Ask", "zh": "内容" },
+          { "en": "Until you answer", "zh": "回答之前" }
+        ],
+        "rows": [
+          [
+            { "en": "**Q-R120-manager-1**", "zh": "**Q-R120-manager-1**" },
+            { "en": "Roughly how big is your Drive (GB, number of files), and is any file over 4 GB?", "zh": "你的云端硬盘大约多大（GB、文件数），有没有超过 4 GB 的文件？" },
+            { "en": "The how-to assumes under 500 GB, no file over 4 GB", "zh": "指南假设小于 500 GB、没有超过 4 GB 的文件" }
+          ],
+          [
+            { "en": "**Q-R120-manager-2**", "zh": "**Q-R120-manager-2**" },
+            { "en": "Are there Google Docs, Sheets or Slides worth keeping? If not, Drive needs no Takeout", "zh": "有没有值得保留的 Google 文档、表格或幻灯片？如果没有，云端硬盘不需要 Takeout" },
+            { "en": "The Takeout step is optional", "zh": "Takeout 步骤为可选" }
+          ],
+          [
+            { "en": "**Q-R120-manager-3**", "zh": "**Q-R120-manager-3**" },
+            { "en": "Build R-120 (merge/resume, empty folders, dates, over 4 GB), or only a how-to and accept duplicates and lost dates?", "zh": "开发 R-120（合并/续传、空文件夹、日期、超过 4 GB），还是只写指南并接受重复和日期丢失？" },
+            { "en": "Nothing built", "zh": "不开发" }
+          ],
+          [
+            { "en": "**Q-R121-manager-1**", "zh": "**Q-R121-manager-1**" },
+            { "en": "Do albums and favourites matter? Yes → Option B (R-121, recommended). No → Option A", "zh": "相簿和收藏重要吗？重要 → 方案 B（R-121，推荐）。不重要 → 方案 A" },
+            { "en": "Nothing built", "zh": "不开发" }
+          ],
+          [
+            { "en": "**Q-R121-manager-2**", "zh": "**Q-R121-manager-2**" },
+            { "en": "How much of Google Photos is video? Should Photos mode show videos (a separate requirement)?", "zh": "Google 相册里视频占多少？照片模式要不要显示视频（另立需求）？" },
+            { "en": "Photos stays images only", "zh": "照片模式仍只有图片" }
+          ],
+          [
+            { "en": "**Q-R121-manager-3**", "zh": "**Q-R121-manager-3**" },
+            { "en": "Roughly how big is your Photos library? One Takeout request can export Drive and Photos together", "zh": "你的相册大约多大？一次 Takeout 申请可以同时导出云端硬盘和相册" },
+            { "en": "One request, 50 GB archives", "zh": "一次申请，每个压缩包 50 GB" }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "decide-open",
+      "title": { "en": "Still open from before", "zh": "之前仍未决定的" },
+      "component": "decisions",
+      "data": { "ids": ["A-027"] }
+    },
+    {
+      "id": "tests",
+      "title": { "en": "Tests run today", "zh": "今天运行的测试" },
+      "intro": {
+        "en": "No code changed this round; I ran the full backend suite and the report site tests to refresh the Overview.",
+        "zh": "本轮没有改动代码；我运行了完整的后端测试和报告网站测试，用于刷新概览。"
+      },
+      "component": "tests",
+      "data": {}
+    },
+    {
+      "id": "areas",
+      "title": { "en": "Progress by area", "zh": "各领域进度" },
+      "component": "areas",
+      "data": {}
+    },
+    {
+      "id": "burndown",
+      "title": { "en": "Requirements over time", "zh": "需求随时间变化" },
+      "component": "burndown",
+      "data": {}
+    },
+    {
+      "id": "status",
+      "title": { "en": "Release, tags and wiki", "zh": "发布、标签和 wiki" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "Last tag: **v0.5.0-rc.1** (2026-12-22, pushed by you) on 5417c3b; release run failed (A-027). Since then 23 commits (docs, a test, plan, this report) and 0 requirements changed status, so no new release candidate.",
+            "zh": "最新标签：**v0.5.0-rc.1**（2026-12-22，你已推送），位于 5417c3b；发布运行失败（A-027）。此后 23 个提交（文档、一项测试、计划、本报告），0 项需求改变状态，所以不出新的候选版。"
+          },
+          {
+            "en": "GitHub wiki: not changed in this round; the publish script says \"GitHub wiki already up to date\". No Setup or wiki page for the migration yet: that comes after you approve.",
+            "zh": "GitHub wiki：本轮未改动；发布脚本显示 \"GitHub wiki already up to date\"。迁移还没有设置页或 wiki 页：等你批准后再写。"
+          },
+          {
+            "en": "Open GitHub issues from you: none.",
+            "zh": "你在 GitHub 上的未处理 issue：无。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "title": { "en": "What happens next", "zh": "接下来" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          {
+            "en": "When you answer: I add the approved requirements to SPEC.md, design and build them (R-120 first), test them with a small real Takeout export if you can provide one, and then write the Setup page and wiki how-to.",
+            "zh": "你回答后：我把批准的需求写进 SPEC.md，设计并开发（先 R-120），如果你能提供一份小的真实 Takeout 导出就用它测试，然后写设置页和 wiki 指南。"
+          },
+          {
+            "en": "Until then you can already move a Drive with the how-to above; tell me in an issue if anything there does not match what you see.",
+            "zh": "在那之前你已经可以按上面的指南搬云端硬盘；如果哪里与你看到的不一致，请在 issue 里告诉我。"
+          },
+          {
+            "en": "Also waiting on you: A-027 (re-run the release), A-025 (rest of the LINE test), A-026, A-024, A-014 and the older designer questions.",
+            "zh": "同样在等你：A-027（重新运行发布）、A-025（LINE 测试的其余部分）、A-026、A-024、A-014，以及之前设计师的问题。"
+          }
+        ]
+      }
+    }
+  ]
+}

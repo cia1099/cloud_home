@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-24T16:45:00Z (UTC)._
+_Last updated: 2026-12-24T17:10:00Z (UTC)._
 
 ## Overall
 **RELEASE: v0.5.0-rc.1 release run 51091149756 FAILED** — job `build (aarch64-apple-darwin, macos-latest)`: "The job was not acquired by Runner of type hosted even after multiple attempts"; Linux builds passed, publish skipped, no GitHub Release. Recovery for the owner: re-run failed jobs (A-027).
+2026-12-25 (session 59): no open owner issues; release run 51091149756 still failed (A-027); wiki already up to date. Owner task: **Google Drive + Google Photos migration proposal published** (report 2026-12-25-0050-google-migration-proposal). Cloud Home facts in plan/proposals/google-migration.md re-checked against agent/manager (no upload-code commits since 5510c84): 9 of 11 hold, 2 corrected (no-EXIF photos land on the upload day, not the export day; a drop onto Photos keeps subfolders). 6 owner questions filed as Q-R120-manager-1..3 and Q-R121-manager-1..3; R-120 (migration-safe folder upload) and R-121 (Google Photos Takeout import) are reserved proposed numbers, NOT in SPEC.md. cargo 553 (0 failed), clippy 0, manager-site 36. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
 2026-12-25 (session 58): no open owner issues; release run 51091149756 still failed (A-027). **Owner news: LINE admin pairing works for real** (2026-12-24, source run on the owner's Mac; Telegram token still revoked, Telegram untested); recorded on A-025/R-068 (still to test: member link, approvals in both chats, reset link, unlink, quota card). The owner's four setup problems fixed on the LINE page (pairing body also on Telegram): pairing needs `{"app":…}` + `:8080`, DNS check at Google DNS + parent-DNS CNAME fix, workers.dev note, webhook-not-delivering troubleshooting (4c93758); tester read-through found 8 more (page overflow, stale status, plain-words DNS, order, details), fixed (e240a63). New guard `tests/setup_guides_http.rs` sends all 17 wiki API curls to the real binary (ca4b982). cargo 553 (one known api_http flake on first run), clippy 0, manager-site 36. Wiki published e6fed84. Report 2026-12-25-0035-line-setup-experience. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
 2026-12-24 (session 57): no open owner issues; release run 51091149756 still failed (A-027). Owner request: LINE Setup page + wiki: database_id is not a secret (find it with `bunx wrangler d1 list` or dashboard D1), type only the secret name (6e4e4bd); tester read-through 6/6 pass, 2 wording nits + wrangler.toml comment fixed (5841d7b). manager-site 35/35. Wiki published a39cb80. Report 2026-12-24-2217-line-id-secret-hints. Last tag v0.5.0-rc.1; 11 commits since (docs/plan), 0 requirements changed → no rc. Waiting on A-027, A-025, A-026, A-024, A-014.
 2026-12-23 (session 56): owner issue #151 (A-023 deny) recorded and closed. Owner request: LINE Setup page + wiki Cloudflare part rewritten step by step (8 steps: account/active zone, D1, secrets, deploy, find Worker at account level / Compute (Workers), Custom Domain way A dashboard / way B wrangler routes, webhook, check; 2 troubleshooting entries), tester read-through passed, 3 findings fixed (site inline `**bold**` now renders on all Setup pages). manager-site 35/35. Report 2026-12-23-1608-line-cloudflare deployed (live 200). Wiki published 57791ee. Last tag v0.5.0-rc.1 (2026-12-22); since then 7 commits (docs/plan only), 0 requirements changed status → no new rc. Nothing else actionable without the owner (A-024, A-025, A-026, A-027, A-014).
@@ -97,21 +98,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-24T16:45:00Z",
+  "updated": "2026-12-24T17:10:00Z",
   "chip": {
     "tone": "warn",
     "text": {
-      "en": "LINE admin pairing works for real · release v0.5.0-rc.1 re-run still needed (A-027)",
-      "zh": "LINE 管理员配对真实可用 · v0.5.0-rc.1 发布仍需重新运行（A-027）"
+      "en": "Google migration plan: 6 questions for you · release v0.5.0-rc.1 re-run still needed (A-027)",
+      "zh": "Google 迁移方案：6 个问题等你回答 · v0.5.0-rc.1 发布仍需重新运行（A-027）"
     }
   },
   "headline": {
-    "en": "Release v0.5.0-rc.1 is still not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). Good news: you paired LINE as admin for real; the four problems you hit are fixed on the LINE and Telegram Setup pages, and a new test keeps every wiki command in step with the API.",
-    "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。好消息：你已真实完成 LINE 管理员配对；你遇到的四个问题已在 LINE 和 Telegram 设置页修好，新测试让 wiki 里的每条命令与 API 保持一致。"
+    "en": "Release v0.5.0-rc.1 is still not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). New: a plan for moving your Google Drive and Google Photos into Cloud Home, with a how-to you can follow today and 6 questions on the Decisions page (Q-R120-manager-1..3, Q-R121-manager-1..3).",
+    "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。新内容：把 Google 云端硬盘和 Google 相册搬进 Cloud Home 的方案，含现在就能照做的指南，以及“决定”页上的 6 个问题（Q-R120-manager-1..3、Q-R121-manager-1..3）。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 21 commits (docs, a test, plan) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published e6fed84. LINE live test (A-025): 1 of 6 checks passed (admin pairing). Open for you: A-027 (re-run release), A-025 (rest of the LINE test; needs a new Telegram token), A-026, A-024, Q-R068-designer-1/2/4/5, A-014.",
-    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 21 个提交（文档、一项测试、计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 e6fed84。LINE 实测（A-025）：6 项中通过 1 项（管理员配对）。等你处理：A-027（重新运行发布）、A-025（LINE 测试其余部分；需要新的 Telegram 令牌）、A-026、A-024、Q-R068-designer-1/2/4/5、A-014。"
+    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 23 commits (docs, a test, plan, reports) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Proposed, not in SPEC yet: R-120 (migration-safe folder upload), R-121 (Google Photos Takeout import). Wiki: up to date (e6fed84). Open for you: Q-R120-manager-1..3 and Q-R121-manager-1..3 (Google migration), A-027 (re-run release), A-025 (rest of the LINE test), A-026, A-024, Q-R068-designer-1/2/4/5, A-014.",
+    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 23 个提交（文档、一项测试、计划、报告），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。拟议、尚未写入 SPEC：R-120（适合迁移的文件夹上传）、R-121（Google 相册 Takeout 导入）。Wiki：已是最新（e6fed84）。等你处理：Q-R120-manager-1..3 与 Q-R121-manager-1..3（Google 迁移）、A-027（重新运行发布）、A-025（LINE 测试其余部分）、A-026、A-024、Q-R068-designer-1/2/4/5、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -120,10 +121,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "Idle · waiting for A-027, A-025",
-        "zh": "空闲 · 等待 A-027、A-025"
+        "en": "Published the Google migration proposal · waiting for your answers, A-027, A-025",
+        "zh": "已发布 Google 迁移方案 · 等待你的回答、A-027、A-025"
       },
-      "at": "2026-12-24T16:45:00Z"
+      "at": "2026-12-24T17:10:00Z"
     },
     "backend": {
       "working": false,
@@ -177,8 +178,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "553 passed (436 + 89 + 18 + 3 new + 7), clippy 0 warnings, 2026-12-24",
-        "zh": "553 项通过（436 + 89 + 18 + 新增 3 + 7），clippy 0 警告，2026-12-24"
+        "en": "553 passed (436 + 89 + 18 + 3 + 7), 0 failed, clippy 0 warnings, 2026-12-25",
+        "zh": "553 项通过（436 + 89 + 18 + 3 + 7），0 失败，clippy 0 警告，2026-12-25"
       }
     },
     {
@@ -221,8 +222,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published e6fed84 from e240a63; up to date",
-        "zh": "已发布 e6fed84（来自 e240a63）；已是最新"
+        "en": "Published e6fed84; publish script: already up to date (2026-12-25)",
+        "zh": "已发布 e6fed84；发布脚本：已是最新（2026-12-25）"
       }
     }
   ]
