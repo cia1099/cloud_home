@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-24T14:20:00Z (UTC)._
+_Last updated: 2026-12-24T16:45:00Z (UTC)._
 
 ## Overall
 **RELEASE: v0.5.0-rc.1 release run 51091149756 FAILED** — job `build (aarch64-apple-darwin, macos-latest)`: "The job was not acquired by Runner of type hosted even after multiple attempts"; Linux builds passed, publish skipped, no GitHub Release. Recovery for the owner: re-run failed jobs (A-027).
+2026-12-25 (session 58): no open owner issues; release run 51091149756 still failed (A-027). **Owner news: LINE admin pairing works for real** (2026-12-24, source run on the owner's Mac; Telegram token still revoked, Telegram untested); recorded on A-025/R-068 (still to test: member link, approvals in both chats, reset link, unlink, quota card). The owner's four setup problems fixed on the LINE page (pairing body also on Telegram): pairing needs `{"app":…}` + `:8080`, DNS check at Google DNS + parent-DNS CNAME fix, workers.dev note, webhook-not-delivering troubleshooting (4c93758); tester read-through found 8 more (page overflow, stale status, plain-words DNS, order, details), fixed (e240a63). New guard `tests/setup_guides_http.rs` sends all 17 wiki API curls to the real binary (ca4b982). cargo 553 (one known api_http flake on first run), clippy 0, manager-site 36. Wiki published e6fed84. Report 2026-12-25-0035-line-setup-experience. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
 2026-12-24 (session 57): no open owner issues; release run 51091149756 still failed (A-027). Owner request: LINE Setup page + wiki: database_id is not a secret (find it with `bunx wrangler d1 list` or dashboard D1), type only the secret name (6e4e4bd); tester read-through 6/6 pass, 2 wording nits + wrangler.toml comment fixed (5841d7b). manager-site 35/35. Wiki published a39cb80. Report 2026-12-24-2217-line-id-secret-hints. Last tag v0.5.0-rc.1; 11 commits since (docs/plan), 0 requirements changed → no rc. Waiting on A-027, A-025, A-026, A-024, A-014.
 2026-12-23 (session 56): owner issue #151 (A-023 deny) recorded and closed. Owner request: LINE Setup page + wiki Cloudflare part rewritten step by step (8 steps: account/active zone, D1, secrets, deploy, find Worker at account level / Compute (Workers), Custom Domain way A dashboard / way B wrangler routes, webhook, check; 2 troubleshooting entries), tester read-through passed, 3 findings fixed (site inline `**bold**` now renders on all Setup pages). manager-site 35/35. Report 2026-12-23-1608-line-cloudflare deployed (live 200). Wiki published 57791ee. Last tag v0.5.0-rc.1 (2026-12-22); since then 7 commits (docs/plan only), 0 requirements changed status → no new rc. Nothing else actionable without the owner (A-024, A-025, A-026, A-027, A-014).
 2026-12-22 (session 55, end): **R-068 multi-app rework done with two fake providers** (backend cbb18c0+005f65a, UI fe59983+62bb2d9, Setup/wiki 2d6ac4d+fe59983, design 71af06b+ab3e49a, tests f1f8bc1..867d031); R-068 → blocked on A-025 (asked again). **v0.5.0-rc.1 tagged LOCALLY on 5417c3b (not pushed; owner: `git push origin main`, then `git push origin v0.5.0-rc.1`)**: 109 commits since v0.4.0; rule met by the Breaking chat-key entry. A-026 (stable v0.5.0) added; A-023 superseded. Tests on the tag: cargo 550, clippy 0, ui 594/65, e2e_ui 386/386, e2e_update 100, e2e_install 460, e2e_drive_setup 126. Wiki published 546770b. main = agent/manager = 5417c3b+.
@@ -27,9 +28,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 setup fixes · frontend-engineer · merged 4c93758 (verified: check, 36 tests, build, wiki regenerated) · worktree removed
-- R-068 setup-command test · tester · committed ca4b982 (verified: 3/3, clippy 0) · screenshots in reports/_incoming/2026-12-25-setup/
-- R-068 setup fixes round 2 (tester findings 1-8: code-block overflow, LINE status banner, DNS step plain words, step order, workers.dev URL, pairing details, log location, Development.md guard note) · frontend-engineer · branch agent/R-068-setup-fixes-2 · state: delegated · next: verify, merge, re-run guard, deploy, wiki, report
+_none_
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -98,21 +97,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-24T14:20:00Z",
+  "updated": "2026-12-24T16:45:00Z",
   "chip": {
     "tone": "warn",
     "text": {
-      "en": "Release run for v0.5.0-rc.1 failed (no macOS runner) · re-run needed (A-027)",
-      "zh": "v0.5.0-rc.1 发布运行失败（无 macOS 运行器）· 需重新运行（A-027）"
+      "en": "LINE admin pairing works for real · release v0.5.0-rc.1 re-run still needed (A-027)",
+      "zh": "LINE 管理员配对真实可用 · v0.5.0-rc.1 发布仍需重新运行（A-027）"
     }
   },
   "headline": {
-    "en": "Release v0.5.0-rc.1 is still not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). The LINE Setup page now says the database_id is not a secret and how to type a secret.",
-    "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。LINE 设置页现在说明 database_id 不是机密，以及密钥该怎么输入。"
+    "en": "Release v0.5.0-rc.1 is still not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). Good news: you paired LINE as admin for real; the four problems you hit are fixed on the LINE and Telegram Setup pages, and a new test keeps every wiki command in step with the API.",
+    "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。好消息：你已真实完成 LINE 管理员配对；你遇到的四个问题已在 LINE 和 Telegram 设置页修好，新测试让 wiki 里的每条命令与 API 保持一致。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 11 commits (docs and plan only) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published a39cb80. Open for you: A-027 (re-run release), A-026 (stable v0.5.0 after your test), A-025 (LINE accounts; follow the new Cloudflare steps), A-024, Q-R068-designer-1/2/4/5, A-014.",
-    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 11 个提交（仅文档和计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 a39cb80。等你处理：A-027（重新运行发布）、A-026（测试后批准稳定版 v0.5.0）、A-025（LINE 账号；按新的 Cloudflare 步骤操作）、A-024、Q-R068-designer-1/2/4/5、A-014。"
+    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 24 commits (docs, a test, plan) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published e6fed84. LINE live test (A-025): 1 of 6 checks passed (admin pairing). Open for you: A-027 (re-run release), A-025 (rest of the LINE test; needs a new Telegram token), A-026, A-024, Q-R068-designer-1/2/4/5, A-014.",
+    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 24 个提交（文档、一项测试、计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 e6fed84。LINE 实测（A-025）：6 项中通过 1 项（管理员配对）。等你处理：A-027（重新运行发布）、A-025（LINE 测试其余部分；需要新的 Telegram 令牌）、A-026、A-024、Q-R068-designer-1/2/4/5、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -121,10 +120,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "Idle · waiting for A-027, A-025, A-026",
-        "zh": "空闲 · 等待 A-027、A-025、A-026"
+        "en": "Idle · waiting for A-027, A-025",
+        "zh": "空闲 · 等待 A-027、A-025"
       },
-      "at": "2026-12-24T14:20:00Z"
+      "at": "2026-12-24T16:45:00Z"
     },
     "backend": {
       "working": false,
@@ -137,10 +136,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · LINE page id/secret hints merged",
-        "zh": "空闲 · LINE 页编号/密钥说明已合并"
+        "en": "Idle · LINE/Telegram Setup fixes from the owner's run merged",
+        "zh": "空闲 · 按你的实测修正的 LINE/Telegram 设置页已合并"
       },
-      "at": "2026-12-24T14:15:00Z"
+      "at": "2026-12-24T16:30:00Z"
     },
     "designer": {
       "working": false,
@@ -153,10 +152,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · LINE steps read as a new user, 6/6",
-        "zh": "空闲 · 以新用户身份读完 LINE 步骤，6/6"
+        "en": "Idle · wiki command guard test (17 commands) + read-through",
+        "zh": "空闲 · wiki 命令守卫测试（17 条）+ 通读"
       },
-      "at": "2026-12-24T14:10:00Z"
+      "at": "2026-12-24T16:40:00Z"
     }
   },
   "checks": [
@@ -178,8 +177,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "550 passed (436 + 89 + 18 + 7), clippy 0 warnings, 2026-12-22",
-        "zh": "550 项通过（436 + 89 + 18 + 7），clippy 0 警告，2026-12-22"
+        "en": "553 passed (436 + 89 + 18 + 3 new + 7), clippy 0 warnings, 2026-12-24",
+        "zh": "553 项通过（436 + 89 + 18 + 新增 3 + 7），clippy 0 警告，2026-12-24"
       }
     },
     {
@@ -222,8 +221,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published a39cb80 from 5841d7b; up to date",
-        "zh": "已发布 a39cb80（来自 5841d7b）；已是最新"
+        "en": "Published e6fed84 from e240a63; up to date",
+        "zh": "已发布 e6fed84（来自 e240a63）；已是最新"
       }
     }
   ]

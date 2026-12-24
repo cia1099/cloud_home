@@ -1,0 +1,220 @@
+{
+  "kind": "weekly",
+  "cover": { "style": "c2", "icon": "check" },
+  "title": {
+    "en": "LINE works for real: your admin pairing, and the Setup page fixed from your run",
+    "zh": "LINE 真实可用：你完成了管理员配对，设置页按你的经历修好了"
+  },
+  "summary": {
+    "en": "On 2026-12-24 you paired yourself as a LINE admin for real: a source run of `agent/manager` on your Mac, with the relay on your Cloudflare account and both Telegram and LINE configured. This is the first time LINE has worked outside the fakes. Telegram itself was not tested, because its bot token is still the revoked one. On the way you hit four problems the Setup page did not prepare you for. All four are now fixed on the LINE page, and the pairing fix also went to the Telegram page, in English and Chinese, on the site and in the wiki. (1) The pairing command had no request body, so the box answered `UNSUPPORTED_MEDIA_TYPE`. It now sends `{\"app\":\"line\"}` or `{\"app\":\"telegram\"}`. A new automated test now sends every API command in the wiki to the real box program, so an API change can no longer leave the guides behind. (2) Google's DNS could not find `line.<your-domain>` because the domain's parent DNS is at another provider. LINE then refused the Webhook URL. The page now has a DNS check step and the fix that worked for you. (3) The workers.dev warnings and address are explained. (4) The page now has a check for “pairing does nothing”. A tester read the changed steps as a new user and found 8 more points, and those are fixed too, including a layout bug that made the page scroll sideways. Still to test for real: member link, approvals in both chats, reset link, unlink and the quota card (A-025). The v0.5.0-rc.1 release run is still failed (A-027).",
+    "zh": "2026-12-24 你真实完成了 LINE 管理员配对：在你的 Mac 上源码运行 `agent/manager`，中转服务部署在你的 Cloudflare 账号上，Telegram 和 LINE 都已配置。这是 LINE 第一次在模拟环境之外跑通。Telegram 本身没有测试，因为它的机器人令牌仍是已吊销的那个。过程中你遇到了四个设置页没有提前讲到的问题。这四个问题现在都已在 LINE 页修好，配对命令的修正也同步到了 Telegram 页，中英文、网站和 wiki 都已更新。(1) 配对命令缺少请求体，设备回答 `UNSUPPORTED_MEDIA_TYPE`。现在命令会发送 `{\"app\":\"line\"}` 或 `{\"app\":\"telegram\"}`。新增的自动测试会把 wiki 里每条 API 命令发给真实的设备程序，API 再改动时，文档不会再落在后面。(2) 你的域名的上级 DNS 在另一家服务商，Google 的 DNS 查不到 `line.<your-domain>`，于是 LINE 拒绝保存 Webhook URL。页面现在加了 DNS 检查步骤，以及对你有效的修法。(3) 解释了 workers.dev 的警告和地址。(4) 页面现在有“配对没反应”的排查方法。测试员以新用户身份读了改动的步骤，又找到 8 处问题，也都已修好，其中包括一个让页面横向滚动的排版问题。还需真实测试：成员绑定、两个聊天里的审批、重置链接、解除绑定和用量卡（A-025）。v0.5.0-rc.1 的发布运行仍然失败（A-027）。"
+  },
+  "chip": {
+    "tone": "ok",
+    "icon": "check",
+    "text": {
+      "en": "LINE admin pairing works for real · Setup pages fixed · release re-run still needed (A-027)",
+      "zh": "LINE 管理员配对真实可用 · 设置页已修正 · 发布仍需重新运行（A-027）"
+    }
+  },
+  "sections": [
+    {
+      "id": "release",
+      "title": { "en": "Release v0.5.0-rc.1 is still not published", "zh": "v0.5.0-rc.1 仍未发布" },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "risk",
+            "title": { "en": "Run 51091149756 failed; no GitHub Release yet", "zh": "运行 51091149756 失败；尚无 GitHub Release" },
+            "text": {
+              "en": "Job `build (aarch64-apple-darwin, macos-latest)`: “The job was not acquired by Runner of type hosted even after multiple attempts”. Nothing has changed since the last report. On GitHub, open the run and tap “Re-run failed jobs” (A-027). Until then LINE needs a source run, as you did.",
+              "zh": "任务 `build (aarch64-apple-darwin, macos-latest)`：“The job was not acquired by Runner of type hosted even after multiple attempts”。与上次报告相比没有变化。请在 GitHub 上打开该运行并点 “Re-run failed jobs”（A-027）。在那之前，LINE 只能像你这样源码运行。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "progress",
+      "title": { "en": "LINE live test: where we are", "zh": "LINE 实测进度" },
+      "component": "kpis",
+      "data": {
+        "items": [
+          { "label": { "en": "Real checks passed", "zh": "已通过的实测" }, "value": 1, "of": 6, "sub": { "en": "admin pairing on LINE", "zh": "LINE 管理员配对" } },
+          { "label": { "en": "Setup problems you hit", "zh": "你遇到的设置问题" }, "value": 4, "sub": { "en": "all fixed on the page", "zh": "页面上已全部修正" } },
+          { "label": { "en": "Extra points from the read-through", "zh": "通读另外发现的问题" }, "value": 8, "sub": { "en": "all fixed", "zh": "已全部修正" } },
+          { "label": { "en": "Wiki API commands checked against the box", "zh": "对照设备检查的 wiki API 命令" }, "value": 17, "sub": { "en": "all pass; new test", "zh": "全部通过；新测试" } }
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "title": { "en": "What your run proved, and what is left (A-025)", "zh": "你的实测证明了什么，还剩什么（A-025）" },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Check", "zh": "检查项" },
+          { "en": "State", "zh": "状态" }
+        ],
+        "rows": [
+          [ { "en": "Relay on Cloudflare receives LINE's webhook; the box polls it; `/pair` makes you an admin", "zh": "Cloudflare 上的中转服务收到 LINE 的 webhook；设备轮询它；`/pair` 让你成为管理员" }, { "en": "**Works** (2026-12-24, source run on your Mac)", "zh": "**可用**（2026-12-24，在你的 Mac 上源码运行）" } ],
+          [ { "en": "A family member links LINE in Settings", "zh": "家庭成员在设置里绑定 LINE" }, { "en": "Not tested yet", "zh": "尚未测试" } ],
+          [ { "en": "A new-device approval answered in one chat and updated in the other", "zh": "在一个聊天里回答新设备审批，另一个聊天随之更新" }, { "en": "Not tested yet; needs a new Telegram bot token (the current one is revoked)", "zh": "尚未测试；需要新的 Telegram 机器人令牌（当前令牌已吊销）" } ],
+          [ { "en": "Password reset link arrives in LINE", "zh": "重置密码链接发到 LINE" }, { "en": "Not tested yet", "zh": "尚未测试" } ],
+          [ { "en": "Unlink LINE, Telegram stays", "zh": "解除 LINE 绑定，Telegram 保留" }, { "en": "Not tested yet", "zh": "尚未测试" } ],
+          [ { "en": "Quota card (free 200 messages a month)", "zh": "用量卡（每月免费 200 条）" }, { "en": "Not tested yet", "zh": "尚未测试" } ]
+        ]
+      }
+    },
+    {
+      "id": "fixed",
+      "title": { "en": "Your four problems, and what the page says now", "zh": "你遇到的四个问题，以及页面现在怎么写" },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "What happened to you", "zh": "你遇到的情况" },
+          { "en": "Cause", "zh": "原因" },
+          { "en": "The page now", "zh": "页面现在" }
+        ],
+        "rows": [
+          [
+            { "en": "The pairing `curl` answered `UNSUPPORTED_MEDIA_TYPE`", "zh": "配对的 `curl` 返回 `UNSUPPORTED_MEDIA_TYPE`" },
+            { "en": "Since the several-apps rework, the box needs to know which app the code is for; the LINE and Telegram pages were not updated", "zh": "多应用改造后，设备需要知道配对码给哪个应用；LINE 和 Telegram 页面没有跟着改" },
+            { "en": "Both pages send `-H \"Content-Type: application/json\" -d '{\"app\":\"line\"}'` (or `\"telegram\"`); every box command now shows port `:8080`; says the code is in the answer's `code` field and to add the account as a friend first", "zh": "两页都带上 `-H \"Content-Type: application/json\" -d '{\"app\":\"line\"}'`（或 `\"telegram\"`）；所有设备命令都写明端口 `:8080`；说明配对码在回答的 `code` 字段里，并且要先加官方账号为好友" }
+          ],
+          [
+            { "en": "LINE refused the Webhook URL: “A domain name that can't be resolved…”", "zh": "LINE 拒绝保存 Webhook URL：“A domain name that can't be resolved…”" },
+            { "en": "Your domain is a subdomain whose parent DNS is another provider; your Mac and 1.1.1.1 found `line.<your-domain>`, Google's 8.8.8.8 did not", "zh": "你的域名是一个子域名，上级 DNS 在另一家服务商；你的 Mac 和 1.1.1.1 查得到 `line.<your-domain>`，Google 的 8.8.8.8 查不到" },
+            { "en": "New step “Check that the name resolves everywhere”: `dig @8.8.8.8 line.<your-domain> +short` (or `nslookup`) must print addresses before you save the webhook; the fix that worked for you: a CNAME `line` → `www.<your-domain>` at the parent provider, and no `line` record in Cloudflare's DNS; plus an “If it fails” entry with LINE's error text", "zh": "新步骤“确认各处都能解析这个名字”：保存 webhook 前，`dig @8.8.8.8 line.<your-domain> +short`（或 `nslookup`）必须输出地址；对你有效的修法：在上级服务商添加 CNAME `line` → `www.<your-domain>`，Cloudflare 的 DNS 里不加 `line` 记录；并在“如果失败”里加了一条，引用 LINE 的错误原文" }
+          ],
+          [
+            { "en": "The first `bun run deploy` printed two warnings and a workers.dev address", "zh": "第一次 `bun run deploy` 输出两条警告和一个 workers.dev 地址" },
+            { "en": "Cloudflare turns `workers_dev` and `preview_urls` on by default", "zh": "Cloudflare 默认开启 `workers_dev` 和 `preview_urls`" },
+            { "en": "The warnings are harmless; the box and LINE use `line.<your-domain>`; `https://cloud-home-line-relay.<your-account>.workers.dev/webhook` can serve as a temporary webhook while DNS is not ready; the address contains your account name, so keep it private", "zh": "警告无害；设备和 LINE 使用 `line.<your-domain>`；DNS 还没就绪时，可以临时用 `https://cloud-home-line-relay.<your-account>.workers.dev/webhook` 作 webhook；这个地址含有你的账号名，请不要公开" }
+          ],
+          [
+            { "en": "`/pair` seemed to do nothing", "zh": "`/pair` 好像没反应" },
+            { "en": "LINE delivers nothing until the Webhook URL is saved, “Use webhook” is on and Verify has passed", "zh": "Webhook URL 保存、“Use webhook” 打开、Verify 通过之前，LINE 什么都不会转发" },
+            { "en": "The webhook step comes before pairing and says “see Verify pass first”; a new “If it fails” entry: no `chat.pair` line after `code_issued` in the box log means LINE is not delivering; watch with `bunx wrangler tail` in `relay/line/` (`POST /webhook` 200 = delivered, 401 = wrong channel secret, nothing = LINE is not sending); says where the box log is", "zh": "webhook 步骤放在配对之前，并写明“先看到 Verify 通过”；“如果失败”新增一条：设备日志里 `code_issued` 之后没有 `chat.pair` 行，说明 LINE 没有转发；在 `relay/line/` 里用 `bunx wrangler tail` 实时查看（`POST /webhook` 200 = 已送达，401 = channel secret 不对，什么都没有 = LINE 没有发送）；并写明设备日志在哪里" }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "commands",
+      "title": { "en": "The corrected pairing commands", "zh": "修正后的配对命令" },
+      "intro": { "en": "Run on the home network. Replace the placeholders with your box address and the admin password from the box's settings file.", "zh": "在家庭网络里运行。把占位符换成你的设备地址和设备设置文件里的管理员口令。" },
+      "component": "copybox",
+      "data": {
+        "items": [
+          { "label": { "en": "LINE", "zh": "LINE" }, "text": "curl -X POST -H \"X-Admin-Password: <admin-password>\" -H \"Content-Type: application/json\" -d '{\"app\":\"line\"}' http://<box-address>:8080/api/v1/admin/chat/pairing" },
+          { "label": { "en": "Telegram", "zh": "Telegram" }, "text": "curl -X POST -H \"X-Admin-Password: <admin-password>\" -H \"Content-Type: application/json\" -d '{\"app\":\"telegram\"}' http://<box-address>:8080/api/v1/admin/chat/pairing" },
+          { "label": { "en": "Before you save the webhook in LINE", "zh": "在 LINE 里保存 webhook 之前" }, "text": "dig @8.8.8.8 line.<your-domain> +short" }
+        ]
+      }
+    },
+    {
+      "id": "guard",
+      "title": { "en": "So the guides cannot fall behind the API again", "zh": "让文档不再落后于 API" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "New test `tests/setup_guides_http.rs` (`cargo test --test setup_guides_http`). It starts the real box program, reads every `curl` command in every wiki page, and sends it exactly as written, with the same method, headers and body. A command fails on a body error (`INVALID_BODY`, `INVALID_JSON`, `UNSUPPORTED_MEDIA_TYPE`), on 405, 415, 422, 401, 403 or 5xx, or on a path the box does not have.", "zh": "新测试 `tests/setup_guides_http.rs`（`cargo test --test setup_guides_http`）。它启动真实的设备程序，读出每个 wiki 页面里的每条 `curl` 命令，按原样发送，方法、请求头、请求体都不变。出现请求体错误（`INVALID_BODY`、`INVALID_JSON`、`UNSUPPORTED_MEDIA_TYPE`）、405、415、422、401、403、5xx，或者设备上没有这个路径，命令就算失败。" },
+          { "en": "It checks 17 commands today, and all 17 pass. It also fails if the pairing commands for LINE and Telegram or the admin list and unpair commands go missing, so it cannot pass by finding nothing. The two non-API curls (installer download and the relay check) are skipped by name, each with a reason.", "zh": "目前检查 17 条命令，全部通过。如果 LINE 和 Telegram 的配对命令，或者管理员列表、取消配对命令不见了，它也会失败，所以不会因为什么都没找到而误判通过。两条非 API 的 curl（安装脚本下载和中转服务检查）按名字跳过，各自写明理由。" },
+          { "en": "Proof that it catches your bug: a built-in check feeds it the old command without a body and requires the answer `UNSUPPORTED_MEDIA_TYPE`. Separately, the tester removed the header from the LINE page on purpose, and the test failed with `Setup-LINE.md:215: POST /admin/chat/pairing -> 415 UNSUPPORTED_MEDIA_TYPE`.", "zh": "证明它能抓到你遇到的错误：内置检查会把不带请求体的旧命令交给它，并要求得到 `UNSUPPORTED_MEDIA_TYPE`。另外，测试员故意删掉 LINE 页上的请求头，测试随即失败：`Setup-LINE.md:215: POST /admin/chat/pairing -> 415 UNSUPPORTED_MEDIA_TYPE`。" },
+          { "en": "Every other command was checked by hand against the current routes: the admin chat status and unpair commands, `/auth/providers`, `/maps/config`, the account approval commands and the API examples. All were right except the missing `:8080` port on four pages, which is now added.", "zh": "其余命令都已对照当前路由逐条人工检查：聊天管理状态和取消配对、`/auth/providers`、`/maps/config`、账户审批命令和 API 示例。除了四个页面缺少 `:8080` 端口（现已补上），其余都正确。" }
+        ]
+      }
+    },
+    {
+      "id": "readthrough",
+      "title": { "en": "Read as a new user: 8 more points, all fixed", "zh": "以新用户身份通读：另外 8 处，已全部修正" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "**Layout:** the long pairing command made the whole LINE and Telegram pages wider than the window. At a 1280 px window the page measured 1447 px; on a 390 px phone it measured 1371 px, and the header was cut off. Code blocks now scroll inside their card, and every Setup page fits at 390, 1280 and 1440 px in both languages.", "zh": "**排版：**过长的配对命令把 LINE 和 Telegram 整页撑得比窗口还宽。窗口 1280 px 时页面宽 1447 px；390 px 手机上宽 1371 px，页眉被截掉。现在代码块在卡片内部横向滚动，所有设置页在 390、1280、1440 px 下中英文都不再超宽。" },
+          { "en": "**Status:** the LINE page still said “Coming: not tried with a real LINE account”. It now says “Partly tested” and names what was tested for real (admin pairing) and what was not.", "zh": "**状态：**LINE 页还写着“即将推出：尚未用真实 LINE 账号试过”。现在改为“部分已实测”，并写明哪些已真实测试（管理员配对），哪些还没有。" },
+          { "en": "**DNS step in plain words:** run it in the same terminal; use `nslookup` on Windows; what a good answer looks like; what “parent DNS provider” means; a one-line example of your case.", "zh": "**用白话写 DNS 步骤：**在同一个终端里运行；Windows 用 `nslookup`；正确的回答长什么样；“上级 DNS 服务商”是什么意思；用一句话举出你的例子。" },
+          { "en": "**No contradiction:** the Custom Domain step said “do not add a DNS record by hand”. It now says “in Cloudflare”, and that a domain whose DNS sits at another provider needs one record there.", "zh": "**不再自相矛盾：**自定义域名步骤原来写“不要手动添加 DNS 记录”。现在写明是“在 Cloudflare 里”不要加，并说明 DNS 在其他服务商的域名需要在那边加一条。" },
+          { "en": "**Order:** custom domain → DNS check → check the address and the box key → tell LINE the webhook → pair.", "zh": "**顺序：**自定义域名 → DNS 检查 → 检查地址和设备密钥 → 把 webhook 告诉 LINE → 配对。" },
+          { "en": "**Details:** the full temporary workers.dev webhook URL; what `<admin-password>` is; the `code` field; adding the account as a friend before the command-line pairing; where the box log is on Linux, on macOS and in a source run.", "zh": "**细节：**完整的 workers.dev 临时 webhook 地址；`<admin-password>` 是什么；`code` 字段；用命令行配对前先加官方账号为好友；设备日志在 Linux、macOS 和源码运行时分别在哪里。" },
+          { "en": "The tester read the English and Chinese and found they say the same thing, and the site and the wiki state the same facts. The tester opened every screenshot: they show only placeholders, with no real domain, account, id or key.", "zh": "测试员读过中英文，两者内容一致；网站和 wiki 的事实也一致。测试员打开了每张截图：只出现占位符，没有真实域名、账号、编号或密钥。" }
+        ]
+      }
+    },
+    {
+      "id": "before-after",
+      "title": { "en": "Before and after: the Telegram pairing step", "zh": "改动前后：Telegram 配对步骤" },
+      "caption": { "en": "Before: no request body, no port, and the long line pushes the page sideways (the header is cut at the right). After: the body and port are in, and the line scrolls inside its box.", "zh": "改动前：没有请求体和端口，长命令把页面向右撑开（页眉右侧被截断）。改动后：带上了请求体和端口，长命令在框内滚动。" },
+      "component": "compare",
+      "data": {
+        "before": "media/before-telegram-pairing-en.png",
+        "after": "media/telegram-pairing-command-en.png",
+        "before_label": { "en": "Before (4c93758 and earlier)", "zh": "改动前（4c93758 及更早）" },
+        "after_label": { "en": "After (e240a63)", "zh": "改动后（e240a63）" },
+        "alt": { "en": "Telegram Setup page, pairing step, before and after the fix", "zh": "Telegram 设置页配对步骤，修正前后" }
+      }
+    },
+    {
+      "id": "shots",
+      "title": { "en": "The changed LINE steps on the site", "zh": "网站上改动后的 LINE 步骤" },
+      "component": "gallery",
+      "data": {
+        "shots": [
+          { "src": "media/line-status-banner-en.png", "alt": { "en": "LINE page status banner: partly tested", "zh": "LINE 页状态横幅：部分已实测" }, "title": { "en": "Status: partly tested", "zh": "状态：部分已实测" }, "language": "en", "theme": "light" },
+          { "src": "media/line-dns-check-step-en.png", "alt": { "en": "DNS check step with dig and nslookup", "zh": "带 dig 和 nslookup 的 DNS 检查步骤" }, "title": { "en": "New: check that the name resolves everywhere", "zh": "新增：确认各处都能解析这个名字" }, "language": "en", "theme": "light" },
+          { "src": "media/line-dns-check-step-zh-Hans.png", "alt": { "en": "DNS check step, Chinese", "zh": "DNS 检查步骤（中文）" }, "title": { "en": "DNS check (Chinese)", "zh": "DNS 检查（中文）" }, "language": "zh", "theme": "light" },
+          { "src": "media/line-check-address-and-box-key-en.png", "alt": { "en": "Check the address and the box key step", "zh": "检查地址和设备密钥步骤" }, "title": { "en": "Check the address and the box key (moved before the webhook)", "zh": "检查地址和设备密钥（移到 webhook 之前）" }, "language": "en", "theme": "light" },
+          { "src": "media/line-tell-line-where-relay-is-en.png", "alt": { "en": "Tell LINE where the relay is step", "zh": "把中转服务地址告诉 LINE 步骤" }, "title": { "en": "Webhook: save, Use webhook on, Verify, then pair", "zh": "Webhook：保存、打开 Use webhook、Verify，然后配对" }, "language": "en", "theme": "light" },
+          { "src": "media/line-pairing-command-en.png", "alt": { "en": "LINE pairing command with JSON body", "zh": "带 JSON 请求体的 LINE 配对命令" }, "title": { "en": "LINE pairing command", "zh": "LINE 配对命令" }, "language": "en", "theme": "light" },
+          { "src": "media/line-pairing-command-zh-Hans.png", "alt": { "en": "LINE pairing command, Chinese", "zh": "LINE 配对命令（中文）" }, "title": { "en": "LINE pairing command (Chinese)", "zh": "LINE 配对命令（中文）" }, "language": "zh", "theme": "light" },
+          { "src": "media/line-faq-webhook-cannot-save-en.png", "alt": { "en": "If it fails: LINE refuses to save the Webhook URL", "zh": "如果失败：LINE 拒绝保存 Webhook URL" }, "title": { "en": "If it fails: webhook URL refused", "zh": "如果失败：Webhook URL 被拒绝" }, "language": "en", "theme": "light" },
+          { "src": "media/line-faq-pairing-does-nothing-en.png", "alt": { "en": "If it fails: pairing does nothing", "zh": "如果失败：配对没反应" }, "title": { "en": "If it fails: pairing does nothing", "zh": "如果失败：配对没反应" }, "language": "en", "theme": "light" },
+          { "src": "media/line-faq-pairing-does-nothing-zh-Hans.png", "alt": { "en": "If it fails: pairing does nothing, Chinese", "zh": "如果失败：配对没反应（中文）" }, "title": { "en": "Pairing does nothing (Chinese)", "zh": "配对没反应（中文）" }, "language": "zh", "theme": "light" },
+          { "src": "media/telegram-pairing-command-zh-Hans.png", "alt": { "en": "Telegram pairing command, Chinese", "zh": "Telegram 配对命令（中文）" }, "title": { "en": "Telegram pairing (Chinese)", "zh": "Telegram 配对（中文）" }, "language": "zh", "theme": "light" },
+          { "src": "media/telegram-pairing-command-phone390-light-en.png", "alt": { "en": "Telegram pairing step on a 390 px phone, page fits", "zh": "390 px 手机上的 Telegram 配对步骤，页面不再超宽" }, "title": { "en": "Phone width: the page fits", "zh": "手机宽度：页面不再超宽" }, "language": "en", "theme": "light" }
+        ]
+      }
+    },
+    {
+      "id": "tests",
+      "title": { "en": "Tests on this change", "zh": "本次改动的测试" },
+      "component": "tests",
+      "data": { "note": { "en": "Full `cargo test --all-targets`: 553 passed after one rerun. On the first full run one older test (`batch_delete_is_atomic_isolated_and_undoable`, a socket read error under load) failed once; this is the same known timing flake seen in session 52. `cargo clippy --all-targets`: 0 warnings. Report site: type check, 36 tests and build passed.", "zh": "完整 `cargo test --all-targets`：重跑一次后 553 项通过。第一次完整运行时，一个旧测试（`batch_delete_is_atomic_isolated_and_undoable`，负载下的套接字读取错误）失败过一次；这是第 52 次会话就见过的已知时序偶发问题。`cargo clippy --all-targets`：0 警告。报告网站：类型检查、36 项测试和构建通过。" } }
+    },
+    {
+      "id": "areas",
+      "title": { "en": "Progress by area", "zh": "各领域进度" },
+      "component": "areas",
+      "data": {}
+    },
+    {
+      "id": "wiki",
+      "title": { "en": "Wiki", "zh": "Wiki" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "Published: “GitHub wiki published (e6fed84, from e240a63)”. Six pages changed: Setup-LINE, Setup-Telegram, Setup-Firebase, Setup-Env-files, Setup and Development (a note on the new guard test).", "zh": "已发布：“GitHub wiki published (e6fed84, from e240a63)”。改动了六个页面：Setup-LINE、Setup-Telegram、Setup-Firebase、Setup-Env-files、Setup 和 Development（加了新守卫测试的说明）。" }
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "title": { "en": "Needs your decision", "zh": "需要你决定" },
+      "component": "decisions",
+      "data": { "ids": ["A-027", "A-025", "A-026", "A-024", "A-014"] }
+    },
+    {
+      "id": "next",
+      "title": { "en": "What is next", "zh": "接下来" },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "**You:** re-run the failed macOS release job (A-027). For the rest of the LINE test (A-025), make a new Telegram bot token so both chats can be checked together. Then try a member link, one new-device approval, one reset link, unlinking LINE, and the quota card on the Administration page. If anything on the page is unclear again, open a question with what you saw.", "zh": "**你：**重新运行失败的 macOS 发布任务（A-027）。LINE 测试的其余部分（A-025）：先生成一个新的 Telegram 机器人令牌，这样两个聊天可以一起检查。然后试成员绑定、一次新设备审批、一个重置链接、解除 LINE 绑定，以及管理页上的用量卡。页面上若还有不清楚的地方，开一个问题并写下你看到的内容。" },
+          { "en": "**Team:** we fix whatever your next LINE checks turn up. Last tag v0.5.0-rc.1 (2026-12-22); since then 24 commits (docs, a test and plan) and 0 requirements changed status, so no new rc.", "zh": "**团队：**你接下来的 LINE 检查发现什么问题，我们就修什么。最新标签 v0.5.0-rc.1（2026-12-22）；此后 24 个提交（文档、一项测试和计划），0 项需求改变状态，所以不打新的 rc。" }
+        ]
+      }
+    }
+  ]
+}
