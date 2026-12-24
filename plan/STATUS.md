@@ -28,7 +28,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-068 setup fixes · frontend-engineer · merged 4c93758 (verified: check, 36 tests, build, wiki regenerated) · worktree removed
-- R-068 setup-command test + read-through · tester · main checkout on agent/manager · state: delegated 2026-12-25 · next: verify test, deploy site, publish wiki, report
+- R-068 setup-command test · tester · committed ca4b982 (verified: 3/3, clippy 0) · screenshots in reports/_incoming/2026-12-25-setup/
+- R-068 setup fixes round 2 (tester findings 1-8: code-block overflow, LINE status banner, DNS step plain words, step order, workers.dev URL, pairing details, log location, Development.md guard note) · frontend-engineer · branch agent/R-068-setup-fixes-2 · state: delegated · next: verify, merge, re-run guard, deploy, wiki, report
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
