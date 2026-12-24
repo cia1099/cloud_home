@@ -94,10 +94,10 @@ sudo launchctl kickstart -k system/com.cloudhome.server
 
 Pairing makes your Telegram account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the bot gets no answer at all. Pairing is per chat app: pairing here does not pair you in LINE, and the Administration page shows each app with its own paired administrators.
 
-On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)).
+On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address (its `.local` name or IP address on your home network; the port is 8080 unless you set `SERVER_PORT`) and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)).
 
 ```sh
-curl -X POST -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/pairing
+curl -X POST -H "X-Admin-Password: <admin-password>" -H "Content-Type: application/json" -d '{"app":"telegram"}' http://<box-address>:8080/api/v1/admin/chat/pairing
 ```
 
 Open your bot in Telegram (search its username), press Start, then send `/pair <code>` with the code you just got, in a private chat with the bot (not in a group). The bot answers that you are now an admin.
@@ -111,8 +111,8 @@ Open your bot in Telegram (search its username), press Start, then send `/pair <
 Ask the box which chats are paired, and unpair one by its id. To add a second admin, repeat the pairing step from that person’s Telegram.
 
 ```sh
-curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat
-curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/admins/<id>
+curl -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat
+curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat/admins/<id>
 ```
 
 ## Family members: connect their own chat

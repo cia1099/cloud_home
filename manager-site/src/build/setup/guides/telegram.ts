@@ -79,8 +79,8 @@ export const TELEGRAM: Guide = {
           title: ['Pair your phone with /pair', '用 /pair 配对你的手机'],
           body: [
             ['Pairing makes your Telegram account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the bot gets no answer at all. Pairing is per chat app: pairing here does not pair you in LINE, and the Administration page shows each app with its own paired administrators.', '配对会让你的 Telegram 账号成为设备的管理员：只有已配对的聊天才会收到审批按钮、才能用管理员命令。其他人给机器人发消息，得不到任何回应。配对是按聊天应用分开的：在这里配对不会让你在 LINE 里也成为管理员，管理页面会分别显示每个应用及其各自的已配对管理员。'],
-            ['On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](wiki:Configuration)).', '在家里的网络里，向设备申请一个一次性配对码（8 位，10 分钟内有效，只能用一次）。把占位符换成设备地址和你在设备上设置的管理员口令（设备 `.env` 里的 `ADMIN_PASSWORD`，见 [Configuration](wiki:Configuration)）。'],
-            { code: ['curl -X POST -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/pairing'] },
+            ['On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address (its `.local` name or IP address on your home network; the port is 8080 unless you set `SERVER_PORT`) and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](wiki:Configuration)).', '在家里的网络里，向设备申请一个一次性配对码（8 位，10 分钟内有效，只能用一次）。把占位符换成设备地址（它在家里网络中的 `.local` 名字或 IP 地址；端口是 8080，除非你设置了 `SERVER_PORT`）和你在设备上设置的管理员口令（设备 `.env` 里的 `ADMIN_PASSWORD`，见 [Configuration](wiki:Configuration)）。'],
+            { code: [String.raw`curl -X POST -H "X-Admin-Password: <admin-password>" -H "Content-Type: application/json" -d '{"app":"telegram"}' http://<box-address>:8080/api/v1/admin/chat/pairing`] },
             [
               'Open your bot in Telegram (search its username), press Start, then send `/pair <code>` with the code you just got, in a private chat with the bot (not in a group). The bot answers that you are now an admin.',
               '在 Telegram 里打开你的机器人（搜它的用户名），点“开始”，然后在和机器人的私聊里（不是群里）发送 `/pair <配对码>`，码就是刚拿到的。机器人会回复你已成为管理员。',
@@ -97,7 +97,7 @@ export const TELEGRAM: Guide = {
           title: ['Unpair, or pair another phone', '取消配对，或配对另一部手机'],
           body: [
             ['Ask the box which chats are paired, and unpair one by its id. To add a second admin, repeat the pairing step from that person’s Telegram.', '问设备哪些聊天已配对，并按编号取消其中一个。要增加第二位管理员，就在对方的 Telegram 上重复配对步骤。'],
-            { code: ['curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat', 'curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/admins/<id>'] },
+            { code: ['curl -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat', 'curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat/admins/<id>'] },
           ],
         },
       ],

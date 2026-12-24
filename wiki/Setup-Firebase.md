@@ -91,10 +91,10 @@ Nothing else goes on the box: no Admin SDK key, no service-account file, no pass
 
 ### 1. Ask the box
 
-Open `http://<box-address>/api/v1/auth/providers` in a browser, or use curl. The answer says `"status":"available"` and lists `google`. “off” means the four values were not loaded; “unavailable” means the box could not reach Google’s public keys yet.
+Open `http://<box-address>:8080/api/v1/auth/providers` in a browser, or use curl. The answer says `"status":"available"` and lists `google`. “off” means the four values were not loaded; “unavailable” means the box could not reach Google’s public keys yet.
 
 ```sh
-curl http://<box-address>/api/v1/auth/providers
+curl http://<box-address>:8080/api/v1/auth/providers
 ```
 
 ### 2. Sign in once

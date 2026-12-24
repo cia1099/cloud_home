@@ -166,4 +166,12 @@ describe('setup guides', () => {
       expect(text, name).not.toMatch(/[0-9]{8,10}:[A-Za-z0-9_-]{30,}|BEGIN ([A-Z]+ )?PRIVATE KEY|\/Users\/|eyJ[A-Za-z0-9_-]{10,}\./);
     }
   });
+  test('every pairing command names its app in a JSON body and uses the box port', () => {
+    const pages = wikiPages();
+    for (const [name, app] of [['Setup-LINE', 'line'], ['Setup-Telegram', 'telegram']] as const) {
+      const text = pages.get(name) ?? '';
+      expect(text, name).toContain(`-H "Content-Type: application/json" -d '{"app":"${app}"}' http://<box-address>:8080/api/v1/admin/chat/pairing`);
+    }
+    for (const [name, text] of pages) expect(text, name).not.toMatch(/<box-address>\/api/);
+  });
 });

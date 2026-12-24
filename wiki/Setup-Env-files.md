@@ -65,8 +65,8 @@ Values in the real environment win over the `.env` file. More in [Configuration]
 Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows each chat app and its paired admins.
 
 ```sh
-curl http://<box-address>/api/v1/auth/providers
-curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat
+curl http://<box-address>:8080/api/v1/auth/providers
+curl -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat
 ```
 
 ## If it fails

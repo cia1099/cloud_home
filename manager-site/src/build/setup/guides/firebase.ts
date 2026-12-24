@@ -86,8 +86,8 @@ export const FIREBASE: Guide = {
         {
           title: ['Ask the box', '问设备'],
           body: [
-            ['Open `http://<box-address>/api/v1/auth/providers` in a browser, or use curl. The answer says `"status":"available"` and lists `google`. “off” means the four values were not loaded; “unavailable” means the box could not reach Google’s public keys yet.', '在浏览器里打开 `http://<设备地址>/api/v1/auth/providers`，或用 curl。回答里是 `"status":"available"` 并列出 `google`，就对了。“off”表示四个值没有被加载；“unavailable”表示设备暂时还没取到 Google 的公开密钥。'],
-            { code: ['curl http://<box-address>/api/v1/auth/providers'] },
+            ['Open `http://<box-address>:8080/api/v1/auth/providers` in a browser, or use curl. The answer says `"status":"available"` and lists `google`. “off” means the four values were not loaded; “unavailable” means the box could not reach Google’s public keys yet.', '在浏览器里打开 `http://<设备地址>:8080/api/v1/auth/providers`，或用 curl。回答里是 `"status":"available"` 并列出 `google`，就对了。“off”表示四个值没有被加载；“unavailable”表示设备暂时还没取到 Google 的公开密钥。'],
+            { code: ['curl http://<box-address>:8080/api/v1/auth/providers'] },
           ],
         },
         {
