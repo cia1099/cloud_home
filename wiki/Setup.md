@@ -8,7 +8,7 @@ Everything you set up yourself, kept after the decisions that asked for it are c
 |---|---|---|
 | [Install on a device](Setup-Install-on-a-device) | Works today | From a bare Ubuntu box to a working Cloud Home: the one-line install, the external drive, settings, first sign-in, checks and troubleshooting. Works today. |
 | [Telegram: a bot for approvals, and pairing yourself as admin](Setup-Telegram) | Works today | A bot that messages you when someone signs up, and how to pair yourself as admin. Works today. |
-| [LINE: an Official Account for approvals, and pairing yourself as admin](Setup-LINE) | Coming: not built yet | The LINE version of the approval bot: a small relay on your own Cloudflare account. Coming: built and tested with fakes, not yet tried with a real LINE account. |
+| [LINE: an Official Account for approvals, and pairing yourself as admin](Setup-LINE) | Built, only partly tested with a real account | The LINE version of the approval bot: a small relay on your own Cloudflare account. Built; admin pairing is tested with a real LINE Official Account, the rest is not yet tested for real. Needs v0.5.0. |
 | [Firebase: “Continue with Google” on the box](Setup-Firebase) | Works today | The four public values for the box, the Google switch and the allowed addresses. Works today. |
 | [Settings files and how to load them](Setup-Env-files) | Works today | Which file holds what, how to lock it, and how to load it before starting. Works today. |
 | [ffmpeg: video posters and converting videos](Setup-ffmpeg) | Works today | Optional. Posters for videos and playback of formats browsers cannot play. Works today. |

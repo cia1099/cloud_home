@@ -28,8 +28,8 @@ export interface Section {
   secret?: boolean;
 }
 
-/** Whether the box side exists today. */
-export type Availability = 'works' | 'coming' | 'later';
+/** Whether the box side exists today; partial = built but only partly tested with a real account. */
+export type Availability = 'works' | 'partial' | 'later';
 
 export interface Guide {
   slug: string;

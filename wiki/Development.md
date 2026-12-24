@@ -81,6 +81,8 @@ cargo clippy --all-targets      # no warnings, in particular no dead_code or unu
 cargo test
 ```
 
+`cargo test --test setup_guides_http` sends every `curl` command in `wiki/*.md` to the real binary, so a changed route, method or request body that the guides do not follow fails the test.
+
 Web app, from `ui/`:
 
 ```sh

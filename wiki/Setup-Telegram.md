@@ -94,7 +94,7 @@ sudo launchctl kickstart -k system/com.cloudhome.server
 
 Pairing makes your Telegram account an administrator of the box: only paired chats get the approval buttons and may use the admin commands. Anyone else who writes to the bot gets no answer at all. Pairing is per chat app: pairing here does not pair you in LINE, and the Administration page shows each app with its own paired administrators.
 
-On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address (its `.local` name or IP address on your home network; the port is 8080 unless you set `SERVER_PORT`) and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)).
+On the home network, ask the box for a one-time pairing code (8 characters, valid 10 minutes, usable once). Replace the placeholders with the box address (its `.local` name or IP address on your home network; the port is 8080 unless you set `SERVER_PORT`) and the admin password you set on the box (`ADMIN_PASSWORD` in its `.env`, see [Configuration](Configuration)). The answer is JSON: the pairing code is in its `code` field.
 
 ```sh
 curl -X POST -H "X-Admin-Password: <admin-password>" -H "Content-Type: application/json" -d '{"app":"telegram"}' http://<box-address>:8080/api/v1/admin/chat/pairing

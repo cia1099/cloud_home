@@ -7,7 +7,7 @@ import type { Block, Guide, Section } from './types.ts';
 /** The wiki is English only, like every other page in wiki/. */
 const WIKI_INDEX = 'Setup';
 const GENERATED = '<!-- Generated from manager-site/src/build/setup/ by `bun run build:wiki`. Edit the source, not this file. -->';
-const AVAILABILITY = { works: 'Works today', coming: 'Coming: not built yet', later: 'Later' };
+const AVAILABILITY = { works: 'Works today', partial: 'Built, only partly tested with a real account', later: 'Later' };
 
 const wikiName = (slug: string): string => {
   const g = GUIDES.find((x) => x.slug === slug);
