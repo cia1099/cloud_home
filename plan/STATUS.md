@@ -110,8 +110,8 @@ The report site renders the Overview from this block. Every field is optional; w
     "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。好消息：你已真实完成 LINE 管理员配对；你遇到的四个问题已在 LINE 和 Telegram 设置页修好，新测试让 wiki 里的每条命令与 API 保持一致。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 24 commits (docs, a test, plan) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published e6fed84. LINE live test (A-025): 1 of 6 checks passed (admin pairing). Open for you: A-027 (re-run release), A-025 (rest of the LINE test; needs a new Telegram token), A-026, A-024, Q-R068-designer-1/2/4/5, A-014.",
-    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 24 个提交（文档、一项测试、计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 e6fed84。LINE 实测（A-025）：6 项中通过 1 项（管理员配对）。等你处理：A-027（重新运行发布）、A-025（LINE 测试其余部分；需要新的 Telegram 令牌）、A-026、A-024、Q-R068-designer-1/2/4/5、A-014。"
+    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 21 commits (docs, a test, plan) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published e6fed84. LINE live test (A-025): 1 of 6 checks passed (admin pairing). Open for you: A-027 (re-run release), A-025 (rest of the LINE test; needs a new Telegram token), A-026, A-024, Q-R068-designer-1/2/4/5, A-014.",
+    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 21 个提交（文档、一项测试、计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 e6fed84。LINE 实测（A-025）：6 项中通过 1 项（管理员配对）。等你处理：A-027（重新运行发布）、A-025（LINE 测试其余部分；需要新的 Telegram 令牌）、A-026、A-024、Q-R068-designer-1/2/4/5、A-014。"
   },
   "built_before_plan": {
     "backend": 10

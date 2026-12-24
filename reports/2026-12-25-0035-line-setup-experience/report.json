@@ -212,7 +212,7 @@
       "data": {
         "bullets": [
           { "en": "**You:** re-run the failed macOS release job (A-027). For the rest of the LINE test (A-025), make a new Telegram bot token so both chats can be checked together. Then try a member link, one new-device approval, one reset link, unlinking LINE, and the quota card on the Administration page. If anything on the page is unclear again, open a question with what you saw.", "zh": "**你：**重新运行失败的 macOS 发布任务（A-027）。LINE 测试的其余部分（A-025）：先生成一个新的 Telegram 机器人令牌，这样两个聊天可以一起检查。然后试成员绑定、一次新设备审批、一个重置链接、解除 LINE 绑定，以及管理页上的用量卡。页面上若还有不清楚的地方，开一个问题并写下你看到的内容。" },
-          { "en": "**Team:** we fix whatever your next LINE checks turn up. Last tag v0.5.0-rc.1 (2026-12-22); since then 24 commits (docs, a test and plan) and 0 requirements changed status, so no new rc.", "zh": "**团队：**你接下来的 LINE 检查发现什么问题，我们就修什么。最新标签 v0.5.0-rc.1（2026-12-22）；此后 24 个提交（文档、一项测试和计划），0 项需求改变状态，所以不打新的 rc。" }
+          { "en": "**Team:** we fix whatever your next LINE checks turn up. Last tag v0.5.0-rc.1 (2026-12-22); since then 21 commits (docs, a test and plan) and 0 requirements changed status, so no new rc.", "zh": "**团队：**你接下来的 LINE 检查发现什么问题，我们就修什么。最新标签 v0.5.0-rc.1（2026-12-22）；此后 21 个提交（文档、一项测试和计划），0 项需求改变状态，所以不打新的 rc。" }
         ]
       }
     }
