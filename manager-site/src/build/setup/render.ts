@@ -8,7 +8,7 @@ import type { Availability, Bi2, Block, Guide, Section, Step } from './types.ts'
 
 const AVAILABILITY: Record<Availability, [string, string, string]> = {
   works: ['ok', 'Works today', '现在就能用'],
-  coming: ['warn', 'Coming', '即将推出'],
+  partial: ['warn', 'Partly tested', '部分已实测'],
   later: ['', 'Later', '以后'],
 };
 
