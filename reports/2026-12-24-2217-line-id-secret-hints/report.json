@@ -1,0 +1,122 @@
+{
+  "kind": "weekly",
+  "cover": {
+    "style": "c2",
+    "icon": "check"
+  },
+  "title": {
+    "en": "LINE Setup page: the database_id and how to type a secret, explained",
+    "zh": "LINE 设置页：讲清 database_id 和密钥的输入方法"
+  },
+  "summary": {
+    "en": "You ran into two questions while following the LINE Setup page, and both now have answers on the page and in the wiki. (1) The database step, and the custom domain “way B” paragraph that asks you to put the id back, now say that the `database_id` is not a secret and is not lost if `wrangler.toml` is reset. You can see it again at any time with `bunx wrangler d1 list` (run in `relay/line/`) or in the Cloudflare dashboard under Storage & Databases → D1 → `cloud-home-line-relay`, and the database and its data stay on Cloudflare. So you do not need to worry about keeping it; just do not commit your real id. (2) The secrets step now says to type only the name, for example `bunx wrangler secret put BOX_KEY`, and to paste the value when wrangler asks “Enter a secret value”. Do not write `NAME=<value>`: wrangler would take the whole text as the secret's name, and the value would land in your shell history. Both languages are updated. A tester read the changed steps as a new user: all six checks passed. Two small wording points were fixed, and so was a contradictory comment in `relay/line/wrangler.toml`. The release run for v0.5.0-rc.1 still needs your re-run (A-027).",
+    "zh": "你按 LINE 设置页操作时遇到了两个问题，现在页面和 wiki 里都有了答案。(1) 数据库那一步，以及自定义域名“方式 B”中让你把编号填回去的那一段，现在都写明：`database_id` 不是机密，`wrangler.toml` 被重置也不会丢。随时可以用 `bunx wrangler d1 list`（在 `relay/line/` 里运行）再查到它，或在 Cloudflare 后台的 Storage & Databases → D1 → `cloud-home-line-relay` 里查看；数据库和里面的数据都保存在 Cloudflare 上。所以不用操心保管它，只是不要把真实编号提交出去。(2) 密钥那一步现在写明：只输入名字，例如 `bunx wrangler secret put BOX_KEY`，等 wrangler 提示 “Enter a secret value” 时再粘贴取值。不要写成 `NAME=<值>`：wrangler 会把整段文字当成密钥名字，而取值会留在 shell 历史记录里。中英文都已更新。测试员以新用户身份读了改动的步骤，六项检查全部通过；两处小的措辞问题已修正，`relay/line/wrangler.toml` 里一条自相矛盾的注释也一并改了。v0.5.0-rc.1 的发布运行仍需你重新运行（A-027）。"
+  },
+  "chip": {
+    "tone": "accent",
+    "icon": "check",
+    "text": {
+      "en": "LINE page: database_id and secret input explained · release re-run still needed (A-027)",
+      "zh": "LINE 页：已讲清 database_id 和密钥输入 · 发布仍需重新运行（A-027）"
+    }
+  },
+  "sections": [
+    {
+      "id": "release",
+      "title": {
+        "en": "Release v0.5.0-rc.1 is still not published",
+        "zh": "v0.5.0-rc.1 仍未发布"
+      },
+      "component": "callouts",
+      "data": {
+        "items": [
+          {
+            "tone": "risk",
+            "title": {
+              "en": "Run 51091149756 failed; no GitHub Release yet",
+              "zh": "运行 51091149756 失败；尚无 GitHub Release"
+            },
+            "text": {
+              "en": "Job `build (aarch64-apple-darwin, macos-latest)`: “The job was not acquired by Runner of type hosted even after multiple attempts”. Nothing has changed since the last report. On GitHub, open the run and tap “Re-run failed jobs” (A-027).",
+              "zh": "任务 `build (aarch64-apple-darwin, macos-latest)`：“The job was not acquired by Runner of type hosted even after multiple attempts”。与上次报告相比没有变化。请在 GitHub 上打开该运行并点 “Re-run failed jobs”（A-027）。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "changed",
+      "title": {
+        "en": "What changed on the LINE page",
+        "zh": "LINE 页面改了什么"
+      },
+      "component": "table",
+      "data": {
+        "columns": [
+          { "en": "Step", "zh": "步骤" },
+          { "en": "Before", "zh": "之前" },
+          { "en": "Now", "zh": "现在" }
+        ],
+        "rows": [
+          [
+            { "en": "Create the database", "zh": "创建数据库" },
+            { "en": "“Do not share the file with your real id in it”; nothing on what happens if the id is lost", "zh": "“带着真实编号的文件不要分享出去”；没说编号丢了怎么办" },
+            { "en": "The id is not a secret and is not lost; find it again with `bunx wrangler d1 list` or under Storage & Databases → D1; the data stays on Cloudflare; just do not commit the real id", "zh": "编号不是机密，也不会丢；可用 `bunx wrangler d1 list` 或在 Storage & Databases → D1 里再查到；数据留在 Cloudflare；只是不要提交真实编号" }
+          ],
+          [
+            { "en": "Store the two secrets", "zh": "保存两个密钥" },
+            { "en": "“Each command asks for the value”", "zh": "“每条命令都会询问取值”" },
+            { "en": "Type only the name, paste the value at “Enter a secret value”; never `NAME=<value>` (wrong name, value in shell history)", "zh": "只输入名字，在 “Enter a secret value” 时粘贴取值；不要写 `NAME=<值>`（名字会错，取值会留在 shell 历史里）" }
+          ],
+          [
+            { "en": "Custom domain, way B", "zh": "自定义域名，方式 B" },
+            { "en": "“Put it back before any later deploy”, but not how", "zh": "“之后部署前要填回去”，但没说怎么找" },
+            { "en": "Refers to the database step: not a secret, `bunx wrangler d1 list` shows it again", "zh": "指回数据库那一步：不是机密，`bunx wrangler d1 list` 随时能查到" }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "verified",
+      "title": {
+        "en": "How it was checked",
+        "zh": "如何验证"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "Tester read the three changed steps in English and Chinese as a first-time user. Six checks passed: both questions are answered, nothing contradicts the text around it, English and Chinese state the same facts, the commands match `relay/line/` (offline `wrangler --help` confirms `d1 list` and `secret put <key>`), there are no real ids, accounts, domains or paths, and the wiki matches the site.", "zh": "测试员以首次使用者的身份读了中英文的三处改动。六项检查通过：两个问题都有回答、与上下文不矛盾、中英文事实一致、命令与 `relay/line/` 相符（离线 `wrangler --help` 确认有 `d1 list` 和 `secret put <key>`）、没有真实编号/账号/域名/路径、wiki 与网站一致。" },
+          { "en": "The tester's two wording suggestions (why not to commit the id even though it is not secret, and a clearer way B sentence) and a contradictory Chinese comment in `relay/line/wrangler.toml` were fixed (5841d7b).", "zh": "测试员提的两条措辞建议（为什么编号不是机密也不要提交、方式 B 的句子更清楚），以及 `relay/line/wrangler.toml` 中一条自相矛盾的中文注释，均已修正（5841d7b）。" },
+          { "en": "Report site tests 35/35, type check and build passed (73 pages). The site text and the wiki come from one source file.", "zh": "报告网站测试 35/35，类型检查与构建通过（73 页）。网站与 wiki 来自同一份源文件。" },
+          { "en": "GitHub wiki: “GitHub wiki published (a39cb80, from 5841d7b)”.", "zh": "GitHub wiki：“GitHub wiki published (a39cb80, from 5841d7b)”。" },
+          { "en": "No screenshots this time: only text changed in three paragraphs, and the table above shows before and after.", "zh": "本次没有截图：只改了三段文字，上表列出了改动前后。" }
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "title": {
+        "en": "Needs your decision",
+        "zh": "需要你决定"
+      },
+      "component": "decisions",
+      "data": {
+        "ids": ["A-027", "A-026", "A-025", "A-024", "A-014"]
+      }
+    },
+    {
+      "id": "next",
+      "title": {
+        "en": "What is next",
+        "zh": "接下来"
+      },
+      "component": "text",
+      "data": {
+        "bullets": [
+          { "en": "**You:** re-run the failed macOS release job (A-027). Carry on with the LINE steps; if another step is unclear, open a question with what you saw.", "zh": "**你：**重新运行失败的 macOS 发布任务（A-027）。继续按 LINE 步骤操作；若还有不清楚的地方，开一个问题并写下你看到的内容。" },
+          { "en": "**Team:** nothing else can be done without your answers (A-025 LINE accounts, A-026 stable v0.5.0, A-024, A-014). Last tag v0.5.0-rc.1 (2026-12-22); since then 11 commits (docs and plan only) and 0 requirements have changed status, so no new rc.", "zh": "**团队：**没有你的答复就没有其他可做的工作（A-025 LINE 账号、A-026 稳定版 v0.5.0、A-024、A-014）。最新标签 v0.5.0-rc.1（2026-12-22）；此后 11 个提交（仅文档和计划），0 项需求改变状态，所以不打新的 rc。" }
+        ]
+      }
+    }
+  ]
+}

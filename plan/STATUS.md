@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-23T16:20:00Z (UTC)._
+_Last updated: 2026-12-24T14:20:00Z (UTC)._
 
 ## Overall
 **RELEASE: v0.5.0-rc.1 release run 51091149756 FAILED** — job `build (aarch64-apple-darwin, macos-latest)`: "The job was not acquired by Runner of type hosted even after multiple attempts"; Linux builds passed, publish skipped, no GitHub Release. Recovery for the owner: re-run failed jobs (A-027).
+2026-12-24 (session 57): no open owner issues; release run 51091149756 still failed (A-027). Owner request: LINE Setup page + wiki: database_id is not a secret (find it with `bunx wrangler d1 list` or dashboard D1), type only the secret name (6e4e4bd); tester read-through 6/6 pass, 2 wording nits + wrangler.toml comment fixed (5841d7b). manager-site 35/35. Wiki published a39cb80. Report 2026-12-24-2217-line-id-secret-hints. Last tag v0.5.0-rc.1; 11 commits since (docs/plan), 0 requirements changed → no rc. Waiting on A-027, A-025, A-026, A-024, A-014.
 2026-12-23 (session 56): owner issue #151 (A-023 deny) recorded and closed. Owner request: LINE Setup page + wiki Cloudflare part rewritten step by step (8 steps: account/active zone, D1, secrets, deploy, find Worker at account level / Compute (Workers), Custom Domain way A dashboard / way B wrangler routes, webhook, check; 2 troubleshooting entries), tester read-through passed, 3 findings fixed (site inline `**bold**` now renders on all Setup pages). manager-site 35/35. Report 2026-12-23-1608-line-cloudflare deployed (live 200). Wiki published 57791ee. Last tag v0.5.0-rc.1 (2026-12-22); since then 7 commits (docs/plan only), 0 requirements changed status → no new rc. Nothing else actionable without the owner (A-024, A-025, A-026, A-027, A-014).
 2026-12-22 (session 55, end): **R-068 multi-app rework done with two fake providers** (backend cbb18c0+005f65a, UI fe59983+62bb2d9, Setup/wiki 2d6ac4d+fe59983, design 71af06b+ab3e49a, tests f1f8bc1..867d031); R-068 → blocked on A-025 (asked again). **v0.5.0-rc.1 tagged LOCALLY on 5417c3b (not pushed; owner: `git push origin main`, then `git push origin v0.5.0-rc.1`)**: 109 commits since v0.4.0; rule met by the Breaking chat-key entry. A-026 (stable v0.5.0) added; A-023 superseded. Tests on the tag: cargo 550, clippy 0, ui 594/65, e2e_ui 386/386, e2e_update 100, e2e_install 460, e2e_drive_setup 126. Wiki published 546770b. main = agent/manager = 5417c3b+.
 2026-12-22 (session 55): owner correction of A-018 (commit 9fc1b10): R-068 goes to the multi-app model. No open owner issues; release v0.4.0 run 50915018494 success; wiki already up to date. Q-R068-designer-3 withdrawn, A-025 on hold until the rework passes with two fake providers. Delegated in parallel: backend core rework, designer (Settings and Administration with several apps), frontend Setup pages + wiki. main = c49afe6 (behind agent/manager; fast-forward after verified merges).
@@ -26,7 +27,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 docs · frontend-engineer · branch agent/R-068-line-id-secret-hints · worktree (Agent isolation) · state: delegated · next: verify, merge, tester read-through, deploy, publish wiki
+_none_
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -95,7 +96,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-23T16:20:00Z",
+  "updated": "2026-12-24T14:20:00Z",
   "chip": {
     "tone": "warn",
     "text": {
@@ -104,12 +105,12 @@ The report site renders the Overview from this block. Every field is optional; w
     }
   },
   "headline": {
-    "en": "Release v0.5.0-rc.1 is not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). The LINE Setup page now explains the Cloudflare part step by step.",
-    "zh": "v0.5.0-rc.1 尚未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。LINE 设置页现在逐步讲解 Cloudflare 部分。"
+    "en": "Release v0.5.0-rc.1 is still not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). The LINE Setup page now says the database_id is not a secret and how to type a secret.",
+    "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。LINE 设置页现在说明 database_id 不是机密，以及密钥该怎么输入。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 7 commits (docs and plan only) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published 57791ee. A-023 closed as denied (#151). Open for you: A-027 (re-run release), A-026 (stable v0.5.0 after your test), A-025 (LINE accounts; follow the new Cloudflare steps), A-024, Q-R068-designer-1/2/4/5, A-014.",
-    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 7 个提交（仅文档和计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 57791ee。A-023 已按拒绝关闭（#151）。等你处理：A-027（重新运行发布）、A-026（测试后批准稳定版 v0.5.0）、A-025（LINE 账号；按新的 Cloudflare 步骤操作）、A-024、Q-R068-designer-1/2/4/5、A-014。"
+    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 11 commits (docs and plan only) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Wiki: published a39cb80. Open for you: A-027 (re-run release), A-026 (stable v0.5.0 after your test), A-025 (LINE accounts; follow the new Cloudflare steps), A-024, Q-R068-designer-1/2/4/5, A-014.",
+    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 11 个提交（仅文档和计划），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。Wiki：已发布 a39cb80。等你处理：A-027（重新运行发布）、A-026（测试后批准稳定版 v0.5.0）、A-025（LINE 账号；按新的 Cloudflare 步骤操作）、A-024、Q-R068-designer-1/2/4/5、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -121,7 +122,7 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Idle · waiting for A-027, A-025, A-026",
         "zh": "空闲 · 等待 A-027、A-025、A-026"
       },
-      "at": "2026-12-23T16:20:00Z"
+      "at": "2026-12-24T14:20:00Z"
     },
     "backend": {
       "working": false,
@@ -134,10 +135,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · Chat Apps screens and Setup pages merged",
-        "zh": "空闲 · 聊天应用界面与设置页已合并"
+        "en": "Idle · LINE page id/secret hints merged",
+        "zh": "空闲 · LINE 页编号/密钥说明已合并"
       },
-      "at": "2026-12-22T18:30:00Z"
+      "at": "2026-12-24T14:15:00Z"
     },
     "designer": {
       "working": false,
@@ -150,10 +151,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · browser e2e 386/386, screens checked by eye",
-        "zh": "空闲 · 浏览器 e2e 386/386，界面已目视检查"
+        "en": "Idle · LINE steps read as a new user, 6/6",
+        "zh": "空闲 · 以新用户身份读完 LINE 步骤，6/6"
       },
-      "at": "2026-12-22T18:30:00Z"
+      "at": "2026-12-24T14:10:00Z"
     }
   },
   "checks": [
@@ -162,10 +163,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Release",
         "zh": "发布"
       },
-      "state": "ok",
+      "state": "warn",
       "detail": {
-        "en": "v0.5.0-rc.1 tagged locally on 5417c3b, not pushed; v0.4.0 released (run 50915018494 success)",
-        "zh": "v0.5.0-rc.1 已在本地打在 5417c3b，未推送；v0.4.0 已发布（运行 50915018494 成功）"
+        "en": "v0.5.0-rc.1 run 51091149756 failed (macOS runner not acquired); no GitHub Release; re-run needed (A-027)",
+        "zh": "v0.5.0-rc.1 运行 51091149756 失败（未获得 macOS 运行器）；无 GitHub Release；需重新运行（A-027）"
       }
     },
     {
@@ -219,8 +220,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 546770b from 78510ca; up to date",
-        "zh": "已发布 546770b（来自 78510ca）；已是最新"
+        "en": "Published a39cb80 from 5841d7b; up to date",
+        "zh": "已发布 a39cb80（来自 5841d7b）；已是最新"
       }
     }
   ]
