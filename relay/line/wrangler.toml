@@ -9,7 +9,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "cloud-home-line-relay"
-# `wrangler d1 create cloud-home-line-relay` 打印的 id，填在这里（不要提交真实 id 以外的任何账号信息）。
+# `wrangler d1 create cloud-home-line-relay` 打印的 id，填在这里（不要提交真实 id 或任何账号信息）。
 database_id = "<your-d1-database-id>"
 migrations_dir = "migrations"
 
