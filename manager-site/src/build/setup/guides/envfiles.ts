@@ -72,7 +72,7 @@ export const ENV_FILES: Guide = {
       title: ['Check it works', '检查是否正常'],
       blocks: [
         ['Ask the box what it loaded, without printing a secret: the providers list shows `google` once the Firebase values are in, and the chat state shows each chat app and its paired admins.', '问设备它加载了什么，而且不会打印任何秘密：Firebase 的值生效后，登录提供方列表里会出现 `google`；聊天状态会分别显示每个聊天应用和它已配对的管理员。'],
-        { code: ['curl http://<box-address>/api/v1/auth/providers', 'curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat'] },
+        { code: ['curl http://<box-address>:8080/api/v1/auth/providers', 'curl -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat'] },
       ],
     },
     {

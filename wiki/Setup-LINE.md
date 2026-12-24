@@ -81,6 +81,8 @@ Run the deploy. When it finishes, the Worker `cloud-home-line-relay` exists in y
 bun run deploy
 ```
 
+The first deploy prints two warnings (about `workers_dev` and `preview_urls` being on by default) and an address like `https://cloud-home-line-relay.<your-account>.workers.dev`. The warnings are harmless. The box and LINE should use your own domain, `line.<your-domain>`. The workers.dev address works as a temporary webhook while the DNS of your domain is not ready yet, but it contains your Cloudflare account name: keep it private and do not post it.
+
 ### 5. Find the Worker in the dashboard
 
 Open the Cloudflare dashboard (dash.cloudflare.com). Workers & Pages is on the account level, not inside a domain. If you are on a domain’s page, go back to the account home first (click the Cloudflare logo or your account name at the top left). Then, in the left sidebar, open **Workers & Pages** (newer dashboards label it **Compute (Workers)**). The list shows `cloud-home-line-relay`; it only appears there after the first `bun run deploy`.
@@ -89,7 +91,7 @@ You are on: account home → Workers & Pages. Do not use “Workers Routes” in
 
 ### 6. Give it your domain (Custom Domain)
 
-Way A, in the dashboard. You are on: account home → Workers & Pages → `cloud-home-line-relay`. Open **Settings**, then **Domains & Routes**, press **Add**, choose **Custom domain**, type `line.<your-domain>` and press **Add domain**. Cloudflare creates the DNS record and the HTTPS certificate by itself: do not add a DNS record by hand.
+Way A, in the dashboard. You are on: account home → Workers & Pages → `cloud-home-line-relay`. Open **Settings**, then **Domains & Routes**, press **Add**, choose **Custom domain**, type `line.<your-domain>` and press **Add domain**. Cloudflare creates the DNS record and the HTTPS certificate by itself: do not add a DNS record for `line` by hand in Cloudflare.
 
 Two things must be true. The domain is an active zone on this same Cloudflare account (the first step). And the name `line` has no record of its own yet: a Custom Domain cannot be created on a hostname that already has a CNAME record. If `line` already has one, for example from an earlier try with Workers Routes, delete it first: open the domain, then DNS → Records, and delete the `line` record.
 
@@ -103,15 +105,25 @@ routes = [{ pattern = "line.<your-domain>", custom_domain = true }]
 bun run deploy
 ```
 
-### 7. Tell LINE where the relay is
+### 7. Check that the name resolves everywhere
 
-In the LINE Developers console, Messaging API tab: set the Webhook URL to the line below, switch “Use webhook” on, and press Verify. It should report success. If Verify fails right after adding the custom domain, wait a few minutes for the certificate and try again.
+LINE looks the name up from its own servers, so it must resolve for Google’s DNS too, not only on your computer. Run this check: it must print one or more addresses. If it prints nothing, wait a few minutes and try again; if it still prints nothing and your domain’s parent DNS is another provider (for example a free subdomain at a DNS host that you delegated to Cloudflare), do the fix below.
+
+```sh
+dig @8.8.8.8 line.<your-domain> +short
+```
+
+The fix: at the parent DNS provider (not in Cloudflare) add a CNAME record named `line` that points to `www.<your-domain>` (or any other name there that already resolves to Cloudflare). This is the one record you add by hand, and only there: do not add a DNS record for `line` in Cloudflare’s own DNS, because the Custom Domain owns that name. Then run the check again.
+
+### 8. Tell LINE where the relay is
+
+In the LINE Developers console, Messaging API tab: set the Webhook URL to the line below, save it, switch “Use webhook” on, and press Verify. It should report success. Do this, and see Verify pass, before you try pairing: until then LINE delivers nothing to the relay. If Verify fails right after adding the custom domain, wait a few minutes for the certificate and try again.
 
 ```sh
 https://line.<your-domain>/webhook
 ```
 
-### 8. Check the address and the box key
+### 9. Check the address and the box key
 
 First look in the Cloudflare dashboard: open the domain, then DNS → Records. A `line` record that you did not add should now be there (its type is Worker or something similar; the label may differ). The certificate can take a few minutes to become ready.
 
@@ -197,10 +209,10 @@ On the home network, open the web app, Administration (enter the administrator p
 
 Step 1: add the Official Account as a friend in LINE. Step 2: open the one-to-one chat with it and send the text `/pair <code>` (the page shows it, 8 characters, valid 10 minutes, usable once). Groups and rooms are ignored. When the box receives it, the page closes the dialog by itself, the list shows the new administrator, and the account answers in LINE that you are now an admin.
 
-Without the web app, the same code can be requested from the box on the home network:
+Pair only after the webhook is saved, “Use webhook” is on and Verify passed (see “Tell LINE where the relay is”). Without the web app, the same code can be requested from the box on the home network. `<box-address>` is the box’s address on your home network (its `.local` name or its IP address); the port is 8080 unless you set `SERVER_PORT`.
 
 ```sh
-curl -X POST -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/pairing
+curl -X POST -H "X-Admin-Password: <admin-password>" -H "Content-Type: application/json" -d '{"app":"line"}' http://<box-address>:8080/api/v1/admin/chat/pairing
 ```
 
 ### 2. Unpair, or pair another phone
@@ -208,8 +220,8 @@ curl -X POST -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1
 On the Administration page, the LINE block of Chat Apps lists the paired administrators. The “…” button on a row opens Unpair (it asks first, because only a new code can pair them again). To add a second admin, press Pair an Administrator again and let that person send the code from their LINE. The same can be done with these commands:
 
 ```sh
-curl -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat
-curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>/api/v1/admin/chat/admins/<id>
+curl -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat
+curl -X DELETE -H "X-Admin-Password: <admin-password>" http://<box-address>:8080/api/v1/admin/chat/admins/<id>
 ```
 
 ## Family members: connect their own LINE
@@ -245,6 +257,14 @@ LINE needs all three settings, `CHAT_LINE_CHANNEL_ACCESS_TOKEN`, `CHAT_LINE_RELA
 **LINE’s Verify fails, or the curl check prints 401**
 
 Verify fails when the Channel secret stored in the relay is wrong or the webhook URL is mistyped: store the secret again with `bunx wrangler secret put LINE_CHANNEL_SECRET` and deploy again. A 401 from curl means the key you sent is not the `BOX_KEY` stored in the relay.
+
+**LINE refuses to save the Webhook URL: “A domain name that can’t be resolved or an incorrect parameter or value may have been specified”**
+
+LINE could not look up `line.<your-domain>`. Run `dig @8.8.8.8 line.<your-domain> +short`: if it prints nothing, Google’s DNS does not know the name yet, even if your own computer does. Add the CNAME at the parent DNS provider as described in “Check that the name resolves everywhere” (and no record for `line` in Cloudflare), wait until the check prints addresses, then save the Webhook URL again. Also check the URL for typos: it ends in `/webhook`.
+
+**Pairing does nothing: `/pair` gets no answer and the log has no `chat.pair` line after `code_issued`**
+
+Then LINE is not delivering your message to the relay. Check, in the LINE Developers console, that the Webhook URL is saved, “Use webhook” is on and Verify passes. To watch live, run `bunx wrangler tail` in `relay/line/` and send `/pair <code>` again: `POST /webhook` with 200 means LINE delivered it, 401 means the Channel secret stored in the relay is wrong, and nothing at all means LINE is not sending (webhook not saved, “Use webhook” off, or the name does not resolve for LINE yet). In the box log, a successful pairing shows a `chat.pair` line with result `paired` after the one with `code_issued`.
 
 **`/pair` gets no answer**
 
