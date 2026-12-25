@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .skip { position:fixed; left:12px; top:-60px; z-index:100; background:var(--surface); padding:10px 16px; border-radius:var(--r-m); box-shadow:var(--sh-2); transition:top var(--d1) var(--ease); }
 .skip:focus { top:10px; }
 .num { font-variant-numeric: tabular-nums; }
-.mono { font-family: var(--mono); font-size: .86em; letter-spacing: 0; }
+.mono { font-family: var(--mono); font-size: .86em; letter-spacing: 0; overflow-wrap:anywhere; }
 
 /* layout */
 .wrap { width:min(var(--wrap), 100% - 48px); margin-inline:auto; }
@@ -78,7 +78,7 @@ h1,h2,h3,h4 { margin:0; font-weight:700; text-wrap:balance; }
 .lede { font-size: clamp(1.125rem, 2vw, 1.3125rem); line-height:1.4; color:var(--text-2); max-width: 36em; text-wrap:pretty; }
 .eyebrow { font-size:0.8125rem; font-weight:600; color:var(--text-2); letter-spacing:.01em; }
 .sub { color:var(--text-2); font-size:0.9375rem; }
-.small { font-size:0.8125rem; color:var(--text-2); }
+.small { font-size:0.8125rem; color:var(--text-2); overflow-wrap:anywhere; }
 .card { background:var(--surface); border-radius:var(--r-l); box-shadow:var(--sh-1); padding:24px; }
 .grid { display:grid; gap:16px; }
 .g2 { grid-template-columns: repeat(2, minmax(0,1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0,1fr)); } .g4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
@@ -245,7 +245,7 @@ details.tbl table { margin-top:8px; font-size:0.8125rem; border-collapse:collaps
 /* table */
 .dtable { margin-top:16px; overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:var(--r-l); background:var(--surface); box-shadow:var(--sh-1); }
 .dtable table { width:100%; min-width:560px; border-collapse:collapse; font-size:0.9375rem; }
-.dtable th, .dtable td { padding:12px 16px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.dtable th, .dtable td { padding:12px 16px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); min-width:8rem; overflow-wrap:break-word; }
 .dtable thead th { background:var(--surface-2); color:var(--text-2); font-size:0.8125rem; font-weight:600; }
 .dtable tbody tr:last-child > * { border-bottom:0; }
 .dtable tbody th { font-weight:600; background:var(--surface); position:sticky; left:0; min-width:7.5rem; }
@@ -455,8 +455,8 @@ html[data-l=zh] .ms-hero h1 { letter-spacing:-.01em; line-height:1.15; }
 @media (max-width: 1000px) {
   .g4 { grid-template-columns:repeat(2,minmax(0,1fr)); } .g3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .req { grid-template-columns:70px minmax(0,1fr) 40px 112px auto; } .req .own { display:none; }
-  .nav a { padding:0 9px; } .rlayout { grid-template-columns:1fr; gap:0; } .toc { display:none; }
-  .hist li { grid-template-columns:64px 1fr; } .gal { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .nav a { padding:0 9px; } .rlayout { grid-template-columns:minmax(0,1fr); gap:0; } .toc { display:none; }
+  .hist li { grid-template-columns:64px minmax(0,1fr); } .gal { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 860px) {
   body { padding-bottom: calc(var(--tab) + 28px + env(safe-area-inset-bottom)); font-size:1rem; }
@@ -485,7 +485,8 @@ html[data-l=zh] .ms-hero h1 { letter-spacing:-.01em; line-height:1.15; }
   .pager { grid-template-columns:1fr; } .tl-month { margin-left:-28px; } .area-h .mini { display:none; }
   .ms-sec { padding-top:72px; }
 }
-@media (max-width: 430px) { .g4 { grid-template-columns:1fr 1fr; gap:12px; } .kpi .k-v { font-size:2rem; } .display { letter-spacing:-.025em; } .pend { flex-wrap:wrap; } }
+@media (max-width: 860px) { .chip { height:auto; min-height:24px; padding-block:3px; line-height:1.2; white-space:normal; max-width:100%; } }
+@media (max-width: 430px) { .hdr-r { gap:2px; } .g4 { grid-template-columns:1fr 1fr; gap:12px; } .kpi .k-v { font-size:2rem; } .display { letter-spacing:-.025em; } .pend { flex-wrap:wrap; } }
 @keyframes packetY { 0% { top:0; opacity:0 } 12% { opacity:1 } 88% { opacity:1 } 100% { top:calc(100% - 8px); opacity:0 } }
 @media (pointer: coarse) { .btn, .btn-ghost { min-height:44px; } .fchip { height:44px; } .seg button { height:40px; min-width:44px; } .icon-btn { width:44px; height:44px; } .filters { gap:6px; } .nav a { height:44px; } }
 @media (prefers-reduced-motion: reduce) {
