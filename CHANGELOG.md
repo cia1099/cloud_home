@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+Stable release of the 0.5.0 line, approved by the owner (A-026) after testing LINE and Telegram admin pairing on a source build of this tree. `0.5.0-rc.1` was never published (its macOS build was not picked up by GitHub, and the owner chose not to re-run it, A-027), so this release replaces it. The application code is the same as `0.5.0-rc.1`; the changes since 0.4.0 are listed in the `0.5.0-rc.1` section below, including its **Breaking** entry (rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER`). Since the rc only the LINE and Telegram Setup guides were corrected from the owner's real setup, and a new test (`tests/setup_guides_http.rs`) runs every API command of the wiki against the real binary.
+
 ## [0.5.0-rc.1] - 2026-12-22
 
 Release candidate for 0.5.0. **Breaking:** the chat keys are per app (`CHAT_PROVIDER` and `CHAT_BOT_TOKEN` are gone; rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` after updating, see the Telegram Setup page). LINE is built and tested with fake providers only and stays off unless its three keys are set; the real LINE test waits for the owner (A-025).
