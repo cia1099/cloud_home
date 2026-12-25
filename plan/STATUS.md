@@ -29,7 +29,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-_none_
+- R-068 quota · backend-engineer · branch agent/R-068-quota-reserve · worktree (isolation) · state: delegated · next: verify cargo test/clippy, merge
+- R-068 quota · frontend-engineer · branch agent/R-068-quota-ui · worktree (isolation) · state: delegated · next: verify ui test/lint/build, site build, merge after backend
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
