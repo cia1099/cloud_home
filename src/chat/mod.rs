@@ -243,6 +243,7 @@ impl ChatService {
         .fetch_all(db)
         .await?;
 
+        let line_members = self.line_members().await?;
         let apps = ChatApp::ALL
             .into_iter()
             .map(|app| {
@@ -262,7 +263,7 @@ impl ChatService {
                     last_checked_at: rt
                         .and_then(|r| *r.checked_at.lock().unwrap())
                         .map(|t| t.to_rfc3339()),
-                    quota: self.quota_status(app),
+                    quota: self.quota_status(app, line_members),
                     members_connected: links.len() as i64,
                     unreachable_members: links
                         .iter()

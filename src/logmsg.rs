@@ -107,7 +107,7 @@ catalog! {
     ChatLinkRemovedByAdmin, "chat.link.removed_by_admin", "Member chat unlinked by an administrator", "管理员已解除成员的聊天绑定";
     ChatLinkFriendAdded, "chat.link.friend_added", "Chat friend added while a member link code was waiting", "成员绑定码等待期间有人加了好友";
     ChatQuotaReadFailed, "chat.quota.read_failed", "Chat: could not read the monthly message quota", "聊天：读取每月消息额度失败";
-    ChatQuotaWarned, "chat.quota.warned", "Chat: monthly message quota heads-up sent to administrators", "聊天：已向管理员发送每月消息额度提醒";
+    ChatQuotaWarned, "chat.quota.warned", "Chat: monthly message quota heads-up sent to members and unlinked administrators", "聊天：已向成员与未绑定成员的管理员发送每月消息额度提醒";
     ChatQuotaPaused, "chat.quota.paused", "Chat: optional message skipped to keep the monthly quota reserve", "聊天：为保留每月额度，已跳过一条非必需消息";
     ChatCheckNow, "chat.check.now", "Chat: administrator asked to check the chat provider now", "聊天：管理员要求立即核对聊天服务";
 

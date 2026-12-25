@@ -118,7 +118,7 @@ impl ChatService {
         // 额度用到预留线的应用不再发新登录提醒，留给批准请求与重设链接（登录本身照常放行）；别的应用照发。
         let mut to = Vec::new();
         for link in self.member_recipients(user_id).await? {
-            if self.optional_allowed(link.app) {
+            if self.optional_allowed(link.app).await {
                 to.push(link);
             } else {
                 crate::audit!(

@@ -1907,11 +1907,11 @@ async fn telegram_has_no_quota_and_never_pauses_optional_messages() {
     assert!(app_status(&h.svc, ChatApp::Telegram).await.quota.is_none());
     h.svc.refresh_quota(ChatApp::Telegram).await; // 没有额度概念：什么也不记
     assert!(app_status(&h.svc, ChatApp::Telegram).await.quota.is_none());
-    assert!(h.svc.optional_allowed(ChatApp::Telegram));
+    assert!(h.svc.optional_allowed(ChatApp::Telegram).await);
     for _ in 0..300 {
         h.svc.count_push(ChatApp::Telegram).await;
     }
-    assert!(h.svc.optional_allowed(ChatApp::Telegram));
+    assert!(h.svc.optional_allowed(ChatApp::Telegram).await);
 }
 
 #[tokio::test]
