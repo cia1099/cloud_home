@@ -4,7 +4,7 @@ _Last updated: 2026-12-25T18:55:00Z (UTC)._
 
 ## Overall
 **RELEASE: stable v0.5.0 is out: the owner pushed the tag, release run 51816594297 succeeded (2026-12-25T16:44Z; asset list not checked, `gh release view` refused).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
-2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) found and delegated (R-001). Last tag v0.5.0; 0 requirements changed → no rc.
+2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) fixed and merged (5c8483c; 79 pages fit at 390 and 320 px, EN + zh). Last tag v0.5.0; 0 requirements changed → no rc.
 2026-12-25 (session 60, later): R-068 quota CHG merged (88f3ec4 backend, 1ff06e5 UI/docs; cargo 559, clippy 0, ui 604, site 36), wiki published 026d01d, tester shots 12ba0ec + read-only live check on the owner's dev box (LINE ok, 9/200, reserve 5; Telegram temporary_failure, 0 admins; told the owner). A-028 added (hands-on checks). Report 2026-12-25-1730-line-reserve-built. main = agent/manager.
 2026-12-25 (session 60): owner issues #152-#160 processed and closed: R-113, R-114 done; A-026 approved → v0.5.0 tagged (code = rc.1 + Setup guides; cargo 553, clippy 0, ui 594, self-test ok 0.5.0); A-027 denied; A-025 approved (live checks with the owner's keys via run_dev.sh only) → R-068 doing; Q-R068-designer-1/2 change the LINE reserve (2/member, 5..10 %) and the 80 % notice (to members); Q-4/Q-5 as built. New Q-R068-manager-1 (which checks the owner did). Stray local tag `origin` (f8dad74, not ours) reported to the owner. Backend + frontend quota work delegated in parallel. main = f5eb8aa.
 2026-12-25 (session 59): no open owner issues; release run 51091149756 still failed (A-027); wiki already up to date. Owner task: **Google Drive + Google Photos migration proposal published** (report 2026-12-25-0050-google-migration-proposal). Cloud Home facts in plan/proposals/google-migration.md re-checked against agent/manager (no upload-code commits since 5510c84): 9 of 11 hold, 2 corrected (no-EXIF photos land on the upload day, not the export day; a drop onto Photos keeps subfolders). 6 owner questions filed as Q-R120-manager-1..3 and Q-R121-manager-1..3; R-120 (migration-safe folder upload) and R-121 (Google Photos Takeout import) are reserved proposed numbers, NOT in SPEC.md. cargo 553 (0 failed), clippy 0, manager-site 36. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
@@ -32,7 +32,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-001 (fix) · frontend-engineer · branch agent/R-001-phone-overflow · worktree under .claude/worktrees/ · state: delegated · next: verify at 390 px, merge, redeploy
+_none_
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -140,10 +140,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · Settings warning, quota card, Setup page and wiki merged",
-        "zh": "空闲 · 设置提醒、用量卡、设置页和 wiki 已合并"
+        "en": "Idle · report site phone layout fixed",
+        "zh": "空闲 · 报告网站手机布局已修复"
       },
-      "at": "2026-12-25T09:40:00Z"
+      "at": "2026-12-25T19:05:00Z"
     },
     "designer": {
       "working": false,

@@ -2325,6 +2325,10 @@
      {
       "en": "**Wiki:** already up to date, nothing to publish. No Setup or wiki page for WeChat was made, as you asked.",
       "zh": "**Wiki：**已是最新，无需发布。按你的要求，没有为微信创建设置页或 wiki 页。"
+     },
+     {
+      "en": "**This site on a phone:** report pages with tables were wider than the screen and cut off text. That is fixed. All 79 pages now fit at 390 and 320 pixels in both languages, and wide tables scroll inside their own box.",
+      "zh": "**在手机上看本站：**带表格的报告页曾经比屏幕宽，文字被截断。现已修复。全部 79 个页面在 390 和 320 像素宽度下、两种语言都能完整显示，宽表格在自己的框内滑动。"
      }
     ]
    }
