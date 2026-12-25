@@ -220,6 +220,6 @@ If someone blocked the account or removed it from their friends, LINE refuses to
 
 **The monthly allowance runs out**
 
-On the free plan LINE stops delivering pushed messages after 200 a month, and every copy sent to LINE counts. Reset links and alerts then do not arrive in LINE (Telegram is not affected) until the next month, or until you move to a paid LINE plan. Approvals can still be done on the Administration page.
+On the free plan LINE stops delivering pushed messages after 200 a month, and every copy sent to LINE counts. The box keeps the last few messages for approvals and reset links: 2 for each member linked on LINE, at least 5, never more than 10 percent of the limit (a bigger plan does not make this bigger). When only that reserve is left, reminders and sign-in alerts on LINE pause. At 80 percent used, every member linked on LINE gets one message about it (members cannot turn it off); the same warning shows in their Settings, Chat Apps. When the limit is used up, new-device approvals and reset links by LINE wait until the next month, or until you move to a paid LINE plan. Telegram is never paused, and approvals can still be done on the Administration page.
 
 Back to [Setup](Setup).
