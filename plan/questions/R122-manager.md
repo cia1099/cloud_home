@@ -1,6 +1,6 @@
 # Questions from the manager: WeChat (proposed R-122)
 
-Source: `plan/proposals/wechat.md` and the report `2026-12-26-1200-wechat-plan`.
+Source: `plan/proposals/wechat.md` and the report `2026-12-25-1840-wechat-plan`.
 R-122 is a **proposed** requirement number ("WeChat as an extra chat app"); it is not in SPEC.md until you approve A-029.
 
 ## Q-R122-manager-1: Which country's phone numbers are the family's WeChat accounts registered with, and how many people would use it?

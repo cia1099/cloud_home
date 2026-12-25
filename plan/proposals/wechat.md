@@ -1,7 +1,7 @@
 # Proposal: connect WeChat to Cloud Home (proposed R-122)
 
 > **Status: research and plan only, waiting for the owner's answer to A-029** and Q-R122-manager-1..4
-> (`plan/questions/R122-manager.md`). Report: `reports/2026-12-26-1200-wechat-plan`.
+> (`plan/questions/R122-manager.md`). Report: `reports/2026-12-25-1840-wechat-plan`.
 > R-122 is a reserved, proposed number; it is not in SPEC.md. No code, no config key, no Setup or wiki page exists.
 > All pages below were read on **2026-12-26**. Nothing was tested on a real WeChat or WeCom account.
 

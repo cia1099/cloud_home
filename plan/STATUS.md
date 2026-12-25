@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-25T09:40:00Z (UTC)._
+_Last updated: 2026-12-25T18:55:00Z (UTC)._
 
 ## Overall
-**RELEASE: stable v0.5.0 tagged LOCALLY on f5eb8aa (not pushed; owner: `git push origin main`, then `git push origin v0.5.0`).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
+**RELEASE: stable v0.5.0 is out: the owner pushed the tag, release run 51816594297 succeeded (2026-12-25T16:44Z; asset list not checked, `gh release view` refused).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
+2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) found and delegated (R-001). Last tag v0.5.0; 0 requirements changed → no rc.
 2026-12-25 (session 60, later): R-068 quota CHG merged (88f3ec4 backend, 1ff06e5 UI/docs; cargo 559, clippy 0, ui 604, site 36), wiki published 026d01d, tester shots 12ba0ec + read-only live check on the owner's dev box (LINE ok, 9/200, reserve 5; Telegram temporary_failure, 0 admins; told the owner). A-028 added (hands-on checks). Report 2026-12-25-1730-line-reserve-built. main = agent/manager.
 2026-12-25 (session 60): owner issues #152-#160 processed and closed: R-113, R-114 done; A-026 approved → v0.5.0 tagged (code = rc.1 + Setup guides; cargo 553, clippy 0, ui 594, self-test ok 0.5.0); A-027 denied; A-025 approved (live checks with the owner's keys via run_dev.sh only) → R-068 doing; Q-R068-designer-1/2 change the LINE reserve (2/member, 5..10 %) and the 80 % notice (to members); Q-4/Q-5 as built. New Q-R068-manager-1 (which checks the owner did). Stray local tag `origin` (f8dad74, not ours) reported to the owner. Backend + frontend quota work delegated in parallel. main = f5eb8aa.
 2026-12-25 (session 59): no open owner issues; release run 51091149756 still failed (A-027); wiki already up to date. Owner task: **Google Drive + Google Photos migration proposal published** (report 2026-12-25-0050-google-migration-proposal). Cloud Home facts in plan/proposals/google-migration.md re-checked against agent/manager (no upload-code commits since 5510c84): 9 of 11 hold, 2 corrected (no-EXIF photos land on the upload day, not the export day; a drop onto Photos keeps subfolders). 6 owner questions filed as Q-R120-manager-1..3 and Q-R121-manager-1..3; R-120 (migration-safe folder upload) and R-121 (Google Photos Takeout import) are reserved proposed numbers, NOT in SPEC.md. cargo 553 (0 failed), clippy 0, manager-site 36. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
@@ -31,7 +32,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-_none_
+- R-001 (fix) · frontend-engineer · branch agent/R-001-phone-overflow · worktree under .claude/worktrees/ · state: delegated · next: verify at 390 px, merge, redeploy
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -100,21 +101,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-25T09:40:00Z",
+  "updated": "2026-12-25T18:55:00Z",
   "chip": {
-    "tone": "warn",
+    "tone": "accent",
     "text": {
-      "en": "v0.5.0 tagged locally: push it · LINE reserve built · Telegram on your dev box needs a look (A-028)",
-      "zh": "v0.5.0 已本地打标签：请推送 · LINE 预留已实现 · 你开发设备上的 Telegram 需要检查（A-028）"
+      "en": "v0.5.0 released · WeChat plan ready · your decision A-029",
+      "zh": "v0.5.0 已发布 · 微信方案已完成 · 等你决定 A-029"
     }
   },
   "headline": {
-    "en": "Stable v0.5.0 is tagged locally on f5eb8aa (A-026): run `git push origin main`, then `git push origin v0.5.0`. Your LINE answers are built and merged after the tag: the reserve now follows the family (2 per LINE member, 5 to 10 % of the limit) and every LINE member gets the 80 % notice. On your dev box LINE is connected (9 of 200 used), but Telegram showed a temporary failure with no admin paired. Check its token, then do the hands-on checklist A-028 when it suits you.",
-    "zh": "稳定版 v0.5.0 已在 f5eb8aa 本地打标签（A-026）：先运行 `git push origin main`，再运行 `git push origin v0.5.0`。你对 LINE 的回答已实现，在标签之后合并：预留按家庭人数计算（每位 LINE 成员 2 条，上限的 5 条到 10%），每位 LINE 成员都会收到 80% 提醒。你的开发设备上 LINE 已连接（200 条已用 9 条），但 Telegram 显示暂时故障且没有已配对的管理员。请检查它的令牌，然后在方便时完成实际操作清单 A-028。"
+    "en": "v0.5.0 is released: your tag went through and the release run succeeded. The WeChat plan is ready. I recommend a one-week trial of Tencent's personal bot before any code, because it is the only route that fits a family without a company, fixed IP or WebSocket, but users report lost messages. Please decide A-029 and answer the four WeChat questions. The hands-on LINE and Telegram check (A-028) is still open.",
+    "zh": "v0.5.0 已发布：你推送的标签已生效，发布流程成功。微信方案已完成。我建议先试用腾讯的个人机器人一周，再写代码：它是唯一不需要公司、固定 IP 或 WebSocket 的家庭方案，但有用户反映会丢消息。请决定 A-029，并回答四个微信问题。LINE 与 Telegram 的实际操作检查（A-028）仍待完成。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0 (2026-12-25, local, not pushed) on f5eb8aa; since then 12 commits, 0 requirements changed status (R-068 still doing). Counted from SPEC.md: 85 requirements, 76 done, 1 in review (R-119), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: published 026d01d. Open for you: A-028 (LINE + Telegram hands-on), Q-R068-manager-1, Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
-    "zh": "最新标签：v0.5.0（2026-12-25，本地，未推送），位于 f5eb8aa；此后 12 个提交，0 项需求改变状态（R-068 仍在进行中）。按 SPEC.md 统计：85 项需求，76 项完成，1 项待验收（R-119），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：已发布 026d01d。等你处理：A-028（LINE + Telegram 实际操作）、Q-R068-manager-1、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
+    "en": "Last tag: v0.5.0 (2026-12-25, pushed and released); since then about 15 commits, 0 requirements changed status, so no new release candidate. Counted from SPEC.md: 85 requirements, 76 done, 1 in review (R-119), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: up to date. Open for you: A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
+    "zh": "最新标签：v0.5.0（2026-12-25，已推送并发布）；此后约 15 个提交，0 项需求改变状态，因此没有新的候选版。按 SPEC.md 统计：85 项需求，76 项完成，1 项待验收（R-119），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：已是最新。等你处理：A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -123,10 +124,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "Waiting for your push of v0.5.0 and the hands-on LINE check (A-028)",
-        "zh": "等你推送 v0.5.0 并完成 LINE 实际操作检查（A-028）"
+        "en": "WeChat plan published; waiting for A-029",
+        "zh": "微信方案已发布；等待 A-029"
       },
-      "at": "2026-12-25T09:40:00Z"
+      "at": "2026-12-25T18:55:00Z"
     },
     "backend": {
       "working": false,
@@ -169,8 +170,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.5.0 tagged locally on f5eb8aa (A-026); not pushed yet; rc.1 skipped (A-027)",
-        "zh": "v0.5.0 已在 f5eb8aa 本地打标签（A-026）；尚未推送；rc.1 跳过（A-027）"
+        "en": "v0.5.0 released, run 51816594297 succeeded, 2026-12-25; file list not checked",
+        "zh": "v0.5.0 已发布，流程 51816594297 成功，2026-12-25；未核对文件列表"
       }
     },
     {
@@ -180,8 +181,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "559 passed (442 + 89 + 18 + 3 + 7), 0 failed, clippy 0 warnings, 2026-12-25",
-        "zh": "559 项通过（442 + 89 + 18 + 3 + 7），0 失败，clippy 0 警告，2026-12-25"
+        "en": "559 passed (442 + 89 + 18 + 3 + 7), 0 failed, clippy 0 warnings, 2026-12-26",
+        "zh": "559 项通过（442 + 89 + 18 + 3 + 7），0 失败，clippy 0 警告，2026-12-26"
       }
     },
     {
@@ -191,8 +192,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "604 passed in 65 files, lint and build ok, 2026-12-25",
-        "zh": "65 个文件 604 项通过，lint 与构建成功，2026-12-25"
+        "en": "604 passed in 65 files, build ok, lint has old warnings but no errors, 2026-12-26",
+        "zh": "65 个文件 604 项通过，构建成功，lint 有旧警告但没有错误，2026-12-26"
       }
     },
     {
@@ -224,8 +225,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 026d01d (from 1ff06e5), 2026-12-25",
-        "zh": "已发布 026d01d（来自 1ff06e5），2026-12-25"
+        "en": "Up to date, checked 2026-12-26",
+        "zh": "已是最新，2026-12-26 检查"
       }
     }
   ]

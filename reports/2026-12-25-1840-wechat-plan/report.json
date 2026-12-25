@@ -1,0 +1,2376 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c3",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "WeChat plan: which route fits a family, and a one-week trial before we build",
+  "zh": "微信方案：哪种方式适合家庭，以及开发前的一周试用"
+ },
+ "summary": {
+  "en": "I compared eight ways to connect WeChat to Cloud Home, and none does everything Telegram and LINE do. I recommend a one-week trial of Tencent's official personal bot. It works in ordinary WeChat, uses the long poll you asked for, and needs no company, domain, relay or fixed IP address. It has no buttons, though, and the box can write first only for some hours after your last message. Users also report messages that are accepted but never arrive. The plan therefore lets you write first and the box answer, and WeChat stays an extra chat beside Telegram or LINE. WeCom's robot has better features, but everyone would need the WeCom app, and it needs a WebSocket. This is research only: nothing was built, and nothing was tested on a real WeChat account.",
+  "zh": "我比较了八种把微信接入 Cloud Home 的方式，没有一种能做到 Telegram 和 LINE 的全部功能。我建议先试用腾讯官方的个人机器人一周。它在普通微信里使用，采用你要求的长轮询，不需要公司、域名、中转或固定 IP。但它没有按钮，设备只能在你最后一次发消息后的若干小时内主动发送，还有用户反映消息被接受却没有送达。因此方案改为由你先发消息、设备回答，微信只作为 Telegram 或 LINE 之外的额外聊天。企业微信机器人功能更好，但每个人都要安装企业微信，而且需要 WebSocket。这只是研究：没有开发任何东西，也没有在真实微信账号上测试。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "Research done · your decision on A-029 · nothing built",
+   "zh": "研究完成 · 等你决定 A-029 · 未开发"
+  }
+ },
+ "sections": [
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-029"
+    ]
+   }
+  },
+  {
+   "id": "answer",
+   "title": {
+    "en": "The short answer",
+    "zh": "简短结论"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Try Tencent's personal bot for one week, then decide",
+       "zh": "先试用腾讯的个人机器人一周，再决定"
+      },
+      "text": {
+       "en": "Tencent has an official bot for ordinary WeChat accounts. Its interface is called **iLink**, and in WeChat it appears as **ClawBot**. The box can talk to it with the same long poll as Telegram. It needs no company, domain, relay or fixed IP address. It is the only route that fits a family and your “no WebSocket” rule.",
+       "zh": "腾讯为普通微信号提供了官方机器人，接口名为 **iLink**，在微信里显示为 **ClawBot**。设备可以用与 Telegram 相同的长轮询与它通信，不需要公司、域名、中转或固定 IP。它是唯一既适合家庭、又符合你“不用 WebSocket”要求的方式。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "It is weaker than Telegram and LINE",
+       "zh": "它不如 Telegram 和 LINE"
+      },
+      "text": {
+       "en": "It has no buttons. The box can write first only for a limited time after a person's last message. This month many users report that Tencent accepts a message and it never arrives. So I ask for a trial with your real accounts before any product code.",
+       "zh": "它没有按钮。对方最后一次发消息之后，设备只能在有限时间内主动发送。本月有许多用户反映，腾讯接受了消息，消息却没有送达。所以在写任何产品代码之前，我请求先用你的真实账号试用。"
+      }
+     },
+     {
+      "tone": "block",
+      "title": {
+       "en": "WeChat should be an extra chat, never someone's only one",
+       "zh": "微信应当是额外的聊天应用，不能是唯一的一个"
+      },
+      "text": {
+       "en": "No WeChat route does everything LINE does for a family. If a sign-in approval could only arrive in WeChat, a lost message would lock that person out. Keep Telegram or LINE linked as well.",
+       "zh": "没有一种微信方式能为家庭做到 LINE 的全部功能。如果登录审批只能送到微信，丢一条消息就会把人锁在门外。请同时保留 Telegram 或 LINE。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "numbers",
+   "title": {
+    "en": "The survey in numbers",
+    "zh": "调研数字"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Routes compared",
+       "zh": "比较的方式"
+      },
+      "value": 8,
+      "sub": {
+       "en": "your list plus one I found: WeChat Customer Service",
+       "zh": "你列出的，加上我找到的“微信客服”"
+      }
+     },
+     {
+      "label": {
+       "en": "Open to a family without a company",
+       "zh": "没有公司也能用"
+      },
+      "value": 3,
+      "sub": {
+       "en": "personal bot, WeCom team, test account",
+       "zh": "个人机器人、企业微信团队、测试号"
+      }
+     },
+     {
+      "label": {
+       "en": "Of those, inside ordinary WeChat with no fixed IP",
+       "zh": "其中在普通微信内且不需固定 IP"
+      },
+      "value": {
+       "en": "1, perhaps 2",
+       "zh": "1 种，可能 2 种"
+      },
+      "sub": {
+       "en": "personal bot; the test account is unclear",
+       "zh": "个人机器人；测试号尚不清楚"
+      }
+     },
+     {
+      "label": {
+       "en": "Real WeChat accounts tested",
+       "zh": "实测的微信账号"
+      },
+      "value": 0,
+      "sub": {
+       "en": "documents only, no code written",
+       "zh": "只读文档，未写代码"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ask-first",
+   "title": {
+    "en": "The idea that makes it usable: you ask first, the box answers",
+    "zh": "让它可用的关键：你先问，设备来答"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**New device.** The sign-in page says: open WeChat and write `pending` to your bot. The bot answers with the request, you reply `yes 37`, and it sends the 4-digit code.",
+      "zh": "**新设备。** 登录页提示：打开微信，给机器人发“待处理”。机器人回复这条请求，你回复“同意 37”，它再发来 4 位验证码。"
+     },
+     {
+      "en": "**Forgotten password.** You write `reset` and get the link.",
+      "zh": "**忘记密码。** 你发“重置”，就会收到链接。"
+     },
+     {
+      "en": "**Registration.** An administrator writes `/pending`. This command exists today.",
+      "zh": "**注册审批。** 管理员发 `/pending`。这个指令现在就有。"
+     },
+     {
+      "en": "**What it cannot fix:** a sign-in alert or a reminder. Nobody asks for those, so they arrive only while the window is open.",
+      "zh": "**它解决不了的：** 新登录提醒和日常提醒。没有人会主动去问，所以只有窗口打开时才能送到。"
+     }
+    ],
+    "paragraphs": [
+     {
+      "en": "Almost every WeChat route limits messages the box starts, but answers are allowed. Three of our jobs can be turned around so that the person writes first:",
+      "zh": "几乎每种微信方式都限制设备主动发送的消息，但允许回答。我们有三件事可以反过来，由本人先发消息："
+     }
+    ]
+   }
+  },
+  {
+   "id": "ask-first-pic",
+   "title": {
+    "en": "A new device, step by step",
+    "zh": "新设备登录的完整过程"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/ask-first-en.svg",
+      "alt": {
+       "en": "Sequence: the new device signs in, the page asks the person to write pending to the bot, the bot shows the request, the person replies yes 37, receives the code and types it",
+       "zh": "Sequence: the new device signs in, the page asks the person to write pending to the bot, the bot shows the request, the person replies yes 37, receives the code and types it"
+      },
+      "title": {
+       "en": "The person writes first (design proposal, not built)",
+       "zh": "The person writes first (design proposal, not built)"
+      },
+      "language": "en",
+      "wide": true
+     },
+     {
+      "src": "media/ask-first-zh.svg",
+      "alt": {
+       "en": "流程：新设备登录，页面请本人给机器人发“待处理”，机器人显示请求，本人回复“同意 37”，收到验证码并输入",
+       "zh": "流程：新设备登录，页面请本人给机器人发“待处理”，机器人显示请求，本人回复“同意 37”，收到验证码并输入"
+      },
+      "title": {
+       "en": "由本人先发消息（设计提案，尚未实现）",
+       "zh": "由本人先发消息（设计提案，尚未实现）"
+      },
+      "language": "zh",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "matrix",
+   "title": {
+    "en": "Which route does which job: open to a family",
+    "zh": "哪种方式能做哪件事：家庭可用的"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "What we use chat for",
+      "zh": "我们用聊天做什么"
+     },
+     {
+      "en": "Personal bot (iLink)",
+      "zh": "个人机器人（iLink）"
+     },
+     {
+      "en": "WeCom smart robot",
+      "zh": "企业微信智能机器人"
+     },
+     {
+      "en": "Test account",
+      "zh": "接口测试号"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Admin approves a new account",
+       "zh": "管理员批准新账户"
+      },
+      {
+       "en": "**With limits.** The admin writes `/pending`, or gets it while the window is open. Typed answer.",
+       "zh": "**有限制。** 管理员发 `/pending`，或在窗口打开时收到。打字回答。"
+      },
+      {
+       "en": "**Works.** Card with buttons, in the WeCom app.",
+       "zh": "**可以。** 带按钮的卡片，在企业微信里。"
+      },
+      {
+       "en": "**With limits.** Answers work; whether notices do is unknown.",
+       "zh": "**有限制。** 可以回答；能否发通知未知。"
+      }
+     ],
+     [
+      {
+       "en": "Member approves a new device, 4-digit code",
+       "zh": "成员批准新设备，4 位验证码"
+      },
+      {
+       "en": "**With limits.** Works when the member writes first.",
+       "zh": "**有限制。** 成员先发消息时可以。"
+      },
+      {
+       "en": "**Works.** Buttons, then the code.",
+       "zh": "**可以。** 先点按钮，再收验证码。"
+      },
+      {
+       "en": "**With limits.** Works when the member writes first.",
+       "zh": "**有限制。** 成员先发消息时可以。"
+      }
+     ],
+     [
+      {
+       "en": "Sign-in alert",
+       "zh": "新登录提醒"
+      },
+      {
+       "en": "**With limits.** Only while the window is open.",
+       "zh": "**有限制。** 只在窗口打开时。"
+      },
+      {
+       "en": "**Works.** The robot can write first.",
+       "zh": "**可以。** 可主动发送。"
+      },
+      {
+       "en": "**With limits.** Unknown until someone logs in.",
+       "zh": "**有限制。** 登录后才能确认。"
+      }
+     ],
+     [
+      {
+       "en": "Password-reset link",
+       "zh": "密码重置链接"
+      },
+      {
+       "en": "**With limits.** Works when the member writes first. WeChat may refuse to open the link.",
+       "zh": "**有限制。** 成员先发消息时可以。微信可能不让打开链接。"
+      },
+      {
+       "en": "**Works.** I found no rule against the link in the WeCom app; not tried.",
+       "zh": "**可以。** 没有找到企业微信禁止该链接的规则；未试过。"
+      },
+      {
+       "en": "**With limits.** Same link risk.",
+       "zh": "**有限制。** 同样的链接风险。"
+      }
+     ],
+     [
+      {
+       "en": "Reminders",
+       "zh": "日常提醒"
+      },
+      {
+       "en": "**With limits.** Only while the window is open.",
+       "zh": "**有限制。** 只在窗口打开时。"
+      },
+      {
+       "en": "**Works.** The robot can write first.",
+       "zh": "**可以。** 可主动发送。"
+      },
+      {
+       "en": "**With limits.** Unknown.",
+       "zh": "**有限制。** 未知。"
+      }
+     ],
+     [
+      {
+       "en": "Admin commands",
+       "zh": "管理员指令"
+      },
+      {
+       "en": "**Works.** Text in, text out.",
+       "zh": "**可以。** 文字进，文字出。"
+      },
+      {
+       "en": "**Works.** Text in, text out.",
+       "zh": "**可以。** 文字进，文字出。"
+      },
+      {
+       "en": "**With limits.** Needs a relay.",
+       "zh": "**有限制。** 需要中转。"
+      }
+     ],
+     [
+      {
+       "en": "Linking a member",
+       "zh": "绑定成员"
+      },
+      {
+       "en": "**Works.** Scan a QR code in Settings.",
+       "zh": "**可以。** 在设置里扫二维码。"
+      },
+      {
+       "en": "**With limits.** Join the team, then send a code.",
+       "zh": "**有限制。** 先加入团队，再发绑定码。"
+      },
+      {
+       "en": "**Works.** Same QR code; listed for test accounts.",
+       "zh": "**可以。** 同样的二维码；测试号列有此接口。"
+      }
+     ]
+    ]
+   },
+   "intro": {
+    "en": "**Works**, **With limits** or **No**, with the reason. An unverified personal Subscription Account (订阅号) is not a column: it can only answer within 5 seconds of a message.",
+    "zh": "**可以**、**有限制**或**不行**，并写明原因。未认证的个人订阅号没有单独列出：它只能在收到消息后 5 秒内回答。"
+   }
+  },
+  {
+   "id": "matrix-company",
+   "title": {
+    "en": "The same jobs: routes that need a fixed IP, a company or a review",
+    "zh": "同样的事：需要固定 IP、公司或审核的方式"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "What we use chat for",
+      "zh": "我们用聊天做什么"
+     },
+     {
+      "en": "WeCom self-built app",
+      "zh": "企业微信自建应用"
+     },
+     {
+      "en": "Service Account",
+      "zh": "服务号"
+     },
+     {
+      "en": "Mini Program",
+      "zh": "小程序"
+     },
+     {
+      "en": "WeChat Customer Service",
+      "zh": "微信客服"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Admin approves a new account",
+       "zh": "管理员批准新账户"
+      },
+      {
+       "en": "**With limits.** Buttons only in the WeCom app; text in WeChat. Needs a fixed IP.",
+       "zh": "**有限制。** 按钮只在企业微信里；微信里是文字。需要固定 IP。"
+      },
+      {
+       "en": "**With limits.** Notice with a link, no buttons. The rules want a user action first.",
+       "zh": "**有限制。** 带链接的通知，没有按钮。规则要求先有用户操作。"
+      },
+      {
+       "en": "**No.** One consent allows one message.",
+       "zh": "**不行。** 一次同意只能发一条。"
+      },
+      {
+       "en": "**No.** Only answers, and needs a verified company.",
+       "zh": "**不行。** 只能回答，且需要已认证的企业。"
+      }
+     ],
+     [
+      {
+       "en": "Member approves a new device, 4-digit code",
+       "zh": "成员批准新设备，4 位验证码"
+      },
+      {
+       "en": "**With limits.** Typed answer in WeChat.",
+       "zh": "**有限制。** 在微信里打字回答。"
+      },
+      {
+       "en": "**With limits.** The sign-in is a user action; the answer is typed.",
+       "zh": "**有限制。** 登录算用户操作；打字回答。"
+      },
+      {
+       "en": "**No.** Consent is used up after one.",
+       "zh": "**不行。** 同意一次就用完。"
+      },
+      {
+       "en": "**No.** Needs a verified company.",
+       "zh": "**不行。** 需要已认证的企业。"
+      }
+     ],
+     [
+      {
+       "en": "Sign-in alert",
+       "zh": "新登录提醒"
+      },
+      {
+       "en": "**With limits.** Can write first; needs a fixed IP.",
+       "zh": "**有限制。** 可主动发送；需要固定 IP。"
+      },
+      {
+       "en": "**With limits.** Needs an approved template.",
+       "zh": "**有限制。** 需要通过审核的模板。"
+      },
+      {
+       "en": "**No.** Not for repeated notices.",
+       "zh": "**不行。** 不能反复通知。"
+      },
+      {
+       "en": "**No.** Cannot write first.",
+       "zh": "**不行。** 不能主动发送。"
+      }
+     ],
+     [
+      {
+       "en": "Password-reset link",
+       "zh": "密码重置链接"
+      },
+      {
+       "en": "**With limits.** The link may be blocked in WeChat.",
+       "zh": "**有限制。** 链接在微信里可能被拦截。"
+      },
+      {
+       "en": "**With limits.** Same; overseas accounts cannot add a link.",
+       "zh": "**有限制。** 同上；海外账号不能带链接。"
+      },
+      {
+       "en": "**No.** One consent allows one message.",
+       "zh": "**不行。** 一次同意只能发一条。"
+      },
+      {
+       "en": "**No.** Needs a verified company.",
+       "zh": "**不行。** 需要已认证的企业。"
+      }
+     ],
+     [
+      {
+       "en": "Reminders",
+       "zh": "日常提醒"
+      },
+      {
+       "en": "**With limits.** Needs a fixed IP.",
+       "zh": "**有限制。** 需要固定 IP。"
+      },
+      {
+       "en": "**No.** The rules punish frequent or unexpected reminders.",
+       "zh": "**不行。** 规则会处罚频繁或未经预期的提醒。"
+      },
+      {
+       "en": "**No.** One consent allows one message.",
+       "zh": "**不行。** 一次同意只能发一条。"
+      },
+      {
+       "en": "**No.** Cannot write first.",
+       "zh": "**不行。** 不能主动发送。"
+      }
+     ],
+     [
+      {
+       "en": "Admin commands",
+       "zh": "管理员指令"
+      },
+      {
+       "en": "**With limits.** Needs a relay and a fixed IP.",
+       "zh": "**有限制。** 需要中转和固定 IP。"
+      },
+      {
+       "en": "**With limits.** Needs a relay and a fixed IP.",
+       "zh": "**有限制。** 需要中转和固定 IP。"
+      },
+      {
+       "en": "**No.** Not a chat.",
+       "zh": "**不行。** 不是聊天。"
+      },
+      {
+       "en": "**With limits.** Needs a verified company.",
+       "zh": "**有限制。** 需要已认证的企业。"
+      }
+     ],
+     [
+      {
+       "en": "Linking a member",
+       "zh": "绑定成员"
+      },
+      {
+       "en": "**With limits.** Join the team, then send a code.",
+       "zh": "**有限制。** 先加入团队，再发绑定码。"
+      },
+      {
+       "en": "**Works.** QR code that carries our code.",
+       "zh": "**可以。** 二维码自带绑定码。"
+      },
+      {
+       "en": "**With limits.** Sign in inside the Mini Program.",
+       "zh": "**有限制。** 在小程序内登录。"
+      },
+      {
+       "en": "**With limits.** Needs a verified company.",
+       "zh": "**有限制。** 需要已认证的企业。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "paths",
+   "title": {
+    "en": "How a message travels",
+    "zh": "消息怎么走"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/paths-en.svg",
+      "alt": {
+       "en": "Message paths: personal bot by long poll, WeCom robot by WebSocket, and the webhook routes through a relay",
+       "zh": "Message paths: personal bot by long poll, WeCom robot by WebSocket, and the webhook routes through a relay"
+      },
+      "title": {
+       "en": "Message path of each serious route",
+       "zh": "Message path of each serious route"
+      },
+      "language": "en",
+      "wide": true
+     },
+     {
+      "src": "media/paths-zh.svg",
+      "alt": {
+       "en": "消息路径：个人机器人用长轮询，企业微信机器人用 WebSocket，webhook 方式经过中转",
+       "zh": "消息路径：个人机器人用长轮询，企业微信机器人用 WebSocket，webhook 方式经过中转"
+      },
+      "title": {
+       "en": "各主要方式的消息路径",
+       "zh": "各主要方式的消息路径"
+      },
+      "language": "zh",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "who",
+   "title": {
+    "en": "Who can register, and what it costs",
+    "zh": "谁能注册，费用多少"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Route",
+      "zh": "方式"
+     },
+     {
+      "en": "Who",
+      "zh": "谁可以"
+     },
+     {
+      "en": "Cost and renewal",
+      "zh": "费用与续期"
+     },
+     {
+      "en": "Region",
+      "zh": "地区"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Personal bot",
+       "zh": "个人机器人"
+      },
+      {
+       "en": "Any person whose WeChat account is accepted when scanning. No App ID, no company.",
+       "zh": "扫码时微信号被接受的任何个人。不需要 App ID，不需要公司。"
+      },
+      {
+       "en": "I found no fee. The login can go stale, and then the person scans again.",
+       "zh": "没有看到收费。登录可能失效，失效后本人要重新扫码。"
+      },
+      {
+       "en": "Users report that accounts with overseas numbers are refused. One names mainland China and Hong Kong as supported.",
+       "zh": "用户反映海外号码注册的账号被拒绝。其中一位说支持中国大陆和香港。"
+      }
+     ],
+     [
+      {
+       "en": "WeCom (robot or app)",
+       "zh": "企业微信（机器人或应用）"
+      },
+      {
+       "en": "An individual can “build a team”. Unverified: up to 100 members.",
+       "zh": "个人可以“创建团队”。未认证：最多 100 人。"
+      },
+      {
+       "en": "Free. Verification is optional here: from 300 CNY, every year.",
+       "zh": "免费。这里可以不认证：认证 300 元起，每年一次。"
+      },
+      {
+       "en": "Overseas registration exists, with its own conditions on phone number and location.",
+       "zh": "可以在海外注册，对手机号和所在地另有条件。"
+      }
+     ],
+     [
+      {
+       "en": "Service Account",
+       "zh": "服务号"
+      },
+      {
+       "en": "Companies and organisations. Templates and free messages need verification.",
+       "zh": "企业和组织。模板消息和客服消息需要认证。"
+      },
+      {
+       "en": "Yearly verification. I could not confirm the fee.",
+       "zh": "每年认证。费用未能确认。"
+      },
+      {
+       "en": "Overseas accounts exist; their notices cannot carry a link.",
+       "zh": "有海外账号；其通知不能带链接。"
+      }
+     ],
+     [
+      {
+       "en": "Test account",
+       "zh": "接口测试号"
+      },
+      {
+       "en": "Anyone who can scan to log in.",
+       "zh": "能扫码登录的任何人。"
+      },
+      {
+       "en": "Free. Lifetime not stated.",
+       "zh": "免费。有效期没有说明。"
+      },
+      {
+       "en": "Not stated.",
+       "zh": "没有说明。"
+      }
+     ],
+     [
+      {
+       "en": "Mini Program",
+       "zh": "小程序"
+      },
+      {
+       "en": "Individuals or companies, with review of the app.",
+       "zh": "个人或企业，小程序需要审核。"
+      },
+      {
+       "en": "Verification and filing.",
+       "zh": "需要认证和备案。"
+      },
+      {
+       "en": "Its server domain must have ICP filing in mainland China.",
+       "zh": "服务器域名必须在中国大陆完成 ICP 备案。"
+      }
+     ],
+     [
+      {
+       "en": "WeChat Customer Service",
+       "zh": "微信客服"
+      },
+      {
+       "en": "Verified companies only.",
+       "zh": "仅限已认证企业。"
+      },
+      {
+       "en": "WeCom verification, from 300 CNY a year.",
+       "zh": "企业微信认证，每年 300 元起。"
+      },
+      {
+       "en": "Follows WeCom.",
+       "zh": "与企业微信相同。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "sending",
+   "title": {
+    "en": "Can the box write first? Limits and buttons",
+    "zh": "设备能主动发消息吗？限制与按钮"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Route",
+      "zh": "方式"
+     },
+     {
+      "en": "Writing first",
+      "zh": "主动发送"
+     },
+     {
+      "en": "Limits",
+      "zh": "限制"
+     },
+     {
+      "en": "Approve / Decline",
+      "zh": "批准 / 拒绝"
+     },
+     {
+      "en": "Telling the other chats who answered",
+      "zh": "告诉其他聊天谁已回答"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Personal bot",
+       "zh": "个人机器人"
+      },
+      {
+       "en": "Only after the person wrote. Users measured about 15 to 24 hours.",
+       "zh": "对方发过消息之后才行。用户测得约 15 到 24 小时。"
+      },
+      {
+       "en": "Users say about 10 messages per window. Tencent publishes no number that I found.",
+       "zh": "用户说每个窗口约 10 条。我没有找到腾讯公布的数字。"
+      },
+      {
+       "en": "Typed. No button type exists.",
+       "zh": "打字。没有按钮类型。"
+      },
+      {
+       "en": "A short follow-up, as in LINE, if the window is open.",
+       "zh": "窗口打开时发一条简短跟进，与 LINE 相同。"
+      }
+     ],
+     [
+      {
+       "en": "WeCom smart robot",
+       "zh": "企业微信智能机器人"
+      },
+      {
+       "en": "Yes, once the person has written one time.",
+       "zh": "可以，只要对方发过一次消息。"
+      },
+      {
+       "en": "30 a minute and 1,000 an hour per chat.",
+       "zh": "每个聊天每分钟 30 条、每小时 1,000 条。"
+      },
+      {
+       "en": "Real buttons.",
+       "zh": "真正的按钮。"
+      },
+      {
+       "en": "The tapped card can change within 5 seconds; other copies need a follow-up.",
+       "zh": "被点的卡片可在 5 秒内更新；其他副本需要跟进消息。"
+      }
+     ],
+     [
+      {
+       "en": "WeCom self-built app",
+       "zh": "企业微信自建应用"
+      },
+      {
+       "en": "Yes, at any time.",
+       "zh": "可以，随时。"
+      },
+      {
+       "en": "30 a minute per member; 200 × the account limit a day.",
+       "zh": "每位成员每分钟 30 条；每天为账号上限的 200 倍。"
+      },
+      {
+       "en": "Buttons in WeCom only; WeChat does not show cards.",
+       "zh": "按钮只在企业微信里；微信不显示卡片。"
+      },
+      {
+       "en": "Cards can be updated once within 72 hours.",
+       "zh": "卡片可在 72 小时内更新一次。"
+      }
+     ],
+     [
+      {
+       "en": "Service Account",
+       "zh": "服务号"
+      },
+      {
+       "en": "Template notice after a user action. Free text for 48 hours after the person writes.",
+       "zh": "用户操作之后可发模板通知。对方发消息后 48 小时内可发自由文字。"
+      },
+      {
+       "en": "5 free texts per 48 hours; 3 within a minute of a follow, scan or menu tap; 100,000 notices a day.",
+       "zh": "48 小时内 5 条自由文字；关注、扫码或点菜单后一分钟内 3 条；每天 10 万条通知。"
+      },
+      {
+       "en": "A link or a typed reply.",
+       "zh": "链接或打字回复。"
+      },
+      {
+       "en": "Follow-up, counted in the 5.",
+       "zh": "跟进消息，计入 5 条。"
+      }
+     ],
+     [
+      {
+       "en": "WeChat Customer Service",
+       "zh": "微信客服"
+      },
+      {
+       "en": "No.",
+       "zh": "不行。"
+      },
+      {
+       "en": "5 messages within 48 hours after the person writes.",
+       "zh": "对方发消息后 48 小时内 5 条。"
+      },
+      {
+       "en": "Tappable text menu.",
+       "zh": "可点击的文字菜单。"
+      },
+      {
+       "en": "Follow-up, counted in the 5.",
+       "zh": "跟进消息，计入 5 条。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "inbound",
+   "title": {
+    "en": "Receiving messages, ids and fixed IP addresses",
+    "zh": "接收消息、用户标识与固定 IP"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Route",
+      "zh": "方式"
+     },
+     {
+      "en": "How messages reach us",
+      "zh": "消息怎么到达"
+     },
+     {
+      "en": "Signature and deadline",
+      "zh": "签名与时限"
+     },
+     {
+      "en": "Domain and IP rules",
+      "zh": "域名与 IP 规则"
+     },
+     {
+      "en": "User id we store",
+      "zh": "我们保存的用户标识"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Personal bot",
+       "zh": "个人机器人"
+      },
+      {
+       "en": "Long poll, about 35 seconds, with a cursor. Direct from the box.",
+       "zh": "长轮询，约 35 秒，带游标。由设备直接发起。"
+      },
+      {
+       "en": "None needed; a token per person.",
+       "zh": "不需要；每人一个令牌。"
+      },
+      {
+       "en": "None in the protocol document.",
+       "zh": "协议文档中没有。"
+      },
+      {
+       "en": "`ilink_user_id` of the person who scanned. A user's logs show it unchanged after new scans.",
+       "zh": "扫码人的 `ilink_user_id`。有用户日志显示重新扫码后不变。"
+      }
+     ],
+     [
+      {
+       "en": "WeCom smart robot",
+       "zh": "企业微信智能机器人"
+      },
+      {
+       "en": "**WebSocket only** for a box without a public address. Its webhook mode cannot write first.",
+       "zh": "对没有公网地址的设备**只有 WebSocket**。webhook 模式不能主动发送。"
+      },
+      {
+       "en": "Heartbeat about every 30 seconds; one connection per robot.",
+       "zh": "约每 30 秒一次心跳；每个机器人一个连接。"
+      },
+      {
+       "en": "None with the WebSocket.",
+       "zh": "用 WebSocket 时没有要求。"
+      },
+      {
+       "en": "Member id; readable only if the robot's creator is the super admin.",
+       "zh": "成员 ID；只有机器人创建者是超级管理员时才是明文。"
+      }
+     ],
+     [
+      {
+       "en": "WeCom self-built app",
+       "zh": "企业微信自建应用"
+      },
+      {
+       "en": "Webhook, so a relay.",
+       "zh": "webhook，因此需要中转。"
+      },
+      {
+       "en": "Signed and AES-encrypted; 1 second for the URL check, 5 seconds per event, 3 retries.",
+       "zh": "签名并用 AES 加密；URL 验证 1 秒，每个事件 5 秒，重试 3 次。"
+      },
+      {
+       "en": "**Calls only from listed fixed IPs.** Trusted domains need ICP filing.",
+       "zh": "**只允许名单内的固定 IP 调用。**可信域名需要 ICP 备案。"
+      },
+      {
+       "en": "Member id.",
+       "zh": "成员 ID。"
+      }
+     ],
+     [
+      {
+       "en": "Service Account",
+       "zh": "服务号"
+      },
+      {
+       "en": "Webhook, so a relay.",
+       "zh": "webhook，因此需要中转。"
+      },
+      {
+       "en": "Signed, AES in safe mode; 5 seconds, 3 retries; repeats are spotted by message id.",
+       "zh": "签名，安全模式用 AES；5 秒，重试 3 次；用消息 ID 去重。"
+      },
+      {
+       "en": "**The token call needs a listed IP.**",
+       "zh": "**获取令牌的 IP 必须在白名单内。**"
+      },
+      {
+       "en": "OpenID, one per account and person.",
+       "zh": "OpenID，每个账号下每人一个。"
+      }
+     ],
+     [
+      {
+       "en": "Test account",
+       "zh": "接口测试号"
+      },
+      {
+       "en": "Webhook, so a relay.",
+       "zh": "webhook，因此需要中转。"
+      },
+      {
+       "en": "Expected to match a Service Account.",
+       "zh": "预计与服务号相同。"
+      },
+      {
+       "en": "IP list not confirmed.",
+       "zh": "IP 名单未确认。"
+      },
+      {
+       "en": "OpenID.",
+       "zh": "OpenID。"
+      }
+     ],
+     [
+      {
+       "en": "WeChat Customer Service",
+       "zh": "微信客服"
+      },
+      {
+       "en": "A webhook signal, then a pull with a cursor. Pulling without the signal is strictly limited.",
+       "zh": "先收到 webhook 信号，再用游标拉取。没有信号直接拉取会被严格限制。"
+      },
+      {
+       "en": "As the self-built app.",
+       "zh": "与自建应用相同。"
+      },
+      {
+       "en": "As the self-built app.",
+       "zh": "与自建应用相同。"
+      },
+      {
+       "en": "Customer id.",
+       "zh": "客户 ID。"
+      }
+     ]
+    ]
+   },
+   "intro": {
+    "en": "A home connection usually changes its address, and a Cloudflare Worker has no fixed one. That alone closes the self-built app and the Service Account unless you own a server with a fixed IP.",
+    "zh": "家庭宽带的地址通常会变，Cloudflare Worker 也没有固定地址。除非你有固定 IP 的服务器，仅这一点就排除了自建应用和服务号。"
+   }
+  },
+  {
+   "id": "pros",
+   "title": {
+    "en": "Advantages and difficulties",
+    "zh": "优点与困难"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Route",
+      "zh": "方式"
+     },
+     {
+      "en": "Advantages",
+      "zh": "优点"
+     },
+     {
+      "en": "Difficulties",
+      "zh": "困难"
+     },
+     {
+      "en": "My view",
+      "zh": "我的看法"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Personal bot",
+       "zh": "个人机器人"
+      },
+      {
+       "en": "Ordinary WeChat. Free. Scan to link. Long poll. No relay, domain or company.",
+       "zh": "普通微信。免费。扫码绑定。长轮询。不需要中转、域名或公司。"
+      },
+      {
+       "en": "No buttons. A sending window. Reports of lost messages. Probably mainland and Hong Kong accounts only. Rules are still changing.",
+       "zh": "没有按钮。有发送窗口。有丢消息的报告。可能只支持大陆和香港账号。规则仍在变化。"
+      },
+      {
+       "en": "**Try it**",
+       "zh": "**试用**"
+      }
+     ],
+     [
+      {
+       "en": "WeCom smart robot",
+       "zh": "企业微信智能机器人"
+      },
+      {
+       "en": "Buttons, writes first, no fixed IP, an individual can set it up.",
+       "zh": "有按钮，可主动发送，不需要固定 IP，个人可以创建。"
+      },
+      {
+       "en": "Everyone installs WeCom. **WebSocket only**, against your standing rule. I found no page saying it shows in WeChat.",
+       "zh": "每个人都要装企业微信。**只有 WebSocket**，违反你一贯的要求。没有页面说明它会出现在微信里。"
+      },
+      {
+       "en": "Best features; only if you accept both prices",
+       "zh": "功能最好；仅当你接受这两个代价"
+      }
+     ],
+     [
+      {
+       "en": "WeCom self-built app",
+       "zh": "企业微信自建应用"
+      },
+      {
+       "en": "Writes first at any time, and text reaches ordinary WeChat.",
+       "zh": "随时可主动发送，文字能到普通微信。"
+      },
+      {
+       "en": "Fixed IP. No buttons in WeChat. A relay.",
+       "zh": "固定 IP。微信里没有按钮。需要中转。"
+      },
+      {
+       "en": "Only with a fixed-IP server",
+       "zh": "仅当有固定 IP 服务器"
+      }
+     ],
+     [
+      {
+       "en": "Service Account",
+       "zh": "服务号"
+      },
+      {
+       "en": "The classic route, stable, good QR linking.",
+       "zh": "传统方式，稳定，二维码绑定好用。"
+      },
+      {
+       "en": "Company, yearly verification, template approval, listed IP, no buttons.",
+       "zh": "公司、每年认证、模板审核、IP 白名单、没有按钮。"
+      },
+      {
+       "en": "Not for a family",
+       "zh": "不适合家庭"
+      }
+     ],
+     [
+      {
+       "en": "Test account",
+       "zh": "接口测试号"
+      },
+      {
+       "en": "Free, personal, ordinary WeChat, reuses the relay idea.",
+       "zh": "免费、个人可用、在普通微信内、可复用中转思路。"
+      },
+      {
+       "en": "Made for testing; Tencent promises nothing. Key facts need a login to see.",
+       "zh": "为测试准备；腾讯不作保证。关键信息登录后才能看到。"
+      },
+      {
+       "en": "Second candidate",
+       "zh": "第二候选"
+      }
+     ],
+     [
+      {
+       "en": "Mini Program",
+       "zh": "小程序"
+      },
+      {
+       "en": "Could show real buttons.",
+       "zh": "可以有真正的按钮。"
+      },
+      {
+       "en": "One message per consent. ICP filing. A whole extra app to write and get reviewed.",
+       "zh": "一次同意一条消息。ICP 备案。要另外开发一个应用并通过审核。"
+      },
+      {
+       "en": "No",
+       "zh": "不做"
+      }
+     ],
+     [
+      {
+       "en": "WeChat Customer Service",
+       "zh": "微信客服"
+      },
+      {
+       "en": "Tappable menus, a pull call.",
+       "zh": "可点击菜单，有拉取接口。"
+      },
+      {
+       "en": "Verified company, answers only.",
+       "zh": "需要已认证企业，只能回答。"
+      },
+      {
+       "en": "No",
+       "zh": "不做"
+      }
+     ],
+     [
+      {
+       "en": "Push services (Server Chan, PushPlus, WxPusher)",
+       "zh": "推送服务（Server酱、PushPlus、WxPusher）"
+      },
+      {
+       "en": "Quick to start.",
+       "zh": "上手快。"
+      },
+      {
+       "en": "One-way notices for our purpose. One more company reads every message, including reset links.",
+       "zh": "对我们来说只是单向通知。又多一家公司能读到每条消息，包括重置链接。"
+      },
+      {
+       "en": "No",
+       "zh": "不做"
+      }
+     ],
+     [
+      {
+       "en": "Unofficial automation of a personal account",
+       "zh": "非官方的个人号自动化"
+      },
+      {
+       "en": "None worth the risk.",
+       "zh": "没有值得冒险的优点。"
+      },
+      {
+       "en": "WeChat's agreement forbids software Tencent has not authorised. The account can be banned.",
+       "zh": "微信协议禁止未经腾讯授权的软件。账号可能被封。"
+      },
+      {
+       "en": "Rejected",
+       "zh": "否决"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ilink",
+   "title": {
+    "en": "The personal bot, looked at closely",
+    "zh": "仔细看个人机器人"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Question",
+      "zh": "问题"
+     },
+     {
+      "en": "What I found",
+      "zh": "我的发现"
+     },
+     {
+      "en": "How sure",
+      "zh": "可信程度"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Is it really Tencent's?",
+       "zh": "真是腾讯的吗？"
+      },
+      {
+       "en": "Yes. Tencent publishes the client and a protocol document under its own GitHub account and npm name.",
+       "zh": "是。腾讯在自己的 GitHub 账号和 npm 名下发布了客户端和协议文档。"
+      },
+      {
+       "en": "Official",
+       "zh": "官方"
+      }
+     ],
+     [
+      {
+       "en": "May software other than OpenClaw use it?",
+       "zh": "OpenClaw 以外的软件可以用吗？"
+      },
+      {
+       "en": "The document tells other hosts how to name their version, so they are expected. I found no public terms page. WeChat's agreement forbids software Tencent has not authorised.",
+       "zh": "文档说明了其他宿主如何填写版本号，说明允许它们接入。我没有找到公开的条款页面。微信协议禁止未经腾讯授权的软件。"
+      },
+      {
+       "en": "**Open.** Read the terms WeChat shows when you scan",
+       "zh": "**未定。**请阅读扫码时微信显示的条款"
+      }
+     ],
+     [
+      {
+       "en": "How many people per bot?",
+       "zh": "一个机器人服务几个人？"
+      },
+      {
+       "en": "One. Only the person who scanned can talk to it, so the box holds one login per family member.",
+       "zh": "一个。只有扫码的人能与它对话，所以设备要为每位家人保存一个登录。"
+      },
+      {
+       "en": "Official (Tencent Cloud)",
+       "zh": "官方（腾讯云）"
+      }
+     ],
+     [
+      {
+       "en": "Does it replace a bot I already use?",
+       "zh": "会替换我已经在用的机器人吗？"
+      },
+      {
+       "en": "Perhaps. In one Tencent product a new connection replaces the old one.",
+       "zh": "可能。在腾讯的一个产品里，新连接会替换旧连接。"
+      },
+      {
+       "en": "Official for that product, unknown for others",
+       "zh": "对该产品是官方说明，其他未知"
+      }
+     ],
+     [
+      {
+       "en": "Will linking get harder?",
+       "zh": "以后绑定会更麻烦吗？"
+      },
+      {
+       "en": "Yes. A PIN shown on the phone will be required. Linking someone else's WeChat will ask the operator to prove their identity through WeChat Pay. No date given.",
+       "zh": "会。将要求输入手机上显示的 PIN。替他人绑定时，操作者要通过微信支付实名验证身份。没有给出日期。"
+      },
+      {
+       "en": "Official (3.0 beta notes)",
+       "zh": "官方（3.0 测试版说明）"
+      }
+     ],
+     [
+      {
+       "en": "How long can the box write first?",
+       "zh": "设备可以主动发送多久？"
+      },
+      {
+       "en": "One user says 24 hours and 10 messages. Another measured refusals after about 15 hours. The next message from the person fixes it.",
+       "zh": "一位用户说 24 小时、10 条。另一位测得约 15 小时后被拒。对方再发一条消息即可恢复。"
+      },
+      {
+       "en": "User reports",
+       "zh": "用户报告"
+      }
+     ],
+     [
+      {
+       "en": "Do messages arrive?",
+       "zh": "消息能送到吗？"
+      },
+      {
+       "en": "Not always. Since August, users report that sending answers “ok” without a message number and nothing arrives. Linking again does not help. 33 of the 49 issues opened since 1 December match a search for that field.",
+       "zh": "不一定。8 月以来，用户反映发送返回“成功”但没有消息编号，也没有送达，重新绑定也无效。12 月 1 日以来新开的 49 个议题里，有 33 个能用该字段搜到。"
+      },
+      {
+       "en": "User reports. A Tencent collaborator is checking whether risk control is the cause",
+       "zh": "用户报告。腾讯协作者正在排查是否为风控原因"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "compare",
+   "title": {
+    "en": "Next to Telegram and LINE",
+    "zh": "与 Telegram 和 LINE 对比"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Topic",
+      "zh": "项目"
+     },
+     {
+      "en": "Telegram",
+      "zh": "Telegram"
+     },
+     {
+      "en": "LINE",
+      "zh": "LINE"
+     },
+     {
+      "en": "WeChat personal bot",
+      "zh": "微信个人机器人"
+     },
+     {
+      "en": "WeCom smart robot",
+      "zh": "企业微信智能机器人"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Who runs the account",
+       "zh": "账号归谁"
+      },
+      {
+       "en": "One bot for all",
+       "zh": "全家一个机器人"
+      },
+      {
+       "en": "One Official Account for all",
+       "zh": "全家一个官方账号"
+      },
+      {
+       "en": "**One bot per person**",
+       "zh": "**每人一个机器人**"
+      },
+      {
+       "en": "One robot for all",
+       "zh": "全家一个机器人"
+      }
+     ],
+     [
+      {
+       "en": "Writes first",
+       "zh": "主动发送"
+      },
+      {
+       "en": "Always",
+       "zh": "随时"
+      },
+      {
+       "en": "Always, 200 a month free",
+       "zh": "随时，每月免费 200 条"
+      },
+      {
+       "en": "Only for hours after you wrote",
+       "zh": "仅在你发消息后的若干小时内"
+      },
+      {
+       "en": "Always, after one hello",
+       "zh": "打过一次招呼后随时"
+      }
+     ],
+     [
+      {
+       "en": "Buttons",
+       "zh": "按钮"
+      },
+      {
+       "en": "Yes",
+       "zh": "有"
+      },
+      {
+       "en": "Yes",
+       "zh": "有"
+      },
+      {
+       "en": "No, typed answers",
+       "zh": "没有，打字回答"
+      },
+      {
+       "en": "Yes",
+       "zh": "有"
+      }
+     ],
+     [
+      {
+       "en": "After someone answered",
+       "zh": "有人回答之后"
+      },
+      {
+       "en": "The message changes",
+       "zh": "消息会更新"
+      },
+      {
+       "en": "Follow-up message",
+       "zh": "跟进消息"
+      },
+      {
+       "en": "Follow-up, if the window is open",
+       "zh": "窗口打开时发跟进消息"
+      },
+      {
+       "en": "Tapped card changes, others follow-up",
+       "zh": "被点的卡片更新，其他发跟进"
+      }
+     ],
+     [
+      {
+       "en": "Receiving",
+       "zh": "接收"
+      },
+      {
+       "en": "Long poll",
+       "zh": "长轮询"
+      },
+      {
+       "en": "Webhook through our relay",
+       "zh": "webhook，经过我们的中转"
+      },
+      {
+       "en": "Long poll",
+       "zh": "长轮询"
+      },
+      {
+       "en": "WebSocket",
+       "zh": "WebSocket"
+      }
+     ],
+     [
+      {
+       "en": "Owner setup",
+       "zh": "你的设置工作"
+      },
+      {
+       "en": "One bot token",
+       "zh": "一个机器人令牌"
+      },
+      {
+       "en": "LINE, Cloudflare, DNS",
+       "zh": "LINE、Cloudflare、DNS"
+      },
+      {
+       "en": "Scan a QR code",
+       "zh": "扫一个二维码"
+      },
+      {
+       "en": "WeCom team and robot",
+       "zh": "企业微信团队和机器人"
+      }
+     ],
+     [
+      {
+       "en": "Links to your own domain",
+       "zh": "打开你自己域名的链接"
+      },
+      {
+       "en": "Open",
+       "zh": "可以打开"
+      },
+      {
+       "en": "Open",
+       "zh": "可以打开"
+      },
+      {
+       "en": "May be blocked",
+       "zh": "可能被拦截"
+      },
+      {
+       "en": "Not tried",
+       "zh": "未试过"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "privacy",
+   "title": {
+    "en": "Links and privacy",
+    "zh": "链接与隐私"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**What Tencent sees:** every message text, in both directions. For us that means names, device names, the 4-digit code and reset links. Files and photos never go through chat.",
+      "zh": "**腾讯能看到的：**双向的每条消息文字。对我们来说包括名称、设备名、4 位验证码和重置链接。文件和照片从不经过聊天。"
+     },
+     {
+      "en": "**Links.** WeChat's rules (in force since 23 October 2025) list sites without the required filing as risky, and Tencent may stop a whole domain from opening inside WeChat. A box on `<your-domain>` without ICP filing could be hit. The person can then copy the link into a browser. The trial checks this.",
+      "zh": "**链接。**微信的规则（2025 年 10 月 23 日起生效）把未按规定备案的网站列为风险链接，腾讯可以让整个域名无法在微信内打开。没有 ICP 备案的 `<your-domain>` 可能受影响。这时可以把链接复制到浏览器。试用会检查这一点。"
+     },
+     {
+      "en": "**My default:** leave the IP address out of WeChat messages. You decide about codes and links in Q-R122-manager-4.",
+      "zh": "**我的默认做法：**微信消息里不写 IP 地址。验证码和链接由你在 Q-R122-manager-4 中决定。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "prepare",
+   "title": {
+    "en": "What to prepare, in order (recommended route)",
+    "zh": "按顺序准备什么（推荐方式）"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Step",
+      "zh": "步骤"
+     },
+     {
+      "en": "Who",
+      "zh": "谁"
+     },
+     {
+      "en": "What",
+      "zh": "做什么"
+     },
+     {
+      "en": "Cost and waiting",
+      "zh": "费用与等待"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "1",
+       "zh": "1"
+      },
+      {
+       "en": "You",
+       "zh": "你"
+      },
+      {
+       "en": "Answer A-029 and the four questions.",
+       "zh": "回答 A-029 和四个问题。"
+      },
+      {
+       "en": "Free",
+       "zh": "免费"
+      }
+     ],
+     [
+      {
+       "en": "2",
+       "zh": "2"
+      },
+      {
+       "en": "You and one family member",
+       "zh": "你和一位家人"
+      },
+      {
+       "en": "Update WeChat (Tencent names 8.0.70 or later). Real-name verification in WeChat Pay may be needed later, if one person links for another.",
+       "zh": "更新微信（腾讯写明 8.0.70 或更高）。以后如果替他人绑定，可能需要微信支付实名。"
+      },
+      {
+       "en": "Free",
+       "zh": "免费"
+      }
+     ],
+     [
+      {
+       "en": "3",
+       "zh": "3"
+      },
+      {
+       "en": "Team",
+       "zh": "团队"
+      },
+      {
+       "en": "Write a small trial script outside the product and publish the steps here.",
+       "zh": "在产品之外写一个小试用脚本，并在本站发布步骤。"
+      },
+      {
+       "en": "Under an hour of our working time",
+       "zh": "我们不到一小时的工作时间"
+      }
+     ],
+     [
+      {
+       "en": "4",
+       "zh": "4"
+      },
+      {
+       "en": "You",
+       "zh": "你"
+      },
+      {
+       "en": "Run it on your Mac. Each person scans one QR code, reads the terms WeChat shows and confirms, with a PIN if asked.",
+       "zh": "在你的 Mac 上运行。每人扫一个二维码，阅读微信显示的条款并确认，需要时输入 PIN。"
+      },
+      {
+       "en": "About 10 minutes, my guess",
+       "zh": "约 10 分钟，我的估计"
+      }
+     ],
+     [
+      {
+       "en": "5",
+       "zh": "5"
+      },
+      {
+       "en": "Everyone in the trial",
+       "zh": "参加试用的人"
+      },
+      {
+       "en": "Write to the bot a few times a day and note what does not arrive.",
+       "zh": "每天给机器人发几次消息，记下没有送达的。"
+      },
+      {
+       "en": "7 days",
+       "zh": "7 天"
+      }
+     ],
+     [
+      {
+       "en": "6",
+       "zh": "6"
+      },
+      {
+       "en": "Team",
+       "zh": "团队"
+      },
+      {
+       "en": "Publish the results. If it passed, add R-122 and build.",
+       "zh": "发布结果。通过后加入 R-122 并开发。"
+      },
+      {
+       "en": "See the phases below",
+       "zh": "见下面的阶段"
+      }
+     ]
+    ]
+   },
+   "intro": {
+    "en": "**Keys and domains: none.** The login token comes from the scan and is stored by the box. Never send a QR code, token or screenshot of the login in an issue.",
+    "zh": "**密钥和域名：都不需要。**登录令牌来自扫码，由设备保存。不要在议题里发送二维码、令牌或登录截图。"
+   }
+  },
+  {
+   "id": "other-prepare",
+   "title": {
+    "en": "If you choose another route",
+    "zh": "如果你选择其他方式"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Route",
+      "zh": "方式"
+     },
+     {
+      "en": "You prepare",
+      "zh": "你需要准备"
+     },
+     {
+      "en": "Then",
+      "zh": "然后"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "B · WeCom robot",
+       "zh": "B · 企业微信机器人"
+      },
+      {
+       "en": "Register a WeCom team (“Build a team individually”), everyone installs WeCom and joins.",
+       "zh": "注册企业微信团队（“创建团队”），每个人安装企业微信并加入。"
+      },
+      {
+       "en": "The super admin creates the robot: Workspace → Smart Robot → Manual Creation → API mode → long connection. Copy the Bot ID and Secret to the box. Everyone says hello to the robot once.",
+       "zh": "由超级管理员创建机器人：工作台 → 智能机器人 → 手动创建 → API 模式 → 长连接。把 Bot ID 和 Secret 放到设备上。每个人先给机器人发一次消息。"
+      }
+     ],
+     [
+      {
+       "en": "C · Test account",
+       "zh": "C · 接口测试号"
+      },
+      {
+       "en": "Scan to log in on Tencent's test account page and tell me which limits it shows.",
+       "zh": "在腾讯的测试号页面扫码登录，把显示的限制告诉我。"
+      },
+      {
+       "en": "A relay address on `<your-domain>`, a token and an AES key, as with LINE.",
+       "zh": "在 `<your-domain>` 上设一个中转地址，加上 token 和 AES 密钥，与 LINE 类似。"
+      }
+     ],
+     [
+      {
+       "en": "Service Account",
+       "zh": "服务号"
+      },
+      {
+       "en": "Company registration, verified account, approved category and templates, fixed IP.",
+       "zh": "公司注册、已认证账号、已审核的类目和模板、固定 IP。"
+      },
+      {
+       "en": "A relay address, then the QR linking.",
+       "zh": "中转地址，然后二维码绑定。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "trial",
+   "title": {
+    "en": "How the trial is judged",
+    "zh": "试用怎样算通过"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Linking:** every account in the trial can link.",
+      "zh": "**绑定：**参加试用的每个账号都能绑定。"
+     },
+     {
+      "en": "**Answers:** every answer to a person's message arrives. One lost answer fails the trial, because a lost approval locks someone out.",
+      "zh": "**回答：**每条对消息的回答都能送到。丢一条就算不通过，因为丢掉一次审批会把人锁在门外。"
+     },
+     {
+      "en": "**Window:** we measure whether the box can still write 1, 6, 12, 20 and 30 hours after the last message.",
+      "zh": "**窗口：**测量在最后一条消息之后 1、6、12、20、30 小时，设备还能否主动发送。"
+     },
+     {
+      "en": "**Link:** one harmless link to `<your-domain>` opens inside WeChat, or we know it does not.",
+      "zh": "**链接：**一个指向 `<your-domain>` 的无害链接能否在微信内打开。"
+     },
+     {
+      "en": "**If it fails:** we stop, or you pick B or C. No product code is wasted.",
+      "zh": "**如果不通过：**停止，或由你选择 B 或 C。不会浪费任何产品代码。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "code",
+   "title": {
+    "en": "Our code: what is reused and what is new",
+    "zh": "我们的代码：复用什么，新增什么"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Part",
+      "zh": "部分"
+     },
+     {
+      "en": "Today",
+      "zh": "现在"
+     },
+     {
+      "en": "For the personal bot",
+      "zh": "个人机器人需要"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Long poll and cursor",
+       "zh": "长轮询与游标"
+      },
+      {
+       "en": "`next_updates()` and `poll_step` run one poll per app.",
+       "zh": "`next_updates()` 和 `poll_step` 每个应用运行一个轮询。"
+      },
+      {
+       "en": "Reused. New: the WeChat provider holds one poll per linked person.",
+       "zh": "复用。新增：微信提供方为每位已绑定的人保持一个轮询。"
+      }
+     ],
+     [
+      {
+       "en": "Keys",
+       "zh": "密钥"
+      },
+      {
+       "en": "Per-app keys in the box's settings.",
+       "zh": "设备设置里每个应用一组密钥。"
+      },
+      {
+       "en": "There is no per-app key. New: one login per person, stored in the box's database. It moves with the drive, so it is treated as a secret.",
+       "zh": "没有应用级密钥。新增：每人一个登录，保存在设备数据库里。它随硬盘移动，因此按机密处理。"
+      }
+     ],
+     [
+      {
+       "en": "Links per account and app",
+       "zh": "每个账户在每个应用的绑定"
+      },
+      {
+       "en": "One link per account and app (`member_app_links`).",
+       "zh": "每个账户在每个应用一个绑定（`member_app_links`）。"
+      },
+      {
+       "en": "Reused as it is.",
+       "zh": "原样复用。"
+      }
+     ],
+     [
+      {
+       "en": "Fan-out, first answer wins",
+       "zh": "发到所有聊天，先答为准"
+      },
+      {
+       "en": "Single-use tokens shared by all copies; LINE gets a follow-up.",
+       "zh": "所有副本共用一次性令牌；LINE 收到跟进消息。"
+      },
+      {
+       "en": "Reused. New: a short number per request, so that `yes 37` cannot approve the wrong one.",
+       "zh": "复用。新增：每个请求一个短编号，这样“同意 37”不会批错请求。"
+      }
+     ],
+     [
+      {
+       "en": "Errors (R-119)",
+       "zh": "错误处理（R-119）"
+      },
+      {
+       "en": "Three kinds. “Recipient unreachable” clears itself when that person writes again.",
+       "zh": "三类。“收件人不可达”会在对方再次发消息时自动清除。"
+      },
+      {
+       "en": "A closed window fits that kind exactly. “Ok” without a message number counts as not delivered. A stale login means only that person scans again. New wording on the pages.",
+       "zh": "窗口关闭正好属于这一类。没有消息编号的“成功”按未送达处理。登录失效时只需那个人重新扫码。页面文字需要新写。"
+      }
+     ],
+     [
+      {
+       "en": "Sign-in approval",
+       "zh": "登录审批"
+      },
+      {
+       "en": "If no chat can be reached, sign-in stops with `CHAT_UNAVAILABLE`.",
+       "zh": "如果没有聊天能送达，登录以 `CHAT_UNAVAILABLE` 中止。"
+      },
+      {
+       "en": "New: the request stays open and the page asks the person to write first.",
+       "zh": "新增：请求保持有效，页面请本人先发消息。"
+      }
+     ],
+     [
+      {
+       "en": "Commands",
+       "zh": "指令"
+      },
+      {
+       "en": "Members can only link; `/pending` is for administrators.",
+       "zh": "成员只能绑定；`/pending` 只给管理员。"
+      },
+      {
+       "en": "New: `pending` and `reset` for members, on their own account only.",
+       "zh": "新增：成员可用 `pending` 和 `reset`，只对自己的账户有效。"
+      }
+     ],
+     [
+      {
+       "en": "Quota reserve",
+       "zh": "额度预留"
+      },
+      {
+       "en": "Monthly, for LINE.",
+       "zh": "按月，用于 LINE。"
+      },
+      {
+       "en": "The monthly card does not apply. New: a count per window that keeps the last messages for approvals and links.",
+       "zh": "月度卡片不适用。新增：按窗口计数，把最后几条留给审批和链接。"
+      }
+     ],
+     [
+      {
+       "en": "Relay (`relay/line/`)",
+       "zh": "中转（`relay/line/`）"
+      },
+      {
+       "en": "LINE only: one webhook path, LINE's signature, no app column in the table.",
+       "zh": "只支持 LINE：一个 webhook 路径、LINE 的签名、表里没有应用列。"
+      },
+      {
+       "en": "**Not needed.** For the webhook routes it could become one mailbox with one adapter per app, but it does not solve the fixed-IP rule: token calls and sends come from the box.",
+       "zh": "**不需要。**对 webhook 方式可以改成一个信箱加每个应用一个适配器，但解决不了固定 IP 的要求：取令牌和发送都由设备发起。"
+      }
+     ]
+    ]
+   },
+   "intro": {
+    "en": "Checked against the current files in `src/chat/`, `src/models/chat.rs`, `src/config.rs` and `relay/line/`.",
+    "zh": "已对照 `src/chat/`、`src/models/chat.rs`、`src/config.rs` 和 `relay/line/` 的当前文件核对。"
+   }
+  },
+  {
+   "id": "phases",
+   "title": {
+    "en": "Phases and estimate",
+    "zh": "阶段与估计"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Phase",
+      "zh": "阶段"
+     },
+     {
+      "en": "Content",
+      "zh": "内容"
+     },
+     {
+      "en": "Time",
+      "zh": "时间"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "0 · Trial",
+       "zh": "0 · 试用"
+      },
+      {
+       "en": "Throwaway script, real accounts, results published here.",
+       "zh": "一次性脚本，真实账号，结果发布在本站。"
+      },
+      {
+       "en": "Under an hour of our working time, then 7 days of waiting",
+       "zh": "我们不到一小时，然后等待 7 天"
+      }
+     ],
+     [
+      {
+       "en": "1 · Fakes",
+       "zh": "1 · 模拟"
+      },
+      {
+       "en": "WeChat provider against a fake server: window closed, silent loss, stale login, two open requests.",
+       "zh": "微信提供方对接模拟服务器：窗口关闭、静默丢失、登录失效、两个同时打开的请求。"
+      },
+      {
+       "en": "About 1 hour of our working time",
+       "zh": "我们约 1 小时的工作时间"
+      }
+     ],
+     [
+      {
+       "en": "2 · Ask first",
+       "zh": "2 · 先问后答"
+      },
+      {
+       "en": "`pending` and `reset` for members, the waiting sign-in page, request numbers.",
+       "zh": "成员的 `pending` 和 `reset`、等待中的登录页、请求编号。"
+      },
+      {
+       "en": "About 1 hour",
+       "zh": "约 1 小时"
+      }
+     ],
+     [
+      {
+       "en": "3 · Screens and guides",
+       "zh": "3 · 界面与指南"
+      },
+      {
+       "en": "QR and PIN linking in Settings and Administration, Setup page and wiki, browser tests.",
+       "zh": "设置和管理页的二维码与 PIN 绑定、设置指南与 wiki、浏览器测试。"
+      },
+      {
+       "en": "1 to 2 hours",
+       "zh": "1 到 2 小时"
+      }
+     ],
+     [
+      {
+       "en": "4 · Live check",
+       "zh": "4 · 实测"
+      },
+      {
+       "en": "You link, approve one device, reset one password and unlink.",
+       "zh": "你来绑定、批准一台设备、重置一次密码并解绑。"
+      },
+      {
+       "en": "Your time; about 15 minutes, my guess",
+       "zh": "你的时间；我估计约 15 分钟"
+      }
+     ]
+    ]
+   },
+   "intro": {
+    "en": "Our working time means the AI team's running time. The basis is LINE: its box code, relay, screens and the rework to several apps were built and tested in one day, 22 December. Usage limits and waiting for answers come on top.",
+    "zh": "“我们的工作时间”指 AI 团队的运行时间。依据是 LINE：设备端代码、中转、界面和多应用改造在 12 月 22 日一天内完成并测试。用量限制和等待回答的时间另计。"
+   }
+  },
+  {
+   "id": "lessons",
+   "title": {
+    "en": "What LINE taught us",
+    "zh": "LINE 教会我们的事"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "What went wrong with LINE",
+      "zh": "LINE 遇到的问题"
+     },
+     {
+      "en": "What this plan does",
+      "zh": "本方案怎么做"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "The plan said about 20 minutes for Cloudflare. In reality you got lost in the dashboard, and the steps had to be rewritten.",
+       "zh": "方案说 Cloudflare 约需 20 分钟。实际上你在控制台里迷路，步骤只好重写。"
+      },
+      {
+       "en": "The recommended route has no Cloudflare part. The steps are written after the trial, from screens someone really saw.",
+       "zh": "推荐方式没有 Cloudflare 环节。步骤在试用之后，按真实看到的画面来写。"
+      }
+     ],
+     [
+      {
+       "en": "LINE refused the webhook address, because the domain's parent DNS was at another provider.",
+       "zh": "LINE 拒绝了 webhook 地址，因为域名的上级 DNS 在另一家服务商。"
+      },
+      {
+       "en": "No webhook and no DNS. For route C, the DNS check comes before the webhook step.",
+       "zh": "没有 webhook，也没有 DNS。若选 C，先查 DNS 再填 webhook。"
+      }
+     ],
+     [
+      {
+       "en": "Pairing did nothing at first, because webhook delivery was easy to miss.",
+       "zh": "配对起初没有反应，因为 webhook 投递开关容易漏掉。"
+      },
+      {
+       "en": "The box itself asks Tencent, so its status page can show whether that works.",
+       "zh": "由设备主动询问腾讯，因此状态页能显示是否正常。"
+      }
+     ],
+     [
+      {
+       "en": "It was unclear which values are secret and which are only ids.",
+       "zh": "不清楚哪些值是机密，哪些只是标识。"
+      },
+      {
+       "en": "One rule: the QR code and the login are secret, and nobody types or copies either.",
+       "zh": "只有一条规则：二维码和登录是机密，而且没有人需要输入或复制它们。"
+      }
+     ],
+     [
+      {
+       "en": "The pairing command in the guide missed its body, and the box refused it.",
+       "zh": "指南里的配对命令缺少请求体，被设备拒绝。"
+      },
+      {
+       "en": "Linking is a scan on the page, not a command. Any command in a guide is run by the automatic test we added then.",
+       "zh": "绑定是在页面上扫码，不是命令。指南里的任何命令都会由当时加入的自动测试实际运行。"
+      }
+     ],
+     [
+      {
+       "en": "The free 200 messages needed a second design round.",
+       "zh": "免费的 200 条消息让我们多做了一轮设计。"
+      },
+      {
+       "en": "The sending window is part of the design from the first day.",
+       "zh": "发送窗口从第一天起就在设计里。"
+      }
+     ],
+     [
+      {
+       "en": "LINE facts were first written from memory and checked later.",
+       "zh": "LINE 的事实最初凭记忆写下，之后才核对。"
+      },
+      {
+       "en": "Every fact here has a source in the research notes, or is marked as a user report or unknown.",
+       "zh": "这里的每个事实在研究记录里都有来源，或标明为用户报告或未知。"
+      }
+     ],
+     [
+      {
+       "en": "Fakes passed long before the first real message.",
+       "zh": "模拟测试早已通过，很久之后才有第一条真实消息。"
+      },
+      {
+       "en": "The real accounts come first this time.",
+       "zh": "这次先用真实账号。"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "honesty",
+   "title": {
+    "en": "What I know, and how",
+    "zh": "我知道什么，以及怎么知道的"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**From official pages and Tencent's own source code** (read on 26 December 2026): the protocol, WeCom, Service Account, Mini Program, Customer Service and link rules in the tables above.",
+      "zh": "**来自官方页面和腾讯自己的源代码**（2026 年 12 月 26 日阅读）：上面表格中的协议、企业微信、服务号、小程序、微信客服和链接规则。"
+     },
+     {
+      "en": "**From users, not confirmed by Tencent:** the 15 to 24 hour window, the 10 messages, the lost messages and the refused overseas accounts.",
+      "zh": "**来自用户，腾讯未确认：**15 到 24 小时的窗口、10 条消息、丢失的消息、被拒的海外账号。"
+     },
+     {
+      "en": "**Not confirmed:** the bot's terms of use, the Service Account fee, what a test account really allows, whether a WeCom robot shows in WeChat, and whether your domain opens there.",
+      "zh": "**未能确认：**机器人的使用条款、服务号费用、测试号实际允许什么、企业微信机器人是否会出现在微信里，以及你的域名能否在微信里打开。"
+     },
+     {
+      "en": "**Not available this time:** web search was not allowed in this run. I used context7 and read official pages directly, so I may have missed a page.",
+      "zh": "**这次没有的：**本次运行不允许网页搜索。我使用了 context7 并直接阅读官方页面，因此可能漏掉某些页面。"
+     },
+     {
+      "en": "**Nothing was tested on a real WeChat or WeCom account.** All source links are in `plan/proposals/wechat.md` in the repository.",
+      "zh": "**没有在真实的微信或企业微信账号上做过任何测试。**所有来源链接都在仓库的 `plan/proposals/wechat.md` 中。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "sources",
+   "title": {
+    "en": "Main sources",
+    "zh": "主要来源"
+   },
+   "component": "copybox",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Personal bot: protocol, coming changes, user reports",
+       "zh": "个人机器人：协议、即将到来的变化、用户报告"
+      },
+      "text": "https://github.com/Tencent/openclaw-weixin/blob/main/docs/protocol.md\nhttps://github.com/Tencent/openclaw-weixin/blob/main/docs/release-notes-bot-realname-auth_zh_CN.md\nhttps://github.com/Tencent/openclaw-weixin/issues/202\nhttps://github.com/Tencent/openclaw-weixin/issues/268\nhttps://github.com/Tencent/openclaw-weixin/issues/309\nhttps://github.com/Tencent/openclaw-weixin/issues/419"
+     },
+     {
+      "label": {
+       "en": "WeCom: robot, self-built app, WeChat plugin, registration",
+       "zh": "企业微信：机器人、自建应用、微信插件、注册"
+      },
+      "text": "https://developer.work.weixin.qq.com/document/path/101463\nhttps://developer.work.weixin.qq.com/document/path/90236\nhttps://developer.work.weixin.qq.com/document/path/90664\nhttps://open.work.weixin.qq.com/help2/pc/14797\nhttps://open.work.weixin.qq.com/help2/pc/15422"
+     },
+     {
+      "label": {
+       "en": "Service Account, test account, Mini Program, Customer Service, link rules",
+       "zh": "服务号、测试号、小程序、微信客服、链接规则"
+      },
+      "text": "https://developers.weixin.qq.com/doc/service/guide/product/kf/intro.html\nhttps://developers.weixin.qq.com/doc/service/guide/product/template_message/Template_Message_Operation_Specifications.html\nhttps://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login\nhttps://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/subscribe-message-overview.html\nhttps://developer.work.weixin.qq.com/document/path/94677\nhttps://weixin.qq.com/cgi-bin/readtemplate?t=weixin_external_links_content_management_specification"
+     }
+    ]
+   }
+  },
+  {
+   "id": "reply",
+   "title": {
+    "en": "A suggested reply",
+    "zh": "建议的回复"
+   },
+   "component": "copybox",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Tap Approve on A-029 and paste this as the note",
+       "zh": "在 A-029 上点批准，把这段贴到备注"
+      },
+      "text": "A: one-week trial of the personal bot. Trial members: <number>. Nobody's only chat."
+     },
+     {
+      "label": {
+       "en": "Answers to the four questions (Decisions page, change what is wrong)",
+       "zh": "四个问题的回答（决定页面，不对的地方请修改）"
+      },
+      "text": "Q-R122-manager-1: <region>, <number> people\nQ-R122-manager-2: none of these\nQ-R122-manager-3: no to WeCom\nQ-R122-manager-4: codes yes, reset links no"
+     }
+    ]
+   },
+   "intro": {
+    "en": "I suggest no reset links in WeChat at first, because they may not open there. The four questions have Answer buttons on the Decisions page.",
+    "zh": "我建议一开始不通过微信发送重置链接，因为它们在微信里可能打不开。四个问题在决定页面有“回答”按钮。"
+   }
+  },
+  {
+   "id": "requirement",
+   "title": {
+    "en": "The proposed requirement (not in SPEC.md)",
+    "zh": "拟议的需求（未写入 SPEC.md）"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Each person links their own WeChat by scanning a QR code in Settings. Administrators do it in Administration.",
+      "zh": "每个人在设置里扫码绑定自己的微信。管理员在管理页绑定。"
+     },
+     {
+      "en": "Device approval, registration approval and, if you allow it, reset links work when the person writes first. The box also writes first while the window is open.",
+      "zh": "本人先发消息时，可以批准设备、批准注册；如果你允许，也可以取得重置链接。窗口打开时设备也会主动发送。"
+     },
+     {
+      "en": "WeChat is never counted as the only way to approve a sign-in.",
+      "zh": "微信绝不作为批准登录的唯一途径。"
+     },
+     {
+      "en": "**Done when:** the trial passed, the fakes and R-119 tests pass, the Setup page and wiki exist, and you checked it live.",
+      "zh": "**完成条件：**试用通过、模拟测试和 R-119 测试通过、设置指南与 wiki 已有，并由你实测。"
+     }
+    ],
+    "paragraphs": [
+     {
+      "en": "**R-122 (P2, proposed): WeChat as an extra chat app.** It runs beside Telegram and LINE in the several-apps model you chose.",
+      "zh": "**R-122（P2，拟议）：微信作为额外的聊天应用。**它在你选定的多应用模型中与 Telegram 和 LINE 并行运行。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "project",
+   "title": {
+    "en": "The rest of the project",
+    "zh": "项目其他情况"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**v0.5.0 is released.** You pushed the tag, and release run 51816594297 succeeded. I did not check the file list, because the command was not allowed in this run.",
+      "zh": "**v0.5.0 已发布。**你推送了标签，发布流程 51816594297 成功。我没有核对文件列表，因为本次运行不允许该命令。"
+     },
+     {
+      "en": "**No new GitHub issues.** Your hands-on LINE and Telegram check (A-028) is still open.",
+      "zh": "**没有新的 GitHub 议题。**LINE 与 Telegram 的实际操作检查（A-028）仍待你完成。"
+     },
+     {
+      "en": "**Wiki:** already up to date, nothing to publish. No Setup or wiki page for WeChat was made, as you asked.",
+      "zh": "**Wiki：**已是最新，无需发布。按你的要求，没有为微信创建设置页或 wiki 页。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Tests today",
+    "zh": "今天的测试"
+   },
+   "component": "tests",
+   "data": {
+    "note": {
+     "en": "No product code changed. Today's run covers the current code: all passed, and clippy reported no warnings. The browser and update suites were not run again.",
+     "zh": "产品代码没有改动。今天的运行针对当前代码：全部通过，clippy 没有警告。浏览器和更新测试没有重跑。"
+    }
+   }
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各领域进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "What is next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**You:** decide A-029 and answer the four WeChat questions. A-028, the Google migration questions, A-024 and A-014 are also waiting.",
+      "zh": "**你：**决定 A-029 并回答四个微信问题。A-028、Google 迁移问题、A-024 和 A-014 也在等你。"
+     },
+     {
+      "en": "**Team:** if you approve, we write the trial script and publish its steps here. We build nothing for WeChat before the trial passes.",
+      "zh": "**团队：**如果你批准，我们编写试用脚本并在这里发布步骤。试用通过之前不为微信开发任何东西。"
+     }
+    ]
+   }
+  }
+ ]
+}
