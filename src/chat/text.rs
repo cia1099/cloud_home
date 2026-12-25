@@ -136,14 +136,8 @@ impl Texts {
         )
     }
 
-    /// LINE 每月额度越过提醒线时发给管理员的提示（设计稿 b.quota）。
-    pub fn quota_warning(
-        self,
-        used: i64,
-        limit: i64,
-        reserve_at: i64,
-        resets_on: chrono::NaiveDate,
-    ) -> String {
+    /// LINE 每月额度用到 80% 时发给每位绑定了 LINE 的成员（以及没有成员绑定的管理员）的提示。
+    pub fn quota_warning(self, resets_on: chrono::NaiveDate) -> String {
         let en = resets_on.format("%b %-d, %Y");
         let zh = format!(
             "{}年{}月{}日",
@@ -152,9 +146,9 @@ impl Texts {
             resets_on.day()
         );
         self.pick(
-            format!("Cloud Home has used {used} of {limit} LINE messages this month. At {reserve_at}, reminders and sign-in alerts pause. Approvals and reset links keep working. The count resets on {en}."),
-            format!("Cloud Home 本月已用 {used} / {limit} 条 LINE 消息。用到 {reserve_at} 条时，提醒和登录提醒会暂停，批准请求和重设链接照常发送。额度将于 {zh} 重置。"),
-            format!("Cloud Home 本月已使用 {used} / {limit} 則 LINE 訊息。用到 {reserve_at} 則時，提醒與登入通知會暫停，核准要求與重設連結照常傳送。額度將於 {zh} 重置。"),
+            format!("Cloud Home has used most of this month's LINE messages. Reminders and sign-in alerts will pause soon, when only the last few messages are left for approvals and reset links. If the month's messages run out, approving a new device or a password reset by LINE has to wait until {en}."),
+            format!("Cloud Home 本月的 LINE 消息已用掉大半。提醒和登录提醒很快会暂停，只给批准请求和重设链接留最后几条。如果本月的消息用完，通过 LINE 批准新设备或重设密码要等到 {zh}。"),
+            format!("Cloud Home 本月的 LINE 訊息已用掉大半。提醒與登入通知很快會暫停，只替核准要求與重設連結留最後幾則。如果本月的訊息用完，透過 LINE 核准新裝置或重設密碼要等到 {zh}。"),
         )
     }
 

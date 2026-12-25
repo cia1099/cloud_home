@@ -57,6 +57,7 @@ impl ChatService {
                 self.link_stage(user_id, app).await?
             };
             let agent = self.agent_cached(app);
+            let quota_warning = self.member_quota_warning(app, link.is_some()).await?;
             apps.push(MemberAppStatus {
                 app,
                 enabled,
@@ -68,6 +69,7 @@ impl ChatService {
                 agent_name: agent.map(|a| a.name),
                 state: self.health_state(app).0,
                 stage,
+                quota_warning,
             });
         }
         let usable: Vec<&MemberAppStatus> = apps.iter().filter(|a| a.enabled && a.linked).collect();

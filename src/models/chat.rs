@@ -113,7 +113,7 @@ pub enum QuotaState {
 }
 
 /// 每月消息额度（`GET /admin/chat` 的 `quota`；Telegram 没有额度，整个字段为 null）。
-/// 阈值是服务器端的常量（见 `chat/quota.rs`），页面只显示这里给出的数。
+/// 阈值由服务器按家庭大小算出（见 `chat/quota.rs`），页面只显示这里给出的数。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct QuotaStatus {
     pub state: QuotaState,
@@ -123,14 +123,36 @@ pub struct QuotaStatus {
     pub used: Option<i64>,
     /// 剩余条数（上限减已用，不小于 0）；仅 `known`。
     pub remaining: Option<i64>,
-    /// 已用到这个数时给管理员发一次提醒、页面变「快用完」；仅 `known`。
+    /// 已用到这个数时给成员发一次提醒、页面变「快用完」（上限的 80%）；仅 `known`。
     pub warn_at: Option<i64>,
-    /// 已用到这个数时暂停提醒与新登录提醒，只给批准请求和重设链接留着；仅 `known`。
+    /// 已用到这个数（上限减 `reserve`）时暂停提醒与新登录提醒，只给批准请求和重设链接留着；仅 `known`。
     pub reserve_at: Option<i64>,
+    /// 留给批准请求和重设链接的条数：每位绑定了 LINE 的成员 2 条，至少 5 条，最多上限的 10%；仅 `known`。
+    pub reserve: Option<i64>,
     /// 额度重置日（下个月 1 日，LINE 按日本标准时间划分月份），`YYYY-MM-DD`。
     pub resets_at: String,
     /// 最近一次成功读取的时间（RFC3339）；还没读到为 null。
     pub updated_at: Option<String>,
+}
+
+/// 成员页额度提示的程度（`GET /me/chat` 的 `quota_warning.level`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum QuotaWarningLevel {
+    /// 用到提醒线、还没到预留线：提醒和登录提醒快要暂停。
+    Low,
+    /// 用到预留线、还没用满：提醒和登录提醒已暂停，只剩批准请求和重设链接。
+    ReserveOnly,
+    /// 本月额度用完：LINE 上批准新设备和重设密码要等到重置日。
+    UsedUp,
+}
+
+/// 成员页的额度提示（`GET /me/chat` 里 LINE 一项的 `quota_warning`）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct QuotaWarning {
+    pub level: QuotaWarningLevel,
+    /// 额度重置日，`YYYY-MM-DD`。
+    pub resets_at: String,
 }
 
 /// 一个聊天应用的状态（`GET /admin/chat` 的 `apps` 里每个应用一项）。
@@ -226,6 +248,8 @@ pub struct MemberAppStatus {
     pub state: ChatState,
     /// 有未用的绑定码时所处的阶段；已绑定、没有码或未启用为 null。
     pub stage: Option<LinkStage>,
+    /// 只有 LINE：这位成员已绑定 LINE 且本月用量到了提醒线时才有，其余为 null。
+    pub quota_warning: Option<QuotaWarning>,
 }
 
 /// 成员聊天绑定状态（`GET /me/chat`）：每个已知应用一项。

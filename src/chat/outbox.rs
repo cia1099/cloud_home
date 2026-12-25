@@ -272,7 +272,7 @@ impl ChatService {
             }
 
             // 额度用到预留线：每日提醒不再发（过期的提醒到了下个月也没有意义），留给批准请求与重设链接。
-            if row.kind == "reminder" && !self.optional_allowed(row.app) {
+            if row.kind == "reminder" && !self.optional_allowed(row.app).await {
                 sqlx::query("UPDATE chat_outbox SET state = 'suppressed' WHERE id = ?")
                     .bind(row.id)
                     .execute(db)
@@ -372,7 +372,7 @@ impl ChatService {
         let text = self.inner.texts.reminder(stale as usize);
         for admin in self.identities().await? {
             // 这个应用的额度用到预留线：不要紧的提醒不再发。
-            if !self.optional_allowed(admin.app) {
+            if !self.optional_allowed(admin.app).await {
                 continue;
             }
             let (recent,): (i64,) = sqlx::query_as(
