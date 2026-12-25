@@ -19,6 +19,7 @@ const app = (name: ChatApp, over: Partial<ChatAppStatus> = {}): ChatAppStatus =>
   agent_name: name === 'line' ? 'Cloud Home' : null,
   state: 'ok',
   stage: null,
+  quota_warning: null,
   ...over,
 })
 const linked = (name: ChatApp, over: Partial<ChatAppStatus> = {}) => app(name, { linked: true, chat_name: 'M*** L**', linked_at: '2026-12-01T10:00:00Z', ...over })
@@ -56,6 +57,30 @@ const card = (name: string) => screen.getByRole('region', { name }) as HTMLEleme
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+describe('LINE allowance warning (R-068)', () => {
+  const cases = [
+    ['en', 'low', 'LINE messages are running low', /wait until Jan 1, 2027/],
+    ['en', 'reserve_only', 'LINE reminders are paused', /wait until Jan 1, 2027/],
+    ['en', 'used_up', 'LINE has no messages left this month', /wait until Jan 1, 2027/],
+    ['zh-Hans', 'low', 'LINE 消息快用完了', /2027年1月1日/],
+    ['zh-Hans', 'reserve_only', 'LINE 提醒已暂停', /2027年1月1日/],
+    ['zh-Hans', 'used_up', '本月 LINE 消息已用完', /2027年1月1日/],
+    ['zh-Hant', 'low', 'LINE 訊息快用完了', /2027年1月1日/],
+    ['zh-Hant', 'reserve_only', 'LINE 提醒已暫停', /2027年1月1日/],
+    ['zh-Hant', 'used_up', '本月 LINE 訊息已用完', /2027年1月1日/],
+  ] as const
+  it.each(cases)('%s, %s: one callout with the localized reset date', async (locale, level, title, date) => {
+    await show(overview([linked('line', { quota_warning: { level, resets_at: '2027-01-01' } })]), locale)
+    const callout = screen.getByText(title).closest('.callout') as HTMLElement
+    expect(callout.textContent).toMatch(date)
+  })
+
+  it('no warning: no callout', async () => {
+    await show(overview([linked('line')]))
+    expect(document.querySelector('.chat-app-quota')).toBeNull()
+  })
 })
 
 describe('Settings → Chat Apps (R-068)', () => {

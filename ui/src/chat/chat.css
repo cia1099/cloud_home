@@ -86,3 +86,4 @@
 .chat-step .chat-valid .btn.text { margin-inline: 0 -8px; }
 .chat-step.current { box-shadow: inset 0 0 0 2px var(--accent); }
 .chat-step.done > .n { background: var(--ok-bg); color: var(--ok); }
+.chat-app-quota { margin: 0 16px 14px; }

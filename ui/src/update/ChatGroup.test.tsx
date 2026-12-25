@@ -175,6 +175,7 @@ const quota = (over: Partial<ChatQuota> = {}): ChatQuota => ({
   used: 130,
   remaining: 70,
   warn_at: 160,
+  reserve: 20,
   reserve_at: 180,
   resets_at: '2027-01-01',
   updated_at: '2026-12-20T08:30:00Z',
@@ -247,13 +248,15 @@ describe('Monthly LINE Messages quota card (R-068)', () => {
     await show(line({ quota: quota({ used: 164, remaining: 36 }) }))
     expect(await screen.findByText('Running low')).toBeTruthy()
     expect(screen.getByText('Running low on LINE messages')).toBeTruthy()
-    expect(screen.getByText(/At 180, Cloud Home pauses reminders and sign-in alerts/)).toBeTruthy()
+    expect(screen.getByText(/At 180, Cloud Home pauses reminders and sign-in alerts to keep the last 20 messages/)).toBeTruthy()
+    expect(screen.getByText('At 160 used, every member linked on LINE gets one message. Members can’t turn it off.')).toBeTruthy()
+    expect(screen.getByText(/The last 20 messages are kept: 2 per member on LINE, at least 5\. At 180 used/)).toBeTruthy()
     expect(document.querySelector('details')?.hasAttribute('open')).toBe(true)
   })
 
   it('reserve reached (180): reminders are already paused', async () => {
     await show(line({ quota: quota({ used: 185, remaining: 15 }) }))
-    expect(await screen.findByText(/Reminders and sign-in alerts are paused/)).toBeTruthy()
+    expect(await screen.findByText(/Reminders and sign-in alerts are paused to keep the last 20 messages/)).toBeTruthy()
   })
 
   it('used up (200): red chip, alert with the reset date', async () => {
@@ -264,7 +267,7 @@ describe('Monthly LINE Messages quota card (R-068)', () => {
   })
 
   it('unavailable: grey Unknown chip, no meter, Check Now offered, sending not affected', async () => {
-    await show(line({ quota: quota({ state: 'unavailable', limit: null, used: null, remaining: null, warn_at: null, reserve_at: null, updated_at: null }) }))
+    await show(line({ quota: quota({ state: 'unavailable', limit: null, used: null, remaining: null, warn_at: null, reserve: null, reserve_at: null, updated_at: null }) }))
     expect(await screen.findByText('LINE usage unavailable')).toBeTruthy()
     expect(screen.getByText('Unknown')).toBeTruthy()
     expect(screen.queryByRole('meter')).toBeNull()
@@ -272,7 +275,7 @@ describe('Monthly LINE Messages quota card (R-068)', () => {
   })
 
   it('unlimited: No monthly limit, the number sent, no meter', async () => {
-    await show(line({ quota: quota({ state: 'unlimited', limit: null, remaining: null, warn_at: null, reserve_at: null, used: 12 }) }))
+    await show(line({ quota: quota({ state: 'unlimited', limit: null, remaining: null, warn_at: null, reserve: null, reserve_at: null, used: 12 }) }))
     expect((await screen.findAllByText('No monthly limit')).length).toBe(1)
     expect(screen.getByText('Your LINE plan has no cap on messages. 12 sent this month.')).toBeTruthy()
     expect(screen.queryByRole('meter')).toBeNull()

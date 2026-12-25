@@ -117,9 +117,11 @@ export interface ChatQuota {
   limit: number | null
   used: number | null
   remaining: number | null
-  /** One administrator message when `used` reaches this. */
+  /** Every member linked on LINE gets one message when `used` reaches this. */
   warn_at: number | null
-  /** Reminders and new-sign-in alerts pause when `used` reaches this; approvals and reset links go on. */
+  /** Messages kept for approvals and reset links: min(max(2 x members on LINE, 5), 10% of the limit); null unless `known`. */
+  reserve: number | null
+  /** `limit - reserve`: reminders and new-sign-in alerts pause when `used` reaches this; approvals and reset links go on. */
   reserve_at: number | null
   /** The day the count starts again (`YYYY-MM-DD`). */
   resets_at: string
