@@ -702,8 +702,9 @@ async fn admin_status_reports_the_line_quota_and_agent() {
     assert_eq!(q.state, crate::models::chat::QuotaState::Known);
     assert_eq!(
         (q.limit, q.used, q.remaining, q.warn_at, q.reserve_at),
-        (Some(200), Some(164), Some(36), Some(160), Some(180))
+        (Some(200), Some(164), Some(36), Some(160), Some(195))
     );
+    assert_eq!(q.reserve, Some(5), "没有绑定成员：取下限 5 条");
     assert!(q.updated_at.is_some());
     assert!(q.resets_at.ends_with("-01") && q.resets_at.len() == 10);
 
@@ -732,9 +733,9 @@ async fn own_pushes_are_counted_and_the_warning_goes_out_once_a_month() {
     let q = app_status(&h.svc, ChatApp::Line).await.quota.unwrap();
     assert_eq!(q.used, Some(160), "两次读取之间自己数");
     let rows = quota_rows(&h.db).await;
-    assert_eq!(rows.len(), 1, "每位管理员一条");
+    assert_eq!(rows.len(), 1, "没有成员绑定的管理员收一条");
     assert!(
-        rows[0].contains("used 160 of 200") && rows[0].contains("At 180"),
+        rows[0].contains("most of this month's LINE messages") && rows[0].contains("wait until"),
         "{rows:?}"
     );
 
@@ -763,12 +764,12 @@ async fn own_pushes_are_counted_and_the_warning_goes_out_once_a_month() {
 
     // 提醒走发送队列，真的送到管理员聊天。
     h.svc.deliver_due().await;
-    assert!(
-        h.fake
-            .pushes()
-            .iter()
-            .any(|(c, m)| c == "U1" && m["text"].as_str().is_some_and(|t| t.contains("160 of 200")))
-    );
+    assert!(h.fake.pushes().iter().any(|(c, m)| {
+        c == "U1"
+            && m["text"]
+                .as_str()
+                .is_some_and(|t| t.contains("most of this month"))
+    }));
 }
 
 #[tokio::test]
@@ -780,6 +781,127 @@ async fn the_warning_is_not_marked_sent_while_nobody_is_paired() {
     pair_admin(&h, "U1").await;
     h.svc.refresh_quota(ChatApp::Line).await;
     assert_eq!(quota_rows(&h.db).await.len(), 1, "配对后的下一次读取补发");
+}
+
+fn notice_pushes(h: &H) -> Vec<String> {
+    h.fake
+        .pushes()
+        .into_iter()
+        .filter(|(_, m)| {
+            m["text"]
+                .as_str()
+                .is_some_and(|t| t.contains("most of this month"))
+        })
+        .map(|(c, _)| c)
+        .collect()
+}
+
+#[tokio::test]
+async fn the_notice_goes_once_a_month_to_linked_members_and_unlinked_admins_only() {
+    let h = harness().await;
+    pair_admin(&h, "U1").await; // 没有成员绑定的管理员
+    pair_admin(&h, "U2").await; // 同时是成员（下面绑定同一个聊天）
+    link_member(&h, "Ann", "U2").await;
+    link_member(&h, "Bob", "U3").await;
+    h.fake.set_quota(Some(200), 159);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    assert!(notice_pushes(&h).is_empty(), "159 还没到 80%");
+
+    h.fake.set_quota(Some(200), 160);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    h.svc.deliver_due().await;
+    let mut got = notice_pushes(&h);
+    got.sort();
+    assert_eq!(got, ["U1", "U2", "U3"], "同一个聊天的管理员只收成员那一条");
+
+    // 本月不再提醒；换到下个月（清掉标记模拟月份翻转）再来一条。
+    h.svc.refresh_quota(ChatApp::Line).await;
+    h.svc.deliver_due().await;
+    assert_eq!(notice_pushes(&h).len(), 3);
+    sqlx::query("UPDATE app_settings SET value = '2000-01' WHERE key = 'chat_quota_notice_month'")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    h.svc.refresh_quota(ChatApp::Line).await;
+    h.svc.deliver_due().await;
+    assert_eq!(notice_pushes(&h).len(), 6, "新的一个月再发一次");
+}
+
+#[tokio::test]
+async fn an_unreachable_member_is_skipped_by_the_notice() {
+    let h = harness().await;
+    link_member(&h, "Ann", "U2").await;
+    link_member(&h, "Bob", "U3").await;
+    h.svc.mark_unreachable(ChatApp::Line, "U3").await.unwrap();
+    h.fake.set_quota(Some(200), 170);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    assert_eq!(notice_pushes(&h), ["U2"]);
+}
+
+#[tokio::test]
+async fn the_reserve_grows_with_linked_members_and_pauses_at_the_new_line() {
+    let h = harness().await;
+    pair_admin(&h, "U1").await;
+    h.fake.set_quota(Some(200), 194);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    assert!(
+        h.svc.optional_allowed(ChatApp::Line).await,
+        "预留 5 条：194 还没到 195"
+    );
+    h.fake.set_quota(Some(200), 195);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    assert!(!h.svc.optional_allowed(ChatApp::Line).await);
+
+    // 绑定 3 位成员：预留 6 条，预留线前移到 194。
+    for (i, name) in ["A", "B", "C"].iter().enumerate() {
+        link_member(&h, name, &format!("M{i}")).await;
+    }
+    h.fake.set_quota(Some(200), 193);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    assert!(h.svc.optional_allowed(ChatApp::Line).await);
+    let q = app_status(&h.svc, ChatApp::Line).await.quota.unwrap();
+    assert_eq!((q.reserve, q.reserve_at), (Some(6), Some(194)));
+    h.fake.set_quota(Some(200), 194);
+    h.svc.refresh_quota(ChatApp::Line).await;
+    assert!(!h.svc.optional_allowed(ChatApp::Line).await);
+}
+
+#[tokio::test]
+async fn me_chat_quota_warning_levels_for_a_linked_member_and_null_for_others() {
+    let h = harness().await;
+    let linked = link_member(&h, "Ann", "U2").await;
+    let other = crate::chat::flow_tests::active_user(&h.db, "Cy", "cy@gmail.com").await;
+    let warning = |user: &str| {
+        let user = user.to_string();
+        let svc = h.svc.clone();
+        async move {
+            let st = svc.member_status(&user).await.unwrap();
+            let line = st
+                .apps
+                .into_iter()
+                .find(|a| a.app == ChatApp::Line)
+                .unwrap();
+            line.quota_warning.map(|w| (w.level, w.resets_at.len()))
+        }
+    };
+    use crate::models::chat::QuotaWarningLevel::{Low, ReserveOnly, UsedUp};
+    for (used, want) in [
+        (159, None),
+        (160, Some(Low)),
+        (194, Some(Low)),
+        (195, Some(ReserveOnly)),
+        (199, Some(ReserveOnly)),
+        (200, Some(UsedUp)),
+    ] {
+        h.fake.set_quota(Some(200), used);
+        h.svc.refresh_quota(ChatApp::Line).await;
+        assert_eq!(
+            warning(&linked.id).await,
+            want.map(|l| (l, 10)),
+            "used {used}"
+        );
+        assert_eq!(warning(&other.id).await, None, "没绑定 LINE：{used}");
+    }
 }
 
 #[tokio::test]
@@ -798,15 +920,18 @@ async fn at_the_reserve_line_reminders_and_sign_in_alerts_pause_but_approvals_go
     h.svc.deliver_due().await;
 
     // 越过提醒线时额度提醒本身照发（它在预留线之下的那段额度里）。
-    h.fake.set_quota(Some(200), 180);
+    h.fake.set_quota(Some(200), 195);
     h.svc.refresh_quota(ChatApp::Line).await;
     h.svc.deliver_due().await;
-    assert!(
-        h.fake
-            .pushes()
-            .iter()
-            .any(|(c, m)| c == "U1" && m["text"].as_str().is_some_and(|t| t.contains("180 of 200")))
-    );
+    for chat in ["U1", "U7"] {
+        assert!(
+            h.fake.pushes().iter().any(|(c, m)| c == chat
+                && m["text"]
+                    .as_str()
+                    .is_some_and(|t| t.contains("most of this month"))),
+            "{chat} 收到额度提示"
+        );
+    }
     let before = h.fake.pushes().len();
     let reminders = || async {
         sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM chat_outbox WHERE kind = 'reminder'")

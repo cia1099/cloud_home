@@ -175,10 +175,8 @@ impl Tracker {
 
     /// 已用到预留线：不要紧的消息（每日提醒、新登录提醒）该停了。读不到用量时不停。
     pub(super) fn optional_paused(&self, now: DateTime<Utc>, linked: i64) -> bool {
-        self.current(now).is_some_and(|c| {
-            c.limit
-                .is_some_and(|l| c.used >= l - reserve(l, linked))
-        })
+        self.current(now)
+            .is_some_and(|c| c.limit.is_some_and(|l| c.used >= l - reserve(l, linked)))
     }
 
     /// 已用到提醒线时返回 (已用, 上限)。
@@ -449,11 +447,30 @@ mod tests {
     }
 
     #[test]
-    fn thresholds_are_percentages_of_the_limit_rounded_up() {
-        assert_eq!(threshold(200, WARN_PERCENT), 160);
-        assert_eq!(threshold(200, RESERVE_PERCENT), 180);
-        assert_eq!(threshold(1000, WARN_PERCENT), 800);
-        assert_eq!(threshold(15, RESERVE_PERCENT), 14);
+    fn warn_line_is_eighty_percent_rounded_up() {
+        assert_eq!(warn_at(200), 160);
+        assert_eq!(warn_at(1000), 800);
+        assert_eq!(warn_at(15), 12);
+    }
+
+    #[test]
+    fn reserve_is_two_per_member_at_least_five_at_most_a_tenth_of_the_limit() {
+        // 1 位成员：2 条不够 5 条，取 5。
+        assert_eq!(reserve(200, 1), 5);
+        // 3 位成员：6 条。
+        assert_eq!(reserve(200, 3), 6);
+        // 10 位成员：20 条，正好是 200 的 10%。
+        assert_eq!(reserve(200, 10), 20);
+        // 更多成员也不超过上限的 10%。
+        assert_eq!(reserve(200, 40), 20);
+        // 更大的方案不放大预留量：5000 条上限下仍是 2n / 5。
+        assert_eq!(reserve(5000, 1), 5);
+        assert_eq!(reserve(5000, 3), 6);
+        assert_eq!(reserve(5000, 10), 20);
+        // 上限小于 50：10% 压过下限。
+        assert_eq!(reserve(30, 1), 3);
+        assert_eq!(reserve(30, 10), 3);
+        assert_eq!(reserve(5, 1), 0);
     }
 
     #[test]
@@ -481,11 +498,11 @@ mod tests {
     fn no_reading_is_unavailable_and_pauses_nothing() {
         let t = Tracker::default();
         let now = at("2026-12-22T00:00:00Z");
-        let s = t.status(now);
+        let s = t.status(now, 1);
         assert_eq!(s.state, QuotaState::Unavailable);
         assert_eq!((s.used, s.limit, s.updated_at), (None, None, None));
         assert_eq!(s.resets_at, "2027-01-01");
-        assert!(!t.optional_paused(now));
+        assert!(!t.optional_paused(now, 1));
         assert!(t.warning(now).is_none());
     }
 
@@ -494,13 +511,17 @@ mod tests {
         let mut t = Tracker::default();
         let now = at("2026-12-22T00:00:00Z");
         t.record_reading(reading(Some(200), 164), now);
-        let s = t.status(now);
+        let s = t.status(now, 1);
         assert_eq!(s.state, QuotaState::Known);
         assert_eq!(
             (s.limit, s.used, s.remaining, s.warn_at, s.reserve_at),
-            (Some(200), Some(164), Some(36), Some(160), Some(180))
+            (Some(200), Some(164), Some(36), Some(160), Some(195))
         );
+        assert_eq!(s.reserve, Some(5));
         assert_eq!(s.updated_at.as_deref(), Some(now.to_rfc3339().as_str()));
+        // 家庭变大，预留线随之前移。
+        let s = t.status(now, 10);
+        assert_eq!((s.reserve, s.reserve_at), (Some(20), Some(180)));
     }
 
     #[test]
@@ -508,14 +529,14 @@ mod tests {
         let mut t = Tracker::default();
         let now = at("2026-12-22T00:00:00Z");
         t.record_push(now); // 还没读数：无处可记，不 panic
-        t.record_reading(reading(Some(200), 178), now);
-        assert!(!t.optional_paused(now));
+        t.record_reading(reading(Some(200), 193), now);
+        assert!(!t.optional_paused(now, 1));
         t.record_push(now);
         t.record_push(now);
-        assert_eq!(t.status(now).used, Some(180));
-        assert!(t.optional_paused(now), "180 即预留线：不要紧的消息暂停");
+        assert_eq!(t.status(now, 1).used, Some(195));
+        assert!(t.optional_paused(now, 1), "195 即预留线：不要紧的消息暂停");
         t.record_reading(reading(Some(200), 100), now);
-        assert!(!t.optional_paused(now), "下一次读数校正");
+        assert!(!t.optional_paused(now, 1), "下一次读数校正");
     }
 
     #[test]
@@ -525,7 +546,7 @@ mod tests {
         t.record_reading(reading(Some(200), 159), now);
         assert!(t.warning(now).is_none());
         t.record_push(now);
-        assert_eq!(t.warning(now), Some((160, 200, 180)));
+        assert_eq!(t.warning(now), Some((160, 200)));
     }
 
     #[test]
@@ -533,34 +554,58 @@ mod tests {
         let mut t = Tracker::default();
         let now = at("2026-12-22T00:00:00Z");
         t.record_reading(reading(None, 5000), now);
-        let s = t.status(now);
+        let s = t.status(now, 1);
         assert_eq!(s.state, QuotaState::Unlimited);
         assert_eq!((s.used, s.limit, s.reserve_at), (Some(5000), None, None));
-        assert!(!t.optional_paused(now));
+        assert!(!t.optional_paused(now, 1));
         assert!(t.warning(now).is_none());
     }
 
     #[test]
     fn a_new_month_starts_from_zero_even_before_the_next_reading() {
         let mut t = Tracker::default();
-        t.record_reading(reading(Some(200), 190), at("2026-12-31T13:30:00Z"));
-        assert!(t.optional_paused(at("2026-12-31T14:00:00Z")));
+        t.record_reading(reading(Some(200), 196), at("2026-12-31T13:30:00Z"));
+        assert!(t.optional_paused(at("2026-12-31T14:00:00Z"), 1));
         let later = at("2026-12-31T15:30:00Z"); // 日本时间 1 月 1 日 00:30
-        assert_eq!(t.status(later).used, Some(0));
-        assert!(!t.optional_paused(later));
+        assert_eq!(t.status(later, 1).used, Some(0));
+        assert!(!t.optional_paused(later, 1));
         t.record_push(later);
-        assert_eq!(t.status(later).used, Some(1));
+        assert_eq!(t.status(later, 1).used, Some(1));
     }
 
     #[test]
     fn an_old_reading_is_unavailable_but_keeps_its_time() {
         let mut t = Tracker::default();
         let read = at("2026-12-22T00:00:00Z");
-        t.record_reading(reading(Some(200), 190), read);
+        t.record_reading(reading(Some(200), 196), read);
         let later = read + chrono::Duration::hours(4);
-        let s = t.status(later);
+        let s = t.status(later, 1);
         assert_eq!(s.state, QuotaState::Unavailable);
         assert_eq!(s.updated_at.as_deref(), Some(read.to_rfc3339().as_str()));
-        assert!(!t.optional_paused(later), "读不到用量就不据此暂停");
+        assert!(!t.optional_paused(later, 1), "读不到用量就不据此暂停");
+    }
+
+    #[test]
+    fn member_warning_levels_follow_the_warn_reserve_and_limit_lines() {
+        let now = at("2026-12-22T00:00:00Z");
+        let level = |used: i64| {
+            let mut t = Tracker::default();
+            t.record_reading(reading(Some(200), used), now);
+            t.member_warning(now, 1).map(|w| (w.level, w.resets_at))
+        };
+        assert_eq!(level(159), None);
+        let low = (QuotaWarningLevel::Low, "2027-01-01".to_string());
+        assert_eq!(level(160), Some(low.clone()));
+        assert_eq!(level(194), Some(low));
+        let reserve_only = (QuotaWarningLevel::ReserveOnly, "2027-01-01".to_string());
+        assert_eq!(level(195), Some(reserve_only.clone()));
+        assert_eq!(level(199), Some(reserve_only));
+        assert_eq!(
+            level(200),
+            Some((QuotaWarningLevel::UsedUp, "2027-01-01".to_string()))
+        );
+        let mut t = Tracker::default();
+        t.record_reading(reading(None, 9999), now);
+        assert!(t.member_warning(now, 1).is_none(), "不限额的方案没有提示");
     }
 }

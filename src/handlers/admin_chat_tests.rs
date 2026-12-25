@@ -545,7 +545,8 @@ async fn member_chat_link_status_disconnect_over_http() {
     assert_eq!(
         member_app(&body, "telegram"),
         &json!({"app": "telegram", "enabled": true, "linked": false, "chat_name": null, "linked_at": null,
-                "unreachable": false, "bot_username": null, "agent_name": null, "state": "ok", "stage": null})
+                "unreachable": false, "bot_username": null, "agent_name": null, "state": "ok", "stage": null,
+                "quota_warning": null})
     );
     let line = member_app(&body, "line");
     assert_eq!(

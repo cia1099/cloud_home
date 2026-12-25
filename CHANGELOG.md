@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **LINE message reserve and the 80 percent notice (R-068, owner answers to Q-R068-designer-1 / 2).** The reserve is now sized by the family: 2 messages per member linked on LINE, at least 5, at most 10 percent of the monthly limit LINE reports (`min(max(2n, 5), limit / 10)`). Reminders and new-sign-in alerts on LINE pause when `used >= limit - reserve`; approval requests and reset links always get the last messages, and a bigger plan does not grow the reserve. The old 90 percent rule is gone. `GET /admin/chat` `quota.reserve_at` is now `limit - reserve` and `quota` gains `reserve` (the number kept). The 80 percent notice (once a month) now goes to every member linked on LINE instead of to the administrators, names the reset date and cannot be turned off; a paired administrator gets it only when their chat is not already a member's LINE chat. `GET /me/chat` gains `quota_warning` on the LINE entry (`null`, or `{level: low | reserve_only | used_up, resets_at}`). The `chat.quota warned` audit event now carries `members=` next to `admins=`.
+
 ## [0.5.0-rc.1] - 2026-12-22
 
 Release candidate for 0.5.0. **Breaking:** the chat keys are per app (`CHAT_PROVIDER` and `CHAT_BOT_TOKEN` are gone; rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` after updating, see the Telegram Setup page). LINE is built and tested with fake providers only and stays off unless its three keys are set; the real LINE test waits for the owner (A-025).

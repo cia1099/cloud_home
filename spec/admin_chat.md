@@ -294,7 +294,7 @@ Any signed-in member (not only admins) can connect their own private chat with t
 | Endpoint (JWT) | Result |
 |---|---|
 | `POST /me/chat/link` `{app}` | `{app, bot_username, code, link, friend_link, expires_at}`; Telegram `link` = `https://t.me/<bot>?start=<code>` (the UI renders the QR). Issuing a new code voids the account's older unused one **for that app**. `409` `CHAT_NOT_CONFIGURED` (that app is off) / `CHAT_ALREADY_LINKED` (already linked in that app) / `CHAT_UNAVAILABLE` |
-| `GET /me/chat` | `{apps:[{app, enabled, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage}], all_unreachable}`; `chat_name` is masked (first character + `***`); exact shape in §20 |
+| `GET /me/chat` | `{apps:[{app, enabled, linked, chat_name, linked_at, unreachable, bot_username, agent_name, state, stage, quota_warning}], all_unreachable}`; `chat_name` is masked (first character + `***`); exact shape in §20 |
 | `DELETE /me/chat/{app}` | `{ok:true}`; unlinks that app and voids its unused codes; the other apps are untouched; idempotent |
 
 - **Code:** 8 characters, same alphabet as pairing, stored only as a SHA-256 hash, 10 minutes, consumed by one atomic `UPDATE ... RETURNING`.
@@ -483,8 +483,9 @@ The free plan allows 200 messages a month; every message the box starts (a push)
   "limit": 200,                // null when unlimited / unavailable
   "used": 164,                 // null when unavailable
   "remaining": 36,             // known only
-  "warn_at": 160,              // known only: the heads-up line
-  "reserve_at": 180,           // known only: the reserve line (the tick on the meter)
+  "warn_at": 160,              // known only: the heads-up line (80 percent of the limit, rounded up)
+  "reserve_at": 195,           // known only: limit - reserve (the tick on the meter)
+  "reserve": 5,                // known only: how many messages are kept for approvals and reset links
   "resets_at": "2027-01-01",   // first of next month, Japan time, always present
   "updated_at": "2026-12-22T05:05:00+00:00"  // last successful read; null if never
 }
@@ -492,53 +493,18 @@ The free plan allows 200 messages a month; every message the box starts (a push)
 
 The page derives its chip from these numbers: `unlimited` is "No monthly limit"; `known` is "Enough left" under `warn_at`, "Running low" from `warn_at`, "Used up" at `limit`; `unavailable` is "Unknown".
 
-**Reserve rule** (design default; the thresholds are the two constants `WARN_PERCENT = 80` and `RESERVE_PERCENT = 90` in `src/chat/quota.rs`, so an owner answer to Q-R068-designer-1 / 2 is a one-line change; they are percentages of the limit, rounded up):
+**Reserve rule** (owner's answer to Q-R068-designer-1 / 2, 2026-12-25). The reserve is sized by the family, not by a percentage: `reserve = min(max(2 × n, 5), limit / 10)` with integer division, where `n` is the number of active, approved members linked on LINE (`member_app_links`, including unreachable links). Two messages per member, at least 5, at most 10 percent of the monthly limit LINE reports (under 50 messages the cap wins: limit 30 keeps 3). A bigger plan does not grow the reserve: 5000 messages with 3 members still keeps 6. `reserve_at = limit - reserve`; `warn_at` stays 80 percent of the limit, rounded up (`WARN_PERCENT`, `RESERVE_PER_MEMBER`, `RESERVE_MIN` and `RESERVE_CAP_DIVISOR` are constants in `src/chat/quota.rs`). Unlimited plans have no thresholds and nothing pauses.
 
-- at `warn_at` (160): once per calendar month each paired administrator gets one chat message ("Cloud Home has used 160 of 200 LINE messages this month. At 180, ..."), queued through the normal outbox. The "already sent this month" marker is `app_settings.chat_quota_notice_month` (survives a restart) and is only set when at least one administrator is paired;
-- at `reserve_at` (180): the daily pending-registration reminder and the new-sign-in alert pause (a queued reminder is dropped, the alert is not sent; the sign-in itself is not affected; one `chat.quota paused` audit event per skipped message). Everything else keeps going: approval requests (registration and new-device), reset links, command replies, the quota heads-up, system alerts;
-- at `limit` (200): LINE itself refuses (429), which the box treats as a temporary failure and retries with backoff; nothing special happens on the box.
+- at `warn_at`: once per calendar month (Japan time) every member who has a LINE link gets one LINE message that members cannot turn off: reminders and sign-in alerts will pause soon, when only the last few messages are left for approvals and reset links; if the month's messages run out, approving a new device or a password reset by LINE has to wait until the reset date (named, e.g. "Jan 1, 2027"). The message has no counts. Administrators get no separate heads-up. A paired administrator whose chat is the same chat as a member's link (same app and chat, and that member is linked on LINE) gets only the member's message; a paired administrator with no such link gets the same text once on their admin chat, queued through the outbox (a person paired as administrator on several apps gets one per paired chat, because an administrator pairing carries no account id to match on). Member copies have no outbox identity, so, like reset links, they are sent directly right after the month is claimed; chats marked unreachable (R-119) are skipped. Every successful message counts as a push. The "already sent this month" marker is `app_settings.chat_quota_notice_month` (survives a restart), claimed atomically, and is only set when there is at least one recipient; the audit event `chat.quota warned` carries `members=` and `admins=`;
+- at `reserve_at`: the daily pending-registration reminder and the new-sign-in alert pause (a queued reminder is dropped, the alert is not sent; the sign-in itself is not affected; one `chat.quota paused` audit event per skipped message). Everything else keeps going: approval requests (registration and new-device), reset links, command replies, the quota notice, system alerts. The pause is per app: Telegram is unaffected;
+- at `limit`: LINE itself refuses (429), which the box treats as a temporary failure and retries with backoff; nothing special happens on the box.
 
-### Pairing from the Administration page
-
-`POST /admin/chat/pairing` and `DELETE /admin/chat/admins/{id}` already work from the unlocked Administration page: it sends `X-Admin-Password` from the local network like every other admin call. The pairing response gained `bot_username`, `friend_link` (LINE: `https://line.me/R/ti/p/@<id>`, the QR; Telegram `null`) and `link` (LINE: `https://line.me/R/oaMessage/@<id>/?%2Fpair%20<CODE>`, the phone button; Telegram `null`, the person types `/pair <CODE>`); all three are `null` when the provider cannot be reached for the profile (the code is still issued). There is **no push event** for "paired": the SSE stream belongs to signed-in members and the administrator list must not be broadcast to them, so the dialog polls `GET /admin/chat` while it is open and closes when `admins` grows (the new entry has `label`, `masked_name`, `paired_at`).
-
-### `GET /me/chat` additions (on each entry of `apps`, section 20)
-
-| Field | Meaning |
-|---|---|
-| `bot_username`, `agent_name` | As above (cached; `null` until first read). |
-| `state` | The chat service's health: `off` (not configured), `ok`, `credentials_rejected` (the page shows "Chat is paused"), `temporary_failure`. Independent of `unreachable`, which is this member's own flag. |
-| `stage` | Only while the account holds an unused, unexpired link code, else `null`: `awaiting_friend` (LINE: the account was not yet added), `awaiting_code` (LINE: the box saw a friend-add; Telegram: always this value, there is no friend step), `chat_in_use` (the code was sent from a chat that is already linked to another account; the code stays valid, so the person sends it from another account). |
-
-**Friend stage.** LINE's `follow` event carries the new friend's id but nothing that says which Cloud Home account asked, so the box records it on the single waiting link code (`member_link_codes.friend_at`, migration `..027`) and, if two or more codes are waiting, on none. It is a hint for the page ("Friend added"), never a security input; binding still needs the code. `chat_in_use` is `member_link_codes.refused_at`. A new code for that app (`POST /me/chat/link`) starts again at `awaiting_friend`.
-
-**Unfollow.** A `follow`/`unfollow` event from a one-to-one chat becomes `Update::Friend { following }`. `unfollow` (unfriended or blocked) is "recipient unreachable" for the linked member or administrator (R-119: the link stays, Approve New Devices stays on, nothing more is sent to them); `follow`, or any message from them, clears it. Events from groups and rooms are ignored.
-
-### Not built (needs a product decision)
-
-The "people who still need to connect {app}" list. The refused-link "Chat in use" state is `stage = chat_in_use` (there is no separate HTTP error: the refusal happens in the chat, not in an API call).
-
-## 20. Every configured chat app runs at once (R-068 multi-app core)
-
-Replaces the earlier "one chat app per box" model. Code: `src/chat/` (`mod.rs` holds one `Runtime` per enabled app), migration `…0028_multi_app_chat.sql`. Apps are `telegram` and `line` (`ChatApp`; the JSON and database name is the lowercase word).
-
-### Turning apps on and off
-
-An app is **enabled** when its keys are set (Telegram `CHAT_TELEGRAM_BOT_TOKEN`; LINE `CHAT_LINE_CHANNEL_ACCESS_TOKEN` + `CHAT_LINE_RELAY_URL` + `CHAT_LINE_RELAY_KEY`). The earlier single-choice provider key and the shared bot-token key no longer exist and are not read (see the Breaking note in `CHANGELOG.md`). All enabled apps run at once. Removing an app's keys turns it off: its admin pairings and member links **stay in the database**, nothing is sent to them and nothing is received from that app, and the status endpoints report the app with `enabled: false` and `state: "off"` (the links and pairings are still listed so the page can say "kept").
-
-Each enabled app has its own polling loop, health state (`ok` / `credentials_rejected` / `temporary_failure`, with the R-119 backoff), bot profile cache and (LINE) quota. An app that has rejected credentials or is backing off never pauses another app's polling or its share of the delivery queue.
-
-### Data
-
-- `member_app_links(user_id, app, sender_id, chat_id, label, linked_at, unreachable_at)`: primary key `(user_id, app)` (one link per account per app), `UNIQUE(app, sender_id)` (one account per chat per app). The migration copies the rows of the old `member_chat_links` (with their app, so existing Telegram links are unchanged) and drops the old table.
-- `admin_chat_identities` already is one row per `(provider, sender_id)`; an administrator pairs once per app.
-- `chat_pairing_codes.app` and `member_link_codes.app`: a code is issued for one app and only works in that app (a code typed in Telegram links or pairs Telegram, never LINE). Unused codes are cleared by the migration (they live 10 minutes).
-- `session_chat_messages(session_id, app, chat, msg)` and `method_change_messages(change_id, app, chat, msg)` hold the sent copy of every fanned-out button message (they replace the single `alert_chat` / `alert_msg` columns, which the migration drops after copying them).
+`GET /me/chat` tells a member who is linked on LINE what to expect, on the LINE entry only: `"quota_warning": null` unless the caller is linked on LINE and `used >= warn_at`; otherwise `{"level": "low" | "reserve_only" | "used_up", "resets_at": "2027-01-01"}`. `low`: `warn_at <= used < reserve_at`; `reserve_only`: `reserve_at <= used < limit`; `used_up`: `used >= limit`. It is `null` for Telegram, for an unlinked caller, for unlimited plans and while the reading is `unavailable`.
 
 ### Fan-out
 
 - **To a member:** new-device alerts, Approve / Decline requests (with the 4-digit code), login-method notices and unlink requests, password-reset links (and the "an administrator created a link" notice), the reset confirmation: sent to **every chat the account has linked on an enabled app and that is not marked unreachable**. A chat that fails does not stop the others.
-- **To an administrator:** registration requests, bursts and daily reminders, registration-mode notices, system alerts, the LINE quota heads-up: sent to **every paired administrator on every enabled app**. The delivery queue skips an app that is off or has rejected credentials and a recipient who is unreachable, and a temporary failure in one app only postpones that app's rows.
+- **To an administrator:** registration requests, bursts and daily reminders, registration-mode notices, system alerts: sent to **every paired administrator on every enabled app**. (The LINE quota notice goes to members; see the reserve rule.) The delivery queue skips an app that is off or has rejected credentials and a recipient who is unreachable, and a temporary failure in one app only postpones that app's rows.
 - **Approve New Devices** stays on while the account has any link (also a link on an app that is off or unreachable): approval is fail-closed. If the account has links but none of them is on an enabled app, a new device is let in like when there is no chat (as with no app configured). If it has links on enabled apps but the approval request reaches none of them (all unreachable), the sign-in fails with `409 CHAT_UNAVAILABLE`. Unlinking the **last** link turns Approve New Devices off; unlinking one of several leaves it alone. `GET /me/chat` `all_unreachable` is true when the account is linked on at least one enabled app and every such link is unreachable (the R-119 notice).
 - **LINE quota:** every successful LINE send of a fan-out is one push on the LINE counter (including the follow-up that replaces an edit); Telegram sends are not counted. Pausing reminders and new-sign-in alerts at the reserve line is **per app**: LINE's pause does not stop Telegram messages.
 
@@ -593,9 +559,10 @@ The array always has both apps in the order `telegram`, `line`. For an app that 
   "apps": [
     {"app": "telegram", "enabled": true, "linked": true, "chat_name": "M***", "linked_at": "…",
      "unreachable": false, "bot_username": "cloudhome_bot", "agent_name": "Cloud Home",
-     "state": "ok", "stage": null},
-    {"app": "line", "enabled": false, "linked": true, "chat_name": "M***", "linked_at": "…",
-     "unreachable": false, "bot_username": null, "agent_name": null, "state": "off", "stage": null}
+     "state": "ok", "stage": null, "quota_warning": null},
+    {"app": "line", "enabled": true, "linked": true, "chat_name": "M***", "linked_at": "…",
+     "unreachable": false, "bot_username": "@cloudhome", "agent_name": "Cloud Home", "state": "ok", "stage": null,
+     "quota_warning": {"level": "low", "resets_at": "2027-01-01"}}
   ]
 }
 ```
