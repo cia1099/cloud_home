@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-25T08:45:00Z (UTC)._
+_Last updated: 2026-12-25T09:40:00Z (UTC)._
 
 ## Overall
 **RELEASE: stable v0.5.0 tagged LOCALLY on f5eb8aa (not pushed; owner: `git push origin main`, then `git push origin v0.5.0`).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
+2026-12-25 (session 60, later): R-068 quota CHG merged (88f3ec4 backend, 1ff06e5 UI/docs; cargo 559, clippy 0, ui 604, site 36), wiki published 026d01d, tester shots 12ba0ec + read-only live check on the owner's dev box (LINE ok, 9/200, reserve 5; Telegram temporary_failure, 0 admins; told the owner). A-028 added (hands-on checks). Report 2026-12-25-1730-line-reserve-built. main = agent/manager.
 2026-12-25 (session 60): owner issues #152-#160 processed and closed: R-113, R-114 done; A-026 approved → v0.5.0 tagged (code = rc.1 + Setup guides; cargo 553, clippy 0, ui 594, self-test ok 0.5.0); A-027 denied; A-025 approved (live checks with the owner's keys via run_dev.sh only) → R-068 doing; Q-R068-designer-1/2 change the LINE reserve (2/member, 5..10 %) and the 80 % notice (to members); Q-4/Q-5 as built. New Q-R068-manager-1 (which checks the owner did). Stray local tag `origin` (f8dad74, not ours) reported to the owner. Backend + frontend quota work delegated in parallel. main = f5eb8aa.
 2026-12-25 (session 59): no open owner issues; release run 51091149756 still failed (A-027); wiki already up to date. Owner task: **Google Drive + Google Photos migration proposal published** (report 2026-12-25-0050-google-migration-proposal). Cloud Home facts in plan/proposals/google-migration.md re-checked against agent/manager (no upload-code commits since 5510c84): 9 of 11 hold, 2 corrected (no-EXIF photos land on the upload day, not the export day; a drop onto Photos keeps subfolders). 6 owner questions filed as Q-R120-manager-1..3 and Q-R121-manager-1..3; R-120 (migration-safe folder upload) and R-121 (Google Photos Takeout import) are reserved proposed numbers, NOT in SPEC.md. cargo 553 (0 failed), clippy 0, manager-site 36. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
 2026-12-25 (session 58): no open owner issues; release run 51091149756 still failed (A-027). **Owner news: LINE admin pairing works for real** (2026-12-24, source run on the owner's Mac; Telegram token still revoked, Telegram untested); recorded on A-025/R-068 (still to test: member link, approvals in both chats, reset link, unlink, quota card). The owner's four setup problems fixed on the LINE page (pairing body also on Telegram): pairing needs `{"app":…}` + `:8080`, DNS check at Google DNS + parent-DNS CNAME fix, workers.dev note, webhook-not-delivering troubleshooting (4c93758); tester read-through found 8 more (page overflow, stale status, plain-words DNS, order, details), fixed (e240a63). New guard `tests/setup_guides_http.rs` sends all 17 wiki API curls to the real binary (ca4b982). cargo 553 (one known api_http flake on first run), clippy 0, manager-site 36. Wiki published e6fed84. Report 2026-12-25-0035-line-setup-experience. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
@@ -30,8 +31,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-068 quota · backend + frontend · merged 88f3ec4 / 1ff06e5, verified (cargo 559, clippy 0, ui 604, site 36), worktrees removed, wiki published 026d01d
-- R-068 live/visual · tester · main checkout · state: delegated · next: review screenshots + read-only live check, then report + list owner-tap checks on the site
+_none_
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -100,49 +100,49 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-25T08:45:00Z",
+  "updated": "2026-12-25T09:40:00Z",
   "chip": {
-    "tone": "ok",
+    "tone": "warn",
     "text": {
-      "en": "Stable v0.5.0 tagged locally: push main, then the tag · LINE quota answers being built",
-      "zh": "稳定版 v0.5.0 已本地打标签：先推送 main，再推送标签 · LINE 额度回答实现中"
+      "en": "v0.5.0 tagged locally: push it · LINE reserve built · Telegram on your dev box needs a look (A-028)",
+      "zh": "v0.5.0 已本地打标签：请推送 · LINE 预留已实现 · 你开发设备上的 Telegram 需要检查（A-028）"
     }
   },
   "headline": {
-    "en": "Stable v0.5.0 is tagged locally on f5eb8aa, the build you tested (A-026); v0.5.0-rc.1 is skipped (A-027). To publish: `git push origin main`, then `git push origin v0.5.0`. R-113 and R-114 are done. Your LINE answers are being built: a reserve sized by family, and the 80 % notice now goes to every LINE member.",
-    "zh": "稳定版 v0.5.0 已在你测试过的构建 f5eb8aa 上本地打标签（A-026）；v0.5.0-rc.1 跳过（A-027）。发布：先 `git push origin main`，再 `git push origin v0.5.0`。R-113、R-114 已完成。你对 LINE 的回答正在实现：按家庭人数计算的预留，以及发给每位 LINE 成员的 80% 提醒。"
+    "en": "Stable v0.5.0 is tagged locally on f5eb8aa (A-026): run `git push origin main`, then `git push origin v0.5.0`. Your LINE answers are built and merged after the tag: the reserve now follows the family (2 per LINE member, 5 to 10 % of the limit) and every LINE member gets the 80 % notice. On your dev box LINE is connected (9 of 200 used), but Telegram showed a temporary failure with no admin paired. Check its token, then do the hands-on checklist A-028 when it suits you.",
+    "zh": "稳定版 v0.5.0 已在 f5eb8aa 本地打标签（A-026）：先运行 `git push origin main`，再运行 `git push origin v0.5.0`。你对 LINE 的回答已实现，在标签之后合并：预留按家庭人数计算（每位 LINE 成员 2 条，上限的 5 条到 10%），每位 LINE 成员都会收到 80% 提醒。你的开发设备上 LINE 已连接（200 条已用 9 条），但 Telegram 显示暂时故障且没有已配对的管理员。请检查它的令牌，然后在方便时完成实际操作清单 A-028。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0 (2026-12-25, local, not pushed) on f5eb8aa; 0 commits of code since. Counted from SPEC.md: 85 requirements, 76 done, 1 in review (R-119), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: up to date. Open for you: Q-R068-manager-1 (which LINE checks you tried), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
-    "zh": "最新标签：v0.5.0（2026-12-25，本地，未推送），位于 f5eb8aa；此后无代码提交。按 SPEC.md 统计：85 项需求，76 项完成，1 项待验收（R-119），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：已是最新。等你处理：Q-R068-manager-1（你试过哪些 LINE 检查）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
+    "en": "Last tag: v0.5.0 (2026-12-25, local, not pushed) on f5eb8aa; since then 12 commits, 0 requirements changed status (R-068 still doing). Counted from SPEC.md: 85 requirements, 76 done, 1 in review (R-119), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: published 026d01d. Open for you: A-028 (LINE + Telegram hands-on), Q-R068-manager-1, Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
+    "zh": "最新标签：v0.5.0（2026-12-25，本地，未推送），位于 f5eb8aa；此后 12 个提交，0 项需求改变状态（R-068 仍在进行中）。按 SPEC.md 统计：85 项需求，76 项完成，1 项待验收（R-119），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：已发布 026d01d。等你处理：A-028（LINE + Telegram 实际操作）、Q-R068-manager-1、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Tagged v0.5.0 · verifying the LINE quota change",
-        "zh": "已打 v0.5.0 标签 · 正在验证 LINE 额度改动"
+        "en": "Waiting for your push of v0.5.0 and the hands-on LINE check (A-028)",
+        "zh": "等你推送 v0.5.0 并完成 LINE 实际操作检查（A-028）"
       },
-      "at": "2026-12-25T08:45:00Z"
+      "at": "2026-12-25T09:40:00Z"
     },
     "backend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-068: LINE reserve by family and 80 % member notice",
-        "zh": "R-068：按家庭计算的 LINE 预留与 80% 成员提醒"
+        "en": "Idle · LINE reserve by family and 80 % member notice merged",
+        "zh": "空闲 · 按家庭计算的 LINE 预留与 80% 成员提醒已合并"
       },
-      "at": "2026-12-25T08:30:00Z"
+      "at": "2026-12-25T09:40:00Z"
     },
     "frontend": {
       "working": false,
       "task": {
-        "en": "R-068 quota card, Settings warning, Setup page and wiki built; waiting for merge",
-        "zh": "R-068 用量卡、设置提醒、设置页和 wiki 已完成；等待合并"
+        "en": "Idle · Settings warning, quota card, Setup page and wiki merged",
+        "zh": "空闲 · 设置提醒、用量卡、设置页和 wiki 已合并"
       },
-      "at": "2026-12-25T08:40:00Z"
+      "at": "2026-12-25T09:40:00Z"
     },
     "designer": {
       "working": false,
@@ -155,10 +155,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · wiki command guard test (17 commands) + read-through",
-        "zh": "空闲 · wiki 命令守卫测试（17 条）+ 通读"
+        "en": "Idle · 9 screenshots + read-only live check of your dev box",
+        "zh": "空闲 · 9 张截图 + 对你开发设备的只读实测"
       },
-      "at": "2026-12-24T16:40:00Z"
+      "at": "2026-12-25T09:40:00Z"
     }
   },
   "checks": [
@@ -180,8 +180,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "553 passed (436 + 89 + 18 + 3 + 7), 0 failed, clippy 0 warnings, 2026-12-25",
-        "zh": "553 项通过（436 + 89 + 18 + 3 + 7），0 失败，clippy 0 警告，2026-12-25"
+        "en": "559 passed (442 + 89 + 18 + 3 + 7), 0 failed, clippy 0 warnings, 2026-12-25",
+        "zh": "559 项通过（442 + 89 + 18 + 3 + 7），0 失败，clippy 0 警告，2026-12-25"
       }
     },
     {
@@ -191,8 +191,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "594 passed in 65 files, lint and build ok, 2026-12-25 (v0.5.0)",
-        "zh": "65 个文件 594 项通过，lint 与构建成功，2026-12-25（v0.5.0）"
+        "en": "604 passed in 65 files, lint and build ok, 2026-12-25",
+        "zh": "65 个文件 604 项通过，lint 与构建成功，2026-12-25"
       }
     },
     {
@@ -224,8 +224,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Publish script: already up to date (2026-12-25)",
-        "zh": "发布脚本：已是最新（2026-12-25）"
+        "en": "Published 026d01d (from 1ff06e5), 2026-12-25",
+        "zh": "已发布 026d01d（来自 1ff06e5），2026-12-25"
       }
     }
   ]

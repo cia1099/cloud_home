@@ -1,0 +1,443 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Your LINE answers are built: a reserve sized by family, and a warning every LINE member sees",
+  "zh": "你对 LINE 的回答已实现：按家庭人数计算的预留，以及每位 LINE 成员都能看到的提醒"
+ },
+ "summary": {
+  "en": "Your two LINE answers that changed the rules are built, tested and merged. (1) The reserve now depends on how many people use LINE. It is 2 messages per member linked on LINE, at least 5, at most 10 % of the monthly limit. On the free 200 with one LINE member, reminders and sign-in alerts pause at 195 instead of 180. With ten members they pause at 180. A paid plan does not make the reserve bigger. (2) At 80 % each month, every member linked on LINE gets one LINE message. It says reminders will pause soon and names the date when approvals and reset links work again if the limit runs out. An admin without a member link gets it once, and no one gets it twice. The same warning appears in Settings → Chat Apps, and the Administration card names the reserve. The LINE Setup page and the wiki say the same; the wiki is published. A tester then started your dev box read-only with your keys, through run_dev.sh only and sending nothing. LINE is connected and LINE reports 9 of 200 used this month; with your one LINE member the reserve is 5. Telegram showed “temporary failure” with no admin paired, which does not match your note. Please check its token before the hands-on test (A-028). Stable v0.5.0 is still tagged locally and waits for your push.",
+  "zh": "你对 LINE 的两个改规则的回答已实现、测试并合并。(1) 预留条数现在取决于有多少人用 LINE：每位绑定 LINE 的成员 2 条，至少 5 条，最多为每月上限的 10%。免费 200 条、只有一位 LINE 成员时，提醒和新登录通知在第 195 条暂停，而不是第 180 条。十位成员时在第 180 条暂停。付费套餐不会让预留变大。(2) 每月用到 80% 时，每位绑定 LINE 的成员会收到一条 LINE 消息，说明提醒即将暂停，并写明额度用完后审批和重置链接恢复的日期。没有成员绑定的管理员也会收到一次，没有人会收到两次。设置 → 聊天应用会显示同样的提醒，管理页的卡片会写明预留条数。LINE 设置页和 wiki 内容一致，wiki 已发布。随后测试员用你的密钥只读启动了你的开发设备（只通过 run_dev.sh，未发送任何消息）。LINE 已连接，LINE 报告本月已用 200 条中的 9 条；你只有一位 LINE 成员，所以预留为 5 条。Telegram 显示“暂时故障”且没有已配对的管理员，这与你的备注不一致。请在实际操作测试（A-028）前检查它的令牌。稳定版 v0.5.0 仍是本地标签，等你推送。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "LINE reserve + member warning merged · Telegram on your dev box needs a look · v0.5.0 waits for your push",
+   "zh": "LINE 预留 + 成员提醒已合并 · 你开发设备上的 Telegram 需要检查 · v0.5.0 等你推送"
+  }
+ },
+ "sections": [
+  {
+   "id": "kpis",
+   "title": {
+    "en": "This task",
+    "zh": "本任务"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 559,
+      "sub": {
+       "en": "+6 for the new rules, 0 failed",
+       "zh": "新规则 +6，0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web-app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 604,
+      "sub": {
+       "en": "+10, 65 files",
+       "zh": "+10，65 个文件"
+      }
+     },
+     {
+      "label": {
+       "en": "Clippy warnings",
+       "zh": "Clippy 警告"
+      },
+      "value": 0,
+      "sub": {
+       "en": "--all-targets",
+       "zh": "--all-targets"
+      }
+     },
+     {
+      "label": {
+       "en": "Chat messages sent in the live check",
+       "zh": "实测中发送的聊天消息"
+      },
+      "value": 0,
+      "sub": {
+       "en": "read-only",
+       "zh": "只读"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "rule",
+   "title": {
+    "en": "The reserve, worked out",
+    "zh": "预留条数的计算"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Members on LINE",
+      "zh": "LINE 成员数"
+     },
+     {
+      "en": "Free plan (200)",
+      "zh": "免费方案（200）"
+     },
+     {
+      "en": "Paid plan (5000)",
+      "zh": "付费方案（5000）"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "1",
+       "zh": "1"
+      },
+      {
+       "en": "keep 5 · pause at 195",
+       "zh": "保留 5 · 第 195 条暂停"
+      },
+      {
+       "en": "keep 5 · pause at 4995",
+       "zh": "保留 5 · 第 4995 条暂停"
+      }
+     ],
+     [
+      {
+       "en": "3",
+       "zh": "3"
+      },
+      {
+       "en": "keep 6 · pause at 194",
+       "zh": "保留 6 · 第 194 条暂停"
+      },
+      {
+       "en": "keep 6 · pause at 4994",
+       "zh": "保留 6 · 第 4994 条暂停"
+      }
+     ],
+     [
+      {
+       "en": "10",
+       "zh": "10"
+      },
+      {
+       "en": "keep 20 · pause at 180",
+       "zh": "保留 20 · 第 180 条暂停"
+      },
+      {
+       "en": "keep 20 · pause at 4980",
+       "zh": "保留 20 · 第 4980 条暂停"
+      }
+     ],
+     [
+      {
+       "en": "(before today)",
+       "zh": "（今天以前）"
+      },
+      {
+       "en": "keep 20 · pause at 180 for any family",
+       "zh": "任何家庭都保留 20 · 第 180 条暂停"
+      },
+      {
+       "en": "keep 500 · pause at 4500",
+       "zh": "保留 500 · 第 4500 条暂停"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "shots",
+   "title": {
+    "en": "What members and admins see",
+    "zh": "成员和管理员看到的界面"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/settings-chat-apps-warning-low-phone-dark-en.png",
+      "alt": {
+       "en": "Settings → Chat Apps on a phone, dark: “LINE messages are running low”",
+       "zh": "手机深色模式下的设置 → 聊天应用：“LINE 消息即将用完”"
+      },
+      "title": {
+       "en": "Settings → Chat Apps on a phone, dark: “LINE messages are running low”",
+       "zh": "手机深色模式下的设置 → 聊天应用：“LINE 消息即将用完”"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/settings-chat-apps-warning-low-desktop-light-en.png",
+      "alt": {
+       "en": "Settings → Chat Apps, 80 % reached",
+       "zh": "设置 → 聊天应用，已到 80%"
+      },
+      "title": {
+       "en": "Settings → Chat Apps, 80 % reached",
+       "zh": "设置 → 聊天应用，已到 80%"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/settings-chat-apps-warning-low-desktop-light-zh-Hans.png",
+      "alt": {
+       "en": "Settings → Chat Apps in Simplified Chinese",
+       "zh": "设置 → 聊天应用（简体中文）"
+      },
+      "title": {
+       "en": "Settings → Chat Apps in Simplified Chinese",
+       "zh": "设置 → 聊天应用（简体中文）"
+      },
+      "language": "zh",
+      "theme": "light"
+     },
+     {
+      "src": "media/settings-chat-apps-warning-used-up-desktop-light-en.png",
+      "alt": {
+       "en": "Settings → Chat Apps when the month's limit is used up",
+       "zh": "本月额度用完时的设置 → 聊天应用"
+      },
+      "title": {
+       "en": "Settings → Chat Apps when the month's limit is used up",
+       "zh": "本月额度用完时的设置 → 聊天应用"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/settings-chat-apps-warning-used-up-phone-dark-en.png",
+      "alt": {
+       "en": "Used up, phone, dark",
+       "zh": "额度用完，手机，深色"
+      },
+      "title": {
+       "en": "Used up, phone, dark",
+       "zh": "额度用完，手机，深色"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/settings-chat-apps-warning-used-up-desktop-light-zh-Hans.png",
+      "alt": {
+       "en": "Used up, Simplified Chinese",
+       "zh": "额度用完（简体中文）"
+      },
+      "title": {
+       "en": "Used up, Simplified Chinese",
+       "zh": "额度用完（简体中文）"
+      },
+      "language": "zh",
+      "theme": "light"
+     },
+     {
+      "src": "media/admin-quota-card-164-of-200-desktop-light-en.png",
+      "alt": {
+       "en": "Administration: Monthly LINE Messages at 164 of 200, 3 members, the last 6 kept",
+       "zh": "管理页：每月 LINE 消息 164/200，3 位成员，保留最后 6 条"
+      },
+      "title": {
+       "en": "Administration: Monthly LINE Messages at 164 of 200, 3 members, the last 6 kept",
+       "zh": "管理页：每月 LINE 消息 164/200，3 位成员，保留最后 6 条"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/admin-quota-card-164-of-200-phone-dark-en.png",
+      "alt": {
+       "en": "The same card on a phone, dark",
+       "zh": "同一张卡片，手机深色"
+      },
+      "title": {
+       "en": "The same card on a phone, dark",
+       "zh": "同一张卡片，手机深色"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/admin-quota-card-164-of-200-desktop-light-zh-Hans.png",
+      "alt": {
+       "en": "The same card in Simplified Chinese",
+       "zh": "同一张卡片（简体中文）"
+      },
+      "title": {
+       "en": "The same card in Simplified Chinese",
+       "zh": "同一张卡片（简体中文）"
+      },
+      "language": "zh",
+      "theme": "light"
+     }
+    ]
+   }
+  },
+  {
+   "id": "live",
+   "title": {
+    "en": "Read-only check on your dev box",
+    "zh": "在你的开发设备上只读检查"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Check",
+      "zh": "检查项"
+     },
+     {
+      "en": "Result",
+      "zh": "结果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "LINE",
+       "zh": "LINE"
+      },
+      {
+       "en": "**Connected.** 1 admin paired, 1 member linked, nobody unreachable",
+       "zh": "**已连接。**1 位管理员已配对，1 位成员已绑定，无人无法送达"
+      }
+     ],
+     [
+      {
+       "en": "LINE usage read from LINE",
+       "zh": "从 LINE 读取的用量"
+      },
+      {
+       "en": "9 of 200 this month · reserve 5 (1 member) · pause at 195 · 80 % notice at 160 · resets 2027-01-01",
+       "zh": "本月 200 条中已用 9 条 · 预留 5 条（1 位成员）· 第 195 条暂停 · 第 160 条发 80% 提醒 · 2027-01-01 重置"
+      }
+     ],
+     [
+      {
+       "en": "Telegram",
+       "zh": "Telegram"
+      },
+      {
+       "en": "**Temporary failure, 0 admins paired**, not connected within a minute. One log warning: chat service temporarily unavailable, retrying with backoff. Cause not checked (we do not read your keys). Please check the token and pair again if needed.",
+       "zh": "**暂时故障，已配对管理员 0 位**，一分钟内没有连上。日志中有一条警告：聊天服务暂时不可用，正在退避重试。原因未查（我们不读取你的密钥）。请检查令牌，必要时重新配对。"
+      }
+     ],
+     [
+      {
+       "en": "Messages sent",
+       "zh": "发送的消息"
+      },
+      {
+       "en": "None: outbox empty, no notice due (9 < 160), nothing paired, linked or requested",
+       "zh": "无：发送队列为空，未到提醒线（9 < 160），没有配对、绑定或发起请求"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "notes",
+   "title": {
+    "en": "Decisions I made",
+    "zh": "我做的决定"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "“At least 5, never more than 10 %” conflict below a limit of 50; there the 10 % cap wins. LINE's free plan is 200, so this never applies to you today.",
+      "zh": "上限低于 50 条时，“至少 5 条”和“最多 10%”会冲突，这时以 10% 封顶为准。LINE 免费方案是 200 条，所以目前对你不适用。"
+     },
+     {
+      "en": "An admin's pairing is not tied to an account, so “an admin who linked their own account” is matched by chat: if the admin's LINE chat is also a member's LINE link, that person gets one message.",
+      "zh": "管理员配对不与账户关联，所以“已绑定自己账户的管理员”按聊天来判断：管理员的 LINE 聊天同时也是某位成员的 LINE 绑定时，这个人只收到一条。"
+     },
+     {
+      "en": "The member notices are sent at once, not queued (the send queue only knows admin chats). If LINE has a short outage at that moment, that member misses this month's notice, but the Settings warning still shows. Queuing it would need a database change; I did not think it worth one.",
+      "zh": "成员提醒是直接发送的，不进发送队列（发送队列只认管理员的聊天）。如果那一刻 LINE 短暂故障，这位成员会错过本月的提醒，但设置页的提醒照常显示。要排队发送需要改数据库，我认为不值得。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Verified",
+    "zh": "验证"
+   },
+   "component": "tests",
+   "data": {
+    "note": {
+     "en": "On the merged tree 1ff06e5: `cargo test --all-targets` 559 passed (442 + 89 + 18 + 3 + 7), 0 failed. `cargo clippy --all-targets` 0 warnings. Web app: 604 tests in 65 files, lint ok, build ok. Report site 36 tests. New backend tests cover the reserve for 1, 3 and 10 members at limits 200, 5000 and 30. They also cover the pause line, the notice once a month and again next month, no double message for an admin who is also a member, unreachable members skipped, and `quota_warning` per level. The e2e scripts were not re-run; this change touches only the chat quota.",
+     "zh": "在合并后的 1ff06e5 上：`cargo test --all-targets` 559 项通过（442 + 89 + 18 + 3 + 7），0 失败。`cargo clippy --all-targets` 0 警告。网页应用：65 个文件 604 项测试，lint 通过，构建成功。报告网站 36 项测试。新后端测试覆盖上限为 200、5000、30 时 1、3、10 位成员的预留。还覆盖暂停线、每月一次且下月再发的提醒、同时是成员的管理员不会收到两条、跳过无法送达的成员，以及各级别的 `quota_warning`。e2e 脚本没有重跑，这次只改了聊天额度。"
+    }
+   }
+  },
+  {
+   "id": "wiki",
+   "title": {
+    "en": "Wiki",
+    "zh": "Wiki"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Published: “GitHub wiki published (026d01d, from 1ff06e5)”. Page Setup-LINE, section “The monthly allowance runs out”; the Setup page on this site says the same.",
+      "zh": "已发布：“GitHub wiki published (026d01d, from 1ff06e5)”。页面 Setup-LINE 的“每月额度用完”一节；本站设置页内容一致。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-028",
+     "A-024",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**You:** push `main` and `v0.5.0` (this new work comes after the tag and is not in v0.5.0). Check the Telegram token, then do the hands-on checklist A-028 when it suits you (about 10 minutes, about 7 LINE messages). Answer Q-R068-manager-1.",
+      "zh": "**你：**推送 `main` 和 `v0.5.0`（这次的新工作在标签之后，不在 v0.5.0 里）。检查 Telegram 令牌，然后在方便时完成实际操作清单 A-028（约 10 分钟，约 7 条 LINE 消息）。回答 Q-R068-manager-1。"
+     },
+     {
+      "en": "**Team:** idle until your answers; nothing else is actionable without you.",
+      "zh": "**团队：**等待你的回答；没有你的回复就没有其他可做的工作。"
+     }
+    ]
+   }
+  }
+ ]
+}
