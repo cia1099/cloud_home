@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-24T17:10:00Z (UTC)._
+_Last updated: 2026-12-25T08:45:00Z (UTC)._
 
 ## Overall
-**RELEASE: v0.5.0-rc.1 release run 51091149756 FAILED** — job `build (aarch64-apple-darwin, macos-latest)`: "The job was not acquired by Runner of type hosted even after multiple attempts"; Linux builds passed, publish skipped, no GitHub Release. Recovery for the owner: re-run failed jobs (A-027).
+**RELEASE: stable v0.5.0 tagged LOCALLY on f5eb8aa (not pushed; owner: `git push origin main`, then `git push origin v0.5.0`).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
+2026-12-25 (session 60): owner issues #152-#160 processed and closed: R-113, R-114 done; A-026 approved → v0.5.0 tagged (code = rc.1 + Setup guides; cargo 553, clippy 0, ui 594, self-test ok 0.5.0); A-027 denied; A-025 approved (live checks with the owner's keys via run_dev.sh only) → R-068 doing; Q-R068-designer-1/2 change the LINE reserve (2/member, 5..10 %) and the 80 % notice (to members); Q-4/Q-5 as built. New Q-R068-manager-1 (which checks the owner did). Stray local tag `origin` (f8dad74, not ours) reported to the owner. Backend + frontend quota work delegated in parallel. main = f5eb8aa.
 2026-12-25 (session 59): no open owner issues; release run 51091149756 still failed (A-027); wiki already up to date. Owner task: **Google Drive + Google Photos migration proposal published** (report 2026-12-25-0050-google-migration-proposal). Cloud Home facts in plan/proposals/google-migration.md re-checked against agent/manager (no upload-code commits since 5510c84): 9 of 11 hold, 2 corrected (no-EXIF photos land on the upload day, not the export day; a drop onto Photos keeps subfolders). 6 owner questions filed as Q-R120-manager-1..3 and Q-R121-manager-1..3; R-120 (migration-safe folder upload) and R-121 (Google Photos Takeout import) are reserved proposed numbers, NOT in SPEC.md. cargo 553 (0 failed), clippy 0, manager-site 36. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
 2026-12-25 (session 58): no open owner issues; release run 51091149756 still failed (A-027). **Owner news: LINE admin pairing works for real** (2026-12-24, source run on the owner's Mac; Telegram token still revoked, Telegram untested); recorded on A-025/R-068 (still to test: member link, approvals in both chats, reset link, unlink, quota card). The owner's four setup problems fixed on the LINE page (pairing body also on Telegram): pairing needs `{"app":…}` + `:8080`, DNS check at Google DNS + parent-DNS CNAME fix, workers.dev note, webhook-not-delivering troubleshooting (4c93758); tester read-through found 8 more (page overflow, stale status, plain-words DNS, order, details), fixed (e240a63). New guard `tests/setup_guides_http.rs` sends all 17 wiki API curls to the real binary (ca4b982). cargo 553 (one known api_http flake on first run), clippy 0, manager-site 36. Wiki published e6fed84. Report 2026-12-25-0035-line-setup-experience. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
 2026-12-24 (session 57): no open owner issues; release run 51091149756 still failed (A-027). Owner request: LINE Setup page + wiki: database_id is not a secret (find it with `bunx wrangler d1 list` or dashboard D1), type only the secret name (6e4e4bd); tester read-through 6/6 pass, 2 wording nits + wrangler.toml comment fixed (5841d7b). manager-site 35/35. Wiki published a39cb80. Report 2026-12-24-2217-line-id-secret-hints. Last tag v0.5.0-rc.1; 11 commits since (docs/plan), 0 requirements changed → no rc. Waiting on A-027, A-025, A-026, A-024, A-014.
@@ -99,49 +100,49 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-24T17:10:00Z",
+  "updated": "2026-12-25T08:45:00Z",
   "chip": {
-    "tone": "warn",
+    "tone": "ok",
     "text": {
-      "en": "Google migration plan: 6 questions for you · release v0.5.0-rc.1 re-run still needed (A-027)",
-      "zh": "Google 迁移方案：6 个问题等你回答 · v0.5.0-rc.1 发布仍需重新运行（A-027）"
+      "en": "Stable v0.5.0 tagged locally: push main, then the tag · LINE quota answers being built",
+      "zh": "稳定版 v0.5.0 已本地打标签：先推送 main，再推送标签 · LINE 额度回答实现中"
     }
   },
   "headline": {
-    "en": "Release v0.5.0-rc.1 is still not published: run 51091149756 failed in job build (aarch64-apple-darwin, macos-latest), “The job was not acquired by Runner of type hosted even after multiple attempts”. Re-run the failed jobs on GitHub (A-027). New: a plan for moving your Google Drive and Google Photos into Cloud Home, with a how-to you can follow today and 6 questions on the Decisions page (Q-R120-manager-1..3, Q-R121-manager-1..3).",
-    "zh": "v0.5.0-rc.1 仍未发布：运行 51091149756 在任务 build (aarch64-apple-darwin, macos-latest) 失败，“The job was not acquired by Runner of type hosted even after multiple attempts”。请在 GitHub 上重新运行失败的任务（A-027）。新内容：把 Google 云端硬盘和 Google 相册搬进 Cloud Home 的方案，含现在就能照做的指南，以及“决定”页上的 6 个问题（Q-R120-manager-1..3、Q-R121-manager-1..3）。"
+    "en": "Stable v0.5.0 is tagged locally on f5eb8aa, the build you tested (A-026); v0.5.0-rc.1 is skipped (A-027). To publish: `git push origin main`, then `git push origin v0.5.0`. R-113 and R-114 are done. Your LINE answers are being built: a reserve sized by family, and the 80 % notice now goes to every LINE member.",
+    "zh": "稳定版 v0.5.0 已在你测试过的构建 f5eb8aa 上本地打标签（A-026）；v0.5.0-rc.1 跳过（A-027）。发布：先 `git push origin main`，再 `git push origin v0.5.0`。R-113、R-114 已完成。你对 LINE 的回答正在实现：按家庭人数计算的预留，以及发给每位 LINE 成员的 80% 提醒。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0-rc.1 (2026-12-22, pushed by you; release run failed, no GitHub Release yet) on 5417c3b; since then 23 commits (docs, a test, plan, reports) and 0 requirements changed status. Counted from SPEC.md: 85 requirements, 74 done, 3 in review, 2 doing, 2 todo, 3 blocked, 1 dropped. Proposed, not in SPEC yet: R-120 (migration-safe folder upload), R-121 (Google Photos Takeout import). Wiki: up to date (e6fed84). Open for you: Q-R120-manager-1..3 and Q-R121-manager-1..3 (Google migration), A-027 (re-run release), A-025 (rest of the LINE test), A-026, A-024, Q-R068-designer-1/2/4/5, A-014.",
-    "zh": "最新标签：v0.5.0-rc.1（2026-12-22，你已推送；发布运行失败，尚无 GitHub Release），位于 5417c3b；此后 23 个提交（文档、一项测试、计划、报告），0 项需求改变状态。按 SPEC.md 统计：85 项需求，74 项完成，3 项待验收，2 项进行中，2 项待办，3 项阻塞，1 项取消。拟议、尚未写入 SPEC：R-120（适合迁移的文件夹上传）、R-121（Google 相册 Takeout 导入）。Wiki：已是最新（e6fed84）。等你处理：Q-R120-manager-1..3 与 Q-R121-manager-1..3（Google 迁移）、A-027（重新运行发布）、A-025（LINE 测试其余部分）、A-026、A-024、Q-R068-designer-1/2/4/5、A-014。"
+    "en": "Last tag: v0.5.0 (2026-12-25, local, not pushed) on f5eb8aa; 0 commits of code since. Counted from SPEC.md: 85 requirements, 76 done, 1 in review (R-119), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: up to date. Open for you: Q-R068-manager-1 (which LINE checks you tried), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
+    "zh": "最新标签：v0.5.0（2026-12-25，本地，未推送），位于 f5eb8aa；此后无代码提交。按 SPEC.md 统计：85 项需求，76 项完成，1 项待验收（R-119），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：已是最新。等你处理：Q-R068-manager-1（你试过哪些 LINE 检查）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Published the Google migration proposal · waiting for your answers, A-027, A-025",
-        "zh": "已发布 Google 迁移方案 · 等待你的回答、A-027、A-025"
+        "en": "Tagged v0.5.0 · verifying the LINE quota change",
+        "zh": "已打 v0.5.0 标签 · 正在验证 LINE 额度改动"
       },
-      "at": "2026-12-24T17:10:00Z"
+      "at": "2026-12-25T08:45:00Z"
     },
     "backend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · multi-app chat core merged",
-        "zh": "空闲 · 多应用聊天核心已合并"
+        "en": "R-068: LINE reserve by family and 80 % member notice",
+        "zh": "R-068：按家庭计算的 LINE 预留与 80% 成员提醒"
       },
-      "at": "2026-12-22T18:30:00Z"
+      "at": "2026-12-25T08:30:00Z"
     },
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · LINE/Telegram Setup fixes from the owner's run merged",
-        "zh": "空闲 · 按你的实测修正的 LINE/Telegram 设置页已合并"
+        "en": "R-068 quota card, Settings warning, Setup page and wiki built; waiting for merge",
+        "zh": "R-068 用量卡、设置提醒、设置页和 wiki 已完成；等待合并"
       },
-      "at": "2026-12-24T16:30:00Z"
+      "at": "2026-12-25T08:40:00Z"
     },
     "designer": {
       "working": false,
@@ -166,10 +167,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Release",
         "zh": "发布"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "v0.5.0-rc.1 run 51091149756 failed (macOS runner not acquired); no GitHub Release; re-run needed (A-027)",
-        "zh": "v0.5.0-rc.1 运行 51091149756 失败（未获得 macOS 运行器）；无 GitHub Release；需重新运行（A-027）"
+        "en": "v0.5.0 tagged locally on f5eb8aa (A-026); not pushed yet; rc.1 skipped (A-027)",
+        "zh": "v0.5.0 已在 f5eb8aa 本地打标签（A-026）；尚未推送；rc.1 跳过（A-027）"
       }
     },
     {
@@ -190,8 +191,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "594 passed in 65 files, lint and build ok, 2026-12-22",
-        "zh": "65 个文件 594 项通过，lint 与构建成功，2026-12-22"
+        "en": "594 passed in 65 files, lint and build ok, 2026-12-25 (v0.5.0)",
+        "zh": "65 个文件 594 项通过，lint 与构建成功，2026-12-25（v0.5.0）"
       }
     },
     {
@@ -223,8 +224,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published e6fed84; publish script: already up to date (2026-12-25)",
-        "zh": "已发布 e6fed84；发布脚本：已是最新（2026-12-25）"
+        "en": "Publish script: already up to date (2026-12-25)",
+        "zh": "发布脚本：已是最新（2026-12-25）"
       }
     }
   ]

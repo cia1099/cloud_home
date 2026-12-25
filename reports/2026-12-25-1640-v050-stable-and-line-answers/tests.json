@@ -1,0 +1,16 @@
+{
+ "suites": [
+  {
+   "name": "cargo test --all-targets (v0.5.0)",
+   "passed": 553,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "web app (vitest)",
+   "passed": 594,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}

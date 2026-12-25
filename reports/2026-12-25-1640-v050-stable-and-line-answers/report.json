@@ -1,0 +1,328 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Stable v0.5.0 tagged on the build you tested; your four LINE answers are being built",
+  "zh": "稳定版 v0.5.0 已在你测试过的构建上打好标签；你对 LINE 的四个回答正在实现"
+ },
+ "summary": {
+  "en": "You answered nine items today and all nine are recorded and closed. R-113 (download several files one by one) and R-114 (Google Maps blank on first open) are accepted and now done. You approved stable v0.5.0 (A-026) and chose to skip v0.5.0-rc.1 (A-027 denied). So I added one release commit on top of the tree you ran on 2026-12-25. It is f5eb8aa: version 0.5.0 and a CHANGELOG section that explains rc.1 was never published. I tagged `v0.5.0` on it, **locally only, not pushed**. The application code is the same as rc.1. Since rc.1 only the Setup guides and one new test changed. On that commit: 553 backend tests, 0 clippy warnings, 594 web-app tests, build ok, self-test ok. `main` now points at it. To publish, run `git push origin main`, then `git push origin v0.5.0`. You also approved the real LINE + Telegram test (A-025), with your keys usable only through run_dev.sh on the dev Mac. R-068 is unblocked and back to doing. Two of your four LINE answers change what the box does. First, the reserve is now sized by family: 2 messages per LINE member, at least 5, at most 10 % of the limit. Second, the 80 % notice now goes to every LINE member instead of the admins, and Settings shows the same warning. The backend and web-app engineers are building both now. The other two answers (follow-up in LINE, pause per app) are already how it works.",
+  "zh": "今天你回答了九项，九项都已记录并关闭。R-113（多个文件逐个下载）和 R-114（Google 地图首次打开空白）已验收，现为完成。你批准了稳定版 v0.5.0（A-026），并决定跳过 v0.5.0-rc.1（A-027 拒绝）。所以我在你 2026-12-25 运行的代码之上加了一个发布提交 f5eb8aa：版本号改为 0.5.0，CHANGELOG 新小节说明 rc.1 从未发布。我在这个提交上打了 `v0.5.0` 标签，**仅在本地，未推送**。应用代码与 rc.1 相同，此后只改了设置指南并新增一项测试。在这个提交上：后端测试 553 项、clippy 0 警告、网页应用测试 594 项，构建成功，自检成功。`main` 已指向它。发布时请先运行 `git push origin main`，再运行 `git push origin v0.5.0`。你还批准了 LINE + Telegram 的真实测试（A-025），密钥只能在开发用的 Mac 上通过 run_dev.sh 使用。R-068 解除阻塞，回到进行中。你对 LINE 的四个回答里有两个会改变设备的行为。第一，预留条数改为按家庭人数计算：每位 LINE 成员 2 条，至少 5 条，最多为上限的 10%。第二，80% 提醒改为发给每位 LINE 成员而不是管理员，设置页也会显示同样的提醒。后端和网页工程师正在实现这两项。另外两个回答（在 LINE 里发跟进消息、按应用暂停）就是现在的做法。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "v0.5.0 tagged locally (push it) · R-113, R-114 done · LINE quota answers in progress",
+   "zh": "v0.5.0 已本地打标签（待你推送）· R-113、R-114 完成 · LINE 额度回答实现中"
+  }
+ },
+ "sections": [
+  {
+   "id": "release",
+   "title": {
+    "en": "Release",
+    "zh": "发布"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "v0.5.0 tagged locally on f5eb8aa, not pushed",
+       "zh": "v0.5.0 已在 f5eb8aa 本地打标签，未推送"
+      },
+      "text": {
+       "en": "Approved by you (A-026, issue #154). v0.5.0-rc.1 is skipped (A-027, issue #155) and its failed run 51091149756 will not be re-run. After you push the tag, I check the release run, and then `gh release view v0.5.0` for all three packages (R-116).",
+       "zh": "由你批准（A-026，issue #154）。v0.5.0-rc.1 跳过（A-027，issue #155），失败的运行 51091149756 不再重新运行。你推送标签后，我检查发布运行，并用 `gh release view v0.5.0` 确认三个安装包齐全（R-116）。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Breaking for a box on 0.4.0",
+       "zh": "对运行 0.4.0 的设备有破坏性变更"
+      },
+      "text": {
+       "en": "After the update, rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER` in the box's `.env`. The Telegram Setup page has the command.",
+       "zh": "更新后在设备的 `.env` 里把 `CHAT_BOT_TOKEN` 改名为 `CHAT_TELEGRAM_BOT_TOKEN`，并删除 `CHAT_PROVIDER`。Telegram 设置页有现成命令。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "push",
+   "title": {
+    "en": "To publish (you)",
+    "zh": "发布步骤（由你执行）"
+   },
+   "component": "copybox",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "1. main",
+       "zh": "1. main"
+      },
+      "text": "git push origin main"
+     },
+     {
+      "label": {
+       "en": "2. tag",
+       "zh": "2. 标签"
+      },
+      "text": "git push origin v0.5.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "This round",
+    "zh": "本轮"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Your issues processed",
+       "zh": "已处理的 issue"
+      },
+      "value": 9,
+      "of": 9,
+      "sub": {
+       "en": "#152–#160, all closed",
+       "zh": "#152–#160，全部关闭"
+      }
+     },
+     {
+      "label": {
+       "en": "Requirements done",
+       "zh": "完成的需求"
+      },
+      "value": 2,
+      "sub": {
+       "en": "R-113, R-114",
+       "zh": "R-113、R-114"
+      }
+     },
+     {
+      "label": {
+       "en": "Backend tests on v0.5.0",
+       "zh": "v0.5.0 上的后端测试"
+      },
+      "value": 553,
+      "sub": {
+       "en": "0 failed, clippy 0",
+       "zh": "0 失败，clippy 0"
+      }
+     },
+     {
+      "label": {
+       "en": "Web-app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 594,
+      "sub": {
+       "en": "65 files, build ok",
+       "zh": "65 个文件，构建成功"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "answers",
+   "title": {
+    "en": "Your LINE answers and what changes",
+    "zh": "你对 LINE 的回答与改动"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Question",
+      "zh": "问题"
+     },
+     {
+      "en": "Your answer",
+      "zh": "你的回答"
+     },
+     {
+      "en": "Effect",
+      "zh": "效果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Q-R068-designer-1 reserve",
+       "zh": "Q-R068-designer-1 预留"
+      },
+      {
+       "en": "2 per LINE member, at least 5, at most 10 % of the limit; a bigger plan does not grow it",
+       "zh": "每位 LINE 成员 2 条，至少 5 条，最多为上限的 10%；更大的套餐不会增加预留"
+      },
+      {
+       "en": "**Changed, building now.** With 3 members on the free 200: pause at 194 (was 180). With 10 members: pause at 180. Under 50 messages the 10 % cap wins (my reading of “at least 5, at most 10 %”).",
+       "zh": "**有改动，正在实现。**免费 200 条、3 位成员时：在第 194 条暂停（原为 180）。10 位成员时：在第 180 条暂停。上限低于 50 条时以 10% 封顶为准（这是我对“至少 5 条、最多 10%”的理解）。"
+      }
+     ],
+     [
+      {
+       "en": "Q-R068-designer-2 80 % notice",
+       "zh": "Q-R068-designer-2 80% 提醒"
+      },
+      {
+       "en": "Every LINE member once a month, not switchable; no separate admin message",
+       "zh": "每位 LINE 成员每月一次，不能关闭；管理员不另发"
+      },
+      {
+       "en": "**Changed, building now.** An admin who is also a linked member gets one message, not two. Settings → Chat Apps shows the warning while it applies.",
+       "zh": "**有改动，正在实现。**同时是已绑定成员的管理员只收到一条，不会收到两条。提醒有效期间，设置 → 聊天应用会显示同样的提醒。"
+      }
+     ],
+     [
+      {
+       "en": "Q-R068-designer-4 LINE follow-up",
+       "zh": "Q-R068-designer-4 LINE 跟进消息"
+      },
+      {
+       "en": "Option 1, short follow-up",
+       "zh": "选项 1，简短跟进消息"
+      },
+      {
+       "en": "Already built this way",
+       "zh": "已按此实现"
+      }
+     ],
+     [
+      {
+       "en": "Q-R068-designer-5 pause per app",
+       "zh": "Q-R068-designer-5 按应用暂停"
+      },
+      {
+       "en": "Option 1, Telegram keeps sending",
+       "zh": "选项 1，Telegram 照常发送"
+      },
+      {
+       "en": "Already built this way",
+       "zh": "已按此实现"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "line",
+   "title": {
+    "en": "LINE real test (A-025)",
+    "zh": "LINE 真实测试（A-025)"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Your keys are used only through run_dev.sh on the dev Mac: never printed, copied, committed or shown here. LINE pushes are kept few.",
+      "zh": "你的密钥只在开发用的 Mac 上通过 run_dev.sh 使用：不打印、不复制、不提交，也不在这里显示。LINE 推送尽量少用。"
+     },
+     {
+      "en": "Your approval note still had the template text for the list of checks you tried. New question Q-R068-manager-1 asks which ones you did, so I only ask you for the rest.",
+      "zh": "你的批准备注里，“已试过的检查”一项还是模板文字。新问题 Q-R068-manager-1 问你做了哪些，这样我只请你做剩下的。"
+     },
+     {
+      "en": "Once the quota change is merged, the Decisions page gets the list of checks that need your taps or codes, with a time.",
+      "zh": "额度改动合并后，“决定”页会列出需要你点按或读验证码的检查项，并写明时间。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Verified on f5eb8aa",
+    "zh": "在 f5eb8aa 上验证"
+   },
+   "component": "tests",
+   "data": {
+    "note": {
+     "en": "`cargo test --all-targets` 553 passed, 0 failed (first run). `cargo clippy --all-targets` 0 warnings. Web app: 594 tests in 65 files, lint ok (2 older warnings in Gallery.tsx), build ok. `cloud_home --self-test`: `ok 0.5.0`. The e2e scripts (update 100, install 460, drive setup 126, browser 386) last ran on rc.1. No application code changed since then, so they were not re-run.",
+     "zh": "`cargo test --all-targets` 553 项通过，0 失败（首次运行）。`cargo clippy --all-targets` 0 警告。网页应用：65 个文件 594 项测试，lint 通过（Gallery.tsx 有 2 条旧警告），构建成功。`cloud_home --self-test`：`ok 0.5.0`。e2e 脚本（更新 100、安装 460、硬盘设置 126、浏览器 386）上次在 rc.1 上运行。此后应用代码没有改动，所以没有重跑。"
+    }
+   }
+  },
+  {
+   "id": "note",
+   "title": {
+    "en": "Something to tidy",
+    "zh": "一处需要清理"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Your local repository has a tag literally named `origin` (on f8dad74, 2026-12-22). I did not create it and left it alone. If it was a slip, `git tag -d origin` removes it.",
+      "zh": "你的本地仓库里有一个名字就叫 `origin` 的标签（在 f8dad74 上，2026-12-22）。不是我建的，我没有动它。如果是误操作，可用 `git tag -d origin` 删除。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "wiki",
+   "title": {
+    "en": "Wiki",
+    "zh": "Wiki"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "No wiki change this round. Publish script: “GitHub wiki already up to date”.",
+      "zh": "本轮 wiki 无改动。发布脚本：“GitHub wiki already up to date”。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-024",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**You:** push `main` and `v0.5.0`. Answer Q-R068-manager-1.",
+      "zh": "**你：**推送 `main` 和 `v0.5.0`。回答 Q-R068-manager-1。"
+     },
+     {
+      "en": "**Team:** merge the LINE reserve and member-notice change after verifying it, update the LINE Setup page and wiki, then prepare the live checks with you.",
+      "zh": "**团队：**验证并合并 LINE 预留和成员提醒的改动，更新 LINE 设置页和 wiki，然后和你一起准备实测。"
+     }
+    ]
+   }
+  }
+ ]
+}
