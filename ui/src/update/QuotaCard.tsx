@@ -59,7 +59,7 @@ export function QuotaCard({ quota, onCheck, checking }: { quota: ChatQuota; onCh
               <Icon name="alert" size={18} />
               <span className="grow">
                 <b>{t('ad.q_warn_t')}</b>
-                <span>{reserved ? t('ad.q_reserve_x', { n: used, m: limit }) : t('ad.q_warn_x', { n: used, m: limit, r: quota.reserve_at ?? limit })}</span>
+                <span>{reserved ? t('ad.q_reserve_x', { n: used, m: limit, k: quota.reserve ?? 0 }) : t('ad.q_warn_x', { n: used, m: limit, r: quota.reserve_at ?? limit, k: quota.reserve ?? 0 })}</span>
               </span>
             </p>
           )}
@@ -80,7 +80,7 @@ export function QuotaCard({ quota, onCheck, checking }: { quota: ChatQuota; onCh
             </summary>
             <ul>
               <li>{t('ad.q_b0', { n: quota.warn_at ?? limit })}</li>
-              <li>{t('ad.q_b1', { r: quota.reserve_at ?? limit })}</li>
+              <li>{t('ad.q_b1', { r: quota.reserve_at ?? limit, k: quota.reserve ?? 0 })}</li>
               <li>{t('ad.q_b2', { m: limit, date: resets })}</li>
               <li>{t('ad.q_b3')}</li>
             </ul>

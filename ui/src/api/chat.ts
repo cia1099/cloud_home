@@ -10,6 +10,12 @@ export type ChatAppState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_fa
 /** LINE connect progress: friend added, code not yet received (`awaiting_code`; Telegram starts here), or this LINE account belongs to another account (`chat_in_use`). */
 export type ChatStage = 'awaiting_friend' | 'awaiting_code' | 'chat_in_use'
 
+/** The LINE allowance warning one member sees while it applies: `low` (80%), `reserve_only` (only the reserve is left), `used_up`. `resets_at` is `YYYY-MM-DD`. */
+export interface ChatQuotaWarning {
+  level: 'low' | 'reserve_only' | 'used_up'
+  resets_at: string
+}
+
 /** One app as the signed-in person sees it. */
 export interface ChatAppStatus {
   app: ChatApp
@@ -27,6 +33,8 @@ export interface ChatAppStatus {
   agent_name: string | null
   state: ChatAppState
   stage: ChatStage | null
+  /** LINE only; null for Telegram and while the allowance is fine. */
+  quota_warning: ChatQuotaWarning | null
 }
 
 export interface ChatOverview {

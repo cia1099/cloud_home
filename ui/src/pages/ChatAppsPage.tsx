@@ -10,7 +10,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { StateView } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import type { MessageKey } from '../i18n/messages/en'
-import { formatDateOnly, joinSentences } from '../i18n/locale'
+import { formatDateOnly, formatDay, joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
 import { ApproveSwitch } from '../settings/ApproveSwitch'
@@ -111,6 +111,12 @@ export function ChatAppsPage() {
   )
 }
 
+const WARNING_KEYS = {
+  low: { title: 'ap.qw_low_t', text: 'ap.qw_low_x' },
+  reserve_only: { title: 'ap.qw_only_t', text: 'ap.qw_only_x' },
+  used_up: { title: 'ap.qw_out_t', text: 'ap.qw_out_x' },
+} as const satisfies Record<string, { title: MessageKey; text: MessageKey }>
+
 /** One chat app: its tile, name, state chip, what is known about the link, and the one action (Connect or Unlink). */
 function AppCard({ status, online, onUnlink }: { status: ChatAppStatus; online: boolean; onUnlink: () => void }) {
   const { t, locale } = useI18n()
@@ -141,6 +147,8 @@ function AppCard({ status, online, onUnlink }: { status: ChatAppStatus; online: 
       : unreachable
         ? t(line ? 'ap.unr_x.line' : 'ap.unr_x.tg')
         : null
+
+  const warning = status.enabled && status.linked ? status.quota_warning : null
 
   const verb = !(status.linked || status.enabled) ? null : status.linked ? (
     <button type="button" className="btn dng-tint" disabled={!online} aria-label={`${t('ap.unlink')}: ${name}`} onClick={onUnlink}>
@@ -178,6 +186,14 @@ function AppCard({ status, online, onUnlink }: { status: ChatAppStatus; online: 
         </div>
       </div>
       {note && <p className="chat-app-note hint">{note}</p>}
+      {warning && (
+        <p className="callout warn chat-app-quota" role="status">
+          <Icon name="alert" size={18} />
+          <span>
+            <b>{t(WARNING_KEYS[warning.level].title)}</b> {t(WARNING_KEYS[warning.level].text, { date: formatDay(locale, warning.resets_at) })}
+          </span>
+        </p>
+      )}
     </section>
   )
 }

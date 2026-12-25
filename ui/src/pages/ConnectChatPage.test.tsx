@@ -19,6 +19,7 @@ const status = (app: ChatApp, over: Partial<ChatAppStatus> = {}): ChatAppStatus 
   agent_name: null,
   state: 'ok',
   stage: app === 'line' ? 'awaiting_friend' : 'awaiting_code',
+  quota_warning: null,
   ...over,
 })
 const overview = (...apps: ChatAppStatus[]) => ({ all_unreachable: false, apps })
