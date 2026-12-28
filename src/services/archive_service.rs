@@ -131,7 +131,15 @@ async fn write_zip<W: AsyncWrite + Unpin>(
     writer: W,
     entries: Vec<DownloadEntry>,
 ) -> anyhow::Result<()> {
+    let mut sizes = Vec::with_capacity(entries.len());
+    for entry in &entries {
+        let size = tokio::fs::metadata(&entry.physical_path).await?.len();
+        sizes.push((size, entry.zip_path.len()));
+    }
     let mut zip = ZipFileWriter::with_tokio(writer);
+    if fits_classic_zip(&sizes) {
+        zip = zip.force_no_zip64();
+    }
 
     for entry in entries {
         let compression = if is_precompressed(&entry.zip_path) {
@@ -151,6 +159,19 @@ async fn write_zip<W: AsyncWrite + Unpin>(
 
     zip.close().await?;
     Ok(())
+}
+
+/// 能否写成不带 zip64 的 ZIP（`files` 是各文件的 (字节数, 路径长度)）。
+///
+/// 能就不用 zip64：`async_zip` 流式写 zip64 条目时，数据描述符里只有 32 位占位值，
+/// macOS 的解压引擎（`ditto`）读不了。超过经典格式的上限时只能用 zip64（`unzip`、`bsdtar` 能解）。
+fn fits_classic_zip(files: &[(u64, usize)]) -> bool {
+    // 每个条目的头部与目录开销，加上不可压缩数据经 Deflate 后的膨胀，都按宽松的上界算。
+    let worst: u64 = files
+        .iter()
+        .map(|&(size, name_len)| size + size / 1000 + 4 * name_len as u64 + 256)
+        .sum();
+    files.len() < usize::from(u16::MAX) && worst < u64::from(u32::MAX)
 }
 
 /// tar.gz 打包：`tar`/`flate2` 均为同步 API，整体放入 `spawn_blocking`，
@@ -209,6 +230,15 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     use super::*;
+
+    #[test]
+    fn zip64_only_when_the_classic_format_cannot_hold_it() {
+        const GIB: u64 = 1 << 30;
+        assert!(fits_classic_zip(&[(3 * GIB, 20), (900 << 20, 20)]));
+        assert!(!fits_classic_zip(&[(5 * GIB, 20)]));
+        assert!(!fits_classic_zip(&[(2 * GIB, 20), (2 * GIB, 20)]));
+        assert!(!fits_classic_zip(&vec![(1, 8); 65_535]));
+    }
 
     #[tokio::test]
     async fn stall_guard_aborts_only_when_the_reader_stops() {
