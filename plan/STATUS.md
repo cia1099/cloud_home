@@ -32,7 +32,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-123 · backend, web app and dot-name fix merged (cargo 566, clippy 0, ui 630, site 36; my own probe: 138 outside requests all 404) · tester in the main checkout · state: delegated · next: fix findings, full e2e, review, report, rc
+- R-123 · tester done (eb5e8c5, e90b295): e2e_ui 418/418, update 100, install 460, drive 126; no way out of the folder; upgrade ok · Bug 1 (multi-item download from Shared with You saves an error file) → frontend-engineer, branch agent/R-123-multi-download, worktree (Agent isolation), state: delegated · next: verify, merge, rerun e2e_ui, review, report, rc
+- R-123 known limit, accepted by the manager: when 3+ visitors press Download All in the same instant while the box is busy, the refused one gets a failed download / download.json instead of the notice (a hidden-frame fix cannot be tested on a real iPhone). Empty subfolders are not in the ZIP.
+- Also left by the tester (deletion refused): /tmp/r123mut.zBerPo
 - Temp files left by the backend's large-ZIP test (deletion refused; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
