@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **LINE message reserve and the 80 percent notice (R-068, owner answers to Q-R068-designer-1 / 2).** The reserve is now sized by the family: 2 messages per member linked on LINE, at least 5, at most 10 percent of the monthly limit LINE reports (`min(max(2n, 5), limit / 10)`). Reminders and new-sign-in alerts on LINE pause when `used >= limit - reserve`; approval requests and reset links always get the last messages, and a bigger plan does not grow the reserve. The old 90 percent rule is gone. `GET /admin/chat` `quota.reserve_at` is now `limit - reserve` and `quota` gains `reserve` (the number kept). The 80 percent notice (once a month) now goes to every member linked on LINE instead of to the administrators, names the reset date and cannot be turned off; a paired administrator gets it only when their chat is not already a member's LINE chat. `GET /me/chat` gains `quota_warning` on the LINE entry (`null`, or `{level: low | reserve_only | used_up, resets_at}`). The `chat.quota warned` audit event now carries `members=` next to `admins=`.
 
 ### Fixed
+- A file or folder can no longer be named `.` or `..`, and an older one is written as `_` inside ZIP and tar.gz downloads.
 - ZIP downloads could not be extracted by macOS `ditto` (only the first files came out).
 - A ZIP or tar.gz download that failed midway (a file missing on disk, an I/O error) looked complete; the browser now reports a failed download.
 

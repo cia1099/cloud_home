@@ -416,7 +416,17 @@ async fn write_synced(path: &Path, content: &[u8]) -> std::io::Result<()> {
     f.sync_all().await
 }
 
-/// 名称合法性校验（非空、无路径分隔符）。
+/// `.` 与 `..` 在路径里指当前 / 上级目录，不能当名称，也不能进归档路径。
+fn is_dot_name(name: &str) -> bool {
+    matches!(name.trim(), "." | "..")
+}
+
+/// 归档路径里的一段：旧数据里叫 `.` / `..` 的项目写成 `_`。
+fn archive_segment(name: &str) -> &str {
+    if is_dot_name(name) { "_" } else { name }
+}
+
+/// 名称合法性校验（非空、不是 `.` / `..`、无路径分隔符）。
 pub fn validate_name(name: &str) -> AppResult<()> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
@@ -425,7 +435,7 @@ pub fn validate_name(name: &str) -> AppResult<()> {
     if trimmed.len() > 255 {
         return Err(AppError::BadRequest("名称过长".into()));
     }
-    if trimmed.contains('/') || trimmed.contains('\\') || trimmed.contains('\0') {
+    if is_dot_name(trimmed) || trimmed.contains(['/', '\\', '\0']) {
         return Err(AppError::BadRequest("名称含有非法字符".into()));
     }
     Ok(())
@@ -478,6 +488,8 @@ pub async fn collect_download_entries(
     }
 
     while let Some((node, prefix)) = stack.pop() {
+        // 归档路径只在这里拼。
+        let path = format!("{prefix}{}", archive_segment(&node.name));
         if node.is_folder() {
             let children = sqlx::query_as::<_, FileEntry>(
                 "SELECT * FROM files WHERE owner_id = ? AND parent_id = ? AND is_deleted = 0 \
@@ -487,7 +499,7 @@ pub async fn collect_download_entries(
             .bind(&node.id)
             .fetch_all(db)
             .await?;
-            let child_prefix = format!("{prefix}{}/", node.name);
+            let child_prefix = format!("{path}/");
             for child in children {
                 stack.push((child, child_prefix.clone()));
             }
@@ -496,7 +508,7 @@ pub async fn collect_download_entries(
                 continue;
             }
             entries.push(DownloadEntry {
-                zip_path: format!("{prefix}{}", node.name),
+                zip_path: path,
                 physical_path: path_resolver::file_path(data_root, owner_id, &node.id),
             });
         }

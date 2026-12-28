@@ -7138,3 +7138,47 @@ fn archive_that_fails_midway_does_not_look_complete() {
         assert!(!raw.ends_with(b"0\r\n\r\n"), "{}", raw.len());
     }
 }
+
+#[test]
+fn dot_names_are_refused_and_never_reach_an_archive_path() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "Trip");
+    let sub = srv.folder(&alice, Some(&folder), "Day1");
+    let file = srv.upload(&alice, Some(&sub), "a.txt", b"alpha");
+    for name in [".", "..", " .. "] {
+        assert_eq!(
+            srv.upload_raw(&alice, None, name, b"x").status,
+            400,
+            "upload {name:?}"
+        );
+        for (method, path, body) in [
+            ("POST", "/folders".to_string(), json!({"name": name})),
+            ("PATCH", format!("/files/{file}"), json!({"name": name})),
+            ("PATCH", format!("/files/{sub}"), json!({"name": name})),
+        ] {
+            let r = srv.call(Some(&alice), method, &path, Some(&body));
+            assert_eq!(r.status, 400, "{method} {path} {name:?}: {}", r.body);
+        }
+    }
+
+    // 旧数据里可能已经有这样的名称。
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let pool = srv.db().await;
+        for (id, name) in [(&sub, ".."), (&file, ".")] {
+            sqlx::query("UPDATE files SET name = ? WHERE id = ?")
+                .bind(name)
+                .bind(id)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+    });
+    let zip = srv.call(
+        Some(&alice),
+        "POST",
+        "/files/download",
+        Some(&json!({"ids": [folder]})),
+    );
+    assert_eq!(zip.status, 200);
+    assert_eq!(zip_names(&zip.raw), ["Trip/_/_"]);
+}
