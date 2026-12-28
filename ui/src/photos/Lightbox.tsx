@@ -167,7 +167,7 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
   }, [photo.id])
 
   const box = { w: Math.max(1, size.w - (phone ? 0 : 160)), h: Math.max(1, size.h - top - bottom) }
-  const date = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeZone: 'UTC' }), [tag])
+  const date = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: phone ? 'medium' : 'full', timeZone: 'UTC' }), [tag, phone])
   const takenText = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeStyle: 'medium', timeZone: 'UTC' }).format(Date.parse(photo.taken_at)), [tag, photo.taken_at])
   const when = date.format(Date.parse(photo.taken_at))
 

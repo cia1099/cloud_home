@@ -238,8 +238,6 @@
 .lightbox .ibtn.fv[aria-pressed=true] { color: var(--fav); background: rgba(255,255,255,.12); }
 .lightbox .ibtn.fv[aria-pressed=true] .ic { fill: currentColor; animation: heartpop .32s var(--ease-spring); }
 @keyframes heartpop { 0% { transform: scale(.7); } 60% { transform: scale(1.22); } 100% { transform: scale(1); } }
-.lightbox .menu { background: rgba(44,44,46,.94); color: #fff; }
-.lightbox .menu hr { border-top-color: rgba(255,255,255,.16); }
 .menu button:disabled { opacity: .4; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {

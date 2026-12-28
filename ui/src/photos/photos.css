@@ -138,8 +138,11 @@
 @media (min-width: 700px) { .photos-done { display: none; } }
 
 /* lightbox */
-.lightbox { --strip-h: 0px; --bar-h: 0px; --top-h: 72px; --pill-gap: 24px; position: fixed; inset: 0; z-index: 55; color: #fff; overflow: hidden; touch-action: none; animation: fadein var(--d2) var(--ease) both; outline: none; }
+.lightbox { --strip-h: 0px; --bar-h: 0px; --top-h: 72px; --pill-gap: 24px; position: fixed; inset: 0; z-index: 55; color: #fff; touch-action: none; animation: fadein var(--d2) var(--ease) both; outline: none;
+  /* Always dark: every menu, sheet and card inside it takes these, whatever the appearance. */
+  --text: #fff; --text-2: rgba(255,255,255,.72); --line: rgba(255,255,255,.16); --glass-pop: rgba(44,44,46,.94); --err: #ff8a7a; }
 .lightbox.has-strip { --strip-h: 84px; --pill-gap: 12px; }
+.lightbox, .lb-layer { overflow: clip; } /* nothing inside can scroll the viewer sideways */
 .lb-layer { background: #000; }
 .lb-bg { position: absolute; inset: 0; background: #000; }
 .lb-stage { position: absolute; top: 0; bottom: 0; left: 0; touch-action: none; transition: right var(--d2) var(--ease); }
@@ -152,7 +155,7 @@
 .lb-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: var(--top-h); background: linear-gradient(180deg, rgba(0,0,0,.68), transparent); pointer-events: none; }
 .lb-top > * { pointer-events: auto; }
 .lb-top .meta { flex: 1; min-width: 0; padding: 0 6px; }
-.lb-top .d { font-size: 15px; font-weight: 600; }
+.lb-top .d { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lb-top .n { font-size: 13px; color: var(--pv-text-2); }
 .lightbox .ibtn { width: 44px; height: 44px; color: #fff; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .lightbox .ibtn:hover { background: var(--pv-hover); color: #fff; }
@@ -211,7 +214,7 @@ body:has(.lb-status) { --toast-pill: 44px; }
   .lightbox { --bar-h: 88px; --pill-gap: 8px; }
   .lightbox.has-strip { --strip-h: 64px; --pill-gap: 12px; }
   .lightbox.info-open .lbs { right: 0; }
-  .lb-desk, .lb-arrow { display: none; }
+  .lb-top .lb-desk, .lb-arrow { display: none; } /* .lb-top: outweighs .ibtn's display */
   .lb-top .info-btn { display: none; }
   .lb-bottom { display: flex; }
   .lb-info { top: auto; left: 0; width: auto; border-inline-start: 0; border-top: 1px solid var(--pv-line); border-radius: 20px 20px 0 0; padding: 12px 20px 32px; max-height: 62%; animation-name: sheetin; }
