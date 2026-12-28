@@ -11,7 +11,8 @@ import { VirtualRows } from '../components/VirtualRows'
 import { useCopy } from '../copy/useCopy'
 import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
-import { checkDownload, startFile } from '../api/download'
+import { checkDownload, inFormat, startFile, type ArchiveFormat } from '../api/download'
+import { DownloadDialog } from '../files/Dialogs'
 import { FileGlyph } from '../files/FileGlyph'
 import { useSaveFiles } from '../files/useSaveFiles'
 import { SelectionBar } from '../files/Toolbar'
@@ -151,7 +152,7 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
         <button
           type="button"
           className="btn plain"
-          aria-label={item.file_type === 'folder' ? t('sf.download_zip_label', { name: item.name }) : `${t('shared.download')}: ${item.name}`}
+          aria-label={item.file_type === 'folder' ? t('sf.download_folder_label', { name: item.name }) : `${t('shared.download')}: ${item.name}`}
           onClick={() => onDownload(item)}
         >
           <Icon name="download" size={18} />
@@ -196,7 +197,9 @@ export function SharedPage() {
   const ownRows = own.state.status === 'ready' ? own.state.data : NO_OWN
   const receivedRows = received.state.status === 'ready' ? received.state.data : NO_RECEIVED
   const order = useMemo(() => (tab === 'with' ? receivedRows.map(receivedKey) : ownRows.map(ownKey)), [tab, ownRows, receivedRows])
-  const selection = useRowSelection(order, !previewing && !stopping)
+  /** Folders leave as archives: how many, and what to do once their format is picked. */
+  const [asking, setAsking] = useState<{ count: number; run: (format: ArchiveFormat) => void } | null>(null)
+  const selection = useRowSelection(order, !previewing && !stopping && !asking)
   const pickedOwn = tab === 'by' ? ownRows.filter((entry) => selection.selected.has(ownKey(entry))) : NO_OWN
   const pickedReceived = tab === 'with' ? receivedRows.filter((item) => selection.selected.has(item.id)) : NO_RECEIVED
   const picked = pickedOwn.length + pickedReceived.length
@@ -204,10 +207,9 @@ export function SharedPage() {
   const seen = (item: ReceivedShare) => {
     if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
   }
-  /** One item, a folder as a ZIP: it starts only when the box says it would accept it. */
-  const download = (item: ReceivedShare) => {
+  /** One item: it starts only when the box says it would accept it. */
+  const startOne = (item: ReceivedShare, href: string) => {
     seen(item)
-    const href = receivedDownloadUrl(item.id, item.file_id)
     void checkDownload(href).then(
       () => startFile(href),
       (error: unknown) => {
@@ -218,6 +220,11 @@ export function SharedPage() {
       },
     )
   }
+  const download = (item: ReceivedShare) => {
+    const href = receivedDownloadUrl(item.id, item.file_id)
+    if (item.file_type === 'folder') setAsking({ count: 1, run: (format) => startOne(item, inFormat(href, format)) })
+    else startOne(item, href)
+  }
   const open = (item: ReceivedShare) => {
     if (item.file_type === 'folder') return void navigate(folderPath(item))
     if (!mediaKind(asFileItem(item))) return download(item)
@@ -227,10 +234,21 @@ export function SharedPage() {
 
   const saver = useSaveFiles()
   const checking = useRef(false)
+  /** Each folder an archive of its own in `format`, next to the files. */
+  const saveAll = (items: readonly ReceivedShare[], format: ArchiveFormat) => {
+    items.forEach(seen)
+    void saver.start(
+      items.map((item) => {
+        const href = receivedDownloadUrl(item.id, item.file_id)
+        if (item.file_type !== 'folder') return { name: item.name, href, mime: item.mime_type, size: item.size_bytes }
+        return { name: `${item.name}.${format}`, href: inFormat(href, format), mime: format === 'zip' ? 'application/zip' : 'application/gzip' }
+      }),
+    )
+  }
   /**
-   * One starts at once. Several are all asked about first; those the box accepts (each folder a ZIP of its own) are saved
-   * as the device allows: share sheet, a folder, or one by one. None of those needs the tap that the asking used up: the
-   * sheet and the folder picker have a button of their own.
+   * One starts at once. Several are all asked about first; those the box accepts are saved as the device allows: share
+   * sheet, a folder, or one by one. None of those needs the tap that the asking used up: the sheet and the folder picker
+   * have a button of their own. With folders among them, their format is picked once.
    */
   const downloadPicked = async () => {
     setRefused(NONE_REFUSED)
@@ -242,13 +260,10 @@ export function SharedPage() {
       setRefused(refused)
       if (refused.some(({ reason }) => reason === 'gone')) reloadReceived()
       if (passed.length === 0) return
-      passed.forEach(seen)
-      void saver.start(
-        passed.map((item) => {
-          const href = receivedDownloadUrl(item.id, item.file_id)
-          return item.file_type === 'folder' ? { name: `${item.name}.zip`, href, mime: 'application/zip' } : { name: item.name, href, mime: item.mime_type, size: item.size_bytes }
-        }),
-      )
+      const folders = passed.filter((item) => item.file_type === 'folder').length
+      // Without folders the format names nothing.
+      if (folders === 0) saveAll(passed, 'zip')
+      else setAsking({ count: folders, run: (format) => saveAll(passed, format) })
     } catch (error) {
       toast({ text: t(errorKey(error)) })
     } finally {
@@ -339,6 +354,7 @@ export function SharedPage() {
         />
       )}
       {saver.panel}
+      {asking && <DownloadDialog count={asking.count} each onDownload={async (format) => asking.run(format)} onClose={() => setAsking(null)} />}
       {stopping && (
         <ConfirmDialog
           title={stopping.length === 1 ? t('shared.stop.title', { name: stopping[0].file.name }) : t('shared.stop_many.title', { n: stopping.length })}

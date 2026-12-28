@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
-import { checkDownload, startFile } from '../api/download'
+import { checkDownload, inFormat, startFile, type ArchiveFormat } from '../api/download'
 import { errorKey } from '../api/errors'
 import type { FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
+import { DownloadDialog } from '../files/Dialogs'
 import { FileGlyph } from '../files/FileGlyph'
 import { FolderIcon } from '../files/FolderIcon'
 import { sortItems, splitName } from '../files/model'
@@ -139,9 +140,11 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
 
   const [busy, setBusy] = useState(false)
   const [preparing, setPreparing] = useState<string | null>(null)
+  /** A folder leaves as an archive: what to do once its format is picked. */
+  const [asking, setAsking] = useState<((format: ArchiveFormat) => void) | null>(null)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  /** Folder rows whose ZIP was just asked for: a double click must not ask twice. */
+  /** Rows whose download was just asked for: a double click must not ask twice. */
   const asked = useRef(new Set<string>())
 
   /** The file or item is not there: find out whether the whole share is gone, and say so only when it is not. */
@@ -162,9 +165,9 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
 
   /** Starts the download only when the box says it would accept it. */
   const start = useCallback(
-    async (id: string) => {
+    async (id: string, format?: ArchiveFormat) => {
       setBusy(false)
-      const href = source.download(id)
+      const href = format ? inFormat(source.download(id), format) : source.download(id)
       try {
         await checkDownload(href)
       } catch (error) {
@@ -177,22 +180,22 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
     [source, refused],
   )
 
-  const download = async (item: FileItem) => {
+  const download = async (item: FileItem, format?: ArchiveFormat) => {
     if (asked.current.has(item.id)) return
     asked.current.add(item.id)
-    if (await start(item.id)) {
-      toast({ text: item.file_type === 'folder' ? t('download.zip.started') : t('preview.downloading', { name: item.name }) })
+    if (await start(item.id, format)) {
+      toast({ text: format ? t('download.started', { format: t(format === 'zip' ? 'download.zip' : 'download.targz') }) : t('preview.downloading', { name: item.name }) })
       window.setTimeout(() => asked.current.delete(item.id), PREPARING_MS)
     } else asked.current.delete(item.id)
   }
 
-  const downloadAll = async (id: string) => {
+  const downloadAll = async (id: string, format: ArchiveFormat) => {
     setPreparing(key)
     const since = Date.now()
-    if (!(await start(id))) return setPreparing(null)
+    if (!(await start(id, format))) return setPreparing(null)
     timer.current = window.setTimeout(() => {
       setPreparing(null)
-      toast({ text: t('download.zip.started') })
+      toast({ text: t('download.started', { format: t(format === 'zip' ? 'download.zip' : 'download.targz') }) })
     }, Math.max(0, PREPARING_MS - (Date.now() - since)))
   }
 
@@ -288,7 +291,7 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
         className="btn primary lg"
         disabled={!listing || listing.file_count === 0 || isPreparing}
         aria-label={listing && current && !isPreparing ? `${label}, ${current.name}, ${size(listing.total_bytes)}` : undefined}
-        onClick={() => current && void downloadAll(current.id)}
+        onClick={() => current && setAsking(() => (format: ArchiveFormat) => void downloadAll(current.id, format))}
       >
         <Icon name={isPreparing ? 'spinner' : 'download'} size={20} className={isPreparing ? 'spin' : undefined} />
         {isPreparing ? t('sf.preparing') : label}
@@ -369,7 +372,7 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
         </span>
         <span className="sf-date num">{date}</span>
         <span className="sf-size num">{itemSize}</span>
-        <button type="button" className="ibtn" aria-label={folder ? t('sf.download_zip_label', { name: item.name }) : `${t('shared.download')}: ${item.name}`} onClick={() => void download(item)}>
+        <button type="button" className="ibtn" aria-label={folder ? t('sf.download_folder_label', { name: item.name }) : `${t('shared.download')}: ${item.name}`} onClick={() => (folder ? setAsking(() => (format: ArchiveFormat) => void download(item, format)) : void download(item))}>
           <Icon name="download" size={20} />
         </button>
       </div>
@@ -429,6 +432,7 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
           render={renderRow}
         />
       )}
+      {asking && <DownloadDialog count={1} onDownload={async (format) => asking(format)} onClose={() => setAsking(null)} />}
       {previewItem && previewKind && (
         <div onClickCapture={onPreviewClick}>
           <Preview

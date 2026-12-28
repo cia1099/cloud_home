@@ -88,6 +88,9 @@ export const publicDownloadUrl = (token: string) => `/api/v1/public/shares/${enc
 /** One file or folder (as a ZIP) inside a shared folder. */
 export const publicFileUrl = (token: string, fileId: string) => `/api/v1/public/shares/${enc(token)}/files/${enc(fileId)}/download`
 
+/** A small picture of an image inside a shared folder (the box allows 64, 128 and 256). */
+export const publicThumbnailUrl = (token: string, fileId: string) => `/api/v1/public/shares/${enc(token)}/files/${enc(fileId)}/thumbnail?size=128`
+
 export const receivedDownloadUrl = (shareId: string, fileId: string) => `/api/v1/shares/received/${enc(shareId)}/files/${enc(fileId)}/download`
 
 /** Inline stream (Range supported) of a file shared with the signed-in user. */
