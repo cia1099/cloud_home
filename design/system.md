@@ -367,7 +367,7 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | **Cell list** `.cell-list`, `.cell` | Settings-style grouped rows: icon tile, title, subtitle, trailing control or chevron; 56 px. | rest, link, with chip |
 | **Chips** `.chip` | neutral, ok, warn, err, accent; icon + word. Expiry, verified, approval, days left. | |
 | **Dialog / sheet** `.dialog` | Centred 440 px dialog on tablet and desktop, bottom sheet with grabber on phone. Alert variant `.alert` (320 px, stacked full-width buttons, destructive first) only for irreversible actions: Delete Forever, Empty Trash, Stop Sharing, Install Anyway. Esc and scrim close; focus moves in and returns. | enter (spring), phase 1/2 content |
-| **Toast** `.toast` | One line, optional Undo, 4.5 s, `role=status`, above the tab bar on phone. Used for Moved to Trash (with Undo), Restored, Link copied, Saved. | |
+| **Toast** `.toast` | One line, optional Undo, 4.5 s, `role=status`, above the tab bar on phone. Used for Moved to Trash (with Undo), Restored, Link copied, Saved. With a dialog or the viewer open it shows above that layer (section 28). | |
 | **Banner** `.banner` | Glass pill under the toolbar: new version available (Reload, Later) / will reload after the upload. Non-blocking. | |
 | **Updating overlay** `.updating` | Full-stage blur with logo, "Updating, reconnecting…", calm copy, indeterminate bar, retry countdown. Not red, not an alert. | |
 | **Offline / reconnect strip** `.offline-strip` | Amber "Offline. Changes will wait." or blue "Reconnecting…" under the toolbar; content stays visible. | |
@@ -375,7 +375,7 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | **Drop overlay** `.drop` | Dashed blue 24 px frame over the whole content, big upload glyph, "Drop files here to upload", "They will be added to {folder}". Hovered folder tile gets the blue ring. | |
 | **Empty / error state** `.state` | 96 px icon tile (blue empty, amber warning, red error, grey neutral), title, one sentence, one action. | empty folder, no results, load error, drive missing, offline, trash empty, nothing shared |
 | **Skeleton** `.sk` | Same footprint as tiles or rows, shimmer. | |
-| **Preview** `.pv` | Full-stage dark dialog: close, title and "n of m", share, download; image gallery with thumbnail strip, arrows and keys, swipe on touch; audio (cover, scrubber, transport, volume); video (16:9, big play, scrubber with buffered range, volume, full screen); unsupported-format state with Download. | image, audio paused/playing, video paused/playing, cannot play |
+| **Preview** `.pv` | Full-stage dark dialog: close, title and "n of m", share, download; image gallery with thumbnail strip (current picture: full opacity and a 2 px white ring outside a 2 px dark gap, the others .55; the same in the Photos lightbox, `photos-spec.md` 8.1, and on shared folders), arrows and keys, swipe on touch; audio (cover, scrubber, transport, volume); video (16:9, big play, scrubber with buffered range, volume, full screen); unsupported-format state with Download. | image, audio paused/playing, video paused/playing, cannot play |
 | **Storage bar** `.meter` | Segmented bar by kind + legend rows with sizes + drive row; warning banner under 10 % free. | normal, low |
 | **Share row** `.srow` | Icon, name, chips (expiry, opened n times), Copy Link, Stop Sharing. | active, expired (red chip, copy disabled) |
 | **Trash row** `.srow` | Icon, name, chip "n days left" (amber with clock icon at 1 day or less), origin folder, size, Restore, Delete Forever. | |
@@ -539,3 +539,18 @@ Spec and states: `design/admin-update-spec.md`; mockup `design/mockups/admin-upd
 ## 27. Shared folder view (R-123)
 
 No new tokens. `SharedFolderView` = folder header (icon 76 / 56 phone, page title, one line of facts, one `lg` primary button) + read-only list card (`--surface`, radius `--r-l`, rows 56 / 64 phone) + amber notice strip (`--warn` on `--warn-bg`, radius `--r-m`, `role=alert`, stays until closed). Used by the public link and by Shared with You. States and behaviour: `shared-folder-spec.md`.
+
+## 28. Copying (R-123)
+
+One behaviour for every copy button (share link, reset link, pairing code, place name, any later one): one shared function, the same feedback. Strings: glossary section N.
+
+**It worked.** The toast *Link copied* (or *Copied*, *Place name copied*), 4.5 s, `role=status`. The button keeps the focus and does not change.
+- **The toast always lies above the top-most layer:** never behind a scrim, never dimmed or blurred. With a dialog open it is rendered inside that dialog's layer (a modal `<dialog>` hides everything outside it, from the eye and from screen readers). This holds for every toast, not only this one.
+- **Place:** bottom centre, 24 px from the edge of the window; in the Photos lightbox above its strip (`photos-spec.md` 8.1). Phone with a bottom sheet open: top centre, 12 px under the safe area, so it does not cover the sheet's buttons.
+- A press on the toast does not count as a click outside the dialog.
+
+**It did not work** (refused by the browser, or not possible on a plain `http` address). No error toast and no red: the person can finish it by hand.
+- The text appears in a read-only field (`.input`, one line), focused and **selected in full**; clicking the field selects all of it again. Under it the hint, 13.5 px `--text-2`, `role=status`: `copy.press_mac` on Apple computers, `copy.press_other` on others, `copy.press_touch` on touch.
+- **Where:** if the dialog already shows the text in a field, that field is selected and the hint goes under it. Otherwise the field appears directly under the copy button's row. Outside a dialog (*Shared by You*, info panel) a 440 px dialog (sheet on phone) opens, titled like the button, with the field, the hint and *Close*.
+- It stays until the dialog closes or a later copy works. When the person then copies by hand (`copy` event on the field) the normal toast confirms it and the hint goes away.
+- The field is named `copy.field` or `copy.field_text`.

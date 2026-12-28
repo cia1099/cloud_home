@@ -1151,7 +1151,7 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | cs.ad.notified | {name}’s chat was told that a reset link was created. | 已在 {name} 的聊天中通知链接已创建。 | 已在 {name} 的聊天中通知連結已建立。 |
 | cs.ad.no_pending | Not available while the account waits for approval. | 账户等待批准期间不可用。 | 帳號等待核准期間無法使用。 |
 | cs.ad.close_warn | Copy the link first. It can’t be shown again. | 请先复制链接，它不会再次显示。 | 請先複製連結，它不會再次顯示。 |
-| cs.ad.link_copied | Link copied | 已复制链接 | 已複製連結 |
+| cs.ad.link_copied | Link copied | 链接已复制 | 連結已複製 |
 
 ### I8. Sign-in methods (R-093)
 
@@ -1774,7 +1774,9 @@ Mockup: `design/mockups/shared-folder.html`, spec: `design/shared-folder-spec.md
 | sf.count.none | No files | 没有文件 | 沒有檔案 |
 | sf.download_all | Download All | 全部下载 | 全部下載 |
 | sf.download_this | Download This Folder | 下载此文件夹 | 下載此資料夾 |
-| sf.download_zip_label | Download “{name}” as a ZIP file | 将“{name}”下载为 ZIP 文件 | 將「{name}」下載為 ZIP 檔 |
+| sf.download_folder_label | Download the folder “{name}” | 下载文件夹“{name}” | 下載資料夾「{name}」 |
+| sf.each_own | Each folder is saved as its own archive. | 每个文件夹会分别打包为一个压缩文件。 | 每個資料夾會各自打包成一個壓縮檔。 |
+| sf.started | Your download has started. | 已开始下载。 | 已開始下載。 |
 | sf.preparing | Preparing… | 正在准备… | 正在準備… |
 | sf.busy | Cloud Home is busy preparing other downloads. Try again in a minute. | Cloud Home 正在准备其他下载，请一分钟后再试。 | Cloud Home 正在準備其他下載，請一分鐘後再試。 |
 | sf.empty.title | Nothing here yet | 这里还没有内容 | 這裡還沒有內容 |
@@ -1787,3 +1789,15 @@ Mockup: `design/mockups/shared-folder.html`, spec: `design/shared-folder-spec.md
 | sf.ended.text | The share may have expired or been stopped by its owner. | 分享可能已过期，或已被所有者停止。 | 分享可能已過期，或已被擁有者停止。 |
 | sf.back_to | Back to “{name}” | 返回“{name}” | 返回「{name}」 |
 | share.folder_note | Files you add to this folder later are included automatically. | 以后添加到此文件夹的文件也会自动包含在内。 | 之後加入這個資料夾的檔案也會自動包含在內。 |
+
+## N. Copying (R-123)
+
+Rules: `design/system.md` section 28. *Link copied* is `link_copied` (链接已复制 / 連結已複製) everywhere, one wording for every link.
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| copy.press_mac | Press Cmd+C to copy | 按 Cmd+C 复制 | 按 Cmd+C 複製 |
+| copy.press_other | Press Ctrl+C to copy | 按 Ctrl+C 复制 | 按 Ctrl+C 複製 |
+| copy.press_touch | Press and hold to copy | 长按即可复制 | 長按即可複製 |
+| copy.field | Link to copy | 要复制的链接 | 要複製的連結 |
+| copy.field_text | Text to copy | 要复制的文本 | 要複製的文字 |
