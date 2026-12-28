@@ -152,6 +152,7 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
         public_archives: std::sync::Arc::new(tokio::sync::Semaphore::new(
             crate::services::archive_service::MAX_PUBLIC_ARCHIVES,
         )),
+        public_thumbnails: Default::default(),
         shutdown,
         firebase,
         updater,

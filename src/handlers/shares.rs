@@ -5,13 +5,13 @@ use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::Response;
 
 use crate::auth::AuthUser;
-use crate::error::{ApiJson, AppResult, ErrorResponse};
+use crate::error::{ApiJson, ApiQuery, AppResult, ErrorResponse};
 use crate::events::ShareNoticeKind;
 use crate::handlers::files::{self, Disposition};
 use crate::handlers::media;
 use crate::handlers::subtitles::{self, SubtitleList};
 use crate::models::common::OkResponse;
-use crate::models::file::{FileResponse, ThumbnailQuery};
+use crate::models::file::{ArchiveQuery, FileResponse, ThumbnailQuery};
 use crate::models::share::{
     CreateShareDto, ReceivedShareListResponse, ShareLink, ShareListResponse, ShareResponse,
     SharedFolderQuery, SharedFolderResponse, UpdateShareDto,
@@ -349,7 +349,7 @@ pub async fn received_thumbnail(
 ) -> AppResult<Response> {
     let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
-    let response = files::thumbnail_response(&state, &share.owner_id, &file, q.size).await?;
+    let response = files::thumbnail_response(&state, &share.owner_id, &file, q.size, None).await?;
     audit_view(&share, &file.id, "thumbnail");
     Ok(response)
 }
@@ -547,16 +547,16 @@ pub async fn received_subtitle(
     Ok(response)
 }
 
-/// GET /shares/received/:id/files/:file_id/download  强制另存；资料夹打包成 `<名称>.zip`
+/// GET /shares/received/:id/files/:file_id/download  强制另存；资料夹打包成 ZIP 或 tar.gz
 #[utoipa::path(
     get,
     path = "/shares/received/{id}/files/{file_id}/download",
     tag = "shares",
-    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
+    params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id"), ArchiveQuery),
     responses(
-        (status = 200, description = "文件内容；资料夹是 `<名称>.zip`（application/zip，流式，不支持 Range）。`HEAD` 只做检查并回响应头", content_type = "application/octet-stream", body = [u8]),
+        (status = 200, description = "文件内容；资料夹是 `<名称>.zip`（application/zip）或 `?format=tar.gz` 的 `<名称>.tar.gz`（application/gzip），流式，不支持 Range。`HEAD` 只做检查并回响应头", content_type = "application/octet-stream", body = [u8]),
         (status = 206, description = "部分内容（响应 Range 请求）", content_type = "application/octet-stream", body = [u8]),
-        (status = 400, description = "资料夹里没有文件", body = ErrorResponse),
+        (status = 400, description = "资料夹里没有文件，或 format 不认识", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
         (status = 416, description = "Range 不满足"),
@@ -568,6 +568,7 @@ pub async fn received_download(
     State(state): State<AppState>,
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
+    ApiQuery(q): ApiQuery<ArchiveQuery>,
     method: Method,
     headers: HeaderMap,
 ) -> AppResult<Response> {
@@ -579,6 +580,7 @@ pub async fn received_download(
         &file,
         &method,
         files::range_header(&headers),
+        q.format,
         None,
     )
     .await?;

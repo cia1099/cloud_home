@@ -328,6 +328,7 @@ mod tests {
             public_archives: std::sync::Arc::new(tokio::sync::Semaphore::new(
                 crate::services::archive_service::MAX_PUBLIC_ARCHIVES,
             )),
+            public_thumbnails: Default::default(),
             shutdown,
             firebase: crate::auth::firebase::FirebaseAuth::off(),
             updater,

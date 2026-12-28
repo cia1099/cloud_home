@@ -1,9 +1,11 @@
 use axum::Json;
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{FromRequest, OptionalFromRequest, Request};
+use axum::extract::{FromRequest, FromRequestParts, OptionalFromRequest, Query, Request};
 use axum::http::StatusCode;
+use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
 
 /// 全局错误类型，统一映射为 HTTP 响应。
@@ -40,6 +42,10 @@ pub enum AppError {
     /// 429：公开链接的打包下载名额已满（见 `archive_service::MAX_PUBLIC_ARCHIVES`）。
     #[error("正在打包的下载太多，请稍后再试")]
     ArchiveBusy,
+
+    /// 429：公开链接等着生成缩略图的请求已满（见 `thumbnail_service::PublicGate`）。
+    #[error("正在生成的缩略图太多，请稍后再试")]
+    ThumbnailBusy,
 
     #[error("资源不存在")]
     NotFound,
@@ -129,7 +135,8 @@ impl AppError {
             | AppError::RegistrationClosed
             | AppError::RegistrationBusy(_)
             | AppError::TooManyRequests(_)
-            | AppError::ArchiveBusy => {
+            | AppError::ArchiveBusy
+            | AppError::ThumbnailBusy => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrConflict));
             }
             AppError::NotFound
@@ -158,6 +165,7 @@ impl AppError {
             AppError::RegistrationBusy(_) => (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY"),
             AppError::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED"),
             AppError::ArchiveBusy => (StatusCode::TOO_MANY_REQUESTS, "ARCHIVE_BUSY"),
+            AppError::ThumbnailBusy => (StatusCode::TOO_MANY_REQUESTS, "THUMBNAIL_BUSY"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
@@ -211,10 +219,15 @@ impl IntoResponse for AppError {
         });
 
         let mut response = (status, body).into_response();
-        if matches!(self, AppError::ArchiveBusy) {
+        let retry_after = match self {
+            AppError::ArchiveBusy => Some("30"),
+            AppError::ThumbnailBusy => Some("5"),
+            _ => None,
+        };
+        if let Some(seconds) = retry_after {
             response.headers_mut().insert(
                 axum::http::header::RETRY_AFTER,
-                axum::http::HeaderValue::from_static("30"),
+                axum::http::HeaderValue::from_static(seconds),
             );
         }
         response
@@ -227,6 +240,24 @@ impl IntoResponse for AppError {
 /// 错误码：语法错 `INVALID_JSON`(400)、类型/字段错 `INVALID_BODY`(422)、
 /// 缺少或错误的 Content-Type `UNSUPPORTED_MEDIA_TYPE`(415)、过大 `PAYLOAD_TOO_LARGE`(413)。
 pub struct ApiJson<T>(pub T);
+
+/// 查询参数提取器：和 [`ApiJson`] 一样，解析失败走统一错误信封。
+pub struct ApiQuery<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiQuery<T>
+where
+    T: DeserializeOwned,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, AppError> {
+        Query::<T>::from_request_parts(parts, state)
+            .await
+            .map(|Query(q)| Self(q))
+            .map_err(|_| AppError::BadRequest("查询参数不合法".into()))
+    }
+}
 
 impl From<JsonRejection> for AppError {
     fn from(rej: JsonRejection) -> Self {
@@ -299,6 +330,7 @@ mod tests {
             ),
             (AppError::TooManyRequests("x".into()), 429, "RATE_LIMITED"),
             (AppError::ArchiveBusy, 429, "ARCHIVE_BUSY"),
+            (AppError::ThumbnailBusy, 429, "THUMBNAIL_BUSY"),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
                 AppError::Coded(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),

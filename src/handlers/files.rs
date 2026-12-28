@@ -26,7 +26,8 @@ use crate::models::file::{
 };
 use crate::openapi::ApiResponse;
 use crate::services::file_service::{self, DownloadEntry};
-use crate::services::{archive_service, photo_service, thumbnail_service, trash_service};
+use crate::services::thumbnail_service::{self, PublicGate};
+use crate::services::{archive_service, photo_service, trash_service};
 use crate::state::AppState;
 
 /// `Content-Disposition` 类型：`download` 强制另存，`raw` 内联预览。
@@ -524,7 +525,7 @@ pub async fn thumbnail(
     Query(q): Query<ThumbnailQuery>,
 ) -> AppResult<Response> {
     let entry = file_service::get_owned(&state.db, &user.user_id, &id).await?;
-    thumbnail_response(&state, &user.user_id, &entry, q.size).await
+    thumbnail_response(&state, &user.user_id, &entry, q.size, None).await
 }
 
 /// 生成（或取缓存）缩略图响应。供本人访问与收件人访问共用；
@@ -534,16 +535,23 @@ pub async fn thumbnail_response(
     owner_id: &str,
     entry: &FileEntry,
     size: u32,
+    public: Option<&PublicGate>,
 ) -> AppResult<Response> {
     let data_root = state.drive_manager.require_data_root().await?;
-    let bytes = thumbnail_service::get_or_create(&data_root, owner_id, entry, size).await?;
+    let bytes = thumbnail_service::get_or_create(&data_root, owner_id, entry, size, public).await?;
+    // 公开链接停止后，访客浏览器里的小图不能留很久。
+    let cache_control = if public.is_some() {
+        "private, max-age=3600"
+    } else {
+        "private, max-age=31536000, immutable"
+    };
 
     let response = Response::builder()
         .status(StatusCode::OK)
         .header(CONTENT_TYPE, "image/jpeg")
         .header(CONTENT_LENGTH, bytes.len())
         .header(CONTENT_DISPOSITION, "inline")
-        .header(CACHE_CONTROL, "private, max-age=31536000, immutable")
+        .header(CACHE_CONTROL, cache_control)
         .body(Body::from(bytes))
         .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))?;
     Ok(response.into_response())
@@ -898,7 +906,8 @@ fn archive_response(
         .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))
 }
 
-/// 分享里的下载（公开链接与收件人共用）：文件另存（支持 Range），资料夹打包成 `<名称>.zip`。
+/// 分享里的下载（公开链接与收件人共用）：文件另存（支持 Range），资料夹按 `format` 打包成
+/// `<名称>.zip` 或 `<名称>.tar.gz`。
 /// 调用方先证明请求者能看 `entry`。`limit` 是公开链接的打包名额，收件人传 `None`。
 /// `HEAD` 做完全部检查后只回响应头：不打包、不占名额。
 pub async fn shared_download(
@@ -907,6 +916,7 @@ pub async fn shared_download(
     entry: &FileEntry,
     method: &Method,
     range: Option<&str>,
+    format: DownloadFormat,
     limit: Option<&Arc<Semaphore>>,
 ) -> AppResult<Response> {
     if !entry.is_folder() {
@@ -915,7 +925,6 @@ pub async fn shared_download(
 
     let data_root = state.drive_manager.require_data_root().await?;
     let empty = || AppError::BadRequest("资料夹里没有可下载的文件".into());
-    let format = DownloadFormat::Zip;
     let disposition = format!(
         "attachment; filename*=UTF-8''{}",
         urlencode(&format!("{}{}", entry.name, format.extension()))

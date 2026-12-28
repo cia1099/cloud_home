@@ -6772,8 +6772,8 @@ impl Shared {
         ];
         if who.is_some() {
             tails.push(("GET", "raw".to_string()));
-            tails.push(("GET", "thumbnail".to_string()));
         }
+        tails.push(("GET", "thumbnail".to_string()));
         let mut all: Vec<(&'static str, String)> = tails
             .into_iter()
             .map(|(m, t)| (m, format!("/files/{id}/{t}")))
@@ -6797,6 +6797,94 @@ fn zip_names(raw: &[u8]) -> Vec<String> {
     let mut names: Vec<String> = read_zip(raw).into_iter().map(|(n, _)| n).collect();
     names.sort();
     names
+}
+
+/// 解开 tar.gz（gzip 的 CRC 一起校验），返回按名称排序的 (名称, 内容)。
+fn read_tar_gz(raw: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(raw));
+    let mut out: Vec<(String, Vec<u8>)> = tar
+        .entries()
+        .unwrap()
+        .map(|entry| {
+            let mut entry = entry.unwrap();
+            let name = entry.path().unwrap().to_string_lossy().into_owned();
+            let mut data = Vec::new();
+            entry.read_to_end(&mut data).unwrap();
+            (name, data)
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn shared_folder_downloads_as_zip_or_tar_gz() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    let root: [(&str, &[u8]); 4] = [
+        ("旅行/Day1/a.txt", b"alpha"),
+        ("旅行/b.txt", b"bravo"),
+        (
+            "旅行/clip.en.srt",
+            b"1\n00:00:01,000 --> 00:00:02,000\nHi\n",
+        ),
+        ("旅行/clip.mp4", CLIP),
+    ];
+    let root: Vec<(String, Vec<u8>)> = root
+        .iter()
+        .map(|(n, d)| (n.to_string(), d.to_vec()))
+        .collect();
+    let sub = vec![("Day1/a.txt".to_string(), b"alpha".to_vec())];
+
+    for (who, base) in s.audiences() {
+        let mut targets = vec![
+            (
+                format!("{base}/files/{}/download", s.trip),
+                &root,
+                "%E6%97%85%E8%A1%8C",
+            ),
+            (format!("{base}/files/{}/download", s.day1), &sub, "Day1"),
+        ];
+        // 公开链接还有指向被分享项目本身的路径。
+        if who.is_none() {
+            targets.push((format!("{base}/download"), &root, "%E6%97%85%E8%A1%8C"));
+        }
+        for (path, expected, name) in targets {
+            let get =
+                |method: &str, query: &str| srv.call(who, method, &format!("{path}{query}"), None);
+            let tar = get("GET", "?format=tar.gz");
+            assert_eq!(tar.status, 200, "{path}");
+            assert_eq!(&read_tar_gz(&tar.raw), expected, "{path}");
+
+            for (query, ext, mime) in [
+                ("", "zip", "application/zip"),
+                ("?format=zip", "zip", "application/zip"),
+                ("?format=tar.gz", "tar.gz", "application/gzip"),
+            ] {
+                let disposition = format!("attachment; filename*=UTF-8''{name}.{ext}");
+                for method in ["GET", "HEAD"] {
+                    let r = get(method, query);
+                    assert_eq!(r.status, 200, "{method} {path}{query}");
+                    assert_eq!(r.header("content-type"), Some(mime), "{method} {query}");
+                    assert_eq!(r.header("content-disposition"), Some(&*disposition));
+                    if method == "HEAD" {
+                        assert_eq!((r.raw.len(), r.header("content-length")), (0, None));
+                    } else if ext == "zip" {
+                        assert_eq!(read_zip(&r.raw).len(), expected.len(), "{path}{query}");
+                    }
+                }
+            }
+            for query in ["?format=rar", "?format=", "?format=TAR.GZ"] {
+                let r = get("GET", query);
+                assert_eq!((r.status, r.code()), (400, "BAD_REQUEST"), "{path}{query}");
+                assert_eq!(get("HEAD", query).status, 400, "{path}{query}");
+            }
+        }
+        // 单个文件：format 不起作用。
+        let single = format!("{base}/files/{}/download?format=tar.gz", s.a);
+        let r = srv.call(who, "GET", &single, None);
+        assert_eq!((r.status, r.raw.as_slice()), (200, b"alpha".as_slice()));
+    }
 }
 
 #[test]
@@ -7055,6 +7143,158 @@ fn assert_refused(s: &Shared, public_status: u16) {
     }
 }
 
+#[test]
+fn public_folder_link_serves_small_pictures_of_images_inside_only() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    let png = png_bytes();
+    let root_pic = srv.upload(&s.alice, Some(&s.trip), "pic.png", &png);
+    let nested_pic = srv.upload(&s.alice, Some(&s.day1), "nested.png", &png);
+    let broken = srv.upload(&s.alice, Some(&s.trip), "broken.png", b"not really a png");
+    let gone = srv.upload(&s.alice, Some(&s.trip), "gone.png", &png);
+    srv.delete_file(&s.alice, &gone);
+    let outside = [
+        srv.upload(&s.alice, Some(&s.home), "sibling.png", &png),
+        srv.upload(&s.alice, None, "secret.png", &png),
+        srv.upload(&s.bob, None, "bobs.png", &png),
+        s.home.clone(),
+        gone,
+    ];
+    let thumb = |id: &str, query: &str| {
+        let path = format!("{}/files/{id}/thumbnail{query}", s.public_base());
+        srv.call(None, "GET", &path, None)
+    };
+    let count = || {
+        srv.get(&s.alice, "/shares")
+            .items()
+            .iter()
+            .find(|i| i["id"] == s.public["id"])
+            .unwrap()["access_count"]
+            .as_i64()
+            .unwrap()
+    };
+    // 只数日志文件里的行（标准输出是同一批行的另一份）。
+    let views = || {
+        let mut files = Vec::new();
+        walk(&srv.dir.join("logs"), &mut files);
+        files
+            .iter()
+            .map(|f| std::fs::read_to_string(f).unwrap_or_default())
+            .map(|text| text.matches("public.share_view").count())
+            .sum::<usize>()
+    };
+    let (count_before, views_before) = (count(), views());
+
+    for id in [&root_pic, &nested_pic] {
+        for (query, size) in [
+            ("?size=64", 64),
+            ("?size=128", 128),
+            ("?size=256", 256),
+            ("", 256),
+        ] {
+            let r = thumb(id, query);
+            assert_eq!(r.status, 200, "{query}");
+            assert_eq!(r.header("content-type"), Some("image/jpeg"));
+            assert_eq!(r.header("cache-control"), Some("private, max-age=3600"));
+            let picture = image::load_from_memory(&r.raw).unwrap();
+            assert_eq!(picture.width().max(picture.height()), size, "{query}");
+        }
+    }
+    for query in ["?size=512", "?size=2048", "?size=100", "?size=abc"] {
+        let r = thumb(&root_pic, query);
+        assert_eq!((r.status, r.code()), (400, "BAD_REQUEST"), "{query}");
+    }
+    for id in [&s.a, &s.clip, &s.trip, &broken] {
+        assert_eq!(thumb(id, "?size=64").status, 400, "{id}");
+    }
+    // 本人已缓存过的图也一样拒绝：缓存不能绕过边界。
+    for id in &outside[..3] {
+        let owner = if id == &outside[2] { &s.bob } else { &s.alice };
+        let own = format!("/files/{id}/thumbnail?size=64");
+        assert_eq!(srv.get(owner, &own).status, 200);
+    }
+    for id in &outside {
+        assert_eq!(thumb(id, "?size=64").status, 404, "{id}");
+    }
+    // 没有不带 file_id 的端点。
+    let bare = format!("{}/thumbnail", s.public_base());
+    assert_eq!(srv.call(None, "GET", &bare, None).status, 404);
+
+    assert_eq!(count(), count_before, "缩略图不计访问次数");
+    // 日志是异步写的：等随后一次列目录的审计行落盘，它之前不能多出别的行。
+    let list = format!("{}/files", s.public_base());
+    assert_eq!(srv.call(None, "GET", &list, None).status, 200);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while views() == views_before {
+        assert!(Instant::now() < deadline, "审计行没有落盘");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(views(), views_before + 1, "缩略图不逐张记审计");
+    assert!(!srv.log_text().contains(s.token()), "令牌进了日志");
+
+    // 生成过缓存之后，停止分享与过期照样拒绝。
+    let share = format!("/shares/{}", s.public["id"].as_str().unwrap());
+    assert_eq!(srv.call(Some(&s.alice), "DELETE", &share, None).status, 200);
+    assert_eq!(thumb(&root_pic, "?size=64").status, 404);
+    let expired = srv.share(
+        &s.alice,
+        &s.trip,
+        json!({"expires_at": "2000-01-01T00:00:00Z"}),
+    );
+    let token = expired["token"].as_str().unwrap();
+    let path = format!("/public/shares/{token}/files/{root_pic}/thumbnail?size=64");
+    assert_eq!(srv.call(None, "GET", &path, None).status, 410);
+}
+
+#[test]
+fn public_small_pictures_refuse_a_queue_that_is_too_long() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    // 大图解码要几秒，够所有请求排上队。
+    let upload = |name: &str| {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(5000, 5000)
+            .write_to(&mut png, image::ImageFormat::Png)
+            .unwrap();
+        srv.upload(&s.alice, Some(&s.trip), name, png.get_ref())
+    };
+    let small = srv.upload(&s.alice, Some(&s.trip), "small.png", &png_bytes());
+    let big = upload("big.png");
+    let path = |id: &str| format!("{}/files/{id}/thumbnail?size=64", s.public_base());
+    assert_eq!(srv.call(None, "GET", &path(&small), None).status, 200);
+
+    let request = format!(
+        "GET /api/v1{} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        path(&big)
+    );
+    let streams: Vec<TcpStream> = (0..240)
+        .map(|_| {
+            let mut stream = srv.connect();
+            stream.write_all(request.as_bytes()).unwrap();
+            stream
+        })
+        .collect();
+    // 队列满着的时候，缓存命中照常。
+    let hit = srv.call(None, "GET", &path(&small), None);
+    assert_eq!(hit.status, 200, "{}", hit.body);
+    let answers: Vec<Resp> = streams
+        .into_iter()
+        .map(|mut stream| {
+            let mut raw = Vec::new();
+            stream.read_to_end(&mut raw).unwrap();
+            parse_response(&raw)
+        })
+        .collect();
+    let (ok, busy): (Vec<&Resp>, Vec<&Resp>) = answers.iter().partition(|r| r.status == 200);
+    assert_eq!((ok.len(), busy.len()), (200, 40));
+    for r in busy {
+        assert_eq!((r.status, r.code()), (429, "THUMBNAIL_BUSY"));
+        assert_eq!(r.header("retry-after"), Some("5"));
+    }
+    // 排队的都走完之后照常受理。
+    assert_eq!(srv.call(None, "GET", &path(&big), None).status, 200);
+}
+
 /// 发出一个匿名 GET，只读到响应头的开头就停住，连接留着。
 fn stalled_get(srv: &Server, path: &str) -> TcpStream {
     let mut s = srv.connect();
@@ -7100,6 +7340,32 @@ fn public_archives_are_limited_and_the_slot_returns_on_disconnect() {
     let small = format!("{}/files/{}/download", s.public_base(), s.day1);
     for _ in 0..4 {
         assert_eq!(srv.call(None, "GET", &small, None).status, 200);
+    }
+
+    // tar.gz 用同一批名额，打包没结束就一直占着。内容改成压不小的，打包才会停在半路。
+    let mut x = 0x9E37_79B9_u32;
+    let noise: Vec<u8> = (0..16 << 20)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            x as u8
+        })
+        .collect();
+    std::fs::write(s.physical(&s.clip), noise).unwrap();
+    let tar = format!("{path}?format=tar.gz");
+    let held = [stalled_get(srv, &tar), stalled_get(srv, &tar)];
+    std::thread::sleep(Duration::from_millis(500));
+    for url in [&tar, &path] {
+        let busy = srv.call(None, "GET", url, None);
+        assert_eq!((busy.status, busy.code()), (429, "ARCHIVE_BUSY"), "{url}");
+        assert_eq!(srv.call(None, "HEAD", url, None).status, 429, "{url}");
+    }
+    drop(held);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while srv.call(None, "HEAD", &tar, None).status != 200 {
+        assert!(Instant::now() < deadline, "断开后名额没有归还");
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 

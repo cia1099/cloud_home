@@ -1050,7 +1050,7 @@ LIMIT ? OFFSET ?
 | GET    | /shares/received/:id/files/:file_id/poster     | JWT | 封面 JPEG |
 | GET    | /shares/received/:id/files/:file_id/subtitles  | JWT | 视频旁边的字幕列表（见「字幕」） |
 | GET    | /shares/received/:id/files/:file_id/subtitles/:sid | JWT | 以 WebVTT 返回其中一条字幕 |
-| GET    | /shares/received/:id/files/:file_id/download   | JWT | 强制另存，支持 Range；资料夹打包成 ZIP（见「共享资料夹」） |
+| GET    | /shares/received/:id/files/:file_id/download   | JWT | 强制另存，支持 Range；资料夹打包成 ZIP 或 tar.gz（`?format=`，见「共享资料夹」） |
 | GET    | /users/directory | JWT | 人员目录：除自己外已批准、启用账户的 `id` + `display_name`，不含邮箱/手机/管理员标记 |
 
 **站内定向分享（R-071）：** 表 `share_recipients(share_id, user_id, created_at, seen_at)`（主键 `(share_id, user_id)`，随分享或用户删除级联），迁移 `20240101000010_add_share_recipients.sql`。有收件人行的分享只能由这些账户凭登录会话访问：`/public/shares/:token` 对它一律 404（`resolve_public` 排除有收件人的分享；数据库里仍有随机 token，但从不返回）。创建时每个 `recipient_ids` 必须是已批准、启用、未删除且不是分享者本人的账户，任一不合格整体 `400`（不透露是哪一个）。
@@ -1064,19 +1064,26 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | GET | /public/shares/:token           | 无 | 查看分享文件信息（含 `file_id`、`shared_by` 用户名；`color` 恒为 null，不外露所有者的资料夹颜色） |
-| GET | /public/shares/:token/download  | 无 | 流式下载分享文件（资料夹打包成 ZIP），每次下载 +1 access_count（`HEAD` 不计） |
+| GET | /public/shares/:token/download  | 无 | 流式下载分享文件（资料夹打包成 ZIP 或 tar.gz，`?format=`），每次下载 +1 access_count（`HEAD` 不计） |
 | GET | /public/shares/:token/media     | 无 | 音频 / 视频的时长、标签、是否有封面 |
 | GET | /public/shares/:token/poster    | 无 | 封面 JPEG，没有封面 404 |
 | GET | /public/shares/:token/subtitles | 无 | 被分享视频的同主名字幕列表 |
 | GET | /public/shares/:token/subtitles/:sid | 无 | 以 WebVTT 返回其中一条字幕 |
 
 | GET | /public/shares/:token/files?parent_id= | 无 | 浏览被分享的资料夹（见「共享资料夹」） |
-| GET / HEAD | /public/shares/:token/files/:file_id/download | 无 | 分享范围内的文件（支持 Range）或资料夹（ZIP） |
+| GET / HEAD | /public/shares/:token/files/:file_id/download | 无 | 分享范围内的文件（支持 Range）或资料夹（`?format=zip\|tar.gz`） |
 | GET | /public/shares/:token/files/:file_id/media、poster、subtitles、subtitles/:sid、transcode/stream | 无 | 同上面对应的端点，对象是分享范围内的 `file_id` |
 | GET / POST | /public/shares/:token/files/:file_id/transcode | 无 | 转码状态 / 开始转码 |
+| GET | /public/shares/:token/files/:file_id/thumbnail?size= | 无 | 分享范围内图片的小图（见下） |
 
 `file_id` 等于被分享项目本身时也有效。错误码：`404 NOT_FOUND`（令牌无效、已停止，或目标不在分享范围内）、
-`410 GONE`（已过期）、`429 ARCHIVE_BUSY`（打包下载名额已满）。
+`410 GONE`（已过期）、`429 ARCHIVE_BUSY`（打包下载名额已满）、`429 THUMBNAIL_BUSY`（等着生成的小图太多）。
+
+**公开链接的小图（缩略图条，R-123）：** 只有带 `file_id` 的这一个端点，边界同上。返回 JPEG，`size` 只能是
+64 / 128 / 256（默认 256），其他值、非图片、解不开或超过 2 亿像素的图片 → 400。响应头
+`Cache-Control: private, max-age=3600`（停止分享后访客浏览器里的图最多再留 1 小时）。不增加 `access_count`，不逐张记审计。
+全机同时最多为公开链接生成 2 张；其余未命中缓存的请求排队，正在生成加排队满 200 个 → `429 THUMBNAIL_BUSY` +
+`Retry-After: 5`。命中缓存的请求不排队。本人与收件人的缩略图不受限。
 
 ### 共享资料夹（R-123）
 
@@ -1099,16 +1106,18 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 （`GET /shares/received/:id/files/:file_id` 也一样），不外露所有者的目录结构。
 
 **全部下载**：对资料夹调用 `download`（`/public/shares/:token/download`、`…/files/:file_id/download`、
-`/shares/received/:id/files/:file_id/download`）返回流式 ZIP，`filename*=UTF-8''<资料夹名>.zip`，不含回收站里的项目，
-不支持 Range；资料夹里没有文件 → 400。`HEAD` 做同样的检查（分享有效、在范围内、非空、名额）并回响应头，
+`/shares/received/:id/files/:file_id/download`）返回流式归档：`?format=zip`（默认，`application/zip`）或
+`?format=tar.gz`（`application/gzip`），`filename*=UTF-8''<资料夹名>.zip|.tar.gz`，不含回收站里的项目，
+不支持 Range；`format` 是别的值 → `400 BAD_REQUEST`（单个文件带 `format=zip|tar.gz` 没有作用）；资料夹里没有文件 → 400。`HEAD` 做同样的检查（分享有效、在范围内、非空、名额）并回响应头，
 不打包、不占名额，前端用它预检。
 
-- **名额**：公开链接的打包全机同时最多 2 个（遍历资料夹之前占用），超出 → `429 ARCHIVE_BUSY` + `Retry-After: 30`。
+- **名额**：公开链接的打包（两种格式共用）全机同时最多 2 个（遍历资料夹之前占用），超出 → `429 ARCHIVE_BUSY` + `Retry-After: 30`。
   完成、失败、客户端断开时归还；客户端 60 秒不读（一个字节都写不出去）则中止。收件人已登录，不限。
 - **中途失败**（磁盘上缺文件、I/O 错误、超时中止）：响应体以错误结束（分块传输没有结束标记），浏览器报下载失败。
   `POST /files/download` 走同一实现。
 - **ZIP 格式**：总量放得进经典 ZIP（4 GiB、65535 项以内）时不压缩（`Stored`）、不用 zip64，系统自带解压工具都能打开；
   超过时用 zip64 + Deflate（`unzip`、`bsdtar` 可解，macOS `ditto` 读不了，见 `archive_service`）。
+- **tar.gz**：gzip 用最快一档（照片、音视频本来就压不小），公开链接最多同时占 2 个核。
 
 ---
 

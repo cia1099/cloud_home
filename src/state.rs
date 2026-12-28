@@ -21,6 +21,8 @@ pub struct AppState {
     pub activity: ActivityTracker,
     /// 公开链接打包下载的名额（全机共享，见 `archive_service::MAX_PUBLIC_ARCHIVES`）。
     pub public_archives: Arc<tokio::sync::Semaphore>,
+    /// 公开链接生成缩略图的闸门（全机共享）。
+    pub public_thumbnails: Arc<crate::services::thumbnail_service::PublicGate>,
     /// 关停令牌：取消即触发优雅关停（SIGTERM、更新重启都走它），SSE 流也监听它。
     pub shutdown: CancellationToken,
     /// Google 登录（Firebase ID token 离线校验）；未配置时为 off。
