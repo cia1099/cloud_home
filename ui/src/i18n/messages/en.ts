@@ -301,6 +301,8 @@ export const en = {
   'shared.on': 'Shared {date}',
   'shared.new': 'New',
   'shared.download': 'Download',
+  'shared.skipped': 'Not downloaded',
+  'shared.skipped_item': '{name}: {reason}',
   'shared.folder_items.one': '1 item',
   'shared.folder_items.other': '{n} items',
 
