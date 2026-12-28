@@ -188,7 +188,8 @@ where
     let sync_writer = SyncIoBridge::new(writer);
 
     tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
-        let gz = GzEncoder::new(sync_writer, GzCompression::default());
+        // 最快一档：家里存的多是照片、音视频，本来就压不小，高压缩级别只是白占盒子的 CPU。
+        let gz = GzEncoder::new(sync_writer, GzCompression::fast());
         let mut builder = tar::Builder::new(gz);
 
         for entry in &entries {
@@ -242,6 +243,38 @@ mod tests {
         assert!(!fits_classic_zip(&[(5 * GIB, 20)]));
         assert!(!fits_classic_zip(&[(2 * GIB, 20), (2 * GIB, 20)]));
         assert!(!fits_classic_zip(&vec![(1, 8); 65_535]));
+    }
+
+    #[tokio::test]
+    async fn tar_gz_holds_the_public_slot_until_the_packing_ends() {
+        // 伪随机内容压不小，远大于通道缓冲：不读响应时打包一定停在半路。
+        let file = std::env::temp_dir().join(format!("ch-arch-{}", uuid::Uuid::new_v4()));
+        let noise: Vec<u8> = (0..4 << 20)
+            .scan(0x9E37_79B9_u32, |x, _| {
+                *x ^= *x << 13;
+                *x ^= *x >> 17;
+                *x ^= *x << 5;
+                Some(*x as u8)
+            })
+            .collect();
+        std::fs::write(&file, noise).unwrap();
+        let slots = std::sync::Arc::new(tokio::sync::Semaphore::new(1));
+        let entries = vec![DownloadEntry {
+            zip_path: "noise.bin".into(),
+            physical_path: file.clone(),
+        }];
+        let slot = slots.clone().try_acquire_owned().unwrap();
+        let mut stream = stream_archive(DownloadFormat::TarGz, entries, Some(slot));
+        assert!(stream.next().await.unwrap().is_ok());
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(slots.available_permits(), 0, "打包没结束，名额不能归还");
+        drop(stream);
+        tokio::time::timeout(Duration::from_secs(10), slots.acquire())
+            .await
+            .expect("客户端断开后名额没有归还")
+            .unwrap()
+            .forget();
+        std::fs::remove_file(file).unwrap();
     }
 
     #[tokio::test]

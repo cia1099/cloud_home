@@ -1,9 +1,11 @@
 use axum::Json;
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{FromRequest, OptionalFromRequest, Request};
+use axum::extract::{FromRequest, FromRequestParts, OptionalFromRequest, Query, Request};
 use axum::http::StatusCode;
+use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
 
 /// 全局错误类型，统一映射为 HTTP 响应。
@@ -227,6 +229,24 @@ impl IntoResponse for AppError {
 /// 错误码：语法错 `INVALID_JSON`(400)、类型/字段错 `INVALID_BODY`(422)、
 /// 缺少或错误的 Content-Type `UNSUPPORTED_MEDIA_TYPE`(415)、过大 `PAYLOAD_TOO_LARGE`(413)。
 pub struct ApiJson<T>(pub T);
+
+/// 查询参数提取器：和 [`ApiJson`] 一样，解析失败走统一错误信封。
+pub struct ApiQuery<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiQuery<T>
+where
+    T: DeserializeOwned,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, AppError> {
+        Query::<T>::from_request_parts(parts, state)
+            .await
+            .map(|Query(q)| Self(q))
+            .map_err(|_| AppError::BadRequest("查询参数不合法".into()))
+    }
+}
 
 impl From<JsonRejection> for AppError {
     fn from(rej: JsonRejection) -> Self {

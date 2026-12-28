@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **ZIP or tar.gz for shared folders (R-123).** The folder downloads of public links and Shared with You (`GET`/`HEAD /public/shares/{token}/download`, `/public/shares/{token}/files/{file_id}/download`, `/shares/received/{id}/files/{file_id}/download`) take `?format=zip|tar.gz` (default `zip`); any other value is `400 BAD_REQUEST`. Both formats use the same 2 public archive slots.
+
+### Changed
+- tar.gz downloads (shared folders and `POST /files/download`) use the fastest gzip level: photos and videos hardly shrink, so the box's CPU is not spent on them.
+
 ## [0.6.0-rc.1] - 2026-12-28
 
 Release candidate for 0.6.0. **Breaking:** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.

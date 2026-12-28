@@ -898,7 +898,8 @@ fn archive_response(
         .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))
 }
 
-/// 分享里的下载（公开链接与收件人共用）：文件另存（支持 Range），资料夹打包成 `<名称>.zip`。
+/// 分享里的下载（公开链接与收件人共用）：文件另存（支持 Range），资料夹按 `format` 打包成
+/// `<名称>.zip` 或 `<名称>.tar.gz`。
 /// 调用方先证明请求者能看 `entry`。`limit` 是公开链接的打包名额，收件人传 `None`。
 /// `HEAD` 做完全部检查后只回响应头：不打包、不占名额。
 pub async fn shared_download(
@@ -907,6 +908,7 @@ pub async fn shared_download(
     entry: &FileEntry,
     method: &Method,
     range: Option<&str>,
+    format: DownloadFormat,
     limit: Option<&Arc<Semaphore>>,
 ) -> AppResult<Response> {
     if !entry.is_folder() {
@@ -915,7 +917,6 @@ pub async fn shared_download(
 
     let data_root = state.drive_manager.require_data_root().await?;
     let empty = || AppError::BadRequest("资料夹里没有可下载的文件".into());
-    let format = DownloadFormat::Zip;
     let disposition = format!(
         "attachment; filename*=UTF-8''{}",
         urlencode(&format!("{}{}", entry.name, format.extension()))

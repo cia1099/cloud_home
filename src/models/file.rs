@@ -161,6 +161,16 @@ impl DownloadFormat {
     }
 }
 
+/// 分享下载的查询参数。
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ArchiveQuery {
+    /// 资料夹的打包格式；对单个文件没有作用。
+    #[serde(default)]
+    #[param(inline)]
+    pub format: DownloadFormat,
+}
+
 /// 批量下载请求体：文件与资料夹 id 列表（资料夹会递归展开），可选归档格式（默认 ZIP）。
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct DownloadRequest {

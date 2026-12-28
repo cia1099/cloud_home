@@ -6799,6 +6799,94 @@ fn zip_names(raw: &[u8]) -> Vec<String> {
     names
 }
 
+/// 解开 tar.gz（gzip 的 CRC 一起校验），返回按名称排序的 (名称, 内容)。
+fn read_tar_gz(raw: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(raw));
+    let mut out: Vec<(String, Vec<u8>)> = tar
+        .entries()
+        .unwrap()
+        .map(|entry| {
+            let mut entry = entry.unwrap();
+            let name = entry.path().unwrap().to_string_lossy().into_owned();
+            let mut data = Vec::new();
+            entry.read_to_end(&mut data).unwrap();
+            (name, data)
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn shared_folder_downloads_as_zip_or_tar_gz() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    let root: [(&str, &[u8]); 4] = [
+        ("旅行/Day1/a.txt", b"alpha"),
+        ("旅行/b.txt", b"bravo"),
+        (
+            "旅行/clip.en.srt",
+            b"1\n00:00:01,000 --> 00:00:02,000\nHi\n",
+        ),
+        ("旅行/clip.mp4", CLIP),
+    ];
+    let root: Vec<(String, Vec<u8>)> = root
+        .iter()
+        .map(|(n, d)| (n.to_string(), d.to_vec()))
+        .collect();
+    let sub = vec![("Day1/a.txt".to_string(), b"alpha".to_vec())];
+
+    for (who, base) in s.audiences() {
+        let mut targets = vec![
+            (
+                format!("{base}/files/{}/download", s.trip),
+                &root,
+                "%E6%97%85%E8%A1%8C",
+            ),
+            (format!("{base}/files/{}/download", s.day1), &sub, "Day1"),
+        ];
+        // 公开链接还有指向被分享项目本身的路径。
+        if who.is_none() {
+            targets.push((format!("{base}/download"), &root, "%E6%97%85%E8%A1%8C"));
+        }
+        for (path, expected, name) in targets {
+            let get =
+                |method: &str, query: &str| srv.call(who, method, &format!("{path}{query}"), None);
+            let tar = get("GET", "?format=tar.gz");
+            assert_eq!(tar.status, 200, "{path}");
+            assert_eq!(&read_tar_gz(&tar.raw), expected, "{path}");
+
+            for (query, ext, mime) in [
+                ("", "zip", "application/zip"),
+                ("?format=zip", "zip", "application/zip"),
+                ("?format=tar.gz", "tar.gz", "application/gzip"),
+            ] {
+                let disposition = format!("attachment; filename*=UTF-8''{name}.{ext}");
+                for method in ["GET", "HEAD"] {
+                    let r = get(method, query);
+                    assert_eq!(r.status, 200, "{method} {path}{query}");
+                    assert_eq!(r.header("content-type"), Some(mime), "{method} {query}");
+                    assert_eq!(r.header("content-disposition"), Some(&*disposition));
+                    if method == "HEAD" {
+                        assert_eq!((r.raw.len(), r.header("content-length")), (0, None));
+                    } else if ext == "zip" {
+                        assert_eq!(read_zip(&r.raw).len(), expected.len(), "{path}{query}");
+                    }
+                }
+            }
+            for query in ["?format=rar", "?format=", "?format=TAR.GZ"] {
+                let r = get("GET", query);
+                assert_eq!((r.status, r.code()), (400, "BAD_REQUEST"), "{path}{query}");
+                assert_eq!(get("HEAD", query).status, 400, "{path}{query}");
+            }
+        }
+        // 单个文件：format 不起作用。
+        let single = format!("{base}/files/{}/download?format=tar.gz", s.a);
+        let r = srv.call(who, "GET", &single, None);
+        assert_eq!((r.status, r.raw.as_slice()), (200, b"alpha".as_slice()));
+    }
+}
+
 #[test]
 fn shared_folder_can_be_browsed_previewed_and_downloaded_by_link_and_by_recipient() {
     let (script, _calls) = fake_ffmpeg();
@@ -7100,6 +7188,32 @@ fn public_archives_are_limited_and_the_slot_returns_on_disconnect() {
     let small = format!("{}/files/{}/download", s.public_base(), s.day1);
     for _ in 0..4 {
         assert_eq!(srv.call(None, "GET", &small, None).status, 200);
+    }
+
+    // tar.gz 用同一批名额，打包没结束就一直占着。内容改成压不小的，打包才会停在半路。
+    let mut x = 0x9E37_79B9_u32;
+    let noise: Vec<u8> = (0..16 << 20)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            x as u8
+        })
+        .collect();
+    std::fs::write(s.physical(&s.clip), noise).unwrap();
+    let tar = format!("{path}?format=tar.gz");
+    let held = [stalled_get(srv, &tar), stalled_get(srv, &tar)];
+    std::thread::sleep(Duration::from_millis(500));
+    for url in [&tar, &path] {
+        let busy = srv.call(None, "GET", url, None);
+        assert_eq!((busy.status, busy.code()), (429, "ARCHIVE_BUSY"), "{url}");
+        assert_eq!(srv.call(None, "HEAD", url, None).status, 429, "{url}");
+    }
+    drop(held);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while srv.call(None, "HEAD", &tar, None).status != 200 {
+        assert!(Instant::now() < deadline, "断开后名额没有归还");
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
