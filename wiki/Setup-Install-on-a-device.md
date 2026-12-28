@@ -121,7 +121,7 @@ Options go after the script name, for example `sudo bash install.sh --channel be
 
 ## Prepare the external drive
 
-Cloud Home keeps its database and every file on the external drive, and the service runs as its own user, `cloudhome`. The drive must therefore be mounted somewhere that user can read and write. Until it is, Cloud Home waits and answers `503 DRIVE_UNAVAILABLE` instead of storing anything on the system disk.
+Cloud Home keeps its database and every file on the external drive, and the service runs as its own user, `cloudhome`. The drive must therefore be mounted somewhere that user can read and write. Until it is, Cloud Home waits (the web page loads and reports that the drive is not connected, and the API answers `503 DRIVE_UNAVAILABLE`) instead of storing anything on the system disk.
 
 Why the desktop’s own mount does not work: when you plug a drive into a computer with a desktop, it is mounted under `/media/<user>/<label>`, and `/media/<user>` can only be entered by that user. `cloudhome` cannot see inside, and the log says "Permission denied". The fix below mounts the drive at `/media/cloud_home` instead, by its UUID, at every boot.
 
@@ -338,7 +338,7 @@ Choose **Create account** and register yourself first, from a device at home. A 
 
 Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](#3-the-secure-cookie).
 
-If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](#troubleshooting).
+If the page says that the drive is not connected instead of showing the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](#troubleshooting).
 
 ## Behind a reverse proxy (nginx)
 
@@ -469,9 +469,9 @@ Cause: the drive is mounted where `cloudhome` cannot go, almost always the deskt
 curl -fsSL https://github.com/cia1099/cloud_home/releases/latest/download/setup-drive.sh | sudo bash
 ```
 
-**"No usable external drive yet: waiting for one ..." and the browser shows `503 DRIVE_UNAVAILABLE` ("External drive unavailable")**
+**"No usable external drive yet: waiting for one ..." and the web page says that the drive is not connected (the API answers `503 DRIVE_UNAVAILABLE`)**
 
-This is by design: an installed Cloud Home never falls back to the system disk. It rescans every 5 seconds, warns every 30 seconds and answers every request with 503 until a drive it can use appears; then it starts by itself. Cause: no drive is plugged in or mounted, or the drive is unusable (the lines just above this one say why, see the other entries). Check the mount, and mount it if it is missing:
+This is by design: an installed Cloud Home never falls back to the system disk. It rescans every 5 seconds, warns every 30 seconds, serves the web page and answers every API request with 503 until a drive it can use appears; then it starts by itself. Cause: no drive is plugged in or mounted, or the drive is unusable (the lines just above this one say why, see the other entries). Check the mount, and mount it if it is missing:
 
 ```sh
 findmnt /media/cloud_home || sudo mount /media/cloud_home

@@ -159,8 +159,10 @@ pub async fn soft_delete_all_for_user(
 pub async fn list(db: &Db, owner_id: &str) -> AppResult<Vec<TrashItem>> {
     let items = sqlx::query_as::<_, TrashItem>(
         "SELECT t.id AS id, t.file_id AS file_id, f.name AS name, f.file_type AS file_type, \
-                f.size_bytes AS size_bytes, f.color AS color, t.deleted_at AS deleted_at, t.expires_at AS expires_at \
+                f.size_bytes AS size_bytes, f.color AS color, p.name AS original_folder, \
+                t.deleted_at AS deleted_at, t.expires_at AS expires_at \
          FROM trash t JOIN files f ON f.id = t.file_id \
+         LEFT JOIN files p ON p.id = t.original_parent_id AND p.owner_id = t.owner_id AND p.is_deleted = 0 \
          WHERE t.owner_id = ? ORDER BY t.deleted_at DESC",
     )
     .bind(owner_id)

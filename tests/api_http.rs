@@ -126,30 +126,7 @@ impl Server {
             .local_addr()
             .unwrap()
             .port();
-        let out = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(dir.join("stdout.log"))
-            .unwrap();
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_cloud_home"));
-        cmd.current_dir(dir) // 避免读到仓库里的 .env
-            .env_clear()
-            .env("PATH", std::env::var("PATH").unwrap_or_default())
-            .env("SERVER_HOST", "127.0.0.1")
-            .env("SERVER_PORT", port.to_string())
-            .env("JWT_SECRET", "jwt-secret-for-api-tests")
-            .env("ADMIN_PASSWORD", ADMIN_PW)
-            .env("DEV_DRIVE_PATH", dir.join("drive"))
-            .env("VOLUMES_WATCH_PATH", dir.join("no-volumes"))
-            .env("LOG_DIR", dir.join("logs"))
-            .env("UPDATE_ROOT", dir.join("update"))
-            .env("TRUST_PROXY_HEADERS", "true")
-            .stdout(Stdio::from(out.try_clone().unwrap()))
-            .stderr(Stdio::from(out));
-        for (k, v) in env {
-            cmd.env(k, v);
-        }
-        let child = cmd.spawn().unwrap();
+        let child = Self::spawn(dir, port, env);
         let mut srv = Self {
             child,
             port,
@@ -179,6 +156,34 @@ impl Server {
         }
     }
 
+    /// 启动二进制子进程（输出追加到 `dir/stdout.log`），不等它就绪。
+    fn spawn(dir: &Path, port: u16, env: &[(&str, &str)]) -> Child {
+        let out = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("stdout.log"))
+            .unwrap();
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_cloud_home"));
+        cmd.current_dir(dir) // 避免读到仓库里的 .env
+            .env_clear()
+            .env("PATH", std::env::var("PATH").unwrap_or_default())
+            .env("SERVER_HOST", "127.0.0.1")
+            .env("SERVER_PORT", port.to_string())
+            .env("JWT_SECRET", "jwt-secret-for-api-tests")
+            .env("ADMIN_PASSWORD", ADMIN_PW)
+            .env("DEV_DRIVE_PATH", dir.join("drive"))
+            .env("VOLUMES_WATCH_PATH", dir.join("no-volumes"))
+            .env("LOG_DIR", dir.join("logs"))
+            .env("UPDATE_ROOT", dir.join("update"))
+            .env("TRUST_PROXY_HEADERS", "true")
+            .stdout(Stdio::from(out.try_clone().unwrap()))
+            .stderr(Stdio::from(out));
+        for (k, v) in env {
+            cmd.env(k, v);
+        }
+        cmd.spawn().unwrap()
+    }
+
     /// 停掉进程但保留目录，供重启。
     fn stop(mut self) -> PathBuf {
         let _ = self.child.kill();
@@ -193,9 +198,14 @@ impl Server {
     }
 
     fn send(&self, method: &str, path: &str, headers: &[(String, String)], body: &[u8]) -> Resp {
+        self.send_at(method, &format!("/api/v1{path}"), headers, body)
+    }
+
+    /// 同 [`Server::send`]，但路径从根开始（页面与静态资源不在 `/api/v1` 下）。
+    fn send_at(&self, method: &str, path: &str, headers: &[(String, String)], body: &[u8]) -> Resp {
         let mut s = self.connect();
         let mut req =
-            format!("{method} /api/v1{path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
+            format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
         for (k, v) in headers {
             req.push_str(&format!("{k}: {v}\r\n"));
         }
@@ -7447,4 +7457,129 @@ fn dot_names_are_refused_and_never_reach_an_archive_path() {
     );
     assert_eq!(zip.status, 200);
     assert_eq!(zip_names(&zip.raw), ["Trip/_/_"]);
+}
+
+#[test]
+fn trash_names_the_folder_an_item_came_from() {
+    let (srv, alice, bob) = two();
+    let trips = srv.folder(&alice, None, "Trips");
+    let gone = srv.folder(&alice, None, "Gone");
+    let bobs = srv.folder(&bob, None, "Bob's Secret");
+    let in_trips = srv.upload(&alice, Some(&trips), "in-trips.txt", b"a");
+    let at_top = srv.upload(&alice, None, "at-top.txt", b"b");
+    let orphan = srv.upload(&alice, Some(&gone), "orphan.txt", b"c");
+    let foreign = srv.upload(&alice, None, "foreign.txt", b"d");
+    for id in [&in_trips, &at_top, &orphan, &foreign] {
+        srv.delete_file(&alice, id);
+    }
+    // API 造不出「原资料夹属于别人」的记录：直接改库，确认查询按账户限定。
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let pool = srv.db().await;
+        sqlx::query("UPDATE trash SET original_parent_id = ? WHERE file_id = ?")
+            .bind(&bobs)
+            .bind(&foreign)
+            .execute(&pool)
+            .await
+            .unwrap();
+    });
+
+    let origin = |file_id: &str| -> Value {
+        let r = srv.get(&alice, "/trash");
+        r.items()
+            .iter()
+            .find(|i| i["file_id"] == file_id)
+            .and_then(|i| i.get("original_folder").cloned())
+            .unwrap_or_else(|| panic!("无 original_folder：{}", r.body))
+    };
+    assert_eq!(origin(&in_trips), "Trips");
+    assert_eq!(origin(&at_top), Value::Null);
+    assert_eq!(origin(&orphan), "Gone");
+    assert_eq!(origin(&foreign), Value::Null);
+
+    // 资料夹自己也进了回收站：视为不存在。
+    srv.delete_file(&alice, &gone);
+    assert_eq!(origin(&orphan), Value::Null);
+    assert_eq!(origin(&gone), Value::Null);
+}
+
+/// 一体机（`UPDATE_ROOT/current` 是符号链接）没插硬盘：页面给 Web UI、API 给 503，插上后照常服务。
+/// 「插上」用 `VOLUMES_WATCH_PATH` 下新建目录模拟，只有 macOS 的侦测认这个变量。
+#[cfg(target_os = "macos")]
+#[test]
+fn waiting_for_the_drive_serves_the_web_app_and_503_for_the_api() {
+    let dir = std::env::temp_dir().join(format!("ch-wait-{}", uuid::Uuid::new_v4()));
+    let volumes = dir.join("volumes");
+    std::fs::create_dir_all(dir.join("update")).unwrap();
+    std::fs::create_dir_all(&volumes).unwrap();
+    std::os::unix::fs::symlink("versions/none", dir.join("update/current")).unwrap();
+    let port = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let env = [
+        ("VOLUMES_WATCH_PATH", volumes.to_str().unwrap()),
+        ("UPDATE_BASE_URL", "http://127.0.0.1:1"),
+    ];
+    let srv = Server {
+        child: Server::spawn(&dir, port, &env),
+        port,
+        dir: dir.clone(),
+    };
+    let wait_log = |needle: &str| {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !srv.log_text().contains(needle) {
+            assert!(
+                Instant::now() < deadline,
+                "没等到 {needle}：{}",
+                srv.log_text()
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    wait_log("waiting for one");
+
+    // 已构建 UI 时再多验一个真实的哈希资源。
+    let index = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/ui/dist/index.html"));
+    let mut pages = vec![
+        "/".to_string(),
+        "/files".to_string(),
+        "/assets/missing-0.js".to_string(),
+    ];
+    if let Ok(html) = &index {
+        let rest = &html[html.find("/assets/").expect("index.html 引用资源")..];
+        pages.push(rest[..rest.find('"').unwrap()].to_string());
+    }
+    let page = |path: &str| {
+        let r = srv.send_at("GET", path, &[], b"");
+        let h = |name: &str| r.header(name).map(str::to_string);
+        let meta = [h("content-type"), h("cache-control"), h("x-robots-tag")];
+        (r.status, meta, r.raw)
+    };
+    let waiting: Vec<_> = pages.iter().map(|p| page(p)).collect();
+    for (path, (status, _, _)) in pages.iter().zip(&waiting) {
+        assert_ne!(*status, 503, "{path}");
+    }
+    assert_eq!(waiting[2].0, 404, "缺失资源不回退成 index.html");
+    if index.is_ok() {
+        assert_eq!((waiting[0].0, waiting[1].0, waiting[3].0), (200, 200, 200));
+    }
+    for (method, path) in [
+        ("GET", "/health"),
+        ("GET", "/auth/me"),
+        ("POST", "/auth/login"),
+        ("GET", "/no-such-endpoint"),
+    ] {
+        let r = srv.send(method, path, &[], b"");
+        assert_eq!((r.status, r.code()), (503, "DRIVE_UNAVAILABLE"), "{path}");
+    }
+
+    // 插上硬盘：端口交给正式服务，页面应答与等待时一致。
+    std::fs::create_dir(volumes.join("usb")).unwrap();
+    wait_log("backend started");
+    assert_eq!(srv.send("GET", "/health", &[], b"").status, 200);
+    assert_eq!(srv.send("GET", "/auth/me", &[], b"").status, 401);
+    for (path, before) in pages.iter().zip(&waiting) {
+        assert_eq!(&page(path), before, "{path}");
+    }
 }

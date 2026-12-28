@@ -20,6 +20,8 @@ pub struct TrashItem {
     pub size_bytes: i64,
     /// 资料夹颜色（回收站里保留，恢复后不变）；文件与未着色的资料夹为 null。
     pub color: Option<String>,
+    /// 原所在资料夹的名称；原在根目录，或该资料夹已不存在（含它自己也进了回收站）时为 null。
+    pub original_folder: Option<String>,
     pub deleted_at: String,
     pub expires_at: String,
 }

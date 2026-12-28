@@ -17,7 +17,7 @@ use crate::state::AppState;
     path = "/trash",
     tag = "trash",
     responses(
-        (status = 200, description = "回收站内容", body = ApiResponse<TrashListResponse>),
+        (status = 200, description = "回收站内容（`original_folder`：原所在资料夹名，根目录或资料夹已不存在时为 null）", body = ApiResponse<TrashListResponse>),
         (status = 401, description = "认证失败", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))

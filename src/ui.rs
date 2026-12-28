@@ -37,6 +37,11 @@ pub async fn fallback(method: Method, uri: Uri) -> Response {
     respond(&method, uri.path(), &load)
 }
 
+/// 这条路径是否属于 API（其余是页面与静态资源）。
+pub fn is_api_path(path: &str) -> bool {
+    path == "/api" || path.starts_with("/api/")
+}
+
 /// 给所有响应（API、文档、UI）加 `X-Robots-Tag`：这是私有产品，不允许被搜索引擎收录。
 pub async fn noindex(mut resp: Response) -> Response {
     resp.headers_mut().insert(
@@ -50,7 +55,7 @@ type Load<'a> = &'a dyn Fn(&str) -> Option<Cow<'static, [u8]>>;
 
 fn respond(method: &Method, path: &str, load: Load) -> Response {
     // 未知的 /api/* 保持 JSON 404，绝不回退成 index.html。
-    if path == "/api" || path.starts_with("/api/") {
+    if is_api_path(path) {
         return AppError::NotFound.into_response();
     }
     if method != Method::GET && method != Method::HEAD {
