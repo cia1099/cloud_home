@@ -16,7 +16,7 @@ function Row({ label, children, hint }: { label: string; hint?: string; children
   const id = useId()
   return (
     <div className="srow">
-      <label id={id} className="lb">
+      <label id={id} className="srow-lb">
         {label}
         {hint && <small>{hint}</small>}
       </label>
@@ -115,7 +115,7 @@ export function SmartAlbumDialog({ album, initial, onSaved, onClose }: { album?:
         </div>
         <div>
           <h3 className="flabel">{t('sm.conditions')}</h3>
-          <div className="scard">
+          <div className="sm-card">
             <Row label={t('sm.date')}>
               <div className="dates">
                 <input type="date" aria-label={t('sm.from')} value={draft.from} max={draft.to || undefined} onChange={(event) => set({ from: event.target.value })} />
@@ -135,7 +135,7 @@ export function SmartAlbumDialog({ album, initial, onSaved, onClose }: { album?:
               <Choice label={t('sm.folder')} value={draft.folder} options={folderOptions} onChange={(folder) => set({ folder })} />
             </Row>
             <div className="srow">
-              <span id={`${nameId}-fav`} className="lb">
+              <span id={`${nameId}-fav`} className="srow-lb">
                 {t('sm.favorites')}
               </span>
               <Switch checked={draft.favorite} labelledBy={`${nameId}-fav`} onChange={(favorite) => set({ favorite })} />
@@ -154,10 +154,10 @@ export function SmartAlbumDialog({ album, initial, onSaved, onClose }: { album?:
             {t('sm.need_one')}
           </p>
         )}
-        <div className="prev" aria-live="polite">
+        <div className="sm-prev" aria-live="polite">
           {shown && (shown.total > 0 ? <span className="t">{tn('sm.matches', shown.total)}</span> : <span className="hint">{t('sm.matches_none')}</span>)}
           {shown && shown.photos.length > 0 && (
-            <div className="strip" aria-hidden="true">
+            <div className="sm-strip" aria-hidden="true">
               {shown.photos.map((photo) => (
                 <i key={photo.id} style={{ backgroundImage: `url(${thumbnailUrl(photo.id, 128)})` }} />
               ))}

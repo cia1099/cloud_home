@@ -269,7 +269,7 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
-    <div ref={root} className={['lb', info && 'info-open', strip && 'has-strip'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
+    <div ref={root} className={['lightbox', info && 'info-open', strip && 'has-strip'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
       <div className="lb-layer">
         <div ref={backdrop} className="lb-bg" />
         <div

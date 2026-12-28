@@ -49,7 +49,7 @@ export const HiddenPage = () => <MarkedWall scope="hidden" />
 function LibraryRow({ to, icon, label, count }: { to: string; icon: IconName; label: MessageKey; count?: number }) {
   const { t, locale } = useI18n()
   return (
-    <Link className="lrow" to={to}>
+    <Link className="lib-row" to={to}>
       <span className="gi">
         <Icon name={icon} size={18} />
       </span>

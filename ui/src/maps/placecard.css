@@ -36,8 +36,8 @@
 .pc-none b { display: block; color: var(--text); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
 
 /* over the lightbox the card is dark in both themes */
-.lb .pc.lbcard { z-index: 30; background: rgba(40,40,43,.94); color: #fff; --text: #fff; --text-2: rgba(255,255,255,.72); --surface-2: rgba(255,255,255,.12); --surface-3: rgba(255,255,255,.2); --accent: #64b5ff; --accent-tint: rgba(100,181,255,.18); --seg-track: rgba(255,255,255,.14); --pin-hair: rgba(255,255,255,.28); --focus: #64b5ff; }
-.lb .pc.lbcard.desk { top: 56px; inset-inline-end: 346px; max-height: calc(100% - 56px - var(--strip-h) - 14px); }
+.lightbox .pc.lbcard { z-index: 30; background: rgba(40,40,43,.94); color: #fff; --text: #fff; --text-2: rgba(255,255,255,.72); --surface-2: rgba(255,255,255,.12); --surface-3: rgba(255,255,255,.2); --accent: #64b5ff; --accent-tint: rgba(100,181,255,.18); --seg-track: rgba(255,255,255,.14); --pin-hair: rgba(255,255,255,.28); --focus: #64b5ff; }
+.lightbox .pc.lbcard.desk { top: 56px; inset-inline-end: 346px; max-height: calc(100% - 56px - var(--strip-h) - 14px); }
 
 /* the spot marker of a clicked point and the keyboard's crosshair */
 .mp-spot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent-fill); box-shadow: 0 0 0 3px #fff, var(--pin-shadow); pointer-events: none; }
@@ -50,7 +50,7 @@
 /* the lightbox's place name is a button that opens the card; Directions sits under the coordinates */
 .mp-nm { margin-bottom: 10px !important; display: flex; align-items: flex-start; gap: 4px; }
 .mp-nm .mp-nmb { flex: 1; min-width: 0; width: auto; }
-.lb .mp-copy { flex: none; width: 32px; height: 32px; }
+.lightbox .mp-copy { flex: none; width: 32px; height: 32px; }
 .mp-nmb { display: block; width: 100%; text-align: start; color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.02em; padding: 4px 8px; margin: 0 -8px; border-radius: 8px; overflow-wrap: anywhere; }
 .mp-nmb:hover { background: var(--pv-hover); }
 .mp-nmb:focus-visible { outline: 3px solid var(--pv-accent); outline-offset: 0; }
@@ -66,7 +66,7 @@
   .pc-sh button, .pc-fail button { min-height: 44px; padding-inline: 6px; }
 }
 @media (max-width: 699px) { .pc-x { width: 44px; height: 44px; } }
-@media (prefers-reduced-transparency: reduce) { .pc { backdrop-filter: none; background: var(--surface); } .lb .pc.lbcard { background: #2c2c2e; } }
+@media (prefers-reduced-transparency: reduce) { .pc { backdrop-filter: none; background: var(--surface); } .lightbox .pc.lbcard { background: #2c2c2e; } }
 @media (prefers-reduced-motion: reduce) {
   .pc.desk, .pc.sheet { animation-name: fade; }
   .pc-skel, .pc-sp.sk, .mp-spot::after, .pc-fade { animation: none; }

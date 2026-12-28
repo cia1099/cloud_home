@@ -136,7 +136,7 @@ export function Scrubber({ layout, zoom, scroller, viewport, tag, sections }: Pr
       onKeyDown={onKeyDown}
     >
       {marks.dots.map((pos) => (
-        <i key={pos} className="dot" style={{ top: pos }} />
+        <i key={pos} className="mdot" style={{ top: pos }} />
       ))}
       {marks.labels.map((label) => (
         <span key={label.text} className="lab" aria-hidden="true" style={{ top: label.pos }}>

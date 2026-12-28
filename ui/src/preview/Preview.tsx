@@ -182,7 +182,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
         </MediaStage>
 
         {kind === 'image' && gallery.length > 1 && (
-          <div className="strip" role="list" aria-label={t('preview.strip')}>
+          <div className="pv-strip" role="list" aria-label={t('preview.strip')}>
             {gallery.slice(span.from, span.to).map((g) => (
               <div key={g.id} role="listitem">
                 <button
