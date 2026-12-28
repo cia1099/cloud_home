@@ -34,11 +34,11 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-123 CHG (backend) · merged 427af19 (cargo 571; my live check of formats and small pictures all right) · clippy shows 3 rustls deprecation warnings only with a fresh Cargo.lock (0.23.49), relates to A-024
-- R-123 CHG (web app) · merged d13d490 (ui 654; one failed vitest run out of 8, test not caught, 7 clean) · next: designer layout pass, tester on plain http
-- R-124 · frontend-engineer (second instance) · branch agent/R-124-photos-strip · worktree isolation · state: delegated · design photos-spec 8.1 · next: verify, merge, designer pass, tester
-- R-125(b) menus · frontend-engineer · branch agent/R-125-menus · worktree isolation · state: delegated · next: verify in Chromium + WebKit, merge
-- R-125(c) first full layout review · designer · main checkout, writes design/reviews/ · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
+- Session 64 resumed after the usage limit: R-124 strip merged; R-125 menu fix recovered from the uncommitted worktree, checked (lint, build, ui 680) and committed on agent/manager. Browser test r125_menus NOT green yet: phone list "..." (real fault DR-2), map pin (test measures the hover zoom), player cases at 800 px and wider (unknown), WebKit clicks (the Mac's screen is locked, Playwright WebKit then sends clicks to wrong places; use dispatchEvent as in r113).
+- R-125(c) fixes Drive + Shared + public pages (DR, SH, SF) · frontend-engineer · branch agent/R-125-drive-shared · worktree isolation · state: delegated · next: verify, merge
+- R-125(c) fixes Photos + previews (PH, PV, DR-4) · frontend-engineer · branch agent/R-125-photos-previews · worktree isolation · state: delegated · next: verify, merge
+- R-125(c) rest of the review (Trash, Storage, Settings, Update, Administration, map, sign-in, R-124 strip) · designer · main checkout · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
+- After that: designer looks again, tester (R-123 copy/plain http, R-124, menus), report, v0.6.0-rc.2, A-030
 - Also left by session 63 (deletion refused): /tmp/r123ui.ax9E, /tmp/r123ui-shots
 - Temp folders left on the owner's Mac (deletion refused in this run; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir, /tmp/r123mut.zBerPo
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
