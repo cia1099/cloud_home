@@ -297,7 +297,7 @@ CREATE INDEX idx_shares_token ON shares(token);
 CREATE INDEX idx_shares_owner ON shares(owner_id);
 ```
 
-迁移 `20240101000029_drop_share_can_download.sql`（R-123）先把原先「禁止下载」的分享停止（`is_active = 0`），
+迁移 `..029`（R-123）先把原先「禁止下载」的分享停止（`is_active = 0`），
 再删掉那一列：有效的分享一律可下载，结束访问的办法是撤销分享。上面的建表语句已按删列后的样子写。
 
 ---
