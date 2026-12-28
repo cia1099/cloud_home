@@ -109,9 +109,9 @@ Severity: **High** = a person expects it and it is missing or wrong; **Medium** 
 
 | # | Rule | Finding | Proposed fix | Sev | Req |
 |---|---|---|---|---|---|
-| X1 | 3 | An image on the public page cannot be enlarged; if it can, it needs the same layer | Click the picture opens the preview layer (backdrop click, Esc, close) when downloads are allowed or view-only | Medium | new |
+| X1 | 3 | An image on the public page cannot be enlarged; if it can, it needs the same layer | Click the picture opens the preview layer (backdrop click, Esc, close) | Medium | new |
 | X2 | 5 | The embedded player has no close and stops only when the page unloads | Fine on a single page; the player pauses on `pagehide` only (not on tab switch, so audio can play in the background) and the Media Session shows the control; stated in player-spec 19.2 | Low | spec |
-| X3 | 2 | Download is a primary button; "view only" explains itself with a chip | Correct | - | ok |
+| X3 | 2 | Download is a primary button | Correct | - | ok |
 | X4 | 7 | Language switch is a segmented control, keyboard reachable | Correct | - | ok |
 
 ## Open owner questions from the audit

@@ -158,7 +158,6 @@ Rules
 | share_link | Share link | 分享链接 | 分享連結 | TW: 連結 |
 | copy_link | Copy Link | 复制链接 | 複製連結 | |
 | link_expires | Link expires | 链接有效期 | 連結有效期限 | |
-| allow_download | Allow downloads | 允许下载 | 允許下載 | |
 | revoke_link | Stop Sharing | 停止分享 | 停止分享 | |
 | search | Search | 搜索 | 搜尋 | TW: 搜尋 |
 | search_placeholder | Search files | 搜索文件 | 搜尋檔案 | |
@@ -432,8 +431,7 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | exp_7d | After 7 days | 7 天后 | 7 天後 |
 | exp_30d | After 30 days | 30 天后 | 30 天後 |
 | exp_never | Never | 永不过期 | 永不過期 |
-| allow_download | Allow downloads | 允许下载 | 允許下載 |
-| allow_download_hint | When off, people can view the file but not save it. | 关闭后，对方只能查看，不能保存文件。 | 關閉後，對方只能檢視，無法儲存檔案。 |
+| share_folder_note | Files you add to this folder later are included automatically. | 以后添加到此文件夹的文件也会自动包含在内。 | 之後加入這個資料夾的檔案也會自動包含在內。 |
 | anyone_with_link | Anyone with the link can open it | 任何拿到链接的人都能打开 | 任何拿到連結的人都能打開 |
 | revoke_link | Stop Sharing | 停止分享 | 停止分享 |
 | revoke_title | Stop sharing “{name}”? | 要停止分享“{name}”吗？ | 要停止分享「{name}」嗎？ |
@@ -442,8 +440,6 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | expired | Expired | 已过期 | 已過期 |
 | never_expires | Never expires | 永不过期 | 永不過期 |
 | opened_n | Opened {n} times | 已被打开 {n} 次 | 已被開啟 {n} 次 |
-| download_on | Downloads on | 允许下载 | 允許下載 |
-| download_off | View only | 仅查看 | 僅供檢視 |
 | shared_by | Shared by {name} | {name} 分享的文件 | {name} 分享的檔案 |
 | public_note | You don’t need an account to open this. | 无需账户即可打开。 | 不需要帳號即可打開。 |
 | public_gone_title | This link isn’t available | 此链接已不可用 | 這個連結已無法使用 |

@@ -365,7 +365,7 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | **Text field** `.input` | 48 px, label above, 12 px radius, inline error with icon and `role=alert`, show/hide password button. | rest, focus (2 px ring + halo), error (`aria-invalid`), disabled |
 | **Switch** `.switch` | 51 x 31, spring knob. `role=switch`. | on, off, focus |
 | **Cell list** `.cell-list`, `.cell` | Settings-style grouped rows: icon tile, title, subtitle, trailing control or chevron; 56 px. | rest, link, with chip |
-| **Chips** `.chip` | neutral, ok, warn, err, accent; icon + word. Expiry, verified, approval, download permission, days left. | |
+| **Chips** `.chip` | neutral, ok, warn, err, accent; icon + word. Expiry, verified, approval, days left. | |
 | **Dialog / sheet** `.dialog` | Centred 440 px dialog on tablet and desktop, bottom sheet with grabber on phone. Alert variant `.alert` (320 px, stacked full-width buttons, destructive first) only for irreversible actions: Delete Forever, Empty Trash, Stop Sharing, Install Anyway. Esc and scrim close; focus moves in and returns. | enter (spring), phase 1/2 content |
 | **Toast** `.toast` | One line, optional Undo, 4.5 s, `role=status`, above the tab bar on phone. Used for Moved to Trash (with Undo), Restored, Link copied, Saved. | |
 | **Banner** `.banner` | Glass pill under the toolbar: new version available (Reload, Later) / will reload after the upload. Non-blocking. | |
@@ -377,7 +377,7 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | **Skeleton** `.sk` | Same footprint as tiles or rows, shimmer. | |
 | **Preview** `.pv` | Full-stage dark dialog: close, title and "n of m", share, download; image gallery with thumbnail strip, arrows and keys, swipe on touch; audio (cover, scrubber, transport, volume); video (16:9, big play, scrubber with buffered range, volume, full screen); unsupported-format state with Download. | image, audio paused/playing, video paused/playing, cannot play |
 | **Storage bar** `.meter` | Segmented bar by kind + legend rows with sizes + drive row; warning banner under 10 % free. | normal, low |
-| **Share row** `.srow` | Icon, name, chips (expiry, download on / view only, opened n times), Copy Link, Stop Sharing. | active, expired (red chip, copy disabled) |
+| **Share row** `.srow` | Icon, name, chips (expiry, opened n times), Copy Link, Stop Sharing. | active, expired (red chip, copy disabled) |
 | **Trash row** `.srow` | Icon, name, chip "n days left" (amber with clock icon at 1 day or less), origin folder, size, Restore, Delete Forever. | |
 | **Update card** | Hero (logo, current version, state line, action) + release notes + progress steps (download / verify and install / restart); phases idle, checking, available, downloading, installing, restarting, waiting, done, failed (rolled back), busy (transfers running). | all phases |
 | **Auth card** `.auth-card` | Logo, title, sub, form or status mark (72 px tile: clock = waiting, lock = rejected/closed, mail = submitted), 3-step list for "request submitted", language switch top-end. | |
@@ -395,7 +395,7 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | `#/preview/id` | Preview | image gallery, audio, video, playing, cannot play |
 | `#/trash` | Trash | list, empty, loading, delete-forever and empty-trash alerts, restore with undo |
 | `#/shared` | Shared by you | list (active, expired), empty, create-link dialog (two phases), stop-sharing alert |
-| `#/public` | Public share page (no account) | default, view only, link gone |
+| `#/public` | Public share page (no account) | default, link gone; a folder link: `shared-folder-spec.md` (R-123) |
 | `#/storage` | Storage usage | normal, low space |
 | `#/settings` | Account settings | default, one-time-code dialog (send, enter), change password |
 | `/update` | System Update (R-111, every member) | idle, checking, available, downloading, installing, restarting, done, failed, busy, locked settings |
