@@ -302,6 +302,8 @@ export const zhHant: Messages = {
   'shared.on': '{date} 分享',
   'shared.new': '新',
   'shared.download': '下載',
+  'shared.skipped': '未下載',
+  'shared.skipped_item': '{name}：{reason}',
   'shared.folder_items.one': '1 個項目',
   'shared.folder_items.other': '{n} 個項目',
 

@@ -2,12 +2,13 @@
 // recipient. Browsing, previews, downloads (the saved bytes are compared), ended shares, a busy box, large folders,
 // narrow phones, Shared with You, and attempts to get out of the shared folder.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
+import { join } from 'node:path'
 import type { Browser, BrowserContext, Download, Locator, Page } from 'playwright-core'
 import type { Locale } from '../../ui/src/i18n/locale'
 import { BROWSER_LANG, t } from './chat_stub'
-import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
+import { ENGINES, launch, REPO, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
 import { clip } from './media'
 import { makePdf } from './pdf'
 import { api, folder, register, upload, type Account } from './photos_data'
@@ -606,6 +607,149 @@ describe('R-123: Shared with You, a folder and a file selected together', () => 
     expect(Buffer.from(written['Disk file.txt']).equals(files['地图.txt'])).toBe(true)
     expectZip(Buffer.from(written['Disk folder.zip']), 'Disk folder', ['breakfast.txt'])
   })
+})
+
+describe('R-123: Shared with You, several at once with something that cannot be downloaded', () => {
+  let guests = 0
+  /** A recipient who has only what one test shares, so that Select All picks exactly that. */
+  async function guest(v: View & { width?: number }) {
+    const who = await register(url, `guest${++guests}`, USER_PASSWORD)
+    const context = await browsers[v.engine ?? 'chromium'].newContext({
+      locale: BROWSER_LANG[v.locale ?? 'en'],
+      viewport: { width: v.width ?? (v.phone ? 390 : 1280), height: v.phone ? 780 : 860 },
+      hasTouch: v.phone ?? false,
+      acceptDownloads: true,
+    })
+    context.setDefaultTimeout(12_000)
+    contexts.push(context)
+    expect((await context.request.post(`${url}/api/v1/auth/login`, { data: { identifier: who.email, password: USER_PASSWORD } })).status()).toBe(200)
+    const page = await context.newPage()
+    await page.addInitScript(() => delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker)
+    // Without the event stream the list on screen stays as it was read: asking is what finds out.
+    await context.route('**/api/v1/events**', (r) => r.abort())
+    return { id: await userId(who), page }
+  }
+
+  const kept = (label: string) => `${label} kept.txt`
+  async function give(to: string, label: string) {
+    const empty = await folder(url, maya, `${label} empty`)
+    const gone = await upload(url, maya, `${label} gone.txt`, Buffer.from('gone'), 'text/plain')
+    const stays = await upload(url, maya, kept(label), files['地图.txt'], 'text/plain')
+    return { empty, gone, stays, share: (id: string) => share(id, { to: [to] }) }
+  }
+
+  /** Selects everything, presses Download and waits for what that leads to. */
+  async function downloadAll(page: Page, engine: Engine, locale: Locale = 'en') {
+    await page.locator('[role="option"]').first().waitFor()
+    await page.keyboard.press('ControlOrMeta+a')
+    const button = page.locator('.bar.sel').getByRole('button', { name: t(locale, 'shared.download') })
+    // headless WebKit misplaces mouse input on this macOS (see above)
+    await (engine === 'webkit' ? button.dispatchEvent('click') : button.click())
+  }
+
+  const CASES = [
+    ['empty folder', 'sf.count.none'],
+    ['trashed file', 'sf.ended.title'],
+  ] as const
+
+  describe.each(ENGINES)('%s', (engine) => {
+    test.each([false, true])('the file is saved, the rest is named and never requested (phone %p)', async (phone) => {
+      for (const [what, reason] of CASES) {
+        const label = `${engine} ${phone} ${what}`
+        const { id, page } = await guest({ engine, phone })
+        const data = await give(id, label)
+        await data.share(data.stays)
+        const refused = what === 'empty folder' ? { id: data.empty, name: `${label} empty` } : { id: data.gone, name: `${label} gone.txt` }
+        await data.share(refused.id)
+        await page.goto(`${url}/shared?tab=with`)
+        await page.getByText(kept(label)).waitFor()
+        await page.getByText(refused.name).waitFor()
+        if (what === 'trashed file') await trash(refused.id)
+        const got: Download[] = []
+        page.on('download', (d) => got.push(d))
+        const asked: string[] = []
+        page.on('request', (r) => r.method() === 'GET' && r.url().includes(`/files/${refused.id}/download`) && asked.push(r.url()))
+
+        await downloadAll(page, engine)
+        const line = t('en', 'shared.skipped_item', { name: refused.name, reason: t('en', reason) })
+        await page.getByRole('alert').getByText(line).waitFor()
+        await until(async () => got.length >= 1)
+        await Bun.sleep(1500) // longer than the pause between two downloads: nothing else is coming
+        expect(got.map((d) => d.suggestedFilename())).toEqual([kept(label)])
+        expect(readFileSync(await got[0].path()).equals(files['地图.txt'])).toBe(true)
+        expect(asked).toEqual([])
+        expect(await page.getByRole('dialog').locator('.sep-name').allInnerTexts()).toEqual([kept(label)])
+        // what is gone leaves the list; an empty folder is still there
+        if (what === 'trashed file') await page.getByRole('option').filter({ hasText: refused.name }).waitFor({ state: 'detached' })
+        else expect(await page.getByRole('option').filter({ hasText: refused.name }).count()).toBe(1)
+      }
+    })
+
+    test('nothing passes: nothing starts', async () => {
+      const { id, page } = await guest({ engine })
+      const data = await give(id, `${engine} none`)
+      await data.share(data.empty)
+      await data.share(data.gone)
+      await page.goto(`${url}/shared?tab=with`)
+      await page.getByText(`${engine} none gone.txt`).waitFor()
+      await trash(data.gone)
+      let downloads = 0
+      page.on('download', () => downloads++)
+      await downloadAll(page, engine)
+      await page.getByRole('alert').getByRole('listitem').nth(1).waitFor()
+      await Bun.sleep(1000)
+      expect(downloads).toBe(0)
+      expect(await page.getByRole('dialog').count()).toBe(0)
+    })
+  })
+
+  test('into a chosen folder (Chrome): only the file is offered and written, no failed row', async () => {
+    const { id, page } = await guest({})
+    await page.addInitScript(() => {
+      ;(window as unknown as { showDirectoryPicker: () => Promise<unknown> }).showDirectoryPicker = () => navigator.storage.getDirectory()
+    })
+    const data = await give(id, 'Chosen')
+    await data.share(data.empty)
+    await data.share(data.stays)
+    await page.goto(`${url}/shared?tab=with`)
+    await downloadAll(page, 'chromium')
+    await page.getByRole('button', { name: t('en', 'download.pick.go') }).click()
+    await page.getByText(/Saved 1 file/).waitFor()
+    expect(await page.getByText(t('en', 'download.reason.conn')).count()).toBe(0)
+  })
+
+  test.each([320, 390].flatMap((width) => (['en', 'zh-Hans', 'zh-Hant'] as const).map((locale) => [width, locale] as const)))(
+    'the row shows the item count and size at %ipx (%s)',
+    async (width, locale) => {
+      const { id, page } = await guest({ width, phone: true, locale })
+      const dir = await folder(url, maya, `Row folder ${width} ${locale}`)
+      await put('a.txt', Buffer.from('a'), dir)
+      const file = await upload(url, maya, `Row file ${width} ${locale}.txt`, Buffer.alloc(1_234_567, 1), 'text/plain')
+      const soon = await upload(url, maya, `Row ending ${width} ${locale}.txt`, Buffer.alloc(987_654, 1), 'text/plain')
+      await share(dir, { to: [id] })
+      await share(file, { to: [id] })
+      await share(soon, { to: [id], expires: new Date(Date.now() + 86_400_000).toISOString() })
+      await page.goto(`${url}/shared?tab=with`)
+      await page.locator('.rsize').nth(2).waitFor()
+      // Each part is inside its row and not cut; the date gives way to the expiry chip.
+      const cut = await page.locator('.rrow').evaluateAll((rows) =>
+        rows.flatMap((row) =>
+          [...row.querySelectorAll<HTMLElement>('.rsize, .rwhen, .chip')]
+            .filter((part) => part.offsetParent !== null)
+            .filter((part) => {
+              const [a, b, text] = [part.getBoundingClientRect(), row.getBoundingClientRect(), row.querySelector('.rtext')!.getBoundingClientRect()]
+              return !part.classList.contains('rwhen') && (part.scrollWidth > part.clientWidth + 1 || a.right > text.right + 1 || a.bottom > b.bottom || a.top < b.top)
+            })
+            .map((part) => part.textContent),
+        ),
+      )
+      expect(cut).toEqual([])
+      expect(await page.locator('.rsize').allInnerTexts()).toHaveLength(3)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      mkdirSync(join(REPO, 'logs'), { recursive: true })
+      await page.screenshot({ path: join(REPO, 'logs', `r123-row-${width}-${locale}.png`) })
+    },
+  )
 })
 
 /* ---- 6. getting out of the shared folder (what tests/api_http.rs does not already try) ---- */

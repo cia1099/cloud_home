@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { errorKey } from '../api/errors'
 import { getFile, type FileItem } from '../api/files'
@@ -17,6 +17,7 @@ import { SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
 import { mediaKind } from '../preview/model'
 import { Preview } from '../preview/Preview'
+import { checkPicked, type Refused } from '../shares/checkPicked'
 import { expiresSoon, isExpired, shareUrl } from '../shares/model'
 import { receivedSource } from '../shares/sources'
 import { isGone } from '../shares/useSharedFolder'
@@ -26,6 +27,7 @@ import { useToast } from '../toast/useToast'
 const ROW_HEIGHT = 76
 const NO_OWN: OwnShare[] = []
 const NO_RECEIVED: ReceivedShare[] = []
+const NONE_REFUSED: Refused[] = []
 
 const ownKey = (entry: OwnShare) => entry.share.id
 const receivedKey = (item: ReceivedShare) => item.id
@@ -139,7 +141,11 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
           )}
         </span>
         <span className="rmeta">
-          <span className="small rclip">{[t('shared.from', { name: item.owner.display_name }), t('shared.on', { date: date(item.created_at) }), size].join(' · ')}</span>
+          <span className="small rfacts">
+            <span className="rfrom">{t('shared.from', { name: item.owner.display_name })}</span>
+            <span className="rwhen">{t('shared.on', { date: date(item.created_at) })}</span>
+            <span className="rsize">{size}</span>
+          </span>
           {expiresSoon(item.expires_at, now) && item.expires_at && <ExpiryChip expiresAt={item.expires_at} />}
         </span>
       </span>
@@ -178,7 +184,15 @@ export function SharedPage() {
   const previewSource = useMemo(() => (previewing ? receivedSource(previewing.id) : null), [previewing])
   const previewKind = previewing ? mediaKind(asFileItem(previewing)) : null
   const unseen = received.state.status === 'ready' && received.state.data.some((item) => item.seen_at === null)
-  const choose = useCallback((next: 'by' | 'with') => setParams(next === 'with' ? { tab: 'with' } : {}, { replace: true }), [setParams])
+  /** What the last download of several left out, shown until dismissed. */
+  const [refused, setRefused] = useState(NONE_REFUSED)
+  const choose = useCallback(
+    (next: 'by' | 'with') => {
+      setRefused(NONE_REFUSED)
+      setParams(next === 'with' ? { tab: 'with' } : {}, { replace: true })
+    },
+    [setParams],
+  )
 
   const active = tab === 'with' ? received : own
   const ownRows = own.state.status === 'ready' ? own.state.data : NO_OWN
@@ -214,16 +228,34 @@ export function SharedPage() {
   }
 
   const saver = useSaveFiles()
-  /** One starts at once; several (each folder a ZIP of its own) are saved as the device allows: share sheet, a folder, or one by one. */
-  const downloadPicked = () => {
+  const checking = useRef(false)
+  /**
+   * One starts at once. Several are all asked about first; those the box accepts (each folder a ZIP of its own) are saved
+   * as the device allows: share sheet, a folder, or one by one. None of those needs the tap that the asking used up: the
+   * sheet and the folder picker have a button of their own.
+   */
+  const downloadPicked = async () => {
+    setRefused(NONE_REFUSED)
     if (pickedReceived.length === 1) return download(pickedReceived[0])
-    pickedReceived.forEach(seen)
-    saver.start(
-      pickedReceived.map((item) => {
-        const href = receivedDownloadUrl(item.id, item.file_id)
-        return item.file_type === 'folder' ? { name: `${item.name}.zip`, href, mime: 'application/zip' } : { name: item.name, href, mime: item.mime_type, size: item.size_bytes }
-      }),
-    )
+    if (checking.current) return
+    checking.current = true
+    try {
+      const { passed, refused } = await checkPicked(pickedReceived)
+      setRefused(refused)
+      if (refused.some(({ reason }) => reason === 'gone')) reloadReceived()
+      if (passed.length === 0) return
+      passed.forEach(seen)
+      void saver.start(
+        passed.map((item) => {
+          const href = receivedDownloadUrl(item.id, item.file_id)
+          return item.file_type === 'folder' ? { name: `${item.name}.zip`, href, mime: 'application/zip' } : { name: item.name, href, mime: item.mime_type, size: item.size_bytes }
+        }),
+      )
+    } catch (error) {
+      toast({ text: t(errorKey(error)) })
+    } finally {
+      checking.current = false
+    }
   }
   let body
   if (active.state.status === 'loading') body = <ListSkeleton />
@@ -248,7 +280,7 @@ export function SharedPage() {
         <div className="bar sel">
           <SelectionBar count={picked} group={selection.all ? t(tab === 'with' ? 'shared.tab.with' : 'shared.tab.by') : undefined} quiet={selection.dragging} onClear={selection.clear}>
             {tab === 'with' ? (
-              <button type="button" className="abtn" onClick={downloadPicked}>
+              <button type="button" className="abtn" onClick={() => void downloadPicked()}>
                 <Icon name="download" size={18} />
                 {t('shared.download')}
               </button>
@@ -277,6 +309,22 @@ export function SharedPage() {
               )}
             </button>
           </div>
+        </div>
+      )}
+      {tab === 'with' && refused.length > 0 && (
+        <div className="notice skipped" role="alert">
+          <Icon name="alert" size={18} />
+          <div>
+            <p>{t('shared.skipped')}</p>
+            <ul>
+              {refused.map(({ item, reason }) => (
+                <li key={item.id}>{t('shared.skipped_item', { name: item.name, reason: t(reason === 'empty' ? 'sf.count.none' : 'sf.ended.title') })}</li>
+              ))}
+            </ul>
+          </div>
+          <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={() => setRefused(NONE_REFUSED)}>
+            <Icon name="x" size={18} />
+          </button>
         </div>
       )}
       <div id="shared-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="lbody">

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FileItem } from '../api/files'
 import type { FolderListing, ReceivedShare } from '../api/shares'
 import { I18nProvider } from '../i18n/I18nProvider'
+import { en } from '../i18n/messages/en'
 import { PublicSharePage } from '../pages/PublicSharePage'
 import { ReceivedFolderPage } from '../pages/ReceivedFolderPage'
 import { SharedPage } from '../pages/SharedPage'
@@ -366,10 +367,60 @@ describe('the Shared with You list', () => {
     await screen.findByRole('link', { name: 'Kyoto' })
     fireEvent.keyDown(window, { key: 'a', ctrlKey: true })
     fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
-    expect(saved).toHaveBeenCalledWith([
-      { name: 'Kyoto.zip', href: '/api/v1/shares/received/s1/files/root/download', mime: 'application/zip' },
-      { name: 'cat.jpg', href: '/api/v1/shares/received/s2/files/f2/download', mime: 'image/jpeg', size: 5 },
-    ])
+    await waitFor(() =>
+      expect(saved).toHaveBeenCalledWith([
+        { name: 'Kyoto.zip', href: '/api/v1/shares/received/s1/files/root/download', mime: 'application/zip' },
+        { name: 'cat.jpg', href: '/api/v1/shares/received/s2/files/f2/download', mime: 'image/jpeg', size: 5 },
+      ]),
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  /** A folder, a file and another file, all selected, then Download. */
+  async function downloadThree(locale = 'en', button = 'Download') {
+    localStorage.setItem('lang', locale)
+    const file = { ...received[0], file_type: 'file' as const, mime_type: 'text/plain', size_bytes: 5 }
+    received = [...received, { ...file, id: 's2', file_id: 'f2', name: 'old.txt' }, { ...file, id: 's3', file_id: 'f3', name: 'new.txt' }]
+    show('/shared?tab=with')
+    await screen.findByRole('link', { name: 'Kyoto' })
+    fireEvent.keyDown(window, { key: 'a', ctrlKey: true })
+    fireEvent.click(await screen.findByRole('button', { name: button }))
+  }
+
+  const lists = () => calls.filter((call) => call === 'GET /api/v1/shares/received').length
+
+  it.each([
+    ['en', 'Download', 'Not downloaded', 'Kyoto: No files', 'old.txt: This is no longer shared with you'],
+    ['zh-Hans', '下载', '未下载', 'Kyoto：没有文件', null],
+    ['zh-Hant', '下載', '未下載', 'Kyoto：沒有檔案', null],
+  ])('saves only what the box accepts and says what was left out (%s)', async (locale, button, heading, empty, gone) => {
+    heads = { '/shares/received/s1/files/root/download': 400, '/shares/received/s2/files/f2/download': 404 }
+    await downloadThree(locale, button)
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain(heading)
+    const lines = within(notice).getAllByRole('listitem').map((line) => line.textContent)
+    expect(lines[0]).toBe(empty)
+    if (gone) expect(lines[1]).toBe(gone)
+    expect(saved).toHaveBeenCalledWith([{ name: 'new.txt', href: '/api/v1/shares/received/s3/files/f3/download', mime: 'text/plain', size: 5 }])
+    await waitFor(() => expect(lists()).toBeGreaterThan(1))
+    fireEvent.click(within(notice).getByRole('button'))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('starts nothing when nothing is accepted', async () => {
+    heads = { '/shares/received/s1/files/root/download': 400, '/shares/received/s2/files/f2/download': 400, '/shares/received/s3/files/f3/download': 410 }
+    await downloadThree()
+    expect(within(await screen.findByRole('alert')).getAllByRole('listitem')).toHaveLength(3)
+    expect(saved).not.toHaveBeenCalled()
+    expect(clicked).toEqual([])
+  })
+
+  it('shows the error and starts nothing when the check cannot be made', async () => {
+    heads = { '/shares/received/s2/files/f2/download': 503 }
+    await downloadThree()
+    await screen.findByText(en['error.DRIVE_UNAVAILABLE'])
+    expect(saved).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

@@ -421,6 +421,17 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .rname { font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; }
 .rmeta { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .rclip { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Shared with You: who, when and how big. One line, or two on a phone. */
+.rfacts { display: flex; min-width: 0; overflow: hidden; }
+.rfacts > * { flex: none; }
+.rfacts > * + *::before { content: "\00a0·\00a0"; }
+.rfacts > .rfrom { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* what a download of several left out */
+.notice.skipped { margin: 0 auto 8px; width: calc(100% - 24px); max-width: 860px; align-items: flex-start; flex: none; }
+.notice.skipped > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notice.skipped p { margin: 0; font-weight: 700; }
+.notice.skipped ul { list-style: none; margin: 0; padding: 0; max-height: 20vh; overflow-y: auto; }
+.notice.skipped .ibtn { color: inherit; flex: none; }
 .racts { display: flex; gap: 8px; flex: none; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .switch-row .lbl { font-weight: 500; font-size: 15px; }
@@ -455,6 +466,17 @@ a.cell { color: var(--text); }
   .rrow { padding: 0 4px; gap: 10px; }
   .rrow + .rrow::before { inset-inline: 54px 4px; }
   .rows.selecting .rrow + .rrow::before { inset-inline-start: 86px; }
+  /* The size comes first on the second line, so it is never the part cut off. With an expiry chip the facts take one line
+     (size, then who) and the chip, which carries a date and a time, the next; the sharing date is left out. */
+  .rmeta:has(.rfacts) { flex-wrap: wrap; row-gap: 0; }
+  .rfacts { flex: 0 0 100%; flex-wrap: wrap; }
+  .rfacts > .rfrom { flex: 0 0 100%; }
+  .rfacts > .rfrom + .rwhen { order: 2; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .rfacts > .rsize { order: 1; }
+  .rfacts > .rsize::before { content: none; }
+  .rmeta:has(.chip) .rwhen { display: none; }
+  .rmeta:has(.chip) .rfrom { order: 2; flex: 1 1 0; }
+  .rmeta:has(.chip) .rfrom::before { content: "\00a0·\00a0"; }
   .racts { gap: 4px; }
   .racts .btn { width: 44px; padding: 0; }
   .big-num { font-size: 36px; }
