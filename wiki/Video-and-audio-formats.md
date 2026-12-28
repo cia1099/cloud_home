@@ -51,4 +51,4 @@ With ffmpeg available, Cloud Home can convert such a video to H.264/AAC (a fragm
 - The converted copy is kept on your drive under the file owner's account folder and is never made again. It is removed when you delete the file for good. It does not count against any other account.
 - If it cannot convert a file, the message says why: conversion is off, ffmpeg is missing, ffmpeg lacks a codec this file needs (the owner can install the full ffmpeg), or the queue is full.
 
-Converted playback also works for files shared with you and on public share pages (when the link allows downloading).
+Converted playback also works for files shared with you and on public share pages, including the files inside a shared folder.
