@@ -137,6 +137,9 @@ pub(super) async fn harness() -> Harness {
         drive_id: "d".into(),
         events,
         activity,
+        public_archives: std::sync::Arc::new(tokio::sync::Semaphore::new(
+            crate::services::archive_service::MAX_PUBLIC_ARCHIVES,
+        )),
         shutdown: shutdown.clone(),
         firebase: crate::auth::firebase::FirebaseAuth::new(
             crate::config::FirebaseConfig {

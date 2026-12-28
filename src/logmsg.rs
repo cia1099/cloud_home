@@ -203,7 +203,6 @@ catalog! {
 
     // 分享
     PublicShareViewed, "public.share.viewed", "Share info viewed", "查看分享信息";
-    ShareDownloadDisabled, "share.download_disabled", "Share does not allow downloads", "分享禁止下载";
     PublicShareDownloaded, "public.share.downloaded", "Shared file downloaded", "下载分享文件";
     ShareCreated, "share.created", "Share created", "创建分享";
     ShareRecipientsUpdated, "share.recipients_updated", "Share recipients changed", "修改分享收件人";

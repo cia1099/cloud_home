@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use utoipa::ToSchema;
 
+use crate::models::file::FileResponse;
+
 /// 数据库中的分享链接行。
 #[derive(Debug, Clone, FromRow)]
 pub struct ShareLink {
@@ -9,7 +11,6 @@ pub struct ShareLink {
     pub file_id: String,
     pub owner_id: String,
     pub token: String,
-    pub can_download: i64,
     pub expires_at: Option<String>,
     pub access_count: i64,
     pub created_at: String,
@@ -20,8 +21,6 @@ pub struct ShareLink {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateShareDto {
     pub file_id: String,
-    #[serde(default = "default_can_download")]
-    pub can_download: bool,
     #[serde(default)]
     pub expires_at: Option<String>,
     /// 非空时是站内定向分享（只有这些账户登录后可见，没有公开链接）；
@@ -37,10 +36,6 @@ pub struct PersonRef {
     pub display_name: String,
 }
 
-fn default_can_download() -> bool {
-    true
-}
-
 /// 对外返回的分享信息（含完整 URL）。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ShareResponse {
@@ -52,7 +47,6 @@ pub struct ShareResponse {
     pub url: Option<String>,
     /// 定向分享的收件人；公开链接为空数组。
     pub recipients: Vec<PersonRef>,
-    pub can_download: bool,
     pub expires_at: Option<String>,
     pub access_count: i64,
     pub created_at: String,
@@ -69,7 +63,6 @@ impl ShareResponse {
             token: public.then_some(link.token),
             url: public.then_some(url),
             recipients,
-            can_download: link.can_download != 0,
             expires_at: link.expires_at,
             access_count: link.access_count,
             created_at: link.created_at,
@@ -81,13 +74,14 @@ impl ShareResponse {
 /// 公开访问时返回的分享文件信息。
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PublicShareResponse {
+    /// 被分享项目的 id（用于 `/public/shares/{token}/files/{file_id}/…`）。
+    pub file_id: String,
     pub name: String,
     pub file_type: String,
     pub size_bytes: i64,
     pub mime_type: Option<String>,
     /// 恒为 null：分享不外露所有者的资料夹颜色（字段保留以便与其他视图一致）。
     pub color: Option<String>,
-    pub can_download: bool,
     pub shared_by: String,
 }
 
@@ -117,7 +111,6 @@ pub struct ReceivedShareRow {
     pub owner_name: String,
     pub created_at: String,
     pub expires_at: Option<String>,
-    pub can_download: i64,
     pub seen_at: Option<String>,
 }
 
@@ -137,7 +130,6 @@ pub struct ReceivedShare {
     pub owner: PersonRef,
     pub created_at: String,
     pub expires_at: Option<String>,
-    pub can_download: bool,
     /// 首次打开时间；null 表示未读。
     pub seen_at: Option<String>,
 }
@@ -160,7 +152,6 @@ impl From<ReceivedShareRow> for ReceivedShare {
             },
             created_at: r.created_at,
             expires_at: r.expires_at,
-            can_download: r.can_download != 0,
             seen_at: r.seen_at,
         }
     }
@@ -178,9 +169,28 @@ pub struct DirectoryResponse {
     pub items: Vec<PersonRef>,
 }
 
-/// 收件人浏览共享资料夹时的目录查询。
+/// 浏览共享资料夹时的目录查询（公开链接与收件人共用）。
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
-pub struct ReceivedListQuery {
+pub struct SharedFolderQuery {
     /// 要列出的子资料夹 id；省略则列出被分享的资料夹本身。
     pub parent_id: Option<String>,
+}
+
+/// 共享资料夹里的一级路径。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PathEntry {
+    pub id: String,
+    pub name: String,
+}
+
+/// 共享资料夹的一页内容（公开链接与收件人共用）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct SharedFolderResponse {
+    pub items: Vec<FileResponse>,
+    /// 从被分享的资料夹（第一个）到当前显示的资料夹（最后一个）。
+    pub path: Vec<PathEntry>,
+    /// 当前资料夹下（递归、不含回收站）的文件数。
+    pub file_count: i64,
+    /// 这些文件的总字节数。
+    pub total_bytes: i64,
 }

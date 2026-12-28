@@ -1,35 +1,136 @@
-//! 流式打包多个文件为归档（ZIP 或 tar.gz），用于批量下载。
+//! 流式打包多个文件为归档（ZIP 或 tar.gz），用于批量下载与分享资料夹的「全部下载」。
+
+use std::future::Future;
+use std::io;
+use std::pin::Pin;
+use std::task::{Context, Poll, ready};
+use std::time::Duration;
 
 use async_zip::tokio::write::ZipFileWriter;
 use async_zip::{Compression as ZipCompression, ZipEntryBuilder};
+use axum::body::Bytes;
 use flate2::Compression as GzCompression;
 use flate2::write::GzEncoder;
-use tokio::io::DuplexStream;
+use futures_lite::{Stream, StreamExt};
+use tokio::io::AsyncWrite;
+use tokio::sync::OwnedSemaphorePermit;
+use tokio::time::Sleep;
 use tokio_util::compat::TokioAsyncReadCompatExt;
-use tokio_util::io::SyncIoBridge;
+use tokio_util::io::{ReaderStream, SyncIoBridge};
 
 use crate::models::file::DownloadFormat;
 use crate::services::file_service::DownloadEntry;
 
-/// 将给定条目依序打包为归档，通过 `writer`（`tokio::io::duplex` 的一端）流式输出。
+/// 全机同时进行的公开链接打包下载上限（公开链接不用登录，打包又占磁盘与 CPU）。
+pub const MAX_PUBLIC_ARCHIVES: usize = 2;
+
+/// 公开链接的打包下载这么久一个字节都写不出去（客户端不再读）就中止，让出名额。
+const STALL_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// 在独立 task 里打包 `entries`，返回归档的字节流（经 `tokio::io::duplex`，不落盘、不整包进内存）。
 ///
-/// 在独立 task 内调用；写入过程中的任何 I/O 失败仅记录日志，不 panic
-/// ——对端 `Body::from_stream` 会随流中断而自然结束响应。
-pub async fn write_archive(
+/// 打包中途失败（磁盘上缺文件、I/O 错误、超时中止）时流以错误结束，响应体因此不完整，
+/// 浏览器会报下载失败，而不是存下一个看似完整的坏归档。
+///
+/// `slot` 是公开链接占用的名额：随打包 task 结束（完成、失败、客户端断开）归还，
+/// 并启用 [`STALL_TIMEOUT`]；已登录账户的下载传 `None`。
+pub fn stream_archive(
     format: DownloadFormat,
-    writer: DuplexStream,
     entries: Vec<DownloadEntry>,
-) {
+    slot: Option<OwnedSemaphorePermit>,
+) -> Pin<Box<dyn Stream<Item = io::Result<Bytes>> + Send>> {
+    let (reader, writer) = tokio::io::duplex(64 * 1024);
+    let task = tokio::spawn(async move {
+        match slot {
+            Some(_slot) => {
+                let writer = StallGuard::new(writer, STALL_TIMEOUT);
+                write_archive(format, writer, entries).await
+            }
+            None => write_archive(format, writer, entries).await,
+        }
+    });
+    Box::pin(async_stream::stream! {
+        let mut chunks = ReaderStream::new(reader);
+        while let Some(chunk) = chunks.next().await {
+            yield chunk;
+        }
+        if !matches!(task.await, Ok(true)) {
+            yield Err(io::Error::other("归档打包失败"));
+        }
+    })
+}
+
+/// 依序打包写入 `writer`；失败记录日志并返回 `false`。
+async fn write_archive<W>(format: DownloadFormat, writer: W, entries: Vec<DownloadEntry>) -> bool
+where
+    W: AsyncWrite + Unpin + Send + 'static,
+{
     let result = match format {
         DownloadFormat::Zip => write_zip(writer, entries).await,
         DownloadFormat::TarGz => write_tar_gz(writer, entries).await,
     };
-    if let Err(e) = result {
+    if let Err(e) = &result {
         tracing::warn!(error = %e, "{}", crate::log_text!(ArchiveFailed));
+    }
+    result.is_ok()
+}
+
+/// 写端连续 `limit` 没有进展就报超时错误。
+struct StallGuard<W> {
+    inner: W,
+    limit: Duration,
+    /// 只在写端阻塞期间存在。
+    stalled: Option<Pin<Box<Sleep>>>,
+}
+
+impl<W> StallGuard<W> {
+    fn new(inner: W, limit: Duration) -> Self {
+        Self {
+            inner,
+            limit,
+            stalled: None,
+        }
+    }
+
+    fn watch<T>(&mut self, cx: &mut Context<'_>, poll: Poll<io::Result<T>>) -> Poll<io::Result<T>> {
+        if poll.is_ready() {
+            self.stalled = None;
+            return poll;
+        }
+        let limit = self.limit;
+        let sleep = self
+            .stalled
+            .get_or_insert_with(|| Box::pin(tokio::time::sleep(limit)));
+        ready!(sleep.as_mut().poll(cx));
+        Poll::Ready(Err(io::ErrorKind::TimedOut.into()))
     }
 }
 
-async fn write_zip(writer: DuplexStream, entries: Vec<DownloadEntry>) -> anyhow::Result<()> {
+impl<W: AsyncWrite + Unpin> AsyncWrite for StallGuard<W> {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        let poll = Pin::new(&mut self.inner).poll_write(cx, buf);
+        self.watch(cx, poll)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        let poll = Pin::new(&mut self.inner).poll_flush(cx);
+        self.watch(cx, poll)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        let poll = Pin::new(&mut self.inner).poll_shutdown(cx);
+        self.watch(cx, poll)
+    }
+}
+
+async fn write_zip<W: AsyncWrite + Unpin>(
+    writer: W,
+    entries: Vec<DownloadEntry>,
+) -> anyhow::Result<()> {
     let mut zip = ZipFileWriter::with_tokio(writer);
 
     for entry in entries {
@@ -54,7 +155,10 @@ async fn write_zip(writer: DuplexStream, entries: Vec<DownloadEntry>) -> anyhow:
 
 /// tar.gz 打包：`tar`/`flate2` 均为同步 API，整体放入 `spawn_blocking`，
 /// 通过 `SyncIoBridge` 把异步 `duplex` 一端桥接为同步 `Write`。
-async fn write_tar_gz(writer: DuplexStream, entries: Vec<DownloadEntry>) -> anyhow::Result<()> {
+async fn write_tar_gz<W>(writer: W, entries: Vec<DownloadEntry>) -> anyhow::Result<()>
+where
+    W: AsyncWrite + Unpin + Send + 'static,
+{
     // 必须在异步上下文中构造（内部捕获当前 runtime 句柄），再整体移入 spawn_blocking。
     let sync_writer = SyncIoBridge::new(writer);
 
@@ -98,4 +202,32 @@ fn is_precompressed(name: &str) -> bool {
         ".rar", ".7z",
     ];
     EXTS.iter().any(|ext| lower.ends_with(ext))
+}
+
+#[cfg(test)]
+mod tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+
+    #[tokio::test]
+    async fn stall_guard_aborts_only_when_the_reader_stops() {
+        let limit = Duration::from_millis(200);
+        let (mut reader, writer) = tokio::io::duplex(8);
+        let mut guarded = StallGuard::new(writer, limit);
+        // 读得慢但一直在读：总耗时超过 limit 也不中止。
+        let slow = tokio::spawn(async move {
+            let mut buf = [0u8; 8];
+            for _ in 0..8 {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                reader.read_exact(&mut buf).await.unwrap();
+            }
+            reader
+        });
+        guarded.write_all(&[1; 64]).await.unwrap();
+        let _reader = slow.await.unwrap();
+        // 不再读：写满缓冲后超时。
+        let err = guarded.write_all(&[2; 64]).await.unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::TimedOut);
+    }
 }

@@ -1,25 +1,25 @@
 //! 分享端点（需认证）：公开链接、站内定向分享（收件人）及收件人的只读访问。
 
 use axum::extract::{Path as AxumPath, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::Response;
 
 use crate::auth::AuthUser;
-use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
+use crate::error::{ApiJson, AppResult, ErrorResponse};
 use crate::events::ShareNoticeKind;
 use crate::handlers::files::{self, Disposition};
 use crate::handlers::media;
 use crate::handlers::subtitles::{self, SubtitleList};
 use crate::models::common::OkResponse;
-use crate::models::file::{FileListResponse, FileResponse, ThumbnailQuery};
+use crate::models::file::{FileResponse, ThumbnailQuery};
 use crate::models::share::{
-    CreateShareDto, ReceivedListQuery, ReceivedShareListResponse, ShareLink, ShareListResponse,
-    ShareResponse, UpdateShareDto,
+    CreateShareDto, ReceivedShareListResponse, ShareLink, ShareListResponse, ShareResponse,
+    SharedFolderQuery, SharedFolderResponse, UpdateShareDto,
 };
 use crate::openapi::ApiResponse;
 use crate::services::media_service::MediaInfo;
+use crate::services::share_service::{self, Shared};
 use crate::services::transcode_service::TranscodeStatus;
-use crate::services::{file_service, share_service};
 use crate::state::AppState;
 
 /// 组装单条分享响应（附带收件人）。
@@ -63,7 +63,6 @@ pub async fn create(
         share_token_prefix = %resp.token.as_deref().map(token_prefix).unwrap_or_default(),
         recipient_count = resp.recipients.len(),
         expires_at = ?resp.expires_at,
-        can_download = resp.can_download,
         "{}", crate::log_text!(ShareCreated)
     );
     for p in &resp.recipients {
@@ -242,9 +241,9 @@ fn audit_view(share: &ShareLink, file_id: &str, what: &'static str) {
     get,
     path = "/shares/received/{id}/files",
     tag = "shares",
-    params(("id" = String, Path, description = "分享 id"), ReceivedListQuery),
+    params(("id" = String, Path, description = "分享 id"), SharedFolderQuery),
     responses(
-        (status = 200, description = "子项", body = ApiResponse<FileListResponse>),
+        (status = 200, description = "子项、路径与当前资料夹的总量", body = ApiResponse<SharedFolderResponse>),
         (status = 400, description = "不是资料夹", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
@@ -255,15 +254,15 @@ pub async fn received_children(
     State(state): State<AppState>,
     user: AuthUser,
     AxumPath(id): AxumPath<String>,
-    Query(q): Query<ReceivedListQuery>,
-) -> AppResult<ApiResponse<FileListResponse>> {
-    let (share, parent) =
+    Query(q): Query<SharedFolderQuery>,
+) -> AppResult<ApiResponse<SharedFolderResponse>> {
+    let shared =
         share_service::resolve_received(&state.db, &user.user_id, &id, q.parent_id.as_deref())
             .await?;
-    let items = file_service::list_dir(&state.db, &share.owner_id, Some(&parent.id)).await?;
-    audit_view(&share, &parent.id, "list");
-    let items = items.into_iter().map(FileResponse::for_recipient).collect();
-    Ok(ApiResponse::new(FileListResponse { items }))
+    audit_view(&shared.share, &shared.file.id, "list");
+    Ok(ApiResponse::new(
+        share_service::folder_listing(&state.db, shared).await?,
+    ))
 }
 
 /// GET /shares/received/:id/files/:file_id  被分享项目（或其后代）的元数据
@@ -284,10 +283,10 @@ pub async fn received_metadata(
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
 ) -> AppResult<ApiResponse<FileResponse>> {
-    let (share, file) =
+    let shared =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
-    audit_view(&share, &file.id, "metadata");
-    Ok(ApiResponse::new(FileResponse::for_recipient(file)))
+    audit_view(&shared.share, &shared.file.id, "metadata");
+    Ok(ApiResponse::new(shared.view(shared.file.clone())))
 }
 
 /// GET /shares/received/:id/files/:file_id/raw  内联预览/播放，支持 Range
@@ -313,7 +312,7 @@ pub async fn received_raw(
     AxumPath((id, file_id)): AxumPath<(String, String)>,
     headers: HeaderMap,
 ) -> AppResult<Response> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = files::stream_file(
         &state,
@@ -348,7 +347,7 @@ pub async fn received_thumbnail(
     AxumPath((id, file_id)): AxumPath<(String, String)>,
     Query(q): Query<ThumbnailQuery>,
 ) -> AppResult<Response> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = files::thumbnail_response(&state, &share.owner_id, &file, q.size).await?;
     audit_view(&share, &file.id, "thumbnail");
@@ -375,7 +374,7 @@ pub async fn received_media(
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
 ) -> AppResult<ApiResponse<MediaInfo>> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = media::info_response(&state, &share.owner_id, &file).await?;
     audit_view(&share, &file.id, "media");
@@ -402,7 +401,7 @@ pub async fn received_poster(
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
 ) -> AppResult<Response> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = media::poster_response(&state, &share.owner_id, &file).await?;
     audit_view(&share, &file.id, "poster");
@@ -429,7 +428,7 @@ pub async fn received_transcode_status(
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
 ) -> AppResult<ApiResponse<TranscodeStatus>> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     media::transcode_status_response(&state, &share.owner_id, &file).await
 }
@@ -455,7 +454,7 @@ pub async fn received_transcode_start(
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
 ) -> AppResult<(StatusCode, ApiResponse<TranscodeStatus>)> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = media::transcode_start_response(&state, &share.owner_id, &file).await?;
     audit_view(&share, &file.id, "transcode");
@@ -486,7 +485,7 @@ pub async fn received_transcode_stream(
     AxumPath((id, file_id)): AxumPath<(String, String)>,
     headers: HeaderMap,
 ) -> AppResult<Response> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     media::transcode_stream_response(&state, &share.owner_id, &file, &headers).await
 }
@@ -510,7 +509,7 @@ pub async fn received_subtitles(
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
 ) -> AppResult<ApiResponse<SubtitleList>> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = subtitles::list_response(&state, &share.owner_id, &file).await?;
     audit_view(&share, &file.id, "subtitles");
@@ -541,25 +540,24 @@ pub async fn received_subtitle(
     user: AuthUser,
     AxumPath((id, file_id, sid)): AxumPath<(String, String, String)>,
 ) -> AppResult<Response> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
     let response = subtitles::vtt_response(&state, &share.owner_id, &file, &sid).await?;
     audit_view(&share, &file.id, "subtitle");
     Ok(response)
 }
 
-/// GET /shares/received/:id/files/:file_id/download  强制另存；分享禁止下载时 403
+/// GET /shares/received/:id/files/:file_id/download  强制另存；资料夹打包成 `<名称>.zip`
 #[utoipa::path(
     get,
     path = "/shares/received/{id}/files/{file_id}/download",
     tag = "shares",
     params(("id" = String, Path, description = "分享 id"), ("file_id" = String, Path, description = "文件 id")),
     responses(
-        (status = 200, description = "文件内容", content_type = "application/octet-stream", body = [u8]),
+        (status = 200, description = "文件内容；资料夹是 `<名称>.zip`（application/zip，流式，不支持 Range）。`HEAD` 只做检查并回响应头", content_type = "application/octet-stream", body = [u8]),
         (status = 206, description = "部分内容（响应 Range 请求）", content_type = "application/octet-stream", body = [u8]),
-        (status = 400, description = "资料夹不能下载", body = ErrorResponse),
+        (status = 400, description = "资料夹里没有文件", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
-        (status = 403, description = "该分享禁止下载", body = ErrorResponse),
         (status = 404, description = "分享不存在、无权访问或已失效", body = ErrorResponse),
         (status = 416, description = "Range 不满足"),
         (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
@@ -570,40 +568,31 @@ pub async fn received_download(
     State(state): State<AppState>,
     user: AuthUser,
     AxumPath((id, file_id)): AxumPath<(String, String)>,
+    method: Method,
     headers: HeaderMap,
 ) -> AppResult<Response> {
-    let (share, file) =
+    let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
-    if share.can_download == 0 {
-        crate::audit!(
-            warn,
-            "share.received_download",
-            "failure",
-            reason = "download_disabled",
-            share_id = %share.id,
-            owner_id = %share.owner_id,
-            file_id = %file.id,
-            "{}", crate::log_text!(ShareDownloadDisabled)
-        );
-        return Err(AppError::Forbidden);
-    }
-    let response = files::stream_file(
+    let response = files::shared_download(
         &state,
         &share.owner_id,
         &file,
-        Disposition::Attachment,
+        &method,
         files::range_header(&headers),
+        None,
     )
     .await?;
-    crate::audit!(
-        info,
-        "share.received_download",
-        "success",
-        share_id = %share.id,
-        owner_id = %share.owner_id,
-        file_id = %file.id,
-        size_bytes = file.size_bytes,
-        "{}", crate::log_text!(ShareReceivedDownloaded)
-    );
+    if method != Method::HEAD {
+        crate::audit!(
+            info,
+            "share.received_download",
+            "success",
+            share_id = %share.id,
+            owner_id = %share.owner_id,
+            file_id = %file.id,
+            size_bytes = file.size_bytes,
+            "{}", crate::log_text!(ShareReceivedDownloaded)
+        );
+    }
     Ok(response)
 }

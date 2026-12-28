@@ -325,6 +325,9 @@ mod tests {
             drive_id: "d".into(),
             events,
             activity,
+            public_archives: std::sync::Arc::new(tokio::sync::Semaphore::new(
+                crate::services::archive_service::MAX_PUBLIC_ARCHIVES,
+            )),
             shutdown,
             firebase: crate::auth::firebase::FirebaseAuth::off(),
             updater,
