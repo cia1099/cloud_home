@@ -1,0 +1,70 @@
+# R-125 layout review: Photos, albums, Explore, Library
+
+**Verdict: changes needed** (8 blocks, 9 polish). Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
+
+**Covered:** timeline in Days, Months, Years, scrolled; By Place; selection (Select button, ticks, press and hold), the *More* menu, Add to Album and New Album; lightbox with Info, menu, next photo, Share; albums page, card menu, *New* menu, all album dialogs, album page, Add Photos, Arrange, smart album, empty album; Explore and a place page; Library list, Favorites, Hidden, Duplicates, Largest Photos; empty and offline states. 390, 800, 1280, 1680 px in Chromium and WebKit; dark and light, three languages.
+**Not covered:** swipe and pinch on a real touch screen, HEIC card, drop overlay, the duplicates confirmation, Cameras and Categories in Explore (no such test data), 20,000 photos. The map has its own file. The lightbox strip (R-124) is not built yet; what `photos-spec.md` 8.1 already changes (top bar over the info panel, photo box) is not listed.
+
+## Blocks
+
+### PH-1 New Smart Album and Edit Smart Album open as a black box
+- **Where:** all widths, both engines, also *Save as Smart Album*. **Steps:** Albums, New, New Smart Album.
+- **Expected:** the form of `collections-spec.md` 7. **Actual:** an empty dark panel with "Favorites only" in the corner; nothing can be read or reached. Five row labels each cover the whole dialog (560 x 768 px at 1280, 360-920 x 16-784).
+- **Cause:** the row label has the class `lb`, and `.lb` is the lightbox (`photos.css:141`: `position: fixed; inset: 0; z-index: 55`, dark background). **Fix:** rename the row label to `.srow-lb` (`collections.css:168`, `SmartAlbumDialog`), and the lightbox root to a name nobody else uses. Same family as DR-4 (`.strip`) and PH-5 (`.lrow`).
+- ![](media/R-125/photos-smart.jpg)
+
+### PH-2 Phone lightbox: the desktop buttons are all there, *More* is off the screen
+- **Where:** 390 px, both engines, every photo.
+- **Expected:** back, date and name, heart, album, More (`photos-spec.md` 8). **Actual:** nine items, 440 px of content in 390: More lies at 396-440, outside. The date gets 12 px of width and becomes a column (three languages; in 繁體中文 one character per line, 102 px high). Focusing More by keyboard or script scrolls the whole viewer 223 px sideways, two photos show half each, and it stays that way.
+- **Cause:** `.lb-desk { display: none }` (`photos.css:181`) loses against `.ibtn { display: grid }`, which is loaded later. **Fix:** `.lb-top .lb-desk { display: none }`; `.lb-layer { overflow: clip }` so nothing can scroll it; `.lb-top .d { white-space: nowrap; text-overflow: ellipsis }`, on the phone `dateStyle: medium`.
+- ![](media/R-125/photos-lb-phone.jpg)
+
+### PH-3 The *More* menu in the lightbox cannot be read in light appearance
+- **Where:** all widths, both engines, light appearance.
+- **Expected:** text at least 4.5:1. **Actual:** `#1d1d1f` on `rgba(44,44,46,.94)`: 1.2:1.
+- **Cause:** `.lb .menu` sets `color: #fff`, but the rows have their own `color: var(--text)`. **Fix:** set the tokens on `.lb` and `.pv` (`--text: #fff; --text-2: rgba(255,255,255,.72); --line: rgba(255,255,255,.16); --glass-pop: rgba(44,44,46,.94)`) and drop the single rules, so that every menu, sheet and card inside is right.
+- ![](media/R-125/photos-lb-menu.jpg)
+
+### PH-4 Esc in the *More* menu clears the selection and leaves the menu open
+- **Where:** two or more photos selected, all widths, both engines. **Steps:** More, Esc.
+- **Expected:** Esc closes the top layer only (rule 3). **Actual:** the selection is lost, the bar goes back to normal, the menu stays, with nothing it could act on. The arrow keys do not reach the menu either.
+- **Cause:** `Menu.tsx` focuses the first `button`; here that is *Share*, which is disabled, so the focus stays outside the menu. Every menu whose first row can be disabled has this (offline: album menu, card menu, Drive menus). **Fix:** focus the first row of `STOPS` (enabled), else the menu itself (`tabIndex -1`), and listen for Esc on the document in the capture phase while the menu is open.
+- ![](media/R-125/photos-esc.jpg)
+
+### PH-5 Library list is out of order
+- **Where:** `/photos/library`, 390 and 800 px, both engines, three languages.
+- **Expected:** glyph, name, count, arrow on one line, 54 px rows (`collections-spec.md` 8). **Actual:** 390: the arrow falls under the glyph (28-44 x 118-134) and touches the next row. 800: the arrow stands in the middle (x 320 of 660) with nothing after it, *Largest Photos* breaks into two lines beside free space.
+- **Cause:** the rows use the class `lrow`, which is the file list row of Drive with its grid columns. **Fix:** own class with `display: flex; min-height: 54px`, name `flex: 1`, count, arrow.
+- ![](media/R-125/photos-library.jpg)
+
+### PH-6 Phone: the labels of the selection actions lie on top of each other
+- **Where:** 390 px, album page (6 actions) and Favorites (5), both engines, also 简体中文.
+- **Expected:** "labels wrap to two lines" (`collections-spec.md` 12). **Actual:** "Remove from Favorites" is 122 px wide in a button of 59 px: 45-167 lies over *Add to Album* (11-83) and *Hide* (153-178); *Remove from Album* 171-279 over *Move to Trash* 246-322.
+- **Fix:** `.photos-acts .abtn { flex: 1 1 0; min-width: 0 }`, label `white-space: normal; text-align: center; line-height: 1.15; max-height: 2 lines`, bar height to content. Short labels on the phone: *Unfavorite* / 取消收藏 / 取消收藏, *Remove* / 移除 / 移除, *Trash* / 回收站 / 垃圾桶; the full text stays the accessible name.
+- ![](media/R-125/photos-actions.jpg)
+
+### PH-7 Tablet: *Upload Photos* runs out of the window
+- **Where:** 800 px, both engines, English; Chinese too tight.
+- **Expected:** nothing cut off. **Actual:** the button ends at 868 of 800, its text is cut. In 简体中文 the title gets 23 px and stands upright (照 above 片), the month is cut to "2026...".
+- **Fix:** 700-1099 px: Upload becomes the 44 px icon button of the phone, no month in the bar (the header below names the day), title `flex: none; white-space: nowrap`.
+- ![](media/R-125/photos-800.jpg)
+
+### PH-8 The open menu ends up outside the window after a resize
+- DR-6 for Photos, worse here: opened at 1280 px, at 800 px the menu is at 818-1038, invisible, and it still takes the first click and Esc. Fix with DR-6.
+- ![](media/R-125/photos-resize.jpg)
+
+## Polish
+
+| Id | Finding | Expected, actual | Fix |
+|---|---|---|---|
+| PH-9 | Phone: the titles of Favorites and Hidden start at x = 0, and the amber note touches both edges | 16 px, as the day headers under them | `.photos .heading, .photos .hint-bar { margin-inline: 16px }` under 700 px ![](media/R-125/photos-fav.jpg) |
+| PH-10 | The year behind the scrubber thumb reads "20" | Thumb and year side by side (`photos-spec.md` 5) | Hide the year label while the thumb is less than 14 px away from it ![](media/R-125/photos-scrub.jpg) |
+| PH-11 | First press-and-hold on a phone: the hint pushes all photos down 54 px (161 to 215) under the finger | The photo under the finger stays | My earlier note allowed this; the design is corrected (`selection-spec.md` R1): on the phone the hint sits 12 px **above the action bar**, over the content, and nothing moves |
+| PH-12 | Explore on a phone: the first tile starts at x = 0 under a header at 16 | 16 px, bleed only to the right when scrolling | `scroll-padding-inline: 16px` on the rail (the snap point eats the padding) |
+| PH-13 | Arrange: the album title moves down 10 px (70 to 80) and the grid with it | Entering a mode moves nothing | Same header block in both states |
+| PH-14 | Arrange on a phone: *Done* is squeezed into a 44 px circle | Text button | Do not apply the phone's round upload style to a button without an icon |
+| PH-15 | Phone: menu rows are 36 px high | 44 px | `.menu button { min-height: 44px }` under 700 px or on touch, everywhere |
+| PH-16 | Right-click on a photo opens the browser's own menu | Rule 6: same gesture, same meaning; Drive has a menu | Same rows as *More*, plus Add to Album, Favorite, Hide, Move to Trash; the photo becomes the selection first |
+| PH-17 | Phone: *Clean Up All* and *Move 2 Others to Trash* sit at different edges (left, and centred) in Duplicates | One left edge | Text button with `padding-inline: 0`, aligned with the heading of the card |
+
+Also here: DR-4 (offline strip, 84 px high), DR-8 (Share is not a sheet on the phone).
