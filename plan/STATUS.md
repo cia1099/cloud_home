@@ -34,9 +34,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-123 CHG (backend) · backend-engineer · branch agent/R-123-archive-format-thumbs · worktree isolation · state: delegated 2026-12-28 (session 63) · next: verify `?format=`, public thumbnails, merge
+- R-123 CHG (backend) · merged 427af19 (cargo 571; my live check of formats and small pictures all right) · clippy shows 3 rustls deprecation warnings only with a fresh Cargo.lock (0.23.49), relates to A-024
 - R-123 CHG (web app) · merged d13d490 (ui 654; one failed vitest run out of 8, test not caught, 7 clean) · next: designer layout pass, tester on plain http
-- R-124 + R-123 design · designer · merged on agent/manager (3601157..e5320d1) · next: frontend builds R-124 after R-125(b)
+- R-124 · frontend-engineer (second instance) · branch agent/R-124-photos-strip · worktree isolation · state: delegated · design photos-spec 8.1 · next: verify, merge, designer pass, tester
 - R-125(b) menus · frontend-engineer · branch agent/R-125-menus · worktree isolation · state: delegated · next: verify in Chromium + WebKit, merge
 - R-125(c) first full layout review · designer · main checkout, writes design/reviews/ · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
 - Also left by session 63 (deletion refused): /tmp/r123ui.ax9E, /tmp/r123ui-shots
