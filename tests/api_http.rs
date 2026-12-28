@@ -6890,6 +6890,11 @@ fn shared_folder_can_be_browsed_previewed_and_downloaded_by_link_and_by_recipien
                 "旅行/clip.mp4"
             ]
         );
+        let contents = read_zip(&whole.raw);
+        assert!(
+            contents.contains(&("旅行/Day1/a.txt".to_string(), b"alpha".to_vec())),
+            "{base}"
+        );
         // 不需要 zip64 时不写 zip64 结构（macOS 的解压引擎读不了流式的 zip64 条目）。
         assert!(!whole.raw.windows(4).any(|w| w == b"PK\x06\x06"));
         let nested = get(&format!("/files/{}/download", s.day1));

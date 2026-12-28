@@ -136,13 +136,16 @@ async fn write_zip<W: AsyncWrite + Unpin>(
         let size = tokio::fs::metadata(&entry.physical_path).await?.len();
         sizes.push((size, entry.zip_path.len()));
     }
+    let classic = fits_classic_zip(&sizes);
     let mut zip = ZipFileWriter::with_tokio(writer);
-    if fits_classic_zip(&sizes) {
+    if classic {
         zip = zip.force_no_zip64();
     }
 
     for entry in entries {
-        let compression = if is_precompressed(&entry.zip_path) {
+        // 经典格式下一律 `Stored`：`async_zip` 0.0.19 在 `force_no_zip64` 时把压缩前后的大小写反，
+        // 只有两者相等时归档才是对的。
+        let compression = if classic || is_precompressed(&entry.zip_path) {
             ZipCompression::Stored
         } else {
             ZipCompression::Deflate
@@ -165,11 +168,12 @@ async fn write_zip<W: AsyncWrite + Unpin>(
 ///
 /// 能就不用 zip64：`async_zip` 流式写 zip64 条目时，数据描述符里只有 32 位占位值，
 /// macOS 的解压引擎（`ditto`）读不了。超过经典格式的上限时只能用 zip64（`unzip`、`bsdtar` 能解）。
+/// 经典格式不压缩（见 `write_zip`）：照片、音视频本来就压不小。
 fn fits_classic_zip(files: &[(u64, usize)]) -> bool {
-    // 每个条目的头部与目录开销，加上不可压缩数据经 Deflate 后的膨胀，都按宽松的上界算。
+    // 每个条目的头部与目录开销按宽松的上界算。
     let worst: u64 = files
         .iter()
-        .map(|&(size, name_len)| size + size / 1000 + 4 * name_len as u64 + 256)
+        .map(|&(size, name_len)| size + 4 * name_len as u64 + 256)
         .sum();
     files.len() < usize::from(u16::MAX) && worst < u64::from(u32::MAX)
 }
