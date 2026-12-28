@@ -73,8 +73,8 @@
 .pl.phone .pl-toast, .pl.phone .pl-next { bottom: 148px; left: 12px; }
 @keyframes pl-rise { from { opacity: 0; transform: translateY(10px); } }
 
-.pl-menu { position: absolute; z-index: 8; right: 16px; bottom: 76px; min-width: 240px; max-width: calc(100% - 32px); padding: 6px; border-radius: 14px; background: var(--pv-glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 16px 60px rgba(0,0,0,.55), 0 0 0 1px var(--pv-line); animation: pl-pop .16s var(--ease) both; transform-origin: bottom right; max-height: calc(100% - 160px); overflow-y: auto; }
-.pl.phone .pl-menu { left: 12px; right: 12px; bottom: 96px; }
+.pl-menu { min-width: 240px; max-width: calc(100% - 24px); color: var(--pv-text); padding: 6px; border-radius: 14px; background: var(--pv-glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 16px 60px rgba(0,0,0,.55), 0 0 0 1px var(--pv-line); animation: pl-pop .16s var(--ease) both; }
+.pl.phone .pl-menu { width: calc(100% - 24px); }
 @keyframes pl-pop { from { opacity: 0; transform: scale(.985); } }
 .pl-menu h3 { font-size: 12.5px; font-weight: 600; color: var(--pv-text-2); padding: 8px 10px 4px; }
 .pl-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 500; text-align: start; }

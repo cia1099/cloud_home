@@ -11,7 +11,8 @@ import { SmartAlbumDialog } from '../collections/SmartAlbumDialog'
 import { useLoad } from '../collections/useLoad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { LoadError } from '../components/StateView'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
@@ -39,7 +40,7 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
   const manual = album.kind === 'album'
   const [arranging, setArranging] = useState(false)
   const [dialog, setDialog] = useState<Dialogs>(null)
-  const [menu, setMenu] = useState<MenuAnchor | null>(null)
+  const [menu, setMenu] = useState<Anchor | null>(null)
   const total = stream.days.reduce((n, d) => n + d.count, 0)
   const range = useMemo(() => dateRange(stream, manual), [stream, manual])
   const inAlbum = useMemo(() => new Set(stream.photoById.keys()), [stream.photoById])
@@ -91,8 +92,7 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
   }
 
   const openMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const at = event.currentTarget.getBoundingClientRect()
-    setMenu({ x: at.right - 220, y: at.bottom + 6 })
+    setMenu(event.currentTarget)
   }
 
   return (

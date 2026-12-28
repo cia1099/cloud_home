@@ -11,7 +11,8 @@ import { allChosen, discards, groupKey, othersOf } from '../collections/duplicat
 import { useLoad } from '../collections/useLoad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
@@ -184,7 +185,7 @@ export function LargestPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const [shown, setShown] = useState(LIMITS[0])
-  const [menu, setMenu] = useState<{ anchor: MenuAnchor; photo: Photo } | null>(null)
+  const [menu, setMenu] = useState<{ anchor: Anchor; photo: Photo } | null>(null)
   const { state, reload } = useLoad((signal) => fetchLargest(LIMITS[LIMITS.length - 1], signal), true)
   const date = new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle: 'medium', timeZone: 'UTC' })
   const photos = state.status === 'ready' ? state.data : []
@@ -228,8 +229,7 @@ export function LargestPage() {
                 aria-label={t('files.actions', { name: photo.name })}
                 aria-haspopup="menu"
                 onClick={(event) => {
-                  const at = event.currentTarget.getBoundingClientRect()
-                  setMenu({ anchor: { x: at.right - 220, y: at.bottom + 6 }, photo })
+                  setMenu({ anchor: event.currentTarget, photo })
                 }}
               >
                 <Icon name="more" size={20} />

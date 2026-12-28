@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
+import type { Anchor } from '../components/floating'
 import { useI18n } from '../i18n/useI18n'
 import { ITEMS_TYPE, PLACEHOLDER_ID, verdictFor } from './dnd'
 import { setDragImage } from './dragImage'
@@ -24,8 +25,8 @@ export interface CollectionActions {
   setSelection: (ids: ReadonlySet<string>) => void
   clearSelection: () => void
   open: (item: FileItem) => void
-  /** Opens the item menu at a viewport position. */
-  menu: (item: FileItem, at: { x: number; y: number }) => void
+  /** Opens the item menu at a right-clicked point or next to its button. */
+  menu: (item: FileItem, at: Anchor) => void
   startRename: (item: FileItem) => void
   commitRename: (item: FileItem, name: string) => void
   cancelRename: () => void
@@ -339,9 +340,8 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         tabIndex={-1}
         onClick={(event) => {
           event.stopPropagation()
-          const box = event.currentTarget.getBoundingClientRect()
           if (!selected) actions.select(item, 'replace')
-          actions.menu(item, { x: box.left, y: box.bottom + 4 })
+          actions.menu(item, event.currentTarget)
         }}
       >
         <Icon name="more" size={18} />

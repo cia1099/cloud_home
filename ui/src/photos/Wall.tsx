@@ -6,7 +6,8 @@ import { setAlbumCover, type Album } from '../api/collections'
 import type { Photo } from '../api/photos'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon, type IconName } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
 import { useSaveFiles } from '../files/useSaveFiles'
@@ -157,7 +158,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const [downloading, setDownloading] = useState(false)
   const [sharing, setSharing] = useState<Photo | null>(null)
   const [albumTargets, setAlbumTargets] = useState<readonly string[] | null>(null)
-  const [moreMenu, setMoreMenu] = useState<MenuAnchor | null>(null)
+  const [moreMenu, setMoreMenu] = useState<Anchor | null>(null)
   const [rangeDate, setRangeDate] = useState<string | null>(null)
   const [fresh, setFresh] = useState<ReadonlySet<string>>(NO_SELECTION)
   const [pending, setPending] = useState<ReadonlySet<string>>(NO_SELECTION)
@@ -521,8 +522,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                   title={t('photos.more')}
                   aria-haspopup="menu"
                   onClick={(event) => {
-                    const at = event.currentTarget.getBoundingClientRect()
-                    setMoreMenu({ x: at.right - 220, y: at.bottom + 6 })
+                    setMoreMenu(event.currentTarget)
                   }}
                 >
                   <Icon name="more" size={18} />

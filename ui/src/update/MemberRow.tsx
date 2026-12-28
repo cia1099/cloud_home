@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import type { AdminAccount } from '../api/admin'
 import { Icon } from '../components/Icon'
+import type { Anchor } from '../components/floating'
 import { Menu, type MenuItem } from '../components/Menu'
 import { useI18n } from '../i18n/useI18n'
 import { StorageBar } from './StorageBar'
@@ -41,7 +42,7 @@ function menuItems(account: AdminAccount, self: boolean, t: ReturnType<typeof us
 /** One person: avatar, name and status, what they use, and the actions that fit their state. */
 export function MemberRow({ account, self, total, disabled, actions }: { account: AdminAccount; self: boolean; total: number; disabled: boolean; actions: MemberActions }) {
   const { t, tn, bytes, locale, shortDate } = useI18n()
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<Anchor | null>(null)
   const deleted = isDeleted(account)
   const status = account.approval_status
   const pending = !deleted && status === 'pending'
@@ -62,8 +63,7 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
     setMenu({ x: event.clientX, y: event.clientY })
   }
   const openFromButton = (event: MouseEvent<HTMLButtonElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    setMenu({ x: box.right - 220, y: box.bottom + 4 })
+    setMenu(event.currentTarget)
   }
 
   return (

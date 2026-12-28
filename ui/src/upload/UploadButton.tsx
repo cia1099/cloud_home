@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { useBreakpoint } from '../photos/useBreakpoint'
 import { useI18n } from '../i18n/useI18n'
 
@@ -8,7 +9,7 @@ import { useI18n } from '../i18n/useI18n'
 export function UploadButton({ disabled, pickFiles, pickFolder, onNewFolder }: { disabled: boolean; pickFiles: () => void; pickFolder: () => void; onNewFolder?: () => void }) {
   const { t } = useI18n()
   const phone = useBreakpoint() === 'phone'
-  const [anchor, setAnchor] = useState<MenuAnchor | null>(null)
+  const [anchor, setAnchor] = useState<Anchor | null>(null)
   const close = useCallback(() => setAnchor(null), [])
 
   return (
@@ -18,10 +19,7 @@ export function UploadButton({ disabled, pickFiles, pickFolder, onNewFolder }: {
         className="btn primary"
         disabled={disabled}
         aria-haspopup="menu"
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect()
-          setAnchor({ x: box.right - 220, y: box.bottom + 6 })
-        }}
+        onClick={(event) => setAnchor(event.currentTarget)}
       >
         <Icon name="upload" size={18} />
         <span className="btn-label">{t('upload.menu')}</span>

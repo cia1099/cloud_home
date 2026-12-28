@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, type KeyboardEvent, type ReactNode } from 'react'
+import { useFloating, type Anchor } from './floating'
 import { Icon, type IconName } from './Icon'
 
 export interface MenuItem {
@@ -20,41 +21,27 @@ export interface MenuCustom {
   separated?: boolean
 }
 
-export interface MenuAnchor {
-  x: number
-  y: number
-}
-
 /** What arrow keys stop on: every button, but of a radio group only the one in the tab order. */
 const STOPS = 'button:not([role=radio]):not(:disabled), [role=radio][tabindex="0"]'
 
-/** Popover menu at a fixed viewport position: arrows, Home/End, Esc, click outside, focus returns to the opener. */
-export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; items: (MenuItem | MenuCustom)[]; label: string; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<MenuAnchor>(anchor)
-
-  useLayoutEffect(() => {
-    const box = ref.current?.getBoundingClientRect()
-    if (!box) return
-    // Keep the menu inside the viewport.
-    setPosition({
-      x: Math.max(8, Math.min(anchor.x, window.innerWidth - box.width - 8)),
-      y: Math.max(8, Math.min(anchor.y, window.innerHeight - box.height - 8)),
-    })
-  }, [anchor])
+/** Popover menu next to its button or point: arrows, Home/End, Esc, click outside, focus returns to the opener. */
+export function Menu({ anchor, items, label, onClose }: { anchor: Anchor; items: (MenuItem | MenuCustom)[]; label: string; onClose: () => void }) {
+  const ref = useFloating(anchor, onClose)
 
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    ref.current?.querySelector<HTMLElement>('button')?.focus()
+    // The anchor is the opener when it is the button: WebKit does not focus a button on click.
+    const focused = anchor instanceof HTMLElement ? anchor : document.activeElement
+    const opener = focused instanceof HTMLElement ? focused : null
+    ref.current?.querySelector<HTMLElement>(STOPS)?.focus({ preventScroll: true })
     const outside = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) onClose()
     }
     document.addEventListener('pointerdown', outside)
     return () => {
       document.removeEventListener('pointerdown', outside)
-      opener?.focus()
+      opener?.focus({ preventScroll: true })
     }
-  }, [onClose])
+  }, [anchor, onClose, ref])
 
   const onKeyDown = (event: KeyboardEvent) => {
     const buttons = [...(ref.current?.querySelectorAll<HTMLElement>(STOPS) ?? [])]
@@ -75,7 +62,7 @@ export function Menu({ anchor, items, label, onClose }: { anchor: MenuAnchor; it
   }
 
   return (
-    <div ref={ref} className="menu" role="menu" aria-label={label} style={{ left: position.x, top: position.y }} onKeyDown={onKeyDown}>
+    <div ref={ref} popover="manual" className="floating menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
       {items.map((item) => (
         <div key={item.label} role="none">
           {item.separated && <hr />}

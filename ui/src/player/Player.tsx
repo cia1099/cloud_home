@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Subtitle } from '../api/files'
 import type { MediaApi } from '../api/media'
+import { useFloating } from '../components/floating'
 import { Icon } from '../components/Icon'
 import { useMediaInfo } from '../files/mediaInfo'
 import { useI18n } from '../i18n/useI18n'
@@ -91,7 +92,7 @@ const subscribePhone = (callback: () => void) => {
 }
 const isPhone = () => window.matchMedia(phoneQuery).matches
 
-function IconButton({ label, icon, onClick, pressed, expanded, large, size, disabled }: { disabled?: boolean; label: string; icon: Parameters<typeof PlayerIcon>[0]['name']; onClick: () => void; pressed?: boolean; expanded?: boolean; large?: boolean; size?: number }) {
+function IconButton({ label, icon, onClick, pressed, expanded, large, size, disabled }: { disabled?: boolean; label: string; icon: Parameters<typeof PlayerIcon>[0]['name']; onClick: (event: MouseEvent<HTMLButtonElement>) => void; pressed?: boolean; expanded?: boolean; large?: boolean; size?: number }) {
   return (
     <button type="button" className={large ? 'ibtn lg' : 'ibtn'} aria-label={label} aria-pressed={pressed} disabled={disabled} aria-expanded={expanded} aria-haspopup={expanded === undefined ? undefined : 'menu'} onClick={onClick}>
       <PlayerIcon name={icon} size={size ?? 26} />
@@ -99,10 +100,10 @@ function IconButton({ label, icon, onClick, pressed, expanded, large, size, disa
   )
 }
 
-/** A menu that takes focus when it opens or changes and moves it with the arrow keys. */
-function MenuPanel({ label, menu, children }: { label: string; menu: string; children: ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null)
-  useEffect(() => panel.current?.querySelector<HTMLElement>('[aria-checked=true], button')?.focus(), [menu])
+/** A menu next to its button that takes focus when it opens or changes and moves it with the arrow keys. */
+function MenuPanel({ anchor, onClose, label, menu, children }: { anchor: Element; onClose: () => void; label: string; menu: string; children: ReactNode }) {
+  const panel = useFloating(anchor, onClose)
+  useEffect(() => panel.current?.querySelector<HTMLElement>('[aria-checked=true], button')?.focus({ preventScroll: true }), [menu, panel])
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
@@ -111,7 +112,7 @@ function MenuPanel({ label, menu, children }: { label: string; menu: string; chi
     items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus()
   }
   return (
-    <div ref={panel} className="pl-menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={panel} popover="manual" className="floating pl-menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
       {children}
     </div>
   )
@@ -135,7 +136,6 @@ export function Player(props: Props) {
   }, [])
   const bar = useRef<HTMLDivElement>(null)
   const scrub = useRef<HTMLDivElement>(null)
-  const opener = useRef<HTMLElement | null>(null)
   const lastSave = useRef(0)
   const tapRun = useRef<TapRun | null>(null)
   const tapTimer = useRef(0)
@@ -153,7 +153,9 @@ export function Player(props: Props) {
   const [drag, setDrag] = useState<number | null>(null)
   const [hoverFraction, setHoverFraction] = useState(0)
   const [idle, setIdle] = useState(false)
-  const [menu, setMenu] = useState<Menu>(null)
+  /** The open menu and the control bar button it hangs from. */
+  const [opened, setOpened] = useState<{ which: Exclude<Menu, null>; button: HTMLElement } | null>(null)
+  const menu: Menu = opened?.which ?? null
   const [help, setHelp] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [volume, setVolume] = useState(() => loadVolume())
@@ -354,13 +356,10 @@ export function Player(props: Props) {
   )
   const go = useCallback((neighbor: PlayerNeighbor | null, play: boolean) => neighbor && onGo(neighbor.id, play), [onGo])
   const closeMenu = useCallback(() => {
-    setMenu(null)
-    opener.current?.focus()
-  }, [])
-  const openMenu = (which: Exclude<Menu, null>) => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setMenu((current) => (current === which ? null : which))
-  }
+    opened?.button.focus({ preventScroll: true })
+    setOpened(null)
+  }, [opened])
+  const openMenu = (which: Exclude<Menu, null>, button: HTMLElement) => setOpened((current) => (current?.which === which ? null : { which, button }))
 
   const run = useCallback(
     (command: Command) => {
@@ -705,7 +704,7 @@ export function Player(props: Props) {
       </>
     ) : menu === 'more' ? (
       <>
-        <button type="button" role="menuitem" onClick={() => setMenu('speed')}>
+        <button type="button" role="menuitem" onClick={() => setOpened((current) => current && { ...current, which: 'speed' })}>
           <PlayerIcon name="speed" size={20} />
           {t('pl.speed')}
           <span className="sub">{speedLabel(speed)}</span>
@@ -910,20 +909,20 @@ export function Player(props: Props) {
               </span>
               <span className="gap" />
               {!phone && (
-                <button type="button" className="spd" aria-label={t('pl.speed')} aria-haspopup="menu" aria-expanded={menu === 'speed'} onClick={() => openMenu('speed')}>
+                <button type="button" className="spd" aria-label={t('pl.speed')} aria-haspopup="menu" aria-expanded={menu === 'speed'} onClick={(event) => openMenu('speed', event.currentTarget)}>
                   {speed === 1 ? '1×' : `${speed}×`}
                 </button>
               )}
-              {isVideo && tracks.length > 0 && <IconButton label={t('pl.subs')} icon="cc" pressed={active !== null} expanded={menu === 'subs'} onClick={() => openMenu('subs')} />}
-              {phone && <IconButton label={t('pl.more')} icon="speed" expanded={menu === 'more'} onClick={() => openMenu('more')} />}
+              {isVideo && tracks.length > 0 && <IconButton label={t('pl.subs')} icon="cc" pressed={active !== null} expanded={menu === 'subs'} onClick={(event) => openMenu('subs', event.currentTarget)} />}
+              {phone && <IconButton label={t('pl.more')} icon="speed" expanded={menu === 'more'} onClick={(event) => openMenu('more', event.currentTarget)} />}
               {!phone && canPip && <IconButton label={t('pl.pip')} icon="pip" pressed={pip} onClick={togglePip} />}
               {canFullscreen && <IconButton label={fullscreen ? t('pl.exit_fullscreen') : t('pl.fullscreen')} icon={fullscreen ? 'fullx' : 'full'} onClick={toggleFullscreen} />}
               {!phone && <IconButton label={t('pl.shortcuts')} icon="kbd" onClick={() => setHelp(true)} />}
             </div>
           </div>
 
-          {menu && (
-            <MenuPanel label={menu === 'speed' ? t('pl.speed') : menu === 'subs' ? t('pl.subs') : t('pl.more')} menu={menu}>
+          {opened && (
+            <MenuPanel anchor={opened.button} onClose={closeMenu} label={menu === 'speed' ? t('pl.speed') : menu === 'subs' ? t('pl.subs') : t('pl.more')} menu={opened.which}>
               {menuItems}
             </MenuPanel>
           )}

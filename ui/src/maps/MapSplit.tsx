@@ -7,7 +7,8 @@ import type { Bounds, MapPoint } from '../api/photos'
 import { restoreTrashItem } from '../api/trash'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
 import { useSaveFiles } from '../files/useSaveFiles'
@@ -151,7 +152,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   const [sharing, setSharing] = useState<{ id: string; name: string } | null>(null)
   const [albumTargets, setAlbumTargets] = useState<readonly string[] | null>(null)
   const [downloading, setDownloading] = useState(false)
-  const [moreMenu, setMoreMenu] = useState<MenuAnchor | null>(null)
+  const [moreMenu, setMoreMenu] = useState<Anchor | null>(null)
 
   const fail = useCallback((cause: unknown) => toast({ text: t(errorKey(cause)) }), [toast, t])
   const marks = useMemo(() => markPins(pins, hot, open?.ids ?? NO_IDS, selection), [pins, hot, open, selection])

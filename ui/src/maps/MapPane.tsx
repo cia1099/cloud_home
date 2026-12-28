@@ -2,7 +2,8 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSy
 import { thumbnailUrl } from '../api/files'
 import type { MapPoint } from '../api/photos'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
@@ -61,7 +62,7 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
   const host = useRef<HTMLDivElement>(null)
   const press = useRef<{ x: number; y: number } | null>(null)
   const [controller, setController] = useState<MapController | null>(null)
-  const [menu, setMenu] = useState<{ anchor: MenuAnchor; pin: Pin } | null>(null)
+  const [menu, setMenu] = useState<{ anchor: Anchor; pin: Pin } | null>(null)
   const latest = useRef({ look: { theme: resolved, lang: locale }, points, onController, onFocused })
   useEffect(() => {
     latest.current = { look: { theme: resolved, lang: locale }, points, onController, onFocused }

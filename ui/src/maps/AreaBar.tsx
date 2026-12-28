@@ -1,3 +1,4 @@
+import type { Anchor } from '../components/floating'
 import { Icon } from '../components/Icon'
 import { SlideHint } from '../files/SlideHint'
 import { useI18n } from '../i18n/useI18n'
@@ -30,8 +31,8 @@ export interface AreaBarProps {
   onDownload: () => void
   onShare: () => void
   onTrash: () => void
-  /** Opens the More menu at this screen position. */
-  onMore: (at: { x: number; y: number }) => void
+  /** Opens the More menu next to this button. */
+  onMore: (at: Anchor) => void
 }
 
 /** The header of the grid pane: the count and Select All in This Area, or, while photos are selected, the selection bar (design/photos-map-spec.md section 13.5). */
@@ -121,8 +122,7 @@ function Actions({ none, canShare, onAlbum, onDownload, onShare, onTrash, onMore
         title={t('photos.more')}
         aria-haspopup="menu"
         onClick={(event) => {
-          const at = event.currentTarget.getBoundingClientRect()
-          onMore({ x: Math.max(8, at.right - 220), y: at.bottom + 6 })
+          onMore(event.currentTarget)
         }}
       >
         <Icon name="more" size={18} />

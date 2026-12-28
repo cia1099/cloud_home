@@ -17,7 +17,8 @@ import { errorKey } from '../api/errors'
 import { appName } from '../chat/model'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu } from '../components/Menu'
 import { StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
@@ -83,7 +84,7 @@ export function AdminContent({ password }: { password: string }) {
   const [data, setData] = useState<AdminOverview | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [sort, setSort] = useState<MemberSort>(loadSort)
-  const [sortMenu, setSortMenu] = useState<MenuAnchor | null>(null)
+  const [sortMenu, setSortMenu] = useState<Anchor | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [busy, setBusy] = useState(false)
 
@@ -227,8 +228,7 @@ export function AdminContent({ password }: { password: string }) {
             className="btn text"
             aria-haspopup="menu"
             onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect()
-              setSortMenu({ x: box.right - 200, y: box.bottom + 4 })
+              setSortMenu(event.currentTarget)
             }}
           >
             {t('ad.sort')}: {t(SORT_LABEL[sort])}

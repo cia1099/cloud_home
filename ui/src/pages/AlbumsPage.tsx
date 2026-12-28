@@ -10,13 +10,14 @@ import { SmartAlbumDialog } from '../collections/SmartAlbumDialog'
 import { useLoad } from '../collections/useLoad'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu, type MenuItem } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
 
-function AlbumCard({ album, online, onMenu }: { album: Album; online: boolean; onMenu: (album: Album, at: MenuAnchor) => void }) {
+function AlbumCard({ album, online, onMenu }: { album: Album; online: boolean; onMenu: (album: Album, at: Anchor) => void }) {
   const { t, tn } = useI18n()
   return (
     <li className="acard-w">
@@ -42,8 +43,7 @@ function AlbumCard({ album, online, onMenu }: { album: Album; online: boolean; o
         aria-haspopup="menu"
         disabled={!online}
         onClick={(event) => {
-          const at = event.currentTarget.getBoundingClientRect()
-          onMenu(album, { x: at.right - 220, y: at.bottom + 6 })
+          onMenu(album, event.currentTarget)
         }}
       >
         <Icon name="more" size={18} />
@@ -77,9 +77,9 @@ export function AlbumsPage() {
   const navigate = useNavigate()
   const { state, reload } = useLoad(listAlbums, true)
   const [dialog, setDialog] = useState<Dialogs | null>(null)
-  const [menu, setMenu] = useState<{ anchor: MenuAnchor; items: MenuItem[]; label: string } | null>(null)
+  const [menu, setMenu] = useState<{ anchor: Anchor; items: MenuItem[]; label: string } | null>(null)
 
-  const openMenu = (album: Album, anchor: MenuAnchor) => {
+  const openMenu = (album: Album, anchor: Anchor) => {
     const items: MenuItem[] = [{ label: t('al.rename'), icon: 'edit', onSelect: () => setDialog({ kind: 'rename', album }) }]
     if (album.kind === 'smart') items.push({ label: t('sm.edit'), icon: 'sliders', onSelect: () => setDialog({ kind: 'edit-smart', album }) })
     items.push({ label: t('al.delete'), icon: 'trash', danger: true, separated: true, onSelect: () => setDialog({ kind: 'delete', album }) })
@@ -87,9 +87,8 @@ export function AlbumsPage() {
   }
 
   const openNew = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const at = event.currentTarget.getBoundingClientRect()
     setMenu({
-      anchor: { x: at.right - 220, y: at.bottom + 6 },
+      anchor: event.currentTarget,
       label: t('al.new'),
       items: [
         { label: t('al.new_menu'), icon: 'plus', onSelect: () => setDialog({ kind: 'new' }) },

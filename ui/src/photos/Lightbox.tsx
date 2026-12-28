@@ -3,7 +3,8 @@ import { downloadUrl, thumbnailUrl } from '../api/files'
 import type { Photo } from '../api/photos'
 import { Icon } from '../components/Icon'
 import { useBackdropClose } from '../components/useBackdropClose'
-import { Menu, type MenuAnchor, type MenuItem } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu, type MenuItem } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
 import { formatCoords, placeParts } from '../maps/format'
 import { Directions } from '../maps/DirectionsLink'
@@ -129,7 +130,7 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
   const [info, setInfo] = useState(false)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [failed, setFailed] = useState<string | null>(null)
-  const [menu, setMenu] = useState<MenuAnchor | null>(null)
+  const [menu, setMenu] = useState<Anchor | null>(null)
   const [card, setCard] = useState<{ keyboard: boolean } | null>(null)
   const backdropClose = useBackdropClose(() => (card ? setCard(null) : onClose()))
   const maps = useMaps()
@@ -339,8 +340,7 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
             aria-label={t('photos.more')}
             aria-haspopup="menu"
             onClick={(event) => {
-              const at = event.currentTarget.getBoundingClientRect()
-              setMenu({ x: at.right - 220, y: at.bottom + 6 })
+              setMenu(event.currentTarget)
             }}
           >
             <Icon name="more" size={22} />

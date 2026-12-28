@@ -6,7 +6,8 @@ import { createFolder, renameFile, restoreFromTrash, trashFile, type FileItem } 
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
-import { Menu, type MenuAnchor, type MenuCustom, type MenuItem } from '../components/Menu'
+import type { Anchor } from '../components/floating'
+import { Menu, type MenuCustom, type MenuItem } from '../components/Menu'
 import { StateView } from '../components/StateView'
 import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
@@ -44,7 +45,7 @@ const NO_SELECTION: ReadonlySet<string> = new Set()
 const SORT_LABELS: Record<SortKey, MessageKey> = { name: 'files.col.name', modified: 'files.col.modified', size: 'files.col.size' }
 
 interface MenuState {
-  anchor: MenuAnchor
+  anchor: Anchor
   items: (MenuItem | MenuCustom)[]
   label: string
 }
@@ -322,7 +323,7 @@ export function FilesPage() {
   const pickers = useUploadPickers(uploadHere)
 
   /** Right-click or long-press on blank space: what the folder itself can do. Clears the selection first, so the menu never describes it. */
-  const openAreaMenu = (at: { x: number; y: number }) => {
+  const openAreaMenu = (at: Anchor) => {
     updateSelection(NO_SELECTION)
     setMenu({
       anchor: at,
@@ -399,10 +400,9 @@ export function FilesPage() {
   const onSort = (key: SortKey) => setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' })
 
   const openSortMenu = (target: HTMLElement) => {
-    const box = target.getBoundingClientRect()
     const pick = (next: Sort) => () => setSort(next)
     setMenu({
-      anchor: { x: box.right - 220, y: box.bottom + 6 },
+      anchor: target,
       label: t('files.sort_by'),
       items: [
         ...(['name', 'modified', 'size'] as const).map((key) => ({ label: t(SORT_LABELS[key]), checked: sort.key === key, onSelect: pick({ ...sort, key }) })),
