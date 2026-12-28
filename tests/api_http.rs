@@ -7583,3 +7583,222 @@ fn waiting_for_the_drive_serves_the_web_app_and_503_for_the_api() {
         assert_eq!(&page(path), before, "{path}");
     }
 }
+
+// =====================================================================
+// 回收站：有自己记录的项目只属于那条记录（B-016）
+// =====================================================================
+
+/// 按文件 id 列出回收站记录的 `(file_id, expires_at)`，方便整体比较。
+fn trash_rows(srv: &Server, who: &Acct) -> std::collections::BTreeMap<String, String> {
+    srv.get(who, "/trash")
+        .items()
+        .iter()
+        .map(|i| {
+            (
+                i["file_id"].as_str().unwrap().to_string(),
+                i["expires_at"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+fn restore_item(srv: &Server, who: &Acct, file_id: &str) -> Resp {
+    let tid = srv.trash_id(who, file_id);
+    let r = srv.call(Some(who), "POST", &format!("/trash/{tid}/restore"), None);
+    assert_eq!(r.status, 200, "restore: {}", r.body);
+    r
+}
+
+fn content(srv: &Server, who: &Acct, id: &str) -> Vec<u8> {
+    let r = srv.get(who, &format!("/files/{id}/download"));
+    assert_eq!(r.status, 200, "download: {}", r.body);
+    r.raw
+}
+
+#[test]
+fn deleting_a_folder_forever_keeps_what_was_trashed_before_it() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "F");
+    let inner = srv.upload(&alice, Some(&folder), "inner.txt", b"inner");
+    let other = srv.upload(&alice, Some(&folder), "other.txt", b"other-bytes");
+    srv.delete_file(&alice, &inner);
+    let before = trash_rows(&srv, &alice)[&inner].clone();
+    srv.delete_file(&alice, &folder);
+
+    let tid = srv.trash_id(&alice, &folder);
+    let r = srv.call(Some(&alice), "DELETE", &format!("/trash/{tid}"), None);
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.data()["freed_bytes"], 11, "只释放 other.txt：{other}");
+
+    let rows = trash_rows(&srv, &alice);
+    assert_eq!(rows.len(), 1, "inner 保留自己的记录");
+    assert_eq!(rows[&inner], before, "到期时间不变");
+    assert_eq!(srv.disk_files().len(), 1);
+    assert_eq!(srv.usage(&alice)["trashed_bytes"], 5);
+
+    // 原资料夹已经没了：还原到根目录。
+    let r = restore_item(&srv, &alice, &inner);
+    assert!(r.data()["parent_id"].is_null(), "{}", r.body);
+    assert_eq!(content(&srv, &alice, &inner), b"inner");
+}
+
+#[test]
+fn restoring_a_folder_leaves_earlier_trashed_items_in_the_trash() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "F");
+    let inner = srv.upload(&alice, Some(&folder), "inner.txt", b"inner");
+    let kept = srv.upload(&alice, Some(&folder), "kept.txt", b"kept");
+    let link = srv.share(&alice, &inner, json!({}));
+    let public = format!("/public/shares/{}", link["token"].as_str().unwrap());
+    srv.delete_file(&alice, &inner);
+    let before = trash_rows(&srv, &alice)[&inner].clone();
+    srv.delete_file(&alice, &folder);
+    restore_item(&srv, &alice, &folder);
+
+    assert_eq!(srv.list(&alice, Some(&folder)).names(), ["kept.txt"]);
+    assert_eq!(trash_rows(&srv, &alice)[&inner], before);
+    assert_eq!(srv.get(&alice, &format!("/files/{inner}")).status, 404);
+    assert_eq!(srv.call(None, "GET", &public, None).status, 404);
+    assert_eq!(srv.usage(&alice)["trashed_bytes"], 5);
+
+    // 清空回收站只删 inner，资料夹里活着的文件一个不动。
+    let r = srv.call(Some(&alice), "DELETE", "/trash", None);
+    assert_eq!((r.status, r.data()["freed_bytes"].as_i64()), (200, Some(5)));
+    assert_eq!(content(&srv, &alice, &kept), b"kept");
+    assert_eq!(srv.disk_files().len(), 1);
+}
+
+#[test]
+fn nested_trash_rows_each_keep_their_own_items() {
+    let (srv, alice, _bob) = two();
+    let f = srv.folder(&alice, None, "F");
+    let g = srv.folder(&alice, Some(&f), "G");
+    let h = srv.folder(&alice, Some(&g), "H");
+    let x = srv.upload(&alice, Some(&h), "x.txt", b"x");
+    let y = srv.upload(&alice, Some(&h), "y.txt", b"yy");
+    srv.delete_file(&alice, &x);
+    srv.delete_file(&alice, &h);
+    srv.delete_file(&alice, &f);
+    let before = trash_rows(&srv, &alice);
+    assert_eq!(before.len(), 3);
+
+    // 还原最外层：G 回来，H 和 x 仍各在自己的记录里。
+    restore_item(&srv, &alice, &f);
+    assert_eq!(srv.list(&alice, Some(&f)).names(), ["G"]);
+    assert!(srv.list(&alice, Some(&g)).items().is_empty());
+    assert_eq!(trash_rows(&srv, &alice)[&x], before[&x]);
+    assert_eq!(trash_rows(&srv, &alice)[&h], before[&h]);
+
+    // 再删 F，永久删除 F：H 和 x 都还在。
+    srv.delete_file(&alice, &f);
+    let tid = srv.trash_id(&alice, &f);
+    let r = srv.call(Some(&alice), "DELETE", &format!("/trash/{tid}"), None);
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(trash_rows(&srv, &alice).len(), 2);
+
+    // 还原 H（原父已删，回根目录）：只带回 y，x 仍在回收站。
+    let r = restore_item(&srv, &alice, &h);
+    assert!(r.data()["parent_id"].is_null(), "{}", r.body);
+    assert_eq!(srv.list(&alice, Some(&h)).names(), ["y.txt"]);
+    assert_eq!(content(&srv, &alice, &y), b"yy");
+    assert_eq!(trash_rows(&srv, &alice)[&x], before[&x]);
+    let r = restore_item(&srv, &alice, &x);
+    assert_eq!(r.data()["parent_id"].as_str(), Some(h.as_str()));
+    assert_eq!(content(&srv, &alice, &x), b"x");
+}
+
+#[test]
+fn restoring_into_a_folder_that_has_the_name_again_gets_a_suffix() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "F");
+    let old = srv.upload(&alice, Some(&folder), "a.txt", b"old");
+    srv.delete_file(&alice, &old);
+    let newer = srv.upload(&alice, Some(&folder), "a.txt", b"new");
+
+    let r = restore_item(&srv, &alice, &old);
+    assert_ne!(r.data()["name"], "a.txt", "{}", r.body);
+    assert_eq!(content(&srv, &alice, &old), b"old");
+    assert_eq!(content(&srv, &alice, &newer), b"new");
+}
+
+#[test]
+fn batch_delete_and_undo_leave_earlier_trashed_items_alone() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "F");
+    let inner = srv.upload(&alice, Some(&folder), "inner.txt", b"inner");
+    let loose = srv.upload(&alice, None, "loose.txt", b"loose");
+    srv.delete_file(&alice, &inner);
+    let r = srv.call(
+        Some(&alice),
+        "POST",
+        "/files/batch-delete",
+        Some(&json!({"ids": [folder, loose]})),
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    for item in r.items() {
+        let tid = item["trash_id"].as_str().unwrap();
+        let r = srv.call(Some(&alice), "POST", &format!("/trash/{tid}/restore"), None);
+        assert_eq!(r.status, 200, "{}", r.body);
+    }
+    assert!(srv.list(&alice, Some(&folder)).items().is_empty());
+    assert_eq!(
+        trash_rows(&srv, &alice).into_keys().collect::<Vec<_>>(),
+        [inner]
+    );
+}
+
+#[test]
+fn account_delete_and_restore_keep_the_members_own_trash() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "F");
+    let inner = srv.upload(&alice, Some(&folder), "inner.txt", b"inner");
+    let kept = srv.upload(&alice, Some(&folder), "kept.txt", b"kept");
+    srv.delete_file(&alice, &inner);
+    let before = trash_rows(&srv, &alice)[&inner].clone();
+
+    for action in ["delete", "restore"] {
+        let r = srv.admin(
+            &format!("/admin/users/{action}"),
+            &json!({"identifier": alice.email}),
+        );
+        assert_eq!(r.status, 200, "{action}: {}", r.body);
+    }
+    assert_eq!(srv.list(&alice, Some(&folder)).names(), ["kept.txt"]);
+    assert_eq!(content(&srv, &alice, &kept), b"kept");
+    let rows = trash_rows(&srv, &alice);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[&inner], before);
+}
+
+/// 旧版本留下的盘：回收站记录指着活着的文件。升级启动时迁移先清掉记录，
+/// 启动时的第一轮过期清理才不会删掉它。
+#[test]
+fn upgrading_a_drive_with_stale_trash_rows_erases_nothing_live() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "F");
+    let inner = srv.upload(&alice, Some(&folder), "inner.txt", b"inner");
+    srv.delete_file(&alice, &inner);
+    // 哨兵：一条正常的过期记录，它消失就说明启动清理跑过了。
+    let sentinel = srv.upload(&alice, None, "old.txt", b"old");
+    srv.delete_file(&alice, &sentinel);
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let pool = srv.db().await;
+        for sql in [
+            "UPDATE files SET is_deleted = 0 WHERE name = 'inner.txt'",
+            "UPDATE trash SET expires_at = '2000-01-01T00:00:00+00:00'",
+            "DELETE FROM _sqlx_migrations WHERE version = 20240101000030",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        pool.close().await;
+    });
+
+    let srv = Server::start_in(srv.stop(), &[]);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while srv.disk_files().len() > 1 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(content(&srv, &alice, &inner), b"inner");
+    assert!(srv.get(&alice, "/trash").items().is_empty());
+}
