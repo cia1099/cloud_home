@@ -1,0 +1,10 @@
+{
+ "suites": [
+  {
+   "name": "web app (vitest)",
+   "passed": 680,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}
