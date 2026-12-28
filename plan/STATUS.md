@@ -35,8 +35,11 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-123 CHG (backend) · backend-engineer · branch agent/R-123-archive-format-thumbs · worktree isolation · state: delegated 2026-12-28 (session 63) · next: verify `?format=`, public thumbnails, merge
-- R-123 CHG (web app) · frontend-engineer · branch agent/R-123-copy-format-strip · worktree isolation · state: delegated · next: verify copy on plain http, format dialog, public strip, merge
-- R-124 + R-123 design update · designer · main checkout on agent/manager, only design/ · state: delegated · next: then frontend builds R-124, then ONE tester (plain-http journeys)
+- R-123 CHG (web app) · merged d13d490 (ui 654; one failed vitest run out of 8, test not caught, 7 clean) · next: designer layout pass, tester on plain http
+- R-124 + R-123 design · designer · merged on agent/manager (3601157..e5320d1) · next: frontend builds R-124 after R-125(b)
+- R-125(b) menus · frontend-engineer · branch agent/R-125-menus · worktree isolation · state: delegated · next: verify in Chromium + WebKit, merge
+- R-125(c) first full layout review · designer · main checkout, writes design/reviews/ · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
+- Also left by session 63 (deletion refused): /tmp/r123ui.ax9E, /tmp/r123ui-shots
 - Temp folders left on the owner's Mac (deletion refused in this run; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir, /tmp/r123mut.zBerPo
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
