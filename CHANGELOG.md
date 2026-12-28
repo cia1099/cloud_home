@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Web app: copy buttons work on a plain `http://` home address (R-123).** When the browser cannot copy, the text is left selected with the keys to press, and *Link copied* shows above an open dialog.
+
+### Changed
+- **Web app (R-123):** downloading a shared folder offers ZIP or tar.gz, on public links and in Shared with You, and public folder links have the thumbnail strip in the image preview.
+
 ## [0.6.0-rc.1] - 2026-12-28
 
 Release candidate for 0.6.0. **Breaking:** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.

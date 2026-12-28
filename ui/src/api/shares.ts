@@ -85,7 +85,7 @@ export const listReceivedFolder = (shareId: string, folderId: string | null, sig
 /** The shared item itself. */
 export const publicDownloadUrl = (token: string) => `/api/v1/public/shares/${enc(token)}/download`
 
-/** One file or folder (as a ZIP) inside a shared folder. */
+/** One file or folder (as an archive) inside a shared folder. */
 export const publicFileUrl = (token: string, fileId: string) => `/api/v1/public/shares/${enc(token)}/files/${enc(fileId)}/download`
 
 /** A small picture of an image inside a shared folder (the box allows 64, 128 and 256). */
