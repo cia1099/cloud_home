@@ -1365,6 +1365,7 @@ Source: `design/mockups/admin-update.html` (every key below is in its `K` table)
 | nav.system | System | 系统 | 系統 | Group label above System Update and Administration |
 | nav.update | System Update | 系统更新 | 系統更新 | Sidebar (Drive mode), Settings > System on phone; TW 系統更新 (iOS TW says 軟體更新, kept for the older admin card `software_update`, now removed) |
 | nav.admin | Administration | 管理 | 管理 |  |
+| nav.admin_short | Admin | 管理 | 管理 | Only the 76 px icon rail, where "Administration" does not fit; the full name stays the `aria-label` |
 | nav.sidebar | Sidebar | 侧边栏 | 側邊欄 |  |
 | nav.main | Main navigation | 主导航 | 主要導覽 |  |
 | update_dot | Update available | 有可用更新 | 有可用的更新 |  |

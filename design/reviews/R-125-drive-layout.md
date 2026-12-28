@@ -1,0 +1,93 @@
+# R-125 layout review: Drive
+
+**Verdict: changes needed** (9 blocks, 8 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
+
+**Covered:** My Files grid and list, three levels deep, empty folder, missing folder, search (results, none), sort menu, row menu (folder, file), area menu, Upload menu, New Folder, Rename, Move, Share (link, people, result, copied), Download, colour sheet, selection of one and three items, scrolled to the end, move to Trash, upload panel (running, finished, failed), drop overlay, offline strip, window made narrower with a menu open. 390, 800, 1280, 1680 px in Chromium and WebKit; dark (grid 简体中文, list English), 繁體中文 list. Positions compared before, while open and after.
+**Not covered:** a real drag of items (only the overlay for files), minimised upload panel, reduced transparency, 200 % text zoom, real touch devices.
+
+Both engines behave the same unless stated. Pictures: `media/R-125/`.
+
+## Blocks
+
+### DR-1 The breadcrumb hides the name of the folder you are in
+- **Where:** 800 px every subfolder, 1280 px from level two; both engines. **Steps:** open *Files > Family documents and insurance papers > Contracts... > Kitchen appliances...*.
+- **Expected:** the current folder is always readable and shortens with an ellipsis (`system.md` 19 Breadcrumb; `app-spec.md` 13.1 "the breadcrumb is the element that shortens (ellipsis), never the buttons").
+- **Actual:** at 800 px `.crumbs` is 64 px wide (96-160) and shows only "Files >", also one level deep. At 1280 px an ancestor is cut in the middle of a letter with no ellipsis and the current name lies outside the box; at level two the current name is "Rec..." while the ancestor keeps its full width.
+- **Cause:** `.crumb-part { flex: none }`: ancestors never shrink, `overflow: hidden` cuts what comes last, which is the current folder.
+- **Fix:** current folder first: `.crumbs .cur { flex: 0 1 auto; min-width: min(100%, 140px) }`; ancestors `flex: 0 1 auto; min-width: 0` with ellipsis on the link. When the path still does not fit, fold the middle ancestors into one "..." button with a menu; below 1100 px show back chevron + current folder (the phone form). At 700-899 px give the breadcrumb room: search becomes a 36 px icon button that opens the field, *New Folder* shows its icon only.
+- ![](media/R-125/drive-crumb.jpg)
+
+### DR-2 Phone list: the "..." buttons fall into the next row and cannot be pressed
+- **Where:** 390 px list, both engines, three languages. **Steps:** switch to list view.
+- **Expected:** no Color column under 900 px, the colour name moves into the subtitle (`folder-colors-spec.md`, table "List row"); row 60 px with its own more button.
+- **Actual:** the *Color* header and dots are shown, cut at the edge ("Gre", "Blu"). They take the third grid cell, so the more button wraps to a second line: Archive's row is 171-227, its button 221-253, on top of the next row, which receives the tap. The last row leaves a lone "..." below the list.
+- **Cause:** `.col-color { display: flex }` (R-081 block) comes after the phone rule `.col-color { display: none }` in `app.css` and wins.
+- **Fix:** move the phone and tablet rules behind the R-081 block, or hide the column with `@media (max-width: 899px) { .lhead .col-color, .lrow .col-color { display: none } }`.
+- ![](media/R-125/drive-phone-list.jpg)
+
+### DR-3 Phone grid shows one item per row
+- **Where:** 390 px, both engines.
+- **Expected:** tiles of at least 104 px, so three columns at 390 px (`system.md` 16).
+- **Actual:** one column of 366 x 196 px tiles; three folders fill the screen, 17 items are 3,600 px high.
+- **Cause:** `gridColumns(width, 168, 16, 24)` in `files/model.ts` is used at every width.
+- **Fix:** under 700 px call it with `minTile 104, gap 8, padding 12` (two columns under 380 px), thumbnail 4:3, name 13 px. On these small tiles drop the "..." button (long press and the tick remain); tick 22 px at 10 px, as in the mockup.
+- ![](media/R-125/drive-phone-grid.jpg) (left: built, right: mockup)
+
+### DR-4 The offline and "Reconnecting" strip is 84 px high
+- **Where:** every screen, all widths, both engines. **Steps:** go offline.
+- **Expected:** a thin strip, one line, about 33 px (`.strip` padding 7 px).
+- **Actual:** 84 px (72 on phone); the whole page jumps down by that much.
+- **Cause:** two components share the class `.strip`: the shell strip and the thumbnail strip of the preview (`.strip { height: 84px; overflow-x: auto }`).
+- **Fix:** rename the thumbnail strip (`.pv-strip`) including its use in the `:has(.strip)` rules and in `SmartAlbumDialog`.
+- ![](media/R-125/drive-strip.jpg)
+
+### DR-5 A menu near the bottom opens under the pointer, on "Move to Trash"
+- **Where:** row menu of the lower rows and tiles, 800-1680 px, both engines. **Steps:** press "..." on a row in the lower half.
+- **Expected:** the menu sits next to its button (rule 4 of the layout review).
+- **Actual:** the menu is pushed up until it fits and then covers its own button and row. The pointer rests on a command without having moved: *Rename* in one case, *Move to Trash* (red) in another. A double click runs it.
+- **Cause:** `Menu.tsx` only clamps `y`. **Fix:** the anchor becomes the rectangle of the button. Open below; if there is no room, open above (`bottom = top of button - 6`); if neither fits, beside it. Only then clamp. Never overlap the button. For right click keep the pointer position, but flip upwards instead of sliding.
+- ![](media/R-125/drive-menu-pointer.jpg)
+
+### DR-6 Menus stay behind when the window changes
+- **Where:** all menus, both engines. **Steps:** 1280 px, open *Sort by*, make the window 800 px.
+- **Actual:** the menu stays at 780-1000, 200 of its 220 px outside the window. **Expected:** fully inside the window, at its button.
+- **Fix:** in `Menu.tsx`, place again on `resize` from the current rectangle of the button, or close.
+- ![](media/R-125/drive-resize.jpg)
+
+### DR-7 Selecting one item moves the whole page at 800 px
+- **Where:** 800 px, English, both engines. **Steps:** click an item, or press its "...".
+- **Expected:** the selection bar replaces the toolbar contents (`system.md` 19); nothing behind moves.
+- **Actual:** the bar wraps, *Deselect* falls to a second line, the bar grows from 56 to 89 px and every row moves down 33 px, also when a menu opens.
+- **Fix:** at 700-1099 px the bar never wraps (`flex-wrap: nowrap`): actions become icon buttons with a tooltip and `aria-label`, count and *Deselect* keep their text.
+- ![](media/R-125/drive-selbar-800.jpg)
+
+### DR-8 On the phone, dialogs float in the middle instead of rising from the bottom
+- **Where:** Move, Share, Download, and every other `Dialog` without the `sheet` prop, 390 px.
+- **Expected:** "bottom sheet with grabber on phone" for all but alerts (`system.md` 19 Dialog; `app-spec.md` 13.2; `shared-folder-spec.md` 2).
+- **Actual:** cards 354 px wide, centred, small buttons at the bottom right; only *Folder Color* is a sheet, so two styles alternate.
+- **Fix:** in `Dialog.tsx` make it the default under 700 px for everything that is not `alert`; `.dialog-form` and `.row-end` get the sheet padding, buttons share the full width (50 px high). Remove the `sheet` prop.
+- ![](media/R-125/drive-phone-dialog.jpg)
+
+### DR-9 Cmd/Ctrl+A paints the whole window blue
+- **Where:** 390-1680 px, both engines. **Steps:** click empty space in a folder, press Cmd/Ctrl+A.
+- **Expected:** all items of the folder are selected (`selection-spec.md` 7).
+- **Actual:** no item is selected; the browser marks the text of sidebar, toolbar and buttons.
+- **Fix:** handle the shortcut at page level when no field is focused (like `N` in `FilesPage`), and set `user-select: none` on `.side`, `.bar`, `.tabs`.
+- ![](media/R-125/drive-cmda.jpg)
+
+## Polish
+
+| Id | Finding | Expected, actual | Fix |
+|---|---|---|---|
+| DR-10 | Phone toolbar has three rows, 135 px | Mockup: one 52 px row (title, view toggle, `+`), search as a row at the top of the list. Built: title, then four controls on the left with an empty right half, then search | Title, view toggle, sort and Upload in one row; search scrolls with the list |
+| DR-11 | Tablet list shortens names at 118 px ("Family docum...") | `folder-colors-spec.md`: no Color column under 900 px. Built: Color 96 + date 170 + size 100 | Hide Color below 900 px (same rule as DR-2): the name gains 108 px |
+| DR-12 | *Administration* does not fit the 76 px rail | Label 75 px in a 60 px item, touches both edges (0-75). The mockup has the same fault: **design corrected**, `system.md` 26 now asks for the short label *Admin* in the rail | New key `nav.admin_short` in the rail and `aria-label` with the full name |
+| DR-13 | The rail has no line before the System group | `system.md` 26: "becomes a 1 px `--line` rule in the 76 px rail". Built: `.navgroup { display: none }` | Font size 0, height 1 px, 40 px wide, margin 6 px 0 |
+| DR-14 | Rename field ignores its column | List 1280 px: field 186 px (208 WebKit) in a 436 px cell, so a long name shows only its end | `.rename { flex: 1 }` inside `.lrow .nm`. ![](media/R-125/drive-small.jpg) |
+| DR-15 | The clear "x" in the search field sits in the corner of its circle | Circle 22 px at 967, glyph 12 px at 977 (should be 972): `.search .ic { left: 10px; top: 9px }` also hits the x | `.search > .ic` |
+| DR-16 | Phone selection bar: five actions in an uneven 3 + 2, 84 px high | One row, as in Photos (icon above an 11 px label) | Reuse the Photos layout of `.selbar .acts`. On the phone "..." should not also show this bar behind the menu. ![](media/R-125/drive-phone-sel.jpg) |
+| DR-17 | Small finish: no hairlines between list rows; ticks in dark mode are solid white discs on every tile; the arrow of the *Link expires* field touches the border (Chromium) | Hairlines: `selection-spec.md` 3.2. The rule `.lrow + .lrow` never matches, rows are wrapped in `.vrow` | `.vrow + .vrow > .lrow::before`; dark `.tick` like `.more` (`rgba(44,44,46,.9)`, light ring); `select.input { appearance: none }` with an own chevron 14 px from the edge. ![](media/R-125/drive-dark-ticks.jpg) ![](media/R-125/drive-select.jpg) |
+
+Known and not repeated here: the Upload menu (R-125 (b)), measured at 1062-1282 of 1280 px in Chromium and 1288-1508 in WebKit, also outside at 800 px (636-856) and 1680 px (WebKit 1688-1908).
+
+For the manager (function, not layout): several uploads into one folder at the same moment, with equal names, sometimes ended in "Cloud Home had a problem". Worth a test by the tester.

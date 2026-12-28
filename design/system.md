@@ -523,7 +523,7 @@ Spec and states: `design/admin-update-spec.md`; mockup `design/mockups/admin-upd
 
 | Component | Spec | States |
 |---|---|---|
-| **Sidebar System group** | group label 12/600 `--text-2` ("System"; becomes a 1 px `--line` rule in the 76 px rail); items System Update (icon `update`) and Administration (`shield`) after Settings; the same two as a cell group *Settings > System* on phone | current, hover, focus, dot |
+| **Sidebar System group** | group label 12/600 `--text-2` ("System"; becomes a 1 px `--line` rule in the 76 px rail); items System Update (icon `update`) and Administration (`shield`) after Settings; in the 76 px rail the label is the short `nav.admin_short` (Admin / 管理 / 管理; "Administration" is 75 px wide and does not fit the 60 px item), with the full name as `aria-label`; the same two as a cell group *Settings > System* on phone | current, hover, focus, dot |
 | **Update dot** `.au-dot` | 9 px circle `--accent-fill` (4.54:1 light, 4.66:1 dark), accessible name "Update available"; trailing in the sidebar, top-end of the rail icon, top of the Settings tab and the cell | shown while an update is available |
 | **Icon `update`** | circle r 8.5 with a 7 px down arrow, 24 px grid, 1.75 px stroke, round caps (path in the mockup, `CUSTOM.update`) | |
 | **Update hero** `.au-hero` | `--surface` card, radius 20, padding 24 (18 on phone); 72 px mark tile (blue gradient, 20 px radius, optional 24 px status badge: green check or amber alert) + title 24/700 + sub 15/400 `--text-2` + action; stacks and centres on phone | all phases of spec 2.1 |
