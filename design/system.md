@@ -535,3 +535,7 @@ Spec and states: `design/admin-update-spec.md`; mockup `design/mockups/admin-upd
 | **Member row** `.au-row` | min 72 px; columns 40 px avatar, flexible name (16/600, truncates, chip after it) + subline 13/400 `--text-2`, 240 px storage column (bold size, percent of the whole drive, 8 px two-segment bar, 0.6 % minimum), actions; below 900 px the column is 190 px; on phone it wraps to three rows; deleted/rejected rows desaturate the avatar | pending, approved, you, rejected, deleted (files kept / removed) |
 | **Typed confirmation** | label "Type {name} to confirm" with the name in mono 600, text field (no autocorrect/capitalize), red button disabled until the text matches (case-insensitive, trim); Enter does not submit | empty, matching |
 | **Disclosure group** `details.au-more` | summary row 44 px, 13/600 `--text-2`, chevron rotates 90 degrees (`--d1`) | open (default), closed |
+
+## 27. Shared folder view (R-123)
+
+No new tokens. `SharedFolderView` = folder header (icon 76 / 56 phone, page title, one line of facts, one `lg` primary button) + read-only list card (`--surface`, radius `--r-l`, rows 56 / 64 phone) + amber notice strip (`--warn` on `--warn-bg`, radius `--r-m`, `role=alert`, stays until closed). Used by the public link and by Shared with You. States and behaviour: `shared-folder-spec.md`.

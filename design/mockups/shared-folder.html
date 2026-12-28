@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Shared folder (R-123)</title>
+<!-- Spec: design/shared-folder-spec.md. Routes: #public[/folder], #received[/folder], #list, #dialog; ?state=…&lang=…&theme=…&bare=1 -->
+<style>
+:root {
+  --bg:#fbfbfd; --surface:#fff; --surface-2:#f5f5f7; --surface-3:#ececf0; --text:#1d1d1f; --text-2:#6e6e73; --text-3:#86868b; --line:rgba(0,0,0,.09); --line-strong:#d2d2d7;
+  --glass:rgba(251,251,253,.78); --glass-pop:rgba(255,255,255,.92); --glass-side:rgba(245,245,247,.78);
+  --accent:#0066cc; --accent-fill:#0071e3; --btn-fill:#0071e3; --accent-tint:rgba(0,113,227,.10); --accent-tint-2:rgba(0,113,227,.16); --focus:#0071e3;
+  --warn:#8a4b00; --warn-bg:#fff3df; --err-bg:#fce8e4; --err-fill:#d93a22; --f1:#6fb1ff; --f2:#3d8ff0; --scrim:rgba(0,0,0,.32);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --sh-1:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04); --sh-2:0 0 0 1px var(--line),0 10px 40px rgba(0,0,0,.10);
+  --ease:cubic-bezier(.22,.61,.36,1); --row:56px;
+}
+[data-theme=dark] {
+  --bg:#000; --surface:#1c1c1e; --surface-2:#2c2c2e; --surface-3:#3a3a3c; --text:#f5f5f7; --text-2:#a1a1a6; --text-3:#8e8e93; --line:rgba(255,255,255,.12); --line-strong:#48484a;
+  --glass:rgba(20,20,22,.78); --glass-pop:rgba(44,44,46,.94); --glass-side:rgba(28,28,30,.78);
+  --accent:#2997ff; --accent-fill:#0a84ff; --accent-tint:rgba(41,151,255,.16); --accent-tint-2:rgba(41,151,255,.24); --focus:#64b5ff;
+  --warn:#ffc971; --warn-bg:#33260f; --err-bg:#452323; --err-fill:#ff453a; --f1:#7cb8ff; --f2:#4a9bff; --scrim:rgba(0,0,0,.55);
+  --sh-1:0 0 0 1px var(--line); --sh-2:0 0 0 1px var(--line),0 10px 40px rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.4 var(--font);-webkit-font-smoothing:antialiased}
+:lang(zh-Hans){font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+:lang(zh-Hant){font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+button,select{font:inherit;color:inherit} button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit} a{color:var(--accent);text-decoration:none} h1,h2,p{margin:0}
+:focus{outline:none} :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums} .ic{display:block;flex:none}
+.btn{height:36px;padding:0 16px;border-radius:980px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:14px;white-space:nowrap;flex:none;transition:transform .18s var(--ease),background .18s}
+.btn:active{transform:scale(.97)} .btn.primary{background:var(--btn-fill);color:#fff} .btn.primary:hover{background:#0077ed} .btn.plain{background:rgba(120,120,128,.14)}
+.btn.lg{height:48px;padding:0 24px;font-size:17px} .btn[disabled]{opacity:.45;pointer-events:none}
+.ibtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;color:var(--text-2);flex:none} .ibtn:hover{background:rgba(120,120,128,.14);color:var(--text)}
+.seg{display:inline-flex;padding:2px;border-radius:980px;background:rgba(120,120,128,.14)} .seg button{height:32px;padding:0 12px;border-radius:980px;font-size:13px;font-weight:500;white-space:nowrap} .seg button[aria-pressed=true],.seg button[aria-checked=true],.seg button[aria-selected=true]{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.14)} [data-theme=dark] .seg button[aria-pressed=true],[data-theme=dark] .seg button[aria-checked=true],[data-theme=dark] .seg button[aria-selected=true]{background:#636366}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(160deg,#5eb2ff,#0071e3 70%);display:grid;place-items:center;color:#fff;flex:none}
+
+/* page */
+.page{height:100dvh;overflow-y:auto;position:relative} 
+.public.page{background:radial-gradient(1200px 520px at 50% -160px,color-mix(in srgb,var(--accent-fill) 14%,transparent),transparent 70%) no-repeat,var(--bg)}
+.top{position:sticky;top:0;z-index:5;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.public:not(.scrolled) .top{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.top-in{height:56px;display:flex;align-items:center;gap:10px;padding:0 20px} .top-in .grow{flex:1} .brand{font-weight:600;font-size:15px}
+.col{width:min(908px,100%);margin-inline:auto;padding-inline:24px}
+.crumbs{display:flex;align-items:center;gap:2px;min-width:0;height:44px;font-size:15px;overflow:hidden;margin-inline:-8px}
+.crumbs a,.crumbs .cur{padding:6px 8px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.crumbs a{color:var(--text-2);font-weight:500;flex:0 1 auto;max-width:280px} .crumbs a:hover{background:rgba(120,120,128,.12);color:var(--text)} .crumbs .cur{font-weight:600;flex:0 1 auto} .crumbs .ic{color:var(--text-3)} .crumbs .back{display:none}
+.notice{display:flex;align-items:center;gap:10px;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:6px 6px 6px 14px;margin-block:8px;font-size:14px;font-weight:500} .notice span{flex:1} .notice .ibtn{color:inherit}
+.hero{display:flex;align-items:center;gap:20px;padding-block:28px 24px} .hero .fi{flex:none} .hero .txt{flex:1;min-width:0}
+.hero h1{font-size:32px;line-height:1.14;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere;text-wrap:pretty} :lang(zh-Hans) .hero h1,:lang(zh-Hant) .hero h1{letter-spacing:-.01em}
+.hero h1.long{font-size:24px;line-height:1.2} .hero h1:focus-visible{outline:none}
+.hero .sub{color:var(--text-2);font-size:15px;margin-top:6px}
+.hero .btn{min-width:176px}
+.list{background:var(--surface);border-radius:20px;box-shadow:var(--sh-1);overflow:hidden;margin-bottom:64px}
+.lh,.row{display:grid;grid-template-columns:32px minmax(0,1fr) 128px 92px 44px;align-items:center;column-gap:14px;padding:0 12px 0 20px}
+.lh{height:40px;font-size:12.5px;font-weight:500;color:var(--text-2);border-bottom:1px solid var(--line)} .lh span:first-child{grid-column:1/3} .lh .r,.row .size{text-align:end}
+.virtual{position:relative} .win{position:absolute;inset-inline:0;top:0}
+.row{height:var(--row);position:relative} .row+.row::before{content:"";position:absolute;top:0;inset-inline:66px 0;height:1px;background:var(--line)}
+.row:hover{background:rgba(120,120,128,.06)} .row:active{background:rgba(120,120,128,.12)}
+.row .nm{display:flex;min-width:0;color:var(--text);font-weight:500} .row .nm::after{content:"";position:absolute;inset:0} .row .nm:focus-visible{outline:none} .row .nm:focus-visible::after{outline:3px solid var(--focus);outline-offset:-3px;border-radius:12px}
+.nm .b{overflow:hidden;text-overflow:ellipsis;white-space:pre} .nm .e{flex:none}
+.row .meta{font-size:13.5px;color:var(--text-2);white-space:nowrap} .row .tx{min-width:0} .row .ph{display:none} .row .ibtn{position:relative;z-index:1;color:var(--accent)}
+.gl{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff} .gl.k-folder{color:inherit}
+.k-image{background:linear-gradient(160deg,#ffc27a,#ee7d1a)} .k-video{background:linear-gradient(160deg,#c79bf0,#7a3fb0)} .k-audio{background:linear-gradient(160deg,#ff8fae,#d93a66)} .k-pdf{background:linear-gradient(160deg,#ff8a7a,#d93a22)} .k-doc{background:linear-gradient(160deg,#5eb2ff,#0071e3)} .k-zip,.k-file{background:linear-gradient(160deg,#a1a1a6,#6e6e73)}
+.sk{border-radius:10px;background:linear-gradient(100deg,var(--surface-2) 30%,var(--surface-3) 50%,var(--surface-2) 70%);background-size:300% 100%;animation:sh 1.4s linear infinite} @keyframes sh{from{background-position:100% 0}to{background-position:-50% 0}}
+.state{display:grid;justify-items:center;text-align:center;gap:10px;padding:56px 24px 72px;max-width:440px;margin:0 auto} .state .big{width:88px;height:88px;border-radius:26px;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent-fill);margin-bottom:8px} .state .err{background:var(--err-bg);color:var(--err-fill)} .state .gray{background:var(--surface-2);color:var(--text-3)}
+.state h1,.state h2{font-size:24px;font-weight:700;letter-spacing:-.02em} .state p{color:var(--text-2)} .state .btn{margin-top:10px} .full{min-height:calc(100dvh - 120px);align-content:center}
+.spin{animation:sp 1s linear infinite} @keyframes sp{to{transform:rotate(1turn)}}
+.enter{animation:en .22s var(--ease)} @keyframes en{from{opacity:0;transform:translateY(6px)}}
+
+/* app shell (existing, sketched) */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100dvh} .side{background:var(--glass-side);border-inline-end:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px} .side .brand{display:flex;align-items:center;gap:10px;padding:0 10px 16px}
+.navi{display:flex;align-items:center;gap:12px;height:40px;padding:0 10px;border-radius:10px;color:var(--text);font-weight:500} .navi .ic{color:var(--accent)} .navi[aria-current]{background:var(--accent-tint-2);color:var(--accent)}
+.app .page{height:100dvh} .app .top-in .crumbs{flex:1;font-size:17px;margin:0} .tabs{display:none}
+.ptabs{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding-block:28px 16px} .ptabs h1{font-size:32px;line-height:1.12;letter-spacing:-.025em}
+.selbar{background:var(--accent-tint-2)} .selbar b{font-weight:600} .abtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:980px;color:var(--accent);font-weight:500} .abtn:hover{background:var(--accent-tint)}
+.rrow{display:flex;align-items:center;gap:14px;height:76px;padding:0 12px;border-radius:8px;position:relative;cursor:default} .rrow+.rrow::before{content:"";position:absolute;top:0;inset-inline:66px 12px;height:1px;background:var(--line)} .rrow[aria-selected=true]{background:var(--accent-tint)}
+.rrow .gl{width:40px;height:40px;border-radius:10px} .rrow .tx{flex:1;min-width:0;display:grid;gap:3px} .rrow .nn{display:flex;align-items:center;font-weight:500;min-width:0} .rrow .nn a{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rrow .nn a:hover{text-decoration:underline} .rrow .sub{font-size:13.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rrow[aria-selected=true] .sub{color:var(--text)}
+.tick{display:none;width:22px;height:22px;border-radius:50%;place-items:center;color:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong);flex:none} .selecting .tick{display:grid} [aria-selected=true] .tick{background:var(--accent-fill);color:#fff;box-shadow:none} .dot{width:8px;height:8px;border-radius:50%;background:var(--accent-fill);margin-inline-end:8px;flex:none;display:inline-block}
+
+/* layers */
+.scrim{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:20;padding:16px} .dialog{width:min(440px,100%);background:var(--glass-pop);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:20px;box-shadow:var(--sh-2);padding:24px;display:grid;gap:18px} .dialog h2{font-size:21px;font-weight:600;overflow-wrap:anywhere} .field{display:grid;gap:8px} .field label,.field .lb{font-size:14px;font-weight:500} .field select{height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);padding:0 12px} .hint{font-size:13.5px;color:var(--text-2)} .incl{display:flex;gap:10px;color:var(--text-2);font-size:13.5px} .incl .ic{color:var(--accent)} .end{display:flex;justify-content:flex-end;gap:10px}
+.dialog .seg{display:flex} .dialog .seg button{flex:1;text-align:center}
+.pv{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:32px} .pvl{height:100%;background:#0b0b0d;color:#f5f5f7;border-radius:20px;display:flex;flex-direction:column;overflow:hidden} .pvt{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px} .pvt .t{flex:1;text-align:center;min-width:0;font-weight:600;display:grid} .pvt .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pvt small{color:#a1a1a6;font-weight:400} .pv .ibtn{color:#f5f5f7;width:44px;height:44px} .pvs{flex:1;position:relative;display:grid;place-items:center;min-height:0;padding:0 72px 24px} .pvs .art{max-width:100%;max-height:100%;aspect-ratio:4/3;border-radius:8px} .pvs .gl{width:120px;height:120px;border-radius:30px} .pvs .nav{position:absolute;top:50%;margin-top:-22px;background:rgba(0,0,0,.5)} .nav.p{left:16px} .nav.n{right:16px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--glass-pop);box-shadow:var(--sh-2);border-radius:980px;padding:12px 20px;z-index:30;font-weight:500;width:max-content;max-width:calc(100% - 32px)}
+
+.dock{position:fixed;left:16px;bottom:16px;z-index:40;font-size:12.5px;background:var(--glass-pop);box-shadow:var(--sh-2);border-radius:14px;padding:10px 12px} .dock summary{cursor:pointer;font-weight:600} .dock label{display:grid;gap:2px;margin-top:8px;color:var(--text-2)} .dock select{height:30px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text)}
+.bare .dock{display:none}
+
+@media (max-width:1099px){.app{grid-template-columns:76px minmax(0,1fr)} .side .navi span,.side .brand span:last-child{display:none} .navi{justify-content:center}}
+@media (max-width:699px){
+  :root{--row:64px} .btn{min-height:44px} .ibtn{width:44px;height:44px} .col{padding-inline:16px} .top-in{padding:0 12px 0 16px} .seg button{height:40px;padding:0 9px;font-size:12.5px}
+  .crumbs>*:not(.back){display:none} .crumbs .back{display:inline-flex;align-items:center;gap:2px;height:44px;color:var(--accent);max-width:100%;padding:0 8px 0 0} .crumbs .back .ic{color:inherit} .crumbs .back span{overflow:hidden;text-overflow:ellipsis}
+  .hero{flex-wrap:wrap;gap:16px;padding-block:16px 20px;align-items:flex-start} .hero .fi{width:56px;height:46px;margin-top:2px} .hero h1{font-size:28px} .hero h1.long{font-size:20px} .hero .btn{width:100%}
+  .lh{display:none} .row{grid-template-columns:32px minmax(0,1fr) 44px;padding:0 6px 0 14px;column-gap:12px} .row .d{display:none} .row .ph{display:block;font-size:13px;margin-top:2px} .row+.row::before{inset-inline-start:58px}
+  .app{display:block} .side{display:none} .app .page{height:100dvh;padding-bottom:76px} .tabs{display:flex;position:fixed;inset-inline:0;bottom:0;height:64px;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);z-index:6} .tabs a{flex:1;display:grid;justify-items:center;align-content:center;font-size:11px;color:var(--text-2)} .tabs a[aria-current]{color:var(--accent)}
+  .rrow{padding:0 4px} .rrow .btn{width:44px;padding:0} .rrow .btn span{display:none} .ptabs h1{font-size:28px} .ptabs .seg{width:100%} .ptabs .seg button{flex:1;text-align:center}
+  .scrim{place-items:end center;padding:0} .dialog{border-radius:24px 24px 0 0} .pv{padding:0} .pvl{border-radius:0} .pvs{padding:0 0 24px} .pvs .art{border-radius:0} .toast{bottom:84px} .dock{bottom:76px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.top,.tabs,.dialog,.side{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<details class="dock"><summary>Review</summary>
+  <label>Screen <select id="d-screen"></select></label><label>State <select id="d-state"></select></label>
+  <label>Language <select id="d-lang"><option value="en">English</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select></label>
+  <label>Appearance <select id="d-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</details>
+<script src="app/assets/icons.js"></script>
+<script>
+(function () {
+  // Keys starting with sf. are new in R-123 (design/glossary.md section M); the others exist in the app.
+  var S = {
+    'sf.shared_by_folder': ['Shared by {name}', '{name} 分享的文件夹', '{name} 分享的資料夾'],
+    'sf.from': ['From {name}', '来自 {name}', '來自 {name}'],
+    'sf.count.one': ['1 file', '1 个文件', '1 個檔案'], 'sf.count.other': ['{n} files', '{n} 个文件', '{n} 個檔案'], 'sf.count.none': ['No files', '没有文件', '沒有檔案'],
+    'sf.download_all': ['Download All', '全部下载', '全部下載'], 'sf.download_this': ['Download This Folder', '下载此文件夹', '下載此資料夾'],
+    'sf.download_zip_label': ['Download “{name}” as a ZIP file', '将“{name}”下载为 ZIP 文件', '將「{name}」下載為 ZIP 檔'],
+    'sf.preparing': ['Preparing…', '正在准备…', '正在準備…'],
+    'sf.busy': ['Cloud Home is busy preparing other downloads. Try again in a minute.', 'Cloud Home 正在准备其他下载，请一分钟后再试。', 'Cloud Home 正在準備其他下載，請一分鐘後再試。'],
+    'sf.empty.title': ['Nothing here yet', '这里还没有内容', '這裡還沒有內容'], 'sf.empty.text': ['Files added to this folder will appear here.', '添加到此文件夹的文件会显示在这里。', '加入這個資料夾的檔案會顯示在這裡。'],
+    'sf.item_gone': ['That item is no longer in this folder. The list has been updated.', '该项目已不在此文件夹中，列表已更新。', '該項目已不在這個資料夾中，列表已更新。'],
+    'sf.folder_gone.title': ['This folder isn’t here anymore', '此文件夹已不在这里', '這個資料夾已不在這裡'], 'sf.folder_gone.text': ['It may have been moved or deleted.', '它可能已被移动或删除。', '它可能已被移動或刪除。'], 'sf.folder_gone.back': ['Go to “{name}”', '前往“{name}”', '前往「{name}」'],
+    'sf.ended.title': ['This is no longer shared with you', '此内容已不再分享给你', '這項內容已不再與你分享'], 'sf.ended.text': ['The share may have expired or been stopped by its owner.', '分享可能已过期，或已被所有者停止。', '分享可能已過期，或已被擁有者停止。'],
+    'sf.back_to': ['Back to “{name}”', '返回“{name}”', '返回「{name}」'],
+    'share_folder_note': ['Files you add to this folder later are included automatically.', '以后添加到此文件夹的文件也会自动包含在内。', '之後加入這個資料夾的檔案也會自動包含在內。'],
+    'gone.title': ['This link isn’t available', '此链接已不可用', '這個連結已無法使用'], 'gone.text': ['It may have expired or been turned off by the person who shared it.', '它可能已过期，或已被分享者关闭。', '它可能已過期，或已被分享者關閉。'],
+    'err.title': ['Couldn’t load this page', '无法载入此页面', '無法載入此頁面'], 'err.text': ['Something went wrong. Please try again.', '出了点问题，请重试。', '發生問題，請再試一次。'], retry: ['Try Again', '重试', '重試'],
+    name: ['Name', '名称', '名稱'], modified: ['Date Modified', '修改日期', '修改日期'], size: ['Size', '大小', '大小'], download: ['Download', '下载', '下載'], close: ['Close', '关闭', '關閉'], prev: ['Previous', '上一个', '上一個'], next: ['Next', '下一个', '下一個'], path: ['Folder path', '文件夹路径', '資料夾路徑'], items: ['Files and folders', '文件和文件夹', '檔案與資料夾'],
+    'zip.started': ['Your ZIP download has started.', '已开始下载 ZIP。', '已開始下載 ZIP。'], downloading: ['Downloading “{name}”…', '正在下载“{name}”…', '正在下載「{name}」…'], loading: ['Loading', '正在载入', '正在載入'],
+    files: ['Files', '文件', '檔案'], shared: ['Shared', '已分享', '已分享'], trash: ['Trash', '回收站', '垃圾桶'], settings: ['Settings', '设置', '設定'], by: ['Shared by You', '你分享的内容', '你分享的內容'], 'with': ['Shared with You', '分享给你的内容', '與你分享的內容'], on: ['Shared {date}', '{date} 分享', '{date} 分享'], fitems: ['{n} items', '{n} 个项目', '{n} 個項目'], 'new': ['New', '新', '新'], selected: ['{n} selected', '已选择 {n} 项', '已選取 {n} 項'], deselect: ['Deselect', '取消选择', '取消選取'],
+    'share.title': ['Share “{name}”', '分享“{name}”', '分享「{name}」'], aud: ['Who can open it', '谁可以打开', '誰可以打開'], aud_link: ['Anyone with the link', '任何拥有链接的人', '任何擁有連結的人'], aud_people: ['Specific people', '指定的人', '指定的對象'], exp: ['Link expires', '链接有效期', '連結有效期限'], exp7: ['After 7 days', '7 天后', '7 天後'], cancel: ['Cancel', '取消', '取消'], create: ['Create Link', '创建链接', '建立連結']
+  };
+  var L = ['en', 'zh-Hans', 'zh-Hant'], LN = ['English', '简体中文', '繁體中文'], LOC = { en: 'en', 'zh-Hans': 'zh-Hans-CN', 'zh-Hant': 'zh-Hant-TW' };
+  var lang = 'en', theme = 'light', bare = false, sel = [], pv = null, toastT, notice = false, seen = false, busyBtn = false, lastRow = null;
+  function t(k, v) { var s = S[k][L.indexOf(lang)]; for (var a in v || {}) s = s.split('{' + a + '}').join(v[a]); return s; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(n) { return new Intl.NumberFormat(LOC[lang]).format(n); }
+  function cnt(n) { return n === 0 ? t('sf.count.none') : n === 1 ? t('sf.count.one') : t('sf.count.other', { n: nf(n) }); }
+  function bytes(b) { var u = ['B', 'KB', 'MB', 'GB'], i = 0; while (b >= 1000 && i < 3) { b /= 1000; i++; } return new Intl.NumberFormat(LOC[lang], { maximumFractionDigits: b < 10 && i ? 1 : 0 }).format(b) + '\u00a0' + u[i]; }
+  function date(d) { return new Intl.DateTimeFormat(LOC[lang], { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(2026, 10, 24 - d)); }
+  function fi(w) { return '<svg class="fi" width="' + w + '" height="' + Math.round(w * .82) + '" viewBox="0 0 64 52" aria-hidden="true"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--f1)"/><stop offset="1" style="stop-color:var(--f2)"/></linearGradient></defs><path style="fill:var(--f2)" opacity=".78" d="M4 8a5 5 0 0 1 5-5h12.5a5 5 0 0 1 3.8 1.7L29 9h26a5 5 0 0 1 5 5v30a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path fill="url(#fg)" d="M4 18a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/></svg>'; }
+  var GI = { image: 'image', video: 'video', audio: 'music', pdf: 'pdf', doc: 'doc', zip: 'zip', file: 'file' };
+  function glyph(k, s) { return k === 'folder' ? '<span class="gl k-folder" aria-hidden="true">' + fi(s || 32) + '</span>' : '<span class="gl k-' + k + '" aria-hidden="true">' + ICON(GI[k], Math.round((s || 32) * .56)) + '</span>'; }
+
+  var MB = 1e6, LONG = 'Day 5 – 嵐山から貴船神社まで歩いた日の写真とビデオ全部 (originals, please do not rename these files before the album is printed)';
+  var T = { // folder id -> { n: name, up: parent, f: files recursive, b: bytes recursive, c: children }
+    root: { n: 'Kyoto 2026', f: 248, b: 3.62e9, c: [['folder', 'Day 1 Higashiyama', 'd1', 6], ['folder', 'Day 2 Arashiyama', 'd2', 5], ['folder', '第三天 伏见稻荷与宇治', 'd3', 4], ['folder', 'To print', 'empty', 1], ['image', 'Bamboo grove at sunrise.jpg', 6.4 * MB, 5], ['image', 'Kinkaku-ji reflection.jpg', 5.1 * MB, 5], ['image', '清水寺 夜間參拜 全家福.heic', 4.8 * MB, 6], ['image', LONG + '.jpg', 7.7 * MB, 2], ['video', 'Lantern walk.mov', 412 * MB, 5], ['audio', 'Street musicians.m4a', 8.2 * MB, 4], ['pdf', 'Itinerary.pdf', 1.3 * MB, 21], ['doc', 'Restaurant notes.docx', 48e3, 3], ['zip', 'Raw photos.zip', 1.9e9, 1]] },
+    d1: { n: 'Day 1 Higashiyama', up: 'root', f: 62, b: 7.1e8, c: [['image', 'Kiyomizu steps.jpg', 5.5 * MB, 6], ['image', 'Tea house.jpg', 4.2 * MB, 6], ['video', 'Rain on the roof.mov', 96 * MB, 6]] },
+    d2: { n: 'Day 2 Arashiyama', up: 'root', f: 48, b: 5.4e8, c: [['folder', 'Monkey park', 'mp', 5], ['folder', LONG, 'long', 5], ['image', 'River boats.jpg', 6.9 * MB, 5], ['image', 'Togetsukyo Bridge.jpg', 5.8 * MB, 5], ['pdf', 'Boat tickets.pdf', 210e3, 5]] },
+    d3: { n: '第三天 伏见稻荷与宇治', up: 'root', f: 71, b: 9.3e8, c: [['image', '千本鳥居.jpg', 6.1 * MB, 4], ['image', '宇治川.jpg', 5.2 * MB, 4]] },
+    mp: { n: 'Monkey park', up: 'd2', f: 1, b: 7.2 * MB, c: [['image', 'Three monkeys.jpg', 7.2 * MB, 5]] },
+    'long': { n: LONG, up: 'd2', f: 1, b: 7.2 * MB, c: [['image', 'Kibune.jpg', 7.2 * MB, 5]] },
+    empty: { n: 'To print', up: 'root', f: 0, b: 0, c: [] },
+    big: { n: 'All originals', f: 1248, b: 1.84e10, c: Array.from({ length: 1248 }, function (_, i) { return ['image', 'IMG_' + (4001 + i) + '.jpg', (4 + (i * 37 % 40) / 10) * MB, i % 30]; }) }
+  };
+  var RECV = [['folder', 'Kyoto 2026', 'Ming Li', 0, 17], ['image', 'Reunion 2025.jpg', 'Aunt Rose', 4, 6.1 * MB], ['folder', 'Grandpa’s Stories', 'Ming Li', 9, 12], ['pdf', 'House insurance.pdf', 'Wei Chen', 20, 880e3]];
+  var SCREENS = [['public', 'Public link: folder'], ['public/d2', 'Public link: subfolder'], ['received', 'Shared with You: folder'], ['received/d2', 'Shared with You: subfolder'], ['list', 'Shared with You: list'], ['dialog', 'Share dialog (folder)']];
+  var STATES = ['', 'loading', 'empty', 'error', 'busy', 'preparing', 'gone', 'foldergone', 'itemgone', 'long', 'many', 'preview', 'selected'];
+  var R = {};
+  function parse() {
+    var h = (location.hash || '#public').slice(1).split('?'), p = h[0].split('/'), q = new URLSearchParams(h[1] || '');
+    if (q.get('lang')) lang = q.get('lang'); if (q.get('theme')) theme = q.get('theme'); bare = bare || q.get('bare') === '1';
+    var st = q.get('state') || '', id = p[1] || 'root';
+    if (st === 'empty') id = 'empty'; if (st === 'long') id = 'long'; if (st === 'many') id = 'big'; if (!T[id]) id = 'root';
+    R = { s: p[0], id: id, st: st }; pv = st === 'preview' ? 4 : null; notice = st === 'busy'; busyBtn = st === 'preparing'; sel = st === 'selected' ? [0, 1, 3] : [];
+  }
+  function go(h) { location.hash = h; }
+  function chain(id) { var a = []; while (id) { a.unshift(id); id = T[id].up; } return a; }
+  function crumbs() {
+    var a = chain(R.id), rec = R.s === 'received', list = a.map(function (i) { return [R.s + (i === 'root' ? '' : '/' + i), T[i].n]; });
+    if (rec) list.unshift(['list', t('with')]);
+    if (list.length < 2) return '';
+    var par = list[list.length - 2];
+    return '<nav class="crumbs" aria-label="' + t('path') + '"><a class="back" href="#' + par[0] + '" aria-label="' + esc(t('sf.back_to', { name: par[1] })) + '">' + ICON('chevL', 22) + '<span>' + esc(par[1]) + '</span></a>' + list.map(function (c, i) { return i === list.length - 1 ? '<span class="cur" aria-current="page">' + esc(c[1]) + '</span>' : '<a href="#' + c[0] + '" title="' + esc(c[1]) + '">' + esc(c[1]) + '</a>' + ICON('chevR', 14); }).join('') + '</nav>';
+  }
+  function split(n, k) { var i = n.lastIndexOf('.'); return k === 'folder' || i < 1 ? [n, ''] : [n.slice(0, i), n.slice(i)]; }
+  var CAN = ['image', 'video', 'audio', 'pdf'];
+  function row(x, i, n) {
+    var k = x[0], folder = k === 'folder', can = CAN.indexOf(k) >= 0, sp = split(x[1], k), sz = folder ? '—' : bytes(x[2]), lbl = folder ? t('sf.download_zip_label', { name: x[1] }) : t('download') + ': ' + x[1];
+    return '<div class="row" role="listitem" aria-posinset="' + (i + 1) + '" aria-setsize="' + n + '">' + glyph(k) + '<div class="tx"><a class="nm" data-i="' + i + '" title="' + esc(x[1]) + '" href="#' + (folder ? R.s + '/' + x[2] : '') + '" data-act="open">' + (folder || can ? '' : '<span class="sr">' + t('download') + ': </span>') + '<span class="b">' + esc(sp[0]) + '</span><span class="e">' + esc(sp[1]) + '</span></a><div class="ph meta num">' + date(x[3]) + (folder ? '' : ' · ' + sz) + '</div></div><span class="d meta num">' + date(x[3]) + '</span><span class="d meta size num">' + (folder ? '' : sz) + '</span><button class="ibtn" data-act="dl" data-i="' + i + '" title="' + t('download') + '" aria-label="' + esc(lbl) + '">' + ICON('download', 20) + '</button></div>';
+  }
+  function state(ic, tone, h, p, btn, full, tag) { return '<div class="state' + (full ? ' full' : '') + '"><span class="big ' + tone + '" aria-hidden="true">' + ICON(ic, 40) + '</span><' + (tag || 'h2') + ' tabindex="-1">' + h + '</' + (tag || 'h2') + '><p>' + p + '</p>' + (btn || '') + '</div>'; }
+  function notes() { return notice ? '<div class="col"><div class="notice" role="alert">' + ICON('clock', 18) + '<span>' + t('sf.busy') + '</span><button class="ibtn" data-act="xnotice" aria-label="' + t('close') + '">' + ICON('x', 18) + '</button></div></div>' : ''; }
+  function folder() {
+    var f = T[R.id], root = !f.up, rec = R.s === 'received', load = R.st === 'loading', err = R.st === 'error', body;
+    if (R.st === 'foldergone') return '<div class="col">' + state('folder', 'gray', t('sf.folder_gone.title'), t('sf.folder_gone.text'), '<a class="btn primary" href="#' + R.s + '">' + esc(t('sf.folder_gone.back', { name: T.root.n })) + '</a>', true, 'h1') + '</div>';
+    var who = rec ? t('sf.from', { name: 'Ming Li' }) : t('sf.shared_by_folder', { name: 'Mei Chen' });
+    var off = !f.f || load || err || busyBtn;
+    var btn = '<button class="btn primary lg" data-act="all"' + (off ? ' disabled' : '') + (load || err ? '' : ' aria-label="' + esc((root ? t('sf.download_all') : t('sf.download_this')) + ', ' + f.n + ', ' + bytes(f.b)) + '"') + '>' + ICON(busyBtn ? 'spinner' : 'download', 20, busyBtn ? 'spin' : '') + (busyBtn ? t('sf.preparing') : root ? t('sf.download_all') : t('sf.download_this')) + '</button>';
+    var hero = '<header class="hero col">' + fi(76) + '<div class="txt">' + (load && root ? '<div class="sk" style="height:34px;width:min(260px,80%)"></div><div class="sk" style="height:16px;width:min(200px,60%);margin-top:12px"></div>' : '<h1 tabindex="-1" id="h"' + (f.n.length > 48 ? ' class="long"' : '') + '>' + esc(f.n) + '</h1><p class="sub num">' + who + (load || err ? '' : ' · ' + cnt(f.f) + (f.f ? ' · ' + bytes(f.b) : '')) + '</p>') + '</div>' + btn + '</header>';
+    if (load) body = '<div class="list" role="status" aria-label="' + t('loading') + '">' + Array(6).fill('<div class="row"><span class="sk" style="width:32px;height:32px"></span><span class="sk" style="height:14px;width:60%"></span></div>').join('') + '</div>';
+    else if (err) body = '<div class="list">' + state('alert', 'err', t('err.title'), t('err.text'), '<button class="btn primary" data-act="retry">' + t('retry') + '</button>') + '</div>';
+    else if (!f.c.length) body = '<div class="list">' + state('folder', '', t('sf.empty.title'), t('sf.empty.text')) + '</div>';
+    else body = '<div class="list"><div class="lh" aria-hidden="true"><span>' + t('name') + '</span><span>' + t('modified') + '</span><span class="r">' + t('size') + '</span></div><div class="virtual" role="list" aria-label="' + t('items') + '"><div class="win"></div></div></div>';
+    return hero + '<div class="col enter">' + body + '</div>';
+  }
+  function gone() { return '<div class="col">' + (R.s === 'received' ? state('users', 'gray', t('sf.ended.title'), t('sf.ended.text'), '<a class="btn primary" href="#list">' + t('with') + '</a>', true, 'h1') : state('link', 'err', t('gone.title'), t('gone.text'), '', true, 'h1')) + '</div>'; }
+  function shell(top, inner) {
+    var N = [['folder', 'files'], ['share', 'shared'], ['trash', 'trash'], ['sliders', 'settings']];
+    function n(cls) { return N.map(function (x) { return '<a class="' + cls + '" href="#list"' + (x[1] === 'shared' ? ' aria-current="page"' : '') + '>' + ICON(x[0], cls ? 20 : 24) + '<span>' + t(x[1]) + '</span></a>'; }).join(''); }
+    return '<div class="app"><nav class="side"><div class="brand"><span class="logo">' + ICON('cloud', 18) + '</span><span>Cloud Home</span></div>' + n('navi') + '</nav><main class="page">' + top + inner + '</main><nav class="tabs">' + n('') + '</nav></div>';
+  }
+  function list() {
+    var top = sel.length ? '<div class="top selbar"><div class="top-in"><button class="ibtn" data-act="desel" aria-label="' + t('deselect') + '">' + ICON('x', 20) + '</button><b class="num" role="status">' + t('selected', { n: sel.length }) + '</b><span class="grow"></span><button class="abtn" data-act="dlsel">' + ICON('download', 18) + t('download') + '</button></div></div>' : '';
+    return shell(top, '<div class="col">' + (sel.length ? '<div style="height:16px"></div>' : '<div class="ptabs"><h1>' + t('shared') + '</h1><div class="seg" role="tablist"><button role="tab" aria-selected="false">' + t('by') + '</button><button role="tab" aria-selected="true">' + t('with') + '</button></div></div>') + '<div role="listbox" aria-multiselectable="true" aria-label="' + t('with') + '" class="' + (sel.length ? 'selecting' : '') + '">' + RECV.map(function (x, i) {
+      var folder = x[0] === 'folder', fresh = i === 0 && !seen;
+      return '<div class="rrow" role="option" aria-selected="' + (sel.indexOf(i) >= 0) + '" data-act="pick" data-i="' + i + '"><span class="tick">' + ICON('check', 14) + '</span>' + glyph(x[0], 40) + '<span class="tx"><span class="nn">' + (fresh ? '<i class="dot"></i><span class="sr">' + t('new') + ' </span>' : '') + '<a data-act="openrecv" data-i="' + i + '" href="#received">' + esc(x[1]) + '</a></span><span class="sub num">' + [t('sf.from', { name: x[2] }), t('on', { date: date(x[3]) }), folder ? t('fitems', { n: x[4] }) : bytes(x[4])].join(' · ') + '</span></span><button class="btn plain" data-act="dlrecv" data-i="' + i + '" aria-label="' + esc(folder ? t('sf.download_zip_label', { name: x[1] }) : t('download') + ': ' + x[1]) + '">' + ICON('download', 18) + '<span>' + t('download') + '</span></button></div>';
+    }).join('') + '</div></div>');
+  }
+  function dialog() {
+    return list() + '<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">' + t('share.title', { name: 'Kyoto 2026' }) + '</h2><p class="incl">' + ICON('folder', 18) + '<span>' + t('share_folder_note') + '</span></p><div class="field"><span class="lb">' + t('aud') + '</span><div class="seg" role="radiogroup"><button role="radio" aria-checked="true">' + t('aud_link') + '</button><button role="radio" aria-checked="false">' + t('aud_people') + '</button></div></div><div class="field"><label for="ex">' + t('exp') + '</label><select id="ex"><option>' + t('exp7') + '</option></select></div><div class="end"><button class="btn plain" data-act="tolist">' + t('cancel') + '</button><button class="btn primary" data-act="tolist">' + t('create') + '</button></div></div></div>';
+  }
+  function gal() { var x = T[R.id].c[pv]; return T[R.id].c.map(function (c, i) { return i; }).filter(function (i) { return T[R.id].c[i][0] === x[0]; }); }
+  function preview() {
+    if (pv === null || !T[R.id].c[pv]) return '';
+    var x = T[R.id].c[pv], g = gal(), at = g.indexOf(pv), many = g.length > 1;
+    return '<div class="pv" data-act="pvx"><div class="pvl" role="dialog" aria-modal="true" aria-label="' + esc(x[1]) + '"><div class="pvt"><button class="ibtn" data-act="pvx2" aria-label="' + t('close') + '">' + ICON('x', 20) + '</button><div class="t"><span>' + esc(x[1]) + '</span><small class="num" aria-live="polite">' + (many ? (at + 1) + ' / ' + g.length : bytes(x[2])) + '</small></div><button class="ibtn" data-act="dl" data-i="' + pv + '" aria-label="' + t('download') + '">' + ICON('download', 20) + '</button></div><div class="pvs">' + (x[0] === 'image' ? ART(pv) : glyph(x[0], 120)) + (many ? '<button class="ibtn nav p" data-act="pvp" aria-label="' + t('prev') + '">' + ICON('chevL', 24) + '</button><button class="ibtn nav n" data-act="pvn" aria-label="' + t('next') + '">' + ICON('chevR', 24) + '</button>' : '') + '</div></div></div>';
+  }
+  var app = document.getElementById('app');
+  function paint() { // virtual rows: only what is near the viewport
+    var v = app.querySelector('.virtual'), pg = app.querySelector('.page'); if (pg) pg.classList.toggle('scrolled', pg.scrollTop > 8); if (!v) return;
+    var c = T[R.id].c, h = innerWidth < 700 ? 64 : 56, y = pg.getBoundingClientRect().top - v.getBoundingClientRect().top, a = Math.max(0, Math.floor(y / h) - 6), b = Math.min(c.length, Math.ceil((y + pg.clientHeight) / h) + 6);
+    v.style.height = c.length * h + 'px'; var w = v.firstChild, key = a + ':' + b + lang; if (w.dataset.k === key) return; w.dataset.k = key; w.style.transform = 'translateY(' + a * h + 'px)'; w.innerHTML = c.slice(a, b).map(function (x, i) { return row(x, a + i, c.length); }).join('');
+  }
+  function render(keep) {
+    var pg = app.querySelector('.page'), y = keep && pg ? pg.scrollTop : 0;
+    document.documentElement.lang = lang; document.documentElement.dataset.theme = theme; document.body.className = bare ? 'bare' : '';
+    var h;
+    if (R.s === 'list') h = list(); else if (R.s === 'dialog') h = dialog();
+    else if (R.s === 'received') { seen = true; h = R.st === 'gone' ? shell('', gone()) : shell('<div class="top"><div class="top-in">' + crumbs() + '</div>' + notes() + '</div>', folder()); }
+    else h = '<main class="page public"><div class="top"><div class="top-in"><span class="logo">' + ICON('cloud', 18) + '</span><span class="brand">Cloud Home</span><span class="grow"></span><div class="seg" role="group" aria-label="Language">' + LN.map(function (n, i) { return '<button lang="' + L[i] + '" data-act="lang" data-v="' + L[i] + '" aria-pressed="' + (lang === L[i]) + '">' + n + '</button>'; }).join('') + '</div></div>' + (R.st === 'gone' ? '' : (crumbs() ? '<div class="col">' + crumbs() + '</div>' : '') + notes()) + '</div>' + (R.st === 'gone' ? gone() : folder()) + '</main>';
+    app.innerHTML = h + preview(); pg = app.querySelector('.page'); pg.scrollTop = y; pg.addEventListener('scroll', paint, { passive: true }); paint();
+    document.title = (R.st === 'gone' ? t('gone.title') : R.s === 'list' || R.s === 'dialog' ? t('shared') : T[R.id].n) + ' – Cloud Home';
+    var cur = SCREENS.some(function (s) { return s[0] === location.hash.slice(1).split('?')[0]; }) ? location.hash.slice(1).split('?')[0] : 'public';
+    document.getElementById('d-screen').value = cur; document.getElementById('d-state').value = R.st; document.getElementById('d-lang').value = lang; document.getElementById('d-theme').value = theme;
+  }
+  function toast(s) { var o = document.querySelector('.toast'); if (o) o.remove(); var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = s; document.body.appendChild(d); clearTimeout(toastT); toastT = setTimeout(function () { d.remove(); }, 4500); }
+  function zip() { notice = false; busyBtn = true; render(true); setTimeout(function () { busyBtn = false; render(true); toast(t('zip.started')); }, 1400); }
+  function closePv() { var i = pv; pv = null; render(true); var a = app.querySelector('.nm[data-i="' + i + '"]'); if (a) a.focus(); }
+  function dl(x) { toast(x[0] === 'folder' ? t('zip.started') : t('downloading', { name: x[1] })); }
+  function step(d) { var g = gal(); pv = g[(g.indexOf(pv) + d + g.length) % g.length]; render(true); }
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el) { if (sel.length && !e.target.closest('.top')) { sel = []; render(true); } return; }
+    var a = el.dataset.act, i = +el.dataset.i, c = T[R.id].c;
+    if (a === 'lang') { lang = el.dataset.v; render(true); app.querySelector('[data-v="' + lang + '"]').focus(); }
+    else if (a === 'open') { lastRow = i; if (c[i][0] === 'folder') return; e.preventDefault(); if (CAN.indexOf(c[i][0]) >= 0) { pv = i; render(true); app.querySelector('.pv .ibtn').focus(); } else dl(c[i]); }
+    else if (a === 'dl') dl(c[i]); else if (a === 'all') zip(); else if (a === 'retry') go(location.hash.split('?')[0]); else if (a === 'xnotice') { notice = false; render(true); }
+    else if (a === 'pvx') { if (e.target === el) closePv(); } else if (a === 'pvx2') closePv(); else if (a === 'pvp') step(-1); else if (a === 'pvn') step(1);
+    else if (a === 'pick') { var at = sel.indexOf(i); if (e.metaKey || e.ctrlKey || e.target.closest('.tick')) { if (at < 0) sel.push(i); else sel.splice(at, 1); } else sel = [i]; render(true); }
+    else if (a === 'openrecv') { if (RECV[i][0] !== 'folder') { e.preventDefault(); toast(RECV[i][1]); } } else if (a === 'dlrecv') dl(RECV[i]); else if (a === 'dlsel') { toast(t('downloading', { name: sel.map(function (s) { return RECV[s][1] + (RECV[s][0] === 'folder' ? '.zip' : ''); }).join(', ') })); } else if (a === 'desel') { sel = []; render(true); } else if (a === 'tolist') go('list');
+  });
+  app.addEventListener('dblclick', function (e) { var r = e.target.closest('.rrow'); if (r && RECV[+r.dataset.i][0] === 'folder') go('received'); });
+  addEventListener('keydown', function (e) {
+    if (pv !== null) { if (e.key === 'Escape') closePv(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); return; }
+    if (e.key === 'Escape' && sel.length) { sel = []; render(true); } if (e.key === 'Escape' && R.s === 'dialog') go('list');
+    var n = document.activeElement; if (n && n.classList.contains('nm') && /^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)) { e.preventDefault(); var c = T[R.id].c.length, j = e.key === 'Home' ? 0 : e.key === 'End' ? c - 1 : +n.dataset.i + (e.key === 'ArrowDown' ? 1 : -1); if (j < 0 || j >= c) return; var pg = app.querySelector('.page'), v = app.querySelector('.virtual'), h = innerWidth < 700 ? 64 : 56, top = v.offsetTop + v.offsetParent.offsetTop, y = v.getBoundingClientRect().top + j * h; if (y < 160) pg.scrollTop += y - 160; else if (y + h > innerHeight - 20) pg.scrollTop += y + h - innerHeight + 20; paint(); var m = app.querySelector('.nm[data-i="' + j + '"]'); if (m) m.focus({ preventScroll: true }); }
+  });
+  addEventListener('resize', paint);
+  addEventListener('hashchange', function () { var was = R; parse(); render(); var back = was.id && was.s === R.s && T[was.id].up === R.id, i = back ? T[R.id].c.findIndex(function (x) { return x[2] === was.id; }) : -1, el = i >= 0 ? app.querySelector('.nm[data-i="' + i + '"]') : app.querySelector('h1[tabindex]'); if (el) el.focus(); if (R.st === 'itemgone') toast(t('sf.item_gone')); });
+  document.getElementById('d-screen').innerHTML = SCREENS.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+  document.getElementById('d-state').innerHTML = STATES.map(function (s) { return '<option value="' + s + '">' + (s || 'default') + '</option>'; }).join('');
+  function dock() { go(document.getElementById('d-screen').value + (document.getElementById('d-state').value ? '?state=' + document.getElementById('d-state').value : '')); }
+  document.getElementById('d-screen').onchange = function () { document.getElementById('d-state').value = ''; dock(); }; document.getElementById('d-state').onchange = dock;
+  document.getElementById('d-lang').onchange = function () { lang = this.value; render(true); }; document.getElementById('d-theme').onchange = function () { theme = this.value; render(true); };
+  parse(); if (!/theme=/.test(location.hash) && matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark'; render(); if (R.st === 'itemgone') toast(t('sf.item_gone'));
+})();
+</script>
+</body>
+</html>

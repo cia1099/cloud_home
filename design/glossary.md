@@ -9,6 +9,7 @@ One source for UI wording, shared with the frontend engineer. Add a term here be
 | A. Report site | `manager-site/` (public report site, R-001) | English, 简体中文 only |
 | B, C, D | the web app in `ui/` (R-005, R-006 to R-013, R-062): the first, shorter draft | English, 简体中文, 繁體中文 |
 | **E** | **the web app: the complete string table of the R-002 screens, same keys as `design/mockups/app/assets/i18n.js`. Where E and B/C/D differ, E wins** (it was written against the real screens) | English, 简体中文, 繁體中文 |
+| **M** | Shared folders (R-123): `design/mockups/shared-folder.html` | English, 简体中文, 繁體中文 |
 | **K** | System Update and Administration (R-111, R-112): `design/mockups/admin-update.html` | English, 简体中文, 繁體中文 |
 | **J** | Photos by place and map and the marquee selection (R-099, R-098): `design/mockups/media/assets/map-i18n.js` | English, 简体中文, 繁體中文 |
 
@@ -1758,3 +1759,30 @@ Generated from the strings in `design/mockups/line-link/index.html` (object `K`)
 | ms.cap_late | A late tap on the old LINE buttons | 点按 LINE 中已失效的旧按钮 | 點按 LINE 中已失效的舊按鈕 |
 | ms.note_line | LINE cannot edit a message it has delivered. The LINE copy keeps its text and gets one short follow-up; a later tap on its buttons is answered with the line above (a reply, so it is free). See Q-R068-designer-4. | LINE 无法编辑已送达的消息。LINE 中的那条消息保持原样，并追加一条简短的后续消息；之后再点它的按钮，会收到上面这句回复（属于回复，不计额度）。见 Q-R068-designer-4。 | LINE 無法編輯已送達的訊息。LINE 中的那則訊息維持原樣，並追加一則簡短的後續訊息；之後再點它的按鈕，會收到上面這句回覆（屬於回覆，不計額度）。見 Q-R068-designer-4。 |
 | ms.note_tg | Telegram edits the original message in place. | Telegram 会就地编辑原消息。 | Telegram 會就地編輯原訊息。 |
+
+## M. Shared folders (R-123)
+
+Mockup: `design/mockups/shared-folder.html`, spec: `design/shared-folder-spec.md`. Keys are suggestions; `share.folder_note` is `share_folder_note` in section E. Words already in the app (Download, Close, Date Modified, link gone, load error) are reused, not repeated here.
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| sf.shared_by_folder | Shared by {name} | {name} 分享的文件夹 | {name} 分享的資料夾 |
+| sf.from | From {name} | 来自 {name} | 來自 {name} |
+| sf.count.one | 1 file | 1 个文件 | 1 個檔案 |
+| sf.count.other | {n} files | {n} 个文件 | {n} 個檔案 |
+| sf.count.none | No files | 没有文件 | 沒有檔案 |
+| sf.download_all | Download All | 全部下载 | 全部下載 |
+| sf.download_this | Download This Folder | 下载此文件夹 | 下載此資料夾 |
+| sf.download_zip_label | Download “{name}” as a ZIP file | 将“{name}”下载为 ZIP 文件 | 將「{name}」下載為 ZIP 檔 |
+| sf.preparing | Preparing… | 正在准备… | 正在準備… |
+| sf.busy | Cloud Home is busy preparing other downloads. Try again in a minute. | Cloud Home 正在准备其他下载，请一分钟后再试。 | Cloud Home 正在準備其他下載，請一分鐘後再試。 |
+| sf.empty.title | Nothing here yet | 这里还没有内容 | 這裡還沒有內容 |
+| sf.empty.text | Files added to this folder will appear here. | 添加到此文件夹的文件会显示在这里。 | 加入這個資料夾的檔案會顯示在這裡。 |
+| sf.item_gone | That item is no longer in this folder. The list has been updated. | 该项目已不在此文件夹中，列表已更新。 | 該項目已不在這個資料夾中，列表已更新。 |
+| sf.folder_gone.title | This folder isn’t here anymore | 此文件夹已不在这里 | 這個資料夾已不在這裡 |
+| sf.folder_gone.text | It may have been moved or deleted. | 它可能已被移动或删除。 | 它可能已被移動或刪除。 |
+| sf.folder_gone.back | Go to “{name}” | 前往“{name}” | 前往「{name}」 |
+| sf.ended.title | This is no longer shared with you | 此内容已不再分享给你 | 這項內容已不再與你分享 |
+| sf.ended.text | The share may have expired or been stopped by its owner. | 分享可能已过期，或已被所有者停止。 | 分享可能已過期，或已被擁有者停止。 |
+| sf.back_to | Back to “{name}” | 返回“{name}” | 返回「{name}」 |
+| share.folder_note | Files you add to this folder later are included automatically. | 以后添加到此文件夹的文件也会自动包含在内。 | 之後加入這個資料夾的檔案也會自動包含在內。 |
