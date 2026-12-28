@@ -1,6 +1,6 @@
 # R-125 layout review: strip in the Photos viewer (R-124)
 
-**Verdict: changes needed** (2 blocks, 7 polish). The strip itself is right: every size of `photos-spec.md` 8.1 is met to the pixel in both engines. The two blocks lie beside it. Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
+**Verdict: changes needed** (2 blocks, 8 polish). The strip itself is right: every size of `photos-spec.md` 8.1 is met to the pixel in both engines. The two blocks lie beside it. Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
 
 **Covered:** opened from the timeline, By Place, a place page, an album (14 and 3 photos), Favorites (4); first, middle and last photo; Info panel and place card open; click, arrow keys, scrolling away and back, hover, ring, focus ring; Trash four times in a row, Undo, one photo left, none left; resize from 1280 to 390 to 844 x 390 with the viewer open. 390 x 780, 844 x 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, English and 繁體中文.
 **Not covered:** a finger on a real screen (momentum, swipe on the strip), 20,000 photos, HEIC square, offline slots, strip opened from the map grid. WebKit's mouse is unreliable on this machine, so there clicks were sent as events and keys. WebKit pictures lack the blur behind the layer; look at it once in Safari. PH-2 and PH-3 are being fixed and not repeated.
@@ -31,5 +31,6 @@
 | LS-7 | Info panel in light appearance: *Apple Maps* is `#0066cc` on about `#1f2a37`, 2.6:1; in the place card beside it the same button is right | 4.5:1 | Solved by the tokens of PH-3 (`--accent: #64b5ff` belongs in that list); check it after that fix |
 | LS-8 | The strip rests 1 to 7 px off the middle after a photo of a new day is trashed (Chromium) | "The next photo stands in its place" | Centre once more without a glide when the photo changed because one left |
 | LS-9 | Album emptied from the viewer: the page shows "0 photos" and still "1 selected" with all actions | A photo that left the view leaves the selection | Drop ids that are no longer in the view from the selection |
+| LS-10 | Phone in landscape (844 x 390): the close button of the place card is 32 px | 44 px on touch (`photos-map-spec.md` 12.2) | Size it with `pointer: coarse`, not with the width |
 
 Safari with its default setting (Tab skips buttons) leaves the viewer from the strip on the phone width and from the info panel: handle Tab always, move the focus by hand and never let the browser choose. Same code as the trap in `Lightbox.tsx`; low priority.

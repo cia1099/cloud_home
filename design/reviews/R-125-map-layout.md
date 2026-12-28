@@ -1,0 +1,37 @@
+# R-125 layout review: Photos map (R-099, R-105)
+
+**Verdict: changes needed** (2 blocks, 6 polish). On tablet and desktop the split view is one of the best screens of the app and matches the mockup. On the phone the sheet is too small for what it carries: selecting and opening a place both push the photos out of it. Reviewed 2026-12-29, build of `agent/manager`, 102 invented photos, 65 with a place.
+
+**Covered:** first turn-on, map with pins, place card on a pin and on an empty point, address found and not found, right-click menu, one and two photos selected, *More*, divider dragged, sheet full and collapsed, an area without photos, offline, map key refused, window resized with the card open. 390, 800, 1280, 1680 px in Chromium and WebKit (selection, states and sheet positions in Chromium at 390, 800, 1280); light and dark, three languages.
+**Not covered:** the real map picture: a small stand-in for Google's program was used, without a key and without network, so tiles, Google's own marks, panning, dark tiles and how pins move after a resize were not judged; AMap; the loading state; dragging the sheet with a real finger; real mouse clicks in WebKit (screen locked).
+
+**Measured (expected = actual):** grid pane 420 px, map 611 px at 1280; divider 1 px, drag stops at 60 %; header 52 px; zoom group 36 px buttons, 14 px from the corner, phone 44 px above the sheet; pins 56 px; sheet collapsed 112 px, half, full; card fits the pane; menus inside the window; opening card or menu moves neither map nor toolbar; Esc closes the card.
+
+## Blocks
+
+### MP-1 Phone: selecting a photo pushes the photos away from the finger
+- **Where:** sheet half open, 390 px, all languages. **Steps:** press and hold a photo, or *Select* and tap one.
+- **Expected:** the photo stays where it was touched, sliding on selects its neighbours (rule 8); at most two rows of controls (`photos-map-spec.md` 13.5). **Actual:** the header grows from 61 to 203 px (hint, count, four actions, *Select All in This Area*). The held photo jumps from 557 to 707, and the finger now rests on the row with the Trash button. 110 px remain for photos: one day title and half a row. ![](media/R-125/mp-select.jpg)
+- **Fix:** keep the header at 61 px while selecting: close, count and *Select All* in the place of the normal header. Put the actions (and the hint above them) in the floating bar over the tab bar that Photos, Drive and Trash use on the phone; the sheet then does not move at all. **Spec changed** (13.5, 13.7): the collapsed sheet no longer grows to 204 px.
+
+### MP-2 Phone: the place card squeezes the name into a column of 101 px
+- **Where:** half and collapsed sheet, 390 px. **Steps:** tap a pin.
+- **Expected:** one compact row of about 108 px with a readable name (13.6). **Actual:** *Directions*, *Zoom In* and close take 249 px of the width, so "Paris 04 Hôtel-de-Ville" and its address break into three lines each: 144 px high, 232 px when no address was found, and then no photo of the place is visible. ![](media/R-125/mp-card.jpg)
+- **Fix:** name and address in one line each with an ellipsis across the width beside the close button, the two actions in a second line: 16 + 22 + 18 + 8 + 44 + 12 = 120 px in every case. *Try Again* takes the place of the address. **Spec changed** (13.6): two lines, 120 px.
+
+## Polish
+
+| Id | Finding | Expected, actual | Fix |
+|---|---|---|---|
+| MP-3 | Pins of neighbouring places cover each other: 12 photos under 10, the number reads "1", and the middle of the pin cannot be pressed (390 to 1280 px) | Every pin can be read and pressed ![](media/R-125/mp-pins.jpg) | After grouping by cells, merge two groups whose pins (56 px + badge) overlap; repeat until none do. Rule added to section 3 |
+| MP-4 | Phone: 66 px of empty sheet between grabber and "65 photos in this area" | The handle is 92 px high to touch, not to look at | Header text 40 px from the top edge; the grabber's touch area overlaps the header |
+| MP-5 | Phone: chip "37 photos have no location" is 36 px high; *Try Again* 26-58 x 24 px (800 px, touch tablets too) | 44 px touch area | `min-height: 44px` under `pointer: coarse` |
+| MP-6 | *Show All Photos* in an empty area is plain black text; on the phone it lies below the edge of the half sheet | A button one can see; the way out visible without scrolling | Tinted button (`.btn` inside `.state`); smaller tile (56 px) and 16 px gaps in the sheet |
+| MP-7 | Offline says so twice, 84 px plus 34 to 68 px | One strip | Map sentence only, in the common strip (DR-4) |
+| MP-8 | Two photos selected, *More*, Esc: selection gone, menu left alone in the top left corner of the window | Esc closes the menu | Same cause as PH-4 |
+
+Known and valid here as well: PH-15 (menu rows 36 px on the phone), DR-12.
+
+**What is good:** pin and photos light each other up at a glance; the first turn-on says in one sentence who sees what; when the key is refused the photos stay usable next to the message.
+
+**Spec corrected besides:** the table in 13.5 still said that a click opens the photo; since the owner's rule of 2026-12-11 a click selects and a double-click opens, as built.
