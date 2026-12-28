@@ -184,19 +184,19 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
         {kind === 'image' && gallery.length > 1 && (
           <div className="strip" role="list" aria-label={t('preview.strip')}>
             {gallery.slice(span.from, span.to).map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                role="listitem"
-                aria-current={g.id === item.id}
-                aria-label={g.name}
-                ref={(button) => {
-                  if (g.id === item.id) button?.scrollIntoView({ block: 'nearest', inline: 'center' })
-                }}
-                onClick={() => go(g.id)}
-              >
-                <StripPicture item={g} src={source.thumbnail(g.id)} />
-              </button>
+              <div key={g.id} role="listitem">
+                <button
+                  type="button"
+                  aria-current={g.id === item.id}
+                  aria-label={g.name}
+                  ref={(button) => {
+                    if (g.id === item.id) button?.scrollIntoView({ block: 'nearest', inline: 'center' })
+                  }}
+                  onClick={() => go(g.id)}
+                >
+                  <StripPicture item={g} src={source.thumbnail(g.id)} />
+                </button>
+              </div>
             ))}
           </div>
         )}

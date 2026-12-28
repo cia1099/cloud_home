@@ -110,7 +110,10 @@ export function usePhotoStream(filter: PhotoFilter, mode: StreamMode = 'date'): 
     if (v === 0) return
     const counts = new Map(all.map((d) => [d.date, d.count]))
     const fresh = (chunk: Chunk) => chunk.dates.every((date) => loaded.get(date)?.length === counts.get(date))
-    for (const chunk of parts) {
+    // The neighbours of the open photo come first.
+    const urgent = wanted.current.get('lightbox')
+    const first = (chunk: Chunk) => chunk.dates.some((date) => urgent?.has(date))
+    for (const chunk of [...parts.filter(first), ...parts.filter((chunk) => !first(chunk))]) {
       if (running.current >= CONCURRENT_CHUNKS) return
       const key = `${v}|${chunk.id}`
       if (started.current.has(key) || !chunk.dates.some((date) => [...wanted.current.values()].some((set) => set.has(date))) || fresh(chunk)) continue
