@@ -349,7 +349,7 @@ pub async fn received_thumbnail(
 ) -> AppResult<Response> {
     let Shared { share, file, .. } =
         share_service::resolve_received(&state.db, &user.user_id, &id, Some(&file_id)).await?;
-    let response = files::thumbnail_response(&state, &share.owner_id, &file, q.size).await?;
+    let response = files::thumbnail_response(&state, &share.owner_id, &file, q.size, None).await?;
     audit_view(&share, &file.id, "thumbnail");
     Ok(response)
 }

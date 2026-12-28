@@ -43,6 +43,10 @@ pub enum AppError {
     #[error("正在打包的下载太多，请稍后再试")]
     ArchiveBusy,
 
+    /// 429：公开链接等着生成缩略图的请求已满（见 `thumbnail_service::PublicGate`）。
+    #[error("正在生成的缩略图太多，请稍后再试")]
+    ThumbnailBusy,
+
     #[error("资源不存在")]
     NotFound,
 
@@ -131,7 +135,8 @@ impl AppError {
             | AppError::RegistrationClosed
             | AppError::RegistrationBusy(_)
             | AppError::TooManyRequests(_)
-            | AppError::ArchiveBusy => {
+            | AppError::ArchiveBusy
+            | AppError::ThumbnailBusy => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrConflict));
             }
             AppError::NotFound
@@ -160,6 +165,7 @@ impl AppError {
             AppError::RegistrationBusy(_) => (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY"),
             AppError::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED"),
             AppError::ArchiveBusy => (StatusCode::TOO_MANY_REQUESTS, "ARCHIVE_BUSY"),
+            AppError::ThumbnailBusy => (StatusCode::TOO_MANY_REQUESTS, "THUMBNAIL_BUSY"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
@@ -213,10 +219,15 @@ impl IntoResponse for AppError {
         });
 
         let mut response = (status, body).into_response();
-        if matches!(self, AppError::ArchiveBusy) {
+        let retry_after = match self {
+            AppError::ArchiveBusy => Some("30"),
+            AppError::ThumbnailBusy => Some("5"),
+            _ => None,
+        };
+        if let Some(seconds) = retry_after {
             response.headers_mut().insert(
                 axum::http::header::RETRY_AFTER,
-                axum::http::HeaderValue::from_static("30"),
+                axum::http::HeaderValue::from_static(seconds),
             );
         }
         response
@@ -319,6 +330,7 @@ mod tests {
             ),
             (AppError::TooManyRequests("x".into()), 429, "RATE_LIMITED"),
             (AppError::ArchiveBusy, 429, "ARCHIVE_BUSY"),
+            (AppError::ThumbnailBusy, 429, "THUMBNAIL_BUSY"),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
                 AppError::Coded(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),

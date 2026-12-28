@@ -15,7 +15,7 @@ use zune_heic::zune_core::colorspace::ColorSpace;
 use zune_heic::zune_core::options::DecoderOptions;
 
 /// 解码前允许的最大像素数（宽×高），防止恶意文件头声明超大尺寸耗尽内存。
-const MAX_PIXELS: u64 = 200_000_000;
+pub const MAX_PIXELS: u64 = 200_000_000;
 
 /// 文件头只需读这么多字节就能看完 `ftyp` 盒。
 const SNIFF_BYTES: usize = 256;

@@ -171,6 +171,7 @@ async fn main() -> anyhow::Result<()> {
         public_archives: Arc::new(tokio::sync::Semaphore::new(
             services::archive_service::MAX_PUBLIC_ARCHIVES,
         )),
+        public_thumbnails: Default::default(),
         shutdown: shutdown.clone(),
         firebase,
         updater: updater.clone(),

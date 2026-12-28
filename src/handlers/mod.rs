@@ -216,6 +216,7 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(public::subtitle_list))
         .routes(routes!(public::subtitle))
         .routes(routes!(public::file_download))
+        .routes(routes!(public::file_thumbnail))
         .routes(routes!(public::file_media_info))
         .routes(routes!(public::file_media_poster))
         .routes(routes!(

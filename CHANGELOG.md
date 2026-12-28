@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **ZIP or tar.gz for shared folders (R-123).** The folder downloads of public links and Shared with You (`GET`/`HEAD /public/shares/{token}/download`, `/public/shares/{token}/files/{file_id}/download`, `/shares/received/{id}/files/{file_id}/download`) take `?format=zip|tar.gz` (default `zip`); any other value is `400 BAD_REQUEST`. Both formats use the same 2 public archive slots.
+- **Small pictures on public folder links (R-123).** `GET /public/shares/{token}/files/{file_id}/thumbnail?size=64|128|256` (default 256) returns a JPEG for an image inside the shared folder, without signing in: `404` outside the folder or for a stopped link, `410` for an expired one, `400` for a non-image or another size. It does not count as a share access, and `Cache-Control` is `private, max-age=3600`. The box makes at most 2 such pictures at a time; when 200 requests are already being made or waiting, more are refused with `429 THUMBNAIL_BUSY` and `Retry-After: 5`.
 
 ### Changed
 - tar.gz downloads (shared folders and `POST /files/download`) use the fastest gzip level: photos and videos hardly shrink, so the box's CPU is not spent on them.
+
+### Fixed
+- Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.
 
 ## [0.6.0-rc.1] - 2026-12-28
 

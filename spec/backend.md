@@ -1074,9 +1074,16 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 | GET / HEAD | /public/shares/:token/files/:file_id/download | 无 | 分享范围内的文件（支持 Range）或资料夹（`?format=zip\|tar.gz`） |
 | GET | /public/shares/:token/files/:file_id/media、poster、subtitles、subtitles/:sid、transcode/stream | 无 | 同上面对应的端点，对象是分享范围内的 `file_id` |
 | GET / POST | /public/shares/:token/files/:file_id/transcode | 无 | 转码状态 / 开始转码 |
+| GET | /public/shares/:token/files/:file_id/thumbnail?size= | 无 | 分享范围内图片的小图（见下） |
 
 `file_id` 等于被分享项目本身时也有效。错误码：`404 NOT_FOUND`（令牌无效、已停止，或目标不在分享范围内）、
-`410 GONE`（已过期）、`429 ARCHIVE_BUSY`（打包下载名额已满）。
+`410 GONE`（已过期）、`429 ARCHIVE_BUSY`（打包下载名额已满）、`429 THUMBNAIL_BUSY`（等着生成的小图太多）。
+
+**公开链接的小图（缩略图条，R-123）：** 只有带 `file_id` 的这一个端点，边界同上。返回 JPEG，`size` 只能是
+64 / 128 / 256（默认 256），其他值、非图片、解不开或超过 2 亿像素的图片 → 400。响应头
+`Cache-Control: private, max-age=3600`（停止分享后访客浏览器里的图最多再留 1 小时）。不增加 `access_count`，不逐张记审计。
+全机同时最多为公开链接生成 2 张；其余未命中缓存的请求排队，正在生成加排队满 200 个 → `429 THUMBNAIL_BUSY` +
+`Retry-After: 5`。命中缓存的请求不排队。本人与收件人的缩略图不受限。
 
 ### 共享资料夹（R-123）
 

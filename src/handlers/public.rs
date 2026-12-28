@@ -11,7 +11,7 @@ use crate::error::{ApiQuery, AppResult, ErrorResponse};
 use crate::handlers::files;
 use crate::handlers::media;
 use crate::handlers::subtitles::{self, SubtitleList};
-use crate::models::file::{ArchiveQuery, DownloadFormat, FileEntry};
+use crate::models::file::{ArchiveQuery, DownloadFormat, FileEntry, ThumbnailQuery};
 use crate::models::share::{PublicShareResponse, SharedFolderQuery, SharedFolderResponse};
 use crate::openapi::ApiResponse;
 use crate::services::media_service::MediaInfo;
@@ -557,4 +557,38 @@ pub async fn file_subtitle(
 ) -> AppResult<Response> {
     let (owner_id, file) = resolve_viewable(&state, &token, Some(&file_id), "subtitle").await?;
     subtitles::vtt_response(&state, &owner_id, &file, &sid).await
+}
+
+/// GET /public/shares/:token/files/:file_id/thumbnail  分享范围内图片的小图（缩略图条用）。
+/// 一条缩略图条会发很多次，不记审计、不计访问次数。
+#[utoipa::path(
+    get,
+    path = "/public/shares/{token}/files/{file_id}/thumbnail",
+    tag = "public",
+    params(("token" = String, Path, description = "分享令牌"), ("file_id" = String, Path, description = "被分享项目或其后代的 id"), ThumbnailQuery),
+    responses(
+        (status = 200, description = "缩略图（`Cache-Control: private, max-age=3600`）", content_type = "image/jpeg", body = [u8]),
+        (status = 400, description = "不是能解开的图片，或 size 不是 64 / 128 / 256（默认 256）", body = ErrorResponse),
+        (status = 404, description = "分享不存在，或 file_id 不在分享范围内", body = ErrorResponse),
+        (status = 410, description = "分享已过期", body = ErrorResponse),
+        (status = 429, description = "`THUMBNAIL_BUSY`：等着生成的缩略图太多（带 `Retry-After`）", body = ErrorResponse),
+        (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+    ),
+    security()
+)]
+pub async fn file_thumbnail(
+    State(state): State<AppState>,
+    AxumPath((token, file_id)): AxumPath<(String, String)>,
+    ApiQuery(q): ApiQuery<ThumbnailQuery>,
+) -> AppResult<Response> {
+    let Shared { share, file, .. } =
+        share_service::resolve_public(&state.db, &token, Some(&file_id)).await?;
+    files::thumbnail_response(
+        &state,
+        &share.owner_id,
+        &file,
+        q.size,
+        Some(&state.public_thumbnails),
+    )
+    .await
 }
