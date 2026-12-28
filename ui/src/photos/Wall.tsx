@@ -7,7 +7,7 @@ import type { Photo } from '../api/photos'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon, type IconName } from '../components/Icon'
 import type { Anchor } from '../components/floating'
-import { Menu } from '../components/Menu'
+import { Menu, type MenuItem } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
 import { useSaveFiles } from '../files/useSaveFiles'
@@ -139,6 +139,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const { enqueue } = useUpload()
   const flat = album?.kind === 'album'
   const byPlace = stream.sections !== null
+  const phone = useBreakpoint() === 'phone'
   const { days, byDay, photoById, reload, bucketOf } = stream
   const [zoomPref, setZoom] = usePreference<Zoom>('ch.photos.zoom', 'days', (raw) => ZOOMS.find((z) => z === raw) ?? undefined)
   const zoom = flat || byPlace ? 'days' : zoomPref
@@ -158,7 +159,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const [downloading, setDownloading] = useState(false)
   const [sharing, setSharing] = useState<Photo | null>(null)
   const [albumTargets, setAlbumTargets] = useState<readonly string[] | null>(null)
-  const [moreMenu, setMoreMenu] = useState<Anchor | null>(null)
+  /** The menu on the selection: *More* of the bar, or `full` for a right-click, which has the bar's actions too. */
+  const [menu, setMenu] = useState<{ anchor: Anchor; full: boolean } | null>(null)
   const [rangeDate, setRangeDate] = useState<string | null>(null)
   const [fresh, setFresh] = useState<ReadonlySet<string>>(NO_SELECTION)
   const [pending, setPending] = useState<ReadonlySet<string>>(NO_SELECTION)
@@ -183,6 +185,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
     onChanged?.()
   }, [later, onChanged])
   const actions = usePhotoActions(stream, scope, album ?? null, changed)
+
+  const closeMenu = useCallback(() => setMenu(null), [])
 
   const clear = useCallback(() => {
     setSelected(NO_SELECTION)
@@ -221,6 +225,15 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
     anchor.current = photo.id
     setSelected((prev) => new Set(prev).add(photo.id))
   }, [])
+
+  // A right-click acts on the selection; on a photo outside it, that photo becomes the selection first.
+  const onMenu = useCallback(
+    (photo: Photo, anchor: Anchor) => {
+      if (!selected.has(photo.id)) pick(photo, 'replace')
+      setMenu({ anchor, full: true })
+    },
+    [selected, pick],
+  )
 
   const onToggleGroup = useCallback((ids: readonly string[]) => setSelected((prev) => toggleGroup(prev, ids)), [])
 
@@ -414,6 +427,22 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const unfavorite = scope === 'favorites' || allFavorite
   const unhide = scope === 'hidden' || (selectedPhotos.length > 0 && selectedPhotos.every((p) => p.hidden))
   const none = selected.size === 0
+  // What the bar and a right-click offer for the selection.
+  const actionList: { label: string; short?: string; icon: IconName; danger?: boolean; run: () => void }[] = [
+    { label: t('al.add_to'), icon: 'albums', run: () => setAlbumTargets(selectedPhotos.map((p) => p.id)) },
+    { label: t(unfavorite ? 'fav.remove' : 'fav.add'), short: unfavorite ? t('fav.remove_short') : undefined, icon: 'heart', run: () => void actions.favorite(selectedPhotos, !unfavorite).then(clear) },
+    { label: t(unhide ? 'hid.unhide' : 'hid.hide'), icon: unhide ? 'eye' : 'eyeOff', run: () => void actions.hide(selectedPhotos, !unhide).then(clear) },
+    ...(flat && album ? [{ label: t('al.remove'), short: t('al.remove_short'), icon: 'minus' as const, run: () => void actions.removeFromAlbum(selectedPhotos).then(clear) }] : []),
+    { label: t('photos.trash'), short: t('photos.trash_short'), icon: 'trash', danger: true, run: () => void actions.trash(selectedPhotos).then(clear) },
+  ]
+  const moreItems: MenuItem[] = [
+    { label: t('share.action'), icon: 'share', disabled: !single, onSelect: () => single && setSharing(single) },
+    { label: t('download.action'), icon: 'download', onSelect: () => startDownload(selectedPhotos) },
+    { label: t('photos.show_in_folder'), icon: 'folder', disabled: !single, onSelect: () => single && showInFolder(single) },
+  ]
+  const menuItems: MenuItem[] = menu?.full
+    ? [...moreItems, ...actionList.map(({ label, icon, danger, run }, i) => ({ label, icon, danger, separated: i === 0 || danger, disabled: !online, onSelect: run }))]
+    : moreItems
 
   const uploadButton = upload && (
     <>
@@ -429,7 +458,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
           event.target.value = ''
         }}
       />
-      <button type="button" className="btn primary" disabled={!online} onClick={() => picker.current?.click()}>
+      <button type="button" className="btn primary" disabled={!online} aria-label={t('photos.upload')} onClick={() => picker.current?.click()}>
         <Icon name="upload" size={18} />
         <span className="btn-label">{t('photos.upload')}</span>
       </button>
@@ -464,6 +493,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         selecting={selecting}
         fresh={fresh}
         onOpen={open}
+        onMenu={onMenu}
         onPick={pick}
         onBegin={begin}
         onToggleGroup={onToggleGroup}
@@ -492,28 +522,12 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                 {selectionGroup ? t('sel.in_group', { count: tn('photos.selected', selected.size), group: selectionGroup }) : tn('photos.selected', selected.size)}
               </span>
               <div className="acts photos-acts">
-                <button type="button" className="abtn" disabled={none || !online} aria-label={t('al.add_to')} title={t('al.add_to')} onClick={() => setAlbumTargets(selectedPhotos.map((p) => p.id))}>
-                  <Icon name="albums" size={18} />
-                  <span>{t('al.add_to')}</span>
-                </button>
-                <button type="button" className="abtn" disabled={none || !online} aria-label={t(unfavorite ? 'fav.remove' : 'fav.add')} title={t(unfavorite ? 'fav.remove' : 'fav.add')} onClick={() => void actions.favorite(selectedPhotos, !unfavorite).then(clear)}>
-                  <Icon name="heart" size={18} />
-                  <span>{t(unfavorite ? 'fav.remove' : 'fav.add')}</span>
-                </button>
-                <button type="button" className="abtn" disabled={none || !online} aria-label={t(unhide ? 'hid.unhide' : 'hid.hide')} title={t(unhide ? 'hid.unhide' : 'hid.hide')} onClick={() => void actions.hide(selectedPhotos, !unhide).then(clear)}>
-                  <Icon name={unhide ? 'eye' : 'eyeOff'} size={18} />
-                  <span>{t(unhide ? 'hid.unhide' : 'hid.hide')}</span>
-                </button>
-                {flat && album && (
-                  <button type="button" className="abtn" disabled={none || !online} aria-label={t('al.remove')} title={t('al.remove')} onClick={() => void actions.removeFromAlbum(selectedPhotos).then(clear)}>
-                    <Icon name="minus" size={18} />
-                    <span>{t('al.remove')}</span>
+                {actionList.map(({ label, short, icon, danger, run }) => (
+                  <button key={icon} type="button" className={danger ? 'abtn dng' : 'abtn'} disabled={none || !online} aria-label={label} title={label} onClick={run}>
+                    <Icon name={icon} size={18} />
+                    <span>{(phone && short) || label}</span>
                   </button>
-                )}
-                <button type="button" className="abtn dng" disabled={none || !online} aria-label={t('photos.trash')} title={t('photos.trash')} onClick={() => void actions.trash(selectedPhotos).then(clear)}>
-                  <Icon name="trash" size={18} />
-                  <span>{t('photos.trash')}</span>
-                </button>
+                ))}
                 <button
                   type="button"
                   className="abtn"
@@ -522,7 +536,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                   title={t('photos.more')}
                   aria-haspopup="menu"
                   onClick={(event) => {
-                    setMoreMenu(event.currentTarget)
+                    setMenu({ anchor: event.currentTarget, full: false })
                   }}
                 >
                   <Icon name="more" size={18} />
@@ -610,18 +624,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
           onJump={onOpenMap ? jumpTo : undefined}
         />
       )}
-      {moreMenu && (
-        <Menu
-          anchor={moreMenu}
-          label={t('photos.more')}
-          onClose={() => setMoreMenu(null)}
-          items={[
-            { label: t('share.action'), icon: 'share', disabled: !single, onSelect: () => single && setSharing(single) },
-            { label: t('download.action'), icon: 'download', onSelect: () => startDownload(selectedPhotos) },
-            { label: t('photos.show_in_folder'), icon: 'folder', disabled: !single, onSelect: () => single && showInFolder(single) },
-          ]}
-        />
-      )}
+      {menu && <Menu anchor={menu.anchor} label={t('photos.more')} onClose={closeMenu} items={menuItems} />}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}
       {albumTargets && (
         <AddToAlbumDialog

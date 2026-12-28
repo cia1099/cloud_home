@@ -57,6 +57,14 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
     }, (cause: unknown) => toast({ text: t(errorKey(cause)) }))
 
   const crumb = <Crumb to={ALBUMS} label={t('nav.albums')} />
+  // One header block, also while arranging: entering a mode moves nothing.
+  const header = (
+    <header className="dhead dhead-fixed">
+      <h1>{album.name}</h1>
+      <p>{parts.join(' · ')}</p>
+      {!manual && <p className="note">{t('sm.cant_edit')}</p>}
+    </header>
+  )
 
   if (arranging) {
     const persist = (next: Photo[]) =>
@@ -83,9 +91,7 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
           </button>
         }
       >
-        <div className="dhead">
-          <h1>{album.name}</h1>
-        </div>
+        {header}
         <ArrangeGrid photos={[...stream.photoById.values()]} onChange={(next) => void persist(next)} />
       </CollectionFrame>
     )
@@ -103,13 +109,7 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
         album={album}
         onChanged={reloadAlbum}
         lead={crumb}
-        header={
-          <header className="dhead dhead-fixed">
-            <h1>{album.name}</h1>
-            <p>{parts.join(' · ')}</p>
-            {!manual && <p className="note">{t('sm.cant_edit')}</p>}
-          </header>
-        }
+        header={header}
         extra={
           <>
             {manual && (

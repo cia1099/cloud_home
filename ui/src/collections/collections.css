@@ -27,7 +27,13 @@
 .dhead .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .dhead-fixed { flex: none; padding: 14px 20px 10px; }
 @media (max-width: 699px) { .dhead-fixed { padding: 8px 16px 6px; } .dhead-fixed h1 { font-size: 24px; } }
-.photos > .photos-main > .hint-bar, .cwrap > .hint-bar { margin-inline: 0; }
+.photos > .photos-main > .hint-bar { margin-inline: 20px; }
+.cwrap > .hint-bar { margin-inline: 0; }
+@media (max-width: 699px) {
+  .photos > .photos-main > .hint-bar { margin-inline: 16px; }
+  .photos-main > .dhead:not(.dhead-fixed) { padding-inline: 16px; }
+}
+.cwrap > .dhead-fixed { padding-inline: 0; }
 .crumb { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 500; font-size: 15px; height: 36px; padding: 0 8px 0 2px; border-radius: 10px; }
 .crumb:hover { background: var(--accent-tint); }
 @media (max-width: 699px) { .crumb { height: 44px; } }
@@ -42,8 +48,9 @@
 .btn[disabled], .abtn[disabled], .ibtn[disabled] { opacity: .4; pointer-events: none; }
 @media (hover: none) { .btn.tint:hover { background: var(--accent-tint); } }
 @media (min-width: 700px) and (max-width: 1099px) {
-  .photos .bar .abtn span, .photos .bar .btn.tint .btn-label, .photos .bar .btn.plain .btn-label { display: none; }
+  .photos .bar .range, .photos .bar .abtn span, .photos .bar .btn .btn-label { display: none; }
   .photos .bar .abtn { padding: 0 10px; }
+  .photos .bar .btn.primary:has(.btn-label) { width: 44px; height: 44px; padding: 0; }
 }
 .photos .bar .crumb { margin-inline-start: -8px; }
 .hint-bar { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: var(--accent-tint); color: var(--text); font-size: 13.5px; line-height: 1.4; margin: 6px 20px 8px; max-width: 720px; }
@@ -100,7 +107,7 @@
 .xrow .chev { color: var(--text-3); }
 .xlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 12px; }
 @media (max-width: 699px) {
-  .xgrid, .xgrid.cat { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -16px; padding: 2px 16px 6px; gap: 12px; scrollbar-width: none; }
+  .xgrid, .xgrid.cat { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; margin: 0 -16px; padding: 2px 16px 6px; gap: 12px; scrollbar-width: none; }
   .xgrid .xt, .xgrid .sk-tile { flex: none; width: 148px; scroll-snap-align: start; }
   .xgrid.cat .xt, .xgrid.cat .sk-tile { width: 232px; }
   .xlist { display: block; }
@@ -195,7 +202,7 @@
 .dgroup .gh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .dgroup .gh b { font-size: 15px; font-weight: 600; flex: 1; min-width: 160px; }
 .dgroup .gh .btn { height: 34px; font-size: 14px; }
-@media (max-width: 699px) { .dgroup .gh .btn { height: 44px; width: 100%; } }
+@media (max-width: 699px) { .dgroup .gh .btn { height: 44px; width: 100%; padding-inline: 0; justify-content: flex-start; } } /* one left edge with the card's heading */
 .dopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
 @media (max-width: 699px) { .dopts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dopt { position: relative; display: block; text-align: start; border-radius: 12px; padding: 6px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }

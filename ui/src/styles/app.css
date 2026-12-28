@@ -525,7 +525,7 @@ a.cell { color: var(--text); }
 .ring-wrap.ok .fg, .ring-wrap.err .fg { stroke: transparent; }
 .ic.flip { transform: rotate(180deg); }
 @media (max-width: 699px) {
-  .bar .btn.primary { width: 44px; padding: 0; }
+  .bar .btn.primary:has(.btn-label) { width: 44px; padding: 0; } /* a button without an icon stays a text button */
   .up { inset-inline: 12px; width: auto; max-width: none; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 12px); }
 }
 @media (prefers-reduced-transparency: reduce) {

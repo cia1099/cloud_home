@@ -7,6 +7,8 @@ import { monthYear, groupLabel } from './timeline'
 
 const SHOW_MS = 1400
 const ANNOUNCE_MS = 300
+/** A year label nearer to the thumb than this is hidden. */
+const LABEL_CLEAR = 14
 
 interface Props {
   layout: Layout
@@ -68,7 +70,10 @@ export function Scrubber({ layout, zoom, scroller, viewport, tag, sections }: Pr
   // The thumb follows the scroll position without re-rendering; the rail shows for a moment after any scroll.
   useEffect(() => {
     const place = () => {
-      if (thumb.current) thumb.current.style.top = `${markPosition(scroller.scrollTop, total, viewport, railH)}px`
+      const at = markPosition(scroller.scrollTop, total, viewport, railH)
+      if (thumb.current) thumb.current.style.top = `${at}px`
+      // A label half under the thumb would read as another year.
+      rail.current?.querySelectorAll<HTMLElement>('.lab').forEach((label) => (label.style.visibility = Math.abs(parseFloat(label.style.top) - at) < LABEL_CLEAR ? 'hidden' : ''))
     }
     const onScroll = () => {
       place()
@@ -85,7 +90,7 @@ export function Scrubber({ layout, zoom, scroller, viewport, tag, sections }: Pr
       window.clearTimeout(hideTimer.current)
       window.clearTimeout(speakTimer.current)
     }
-  }, [scroller, total, viewport, railH, span, textAt])
+  }, [scroller, total, viewport, railH, span, textAt, marks])
 
   const jump = (clientY: number) => {
     const box = rail.current?.getBoundingClientRect()
