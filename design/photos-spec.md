@@ -130,20 +130,21 @@ Exact strings come from `Intl`; the mockup shows what Chrome produces. Count use
 
 **Update 2026-12-06 (R-087, R-089).** On desktop and tablet the lightbox is the same layer as the file preview (`app-spec.md` 13.4): margin, blurred dimmed backdrop, a click on the backdrop closes it, a drag that starts inside never does; phone stays edge to edge (swipe down closes). Empty-space clicks in the gallery clear the selection (`app-spec.md` 13.3). Long-press on touch opens the photo's menu whose first row is *Select* (one meaning everywhere); this replaces the long-press-starts-selection row in section 7 pending the owner's answer (audit question 2).
 
-Route `/photos/:id` (the photo id; closing returns to `/photos` at the same scroll and focuses the tile). It is the existing preview layer (`.pv`, section 19 of system.md) with a photo stream, **not** the folder gallery: the previous/next photo is the previous/next photo of the whole Photos stream (newest first), across days, months and folders, loaded in pages as needed (preload the next and the previous two; 10 at most decoded).
+Route `/photos/:id` (the photo id; closing returns to `/photos` at the same scroll and focuses the tile). It is the existing preview layer (`.pv`, section 19 of system.md) with a photo stream, **not** the folder gallery: the previous/next photo is the previous/next photo **of the view it was opened from, in that view's order** (the library newest first across days, months and folders; an album in album order), loaded in pages as needed (preload the next and the previous two; 10 at most decoded). The **strip** along the bottom shows the same photos in the same order (section 8.1).
 
 | Part | Desktop and tablet | Phone |
 |---|---|---|
 | Surface | `#000` full stage, fades in `--d2` | same |
 | Top bar | 72 px min, gradient `rgba(0,0,0,.68)` to transparent; close (X, 44 px); **date taken** 15/600 white (full date, `dateStyle: full`) over **file name** 13 px `rgba(255,255,255,.72)` (ellipsis, full name in `title`); right: Info, Share, Download, Show in Folder, Move to Trash (icon buttons 44 px, labels as `aria-label` and `title`) | close is a back chevron; date + name; one **More** button whose menu holds Show in Folder |
+| Strip | 84 px along the bottom, section 8.1 | 64 px above the bottom bar |
 | Bottom bar | none | four 56 x 52 px icon buttons on a bottom gradient: Share, Download, Info, Move to Trash (red `#ff8a7a`, 8.4:1 on black); safe-area padding 28 px |
 | Arrows | two 48 px glass-dark circles, 16 px from the edges (the next arrow shifts left by the info panel width), appear on hover/focus (`--d1`), hidden at the stream ends | none (swipe) |
-| Image | `contain`, never cropped, never upscaled beyond 1:1 of the large thumbnail; max box = stage minus 80 px each side and 130 px vertical (190 px phone) | full width |
-| Info | 320 px right panel (`rgba(34,34,36,.88)` + 24 px blur, left hairline), the image area shrinks by 320 px; contents: Date taken (+ source line "From the camera's data" / "From the file's modified date" / "From the upload date" from `taken_source`), Name, Folder (path), Dimensions (`w × h · n.n MP`), Size; opens with a 24 px slide + fade (`--d2`) | bottom sheet (up to 62 % high, 20 px top radius, grabber 36 x 5 px) rising 40 px |
+| Image | `contain`, never cropped, never upscaled beyond 1:1 of the large thumbnail; max box = stage minus 80 px each side; vertical: section 8.1 | full width |
+| Info | 320 px right panel (`rgba(34,34,36,.88)` + 24 px blur, left hairline), the image area shrinks by 320 px; contents: Date taken (+ source line "From the camera's data" / "From the file's modified date" / "From the upload date" from `taken_source`), Name, Folder (path), Dimensions (`w × h · n.n MP`), Size; opens with a 24 px slide + fade (`--d2`) | bottom sheet (up to 62 % high, 20 px top radius, grabber 36 x 5 px) rising 40 px, over the strip and the bottom bar; closes with its own X (44 px, top end, `preview.close`), Esc, or a tap on the photo above it |
 
 **Gestures (touch).** The image track follows the finger 1:1 horizontally. Release: commit to the neighbour when `|dx| > 25 %` of the width **or** velocity `> 0.5 px/ms`; the track then travels the remaining distance in 350 ms (`--ease`); otherwise it springs back in 350 ms (`--ease-spring`). At the first or last photo the drag has 25 % resistance. A vertical drag (axis decided after 8 px of movement) moves the photo down and scales it to 0.75 at 400 px while the backdrop fades; release past 120 px closes with the gallery tile as the landing spot, otherwise it springs back. Pinch/double-tap zoom is a P2 (not drawn); when added, a zoomed photo disables horizontal swipe until it is back at fit.
 
-**Keyboard.** Left / Right previous / next, Esc closes (closes the info panel first), `I` toggles info, Delete or Backspace moves to Trash (toast with Undo; the stream moves to the next photo, or the previous at the end), Home / End are not used. Focus is trapped in the dialog, starts on the layer, and returns to the gallery tile on close.
+**Keyboard.** Left / Right previous / next, Esc closes (closes the info panel first), `I` toggles info, Delete or Backspace moves to Trash (toast with Undo; the stream moves to the next photo, or the previous at the end), Home / End are not used. The keys do the same with focus in the strip. Focus is trapped in the dialog, starts on the layer, and returns to the gallery tile on close.
 
 **Trash from the lightbox** removes the photo and shows the next one without closing, with the same Undo toast.
 
@@ -152,6 +153,70 @@ Route `/photos/:id` (the photo id; closing returns to `/photos` at the same scro
 **Offline:** an already loaded photo keeps showing; one that is not cached shows its thumbnail if cached with the status pill "Offline. The full-size photo isn't available." (13 px on `rgba(34,34,36,.88)`, bottom centre).
 
 **Loading:** show the already cached gallery thumbnail immediately, scaled to the large box, and cross-fade the large image over it (`--d1`) when it has decoded (`img.decode()`); no spinner unless it takes longer than 800 ms (then a 24 px spinner at the centre). A failed large image shows the thumbnail and the error pill "Can't load the full-size photo" (add to glossary if the backend gives no larger size).
+
+### 8.1 Strip (R-124)
+
+Mockup: `design/mockups/media/lightbox-strip.html` (open from disk; click, scroll, arrow keys, `i`, Delete; the *Review* bar at the top changes view and language).
+
+**What it holds.** Exactly the photos of the view the lightbox was opened from, in the order that view shows them:
+
+| Opened from | Strip |
+|---|---|
+| Timeline (Days, Months, Years) | the library, newest first |
+| Album | the album, in album order |
+| Smart album, camera, On This Day and other filtered views, Favorites, Hidden | that view's photos, newest first |
+| By Place | section by section as on screen, No Location last |
+| Map | the photos of the grid's area, in grid order |
+
+Newest first means left = newer, the same direction as the arrows and the swipe. A photo opened from the place card stays in the current strip if it belongs to it; otherwise the lightbox moves to the library and the strip with it. **One photo: no strip**, and the lightbox keeps its layout without one (photo box: stage minus 130 px, phone 190 px).
+
+**Sizes.** The strip lies on the stage's plain black, never over the photo, so it needs no gradient or blur. Three layouts, chosen by the space available:
+
+| | Desktop and tablet (width >= 700, height >= 500) | Phone (width < 700, height >= 500) | Short (height < 500, any width: a phone held sideways) |
+|---|---|---|---|
+| Layer | margins as in `app-spec.md` 13.4 | edge to edge | edge to edge |
+| Controls | top bar 72 px | top bar 72 px, bottom bar 88 px | top bar 56 px with the desktop buttons; **no** bottom bar |
+| Strip | bottom 0, height **84** | bottom 88 (on the bar), height **64** | bottom 0, height **56** |
+| Picture, gap | 56 px square, 8 px | 48 px, 8 px | 44 px, 8 px |
+| Photo box, vertical | 72 px above, 84 + 12 px below: **stage minus 168** | 72 above, 152 + 8 below: **stage minus 232** | 56 above, 56 + 8 below: **stage minus 120** |
+| Info | panel 320 px on the right | sheet | panel 320 px on the right |
+
+- Pictures: centred in the strip's height, `object-fit: cover`, radius 8, `thumbnailUrl(id, 256)`. Padding at the two ends: 16 px, or the safe-area inset if larger. No scrollbar. A 24 px fade (mask) on a side that has more photos; no fade at an end.
+- The photo is centred in its box, not in the stage. Arrows centre on the photo: `top: calc(50% - 12px)`, short `calc(50% - 4px)`.
+- **Current photo:** full opacity and a 2 px white ring with a 2 px black gap (`box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff`), no change of size. The others have opacity .55, .85 on hover, 1 on keyboard focus. The ring always borders black, so it is 21:1 over any photo, also a white or a black one. The Drive strip and the public folder strip use this same ring instead of the scaled picture (in Drive the ring's outer side is `#0b0b0d`, 19.6:1).
+- **Info open.** Desktop, tablet and short: the strip ends where the panel begins (`right: 320px`, moving with the stage in `--d2`) and centres the current photo again. Phone: the sheet lies over the strip and the bottom bar; both are `inert` until it closes. The strip still follows if the photo changes meanwhile.
+- **Place card** (`photos-map-spec.md` 12.6): on desktop it ends 14 px above the strip, `max-height: calc(100% - 56px - 84px - 14px)` (short: 56 in place of 84), and scrolls inside. On phone it is a sheet over everything.
+- **Status pill:** 12 px above the strip: bottom 96, phone 164, short 68. Without a strip: 24, phone 96.
+
+**Choosing a photo.** A click or tap opens that photo at once (no slide through the ones between) and centres it. Pressing the current photo only centres it. The strip has no selection, no menu and no dragging: it is a way to move, not a list to work on (long-press shows nothing; `-webkit-touch-callout: none`).
+
+**Scrolling it.**
+- A finger or a trackpad scrolls it sideways natively, with momentum. A mouse wheel (vertical) over the strip scrolls it sideways too. **Scrolling never changes the photo.**
+- The strip is a sibling of the stage, not inside it, with `overflow-x: auto; touch-action: pan-x; overscroll-behavior: contain`. A drag that starts on the strip therefore never swipes the photo, never closes the viewer and never goes back a page; a vertical drag on it does nothing. A drag that starts on the photo never scrolls the strip. While a photo is dragged down it passes behind the strip.
+- **It centres the current photo** when the lightbox opens (already in place on the first frame), whenever the open photo changes for any reason (click, arrow, key, swipe once it has landed, place card, Trash, Hide, removed elsewhere), and when its width changes. It does **not** return by itself after the person has scrolled it away; the next change of photo brings it back. A change that arrives from elsewhere while a finger is on the strip waits until the finger lifts.
+- Centring is a smooth scroll (`--d2`, `--ease`) if the distance is at most one strip width, otherwise a jump. A new target replaces a running one, so holding an arrow key does not queue movement.
+- **Ends:** it stops at the first and the last photo; no wrap, no empty space. Near an end the current photo moves out of the centre towards the edge. A row shorter than the strip is centred.
+
+**Loading (thousands of photos).** The number of photos per day (or place section) is known from the timeline, so every photo has a fixed slot (64 px, phone 56, short 52) from the start, and the scroll length is right before anything is loaded.
+- A slot whose photo is not loaded is a flat square `rgba(255,255,255,.12)`: no shimmer, not a button, hidden from screen readers. It turns into the picture in place (`--d1` fade); nothing shifts.
+- Only the slots in view plus one strip width on each side are in the page (75 at most on the widest layer). Pictures for these slots only.
+- Request the days of those slots when the open photo changes, and 150 ms after scrolling stops; flying past days does not request them. Neighbours of the open photo come first.
+- If a loaded day has more or fewer photos than announced, or photos arrive or leave to the left, correct `scrollLeft` by the same amount so the pictures in view stay still.
+- Target: 20,000 photos open as fast as 20, and the strip scrolls at 60 fps.
+
+**When a photo leaves the view** (Trash, Hide, favourite removed in Favorites, removed from this album, removed elsewhere): the lightbox moves to the next photo, or the previous one at the end, as before. Its slot closes without animation and the next photo stands in its place, so the strip does not jump. When one photo is left the strip goes away and the photo takes the room; when none is left the lightbox closes. **Undo** puts the picture back in its slot and keeps the photo that is open now. A photo that stays in the view (hidden inside a manual album) stays in the strip.
+
+**No picture.** A photo without a decodable picture, or whose small picture fails to load, is a `rgba(255,255,255,.12)` square with the image glyph (22 px, `rgba(255,255,255,.72)`, 9.1:1). It is a normal button and opens the card described under HEIC / AVIF.
+
+**Offline.** Loaded photos stay usable (small picture from the cache, otherwise the glyph square). Slots that were not loaded stay flat and load when the connection returns. The strip shows no message; the pill speaks for the open photo.
+
+**Keyboard and screen reader.**
+- Tab order: top bar, previous, next, **strip (one stop: the current photo)**, phone bottom bar, info panel, place card. In the strip Left / Right change the photo as everywhere else and focus moves with the current picture; opening a photo by click does the same. Elsewhere focus stays where it is. The focus trap must skip `tabindex="-1"`. If the current picture is scrolled away, Tab into the strip brings it back.
+- Focus ring: 3 px `#64b5ff` just outside the white ring (`outline-offset: 4px`, picture raised above its neighbours; short layout: `outline-offset: 0`).
+- Markup: `role="list"` named `lb.strip`; each photo a `role="listitem"` with `aria-posinset` / `aria-setsize` (position in the whole view, not in the rendered part) **around** a `<button>` named "{file name}, {long date}" with `aria-current="true"` on the open one. The role must not sit on the button itself (the Drive strip does this today; a screen reader then no longer says it is a button).
+- The date and name in the top bar are `aria-live="polite"` and carry a visually hidden `preview.n_of_m`. The strip itself announces nothing.
+
+**Reduce Motion.** Centring jumps; ring, opacity and picture fades are off. Finger and wheel scrolling stay.
 
 ## 9. States
 
@@ -191,6 +256,7 @@ Type in this feature: header title 17/600 (-0.02em), count 13/400, toolbar title
 | New-photo insert (rows slide) | `--d2` `--ease`; ring fade 1 s | none; the ring stays 1 s as a static highlight |
 | Lightbox open | opacity `--d2` (the shared-element grow from the tile is a P2) | instant |
 | Swipe commit / spring back | 350 ms `--ease` / `--ease-spring` | commit and back are instant; finger tracking still works |
+| Strip centring | `--d2` `--ease` within one width, else a jump | always a jump |
 | Info panel | 24 px slide + fade `--d2` (sheet 40 px) | fade only, instant |
 | Skeleton shimmer | 1.4 s loop | off (flat) |
 | Drop overlay icon bob | 1.6 s alternate | off |
@@ -219,7 +285,8 @@ Table G of `design/glossary.md`. Rules: plural with `Intl.PluralRules` (English 
 | Row target (Days / Months / Years) | 208 / 128 / 72 | 176 / 112 / 64 | 120 / 80 / 48 |
 | Zoom control | toolbar | toolbar | floating pill |
 | Selection actions | toolbar | toolbar | floating glass bar |
-| Lightbox actions | top bar | top bar | bottom bar + More |
+| Lightbox actions | top bar | top bar | bottom bar + More (held sideways: top bar, section 8.1) |
+| Lightbox strip | 84 px, pictures 56 px | same | 64 px, pictures 48 px; sideways 56 / 44 |
 | Info | right panel | right panel | bottom sheet |
 | Scrubber | 28 px, hover/scroll | same | 24 px, scroll/drag |
 
@@ -242,6 +309,7 @@ Table G of `design/glossary.md`. Rules: plural with `Intl.PluralRules` (English 
 - 2,000 and 20,000 generated photos: scroll at 60 fps, live tiles <= 400, no layout shift while thumbnails load.
 - Selection survives scrolling out of the virtual window; Shift range works across group boundaries; day tick shows mixed state.
 - Lightbox swipe thresholds (25 % or 0.5 px/ms, vertical 120 px), keyboard, trash with Undo, HEIC card, offline pill.
+- Strip (section 8.1) at 1280, 834, 390 and 844 x 390 px: right photos and order from an album, the timeline and a filtered view; scrolling it changes nothing; swiping on it neither changes nor closes the photo; Trash and Undo do not make it jump; 20,000 photos keep at most 75 slots in the page.
 - Light and dark, English / 简体中文 / 繁體中文, `prefers-reduced-motion` (no shimmer, no bob, no slide), `prefers-reduced-transparency`, keyboard-only walkthrough.
 
 ## 17. Open questions for the owner

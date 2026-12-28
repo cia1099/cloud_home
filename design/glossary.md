@@ -673,6 +673,7 @@ Where a key repeats a key of table E (`close`, `cancel`, `download`, `share`, `u
 | ph.range_sep |  –  |  –  |  –  |
 | lb.prev | Previous photo | 上一张 | 上一張 |
 | lb.next | Next photo | 下一张 | 下一張 |
+| lb.strip | Photos in this view | 当前视图中的照片 | 目前檢視中的照片 |
 | lb.info | Info | 信息 | 資訊 |
 | lb.more | More | 更多 | 更多 |
 | lb.taken | Date taken | 拍摄日期 | 拍攝日期 |
