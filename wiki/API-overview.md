@@ -19,7 +19,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload`, `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
 | Search | `GET /search?q=` |
 | Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |
-| Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in) |
+| Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in). A shared folder is listed with `GET /public/shares/{token}/files` or `GET /shares/received/{id}/files` (`?parent_id=` for a subfolder), its files are under `…/files/{file_id}/…`, and downloading a folder gives one ZIP |
 | Forgot password | `POST /auth/forgot`, `GET /auth/reset/{token}/check`, `POST /auth/reset` (no sign-in needed) |
 | Chat link | `POST /me/chat/link`, `GET /me/chat`, `DELETE /me/chat` (connect your own Telegram chat) |
 | Devices | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/sign-out-others`, `PUT /me/settings` (`approve_new_devices`); a new device waiting for approval polls `GET /auth/approval/{request_id}` (also `/resend`, `/cancel`), and after *Approve* in the chat submits the 4-digit code shown there to `POST /auth/approval/{request_id}/code`; `POST /me/sessions/seen` |

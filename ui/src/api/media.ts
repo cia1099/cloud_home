@@ -61,7 +61,8 @@ export const ownMedia = (fileId: string): MediaApi => endpoints(`/files/${enc(fi
 
 export const receivedMedia = (shareId: string, fileId: string): MediaApi => endpoints(`/shares/received/${enc(shareId)}/files/${enc(fileId)}`)
 
-export const publicMedia = (token: string): MediaApi => endpoints(`/public/shares/${enc(token)}`)
+/** A public link: the shared file itself, or (`fileId`) a file inside the shared folder. */
+export const publicMedia = (token: string, fileId?: string): MediaApi => endpoints(`/public/shares/${enc(token)}${fileId ? `/files/${enc(fileId)}` : ''}`)
 
 /** `GET /media/capabilities`: which ffmpeg the box uses and what it can do, with plain-English notes from the server. */
 export interface Capabilities {

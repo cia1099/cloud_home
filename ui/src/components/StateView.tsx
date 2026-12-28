@@ -5,13 +5,14 @@ import { errorKey } from '../api/errors'
 import { ApiError } from '../api/client'
 
 /** Centered empty or error state: big tinted icon, title, one sentence and an optional action. */
-export function StateView({ icon, tone, title, text, children }: { icon: IconName; tone?: 'warn' | 'err' | 'gray'; title: string; text: string; children?: ReactNode }) {
+export function StateView({ icon, tone, title, text, heading = false, children }: { icon: IconName; tone?: 'warn' | 'err' | 'gray'; title: string; text: string; /** The state is the page: its title is the `h1` and can take the focus. */ heading?: boolean; children?: ReactNode }) {
+  const Title = heading ? 'h1' : 'h2'
   return (
     <div className="state">
       <span className={tone ? `big ${tone}` : 'big'} aria-hidden="true">
         <Icon name={icon} size={44} />
       </span>
-      <h2>{title}</h2>
+      <Title tabIndex={heading ? -1 : undefined}>{title}</Title>
       <p>{text}</p>
       {children}
     </div>

@@ -19,8 +19,7 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; doc
 interface Props {
   src: string
   name: string
-  /** Null when the owner switched downloading off. */
-  download: string | null
+  download: string
 }
 
 /** Scrollable pages of a PDF with zoom and a page counter. Pages are rendered only near the viewport. */
@@ -101,12 +100,10 @@ export default function PdfViewer({ src, name, download }: Props) {
         </span>
         <h2>{t('preview.pdf.error.title')}</h2>
         <p>{t('preview.pdf.error.text')}</p>
-        {download && (
-          <a className="btn primary" href={download} download={name}>
-            <Icon name="download" size={16} />
-            {t('preview.download')}
-          </a>
-        )}
+        <a className="btn primary" href={download} download={name}>
+          <Icon name="download" size={16} />
+          {t('preview.download')}
+        </a>
       </div>
     )
   }

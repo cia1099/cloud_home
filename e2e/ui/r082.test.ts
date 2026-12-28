@@ -49,7 +49,7 @@ describe('PDF preview (R-082)', () => {
       const ctx = await signedIn(emulateOld ? 'Olga' : 'Pat')
       if (emulateOld) await ctx.addInitScript(oldBrowser)
       const id = await upload(ctx, 'Report.pdf', 'application/pdf', makePdf(['First page', 'Second page', 'Third page']))
-      const share = await ctx.request.post(server.url + '/api/v1/shares', { data: { file_id: id, can_download: true, expires_at: null, recipient_ids: [] } })
+      const share = await ctx.request.post(server.url + '/api/v1/shares', { data: { file_id: id, expires_at: null, recipient_ids: [] } })
       const token = ((await share.json()) as { data: { token: string } }).data.token
 
       const page = await ctx.newPage()

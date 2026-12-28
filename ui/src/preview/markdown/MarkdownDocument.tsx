@@ -15,8 +15,7 @@ interface Props {
   sizeBytes: number
   /** Where the text is read from. */
   src: string
-  /** Null when the owner switched downloading off. */
-  download: string | null
+  download: string
   resolveImage?: (src: string) => Promise<string | null>
   /** Present only for files the signed-in user owns: it switches editing on and hears about each successful save. */
   onSaved?: (item: FileItem) => void
@@ -142,13 +141,12 @@ export default function MarkdownDocument({ id, name, sizeBytes, src, download, r
     }
   }
 
-  const downloadLink =
-    download && (
-      <a className="btn primary" href={download} download={name}>
-        <Icon name="download" size={16} />
-        {t('preview.download')}
-      </a>
-    )
+  const downloadLink = (
+    <a className="btn primary" href={download} download={name}>
+      <Icon name="download" size={16} />
+      {t('preview.download')}
+    </a>
+  )
 
   if (tooLarge || load.status === 'error') {
     return (

@@ -9,18 +9,29 @@ import { LoadError } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
+import { SharedFolderView } from '../shares/SharedFolderView'
+import { publicSource } from '../shares/sources'
 import { Player } from '../player/Player'
 import { LazyPdfViewer } from '../preview/LazyPdfViewer'
 import { LazyMarkdownDocument } from '../preview/markdown/LazyMarkdownDocument'
 import { mediaKind } from '../preview/model'
 
-/** `/s/:token`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
+/** `/s/:token/:folderId?`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
 export function PublicSharePage() {
   const { t } = useI18n()
-  const token = useParams().token ?? ''
+  const { token = '', folderId = null } = useParams()
   const load = useCallback((signal: AbortSignal) => getPublicShare(token, signal), [token])
   const { state, reload } = useRemote(load)
   const media = useMemo(() => publicMedia(token), [token])
+  const source = useMemo(() => publicSource(token), [token])
+  const pathTo = useCallback((id: string | null) => `/s/${encodeURIComponent(token)}${id ? `/${encodeURIComponent(id)}` : ''}`, [token])
+  const gone = (
+    <>
+      <span className="statusmark err" aria-hidden="true"><Icon name="link" size={34} /></span>
+      <h1 tabIndex={-1}>{t('public.gone.title')}</h1>
+      <p className="sub">{t('public.gone.text')}</p>
+    </>
+  )
 
   if (state.status === 'loading') {
     return (
@@ -32,29 +43,20 @@ export function PublicSharePage() {
     )
   }
   if (state.status === 'error') {
-    const gone = state.error instanceof ApiError && state.error.code !== 'NETWORK' && state.error.status < 500
-    return (
-      <AuthLayout>
-        {gone ? (
-          <>
-            <span className="statusmark err" aria-hidden="true"><Icon name="link" size={34} /></span>
-            <h1>{t('public.gone.title')}</h1>
-            <p className="sub">{t('public.gone.text')}</p>
-          </>
-        ) : (
-          <LoadError error={state.error} onRetry={reload} />
-        )}
-      </AuthLayout>
-    )
+    const refused = state.error instanceof ApiError && state.error.code !== 'NETWORK' && state.error.status < 500
+    return <AuthLayout>{refused ? gone : <LoadError error={state.error} onRetry={reload} />}</AuthLayout>
   }
 
+  if (state.data.file_type === 'folder') {
+    return <SharedFolderView source={source} folderId={folderId} pathTo={pathTo} who={t('sf.shared_by_folder', { name: state.data.shared_by })} gone={<AuthLayout>{gone}</AuthLayout>} />
+  }
   return <PublicShareView share={state.data} token={token} media={media} />
 }
 
-/** The share itself: the preview of a previewable file (images, video, audio, PDF, Markdown), the download button and the note. */
+/** A shared file: its preview when it has one (images, video, audio, PDF, Markdown), the download button and the note. */
 export function PublicShareView({ share, token, media }: { share: PublicShare; token: string; media: MediaApi }) {
   const { t, bytes } = useI18n()
-  const kind = share.file_type === 'file' && share.can_download ? mediaKind(share) : null
+  const kind = mediaKind(share)
   const src = publicDownloadUrl(token)
   return (
     <AuthLayout wide={kind !== null}>
@@ -87,23 +89,18 @@ export function PublicShareView({ share, token, media }: { share: PublicShare; t
         </div>
       ) : (
         <div className="public-file">
-          <FileGlyph item={{ id: '', name: share.name, file_type: share.file_type, mime_type: share.mime_type }} size={88} />
+          <FileGlyph item={{ id: '', name: share.name, file_type: 'file', mime_type: share.mime_type }} size={88} />
         </div>
       )}
       <h1>{share.name}</h1>
       <p className="sub">
         {t('public.shared_by', { name: share.shared_by })}
-        {share.file_type === 'file' && ` · ${bytes(share.size_bytes)}`}
+        {` · ${bytes(share.size_bytes)}`}
       </p>
-      {share.file_type === 'file' &&
-        (share.can_download ? (
-          <a className="btn primary lg block" href={src} download>
-            <Icon name="download" size={20} />
-            {t('public.download')}
-          </a>
-        ) : (
-          <span className="chip public-chip">{t('shared.view_only')}</span>
-        ))}
+      <a className="btn primary lg block" href={src} download>
+        <Icon name="download" size={20} />
+        {t('public.download')}
+      </a>
       <p className="auth-foot">{t('public.note')}</p>
     </AuthLayout>
   )

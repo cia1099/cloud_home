@@ -28,7 +28,7 @@ import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
 import { ShareDialog } from '../shares/ShareDialog'
-import { galleryOf, mediaKind } from '../preview/model'
+import { galleryOf, mediaKind, withPreview } from '../preview/model'
 import { Preview } from '../preview/Preview'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
@@ -47,13 +47,6 @@ interface MenuState {
   anchor: MenuAnchor
   items: (MenuItem | MenuCustom)[]
   label: string
-}
-
-function withPreview(prev: URLSearchParams, id: string | null) {
-  const next = new URLSearchParams(prev)
-  if (id) next.set('preview', id)
-  else next.delete('preview')
-  return next
 }
 
 type DialogName = 'move' | 'share' | 'download' | null
