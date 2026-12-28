@@ -175,4 +175,65 @@ mod tests {
             .is_err()
         );
     }
+
+    /// 迁移 `..029`：原先禁止下载的分享（公开与定向）被停止，其余照常有效，`can_download` 列消失。
+    #[tokio::test]
+    async fn dropping_the_download_switch_stops_the_shares_that_had_it_off() {
+        let options = SqliteConnectOptions::from_str("sqlite::memory:")
+            .unwrap()
+            .foreign_keys(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        let mut before = sqlx::migrate!("./migrations");
+        before.migrations = Cow::Owned(
+            before
+                .migrations
+                .iter()
+                .filter(|m| m.version <= 20240101000028)
+                .cloned()
+                .collect(),
+        );
+        before.run(&pool).await.unwrap();
+
+        for sql in [
+            "INSERT INTO users (id, username, created_at, updated_at) VALUES ('o', 'o', 'x', 'x')",
+            "INSERT INTO users (id, username, created_at, updated_at) VALUES ('r', 'r', 'x', 'x')",
+            "INSERT INTO drives (id, mount_path, detected_at, last_seen_at) \
+             VALUES ('d', '/x', 'x', 'x')",
+            "INSERT INTO files (id, owner_id, drive_id, name, file_type, created_at, updated_at) \
+             VALUES ('f', 'o', 'd', 'a.txt', 'file', 'x', 'x')",
+            "INSERT INTO shares (id, file_id, owner_id, token, can_download, created_at) VALUES \
+             ('public-on', 'f', 'o', 't1', 1, 'x'), ('public-off', 'f', 'o', 't2', 0, 'x'), \
+             ('direct-on', 'f', 'o', 't3', 1, 'x'), ('direct-off', 'f', 'o', 't4', 0, 'x')",
+            "INSERT INTO share_recipients (share_id, user_id, created_at) VALUES \
+             ('direct-on', 'r', 'x'), ('direct-off', 'r', 'x')",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+
+        run_migrations(&pool).await.unwrap();
+
+        use crate::services::share_service::{resolve_public, resolve_received};
+        assert!(resolve_public(&pool, "t1", None).await.is_ok());
+        assert!(resolve_public(&pool, "t2", None).await.is_err());
+        assert!(
+            resolve_received(&pool, "r", "direct-on", None)
+                .await
+                .is_ok()
+        );
+        assert!(
+            resolve_received(&pool, "r", "direct-off", None)
+                .await
+                .is_err()
+        );
+        let columns: Vec<(String,)> =
+            sqlx::query_as("SELECT name FROM pragma_table_info('shares')")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        assert!(columns.iter().all(|(c,)| c != "can_download"));
+    }
 }

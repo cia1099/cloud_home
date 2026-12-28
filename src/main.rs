@@ -168,6 +168,9 @@ async fn main() -> anyhow::Result<()> {
         drive_id,
         events: events.clone(),
         activity,
+        public_archives: Arc::new(tokio::sync::Semaphore::new(
+            services::archive_service::MAX_PUBLIC_ARCHIVES,
+        )),
         shutdown: shutdown.clone(),
         firebase,
         updater: updater.clone(),

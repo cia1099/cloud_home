@@ -1,15 +1,18 @@
 //! 文件操作端点。
 
+use std::sync::Arc;
+
 use axum::body::Body;
 use axum::extract::{Multipart, Path as AxumPath, Query, State};
 use axum::http::header::{
     ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE,
     IF_MATCH, RANGE,
 };
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use utoipa::ToSchema;
 
 use crate::auth::AuthUser;
@@ -18,11 +21,12 @@ use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::common::OkResponse;
 use crate::models::event::{ChangeKind, FileChangeEvent};
 use crate::models::file::{
-    FILE_TYPE_FILE, FileEntry, FileListResponse, FileResponse, ListQuery, MoveDto, RenameDto,
-    ThumbnailQuery,
+    DownloadFormat, FILE_TYPE_FILE, FileEntry, FileListResponse, FileResponse, ListQuery, MoveDto,
+    RenameDto, ThumbnailQuery,
 };
 use crate::openapi::ApiResponse;
-use crate::services::{file_service, photo_service, thumbnail_service, trash_service};
+use crate::services::file_service::{self, DownloadEntry};
+use crate::services::{archive_service, photo_service, thumbnail_service, trash_service};
 use crate::state::AppState;
 
 /// `Content-Disposition` 类型：`download` 强制另存，`raw` 内联预览。
@@ -859,29 +863,93 @@ pub async fn download_archive(
         format = ?format,
         "{}", crate::log_text!(ArchiveStarted)
     );
-    let (reader, writer) = tokio::io::duplex(64 * 1024);
-    tokio::spawn(crate::services::archive_service::write_archive(
-        format, writer, entries,
-    ));
-
-    let stream = crate::lifecycle::Tracked::new(
-        tokio_util::io::ReaderStream::new(reader),
-        state.activity.begin(),
-    );
-    let body = Body::from_stream(stream);
-
     let filename = format!("cloud_home_download{}", format.extension());
-    let response = Response::builder()
+    archive_response(
+        format,
+        format!("attachment; filename=\"{filename}\""),
+        archive_body(&state, format, entries, None),
+    )
+}
+
+/// 归档的字节流响应体（计入在途传输）。
+fn archive_body(
+    state: &AppState,
+    format: DownloadFormat,
+    entries: Vec<DownloadEntry>,
+    slot: Option<OwnedSemaphorePermit>,
+) -> Body {
+    Body::from_stream(crate::lifecycle::Tracked::new(
+        archive_service::stream_archive(format, entries, slot),
+        state.activity.begin(),
+    ))
+}
+
+fn archive_response(
+    format: DownloadFormat,
+    disposition_value: String,
+    body: Body,
+) -> AppResult<Response> {
+    Response::builder()
         .status(StatusCode::OK)
         .header(CONTENT_TYPE, format.content_type())
-        .header(
-            CONTENT_DISPOSITION,
-            format!("attachment; filename=\"{filename}\""),
-        )
+        .header(CONTENT_DISPOSITION, disposition_value)
         .body(body)
-        .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))?;
+        .map(IntoResponse::into_response)
+        .map_err(|e| AppError::Other(anyhow::anyhow!("构造响应失败: {e}")))
+}
 
-    Ok(response.into_response())
+/// 分享里的下载（公开链接与收件人共用）：文件另存（支持 Range），资料夹打包成 `<名称>.zip`。
+/// 调用方先证明请求者能看 `entry`。`limit` 是公开链接的打包名额，收件人传 `None`。
+/// `HEAD` 做完全部检查后只回响应头：不打包、不占名额。
+pub async fn shared_download(
+    state: &AppState,
+    owner_id: &str,
+    entry: &FileEntry,
+    method: &Method,
+    range: Option<&str>,
+    limit: Option<&Arc<Semaphore>>,
+) -> AppResult<Response> {
+    if !entry.is_folder() {
+        return stream_file(state, owner_id, entry, Disposition::Attachment, range).await;
+    }
+
+    let data_root = state.drive_manager.require_data_root().await?;
+    let empty = || AppError::BadRequest("资料夹里没有可下载的文件".into());
+    let format = DownloadFormat::Zip;
+    let disposition = format!(
+        "attachment; filename*=UTF-8''{}",
+        urlencode(&format!("{}{}", entry.name, format.extension()))
+    );
+
+    let body = if method == Method::HEAD {
+        if limit.is_some_and(|l| l.available_permits() == 0) {
+            return Err(AppError::ArchiveBusy);
+        }
+        let (file_count, _) = file_service::folder_totals(&state.db, owner_id, &entry.id).await?;
+        if file_count == 0 {
+            return Err(empty());
+        }
+        // 长度未知的空流：不让框架补一个 `Content-Length: 0`。
+        Body::from_stream(futures_lite::stream::empty::<std::io::Result<Vec<u8>>>())
+    } else {
+        // 名额在遍历资料夹之前就拿到。
+        let slot = limit
+            .map(|l| l.clone().try_acquire_owned())
+            .transpose()
+            .map_err(|_| AppError::ArchiveBusy)?;
+        let entries = file_service::collect_download_entries(
+            &state.db,
+            &data_root,
+            owner_id,
+            std::slice::from_ref(&entry.id),
+        )
+        .await?;
+        if entries.is_empty() {
+            return Err(empty());
+        }
+        archive_body(state, format, entries, slot)
+    };
+    archive_response(format, disposition, body)
 }
 
 /// 从请求头中取出 `Range` 值（若存在）。

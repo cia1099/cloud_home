@@ -307,6 +307,24 @@ pub async fn collect_subtree_ids(db: &Db, owner_id: &str, root_id: &str) -> AppR
     Ok(result)
 }
 
+/// 资料夹下（递归、不含回收站）的文件数与总字节数。
+pub async fn folder_totals(db: &Db, owner_id: &str, folder_id: &str) -> AppResult<(i64, i64)> {
+    let totals = sqlx::query_as(
+        "WITH RECURSIVE sub(id, file_type, size_bytes) AS ( \
+             SELECT id, file_type, size_bytes FROM files \
+             WHERE id = ?1 AND owner_id = ?2 AND is_deleted = 0 \
+             UNION ALL \
+             SELECT f.id, f.file_type, f.size_bytes FROM files f JOIN sub s ON f.parent_id = s.id \
+             WHERE f.owner_id = ?2 AND f.is_deleted = 0 \
+         ) SELECT COUNT(*), COALESCE(SUM(size_bytes), 0) FROM sub WHERE file_type = 'file'",
+    )
+    .bind(folder_id)
+    .bind(owner_id)
+    .fetch_one(db)
+    .await?;
+    Ok(totals)
+}
+
 /// 覆盖保存文件内容的大小上限（5 MiB）：只给网页编辑器存文本用，不是通用上传。
 pub const MAX_CONTENT_BYTES: usize = 5 * 1024 * 1024;
 

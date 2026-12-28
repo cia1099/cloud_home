@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Shared folders can be opened and downloaded (R-123).** A public link or a received share of a folder can be browsed (`GET /public/shares/{token}/files`, `GET /shares/received/{id}/files`, both now returning `items`, `path`, `file_count` and `total_bytes`), files inside preview and download like a single shared file (`/public/shares/{token}/files/{file_id}/…`), and `download` on a folder returns it as a streamed `<name>.zip`; `HEAD` runs the same checks without packing. Public archives are limited to 2 at a time for the whole box (`429 ARCHIVE_BUSY` with `Retry-After`) and aborted when the visitor stops reading for 60 seconds. `GET /public/shares/{token}` now includes `file_id`.
+
 ### Changed
+- **Breaking: *Allow downloads* is gone (R-123).** `can_download` is removed from every request and response: every active share allows downloads, and *Stop Sharing* is how access ends. **Shares that had downloads off are stopped by the update**, so nothing becomes downloadable because of it.
+- **Breaking:** `parent_id` of the shared item itself is now `null` for recipients, so the owner's folder above it is not revealed.
+- ZIP downloads that fit the classic format (under 4 GiB and 65,535 files) are no longer compressed.
 - **LINE message reserve and the 80 percent notice (R-068, owner answers to Q-R068-designer-1 / 2).** The reserve is now sized by the family: 2 messages per member linked on LINE, at least 5, at most 10 percent of the monthly limit LINE reports (`min(max(2n, 5), limit / 10)`). Reminders and new-sign-in alerts on LINE pause when `used >= limit - reserve`; approval requests and reset links always get the last messages, and a bigger plan does not grow the reserve. The old 90 percent rule is gone. `GET /admin/chat` `quota.reserve_at` is now `limit - reserve` and `quota` gains `reserve` (the number kept). The 80 percent notice (once a month) now goes to every member linked on LINE instead of to the administrators, names the reset date and cannot be turned off; a paired administrator gets it only when their chat is not already a member's LINE chat. `GET /me/chat` gains `quota_warning` on the LINE entry (`null`, or `{level: low | reserve_only | used_up, resets_at}`). The `chat.quota warned` audit event now carries `members=` next to `admins=`.
+
+### Fixed
+- ZIP downloads could not be extracted by macOS `ditto` (only the first files came out).
+- A ZIP or tar.gz download that failed midway (a file missing on disk, an I/O error) looked complete; the browser now reports a failed download.
 
 ## [0.5.0] - 2026-12-25
 

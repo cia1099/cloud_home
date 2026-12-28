@@ -6,8 +6,11 @@ use chrono::{DateTime, Utc};
 
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
-use crate::models::file::FileEntry;
-use crate::models::share::{CreateShareDto, PersonRef, ReceivedShare, ReceivedShareRow, ShareLink};
+use crate::models::file::{FileEntry, FileResponse};
+use crate::models::share::{
+    CreateShareDto, PathEntry, PersonRef, ReceivedShare, ReceivedShareRow, ShareLink,
+    SharedFolderResponse,
+};
 use crate::services::file_service;
 use crate::util::{generate_share_token, now_rfc3339};
 
@@ -29,14 +32,13 @@ pub async fn create(db: &Db, owner_id: &str, dto: &CreateShareDto) -> AppResult<
 
     let mut tx = db.begin().await?;
     sqlx::query(
-        "INSERT INTO shares (id, file_id, owner_id, token, can_download, expires_at, access_count, created_at, is_active) \
-         VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1)",
+        "INSERT INTO shares (id, file_id, owner_id, token, expires_at, access_count, created_at, is_active) \
+         VALUES (?, ?, ?, ?, ?, 0, ?, 1)",
     )
     .bind(&id)
     .bind(&dto.file_id)
     .bind(owner_id)
     .bind(&token)
-    .bind(dto.can_download as i64)
     .bind(dto.expires_at.as_deref())
     .bind(&now)
     .execute(&mut *tx)
@@ -74,11 +76,64 @@ pub async fn revoke(db: &Db, owner_id: &str, id: &str) -> AppResult<Vec<String>>
     Ok(recipients)
 }
 
-/// 通过 token 解析有效分享，返回 (分享, 文件, 分享者用户名)。
-///
-/// - 不存在或已撤销：404
+/// 一次通过分享访问的结果：分享、被访问的项目，以及从被分享项目到它的路径。
+/// 文件按分享者名下读取，调用方用 `share.owner_id` 定位物理文件。
+pub struct Shared {
+    pub share: ShareLink,
+    pub file: FileEntry,
+    /// 从被分享项目（第一个）到 `file`（最后一个）。
+    pub path: Vec<PathEntry>,
+}
+
+impl Shared {
+    /// 访客 / 收件人看到的元数据：不外露资料夹颜色；被分享项目本身的 `parent_id` 恒为 null
+    /// （它指向所有者自己的目录，不属于分享范围）。
+    pub fn view(&self, entry: FileEntry) -> FileResponse {
+        let is_root = entry.id == self.share.file_id;
+        let mut view = FileResponse::for_recipient(entry);
+        if is_root {
+            view.parent_id = None;
+        }
+        view
+    }
+}
+
+/// 分享边界的唯一实现：`file_id`（None 即被分享项目本身）必须是被分享项目或其未删除的后代，
+/// 沿分享者名下的父链向上经过被分享项目；否则一律 404。
+async fn resolve_within(db: &Db, share: ShareLink, file_id: Option<&str>) -> AppResult<Shared> {
+    let file_id = file_id.unwrap_or(&share.file_id);
+    // 向上走到被分享项目即停；结果按「最浅在前」排列，所以第一个必须就是它。
+    let mut chain = sqlx::query_as::<_, FileEntry>(
+        "WITH RECURSIVE anc(id, parent_id, depth) AS ( \
+             SELECT id, parent_id, 0 FROM files WHERE id = ?1 AND owner_id = ?2 AND is_deleted = 0 \
+             UNION ALL \
+             SELECT f.id, f.parent_id, a.depth + 1 FROM files f JOIN anc a ON f.id = a.parent_id \
+             WHERE f.owner_id = ?2 AND f.is_deleted = 0 AND a.id != ?3 \
+         ) SELECT f.* FROM anc JOIN files f ON f.id = anc.id ORDER BY anc.depth DESC",
+    )
+    .bind(file_id)
+    .bind(&share.owner_id)
+    .bind(&share.file_id)
+    .fetch_all(db)
+    .await?;
+    if chain.first().is_none_or(|top| top.id != share.file_id) {
+        return Err(AppError::NotFound);
+    }
+    let path = chain
+        .iter()
+        .map(|f| PathEntry {
+            id: f.id.clone(),
+            name: f.name.clone(),
+        })
+        .collect();
+    let file = chain.pop().ok_or(AppError::NotFound)?;
+    Ok(Shared { share, file, path })
+}
+
+/// 通过公开令牌访问分享里的项目（见 [`resolve_within`]）。
+/// - 不存在 / 已撤销 / 定向分享 / 项目不在分享范围内：404
 /// - 已过期：410 Gone
-pub async fn resolve_public(db: &Db, token: &str) -> AppResult<(ShareLink, FileEntry, String)> {
+pub async fn resolve_public(db: &Db, token: &str, file_id: Option<&str>) -> AppResult<Shared> {
     let share = sqlx::query_as::<_, ShareLink>(
         // 定向分享（有收件人行）不对外提供公开访问。
         "SELECT * FROM shares WHERE token = ? AND is_active = 1 \
@@ -95,22 +150,32 @@ pub async fn resolve_public(db: &Db, token: &str) -> AppResult<(ShareLink, FileE
             return Err(AppError::Gone);
         }
     }
+    resolve_within(db, share, file_id).await
+}
 
-    // 文件可能已被删除。
-    let file =
-        sqlx::query_as::<_, FileEntry>("SELECT * FROM files WHERE id = ? AND is_deleted = 0")
-            .bind(&share.file_id)
-            .fetch_optional(db)
-            .await?
-            .ok_or(AppError::NotFound)?;
-
+/// 分享者的显示名。
+pub async fn owner_name(db: &Db, owner_id: &str) -> AppResult<String> {
     let (username,): (String,) = sqlx::query_as("SELECT username FROM users WHERE id = ?")
-        .bind(&share.owner_id)
+        .bind(owner_id)
         .fetch_optional(db)
         .await?
         .ok_or(AppError::NotFound)?;
+    Ok(username)
+}
 
-    Ok((share, file, username))
+/// 共享资料夹的内容（`shared.file` 不是资料夹返回 400）。
+pub async fn folder_listing(db: &Db, shared: Shared) -> AppResult<SharedFolderResponse> {
+    let owner_id = &shared.share.owner_id;
+    let entries = file_service::list_dir(db, owner_id, Some(&shared.file.id)).await?;
+    let (file_count, total_bytes) =
+        file_service::folder_totals(db, owner_id, &shared.file.id).await?;
+    let items = entries.into_iter().map(|e| shared.view(e)).collect();
+    Ok(SharedFolderResponse {
+        items,
+        path: shared.path,
+        file_count,
+        total_bytes,
+    })
 }
 
 /// 记录一次公开访问，access_count + 1。
@@ -275,7 +340,7 @@ pub async fn list_received(db: &Db, user_id: &str) -> AppResult<Vec<ReceivedShar
     let rows = sqlx::query_as::<_, ReceivedShareRow>(
         "SELECT s.id, s.file_id, f.name, f.file_type, f.size_bytes, f.mime_type, \
                 (SELECT COUNT(*) FROM files c WHERE c.parent_id = f.id AND c.is_deleted = 0) AS child_count, \
-                s.owner_id, o.username AS owner_name, s.created_at, s.expires_at, s.can_download, r.seen_at \
+                s.owner_id, o.username AS owner_name, s.created_at, s.expires_at, r.seen_at \
          FROM share_recipients r \
          JOIN shares s ON s.id = r.share_id AND s.is_active = 1 \
          JOIN files f ON f.id = s.file_id AND f.is_deleted = 0 \
@@ -292,16 +357,14 @@ pub async fn list_received(db: &Db, user_id: &str) -> AppResult<Vec<ReceivedShar
         .collect())
 }
 
-/// 收件人访问被分享的文件（`file_id` 为 None 即被分享项目本身）：校验他确实是这条分享的收件人、分享有效，
-/// 且 `file_id` 就是被分享的项目或其未删除的后代。任何一项不满足都是 404
-/// （不区分「不存在」与「无权」，避免探测）。返回的文件按分享者名下读取，
-/// 调用方用 `share.owner_id` 定位物理文件。
+/// 收件人访问分享里的项目：校验他确实是这条分享的收件人、分享有效，再过 [`resolve_within`]。
+/// 任何一项不满足都是 404（不区分「不存在」与「无权」，避免探测）。
 pub async fn resolve_received(
     db: &Db,
     user_id: &str,
     share_id: &str,
     file_id: Option<&str>,
-) -> AppResult<(ShareLink, FileEntry)> {
+) -> AppResult<Shared> {
     let share = sqlx::query_as::<_, ShareLink>(
         "SELECT s.* FROM shares s JOIN share_recipients r ON r.share_id = s.id \
          WHERE s.id = ? AND r.user_id = ? AND s.is_active = 1",
@@ -314,29 +377,7 @@ pub async fn resolve_received(
     if is_expired(share.expires_at.as_deref()) {
         return Err(AppError::NotFound);
     }
-
-    // 省略 file_id 表示被分享的项目本身。
-    let file_id = file_id.unwrap_or(&share.file_id);
-
-    // 从目标文件沿父链向上（只看分享者名下、未删除的节点），必须经过被分享的项目。
-    let (hit,): (i64,) = sqlx::query_as(
-        "WITH RECURSIVE anc(id, parent_id) AS ( \
-             SELECT id, parent_id FROM files WHERE id = ?1 AND owner_id = ?2 AND is_deleted = 0 \
-             UNION ALL \
-             SELECT f.id, f.parent_id FROM files f JOIN anc a ON f.id = a.parent_id \
-             WHERE f.owner_id = ?2 AND f.is_deleted = 0 \
-         ) SELECT COUNT(*) FROM anc WHERE id = ?3",
-    )
-    .bind(file_id)
-    .bind(&share.owner_id)
-    .bind(&share.file_id)
-    .fetch_one(db)
-    .await?;
-    if hit == 0 {
-        return Err(AppError::NotFound);
-    }
-    let file = file_service::get_owned(db, &share.owner_id, file_id).await?;
-    Ok((share, file))
+    resolve_within(db, share, file_id).await
 }
 
 /// 收件人首次打开：把 `seen_at` 记为现在（已记过则不变）。不是收件人返回 404。

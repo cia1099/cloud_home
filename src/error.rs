@@ -14,10 +14,7 @@ pub enum AppError {
     #[error("认证失败")]
     Unauthorized,
 
-    #[error("无权访问该资源")]
-    Forbidden,
-
-    /// 403，但带上可读原因（例如标识由 Google/Apple 托管、本地不可编辑）。
+    /// 403，带可读原因（例如标识由 Google/Apple 托管、本地不可编辑）。
     #[error("{0}")]
     ForbiddenReason(String),
 
@@ -39,6 +36,10 @@ pub enum AppError {
     /// 429：同一来源请求过于频繁（目前用于找回密码的 IP 限流）。
     #[error("{0}")]
     TooManyRequests(String),
+
+    /// 429：公开链接的打包下载名额已满（见 `archive_service::MAX_PUBLIC_ARCHIVES`）。
+    #[error("正在打包的下载太多，请稍后再试")]
+    ArchiveBusy,
 
     #[error("资源不存在")]
     NotFound,
@@ -102,9 +103,9 @@ pub enum AppError {
 impl AppError {
     /// 按变体分级记录日志。
     ///
-    /// `Unauthorized`/`Forbidden` 刻意不在此记录——这里没有 `AuthUser`，
+    /// `Unauthorized`/`ForbiddenReason` 刻意不在此记录——这里没有 `AuthUser`，
     /// 记下来也是匿名、无上下文的一行；它们已在真正产生处（`auth/extractor.rs`、
-    /// `auth/jwt.rs`、`handlers/public.rs` 的 403 分支）带着真实身份记录过了，
+    /// `auth/jwt.rs`）带着真实身份记录过了，
     /// 此处再记一遍只会造成重复。
     fn log(&self) {
         match self {
@@ -127,7 +128,8 @@ impl AppError {
             | AppError::AccountRejected
             | AppError::RegistrationClosed
             | AppError::RegistrationBusy(_)
-            | AppError::TooManyRequests(_) => {
+            | AppError::TooManyRequests(_)
+            | AppError::ArchiveBusy => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrConflict));
             }
             AppError::NotFound
@@ -141,7 +143,6 @@ impl AppError {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
             }
             AppError::Unauthorized
-            | AppError::Forbidden
             | AppError::ForbiddenReason(_)
             | AppError::AdminNotLocal { .. } => {}
         }
@@ -150,14 +151,13 @@ impl AppError {
     fn parts(&self) -> (StatusCode, &'static str) {
         match self {
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED"),
-            AppError::Forbidden | AppError::ForbiddenReason(_) => {
-                (StatusCode::FORBIDDEN, "FORBIDDEN")
-            }
+            AppError::ForbiddenReason(_) => (StatusCode::FORBIDDEN, "FORBIDDEN"),
             AppError::AccountPending => (StatusCode::FORBIDDEN, "ACCOUNT_PENDING"),
             AppError::AccountRejected => (StatusCode::FORBIDDEN, "ACCOUNT_REJECTED"),
             AppError::RegistrationClosed => (StatusCode::FORBIDDEN, "REGISTRATION_CLOSED"),
             AppError::RegistrationBusy(_) => (StatusCode::TOO_MANY_REQUESTS, "REGISTRATION_BUSY"),
             AppError::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED"),
+            AppError::ArchiveBusy => (StatusCode::TOO_MANY_REQUESTS, "ARCHIVE_BUSY"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             AppError::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "BAD_REQUEST"),
@@ -210,7 +210,14 @@ impl IntoResponse for AppError {
             },
         });
 
-        (status, body).into_response()
+        let mut response = (status, body).into_response();
+        if matches!(self, AppError::ArchiveBusy) {
+            response.headers_mut().insert(
+                axum::http::header::RETRY_AFTER,
+                axum::http::HeaderValue::from_static("30"),
+            );
+        }
+        response
     }
 }
 
@@ -291,6 +298,7 @@ mod tests {
                 "UPDATE_X",
             ),
             (AppError::TooManyRequests("x".into()), 429, "RATE_LIMITED"),
+            (AppError::ArchiveBusy, 429, "ARCHIVE_BUSY"),
             (AppError::PayloadTooLarge, 413, "PAYLOAD_TOO_LARGE"),
             (
                 AppError::Coded(StatusCode::BAD_REQUEST, "INVALID_JSON", "x".into()),

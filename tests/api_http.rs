@@ -486,9 +486,10 @@ fn parse_response(raw: &[u8]) -> Resp {
         .filter_map(|l| l.split_once(':'))
         .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string()))
         .collect();
-    if headers
-        .iter()
-        .any(|(k, v)| k == "transfer-encoding" && v == "chunked")
+    if !body.is_empty()
+        && headers
+            .iter()
+            .any(|(k, v)| k == "transfer-encoding" && v == "chunked")
     {
         body = dechunk(&body);
     }
@@ -2347,7 +2348,6 @@ fn public_share_lifecycle_view_download_range_count_expiry_and_revoke() {
             .ends_with(&format!("/api/v1/public/shares/{token}"))
     );
     assert!(share["recipients"].as_array().unwrap().is_empty());
-    assert_eq!(share["can_download"], true);
 
     // 匿名可看信息（含分享者名）并下载，支持 Range，且每次下载 +1 访问数。
     let info = srv.call(None, "GET", &format!("/public/shares/{token}"), None);
@@ -2417,7 +2417,7 @@ fn public_share_lifecycle_view_download_range_count_expiry_and_revoke() {
 }
 
 #[test]
-fn share_expiry_gives_410_and_can_download_false_gives_403() {
+fn share_expiry_gives_410() {
     let (srv, alice, _bob) = two();
     let file = srv.upload(&alice, None, "doc.txt", b"doc");
 
@@ -2448,26 +2448,6 @@ fn share_expiry_gives_410_and_can_download_false_gives_403() {
         )
         .status,
         200
-    );
-
-    let view_only = srv.share(&alice, &file, json!({"can_download": false}));
-    let t = view_only["token"].as_str().unwrap();
-    let info = srv.call(None, "GET", &format!("/public/shares/{t}"), None);
-    assert_eq!(
-        (info.status, info.data()["can_download"].as_bool()),
-        (200, Some(false))
-    );
-    let dl = srv.call(None, "GET", &format!("/public/shares/{t}/download"), None);
-    assert_eq!((dl.status, dl.code()), (403, "FORBIDDEN"));
-    assert!(!String::from_utf8_lossy(&dl.raw).contains("doc"));
-    assert_eq!(
-        srv.get(&alice, "/shares")
-            .items()
-            .iter()
-            .map(|i| i["access_count"].as_i64().unwrap())
-            .sum::<i64>(),
-        1,
-        "被拒绝的下载不计数"
     );
 
     assert_eq!(
@@ -4379,22 +4359,21 @@ fn shared_with_me_and_public_pages_get_posters_and_subtitles_only_for_the_shared
             404
         );
     }
-    // 令牌不存在、禁止下载的分享：不给任何预览内容。
+    // 被分享项目本身的 id 走 `files/{file_id}` 路径同样有效；旁边的文件（即使是它的字幕）不行。
+    for tail in ["media", "poster", "subtitles", &format!("subtitles/{srt}")] {
+        let path = format!("{pub_base}/files/{video}/{tail}");
+        assert_eq!(srv.call(None, "GET", &path, None).status, 200, "{path}");
+    }
+    for id in [&srt, &other, &dir] {
+        let path = format!("{pub_base}/files/{id}/download");
+        assert_eq!(srv.call(None, "GET", &path, None).status, 404, "{path}");
+    }
+    // 令牌不存在：不给任何预览内容。
     assert_eq!(
         srv.call(None, "GET", "/public/shares/nope/poster", None)
             .status,
         404
     );
-    let locked = srv.share(&alice, &video, json!({"can_download": false}));
-    let lt = locked["token"].as_str().unwrap();
-    for tail in ["media", "poster", "subtitles", &format!("subtitles/{srt}")] {
-        assert_eq!(
-            srv.call(None, "GET", &format!("/public/shares/{lt}/{tail}"), None)
-                .status,
-            403,
-            "{tail}"
-        );
-    }
     // 撤销后一并失效。
     let id = share["id"].as_str().unwrap();
     assert_eq!(
@@ -6679,4 +6658,483 @@ fn system_address_refuses_pending_members() {
     assert_ne!(login.status, 200);
     assert!(login.data().get("token").is_none());
     assert_eq!(srv.call(None, "GET", "/system/address", None).status, 401);
+}
+
+// =====================================================================
+// 共享资料夹：浏览、预览、全部下载（R-123）
+// =====================================================================
+
+/// 分享者的目录：`Home/旅行/{Day1/a.txt, b.txt, clip.mp4, clip.en.srt, old.txt（回收站）}`，
+/// 旁边是 `Home/sibling.txt`、根目录的 `secret.srt` 与另一账户的文件；`旅行` 既有公开链接，也定向分享给 bob。
+struct Shared {
+    srv: Server,
+    alice: Acct,
+    bob: Acct,
+    home: String,
+    trip: String,
+    day1: String,
+    a: String,
+    clip: String,
+    srt: String,
+    /// 分享范围之外的 id：父资料夹、同级文件、别处的文件、别的账户的文件、回收站里的文件、不存在的。
+    outside: Vec<String>,
+    public: Value,
+    direct: Value,
+}
+
+const CLIP: &[u8] = b"0123456789";
+
+impl Shared {
+    fn new(srv: Server, extra: Value) -> Self {
+        let alice = srv.signup("alice");
+        let bob = srv.signup("bob");
+        let home = srv.folder(&alice, None, "Home");
+        let trip = srv.folder(&alice, Some(&home), "旅行");
+        let day1 = srv.folder(&alice, Some(&trip), "Day1");
+        let a = srv.upload(&alice, Some(&day1), "a.txt", b"alpha");
+        srv.upload(&alice, Some(&trip), "b.txt", b"bravo");
+        let clip = srv.upload(&alice, Some(&trip), "clip.mp4", CLIP);
+        let srt = srv.upload(
+            &alice,
+            Some(&trip),
+            "clip.en.srt",
+            b"1\n00:00:01,000 --> 00:00:02,000\nHi\n",
+        );
+        let old = srv.upload(&alice, Some(&trip), "old.txt", b"trashed");
+        srv.delete_file(&alice, &old);
+        let r = srv.call(
+            Some(&alice),
+            "PUT",
+            &format!("/folders/{day1}/color"),
+            Some(&json!({"color": "red"})),
+        );
+        assert_eq!(r.status, 200, "{}", r.body);
+        let outside = vec![
+            home.clone(),
+            srv.upload(&alice, Some(&home), "sibling.txt", b"sibling"),
+            srv.upload(&alice, None, "secret.srt", b"secret"),
+            srv.upload(&bob, None, "bobs.txt", b"bobs"),
+            old,
+            "no-such-id".to_string(),
+        ];
+        let public = srv.share(&alice, &trip, extra.clone());
+        let mut direct_body = extra;
+        direct_body["recipient_ids"] = json!([bob.id]);
+        let direct = srv.share(&alice, &trip, direct_body);
+        Self {
+            srv,
+            alice,
+            bob,
+            home,
+            trip,
+            day1,
+            a,
+            clip,
+            srt,
+            outside,
+            public,
+            direct,
+        }
+    }
+
+    fn token(&self) -> &str {
+        self.public["token"].as_str().unwrap()
+    }
+
+    fn public_base(&self) -> String {
+        format!("/public/shares/{}", self.token())
+    }
+
+    fn direct_base(&self) -> String {
+        format!("/shares/received/{}", self.direct["id"].as_str().unwrap())
+    }
+
+    /// 两类访问者：(身份, 分享的路径前缀)。
+    fn audiences(&self) -> [(Option<&Acct>, String); 2] {
+        [
+            (None, self.public_base()),
+            (Some(&self.bob), self.direct_base()),
+        ]
+    }
+
+    /// 某个访问者对 `id` 可用的全部按文件端点。
+    fn file_endpoints(&self, who: Option<&Acct>, id: &str) -> Vec<(&'static str, String)> {
+        let mut tails = vec![
+            ("GET", "download".to_string()),
+            ("HEAD", "download".to_string()),
+            ("GET", "media".to_string()),
+            ("GET", "poster".to_string()),
+            ("GET", "transcode".to_string()),
+            ("POST", "transcode".to_string()),
+            ("GET", "transcode/stream".to_string()),
+            ("GET", "subtitles".to_string()),
+            ("GET", format!("subtitles/{}", self.srt)),
+        ];
+        if who.is_some() {
+            tails.push(("GET", "raw".to_string()));
+            tails.push(("GET", "thumbnail".to_string()));
+        }
+        let mut all: Vec<(&'static str, String)> = tails
+            .into_iter()
+            .map(|(m, t)| (m, format!("/files/{id}/{t}")))
+            .collect();
+        if who.is_some() {
+            all.push(("GET", format!("/files/{id}")));
+        }
+        all
+    }
+
+    fn physical(&self, id: &str) -> PathBuf {
+        self.srv
+            .disk_files()
+            .into_iter()
+            .find(|p| p.file_name().is_some_and(|n| n == id))
+            .unwrap()
+    }
+}
+
+fn zip_names(raw: &[u8]) -> Vec<String> {
+    let mut names: Vec<String> = read_zip(raw).into_iter().map(|(n, _)| n).collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn shared_folder_can_be_browsed_previewed_and_downloaded_by_link_and_by_recipient() {
+    let (script, _calls) = fake_ffmpeg();
+    let s = Shared::new(
+        Server::start_with(&[("FFMPEG_PATH", script.to_str().unwrap())]),
+        json!({}),
+    );
+    let srv = &s.srv;
+
+    let info = srv.call(None, "GET", &s.public_base(), None);
+    assert_eq!(info.data()["file_id"], s.trip.as_str());
+    assert!(info.data().get("parent_id").is_none());
+
+    for (who, base) in s.audiences() {
+        let get = |tail: &str| srv.call(who, "GET", &format!("{base}{tail}"), None);
+
+        let root = get("/files");
+        assert_eq!(root.status, 200, "{}", root.body);
+        assert_eq!(root.names(), ["Day1", "b.txt", "clip.en.srt", "clip.mp4"]);
+        assert_eq!(root.data()["path"], json!([{"id": s.trip, "name": "旅行"}]));
+        let sizes: i64 = root
+            .items()
+            .iter()
+            .map(|i| i["size_bytes"].as_i64().unwrap())
+            .sum();
+        assert_eq!(root.data()["file_count"], 4);
+        assert_eq!(root.data()["total_bytes"], sizes + 5);
+        assert!(root.items().iter().all(|i| i["color"].is_null()));
+        assert!(!root.body.to_string().contains(&s.home));
+
+        let sub = get(&format!("/files?parent_id={}", s.day1));
+        assert_eq!(sub.names(), ["a.txt"]);
+        assert_eq!(
+            sub.data()["path"],
+            json!([{"id": s.trip, "name": "旅行"}, {"id": s.day1, "name": "Day1"}])
+        );
+        assert_eq!(
+            (&sub.data()["file_count"], &sub.data()["total_bytes"]),
+            (&json!(1), &json!(5))
+        );
+        assert_eq!(get(&format!("/files?parent_id={}", s.a)).status, 400);
+
+        // 里面的文件：下载与 Range、媒体信息、封面、字幕、转码状态。
+        let clip = format!("/files/{}", s.clip);
+        let dl = get(&format!("{clip}/download"));
+        assert_eq!((dl.status, dl.raw.as_slice()), (200, CLIP));
+        let tail = if who.is_some() { "raw" } else { "download" };
+        let part = srv.call_h(
+            who,
+            "GET",
+            &format!("{base}{clip}/{tail}"),
+            None,
+            &[("Range", "bytes=2-4")],
+        );
+        assert_eq!((part.status, part.raw.as_slice()), (206, b"234".as_slice()));
+        assert_eq!(get(&format!("{clip}/media")).data()["has_poster"], true);
+        assert_eq!(get(&format!("{clip}/poster")).status, 200);
+        assert_eq!(
+            get(&format!("{clip}/subtitles")).items()[0]["id"],
+            s.srt.as_str()
+        );
+        assert_eq!(get(&format!("{clip}/subtitles/{}", s.srt)).status, 200);
+        assert_eq!(get(&format!("{clip}/transcode")).status, 200);
+        let start = srv.call(who, "POST", &format!("{base}{clip}/transcode"), None);
+        assert_eq!(
+            (start.status, start.code()),
+            (409, "TRANSCODE_DISABLED"),
+            "{base}"
+        );
+        assert_eq!(
+            get(&format!("{clip}/transcode/stream")).code(),
+            "TRANSCODE_NOT_READY"
+        );
+
+        // 全部下载：资料夹打包成 zip，中文名按 RFC 5987 编码，不含回收站里的文件。
+        let whole = get(&format!("/files/{}/download", s.trip));
+        assert_eq!(whole.status, 200);
+        assert_eq!(whole.header("content-type"), Some("application/zip"));
+        assert_eq!(
+            whole.header("content-disposition"),
+            Some("attachment; filename*=UTF-8''%E6%97%85%E8%A1%8C.zip")
+        );
+        assert_eq!(
+            zip_names(&whole.raw),
+            [
+                "旅行/Day1/a.txt",
+                "旅行/b.txt",
+                "旅行/clip.en.srt",
+                "旅行/clip.mp4"
+            ]
+        );
+        let contents = read_zip(&whole.raw);
+        assert!(
+            contents.contains(&("旅行/Day1/a.txt".to_string(), b"alpha".to_vec())),
+            "{base}"
+        );
+        // 不需要 zip64 时不写 zip64 结构（macOS 的解压引擎读不了流式的 zip64 条目）。
+        assert!(!whole.raw.windows(4).any(|w| w == b"PK\x06\x06"));
+        let nested = get(&format!("/files/{}/download", s.day1));
+        assert_eq!(zip_names(&nested.raw), ["Day1/a.txt"]);
+
+        // HEAD：同样的检查与响应头，没有响应体。
+        let head = srv.call(
+            who,
+            "HEAD",
+            &format!("{base}/files/{}/download", s.trip),
+            None,
+        );
+        assert_eq!((head.status, head.raw.len()), (200, 0));
+        assert_eq!(head.header("content-type"), Some("application/zip"));
+        assert_eq!(head.header("content-length"), None);
+        assert!(head.header("content-disposition").is_some());
+        let head = srv.call(who, "HEAD", &format!("{base}{clip}/download"), None);
+        assert_eq!(
+            (head.status, head.header("content-length")),
+            (200, Some("10"))
+        );
+    }
+
+    // 元数据：被分享项目本身不带所有者那边的父资料夹 id。
+    let meta = srv.get(&s.bob, &format!("{}/files/{}", s.direct_base(), s.trip));
+    assert!(meta.data()["parent_id"].is_null(), "{}", meta.body);
+    let meta = srv.get(&s.bob, &format!("{}/files/{}", s.direct_base(), s.day1));
+    assert_eq!(meta.data()["parent_id"], s.trip.as_str());
+
+    // 公开链接本身的下载也是整个资料夹；下载计访问数，HEAD 不计。
+    let count = || {
+        srv.get(&s.alice, "/shares")
+            .items()
+            .iter()
+            .find(|i| i["id"] == s.public["id"])
+            .unwrap()["access_count"]
+            .as_i64()
+            .unwrap()
+    };
+    let before = count();
+    let download = format!("{}/download", s.public_base());
+    assert_eq!(srv.call(None, "HEAD", &download, None).status, 200);
+    assert_eq!(count(), before);
+    let whole = srv.call(None, "GET", &download, None);
+    assert_eq!(zip_names(&whole.raw).len(), 4);
+    assert_eq!(count(), before + 1);
+
+    // 之后加进来的文件自动出现。
+    srv.upload(&s.alice, Some(&s.day1), "later.txt", b"later");
+    for (who, base) in s.audiences() {
+        let root = srv.call(who, "GET", &format!("{base}/files"), None);
+        assert_eq!(root.data()["file_count"], 5);
+        let whole = srv.call(
+            who,
+            "GET",
+            &format!("{base}/files/{}/download", s.trip),
+            None,
+        );
+        assert!(zip_names(&whole.raw).contains(&"旅行/Day1/later.txt".to_string()));
+    }
+
+    // 没有文件的资料夹不能打包。
+    let empty = srv.folder(&s.alice, Some(&s.trip), "Empty");
+    for (who, base) in s.audiences() {
+        for method in ["GET", "HEAD"] {
+            let path = format!("{base}/files/{empty}/download");
+            assert_eq!(
+                srv.call(who, method, &path, None).status,
+                400,
+                "{method} {path}"
+            );
+        }
+    }
+    std::fs::remove_dir_all(script.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn shared_folder_never_reaches_outside_and_dies_with_the_share() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    let other_srt = srv.upload(&s.alice, Some(&s.day1), "other.srt", b"1\n");
+
+    for (who, base) in s.audiences() {
+        for id in &s.outside {
+            for (method, tail) in s.file_endpoints(who, id) {
+                let path = format!("{base}{tail}");
+                assert_eq!(
+                    srv.call(who, method, &path, None).status,
+                    404,
+                    "{method} {path}"
+                );
+            }
+            let path = format!("{base}/files?parent_id={id}");
+            assert_eq!(srv.call(who, "GET", &path, None).status, 404, "{path}");
+        }
+        // 字幕只能是这个视频自己的：别处的 srt 拼不进来。
+        for sid in s.outside.iter().chain([&other_srt, &s.a]) {
+            let path = format!("{base}/files/{}/subtitles/{sid}", s.clip);
+            assert_eq!(srv.call(who, "GET", &path, None).status, 404, "{path}");
+        }
+    }
+    // 非收件人什么都拿不到。
+    let eve = srv.signup("eve");
+    for (method, tail) in s.file_endpoints(Some(&eve), &s.clip) {
+        let path = format!("{}{tail}", s.direct_base());
+        assert_eq!(
+            srv.call(Some(&eve), method, &path, None).status,
+            404,
+            "{path}"
+        );
+    }
+
+    // 停止分享：每个端点立即 404。
+    for share in [&s.public, &s.direct] {
+        let path = format!("/shares/{}", share["id"].as_str().unwrap());
+        assert_eq!(srv.call(Some(&s.alice), "DELETE", &path, None).status, 200);
+    }
+    assert_refused(&s, 404);
+
+    // 过期：公开链接 410，收件人 404。
+    let expired = Shared::new(
+        Server::start(),
+        json!({"expires_at": "2000-01-01T00:00:00Z"}),
+    );
+    assert_refused(&expired, 410);
+}
+
+/// 分享失效后，两类访问者的每个端点都拒绝；`public_status` 是公开链接应回的状态码。
+fn assert_refused(s: &Shared, public_status: u16) {
+    for (who, base) in s.audiences() {
+        let expected = if who.is_some() { 404 } else { public_status };
+        let mut all = s.file_endpoints(who, &s.clip);
+        all.extend(s.file_endpoints(who, &s.trip));
+        all.push(("GET", "/files".to_string()));
+        all.push(("GET", format!("/files?parent_id={}", s.day1)));
+        if who.is_none() {
+            // 指向被分享项目本身的旧路径。
+            for tail in [
+                "",
+                "/download",
+                "/media",
+                "/poster",
+                "/transcode",
+                "/transcode/stream",
+                "/subtitles",
+            ] {
+                all.push(("GET", tail.to_string()));
+            }
+        }
+        for (method, tail) in all {
+            let path = format!("{base}{tail}");
+            assert_eq!(
+                s.srv.call(who, method, &path, None).status,
+                expected,
+                "{method} {path}"
+            );
+        }
+    }
+}
+
+/// 发出一个匿名 GET，只读到响应头的开头就停住，连接留着。
+fn stalled_get(srv: &Server, path: &str) -> TcpStream {
+    let mut s = srv.connect();
+    let req = format!("GET /api/v1{path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    s.write_all(req.as_bytes()).unwrap();
+    let mut status = [0u8; 12];
+    s.read_exact(&mut status).unwrap();
+    assert_eq!(&status, b"HTTP/1.1 200");
+    s
+}
+
+#[test]
+fn public_archives_are_limited_and_the_slot_returns_on_disconnect() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    // 磁盘上放大成稀疏文件（`.mp4` 在 zip 里不压缩），让打包停在客户端不读的地方。
+    std::fs::File::options()
+        .write(true)
+        .open(s.physical(&s.clip))
+        .unwrap()
+        .set_len(64 * 1024 * 1024)
+        .unwrap();
+    let path = format!("{}/download", s.public_base());
+
+    let held = [stalled_get(srv, &path), stalled_get(srv, &path)];
+    let busy = srv.call(None, "GET", &path, None);
+    assert_eq!((busy.status, busy.code()), (429, "ARCHIVE_BUSY"));
+    assert_eq!(busy.header("retry-after"), Some("30"));
+    assert_eq!(srv.call(None, "HEAD", &path, None).status, 429);
+    // 名额只管公开的打包：单个文件与收件人下载照常。
+    let single = format!("{}/files/{}/download", s.public_base(), s.a);
+    assert_eq!(srv.call(None, "GET", &single, None).status, 200);
+    let recipient = format!("{}/files/{}/download", s.direct_base(), s.day1);
+    assert_eq!(srv.get(&s.bob, &recipient).status, 200);
+
+    drop(held);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while srv.call(None, "HEAD", &path, None).status != 200 {
+        assert!(Instant::now() < deadline, "断开后名额没有归还");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    // 完成的下载也归还名额：连续多次都成功。
+    let small = format!("{}/files/{}/download", s.public_base(), s.day1);
+    for _ in 0..4 {
+        assert_eq!(srv.call(None, "GET", &small, None).status, 200);
+    }
+}
+
+#[test]
+fn archive_that_fails_midway_does_not_look_complete() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    std::fs::remove_file(s.physical(&s.a)).unwrap();
+    let read_all = |request: String, body: &str| {
+        let mut c = srv.connect();
+        c.write_all(request.as_bytes()).unwrap();
+        c.write_all(body.as_bytes()).unwrap();
+        let mut raw = Vec::new();
+        // 服务端直接断开连接也算不完整。
+        let _ = c.read_to_end(&mut raw);
+        raw
+    };
+    let public = read_all(
+        format!(
+            "GET /api/v1{}/download HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+            s.public_base()
+        ),
+        "",
+    );
+    let body = json!({"ids": [s.trip]}).to_string();
+    let own = read_all(
+        format!(
+            "POST /api/v1/files/download HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+            s.alice.token,
+            body.len()
+        ),
+        &body,
+    );
+    for raw in [public, own] {
+        // 分块传输的结束标记缺失，浏览器据此报下载失败。
+        assert!(!raw.ends_with(b"0\r\n\r\n"), "{}", raw.len());
+    }
 }

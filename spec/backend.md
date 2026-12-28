@@ -285,7 +285,6 @@ CREATE TABLE shares (
     file_id      TEXT NOT NULL,
     owner_id     TEXT NOT NULL,
     token        TEXT NOT NULL UNIQUE,
-    can_download INTEGER NOT NULL DEFAULT 1,
     expires_at   TEXT,
     access_count INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT NOT NULL,
@@ -297,6 +296,9 @@ CREATE TABLE shares (
 CREATE INDEX idx_shares_token ON shares(token);
 CREATE INDEX idx_shares_owner ON shares(owner_id);
 ```
+
+迁移 `..029`（R-123）先把原先「禁止下载」的分享停止（`is_active = 0`），
+再删掉那一列：有效的分享一律可下载，结束访问的办法是撤销分享。上面的建表语句已按删列后的样子写。
 
 ---
 
@@ -871,8 +873,8 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
 `GET /shares/received/:id/files/:file_id/subtitles` 与 `…/subtitles/:sid`，公开分享页用
 `GET /public/shares/:token/subtitles` 与 `…/subtitles/:sid`；响应与上面完全相同。字幕仍按「分享者名下、同资料夹、
 同主名」选出，`sid` 必须在列表里，所以分享一个视频不会泄露同资料夹别的文件（别的视频的字幕、不相干的文件都是 404）；
-唯一多出来的是该视频自己的同主名 `.srt` / `.vtt`。公开链接遵守 `can_download=false`：返回 403，不提供任何预览内容。
-被分享的是资料夹时（只有收件人能分享资料夹）用 `file_id` 指向其中的视频。
+唯一多出来的是该视频自己的同主名 `.srt` / `.vtt`。
+被分享的是资料夹时，用 `…/files/:file_id/subtitles` 指向其中的视频（公开链接与收件人都一样）。
 
 ### 媒体封面与标签（R-076）
 
@@ -908,7 +910,7 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
 （读不出来的字段为 null）；`GET /files/:id/poster` 返回 JPEG（最长边 640 px，只缩小不放大），`has_poster` 为 false
 时 404。不是音频 / 视频（按 MIME）返回 400，文件不存在或不是本人的 404。收件人用
 `/shares/received/:id/files/:file_id/media|poster`（按分享者名下读取并缓存），公开分享页用
-`/public/shares/:token/media|poster`（`can_download=false` 返回 403，过期 410）。
+`/public/shares/:token/media|poster`（过期 410）。
 
 - **视频**：`ffmpeg -i` 读时长与画面尺寸，再在 10% 处（最多第 10 秒）抽一帧缩成 JPEG。ffmpeg 起不来或没有
   ffmpeg 时返回「没有封面」并**不缓存**（装上 ffmpeg 后自然补上）；ffmpeg 能跑却读不出来（损坏、超时）则缓存「没有」。
@@ -955,7 +957,7 @@ WGS-84 相同。前端的规则：高德、谷歌道路图用 `gcj02_* ?? WGS-84
   `message` 说明是什么编码，并提示所有者可以在设置里安装完整版）、`TRANSCODE_BUSY`（运行中加排队已满）。不是视频 400，没有画面 400。
 - `GET /files/:id/transcode/stream`：`video/mp4`，200 或 206；还没好 409 `TRANSCODE_NOT_READY`。
 - 收件人：`/shares/received/:id/files/:file_id/transcode`（GET、POST）与 `…/transcode/stream`；公开分享页：
-  `/public/shares/:token/transcode`（GET、POST）与 `…/transcode/stream`（`can_download=false` 返回 403，过期 410）。
+  `/public/shares/:token/transcode`（GET、POST）与 `…/transcode/stream`（过期 410）。
   转出的结果缓存在**文件所有者**名下。
 - **按文件定计划**：`ffmpeg -i` 读出第一条视频流与音频流的编码。H.264 8 位（`yuv420p`）的视频、AAC 音频**直接复制**，
   所以 MKV 里装 H.264/AAC 的常见情形只是秒级的换封装；其余才重编码（视频 libx264 `-preset veryfast -crf 23`，没有 libx264
@@ -1034,13 +1036,13 @@ LIMIT ? OFFSET ?
 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
-| POST   | /shares          | JWT | 创建分享（body: `{ "file_id", "can_download", "expires_at", "recipient_ids" }`）。`recipient_ids` 省略或为空 = 公开链接；非空 = 站内定向分享（见下） |
+| POST   | /shares          | JWT | 创建分享（body: `{ "file_id", "expires_at", "recipient_ids" }`）。`recipient_ids` 省略或为空 = 公开链接；非空 = 站内定向分享（见下） |
 | GET    | /shares          | JWT | 列出自己创建的所有分享；每条带 `recipients: [{id, display_name}]`，定向分享的 `token`/`url` 为 null |
 | PATCH  | /shares/:id      | JWT | 整组替换定向分享的收件人（body: `{ "recipient_ids": [...] }`，不能为空，也不能用于公开链接）；新增者收 SSE `share.received`，移除者收 `share.revoked` |
 | DELETE | /shares/:id      | JWT | 撤销分享（设 is_active=0）；收件人收 SSE `share.revoked`，其列表立即不再包含它 |
-| GET    | /shares/received | JWT | 分享给我的项目，最新在前；已撤销、已过期、文件已入回收站的不返回。每项：`id`, `file_id`, `name`, `file_type`, `mime_type`, `size_bytes`, `color`（恒为 null：分享不外露所有者的资料夹颜色）, `child_count`（仅资料夹）, `owner {id, display_name}`, `created_at`, `expires_at`, `can_download`, `seen_at`（null = 未读） |
+| GET    | /shares/received | JWT | 分享给我的项目，最新在前；已撤销、已过期、文件已入回收站的不返回。每项：`id`, `file_id`, `name`, `file_type`, `mime_type`, `size_bytes`, `color`（恒为 null：分享不外露所有者的资料夹颜色）, `child_count`（仅资料夹）, `owner {id, display_name}`, `created_at`, `expires_at`, `seen_at`（null = 未读） |
 | POST   | /shares/:id/seen | JWT | 收件人标记已读，`seen_at` 只记第一次；非收件人 404 |
-| GET    | /shares/received/:id/files?parent_id= | JWT | 列出被分享资料夹（省略 `parent_id`）或其子资料夹的内容，只读；子项 `color` 恒为 null |
+| GET    | /shares/received/:id/files?parent_id= | JWT | 浏览被分享的资料夹（省略 `parent_id`）或其子资料夹，只读；响应见「共享资料夹」 |
 | GET    | /shares/received/:id/files/:file_id            | JWT | 被分享项目或其后代的元数据 |
 | GET    | /shares/received/:id/files/:file_id/raw        | JWT | 内联预览/播放，支持 Range |
 | GET    | /shares/received/:id/files/:file_id/thumbnail  | JWT | 图片缩略图 |
@@ -1048,12 +1050,12 @@ LIMIT ? OFFSET ?
 | GET    | /shares/received/:id/files/:file_id/poster     | JWT | 封面 JPEG |
 | GET    | /shares/received/:id/files/:file_id/subtitles  | JWT | 视频旁边的字幕列表（见「字幕」） |
 | GET    | /shares/received/:id/files/:file_id/subtitles/:sid | JWT | 以 WebVTT 返回其中一条字幕 |
-| GET    | /shares/received/:id/files/:file_id/download   | JWT | 强制另存，支持 Range；分享 `can_download=false` 时 403 |
+| GET    | /shares/received/:id/files/:file_id/download   | JWT | 强制另存，支持 Range；资料夹打包成 ZIP（见「共享资料夹」） |
 | GET    | /users/directory | JWT | 人员目录：除自己外已批准、启用账户的 `id` + `display_name`，不含邮箱/手机/管理员标记 |
 
 **站内定向分享（R-071）：** 表 `share_recipients(share_id, user_id, created_at, seen_at)`（主键 `(share_id, user_id)`，随分享或用户删除级联），迁移 `20240101000010_add_share_recipients.sql`。有收件人行的分享只能由这些账户凭登录会话访问：`/public/shares/:token` 对它一律 404（`resolve_public` 排除有收件人的分享；数据库里仍有随机 token，但从不返回）。创建时每个 `recipient_ids` 必须是已批准、启用、未删除且不是分享者本人的账户，任一不合格整体 `400`（不透露是哪一个）。
 
-收件人访问是只读的，且由 `share_service::resolve_received` 统一把关：调用者必须是该分享的收件人、分享 `is_active`、未过期，且请求的 `file_id` 是被分享项目本身或其未删除的后代（沿分享者名下的父链向上必须经过被分享项目）。任何一项不满足一律 `404`（不区分「不存在」与「无权」）。`can_download=false` 时预览/缩略图仍可，`download` 返回 403。物理文件按分享者的目录读取。
+收件人访问是只读的，且由 `share_service::resolve_received` 统一把关：调用者必须是该分享的收件人、分享 `is_active`、未过期，且请求的 `file_id` 是被分享项目本身或其未删除的后代（沿分享者名下的父链向上必须经过被分享项目）。任何一项不满足一律 `404`（不区分「不存在」与「无权」）。物理文件按分享者的目录读取。
 
 SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件，载荷 `{ "share_id": "..." }`，只发给对应收件人的连接。未读红点由 `GET /shares/received` 的 `seen_at` 得出。
 
@@ -1061,14 +1063,52 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
-| GET | /public/shares/:token           | 无 | 查看分享文件信息（含 `shared_by` 用户名；`color` 恒为 null，不外露所有者的资料夹颜色） |
-| GET | /public/shares/:token/download  | 无 | 流式下载分享文件，每次访问 +1 access_count |
-| GET | /public/shares/:token/media     | 无 | 音频 / 视频的时长、标签、是否有封面（`can_download=false` → 403） |
+| GET | /public/shares/:token           | 无 | 查看分享文件信息（含 `file_id`、`shared_by` 用户名；`color` 恒为 null，不外露所有者的资料夹颜色） |
+| GET | /public/shares/:token/download  | 无 | 流式下载分享文件（资料夹打包成 ZIP），每次下载 +1 access_count（`HEAD` 不计） |
+| GET | /public/shares/:token/media     | 无 | 音频 / 视频的时长、标签、是否有封面 |
 | GET | /public/shares/:token/poster    | 无 | 封面 JPEG，没有封面 404 |
 | GET | /public/shares/:token/subtitles | 无 | 被分享视频的同主名字幕列表 |
 | GET | /public/shares/:token/subtitles/:sid | 无 | 以 WebVTT 返回其中一条字幕 |
 
-错误码：`404 NOT_FOUND`、`410 Gone`（已过期）、`403 FORBIDDEN`（can_download=false）
+| GET | /public/shares/:token/files?parent_id= | 无 | 浏览被分享的资料夹（见「共享资料夹」） |
+| GET / HEAD | /public/shares/:token/files/:file_id/download | 无 | 分享范围内的文件（支持 Range）或资料夹（ZIP） |
+| GET | /public/shares/:token/files/:file_id/media、poster、subtitles、subtitles/:sid、transcode/stream | 无 | 同上面对应的端点，对象是分享范围内的 `file_id` |
+| GET / POST | /public/shares/:token/files/:file_id/transcode | 无 | 转码状态 / 开始转码 |
+
+`file_id` 等于被分享项目本身时也有效。错误码：`404 NOT_FOUND`（令牌无效、已停止，或目标不在分享范围内）、
+`410 GONE`（已过期）、`429 ARCHIVE_BUSY`（打包下载名额已满）。
+
+### 共享资料夹（R-123）
+
+公开链接与收件人看到同一套只读视图，内容实时：分享之后加进资料夹的文件自动出现。
+
+`GET …/files?parent_id=`（`/public/shares/:token/files` 或 `/shares/received/:id/files`）返回：
+
+```json
+{ "data": {
+  "items": [ /* FileResponse，color 恒为 null */ ],
+  "path": [ { "id": "被分享的资料夹", "name": "Trip" }, { "id": "…", "name": "Day1" } ],
+  "file_count": 12, "total_bytes": 345678 } }
+```
+
+`path` 从被分享的资料夹到当前资料夹；`file_count` / `total_bytes` 是当前资料夹下（递归、不含回收站）全部文件。
+`parent_id` 省略即被分享的资料夹本身；不是资料夹 → 400。
+
+**边界**（`share_service` 里一处实现）：只有被分享项目及其未删除的后代可达，沿分享者名下的父链向上核对；
+父资料夹、同级项目、别的账户、回收站里的项目、不存在的 id 一律 404。被分享项目本身的 `parent_id` 恒为 null
+（`GET /shares/received/:id/files/:file_id` 也一样），不外露所有者的目录结构。
+
+**全部下载**：对资料夹调用 `download`（`/public/shares/:token/download`、`…/files/:file_id/download`、
+`/shares/received/:id/files/:file_id/download`）返回流式 ZIP，`filename*=UTF-8''<资料夹名>.zip`，不含回收站里的项目，
+不支持 Range；资料夹里没有文件 → 400。`HEAD` 做同样的检查（分享有效、在范围内、非空、名额）并回响应头，
+不打包、不占名额，前端用它预检。
+
+- **名额**：公开链接的打包全机同时最多 2 个（遍历资料夹之前占用），超出 → `429 ARCHIVE_BUSY` + `Retry-After: 30`。
+  完成、失败、客户端断开时归还；客户端 60 秒不读（一个字节都写不出去）则中止。收件人已登录，不限。
+- **中途失败**（磁盘上缺文件、I/O 错误、超时中止）：响应体以错误结束（分块传输没有结束标记），浏览器报下载失败。
+  `POST /files/download` 走同一实现。
+- **ZIP 格式**：总量放得进经典 ZIP（4 GiB、65535 项以内）时不压缩（`Stored`）、不用 zip64，系统自带解压工具都能打开；
+  超过时用 zip64 + Deflate（`unzip`、`bsdtar` 可解，macOS `ditto` 读不了，见 `archive_service`）。
 
 ---
 
@@ -1376,7 +1416,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `trash.restore` | `handlers/trash.rs` | `file_id`, `file_name`, `file_path` |
 | `trash.delete`（永久删除） | 同上 | `trash_id`, `freed_bytes` |
 | `trash.empty` | 同上 | `count`, `freed_bytes` |
-| `share.create` | `handlers/shares.rs` | `share_id`, `file_id`, `share_token_prefix`（定向分享为空）, `recipient_count`, `expires_at`, `can_download` |
+| `share.create` | `handlers/shares.rs` | `share_id`, `file_id`, `share_token_prefix`（定向分享为空）, `recipient_count`, `expires_at` |
 | `share.update` | 同上 | `share_id`, `added_count`, `removed_count` |
 | `share.revoke` | 同上 | `share_id`, `recipient_count` |
 | `album.create` / `album.update` / `album.delete` / `album.add` / `album.remove` / `album.reorder` / `album.cover` | `handlers/albums.rs` | `album_id`（`create` 另有 `kind`；`add`/`remove` 另有 `count`） |

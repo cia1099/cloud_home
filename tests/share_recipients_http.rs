@@ -292,7 +292,6 @@ fn recipient_can_view_stream_and_download_but_a_stranger_gets_404_everywhere() {
     assert_eq!(items.len(), 1);
     assert_eq!(items[0]["name"], "note.txt");
     assert_eq!(items[0]["owner"]["display_name"], "owner");
-    assert_eq!(items[0]["can_download"], true);
     assert!(items[0]["seen_at"].is_null());
     assert!(items[0]["child_count"].is_null());
     assert_eq!(
@@ -512,17 +511,6 @@ fn folder_share_is_limited_to_its_subtree() {
         .status,
         400
     );
-    // 文件夹本身不能当文件下载。
-    assert_eq!(
-        srv.call(
-            Some(&ming),
-            "GET",
-            &path_of(&sid, &album, "/download"),
-            None
-        )
-        .status,
-        400
-    );
     // 别人的 id 拼进别人的分享：eve 什么都碰不到。
     assert_eq!(
         srv.call(Some(&eve), "GET", &path_of(&sid, &deep, ""), None)
@@ -546,31 +534,6 @@ fn folder_share_is_limited_to_its_subtree() {
         srv.call(Some(&ming), "GET", &path_of(&sid, &deep, ""), None)
             .status,
         404
-    );
-}
-
-#[test]
-fn can_download_false_still_allows_preview_but_not_download() {
-    let (srv, owner, ming, ..) = family();
-    let file = srv.upload(&owner, None, "v.txt", b"view only");
-    let sid = srv.share(
-        &owner,
-        &file,
-        json!({"recipient_ids": [ming.id], "can_download": false}),
-    )["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    assert_eq!(srv.received(&ming)[0]["can_download"], false);
-    assert_eq!(
-        srv.call(Some(&ming), "GET", &path_of(&sid, &file, "/raw"), None)
-            .status,
-        200
-    );
-    assert_eq!(
-        srv.call(Some(&ming), "GET", &path_of(&sid, &file, "/download"), None)
-            .status,
-        403
     );
 }
 

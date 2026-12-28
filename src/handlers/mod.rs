@@ -207,13 +207,24 @@ pub fn build_router(state: AppState) -> Router {
         .routes(routes!(users::directory))
         // 公开访问（无 auth）
         .routes(routes!(public::info))
+        .routes(routes!(public::children))
         .routes(routes!(public::download))
         .routes(routes!(public::media_info))
         .routes(routes!(public::media_poster))
         .routes(routes!(public::transcode_status, public::transcode_start))
         .routes(routes!(public::transcode_stream))
         .routes(routes!(public::subtitle_list))
-        .routes(routes!(public::subtitle));
+        .routes(routes!(public::subtitle))
+        .routes(routes!(public::file_download))
+        .routes(routes!(public::file_media_info))
+        .routes(routes!(public::file_media_poster))
+        .routes(routes!(
+            public::file_transcode_status,
+            public::file_transcode_start
+        ))
+        .routes(routes!(public::file_transcode_stream))
+        .routes(routes!(public::file_subtitle_list))
+        .routes(routes!(public::file_subtitle));
 
     let (api_router, openapi) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .nest("/api/v1", api)
