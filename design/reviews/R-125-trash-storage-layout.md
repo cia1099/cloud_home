@@ -25,7 +25,7 @@
 |---|---|---|---|
 | TS-2 | The folder an item came from is not shown | Icon, name, origin folder, size, chip (`system.md` 19, Trash row) | Show "from {folder}" after the size (from 700 px up). The API does not send the folder name: **backend gap**, `original_folder` in `GET /trash` |
 | TS-3 | Right-click on a row does nothing | The row's menu, as in Drive and Shared (rule 6) | *Restore*, divider, *Delete Forever...* in the common `Menu` |
-| TS-4 | Every row carries two filled buttons: 20 grey pills on ten rows, ten of them red text | Quiet rows; actions appear when wanted | On pointer devices show the two buttons on hover, focus or selection; on touch one 44 px `...` button with the same menu. This also gives the name 48 px more on the phone |
+| TS-4 | Every row carries two filled buttons: 20 grey pills on ten rows, ten of them red text | Quiet rows; actions appear when wanted | One quiet `...` button in every row, always visible (28 px, 44 px on touch), with both actions; with a pointer the two buttons also appear beside it on hover and focus. Nothing is reachable by hover alone. This also gives the name 48 px more on the phone |
 | TS-5 | A long name is cut hard at the edge ("...first half of the y"), no ellipsis | "..." at the end | `.rname` is a flex box, where `text-overflow` has no effect; put the text in its own `span` with the ellipsis (same in Shared) |
 | TS-6 | Phone: *Empty Trash* wraps into its own line under the title (142 px header) | On the title's line | `.phead { flex-wrap: nowrap }`; the sentence goes under both |
 | TS-7 | "已還原到 檔案", "已恢复到 Lakeside Weekend": a space after 到 before Chinese names | 已還原到「檔案」, 已恢复到“Lakeside Weekend” | Quotes in the text of both languages, no space |

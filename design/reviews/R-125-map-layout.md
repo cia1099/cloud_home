@@ -17,7 +17,7 @@
 ### MP-2 Phone: the place card squeezes the name into a column of 101 px
 - **Where:** half and collapsed sheet, 390 px. **Steps:** tap a pin.
 - **Expected:** one compact row of about 108 px with a readable name (13.6). **Actual:** *Directions*, *Zoom In* and close take 249 px of the width, so "Paris 04 Hôtel-de-Ville" and its address break into three lines each: 144 px high, 232 px when no address was found, and then no photo of the place is visible. ![](media/R-125/mp-card.jpg)
-- **Fix:** name and address in one line each with an ellipsis across the width beside the close button, the two actions in a second line: 16 + 22 + 18 + 8 + 44 + 12 = 120 px in every case. *Try Again* takes the place of the address. **Spec changed** (13.6): two lines, 120 px.
+- **Fix:** name and address in one line each with an ellipsis across the width beside the close button, the two actions in a second line: 16 + 22 + 18 + 8 + 44 + 12 = 120 px in every case. *Try Again* takes the place of the address. The whole name stays readable: in the full sheet it wraps, and it is the card's accessible name. **Spec changed** (13.6): two lines, 120 px.
 
 ## Polish
 

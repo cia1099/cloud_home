@@ -1,0 +1,37 @@
+# R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
+
+**Verdict: changes needed** (2 blocks, 9 polish). The sign-in pages themselves are calm, centred and right in all three languages. The two blocks are at the edges: a box that starts without its drive shows program text instead of a page, and registering with a phone number fails without saying why. Reviewed 2026-12-29, build of `agent/manager`, invented data.
+
+**Covered:** sign in (empty, wrong password), register by email and by phone number, request submitted, closed, busy, pending, not approved; approval in the chat (waiting, code, wrong code, declined); forgot password, link sent, link that does not work, new password, both errors, done; drive missing with the app open and with a box started without a drive; a new box without any account. 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, three languages.
+**Not covered:** *Sign in with Google*, linking accounts and the note for browsers inside other apps (no Google project here); approval timed out and locked; a phone in landscape; the page with a phone's keyboard open. The server's answers for the special cases were stubbed; wrong password, dead reset link, the new box, the refused phone number and the box without a drive are real.
+
+**Measured:** card 400 px (342 on the phone), centred to the pixel in both engines (24 and 24, 200 and 200, 440 and 440, 640 and 640); fields and buttons 48 px; language switch 16 px from the corner, never over the card; nothing scrolls sideways; no text cut.
+
+## Blocks
+
+### SI-1 A box that starts without its drive shows program text
+- **Where:** any address, any browser. **Steps:** start an installed Cloud Home with the drive unplugged (tried with a throwaway installation) and open it.
+- **Expected:** the drive-missing page (`system.md` 19, `.state`): amber drive tile, "The drive isn't connected", what to do, and it continues by itself. **Actual:** `{"error":{"code":"DRIVE_UNAVAILABLE","message":"外接硬盘不可用"}}` in the browser, in Chinese for everybody. This is the first thing a person sees after a power cut. ![](media/R-125/si-nodrive.jpg)
+- **Cause:** while it waits for a drive the server answers every request with this error, the page itself included (`src/drive/select.rs`, `wait_responder`). The web app is inside the program, so it could be served.
+- **Fix (backend first):** while waiting, serve the web app for page requests and keep the error for `/api/`. The web app then shows its own state (see SI-3), tries again every 5 seconds and goes on when the drive is there.
+
+### SI-2 Registering with a phone number: no country, and an error that names nothing
+- **Where:** `/register`, *Phone number*, all widths. **Steps:** type a number as one writes it at home ("0912 345 678"), Create Account.
+- **Expected:** the country-or-region button in front of the number, as in Settings, and "This number doesn't look right for {country}. Check the digits." under the field (owner decision, `app-spec.md` 12, item 5). **Actual:** a plain field with the example "+1 555 0134" in every language, then "Some of the details are not valid. Check them and try again." under the password, with no field marked. A person without knowledge of country codes stops here.
+- **Fix:** use `PhoneField` of Settings on this page, with its check and its error.
+
+## Polish
+
+| Id | Finding | Expected, actual | Fix |
+|---|---|---|---|
+| SI-3 | Drive gone while the app is open: the page has the blue "no network" picture, no title, and *Try Again* 36 px | Amber drive tile and title, as Files shows it | `RequireAuth` uses the same `StateView` as Files for `DRIVE_UNAVAILABLE` |
+| SI-4 | Status pages carry two tiles of the same size on top of each other: app icon 64 px, state 72 px | One main picture. Mockup: app icon 40 px | `.logo` 40 px, radius 11 on every page that has a state tile or the ring |
+| SI-5 | Approval code: the page is longer than the window (58 px at 390 x 844, 73 px at 1280 x 800); *Cancel Sign-In* lies below the edge ![](media/R-125/si-code.jpg) | Everything in view | Solved by SI-4 plus an 80 px ring in this step; the empty message lines keep no gap |
+| SI-6 | New password: "Use at least 8 characters." and "The passwords don't match." are grey like a hint | Red with the warning glyph, as on sign-in | `hint err` and the icon |
+| SI-7 | Links *Forgot password?*, *Create Account*, *Sign In* are 17 px high; language and *Email / Phone number* switches 36 px on the phone | 44 px touch area | Padding with a negative margin, so nothing moves; switches as AU-9 |
+| SI-8 | *Email / Phone number*: two small buttons at the left of a grey band as wide as the form (171 of 342 px used) | Two equal halves | `.auth .seg button { flex: 1 }` |
+| SI-9 | "Approve this sign- / in in your chat" breaks inside the word (phone, English) | Break between words | Non-breaking hyphen in "sign-in" in titles |
+| SI-10 | Sign-in and Register start without the cursor in the first field; Forgot has it | Cursor in the first field with a mouse and keyboard | `autoFocus` when `pointer: fine` (on a phone the keyboard would cover the page) |
+| SI-11 | A new box without any account opens on "Sign in to Cloud Home"; the first person has to find *Create Account* in the last line | Register first: "Welcome to Cloud Home", "Create the first account.", with *Sign In* in the last line | **Spec added** (`app-spec.md` 8). Needs one fact the server does not send without a session: **backend gap**, `needs_first_account` in `GET /health` |
+
+After a wrong password the message appears and the card grows by 18 px, so everything shifts by 9 px; accepted, because the card stays centred.
