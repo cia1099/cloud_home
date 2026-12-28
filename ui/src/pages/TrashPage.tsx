@@ -13,11 +13,12 @@ import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
 import { SelectionAction, SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
+import { useBreakpoint } from '../photos/useBreakpoint'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
 import { daysLeft, isUrgent } from '../trash/model'
 
-const ROW_HEIGHT = 68
+const ROW_HEIGHT = 76
 
 type Confirm = { kind: 'one'; item: TrashItem } | { kind: 'many'; items: TrashItem[] } | { kind: 'all' } | null
 
@@ -38,7 +39,9 @@ function DaysChip({ expiresAt }: { expiresAt: string }) {
 
 /** The Trash: restore, delete forever and empty; entries show how many days are left before they go. */
 export function TrashPage() {
-  const { t, tn, bytes, date } = useI18n()
+  const { t, tn, bytes, date, shortDate } = useI18n()
+  // A phone has room for the day only, and the days left go on a line of their own.
+  const phone = useBreakpoint() === 'phone'
   const toast = useToast()
   const { state, reload } = useRemote(listTrash)
   const [confirm, setConfirm] = useState<Confirm>(null)
@@ -144,9 +147,9 @@ export function TrashPage() {
               <FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: null, color: item.color }} size={40} />
             </span>
             <span className="rtext">
-              <span className="rname">{item.name}</span>
-              <span className="rmeta">
-                <span className="small">{[item.file_type === 'file' ? bytes(item.size_bytes) : null, t('trash.deleted_on', { date: date(item.deleted_at) })].filter(Boolean).join(' · ')}</span>
+              <span className="rname"><span className="rlabel">{item.name}</span></span>
+              <span className="rmeta own">
+                <span className="small ofacts">{[item.file_type === 'file' ? bytes(item.size_bytes) : null, t('trash.deleted_on', { date: phone ? shortDate(item.deleted_at) : date(item.deleted_at) })].filter(Boolean).join(' · ')}</span>
                 <DaysChip expiresAt={item.expires_at} />
               </span>
             </span>

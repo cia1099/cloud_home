@@ -77,7 +77,7 @@ function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) 
     <>
       <span className="rico"><FileGlyph item={file} size={40} /></span>
       <span className="rtext">
-        <span className="rname">{file.name}</span>
+        <span className="rname"><span className="rlabel">{file.name}</span></span>
         <span className="rmeta own">
           <ExpiryChip expiresAt={share.expires_at} />
           <span className="small ofacts">
@@ -135,7 +135,7 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
               {item.name}
             </button>
           ) : (
-            <span className="linktext">{item.name}</span>
+            <span className="rlabel">{item.name}</span>
           )}
           {unseen && (
             <>

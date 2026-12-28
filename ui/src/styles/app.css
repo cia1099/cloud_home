@@ -216,7 +216,9 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .crumbs a:hover { background: rgba(120,120,128,.12); color: var(--text); }
 .crumbs .crumb-part, .crumb-fold { display: inline-flex; align-items: center; color: var(--text-3); }
 .crumb-fold { flex: none; }
-.crumbs .crumb-part { flex: 0 100 auto; min-width: 48px; } /* ancestors shorten first */
+.crumbs .crumb-part { flex: 0 100 auto; min-width: 48px; } /* ancestors shorten first, but never the short name of the root */
+.crumbs.tight .crumb-part { flex-shrink: 1; } /* with the middle folded away, the parent and the current folder share what is left */
+.crumbs .crumb-part:first-of-type { flex: none; }
 .crumbs .crumb-part a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .crumbs .crumb-part > .ic { flex: none; }
 .crumbs .cur { flex: 0 1 auto; min-width: min(100%, 140px); padding: 4px 8px; color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -394,15 +396,17 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
   .btn-new-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .btn.btn-new { width: 36px; padding: 0; }
 }
-/* tablet: the actions of the selection are icons, so the bar stays one line */
+/* tablet: three actions or more are icons, so the bar stays one line */
 @media (min-width: 700px) and (max-width: 1099px) {
-  .selbar .alabel { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .selbar .acts:has(> :nth-child(3)) .alabel { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 699px) {
   .app { --acts-h: 80px; }
   .bar { flex-wrap: wrap; padding: 6px 12px; row-gap: 6px; }
   .crumbs { flex-basis: 0; }
+  .fpage > .bar { min-height: 61px; } /* what the view switch needs: the selection bar is as high, so nothing moves */
   .crumbs .crumb-part, .crumbs .crumb-fold { display: none; }
+  .crumbs .cur { min-width: 0; } /* the name takes what the back button and the toolbar leave, with an ellipsis */
   .crumbs a.crumb-back { display: inline-grid; }
   .search, .search:focus-within { width: auto; }
   .search-row { padding: 8px 12px 0; }
@@ -490,7 +494,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .rico .fileglyph { border-radius: 10px; }
 .rtext { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .rname { font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; }
-.linktext { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rlabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ofacts { display: flex; gap: 8px; min-width: 0; }
 .rmeta { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .rclip { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -543,7 +547,7 @@ a.cell { color: var(--text); }
   .rrow + .rrow::before { inset-inline: 66px 16px; }
   .lpage .rrow { border-radius: 0; }
   .rtick { inset-inline-start: 25px; }
-  /* what was shared by you: the expiry day, then the counter and the names on a line of their own */
+  /* Shared by You and Trash: the facts after or before the chip stand on a line of their own */
   .rmeta.own { flex-wrap: wrap; row-gap: 2px; }
   .rmeta.own .ofacts { flex-basis: 100%; }
   /* The size comes first on the second line, so it is never the part cut off. With an expiry chip the facts take one line

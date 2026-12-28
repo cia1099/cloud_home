@@ -79,7 +79,7 @@ interface Props {
 
 /** Windowed grid or list: only the rows near the viewport are in the DOM, so folders with thousands of items stay fast. */
 export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, header, instead, footer, revealId = null, flashId = null, movable = false, onMarquee }: Props) {
-  const { t, tn, bytes, date } = useI18n()
+  const { t, tn, bytes, date, shortDate } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const [metrics, setMetrics] = useState({ width: 0, height: 0, top: 0, head: 0 })
@@ -360,7 +360,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
             <FileGlyph item={item} size={phone ? (folder ? Math.round(grid.thumb * 1.05) : 44) : folder ? 112 : 56} thumbnail />
           </div>
           <div className="nm">{name}</div>
-          <div className="mt">{placeholder ? !renaming && <Icon name="spinner" size={14} className="spin" /> : (sub ?? (folder ? date(item.updated_at) : size))}</div>
+          <div className="mt">{placeholder ? !renaming && <Icon name="spinner" size={14} className="spin" /> : (sub ?? (folder ? (phone ? shortDate : date)(item.updated_at) : size))}</div>
           {mark}
           <DropTip over={dropState} name={item.name} />
         </div>

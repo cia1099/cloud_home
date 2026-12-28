@@ -11,6 +11,9 @@ import { useDropTarget } from './useDropTarget'
 import type { Crumb } from './model'
 import type { View } from './prefs'
 
+/** A parent folder narrower than this, with its name cut off, no longer tells which folder it is. */
+const READABLE_CRUMB = 88
+
 const folderPath = (id: string | null) => (id ? `/files/${encodeURIComponent(id)}` : '/files')
 
 /** An ancestor in the path: a link, and a place dragged items can be dropped. */
@@ -58,7 +61,9 @@ export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate:
   }, [])
   useLayoutEffect(() => {
     const element = nav.current
-    if (element && !tight && element.scrollWidth > element.clientWidth) setTooNarrowFor(measured)
+    if (!element || tight) return
+    const unreadable = [...element.querySelectorAll('.crumb-part a')].some((link) => link.clientWidth < Math.min(link.scrollWidth, READABLE_CRUMB))
+    if (unreadable || element.scrollWidth > element.clientWidth) setTooNarrowFor(measured)
   }, [measured, tight])
 
   return (
@@ -178,7 +183,7 @@ export function SelectionBar({
   )
 }
 
-/** One action of the selection bar. Where the bar has no room for words (tablet) the icon stands alone, with a tooltip. */
+/** One action of the selection bar. Where the bar has no room for words (tablet, three actions or more) the icon stands alone, with a tooltip. */
 export function SelectionAction({ icon, label, danger = false, onClick }: { icon: IconName; label: string; danger?: boolean; onClick: () => void }) {
   return (
     <button type="button" className={danger ? 'abtn dng' : 'abtn'} title={label} onClick={onClick}>
