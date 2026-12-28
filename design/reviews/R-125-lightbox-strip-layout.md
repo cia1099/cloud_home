@@ -28,7 +28,7 @@
 | LS-4 | Phone: *Close* of the info sheet is on the left and touches *Date taken* | Right, like every sheet. Button 20-64 x 310-354, label from 347 | `.ibtn { display: inline-grid }` is loaded later than `.lb-x { display: flex }`, so `margin-left: auto` does nothing: write `.lb-info .lb-x` ![](media/R-125/ls-info-phone.jpg) |
 | LS-5 | Tablet with Info open: the photo shrinks from 576 to 256 px, in a stage of 416 | The photo is the content. The design was wrong: 80 px on each side is too much here | Corrected in `photos-spec.md` 8: side margin 16 px while the stage is narrower than 600 px, the arrows lie over the photo ![](media/R-125/ls-info-800.jpg) |
 | LS-6 | Info panel: the next photo shines through its right half | A quiet panel | `.lb-stage { overflow: clip }` |
-| LS-7 | Info panel in light appearance: *Apple Maps* is `#0066cc` on about `#1f2a37`, 2.6:1; in the place card beside it the same button is right | 4.5:1 | Solved by the tokens of PH-3 (`--accent-text: #64b5ff` belongs in that list); check it after that fix |
+| LS-7 | Info panel in light appearance: *Apple Maps* is `#0066cc` on about `#1f2a37`, 2.6:1; in the place card beside it the same button is right | 4.5:1 | Solved by the tokens of PH-3 (`--accent: #64b5ff` belongs in that list); check it after that fix |
 | LS-8 | The strip rests 1 to 7 px off the middle after a photo of a new day is trashed (Chromium) | "The next photo stands in its place" | Centre once more without a glide when the photo changed because one left |
 | LS-9 | Album emptied from the viewer: the page shows "0 photos" and still "1 selected" with all actions | A photo that left the view leaves the selection | Drop ids that are no longer in the view from the selection |
 
