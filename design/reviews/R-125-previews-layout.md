@@ -1,0 +1,41 @@
+# R-125 layout review: previews
+
+**Verdict: changes needed** (3 blocks, 8 polish). The layer itself is good: margins (56 x 40, tablet 32 x 28), radius 20, blurred backdrop, nothing behind it moves, and it fits the shape of the picture. Reviewed 2026-12-29, build of `agent/manager`, invented data.
+
+**Covered:** image (wide, tall, next, Share from the preview), PDF (zoom, last page, damaged file), video (paused, playing, controls hidden, speed menu, *More* on the phone, shortcuts, closed), format that cannot be played, audio (paused, playing, speed), Markdown (read, end of a long note, edit, unsaved change, both columns), public video page. 390, 800, 1280, 1680 px in Chromium and WebKit; dark and light, three languages.
+**Not covered:** full screen, Picture in Picture, subtitles, *Next in 5 s*, converting, swipe on a real screen, MP4 in Safari itself. In some WebKit pictures the blur behind the layer was missing right after opening; that may be the test browser, look at it once in Safari.
+
+## Blocks
+
+### PV-1 The second line of the title cannot be read on a bright picture
+- **Where:** images and videos, 800 px and wider, both engines, also on public folder links (SF-2).
+- **Expected:** at least 4.5:1; the player's top bar is 72 px with `rgba(0,0,0,.72)` (`player-spec.md` 2). **Actual:** "5 of 12" / "928 kB" is `#a1a1a6`, 12.5 px at y 30-47 of a bar of 56 px whose shade is nearly gone there. On the light sky of the test picture about 1.5:1; on cyan and yellow the line disappears.
+- **Fix:** `.pv-top { min-height: 72px; background: linear-gradient(rgba(0,0,0,.68), rgba(0,0,0,.5) 60%, transparent) }`, `.pv-top small { color: rgba(255,255,255,.86); text-shadow: 0 1px 3px rgba(0,0,0,.6) }`. The lightbox and the player then share one top bar.
+- ![](media/R-125/pv-caption.jpg)
+
+### PV-2 Public video on a phone: tapping Play does not play
+- **Where:** `/s/:token` of a video, 390 px, both engines. **Steps:** tap the middle of the round Play button.
+- **Expected:** it plays (`player-spec.md` 2). **Actual:** the control bar (y 285-435) lies over the three round buttons (Play 303-375) in the 192 px high picture. A tap on the centre hits the bar and does nothing; a tap on the lower part of the button hits the seek row and jumps to the middle of the film (0:15). There is no other Play button on the phone.
+- **Fix:** in an embed lower than 260 px: buttons 44 / 56 / 44 px, moved up so that their lower edge is 8 px above the seek row; `.pl-bar { pointer-events: none }`, its children `auto`.
+- ![](media/R-125/pv-pubvideo.jpg)
+
+### PV-3 Unsaved Markdown: Enter throws the text away
+- **Where:** all widths, both engines. **Steps:** Edit, type, close.
+- **Expected:** *Save changes to "{name}"?* with **Save** (default), Discard, Keep Editing (`app-spec.md` 13.4). **Actual:** "Discard your changes?" with a red *Discard* first and **focused**, *Cancel*, and no way to save. Esc does not close the alert the first time.
+- **Fix:** the three buttons as specified. In `ConfirmDialog.tsx` the focus starts on *Cancel* for every destructive alert (measured: *Empty Trash* also opens with the red button focused, so Enter deletes everything for good).
+- ![](media/R-125/pv-ask.jpg)
+
+## Polish
+
+| Id | Finding | Expected, actual | Fix |
+|---|---|---|---|
+| PV-4 | The strip does not show the open picture when the preview opens on a later one | Centred on the first frame (`photos-spec.md` 8.1). "10 of 12": the strip stays at scroll 0, the picture is at 517-571 of 390 (1280: 1017-1079 of 852) | Centre in a layout effect once the dialog is open, not in the ref callback ![](media/R-125/pv-strip.jpg) |
+| PV-5 | Phone audio: Play and the two 10 s buttons lie on the lower part of the cover and cut the note | The cover stays free (`player-spec.md` 10) | Buttons under the title, 24 px below it ![](media/R-125/pv-audio.jpg) |
+| PV-6 | Phone: *More* in the player is a speedometer | `···` (`player-spec.md` 2) | `more` icon |
+| PV-7 | 800 px: the speed menu ends in the middle of 1.75x, 2x is hidden (322 px of content in 254) | All seven rows visible | Rows 34 px in a player lower than 460 px, or let the menu leave the picture ![](media/R-125/pv-speed.jpg) |
+| PV-8 | Phone with a keyboard: the shortcut list is wider than the screen; the player scrolls 169 px sideways and the names are cut off | One column (`player-spec.md` 4) | `width: min(560px, 100% - 24px)`, one column under 700 px ![](media/R-125/pv-shortcuts.jpg) |
+| PV-9 | Phone: short table columns break inside words ("Da-y", "Swi-m") | Words stay whole, a wide table scrolls | Cells `overflow-wrap: normal; word-break: normal`, table in a scrolling box ![](media/R-125/pv-table.jpg) |
+| PV-10 | *Edit* is at the left on the phone and at the right on every other width | One place | `margin-inline-start: auto` on the phone too |
+| PV-11 | Phone: buttons of the Markdown bar are 36 px high | 44 px | See SH-8 |
+
+SF-8 (list without bullets) applies here too.
