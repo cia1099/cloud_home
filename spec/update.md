@@ -118,7 +118,9 @@ macOS 另有 `LAUNCHD_DIR`、`VOLUMES_DIR`；`--no-system` 下不调用 systemct
 
 ## 发布规则
 
-1. **迁移只增不改不删**（加表/加列）。数据库备份是安全网，不是计划。
+1. **迁移只增不改不删**（加表/加列）。数据库备份是安全网，不是计划。例外：需求明确要求删掉的列/表用一个新迁移删除
+   （`..029` 删 `shares.can_download`，R-123）；这种版本提交前回滚只能靠还原更新前的备份（启动守卫做的就是这个），
+   备份丢失时旧版本无法在新库上启动。
 2. 先打 `vX.Y.Z-rc.N` 标签，用 `UPDATE_CHANNEL=beta` 的自己的设备验证，再打正式标签。
 3. 标签必须与 `Cargo.toml` 的 `version` 一致，否则工作流失败。
 4. 签名私钥存在 GitHub Secret `MINISIGN_SECRET_KEY`（无口令密钥）并离线备份一份。
