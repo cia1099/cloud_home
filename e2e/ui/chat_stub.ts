@@ -142,18 +142,19 @@ export interface Quota {
   used: number | null
   remaining: number | null
   warn_at: number | null
+  reserve: number | null
   reserve_at: number | null
   resets_at: string
   updated_at: string | null
 }
-const known = (used: number): Quota => ({ state: 'known', limit: 200, used, remaining: Math.max(0, 200 - used), warn_at: 150, reserve_at: 180, resets_at: '2027-01-01', updated_at: CHECKED })
+const known = (used: number): Quota => ({ state: 'known', limit: 200, used, remaining: Math.max(0, 200 - used), warn_at: 150, reserve: 20, reserve_at: 180, resets_at: '2027-01-01', updated_at: CHECKED })
 export const QUOTAS: Record<string, Quota> = {
   ok: known(40),
   low: known(165),
   reserve: known(185),
   out: known(200),
-  unavailable: { state: 'unavailable', limit: null, used: null, remaining: null, warn_at: null, reserve_at: null, resets_at: '2027-01-01', updated_at: null },
-  unlimited: { state: 'unlimited', limit: null, used: 1234, remaining: null, warn_at: null, reserve_at: null, resets_at: '2027-01-01', updated_at: CHECKED },
+  unavailable: { state: 'unavailable', limit: null, used: null, remaining: null, warn_at: null, reserve: null, reserve_at: null, resets_at: '2027-01-01', updated_at: null },
+  unlimited: { state: 'unlimited', limit: null, used: 1234, remaining: null, warn_at: null, reserve: null, reserve_at: null, resets_at: '2027-01-01', updated_at: CHECKED },
 }
 
 export interface AdminApp {

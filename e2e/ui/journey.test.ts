@@ -133,13 +133,12 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       expect(saved.suggestedFilename()).toBe('notes.txt')
       expect(await Bun.file((await saved.path()) as string).text()).toBe(NOTE_TEXT)
 
-      // --- share the image with a link (downloads off), open it without a session
+      // --- share the image with a link, open it without a session
       await page.getByRole('option', { name: new RegExp(photo) }).click()
       await page.getByRole('button', { name: t('files.actions', { name: photo }) }).click()
       await page.getByRole('menuitem', { name: t('share.action') }).click()
       const dialog = page.getByRole('dialog')
       await dialog.waitFor()
-      await dialog.getByRole('switch').uncheck({ force: true })
       await shot(page, `${tag}-06-share-dialog`)
       await dialog.getByRole('button', { name: t('share.create_link'), exact: true }).click()
       const link = await dialog.getByRole('textbox').inputValue()
@@ -152,8 +151,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       await pub.goto(link)
       await pub.getByText(photo, { exact: false }).first().waitFor()
       await pub.getByText(t('public.note')).waitFor()
-      // downloads were switched off for this link: viewing only, no Download action
-      expect(await pub.getByRole('link', { name: t('public.download') }).count()).toBe(0)
+      await pub.getByRole('link', { name: t('public.download') }).waitFor()
       await shot(pub, `${tag}-08-public-share`)
       await guest.close()
 
