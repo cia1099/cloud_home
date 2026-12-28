@@ -37,10 +37,12 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - Session 64 resumed after the usage limit: R-124 strip merged; R-125 menu fix recovered from the uncommitted worktree, checked (lint, build, ui 680) and committed on agent/manager. Browser test r125_menus NOT green yet: phone list "..." (real fault DR-2), map pin (test measures the hover zoom), player cases at 800 px and wider (unknown), WebKit clicks (the Mac's screen is locked, Playwright WebKit then sends clicks to wrong places; use dispatchEvent as in r113).
 - R-125(c) fixes Drive + Shared + public pages (DR, SH, SF) · frontend-engineer · branch agent/R-125-drive-shared · worktree isolation · state: delegated · next: verify, merge
-- R-125(c) fixes Photos + previews (PH, PV, DR-4) · frontend-engineer · branch agent/R-125-photos-previews · worktree isolation · state: delegated · next: verify, merge
+- R-125(c) Photos + previews: merged (ui 690); its test r125_photos_layout 26 pass
+- B-016 Trash data loss (P1) · backend-engineer · branch agent/B-016-trash-data-loss · worktree isolation · state: delegated · must be in rc.2
 - R-125(c) rest of the review (Trash, Storage, Settings, Update, Administration, map, sign-in, R-124 strip) · designer · main checkout · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
 - R-125(c) rest of the review: DONE (7 files, copy passes, 10 more blocks). Second fix round still to delegate after the two merges: ST, AU, TS, MP, SI-2..10, CP, LS-10 (reviews in design/reviews/)
-- R-125 backend (SI-1 web app while the drive is missing, TS-2 original_folder) · backend-engineer · branch agent/R-125-backend · worktree isolation · state: delegated
+- R-125 backend: merged (cargo 573)
+- r123.test.ts: 13 old cases fail because Download All now asks for the format; tester to update
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
 - After that: designer looks again, tester (R-123 copy/plain http, R-124, menus), report, v0.6.0-rc.2, A-030
