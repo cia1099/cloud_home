@@ -1,5 +1,5 @@
 // Screenshots and a short recording of R-123 for the report, from the real app with invented names and drawn pictures.
-// Run from e2e/ui after building the binary and ui/dist: `bun r123_shots.ts` (writes reports/media/R-123/).
+// Run from e2e/ui after building the binary and ui/dist: `bun r123_shots.ts` (writes plan/media/R-123/).
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
@@ -9,7 +9,7 @@ import { launch, REPO, startServer, USER_PASSWORD } from './harness'
 import { makePdf } from './pdf'
 import { api, folder, register, upload, type Account } from './photos_data'
 
-const OUT = join(REPO, 'reports/media/R-123')
+const OUT = join(REPO, 'plan/media/R-123')
 mkdirSync(OUT, { recursive: true })
 
 const server = await startServer()
