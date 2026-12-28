@@ -132,6 +132,13 @@ const names = () => screen.getAllByRole('listitem').map((row) => row.querySelect
 const row = (name: string) => screen.getByTitle(name)
 const loaded = () => screen.findByTitle('Day 1')
 const heading = () => screen.getByRole('heading', { level: 1 })
+/** Answers the format question: ZIP is preset. */
+async function pick(format: 'ZIP' | 'tar.gz' = 'ZIP') {
+  const dialog = await screen.findByRole('dialog', { name: 'Download' })
+  fireEvent.click(within(dialog).getByRole('radio', { name: new RegExp(`^${format.replace('.', '\\.')}`) }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Download' })).toBeNull())
+}
 
 describe('a public folder link', () => {
   it('lists folders first in natural order, with who, count and size, using public addresses only', async () => {
@@ -165,13 +172,19 @@ describe('a public folder link', () => {
     expect(at).toBe('/s/tok')
   })
 
-  it('previews an image with previous and next and no thumbnail strip; Back closes it and focuses the row', async () => {
+  it('previews an image with previous, next and the strip of small pictures; Back closes it and focuses the row', async () => {
     show('/s/tok')
     await loaded()
     fireEvent.click(row('IMG_2.jpg'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('img').getAttribute('src')).toBe('/api/v1/public/shares/tok/files/b2/download')
-    expect(dialog.querySelector('.strip')).toBeNull()
+    const pictures = [...dialog.querySelectorAll('.strip img')]
+    expect(pictures.map((img) => img.getAttribute('src'))).toEqual(['b2', 'b10'].map((id) => `/api/v1/public/shares/tok/files/${id}/thumbnail?size=128`))
+    expect(pictures.every((img) => img.getAttribute('loading') === 'lazy')).toBe(true)
+    // One the box will not give shows the file glyph, not a broken picture; its button still works.
+    fireEvent.error(pictures[1])
+    expect(dialog.querySelectorAll('.strip img')).toHaveLength(1)
+    expect(within(dialog).getByRole('listitem', { name: 'IMG_10.jpg' }).querySelector('.fileglyph.kind-image')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(at).toBe('/s/tok?preview=b10'))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Previous' }))
@@ -200,9 +213,12 @@ describe('a public folder link', () => {
     await waitFor(() => expect(clicked).toEqual([file('p')]))
     expect(calls).toContain(`HEAD ${file('p')}`)
     expect(screen.getByText('Downloading “plan.pdf”…')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Download “Day 1” as a ZIP file' }))
-    await waitFor(() => expect(clicked).toHaveLength(2))
-    expect(screen.getByText('Your ZIP download has started.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Download folder “Day 1”' }))
+    expect(clicked).toHaveLength(1)
+    await pick('tar.gz')
+    await waitFor(() => expect(clicked.at(-1)).toBe(`${file('d1')}?format=tar.gz`))
+    expect(calls).toContain(`HEAD ${file('d1')}?format=tar.gz`)
+    expect(screen.getByText('Your tar.gz download has started.')).toBeTruthy()
     // A file without a preview downloads on open.
     fireEvent.click(row('raw.zip'))
     await waitFor(() => expect(clicked.at(-1)).toBe(file('z')))
@@ -213,8 +229,9 @@ describe('a public folder link', () => {
     act(() => go(-1))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: /^Download All/ }))
+    await pick()
     expect(screen.getByRole('button', { name: 'Preparing…' }).hasAttribute('disabled')).toBe(true)
-    await waitFor(() => expect(clicked.at(-1)).toBe(file('root')))
+    await waitFor(() => expect(clicked.at(-1)).toBe(`${file('root')}?format=zip`))
   })
 
   it('shows the busy notice on 429, without downloading, until it is closed', async () => {
@@ -222,6 +239,7 @@ describe('a public folder link', () => {
     show('/s/tok')
     await loaded()
     fireEvent.click(screen.getByRole('button', { name: /^Download All/ }))
+    await pick()
     expect((await screen.findByRole('alert')).textContent).toContain('busy preparing other downloads')
     expect(clicked).toEqual([])
     expect(screen.getByRole('button', { name: /^Download All/ }).hasAttribute('disabled')).toBe(false)
@@ -233,8 +251,19 @@ describe('a public folder link', () => {
     heads['/public/shares/tok/files/d1/download'] = 400
     show('/s/tok')
     await loaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Download “Day 1” as a ZIP file' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download folder “Day 1”' }))
+    await pick()
     expect(await screen.findByText('No files')).toBeTruthy()
+    expect(clicked).toEqual([])
+  })
+
+  it('asks nothing and starts nothing when the format question is cancelled', async () => {
+    show('/s/tok')
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: /^Download All/ }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(calls.some((call) => call.startsWith('HEAD'))).toBe(false)
     expect(clicked).toEqual([])
   })
 
@@ -318,7 +347,10 @@ describe('a public folder link', () => {
     show('/s/tok')
     await loaded()
     expect(document.querySelector('.sf-title p')?.textContent).toContain(who)
-    expect(screen.getByRole('button', { name: new RegExp(`^${button}`) })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${button}`) }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(2)
+    expect(dialog.textContent).toContain('tar.gz')
   })
 })
 
@@ -333,6 +365,14 @@ describe('a folder shared with you', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('img', { name: 'IMG_2.jpg' }).getAttribute('src')).toBe('/api/v1/shares/received/s1/files/b2/raw')
     expect(dialog.querySelector('.strip img')?.getAttribute('src')).toBe('/api/v1/shares/received/s1/files/b2/thumbnail?size=256')
+  })
+
+  it('asks for the format of Download All too', async () => {
+    show('/shared/with/s1')
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: /^Download All/ }))
+    await pick('tar.gz')
+    await waitFor(() => expect(clicked).toEqual(['/api/v1/shares/received/s1/files/root/download?format=tar.gz']))
   })
 
   it('ends when share.revoked says the share has stopped', async () => {
@@ -350,30 +390,49 @@ describe('a folder shared with you', () => {
 })
 
 describe('the Shared with You list', () => {
-  it('opens a folder by its name or a double-click and downloads it as a ZIP', async () => {
+  it('opens a folder by its name or a double-click and downloads it in the chosen format', async () => {
     show('/shared?tab=with')
     const link = await screen.findByRole('link', { name: 'Kyoto' })
     expect(link.getAttribute('href')).toBe('/shared/with/s1')
-    fireEvent.click(screen.getByRole('button', { name: 'Download “Kyoto” as a ZIP file' }))
-    await waitFor(() => expect(clicked).toEqual(['/api/v1/shares/received/s1/files/root/download']))
+    fireEvent.click(screen.getByRole('button', { name: 'Download folder “Kyoto”' }))
+    await pick('tar.gz')
+    await waitFor(() => expect(clicked).toEqual(['/api/v1/shares/received/s1/files/root/download?format=tar.gz']))
     fireEvent.doubleClick(screen.getByRole('option'))
     await loaded()
     expect(at).toBe('/shared/with/s1')
   })
 
-  it('downloads a selection with folders as one ZIP per folder', async () => {
-    received = [...received, { ...received[0], id: 's2', file_id: 'f2', name: 'cat.jpg', file_type: 'file', mime_type: 'image/jpeg', size_bytes: 5 }]
+  const fileShare = (id: string, name: string) => ({ ...received[0], id, file_id: `f-${id}`, name, file_type: 'file' as const, mime_type: 'image/jpeg', size_bytes: 5 })
+  async function downloadAllPicked() {
     show('/shared?tab=with')
-    await screen.findByRole('link', { name: 'Kyoto' })
+    await screen.findByText('cat.jpg')
     fireEvent.keyDown(window, { key: 'a', ctrlKey: true })
     fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
-    await waitFor(() =>
-      expect(saved).toHaveBeenCalledWith([
-        { name: 'Kyoto.zip', href: '/api/v1/shares/received/s1/files/root/download', mime: 'application/zip' },
-        { name: 'cat.jpg', href: '/api/v1/shares/received/s2/files/f2/download', mime: 'image/jpeg', size: 5 },
-      ]),
-    )
+  }
+
+  it.each([
+    ['ZIP', 'zip', 'application/zip'],
+    ['tar.gz', 'tar.gz', 'application/gzip'],
+  ] as const)('asks once for the folders of a selection (%s): an archive each, next to the files', async (label, format, mime) => {
+    received = [...received, { ...received[0], id: 's4', file_id: 'f4', name: 'Nara' }, fileShare('s2', 'cat.jpg')]
+    await downloadAllPicked()
+    expect((await screen.findByRole('dialog')).textContent).toContain('Each of the 2 folders is packed into its own archive.')
+    expect(saved).not.toHaveBeenCalled()
+    await pick(label)
+    const url = (id: string, file: string) => `/api/v1/shares/received/${id}/files/${file}/download`
+    expect(saved).toHaveBeenCalledExactlyOnceWith([
+      { name: `Kyoto.${format}`, href: `${url('s1', 'root')}?format=${format}`, mime },
+      { name: `Nara.${format}`, href: `${url('s4', 'f4')}?format=${format}`, mime },
+      { name: 'cat.jpg', href: url('s2', 'f-s2'), mime: 'image/jpeg', size: 5 },
+    ])
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('asks nothing when only files are selected', async () => {
+    received = [fileShare('s2', 'cat.jpg'), fileShare('s3', 'dog.jpg')]
+    await downloadAllPicked()
+    await waitFor(() => expect(saved).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   /** A folder, a file and another file, all selected, then Download. */

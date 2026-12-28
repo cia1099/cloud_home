@@ -1,5 +1,5 @@
 import { publicMedia, receivedMedia } from '../api/media'
-import { listPublicFolder, listReceivedFolder, publicFileUrl, receivedDownloadUrl, receivedRawUrl, receivedThumbnailUrl, type FolderListing } from '../api/shares'
+import { listPublicFolder, listReceivedFolder, publicFileUrl, publicThumbnailUrl, receivedDownloadUrl, receivedRawUrl, receivedThumbnailUrl, type FolderListing } from '../api/shares'
 import type { MediaSource } from '../preview/model'
 
 /** Where a shared folder and the files in it come from. */
@@ -8,12 +8,13 @@ export interface SharedSource extends MediaSource {
   list: (folderId: string | null, signal?: AbortSignal) => Promise<FolderListing>
 }
 
-/** A public link: no session. The download address also serves the preview, and there is no thumbnail strip. */
+/** A public link: no session. The download address also serves the preview. */
 export const publicSource = (token: string): SharedSource => ({
   list: (folderId, signal) => listPublicFolder(token, folderId, signal),
   raw: (id) => publicFileUrl(token, id),
   download: (id) => publicFileUrl(token, id),
   media: (id) => publicMedia(token, id),
+  thumbnail: (id) => publicThumbnailUrl(token, id),
 })
 
 /** Something shared with the signed-in user. */

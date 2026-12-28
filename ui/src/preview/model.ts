@@ -8,8 +8,8 @@ export interface MediaSource {
   download: (id: string) => string
   /** Info, poster and subtitles of a media file. */
   media: (id: string) => MediaApi
-  /** Small pictures for the thumbnail strip; without them there is no strip. */
-  thumbnail?: (id: string) => string
+  /** Small pictures for the thumbnail strip. */
+  thumbnail: (id: string) => string
 }
 
 /** The open file lives in `?preview=<id>`, so Back closes it. */

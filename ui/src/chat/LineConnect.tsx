@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ChatLink, ChatStage } from '../api/chat'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
-import { useToast } from '../toast/useToast'
+import { useCopy } from '../copy/useCopy'
 import { CopyRow } from './CopyRow'
 import { formatRemaining, groupCode } from './model'
 import { QrCode } from './QrCode'
@@ -17,7 +17,7 @@ import { useNow } from './useNow'
  */
 export function LineConnect({ link, stage, expired, expiresAt, onNewCode }: { link: ChatLink; stage: ChatStage | null; expired: boolean; expiresAt: number; onNewCode: () => void }) {
   const { t } = useI18n()
-  const toast = useToast()
+  const { copy: copyWith, manual } = useCopy()
   const phone = useIsPhone()
   const [showQr, setShowQr] = useState(false)
   const [touched, setTouched] = useState(false)
@@ -26,12 +26,9 @@ export function LineConnect({ link, stage, expired, expiresAt, onNewCode }: { li
 
   const friendLink = link.friend_link ?? ''
   const account = `@${link.bot_username}`
-  const copy = (value: string, what: string) => {
+  const copy = (button: HTMLElement, value: string, what: string) => {
     setTouched(true)
-    void navigator.clipboard.writeText(value).then(
-      () => toast({ text: t('chat.copied'), detail: what }),
-      () => toast({ text: t('error.UNKNOWN') }),
-    )
+    void copyWith(button, value, { text: t('chat.copied'), detail: what })
   }
   const qr = (
     <div className="chat-qr">
@@ -46,7 +43,7 @@ export function LineConnect({ link, stage, expired, expiresAt, onNewCode }: { li
         {groupCode(link.code, ' ')}
       </span>
       {!expired && (
-        <button type="button" className="ibtn" aria-label={t('chat.copy', { what: t('chat.code') })} onClick={() => copy(link.code, t('chat.code'))}>
+        <button type="button" className="ibtn" aria-label={t('chat.copy', { what: t('chat.code') })} onClick={(event) => copy(event.currentTarget, link.code, t('chat.code'))}>
           <Icon name="copy" size={20} />
         </button>
       )}
@@ -150,10 +147,11 @@ export function LineConnect({ link, stage, expired, expiresAt, onNewCode }: { li
       <section>
         <h2 className="group-label">{t('chat.cant_scan')}</h2>
         <div className="cell-list chat-kv">
-          <CopyRow label={t('chat.line_account')} value={account} onCopy={() => copy(account, t('chat.line_account'))} />
+          <CopyRow label={t('chat.line_account')} value={account} onCopy={(button) => copy(button, account, t('chat.line_account'))} />
         </div>
         <p className="hint chat-manual">{t('chat.line_account_x')}</p>
       </section>
+      {manual}
     </>
   )
 }

@@ -2,6 +2,9 @@ import { acceptLanguage, API_BASE, ApiError, isErrorEnvelope, reportUnauthorized
 
 export type ArchiveFormat = 'zip' | 'tar.gz'
 
+/** The download address of a shared folder, asking for this kind of archive. */
+export const inFormat = (href: string, format: ArchiveFormat) => `${href}?format=${format}`
+
 /** The File System Access API is not in the TypeScript DOM lib yet; only the part used here. */
 interface SaveFilePicker {
   showSaveFilePicker?: (options: { suggestedName: string }) => Promise<{ createWritable: () => Promise<WritableStream<Uint8Array>> }>

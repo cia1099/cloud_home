@@ -38,7 +38,7 @@ export function useSaveFiles() {
 
   const zip = useCallback(
     (onZip: () => void) => {
-      toast({ text: t('download.zip.started') })
+      toast({ text: t('download.started', { format: 'ZIP' }) })
       onZip()
     },
     [t, toast],

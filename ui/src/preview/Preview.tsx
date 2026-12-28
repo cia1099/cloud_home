@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
 import type { FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
+import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
 import { useSession } from '../session/useSession'
@@ -35,7 +36,6 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
   const { session } = useSession()
   const [autoStart, setAutoStart] = useState(false)
   const download = source.download(item.id)
-  const thumbnail = source.thumbnail
   const media = useMemo(() => source.media(item.id), [source, item.id])
   const dialog = useRef<HTMLDialogElement>(null)
   const [unsaved, setUnsaved] = useState(false)
@@ -181,7 +181,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
           )}
         </MediaStage>
 
-        {kind === 'image' && gallery.length > 1 && thumbnail && (
+        {kind === 'image' && gallery.length > 1 && (
           <div className="strip" role="list" aria-label={t('preview.strip')}>
             {gallery.slice(span.from, span.to).map((g) => (
               <button
@@ -195,7 +195,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
                 }}
                 onClick={() => go(g.id)}
               >
-                <img className="art" src={thumbnail(g.id)} alt="" draggable={false} />
+                <StripPicture item={g} src={source.thumbnail(g.id)} />
               </button>
             ))}
           </div>
@@ -212,6 +212,12 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
       )}
     </dialog>
   )
+}
+
+/** One small picture of the strip; the file's glyph when the box cannot give it (too busy, unreadable). */
+function StripPicture({ item, src }: { item: FileItem; src: string }) {
+  const [failed, setFailed] = useState(false)
+  return failed ? <FileGlyph item={item} size={40} /> : <img className="art" src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />
 }
 
 /** The previous or next file of the same kind, wrapping nowhere: a player stops at the ends of the folder. */

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { createShare, listDirectory, type Share } from '../api/shares'
 import { errorKey } from '../api/errors'
 import type { FileItem } from '../api/files'
@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon'
 import { useRemote } from '../data/useRemote'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
-import { useToast } from '../toast/useToast'
+import { useCopy } from '../copy/useCopy'
 import { EXPIRY_CHOICES, expiryToIso, shareUrl, type Expiry } from './model'
 
 const EXPIRY_LABELS: Record<Expiry, MessageKey> = {
@@ -22,7 +22,8 @@ type Audience = 'link' | 'people'
 /** Share one file or folder: a public link, or specific people on this Cloud Home. Two phases: options, then result. */
 export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'name'> & Partial<Pick<FileItem, 'file_type'>>; onClose: () => void }) {
   const { t } = useI18n()
-  const toast = useToast()
+  const { copy: copyWith } = useCopy()
+  const linkField = useRef<HTMLInputElement>(null)
   const ids = useId()
   const directory = useRemote(listDirectory)
   const [audience, setAudience] = useState<Audience>('link')
@@ -63,8 +64,8 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
 
   if (result) {
     const link = result.token ? shareUrl(window.location.origin, result.token) : null
-    const copy = () => {
-      if (link) void navigator.clipboard.writeText(link).then(() => toast({ text: t('share.link_copied') }), () => toast({ text: t('error.UNKNOWN') }))
+    const copy = (button: HTMLElement) => {
+      if (link) void copyWith(button, link, { text: t('share.link_copied') }, linkField.current)
     }
     return (
       <Dialog title={t('share.dialog.title', { name: item.name })} onClose={onClose}>
@@ -72,7 +73,7 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
           <>
             <div className="field">
               <label htmlFor={`${ids}-link`}>{t('share.link')}</label>
-              <input id={`${ids}-link`} className="input" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+              <input ref={linkField} id={`${ids}-link`} className="input" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
             </div>
             <p className="hint">{t('share.link.note')}</p>
           </>
@@ -81,7 +82,7 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
         )}
         <div className="row-end">
           {link && (
-            <button type="button" className="btn tint" onClick={copy}>
+            <button type="button" className="btn tint" onClick={(event) => copy(event.currentTarget)}>
               <Icon name="copy" size={18} />
               {t('share.copy_link')}
             </button>
