@@ -126,6 +126,7 @@ h1, h2, h3, p { margin: 0; }
 .state { display: grid; justify-items: center; align-content: center; text-align: center; gap: 10px; padding: 64px 24px; max-width: 440px; margin: 0 auto; }
 .state .big { width: 96px; height: 96px; border-radius: 28px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-fill); margin-bottom: 8px; }
 .state h1, .state h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for screen readers, not a control */
 .state p { color: var(--text-2); font-size: 15px; }
 .state .btn, .state .progress { margin-top: 10px; }
 .state .progress { width: 100%; }

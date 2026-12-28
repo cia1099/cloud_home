@@ -30,7 +30,6 @@
 .sf-title h1 { margin: 0; font-size: 32px; line-height: 1.14; font-weight: 700; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: pretty; }
 .sf-title h1:lang(zh-Hans), .sf-title h1:lang(zh-Hant) { letter-spacing: -.01em; }
 .sf-title h1.long { font-size: 24px; line-height: 1.2; }
-.sf-title h1:focus-visible { outline: none; }
 .sf-title p { margin: 6px 0 0; color: var(--text-2); font-size: 15px; }
 .sf-title-sk { height: 34px; width: min(260px, 80%); }
 .sf-hero .btn { min-width: 176px; }
