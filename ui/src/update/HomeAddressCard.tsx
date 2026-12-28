@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchAddress } from '../api/address'
 import { QrCode } from '../chat/QrCode'
 import { useI18n } from '../i18n/useI18n'
-import { useToast } from '../toast/useToast'
+import { useCopy } from '../copy/useCopy'
 
 /** The addresses of the box on the home network, as `http://` text; the IP line is absent when the box found no address. */
 function homeUrls({ mdns_name, port, lan_ips }: { mdns_name: string; port: number; lan_ips: string[] }): { main: string; ip: string | null } {
@@ -12,7 +12,7 @@ function homeUrls({ mdns_name, port, lan_ips }: { mdns_name: string; port: numbe
 /** "At home, open this address": shared by both refused Administration pages. Renders nothing while loading or when the box cannot tell its address. */
 export function HomeAddressCard() {
   const { t } = useI18n()
-  const toast = useToast()
+  const { copy, manual } = useCopy()
   const [urls, setUrls] = useState<ReturnType<typeof homeUrls> | null>(null)
 
   useEffect(() => {
@@ -26,12 +26,6 @@ export function HomeAddressCard() {
 
   if (!urls) return null
 
-  const copy = (text: string) =>
-    navigator.clipboard.writeText(text).then(
-      () => toast({ text: t('ad.copied') }),
-      () => toast({ text: t('error.UNKNOWN') }),
-    )
-
   const line = (label: string, url: string, main: boolean) => (
     <div className={main ? 'au-addr lead' : 'au-addr'}>
       <span className="k">{label}</span>
@@ -41,7 +35,7 @@ export function HomeAddressCard() {
           <wbr />
           <span>{url.slice(url.lastIndexOf(':'))}</span>
         </code>
-        <button type="button" className="btn text" onClick={() => copy(url)}>
+        <button type="button" className="btn text" onClick={(event) => void copy(event.currentTarget, url, { text: t('ad.copied') })}>
           {t('ad.copy')}
         </button>
       </div>
@@ -59,6 +53,7 @@ export function HomeAddressCard() {
       <div className="au-qr">
         <QrCode text={urls.main} label={t('ho.qr')} />
       </div>
+      {manual}
     </section>
   )
 }

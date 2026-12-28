@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon'
 import { StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
-import { useToast } from '../toast/useToast'
+import { useCopy } from '../copy/useCopy'
 import { HomeAddressCard } from './HomeAddressCard'
 import type { AdminAccess } from './useAdmin'
 
@@ -13,15 +13,8 @@ const ENV_LINE = 'ADMIN_PASSWORD=…'
 /** Why the box does not open Administration to this caller, and the next step (by error code, never a generic error). */
 export function RefusedState({ access, onRetry }: { access: Extract<AdminAccess, { state: 'disabled' | 'remote' }>; onRetry: () => void }) {
   const { t } = useI18n()
-  const toast = useToast()
+  const { copy, manual } = useCopy()
   const remote = access.state === 'remote'
-
-  const copy = () => {
-    navigator.clipboard.writeText('ADMIN_PASSWORD=').then(
-      () => toast({ text: t('ad.copied') }),
-      () => toast({ text: t('error.UNKNOWN') }),
-    )
-  }
 
   return (
     <StateView icon={remote ? 'shield' : 'lock'} tone={remote ? 'warn' : 'gray'} title={t(remote ? 'ad.remote_t' : 'ad.off_t')} text={t(remote ? 'ad.remote_x' : 'ad.off_x')}>
@@ -29,7 +22,7 @@ export function RefusedState({ access, onRetry }: { access: Extract<AdminAccess,
       {!remote && (
         <div className="au-code">
           <span>{ENV_LINE}</span>
-          <button type="button" className="btn text" onClick={copy}>
+          <button type="button" className="btn text" onClick={(event) => void copy(event.currentTarget, 'ADMIN_PASSWORD=', { text: t('ad.copied') })}>
             {t('ad.copy')}
           </button>
         </div>
@@ -46,6 +39,7 @@ export function RefusedState({ access, onRetry }: { access: Extract<AdminAccess,
           </button>
         )}
       </div>
+      {manual}
     </StateView>
   )
 }

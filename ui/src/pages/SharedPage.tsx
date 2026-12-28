@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon'
 import { useRowSelection } from '../components/rowSelection'
 import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
+import { useCopy } from '../copy/useCopy'
 import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
 import { checkDownload, startFile } from '../api/download'
@@ -61,16 +62,12 @@ function ExpiryChip({ expiresAt }: { expiresAt: string | null }) {
 
 function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) => void }) {
   const { t, tn } = useI18n()
-  const toast = useToast()
+  const { copy: copyWith, manual } = useCopy()
   const { share, file } = entry
   const expired = isExpired(share.expires_at, useNow())
   const names = share.recipients.map((p) => p.display_name).join(', ')
-  const copy = () => {
-    if (share.token === null) return
-    void navigator.clipboard.writeText(shareUrl(window.location.origin, share.token)).then(
-      () => toast({ text: t('share.link_copied') }),
-      () => toast({ text: t('error.UNKNOWN') }),
-    )
+  const copy = (button: HTMLElement) => {
+    if (share.token !== null) void copyWith(button, shareUrl(window.location.origin, share.token), { text: t('share.link_copied') })
   }
   return (
     <>
@@ -85,7 +82,7 @@ function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) 
       </span>
       <span className="racts">
         {share.token !== null && (
-          <button type="button" className="btn plain" disabled={expired} aria-label={`${t('share.copy_link')}: ${file.name}`} onClick={copy}>
+          <button type="button" className="btn plain" disabled={expired} aria-label={`${t('share.copy_link')}: ${file.name}`} onClick={(event) => copy(event.currentTarget)}>
             <Icon name="link" size={18} />
             <span className="btn-label">{t('share.copy_link')}</span>
           </button>
@@ -95,6 +92,7 @@ function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) 
           <span className="btn-label">{t('shared.stop')}</span>
         </button>
       </span>
+      {manual}
     </>
   )
 }

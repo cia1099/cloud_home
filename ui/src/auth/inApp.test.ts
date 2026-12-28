@@ -4,6 +4,7 @@ import { StaticRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nContext, type I18n } from '../i18n/useI18n'
 import { translate } from '../i18n/locale'
+import { ToastContext } from '../toast/useToast'
 import { inChatBrowser } from './inApp'
 import { InAppNote } from './InAppNote'
 import { ResetDone } from './ResetPage'
@@ -18,7 +19,7 @@ const i18n: I18n = {
 }
 
 function render(element: ReactElement): string {
-  return renderToStaticMarkup(createElement(I18nContext, { value: i18n }, createElement(StaticRouter, { location: '/reset/abc' }, element)))
+  return renderToStaticMarkup(createElement(I18nContext, { value: i18n }, createElement(ToastContext, { value: () => undefined }, createElement(StaticRouter, { location: '/reset/abc' }, element))))
 }
 
 function browser(extra: Record<string, unknown>): void {
