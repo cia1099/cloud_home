@@ -108,4 +108,20 @@ describe('Strip', () => {
     expect(other.querySelector('img')).toBeNull()
     expect(other.querySelector('svg')).not.toBeNull()
   })
+
+  it('centres again when a photo left the view, unless the strip was scrolled away', () => {
+    const fewer = () => new Map([[day(3), loaded(3).get(day(3))!.slice(1)]])
+    const view = render(strip(photo(3, 5)))
+    list().scrollLeft += 5 // a glide that the removal cut short
+    view.rerender(strip(photo(3, 5), fewer()))
+    expect(list().scrollLeft).toBe(middle(34))
+
+    view.rerender(strip(photo(3, 5)))
+    fireEvent.wheel(list(), { deltaY: 200 })
+    fireEvent.scroll(list()) // happy-dom does not send it by itself
+    const away = list().scrollLeft
+    view.rerender(strip(photo(3, 5), fewer()))
+    expect(Math.abs(list().scrollLeft - middle(34))).toBeGreaterThan(100)
+    expect(Math.abs(list().scrollLeft - away)).toBeLessThanOrEqual(64)
+  })
 })

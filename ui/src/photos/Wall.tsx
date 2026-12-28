@@ -154,6 +154,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const [manual, setManual] = useState(false)
   const [selectionGroup, setSelectionGroup] = useState<string | null>(null)
   const anchor = useRef<string | null>(null)
+  // A photo that left the view (trashed, hidden, removed) leaves the selection too.
+  if ([...selected].some((id) => !photoById.has(id))) setSelected(new Set([...selected].filter((id) => photoById.has(id))))
   const selecting = manual || selected.size > 0
   const [selectDrag, setSelectDrag] = useState(false)
   const [downloading, setDownloading] = useState(false)
@@ -293,7 +295,6 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
       } else setPending((prev) => new Set(prev).add(change.id))
     } else if (change.kind === 'removed' || change.kind === 'changed') {
       stream.remove(new Set([change.id]))
-      setSelected((prev) => (prev.has(change.id) ? new Set([...prev].filter((id) => id !== change.id)) : prev))
       later()
     } else later()
   })

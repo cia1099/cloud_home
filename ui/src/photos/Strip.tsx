@@ -83,16 +83,23 @@ export function Strip({ slots, current, size, online, inert, onGo, onNeed }: Pro
     glide.current.frame = 0
   }, [])
 
+  /** The scroll position that has the open photo in the middle, as far as the ends allow; null without a strip. */
+  const goal = useCallback(() => {
+    const element = scroller.current
+    const { index: at, pitch: step } = state.current
+    if (!element || !track.current || at < 0) return null
+    const width = element.clientWidth
+    return Math.max(0, Math.min(element.scrollWidth - width, track.current.offsetLeft + at * step + (step - GAP) / 2 - width / 2))
+  }, [])
+
   /** Brings the open photo to the middle, as far as the ends allow; glides when that is at most one width away. */
   const centre = useCallback(
     (jump: boolean) => {
       const element = scroller.current
-      if (!element || !track.current) return
-      const { index: at, pitch: step } = state.current
-      if (at < 0) return
+      const to = goal()
+      if (!element || to === null) return
       stop()
       const width = element.clientWidth
-      const to = Math.max(0, Math.min(element.scrollWidth - width, track.current.offsetLeft + at * step + (step - GAP) / 2 - width / 2))
       const from = element.scrollLeft
       if (jump || reducedMotion() || Math.abs(to - from) > width) {
         element.scrollLeft = to
@@ -111,15 +118,17 @@ export function Strip({ slots, current, size, online, inert, onGo, onNeed }: Pro
       }
       motion.frame = requestAnimationFrame(frame)
     },
-    [follow, stop],
+    [goal, follow, stop],
   )
 
-  // Photos arrived or left before the ones in view: the view moves with them.
+  // Photos arrived or left before the ones in view: the view moves with them. When one left, a strip that is on its
+  // way to the open photo, or less than a slot off it, centres it at once, or it would rest a few pixels off.
   const laid = useRef(slots)
   useLayoutEffect(() => {
     const element = scroller.current
     const mark = held.current
     if (laid.current === slots || !element || !track.current) return
+    const fewer = slots.total < laid.current.total
     laid.current = slots
     const at = mark ? slots.find(mark.mark) : -1
     if (mark && at >= 0) {
@@ -129,9 +138,11 @@ export function Strip({ slots, current, size, online, inert, onGo, onNeed }: Pro
       glide.current.from += moved
       glide.current.to += moved
     }
+    const to = goal()
+    if (fewer && !touching.current && to !== null && (glide.current.frame !== 0 || Math.abs(to - element.scrollLeft) <= pitch)) centre(true)
     follow()
     if (settle.current === undefined) need()
-  }, [slots, pitch, follow, need])
+  }, [slots, pitch, follow, need, goal, centre])
 
   // Another photo is open: show it. In place before the first frame, later when a finger on the strip has lifted.
   const shown = useRef<string | null>(null)

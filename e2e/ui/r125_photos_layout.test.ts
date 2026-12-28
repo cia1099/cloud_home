@@ -1,5 +1,5 @@
 // R-125(c) layout faults of Photos and the previews, measured in Chromium and WebKit against the real server:
-// design/reviews/R-125-photos-layout.md and R-125-previews-layout.md. The video and the song need ffmpeg.
+// design/reviews/R-125-photos-layout.md, R-125-previews-layout.md and R-125-lightbox-strip-layout.md. The video and the song need ffmpeg.
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -18,6 +18,8 @@ const SUB = 'r125_layout'
 let server: Server
 let alice: Account
 let albumId = ''
+let base: Buffer
+let wideAlbum = ''
 let trip = ''
 let tenth = ''
 let shareToken = ''
@@ -33,6 +35,7 @@ beforeAll(async () => {
   for (const engine of ENGINES) browsers.set(engine, await launch(engine))
   const bases = await baseJpegs(browsers.get('chromium')!)
   alice = await register(server.url, 'alice', USER_PASSWORD)
+  base = bases[1]
   trip = await folder(server.url, alice, 'Trip')
   const photos: string[] = []
   for (let i = 0; i < 12; i++) photos.push(await upload(server.url, alice, `IMG_${String(i + 1).padStart(2, '0')}.jpg`, withExifDate(bases[i % bases.length], `2026:11:${String(i + 1).padStart(2, '0')} 10:00:00`), 'image/jpeg', trip))
@@ -44,6 +47,11 @@ beforeAll(async () => {
   const video = await upload(server.url, alice, 'film.webm', clip(scratch, 'film.webm', 'navy', 440), 'video/webm')
   const tone = join(scratch, 'song.mp3')
   expect(spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=f=300:d=40', '-metadata', 'title=A rather long song title for the phone', '-metadata', 'artist=The Band', '-metadata', 'album=The Album', tone]).status).toBe(0)
+  const large = join(scratch, 'wide.jpg')
+  expect(spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=teal:s=1600x1200', '-frames:v', '1', large]).status).toBe(0)
+  const wide = await upload(server.url, alice, 'wide.jpg', readFileSync(large), 'image/jpeg')
+  wideAlbum = ((await (await post('/photos/albums', { name: 'Wide' })).json()) as { data: { id: string } }).data.id
+  expect((await post(`/photos/albums/${wideAlbum}/items`, { file_ids: [wide] })).ok).toBe(true)
   const audio = await upload(server.url, alice, 'song.mp3', readFileSync(tone), 'audio/mpeg')
   rmSync(scratch, { recursive: true, force: true })
   const share = async (id: string) => ((await (await post('/shares', { file_id: id, type: 'public' })).json()) as { data: { token: string } }).data.token
@@ -127,6 +135,73 @@ describe.each(ENGINES)('%s', (engine) => {
     expect(insideWidth(shown, 390)).toEqual([])
     expect((await boxes(page.locator('.lb-top .d')))[0].h).toBeLessThan(30)
     await shot(page, `lightbox-phone-${engine}`, SUB)
+  })
+
+  const openViewer = async (page: Page, at = 0) => {
+    const tile = page.locator('.ph').nth(at)
+    await tile.locator('img.in').waitFor()
+    await press(engine, tile)
+    if (await page.evaluate(() => matchMedia('(min-width: 700px)').matches)) await tile.dispatchEvent('dblclick')
+    await page.locator('.lightbox').waitFor()
+  }
+
+  test('LS-1: after Undo the viewer still hears the keys', async () => {
+    const page = await open(engine, 1280, '/photos')
+    await openViewer(page)
+    await press(engine, page.locator('.lb-top').getByRole('button', { name: t('photos.trash') }))
+    await press(engine, button(page, t('files.undo')))
+    expect(await page.evaluate(() => !!document.activeElement?.closest('.lightbox'))).toBe(true)
+    await page.keyboard.press('Escape')
+    await page.locator('.lightbox').waitFor({ state: 'detached' })
+  })
+
+  test('LS-2 and LS-4: no arrow on a phone photo, and Close is at the end of the info sheet', async () => {
+    const page = await open(engine, 390, '/photos')
+    await openViewer(page, 1)
+    expect(await boxes(page.locator('.lb-arrow'))).toEqual([])
+    await press(engine, page.locator('.lb-bottom').getByRole('button', { name: t('photos.info') }))
+    const close = page.locator('.lb-info .lb-x')
+    await close.waitFor()
+    await page.waitForTimeout(500)
+    const [x] = await boxes(close)
+    expect(390 - x.x - x.w).toBeLessThan(24)
+    await shot(page, `info-phone-${engine}`, SUB)
+    // The words themselves: a label's box is as wide as the sheet.
+    const words = await page.locator('.lb-info dt, .lb-info dd').evaluateAll((elements) =>
+      elements.flatMap((e) => {
+        const range = document.createRange()
+        range.selectNodeContents(e)
+        return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }))
+      }),
+    )
+    expect(words.filter((w) => overlapping([x, w]).length > 0)).toEqual([])
+  })
+
+  test('LS-3, LS-5 and LS-6: with Info open on a tablet the photo keeps its room and nothing shows through', async () => {
+    const page = await open(engine, 800, `/photos/albums/${wideAlbum}`)
+    await openViewer(page)
+    await press(engine, page.locator('.lb-top .info-btn'))
+    await page.waitForTimeout(800)
+    const [stage] = await boxes(page.locator('.lb-stage'))
+    const photo = page.locator('.lb-box')
+    const [shown] = await boxes(photo)
+    expect(stage.w - shown.w).toBeLessThanOrEqual(33)
+    expect(await photo.evaluate((e) => getComputedStyle(e).boxShadow)).toBe('none')
+    expect(await page.locator('.lb-stage').evaluate((e) => getComputedStyle(e).overflow)).toBe('clip')
+    // LS-7: the viewer is dark in the light appearance too, and so is its link colour.
+    expect(await page.locator('.lightbox').evaluate((e) => getComputedStyle(e).getPropertyValue('--accent').trim())).toBe('#64b5ff')
+    await shot(page, `info-800-${engine}`, SUB)
+  })
+
+  test('LS-9: a photo trashed in the viewer leaves the selection', async () => {
+    const id = await upload(server.url, alice, `gone-${engine}.jpg`, withExifDate(base, '2027:01:01 10:00:00'), 'image/jpeg')
+    const album = ((await (await post('/photos/albums', { name: `One ${engine}` })).json()) as { data: { id: string } }).data.id
+    expect((await post(`/photos/albums/${album}/items`, { file_ids: [id] })).ok).toBe(true)
+    const page = await open(engine, 1280, `/photos/albums/${album}`)
+    await openViewer(page)
+    await press(engine, page.locator('.lb-top').getByRole('button', { name: t('photos.trash') }))
+    await page.locator('.lightbox').waitFor({ state: 'detached' })
+    await page.locator('.photos .bar.sel').waitFor({ state: 'detached' })
   })
 
   test('PH-5: a Library row is one line', async () => {
