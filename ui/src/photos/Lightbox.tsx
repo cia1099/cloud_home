@@ -166,8 +166,9 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
     track.current.style.transform = ''
   }, [photo.id])
 
-  const box = { w: Math.max(1, size.w - (phone ? 0 : 160)), h: Math.max(1, size.h - top - bottom) }
-  const date = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeZone: 'UTC' }), [tag])
+  // Beside the photo there is room for the arrows; in a narrow stage the photo comes first and they lie over it.
+  const box = { w: Math.max(1, size.w - (phone ? 0 : size.w < 600 ? 32 : 160)), h: Math.max(1, size.h - top - bottom) }
+  const date = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: phone ? 'medium' : 'full', timeZone: 'UTC' }), [tag, phone])
   const takenText = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeStyle: 'medium', timeZone: 'UTC' }).format(Date.parse(photo.taken_at)), [tag, photo.taken_at])
   const when = date.format(Date.parse(photo.taken_at))
 
@@ -189,18 +190,13 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
       if (online) onFavorite()
     } else if (event.key === 'Delete' || event.key === 'Backspace') onTrash()
     else if (event.key === 'Tab') {
-      // Focus stays inside the viewer: the page behind is not reachable.
+      if ((event.target as Element).closest('dialog')) return // a dialog on top keeps its own focus
+      // Focus is moved by hand: it stays inside the viewer, also in a browser whose Tab skips buttons.
+      event.preventDefault()
       const items = [...(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex="0"]') ?? [])].filter((el) => el.tabIndex >= 0 && !el.closest('[inert]') && el.offsetParent !== null)
-      const first = items[0]
-      const last = items[items.length - 1]
-      if (!first || !last) return
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === root.current)) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
+      const at = items.findIndex((el) => el === document.activeElement)
+      const next = event.shiftKey ? (at < 0 ? items.length - 1 : at - 1) : at + 1
+      items[(next + items.length) % items.length]?.focus()
     } else return
     event.stopPropagation()
   }
@@ -269,7 +265,7 @@ export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, 
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
-    <div ref={root} className={['lb', info && 'info-open', strip && 'has-strip'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
+    <div ref={root} className={['lightbox', info && 'info-open', strip && 'has-strip'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
       <div className="lb-layer">
         <div ref={backdrop} className="lb-bg" />
         <div

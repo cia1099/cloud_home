@@ -240,7 +240,7 @@ const CASES: Case[] = [
     await timeline(page)
     const photo = page.locator('.ph').first()
     await (page.viewportSize()!.width < PHONE ? photo.click() : photo.dblclick())
-    return { click: page.locator('.lb button[aria-haspopup=menu]') }
+    return { click: page.locator('.lightbox button[aria-haspopup=menu]') }
   } },
   { name: 'Map pin right-click', open: async (page) => (await map(page), { context: page.locator('.mp-pins .mp-pin').first() }) },
   { name: 'Map selection "More"', open: async (page) => {

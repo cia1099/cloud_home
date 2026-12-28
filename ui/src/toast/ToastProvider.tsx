@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ToastContext, type ToastOptions } from './useToast'
 
@@ -41,11 +41,29 @@ function useToastRegion(): HTMLElement {
   return region
 }
 
+/**
+ * A toast's button goes away with its toast; the focus it took must not fall to the body, where the layer on top
+ * hears no key. It goes back to where it was, else (a browser that does not focus a clicked button) to that layer.
+ */
+function giveBackFocus(region: HTMLElement, from: Element | null) {
+  const active = document.activeElement
+  if (active !== document.body && !region.contains(active)) return
+  const layer = region.parentElement === document.body ? document.querySelector('[role="dialog"][aria-modal="true"]') : region.parentElement
+  const back = from?.isConnected && from !== document.body && (!layer || layer.contains(from)) ? from : layer
+  if (back instanceof HTMLElement) back.focus({ preventScroll: true })
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastOptions | null>(null)
   const region = useToastRegion()
 
   const [held, setHeld] = useState(false)
+
+  /** What had the focus before it went to the toast. */
+  const from = useRef<Element | null>(null)
+  const remember = (element: EventTarget | null) => {
+    if (element instanceof Element && !region.contains(element)) from.current = element
+  }
 
   // A new toast starts its own countdown, even if the pointer was resting on the one it replaces.
   const show = useCallback((next: ToastOptions) => {
@@ -64,7 +82,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         toast && (
-          <div className="toast" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+          <div className="toast" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onPointerDown={() => remember(document.activeElement)} onFocus={(event) => {
+              remember(event.relatedTarget)
+              setHeld(true)
+            }} onBlur={() => setHeld(false)}>
             <span className="toast-text">
               {toast.text}
               {toast.detail && <span className="toast-detail">{toast.detail}</span>}
@@ -76,6 +97,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 onClick={() => {
                   setHeld(false)
                   setToast(null)
+                  giveBackFocus(region, from.current)
+                  from.current = null
                   toast.action?.run()
                 }}
               >

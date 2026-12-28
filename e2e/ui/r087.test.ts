@@ -76,7 +76,7 @@ for (const [label, size] of SIZES) {
 
       await page.locator('.pv-img img').click()
       await page.locator('.pv-top .t').click()
-      await page.locator('.strip button').nth(2).click()
+      await page.locator('.pv-strip button').nth(2).click()
       await stillOpen(page)
 
       await page.mouse.click(BACKDROP.x, BACKDROP.y)
@@ -179,7 +179,7 @@ for (const [label, size] of SIZES) {
       await shot(page, `r087-markdown-unsaved-${label}`)
       expect(await layer(page).count()).toBe(1)
 
-      await alert.getByRole('button', { name: 'Cancel' }).click() // keep editing
+      await alert.getByRole('button', { name: 'Keep Editing' }).click()
       await stillOpen(page)
       expect(await editor.inputValue()).toContain('My unsaved sentence')
 
@@ -199,7 +199,7 @@ describe('Photos lightbox layer (R-087)', () => {
     const page = await ctx.newPage()
     await page.goto(server.url + '/photos')
     await page.locator('.ph[role="option"]').first().dblclick() // a click selects, a double-click opens (R-105)
-    const lb = page.locator('.lb')
+    const lb = page.locator('.lightbox')
     await lb.waitFor()
     await shot(page, 'r087-lightbox-desktop')
     await page.locator('.lb-box').first().click()

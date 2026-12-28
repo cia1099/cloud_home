@@ -32,7 +32,7 @@ function Hero({ tone = 'blue', badge = null, title, sub, children, action }: { t
         <span className={tone === 'gray' ? 'au-mark gray' : 'au-mark'} aria-hidden="true">
           <Icon name={tone === 'gray' ? 'update' : 'cloud'} size={36} />
           {badge && (
-            <span className={badge === 'tick' ? 'tick' : 'bang'}>
+            <span className={badge === 'tick' ? 'au-ok' : 'au-bang'}>
               <Icon name={badge === 'tick' ? 'check' : 'alert'} size={14} />
             </span>
           )}

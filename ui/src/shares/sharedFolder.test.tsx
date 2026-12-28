@@ -178,12 +178,12 @@ describe('a public folder link', () => {
     fireEvent.click(row('IMG_2.jpg'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('img').getAttribute('src')).toBe('/api/v1/public/shares/tok/files/b2/download')
-    const pictures = [...dialog.querySelectorAll('.strip img')]
+    const pictures = [...dialog.querySelectorAll('.pv-strip img')]
     expect(pictures.map((img) => img.getAttribute('src'))).toEqual(['b2', 'b10'].map((id) => `/api/v1/public/shares/tok/files/${id}/thumbnail?size=128`))
     expect(pictures.every((img) => img.getAttribute('loading') === 'lazy')).toBe(true)
     // One the box will not give shows the file glyph, not a broken picture; its button still works.
     fireEvent.error(pictures[1])
-    expect(dialog.querySelectorAll('.strip img')).toHaveLength(1)
+    expect(dialog.querySelectorAll('.pv-strip img')).toHaveLength(1)
     expect(within(dialog).getByRole('button', { name: 'IMG_10.jpg' }).querySelector('.fileglyph.kind-image')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(at).toBe('/s/tok?preview=b10'))
@@ -364,7 +364,7 @@ describe('a folder shared with you', () => {
     fireEvent.click(row('IMG_2.jpg'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('img', { name: 'IMG_2.jpg' }).getAttribute('src')).toBe('/api/v1/shares/received/s1/files/b2/raw')
-    expect(dialog.querySelector('.strip img')?.getAttribute('src')).toBe('/api/v1/shares/received/s1/files/b2/thumbnail?size=256')
+    expect(dialog.querySelector('.pv-strip img')?.getAttribute('src')).toBe('/api/v1/shares/received/s1/files/b2/thumbnail?size=256')
   })
 
   it('asks for the format of Download All too', async () => {

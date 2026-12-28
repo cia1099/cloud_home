@@ -115,7 +115,7 @@ export function AlbumsPage() {
     )
 
   const newButton = (
-    <button type="button" className="btn primary" aria-haspopup="menu" disabled={!online} onClick={openNew}>
+    <button type="button" className="btn primary" aria-label={t('co.new')} aria-haspopup="menu" disabled={!online} onClick={openNew}>
       <Icon name="plus" size={18} />
       <span className="btn-label">{t('co.new')}</span>
       <Icon name="chevD" size={14} />

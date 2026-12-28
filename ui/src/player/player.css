@@ -6,6 +6,7 @@
 }
 .pl.embed { position: relative; inset: auto; width: 100%; max-width: 760px; margin: 0 auto 20px; aspect-ratio: 16 / 9; border-radius: var(--r-l); box-shadow: var(--sh-2); }
 .pl.embed.audio { aspect-ratio: auto; min-height: 420px; }
+.pl.embed:not(.audio) { container: embed / size; }
 .pl[data-idle] { cursor: none; }
 .pl button { color: #fff; }
 .pl button:focus-visible, .pl [role=slider]:focus-visible { outline: 3px solid var(--pv-accent); outline-offset: 2px; border-radius: 8px; }
@@ -16,8 +17,10 @@
 .pl-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .pl-surface { position: absolute; inset: 0; z-index: 1; touch-action: manipulation; }
 
-.pl-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 56px 16px 10px; background: linear-gradient(0deg, rgba(0,0,0,.8), rgba(0,0,0,.66) 55%, transparent); transition: opacity var(--d2) var(--ease); }
+.pl-bar { pointer-events: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 56px 16px 10px; background: linear-gradient(0deg, rgba(0,0,0,.8), rgba(0,0,0,.66) 55%, transparent); transition: opacity var(--d2) var(--ease); }
+.pl-bar > * { pointer-events: auto; } /* the shade above the controls lets a tap through */
 .pl[data-hidden] .pl-bar:not(:has(:focus-visible)), .pl[data-hidden] .pl-mid { opacity: 0; pointer-events: none; }
+.pl[data-hidden] .pl-bar:not(:has(:focus-visible)) > * { pointer-events: none; }
 .pv:has(.pl[data-hidden]) .pv-top { opacity: 0; pointer-events: none; }
 .pv-top { transition: opacity var(--d2) var(--ease); }
 .pl.seeking .trio { opacity: 0; }
@@ -58,6 +61,19 @@
 .pl.playing .pl-mid .solo { opacity: 0; pointer-events: none; }
 .pl.phone .pl-mid .trio { display: flex; }
 .pl.phone .pl-mid .solo { display: none; }
+/* A low embedded picture (a phone): smaller buttons, their lower edge 8 px above the seek row (10 + 48 + 36 px). */
+@container embed (max-height: 259px) {
+  .pl .pl-mid { place-items: end center; padding-bottom: 102px; }
+  .pl .pl-mid .trio .ibtn { width: 44px; height: 44px; }
+  .pl .pl-mid .big { width: 56px; height: 56px; }
+}
+/* Audio on a phone: the buttons are under the title and the cover stays free. */
+.pl-audio .pl-mid { position: static; margin-top: 18px; }
+/* 500 px is what the header, the titles and the buttons need: a short phone gets a smaller cover. */
+.pl.phone .pl-audio .cover { width: clamp(96px, 100dvh - 500px, 264px); height: auto; aspect-ratio: 1; }
+/* The card on a public page grows with its content instead. */
+.pl.embed.phone .pl-audio { position: static; padding: 24px 24px 110px; }
+.pl.embed.phone .pl-audio .cover { width: min(264px, 70vw); }
 
 .pl-spin { position: absolute; z-index: 4; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: pl-spin .9s linear infinite; }
 @keyframes pl-spin { to { transform: rotate(360deg); } }
@@ -106,13 +122,13 @@
 .pl-next .bar2 i { display: block; height: 100%; background: #fff; animation: pl-drain 5s linear both; }
 @keyframes pl-drain { from { width: 100%; } to { width: 0; } }
 
-.pl-dlg { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(0,0,0,.5); padding: 16px; }
-.pl-sheet { width: 560px; max-width: 100%; max-height: 100%; overflow-y: auto; border-radius: 22px; background: var(--pv-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: 0 24px 80px rgba(0,0,0,.6), 0 0 0 1px var(--pv-line); padding: 20px 22px 22px; animation: pl-dlg var(--d2) var(--ease) both; }
+.pl-dlg { position: absolute; inset: 0; z-index: 9; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: rgba(0,0,0,.5); padding: 16px 0; }
+.pl-sheet { width: min(560px, 100% - 24px); max-height: 100%; overflow-y: auto; border-radius: 22px; background: var(--pv-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: 0 24px 80px rgba(0,0,0,.6), 0 0 0 1px var(--pv-line); padding: 20px 22px 22px; animation: pl-dlg var(--d2) var(--ease) both; }
 @keyframes pl-dlg { from { opacity: 0; transform: scale(.94); } }
 .pl-sheet .hd { display: flex; align-items: center; margin-bottom: 8px; }
 .pl-sheet h2 { font-size: 21px; font-weight: 600; letter-spacing: -.018em; flex: 1; }
 .pl-sheet .grp { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
-.pl.phone .pl-sheet .grp { grid-template-columns: 1fr; }
+@media (max-width: 699px) { .pl-sheet .grp { grid-template-columns: 1fr; } }
 .pl-sheet h3 { font-size: 12.5px; color: var(--pv-text-2); font-weight: 600; margin: 14px 0 4px; }
 .pl-sheet .kr { display: flex; align-items: center; gap: 12px; min-height: 34px; font-size: 14.5px; border-bottom: 1px solid var(--pv-line); }
 .pl-sheet .kr > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -135,9 +151,8 @@
 @keyframes cv-slide { from { inset-inline-start: -40%; } to { inset-inline-start: 100%; } }
 @media (prefers-reduced-motion: reduce) { .cv-bar span.indeterminate { animation: none; inset-inline-start: 30%; } }
 
-.pl-audio { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 72px 24px 150px; text-align: center; overflow: hidden; }
+.pl-audio { position: absolute; inset: 0; display: grid; grid-auto-rows: max-content; place-content: safe center center; justify-items: center; gap: 6px; padding: 72px 24px 150px; text-align: center; overflow: hidden; }
 .pl-audio .cover { position: relative; width: 248px; height: 248px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #3d8ff0, #8a5cf0); box-shadow: 0 24px 60px rgba(0,0,0,.55); margin-bottom: 22px; color: #fff; overflow: hidden; }
-.pl.phone .pl-audio .cover { width: 264px; height: 264px; }
 .pl-audio h2 { max-width: 480px; overflow-wrap: anywhere; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
 .pl-audio .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pl-audio .artist, .pl-audio .album { max-width: 480px; overflow-wrap: anywhere; }

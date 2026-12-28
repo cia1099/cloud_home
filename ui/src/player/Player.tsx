@@ -744,6 +744,16 @@ export function Player(props: Props) {
   const centerIcon = ended ? 'replay' : playing ? 'pause' : 'play'
   const centerLabel = ended ? t('pl.replay') : playing ? t('pl.pause') : t('pl.play')
   const volumeIcon = volume.muted || volume.volume === 0 ? 'vol0' : 'vol'
+  // On a phone: over a video, under the title of an audio file.
+  const trio = (
+    <span className="trio">
+      <IconButton label={t('pl.back10')} icon="back10" size={30} onClick={() => seekBy(-10)} />
+      <button type="button" className="big" aria-label={centerLabel} onClick={toggle}>
+        <PlayerIcon name={centerIcon} size={32} />
+      </button>
+      <IconButton label={t('pl.fwd10')} icon="fwd10" size={30} onClick={() => seekBy(10)} />
+    </span>
+  )
 
   return (
     <div
@@ -768,6 +778,7 @@ export function Player(props: Props) {
             <h2>{info?.title || baseName(name)}</h2>
             {info?.artist && <p className="artist">{info.artist}</p>}
             {info?.album && <p className="album">{info.album}</p>}
+            {phone && failure !== 'network' && <div className="pl-mid">{trio}</div>}
           </div>
         </>
       )}
@@ -833,15 +844,7 @@ export function Player(props: Props) {
           )}
 
           <div className="pl-mid">
-            {phone && (
-              <span className="trio">
-                <IconButton label={t('pl.back10')} icon="back10" size={30} onClick={() => seekBy(-10)} />
-                <button type="button" className="big" aria-label={centerLabel} onClick={toggle}>
-                  <PlayerIcon name={centerIcon} size={32} />
-                </button>
-                <IconButton label={t('pl.fwd10')} icon="fwd10" size={30} onClick={() => seekBy(10)} />
-              </span>
-            )}
+            {phone && isVideo && trio}
             {!phone && isVideo && (
               <button type="button" className="big solo" aria-label={centerLabel} hidden={playing && !ended} onClick={toggle}>
                 <PlayerIcon name={centerIcon} size={32} />
@@ -914,7 +917,7 @@ export function Player(props: Props) {
                 </button>
               )}
               {isVideo && tracks.length > 0 && <IconButton label={t('pl.subs')} icon="cc" pressed={active !== null} expanded={menu === 'subs'} onClick={(event) => openMenu('subs', event.currentTarget)} />}
-              {phone && <IconButton label={t('pl.more')} icon="speed" expanded={menu === 'more'} onClick={(event) => openMenu('more', event.currentTarget)} />}
+              {phone && <IconButton label={t('pl.more')} icon="more" expanded={menu === 'more'} onClick={(event) => openMenu('more', event.currentTarget)} />}
               {!phone && canPip && <IconButton label={t('pl.pip')} icon="pip" pressed={pip} onClick={togglePip} />}
               {canFullscreen && <IconButton label={fullscreen ? t('pl.exit_fullscreen') : t('pl.fullscreen')} icon={fullscreen ? 'fullx' : 'full'} onClick={toggleFullscreen} />}
               {!phone && <IconButton label={t('pl.shortcuts')} icon="kbd" onClick={() => setHelp(true)} />}

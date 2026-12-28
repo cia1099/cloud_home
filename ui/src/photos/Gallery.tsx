@@ -47,6 +47,8 @@ export interface GalleryProps {
   /** Photos that just arrived and get a highlight ring. */
   fresh: ReadonlySet<string>
   onOpen: (photo: Photo) => void
+  /** A right-click or the menu key on a photo. */
+  onMenu: (photo: Photo, anchor: Element | { x: number; y: number }) => void
   onPick: (photo: Photo, mode: PickMode) => void
   /** Touch-and-hold: start selecting with this photo. */
   onBegin: (photo: Photo) => void
@@ -171,7 +173,7 @@ function GroupHeader({ y, height, label, count, kind, state, disabled, hidden, o
 }
 
 /** The justified wall: virtualized rows, sticky group header, scrubber, selection, zoom gestures and keyboard. */
-export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onPick, onBegin, onSelect, onToggleGroup, onZoomStep, onEmptyClick, onDragging, onScrollTop, onVisibleDate, onSelectionGroup }: GalleryProps) {
+export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selection, selecting, fresh, onOpen, onMenu, onPick, onBegin, onSelect, onToggleGroup, onZoomStep, onEmptyClick, onDragging, onScrollTop, onVisibleDate, onSelectionGroup }: GalleryProps) {
   const { t, tn, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
@@ -467,6 +469,15 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
     else onPick(photo, 'replace')
   }
 
+  const onContextMenu = (event: MouseEvent) => {
+    const photo = photoById.get(idOf(event) ?? '')
+    if (!photo) return
+    event.preventDefault()
+    if (coarse) return // a touch hold selects (R-105)
+    // The menu key has no pointer position: the menu opens next to the photo.
+    onMenu(photo, event.button === 2 ? { x: event.clientX, y: event.clientY } : (event.target as Element))
+  }
+
   const onDoubleClick = (event: MouseEvent) => {
     const photo = photoById.get(idOf(event) ?? '')
     if (photo && !coarse) onOpen(photo)
@@ -583,7 +594,8 @@ export function Gallery({ ref, stream, zoom, flat = false, coverId = null, selec
         onContextMenu={(event) => idOf(event) && coarse && event.preventDefault()}
       >
         <div className="pcanvas" style={{ height: layout.height }}>
-          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
+          <div key={zoom} className="ptiles" role="listbox" aria-multiselectable="true" aria-label={t('photos.title')} onDoubleClick={onDoubleClick}
+        onContextMenu={onContextMenu} onKeyDown={onKeyDown}>
             {rows}
           </div>
           <div className="phdrs">{headers}</div>

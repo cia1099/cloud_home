@@ -32,13 +32,23 @@ export function Menu({ anchor, items, label, onClose }: { anchor: Anchor; items:
     // The anchor is the opener when it is the button: WebKit does not focus a button on click.
     const focused = anchor instanceof HTMLElement ? anchor : document.activeElement
     const opener = focused instanceof HTMLElement ? focused : null
-    ref.current?.querySelector<HTMLElement>(STOPS)?.focus({ preventScroll: true })
+    // With no enabled row the menu itself takes the focus, so that it has the keys.
+    ;(ref.current?.querySelector<HTMLElement>(STOPS) ?? ref.current)?.focus({ preventScroll: true })
+    // Esc closes the menu and nothing under it, wherever the focus is: heard first, on the way down.
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+    }
+    document.addEventListener('keydown', escape, true)
     const outside = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) onClose()
     }
     document.addEventListener('pointerdown', outside)
     return () => {
       document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape, true)
       opener?.focus({ preventScroll: true })
     }
   }, [anchor, onClose, ref])
@@ -50,11 +60,7 @@ export function Menu({ anchor, items, label, onClose }: { anchor: Anchor; items:
       event.preventDefault()
       buttons[(index + buttons.length) % buttons.length]?.focus()
     }
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      onClose()
-    } else if (event.key === 'ArrowDown') move(at + 1)
+    if (event.key === 'ArrowDown') move(at + 1)
     else if (event.key === 'ArrowUp') move(at - 1)
     else if (event.key === 'Home') move(0)
     else if (event.key === 'End') move(buttons.length - 1)
@@ -62,7 +68,7 @@ export function Menu({ anchor, items, label, onClose }: { anchor: Anchor; items:
   }
 
   return (
-    <div ref={ref} popover="manual" className="floating menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={ref} popover="manual" className="floating menu" role="menu" tabIndex={-1} aria-label={label} onKeyDown={onKeyDown}>
       {items.map((item) => (
         <div key={item.label} role="none">
           {item.separated && <hr />}

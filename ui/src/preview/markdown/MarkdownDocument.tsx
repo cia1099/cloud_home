@@ -2,12 +2,12 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState, type Keyboa
 import { ApiError } from '../../api/client'
 import { errorKey } from '../../api/errors'
 import { getFile, saveContent, type FileItem } from '../../api/files'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import type { MessageKey } from '../../i18n/messages/en'
 import { useI18n } from '../../i18n/useI18n'
 import { fitsLimit, isConflict, MAX_CONTENT_BYTES } from './editor'
 import { MarkdownBody } from './MarkdownBody'
+import { UnsavedDialog } from './UnsavedDialog'
 
 interface Props {
   id: string
@@ -21,6 +21,10 @@ interface Props {
   onSaved?: (item: FileItem) => void
   /** Reports whether there is text that has not been saved, so closing the preview can ask first. */
   onDirtyChange?: (dirty: boolean) => void
+  /** The preview was asked to close over unsaved text: the alert asks, then `onClose` or `onKeep` follows. */
+  closing?: boolean
+  onClose?: () => void
+  onKeep?: () => void
 }
 
 interface Loaded {
@@ -47,7 +51,7 @@ async function fetchDocument(id: string, src: string, withVersion: boolean, sign
 }
 
 /** A Markdown file rendered like a document; for the user's own files it also has a split editor with live preview and Save. */
-export default function MarkdownDocument({ id, name, sizeBytes, src, download, resolveImage, onSaved, onDirtyChange }: Props) {
+export default function MarkdownDocument({ id, name, sizeBytes, src, download, resolveImage, onSaved, onDirtyChange, closing = false, onClose, onKeep }: Props) {
   const { t, bytes } = useI18n()
   const editable = onSaved !== undefined
   const [load, setLoad] = useState<Load>({ status: 'loading' })
@@ -95,11 +99,12 @@ export default function MarkdownDocument({ id, name, sizeBytes, src, download, r
     if (editing) source.current?.focus({ preventScroll: true })
   }, [editing])
 
+  /** Saves over the version `expected`; says whether that worked. */
   const commit = useCallback(
     async (expected: string) => {
       if (!fitsLimit(draft)) {
         setSave({ status: 'failed', key: 'error.PAYLOAD_TOO_LARGE' })
-        return
+        return false
       }
       setSave({ status: 'saving' })
       try {
@@ -108,8 +113,10 @@ export default function MarkdownDocument({ id, name, sizeBytes, src, download, r
         setVersion(item.updated_at)
         setSave({ status: 'saved' })
         onSaved?.(item)
+        return true
       } catch (cause) {
         setSave(isConflict(cause) ? { status: 'conflict' } : { status: 'failed', key: errorKey(cause) })
+        return false
       }
     },
     [draft, id, onSaved],
@@ -127,6 +134,21 @@ export default function MarkdownDocument({ id, name, sizeBytes, src, download, r
     } catch (cause) {
       setSave({ status: 'failed', key: errorKey(cause) })
     }
+  }
+
+  const keepEditing = () => {
+    setDiscarding(false)
+    onKeep?.()
+  }
+  /** Leaves what asked: the preview if it is closing, else the editor. */
+  const leave = () => {
+    if (closing) return onClose?.()
+    setDiscarding(false)
+    setEditing(false)
+  }
+  const saveAndLeave = async () => {
+    if (version && (await commit(version))) leave()
+    else keepEditing() // the banner says what went wrong
   }
 
   const reload = () => {
@@ -246,17 +268,17 @@ export default function MarkdownDocument({ id, name, sizeBytes, src, download, r
         )}
         <Rendered text={editing ? draft : saved} resolveImage={resolveImage} name={name} />
       </div>
-      {discarding && (
-        <ConfirmDialog
-          title={t('md.discard.title')}
-          text={t('md.discard.text')}
-          confirmLabel={t('md.discard')}
-          onClose={() => setDiscarding(false)}
-          onConfirm={async () => {
+      {(discarding || closing) && (
+        <UnsavedDialog
+          name={name}
+          saving={saving}
+          onSave={() => void saveAndLeave()}
+          onDiscard={() => {
             setDraft(saved)
             setSave({ status: 'idle' })
-            setEditing(false)
+            leave()
           }}
+          onKeep={keepEditing}
         />
       )}
     </div>
