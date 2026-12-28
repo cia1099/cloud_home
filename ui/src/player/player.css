@@ -69,9 +69,11 @@
 }
 /* Audio on a phone: the buttons are under the title and the cover stays free. */
 .pl-audio .pl-mid { position: static; margin-top: 18px; }
-.pl.phone .pl-audio .cover { width: min(264px, 34dvh); height: auto; aspect-ratio: 1; }
-.pl.embed.audio.phone { min-height: 560px; }
-.pl.embed.phone .pl-audio { padding: 24px 24px 110px; }
+/* 500 px is what the header, the titles and the buttons need: a short phone gets a smaller cover. */
+.pl.phone .pl-audio .cover { width: clamp(96px, 100dvh - 500px, 264px); height: auto; aspect-ratio: 1; }
+/* The card on a public page grows with its content instead. */
+.pl.embed.phone .pl-audio { position: static; padding: 24px 24px 110px; }
+.pl.embed.phone .pl-audio .cover { width: min(264px, 70vw); }
 
 .pl-spin { position: absolute; z-index: 4; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: pl-spin .9s linear infinite; }
 @keyframes pl-spin { to { transform: rotate(360deg); } }
@@ -149,7 +151,7 @@
 @keyframes cv-slide { from { inset-inline-start: -40%; } to { inset-inline-start: 100%; } }
 @media (prefers-reduced-motion: reduce) { .cv-bar span.indeterminate { animation: none; inset-inline-start: 30%; } }
 
-.pl-audio { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 72px 24px 150px; text-align: center; overflow: hidden; }
+.pl-audio { position: absolute; inset: 0; display: grid; grid-auto-rows: max-content; place-content: safe center center; justify-items: center; gap: 6px; padding: 72px 24px 150px; text-align: center; overflow: hidden; }
 .pl-audio .cover { position: relative; width: 248px; height: 248px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #3d8ff0, #8a5cf0); box-shadow: 0 24px 60px rgba(0,0,0,.55); margin-bottom: 22px; color: #fff; overflow: hidden; }
 .pl-audio h2 { max-width: 480px; overflow-wrap: anywhere; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
 .pl-audio .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
