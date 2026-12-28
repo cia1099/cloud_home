@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useEffect } from 'react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FileItem } from '../api/files'
@@ -89,8 +90,10 @@ let at: string
 function Probe() {
   const navigate = useNavigate()
   const location = useLocation()
-  go = (n) => void navigate(n)
-  at = location.pathname + location.search
+  useEffect(() => {
+    go = (n) => void navigate(n)
+    at = location.pathname + location.search
+  })
   return null
 }
 
