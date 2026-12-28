@@ -545,7 +545,7 @@ No new tokens. `SharedFolderView` = folder header (icon 76 / 56 phone, page titl
 One behaviour for every copy button (share link, reset link, pairing code, place name, any later one): one shared function, the same feedback. Strings: glossary section N.
 
 **It worked.** The toast *Link copied* (or *Copied*, *Place name copied*), 4.5 s, `role=status`. The button keeps the focus and does not change.
-- **The toast always lies above the top-most layer:** never behind a scrim, never dimmed or blurred. With a dialog open it is rendered inside that dialog's layer (a modal `<dialog>` hides everything outside it, from the eye and from screen readers). This holds for every toast, not only this one.
+- **The toast always lies above the top-most layer:** never behind a scrim, never dimmed or blurred. With a dialog open it is rendered inside that dialog's layer (a modal `<dialog>` hides everything outside it, from the eye and from screen readers). This holds for every toast, not only this one. Render it as a direct child of the full-window layer, not of the glass panel: `backdrop-filter`, `filter` and `transform` on a parent make `position: fixed` relative to that parent.
 - **Place:** bottom centre, 24 px from the edge of the window; in the Photos lightbox above its strip (`photos-spec.md` 8.1). Phone with a bottom sheet open: top centre, 12 px under the safe area, so it does not cover the sheet's buttons.
 - A press on the toast does not count as a click outside the dialog.
 
