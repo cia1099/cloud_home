@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { errorKey } from '../api/errors'
 import { getFile, type FileItem } from '../api/files'
-import { receivedMedia } from '../api/media'
-import { listReceived, listShares, markSeen, receivedDownloadUrl, receivedRawUrl, revokeShare, type ReceivedShare, type Share } from '../api/shares'
+import { listReceived, listShares, markSeen, receivedDownloadUrl, revokeShare, type ReceivedShare, type Share } from '../api/shares'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { useRowSelection } from '../components/rowSelection'
@@ -11,14 +10,16 @@ import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
 import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
-import { startFile } from '../api/download'
+import { checkDownload, startFile } from '../api/download'
 import { FileGlyph } from '../files/FileGlyph'
 import { useSaveFiles } from '../files/useSaveFiles'
 import { SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
-import { mediaKind, type MediaSource } from '../preview/model'
+import { mediaKind } from '../preview/model'
 import { Preview } from '../preview/Preview'
 import { expiresSoon, isExpired, shareUrl } from '../shares/model'
+import { receivedSource } from '../shares/sources'
+import { isGone } from '../shares/useSharedFolder'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
 
@@ -28,7 +29,7 @@ const NO_RECEIVED: ReceivedShare[] = []
 
 const ownKey = (entry: OwnShare) => entry.share.id
 const receivedKey = (item: ReceivedShare) => item.id
-const canDownload = (item: ReceivedShare) => item.file_type === 'file' && item.can_download
+const folderPath = (item: ReceivedShare) => `/shared/with/${encodeURIComponent(item.id)}`
 
 interface OwnShare {
   share: Share
@@ -76,7 +77,6 @@ function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) 
         <span className="rname">{file.name}</span>
         <span className="rmeta">
           <ExpiryChip expiresAt={share.expires_at} />
-          <span className="chip">{share.can_download ? t('shared.downloads_on') : t('shared.view_only')}</span>
           {share.token !== null && <span className="small">{tn('shared.opened', share.access_count)}</span>}
           {names !== '' && <span className="small rclip">{t('shared.with_names', { names })}</span>}
         </span>
@@ -110,19 +110,10 @@ const asFileItem = (share: ReceivedShare): FileItem => ({
   updated_at: share.created_at,
 })
 
-const receivedSource = (share: ReceivedShare): MediaSource => ({
-  raw: (fileId) => receivedRawUrl(share.id, fileId),
-  download: (fileId) => (share.can_download ? receivedDownloadUrl(share.id, fileId) : null),
-  media: (fileId) => receivedMedia(share.id, fileId),
-})
-
-function ReceivedRow({ item, onOpened, onPreview }: { item: ReceivedShare; onOpened: () => void; onPreview: (item: ReceivedShare) => void }) {
+function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen: (item: ReceivedShare) => void; onDownload: (item: ReceivedShare) => void }) {
   const { t, tn, bytes, date } = useI18n()
   const unseen = item.seen_at === null
   const now = useNow()
-  const opened = () => {
-    if (unseen) void markSeen(item.id).catch(() => undefined).finally(onOpened)
-  }
   const size = item.file_type === 'folder' ? tn('shared.folder_items', item.child_count ?? 0) : bytes(item.size_bytes)
   return (
     <>
@@ -135,15 +126,12 @@ function ReceivedRow({ item, onOpened, onPreview }: { item: ReceivedShare; onOpe
               <span className="sr-only">{t('shared.new')}</span>
             </>
           )}
-          {item.file_type === 'file' && mediaKind(asFileItem(item)) ? (
-            <button
-              type="button"
-              className="linkish"
-              onClick={() => {
-                opened()
-                onPreview(item)
-              }}
-            >
+          {item.file_type === 'folder' ? (
+            <Link className="linkish" to={folderPath(item)}>
+              {item.name}
+            </Link>
+          ) : mediaKind(asFileItem(item)) ? (
+            <button type="button" className="linkish" onClick={() => onOpen(item)}>
               {item.name}
             </button>
           ) : (
@@ -152,17 +140,19 @@ function ReceivedRow({ item, onOpened, onPreview }: { item: ReceivedShare; onOpe
         </span>
         <span className="rmeta">
           <span className="small rclip">{[t('shared.from', { name: item.owner.display_name }), t('shared.on', { date: date(item.created_at) }), size].join(' · ')}</span>
-          {!item.can_download && <span className="chip">{t('shared.view_only')}</span>}
           {expiresSoon(item.expires_at, now) && item.expires_at && <ExpiryChip expiresAt={item.expires_at} />}
         </span>
       </span>
       <span className="racts">
-        {item.file_type === 'file' && item.can_download && (
-          <a className="btn plain" href={receivedDownloadUrl(item.id, item.file_id)} download aria-label={`${t('shared.download')}: ${item.name}`} onClick={opened}>
-            <Icon name="download" size={18} />
-            <span className="btn-label">{t('shared.download')}</span>
-          </a>
-        )}
+        <button
+          type="button"
+          className="btn plain"
+          aria-label={item.file_type === 'folder' ? t('sf.download_zip_label', { name: item.name }) : `${t('shared.download')}: ${item.name}`}
+          onClick={() => onDownload(item)}
+        >
+          <Icon name="download" size={18} />
+          <span className="btn-label">{t('shared.download')}</span>
+        </button>
       </span>
     </>
   )
@@ -185,7 +175,7 @@ export function SharedPage() {
   useStreamEvent('share.received', reloadReceived)
   useStreamEvent('share.revoked', reloadReceived)
 
-  const previewSource = useMemo(() => (previewing ? receivedSource(previewing) : null), [previewing])
+  const previewSource = useMemo(() => (previewing ? receivedSource(previewing.id) : null), [previewing])
   const previewKind = previewing ? mediaKind(asFileItem(previewing)) : null
   const unseen = received.state.status === 'ready' && received.state.data.some((item) => item.seen_at === null)
   const choose = useCallback((next: 'by' | 'with') => setParams(next === 'with' ? { tab: 'with' } : {}, { replace: true }), [setParams])
@@ -198,15 +188,42 @@ export function SharedPage() {
   const pickedOwn = tab === 'by' ? ownRows.filter((entry) => selection.selected.has(ownKey(entry))) : NO_OWN
   const pickedReceived = tab === 'with' ? receivedRows.filter((item) => selection.selected.has(item.id)) : NO_RECEIVED
   const picked = pickedOwn.length + pickedReceived.length
-  const downloadable = pickedReceived.filter(canDownload)
+  const navigate = useNavigate()
+  const seen = (item: ReceivedShare) => {
+    if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
+  }
+  /** One item, a folder as a ZIP: it starts only when the box says it would accept it. */
+  const download = (item: ReceivedShare) => {
+    seen(item)
+    const href = receivedDownloadUrl(item.id, item.file_id)
+    void checkDownload(href).then(
+      () => startFile(href),
+      (error: unknown) => {
+        if (!isGone(error)) return toast({ text: t(errorKey(error)) })
+        // 400: a folder with no files in it. Anything else: the share has changed since the list was read.
+        toast({ text: t(error.status === 400 ? 'sf.count.none' : 'error.GONE') })
+        reloadReceived()
+      },
+    )
+  }
+  const open = (item: ReceivedShare) => {
+    if (item.file_type === 'folder') return void navigate(folderPath(item))
+    if (!mediaKind(asFileItem(item))) return download(item)
+    seen(item)
+    setPreviewing(item)
+  }
 
   const saver = useSaveFiles()
-  /** Received files have no archive: one file starts at once, several are saved as the device allows (share sheet, a folder, or one by one). */
+  /** One starts at once; several (each folder a ZIP of its own) are saved as the device allows: share sheet, a folder, or one by one. */
   const downloadPicked = () => {
-    for (const item of downloadable) if (item.seen_at === null) void markSeen(item.id).catch(() => undefined).finally(reloadReceived)
-    const files = downloadable.map((item) => ({ name: item.name, href: receivedDownloadUrl(item.id, item.file_id), mime: item.mime_type, size: item.size_bytes }))
-    if (files.length === 1) startFile(files[0].href)
-    else saver.start(files)
+    if (pickedReceived.length === 1) return download(pickedReceived[0])
+    pickedReceived.forEach(seen)
+    saver.start(
+      pickedReceived.map((item) => {
+        const href = receivedDownloadUrl(item.id, item.file_id)
+        return item.file_type === 'folder' ? { name: `${item.name}.zip`, href, mime: 'application/zip' } : { name: item.name, href, mime: item.mime_type, size: item.size_bytes }
+      }),
+    )
   }
   let body
   if (active.state.status === 'loading') body = <ListSkeleton />
@@ -221,7 +238,7 @@ export function SharedPage() {
     body = receivedRows.length === 0 ? (
       <StateView icon="users" tone="gray" title={t('shared.with.empty.title')} text={t('shared.with.empty.text')} />
     ) : (
-      <VirtualRows items={receivedRows} rowHeight={ROW_HEIGHT} itemKey={receivedKey} label={t('shared.tab.with')} selection={selection} render={(item) => <ReceivedRow item={item} onOpened={reloadReceived} onPreview={setPreviewing} />} />
+      <VirtualRows items={receivedRows} rowHeight={ROW_HEIGHT} itemKey={receivedKey} label={t('shared.tab.with')} selection={selection} onOpen={open} render={(item) => <ReceivedRow item={item} onOpen={open} onDownload={download} />} />
     )
   }
 
@@ -231,7 +248,7 @@ export function SharedPage() {
         <div className="bar sel">
           <SelectionBar count={picked} group={selection.all ? t(tab === 'with' ? 'shared.tab.with' : 'shared.tab.by') : undefined} quiet={selection.dragging} onClear={selection.clear}>
             {tab === 'with' ? (
-              <button type="button" className="abtn" disabled={downloadable.length === 0} onClick={downloadPicked}>
+              <button type="button" className="abtn" onClick={downloadPicked}>
                 <Icon name="download" size={18} />
                 {t('shared.download')}
               </button>

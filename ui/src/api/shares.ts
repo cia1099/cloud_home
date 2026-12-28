@@ -1,4 +1,5 @@
 import { api } from './client'
+import type { FileItem } from './files'
 
 export interface Person {
   id: string
@@ -11,7 +12,6 @@ export interface Share {
   file_id: string
   token: string | null
   recipients: Person[]
-  can_download: boolean
   expires_at: string | null
   access_count: number
   created_at: string
@@ -32,27 +32,35 @@ export interface ReceivedShare {
   owner: Person
   created_at: string
   expires_at: string | null
-  can_download: boolean
   seen_at: string | null
 }
 
 export interface ShareRequest {
   file_id: string
-  can_download: boolean
   expires_at: string | null
   recipient_ids: string[]
 }
 
 export interface PublicShare {
+  file_id: string
   name: string
   file_type: 'file' | 'folder'
   size_bytes: number
   mime_type: string | null
-  can_download: boolean
   shared_by: string
 }
 
+/** One folder of a shared folder: what is in it, and the way down to it from the shared one. */
+export interface FolderListing {
+  items: FileItem[]
+  path: { id: string; name: string }[]
+  /** Files below this folder, at any depth, and their size together. */
+  file_count: number
+  total_bytes: number
+}
+
 const enc = encodeURIComponent
+const inFolder = (folderId: string | null) => (folderId ? `?parent_id=${enc(folderId)}` : '')
 
 export const createShare = (request: ShareRequest) => api<Share>('/shares', { method: 'POST', body: request })
 
@@ -70,9 +78,19 @@ export const listDirectory = (signal?: AbortSignal) => api<{ items: Person[] }>(
 
 export const getPublicShare = (token: string, signal?: AbortSignal) => api<PublicShare>(`/public/shares/${enc(token)}`, { signal })
 
+export const listPublicFolder = (token: string, folderId: string | null, signal?: AbortSignal) => api<FolderListing>(`/public/shares/${enc(token)}/files${inFolder(folderId)}`, { signal })
+
+export const listReceivedFolder = (shareId: string, folderId: string | null, signal?: AbortSignal) => api<FolderListing>(`/shares/received/${enc(shareId)}/files${inFolder(folderId)}`, { signal })
+
+/** The shared item itself. */
 export const publicDownloadUrl = (token: string) => `/api/v1/public/shares/${enc(token)}/download`
+
+/** One file or folder (as a ZIP) inside a shared folder. */
+export const publicFileUrl = (token: string, fileId: string) => `/api/v1/public/shares/${enc(token)}/files/${enc(fileId)}/download`
 
 export const receivedDownloadUrl = (shareId: string, fileId: string) => `/api/v1/shares/received/${enc(shareId)}/files/${enc(fileId)}/download`
 
 /** Inline stream (Range supported) of a file shared with the signed-in user. */
 export const receivedRawUrl = (shareId: string, fileId: string) => `/api/v1/shares/received/${enc(shareId)}/files/${enc(fileId)}/raw`
+
+export const receivedThumbnailUrl = (shareId: string, fileId: string) => `/api/v1/shares/received/${enc(shareId)}/files/${enc(fileId)}/thumbnail?size=256`

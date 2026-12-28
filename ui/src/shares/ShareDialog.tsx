@@ -20,14 +20,13 @@ const EXPIRY_LABELS: Record<Expiry, MessageKey> = {
 type Audience = 'link' | 'people'
 
 /** Share one file or folder: a public link, or specific people on this Cloud Home. Two phases: options, then result. */
-export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'name'>; onClose: () => void }) {
+export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'name'> & Partial<Pick<FileItem, 'file_type'>>; onClose: () => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const ids = useId()
   const directory = useRemote(listDirectory)
   const [audience, setAudience] = useState<Audience>('link')
   const [expiry, setExpiry] = useState<Expiry>('7d')
-  const [download, setDownload] = useState(true)
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,7 +44,6 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
       setResult(
         await createShare({
           file_id: item.id,
-          can_download: download,
           expires_at: expiryToIso(expiry, Date.now()),
           recipient_ids: audience === 'people' ? [...chosen] : [],
         }),
@@ -99,6 +97,12 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
   return (
     <Dialog title={t('share.dialog.title', { name: item.name })} onClose={onClose}>
       <form className="dialog-form" onSubmit={(event) => void submit(event)}>
+        {item.file_type === 'folder' && (
+          <p className="share-note">
+            <Icon name="folder" size={18} />
+            <span>{t('share.folder_note')}</span>
+          </p>
+        )}
         <div className="field">
           <span id={`${ids}-aud`} className="label">{t('share.audience')}</span>
           <div className="seg" role="radiogroup" aria-labelledby={`${ids}-aud`}>
@@ -134,14 +138,6 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="switch-row">
-          <div>
-            <label htmlFor={`${ids}-dl`} className="lbl">{t('share.allow_download')}</label>
-            <p className="hint">{t('share.allow_download.hint')}</p>
-          </div>
-          <input id={`${ids}-dl`} type="checkbox" role="switch" className="switch" checked={download} onChange={(event) => setDownload(event.target.checked)} />
         </div>
 
         {needsPeople && <p className="hint">{t('share.people.none_chosen')}</p>}

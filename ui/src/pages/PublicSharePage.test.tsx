@@ -13,14 +13,13 @@ vi.mock('../player/Player', () => ({
 
 const i18n: I18n = { locale: 'en', setLocale: () => undefined, t: (key, params) => translate('en', key, params), bytes: String, date: String, shortDate: String, tn: (base) => base }
 
-const share = (name: string, mime_type: string | null, over: Partial<PublicShare> = {}): PublicShare => ({
+const share = (name: string, mime_type: string | null): PublicShare => ({
+  file_id: 'f',
   name,
   file_type: 'file',
   size_bytes: 10,
   mime_type,
-  can_download: true,
   shared_by: 'Ann',
-  ...over,
 })
 
 const render = (s: PublicShare) =>
@@ -49,11 +48,10 @@ describe('PublicShareView', () => {
     expect(render(share('a.md', 'text/markdown'))).toContain('public-md')
   })
 
-  it('shows the file icon for other files, view-only shares and folders', () => {
-    for (const s of [share('a.zip', 'application/zip'), share('cat.jpg', 'image/jpeg', { can_download: false }), share('Trips', null, { file_type: 'folder' })]) {
-      const html = render(s)
-      expect(html).toContain('public-file')
-      expect(html).not.toContain('<img src=')
-    }
+  it('shows the file icon for other files, with the download button', () => {
+    const html = render(share('a.zip', 'application/zip'))
+    expect(html).toContain('public-file')
+    expect(html).not.toContain('<img src=')
+    expect(html).toContain(`href="${SRC}"`)
   })
 })

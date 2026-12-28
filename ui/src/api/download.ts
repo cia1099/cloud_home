@@ -65,6 +65,24 @@ export function startFile(href: string): void {
   link.remove()
 }
 
+/**
+ * Asks whether a download would be accepted: a `HEAD` runs every check of the server and starts nothing.
+ * A refused one must be found here, or the browser would save the error answer as the file.
+ */
+export async function checkDownload(href: string): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' })
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'network error')
+  }
+  if (response.ok) return
+  if (response.status === 401) reportUnauthorized()
+  // A `HEAD` answer has no body: the status is all there is to go by.
+  const code = response.status === 429 ? 'ARCHIVE_BUSY' : response.status === 503 ? 'DRIVE_UNAVAILABLE' : 'UNKNOWN'
+  throw new ApiError(response.status, code, response.statusText)
+}
+
 /** Single file. */
 export function downloadFile(id: string): void {
   startFile(ownFile(id, '', null).href)

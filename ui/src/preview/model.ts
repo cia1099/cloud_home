@@ -1,17 +1,26 @@
-import { downloadUrl, rawUrl, type FileItem } from '../api/files'
+import { downloadUrl, rawUrl, thumbnailUrl, type FileItem } from '../api/files'
 import { ownMedia, type MediaApi } from '../api/media'
 import { kindOf, splitName } from '../files/model'
 
 /** Where the bytes of a file come from: the user's own files, or a file shared with them. */
 export interface MediaSource {
   raw: (id: string) => string
-  /** Null when the owner switched downloading off. */
-  download: (id: string) => string | null
+  download: (id: string) => string
   /** Info, poster and subtitles of a media file. */
   media: (id: string) => MediaApi
+  /** Small pictures for the thumbnail strip; without them there is no strip. */
+  thumbnail?: (id: string) => string
 }
 
-export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, media: ownMedia }
+/** The open file lives in `?preview=<id>`, so Back closes it. */
+export function withPreview(prev: URLSearchParams, id: string | null): URLSearchParams {
+  const next = new URLSearchParams(prev)
+  if (id) next.set('preview', id)
+  else next.delete('preview')
+  return next
+}
+
+export const ownSource: MediaSource = { raw: rawUrl, download: downloadUrl, media: ownMedia, thumbnail: thumbnailUrl }
 
 export type MediaKind = 'image' | 'audio' | 'video' | 'pdf' | 'markdown'
 

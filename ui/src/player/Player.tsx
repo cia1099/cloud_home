@@ -53,8 +53,8 @@ interface Props {
   sizeBytes: number
   /** Inline stream with Range support. */
   src: string
-  /** Attachment download; null when the share forbids downloading. */
-  downloadHref: string | null
+  /** Attachment download. */
+  downloadHref: string
   /** Key for the stored position: the signed-in user, or "public". */
   userId: string
   fileId: string
@@ -638,11 +638,9 @@ export function Player(props: Props) {
               }}
             />
           )}
-          {downloadHref && (
-            <a className="btn primary" href={downloadHref} download={name}>
-              {t('pl.download_size', { size: bytes(sizeBytes) })}
-            </a>
-          )}
+          <a className="btn primary" href={downloadHref} download={name}>
+            {t('pl.download_size', { size: bytes(sizeBytes) })}
+          </a>
         </div>
       </div>
     )

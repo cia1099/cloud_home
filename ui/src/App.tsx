@@ -19,6 +19,7 @@ import { PublicSharePage } from './pages/PublicSharePage'
 import { ChatAppsPage } from './pages/ChatAppsPage'
 import { ConnectChatPage } from './pages/ConnectChatPage'
 import { DevicesPage } from './pages/DevicesPage'
+import { ReceivedFolderPage } from './pages/ReceivedFolderPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
 import { StoragePage } from './pages/StoragePage'
@@ -43,7 +44,7 @@ export function App() {
               <Route path="/forgot" element={<ForgotPage />} />
               <Route path="/reset/:token" element={<ResetPage />} />
               <Route path="/pending" element={<PendingPage />} />
-              <Route path="/s/:token" element={<PublicSharePage />} />
+              <Route path="/s/:token/:folderId?" element={<PublicSharePage />} />
               <Route element={<RequireAuth />}>
                 <Route element={<AppShell />}>
                   <Route path="/files/:folderId?" element={<FilesPage />} />
@@ -58,6 +59,7 @@ export function App() {
                   <Route path="/photos/library/duplicates" element={<DuplicatesPage />} />
                   <Route path="/photos/library/largest" element={<LargestPage />} />
                   <Route path="/shared" element={<SharedPage />} />
+                  <Route path="/shared/with/:shareId/:folderId?" element={<ReceivedFolderPage />} />
                   <Route path="/trash" element={<TrashPage />} />
                   <Route path="/storage" element={<StoragePage />} />
                   <Route path="/settings" element={<SettingsPage />} />

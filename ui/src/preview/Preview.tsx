@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
-import { thumbnailUrl, type FileItem } from '../api/files'
+import type { FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
@@ -35,6 +35,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
   const { session } = useSession()
   const [autoStart, setAutoStart] = useState(false)
   const download = source.download(item.id)
+  const thumbnail = source.thumbnail
   const media = useMemo(() => source.media(item.id), [source, item.id])
   const dialog = useRef<HTMLDialogElement>(null)
   const [unsaved, setUnsaved] = useState(false)
@@ -114,11 +115,9 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
               <Icon name="share" size={20} />
             </button>
           )}
-          {download && (
-            <a className="ibtn" href={download} download={item.name} aria-label={t('preview.download')}>
-              <Icon name="download" size={20} />
-            </a>
-          )}
+          <a className="ibtn" href={download} download={item.name} aria-label={t('preview.download')}>
+            <Icon name="download" size={20} />
+          </a>
         </div>
 
         <MediaStage
@@ -182,7 +181,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
           )}
         </MediaStage>
 
-        {kind === 'image' && gallery.length > 1 && (
+        {kind === 'image' && gallery.length > 1 && thumbnail && (
           <div className="strip" role="list" aria-label={t('preview.strip')}>
             {gallery.slice(span.from, span.to).map((g) => (
               <button
@@ -196,7 +195,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
                 }}
                 onClick={() => go(g.id)}
               >
-                <img className="art" src={thumbnailUrl(g.id)} alt="" draggable={false} />
+                <img className="art" src={thumbnail(g.id)} alt="" draggable={false} />
               </button>
             ))}
           </div>
@@ -238,12 +237,10 @@ function MediaStage({ item, source, player, variant, children, onTouchStart, onT
       </span>
       <h2>{t('preview.error.title')}</h2>
       <p>{t('preview.error.text')}</p>
-      {download && (
-        <a className="btn primary" href={download} download={item.name}>
-          <Icon name="download" size={16} />
-          {t('preview.download')}
-        </a>
-      )}
+      <a className="btn primary" href={download} download={item.name}>
+        <Icon name="download" size={16} />
+        {t('preview.download')}
+      </a>
     </div>
   ) : (
     <div className={loaded ? 'pv-img' : 'pv-img loading'}>
