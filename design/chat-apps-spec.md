@@ -81,7 +81,7 @@ Backend gaps this needs are listed in section 11.
 
 ## 6. Administration: Chat Apps group
 
-One **block per app** that is on (or that still has links, when it was turned off), under the heading "Chat Apps", above Members. Each block:
+One **block per app** that is on (or that still has links, when it was turned off), under the heading "Chat Apps", **after the member groups** (order of the page: Storage, New Accounts, Waiting for Approval, Members, Rejected and Deleted, Chat Apps; R-125 review: a person who waits comes before the state of a service). Each block:
 
 1. optional red **credentials callout** (only this app): "Telegram rejected the bot token. Telegram is paused. Cloud Home checks again every 15 minutes... Create a new token with BotFather... Your other chat apps keep working." + **Open Setup Help**, **Check Now**;
 2. optional amber **unreachable callout** "Some chats can't be reached" naming people for this app;
