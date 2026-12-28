@@ -32,8 +32,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-123 · backend-engineer · branch agent/R-123-backend · worktree (Agent isolation) · state: delegated · next: verify (cargo test, clippy, live curl), merge
-- R-123 · frontend-engineer · branch agent/R-123-ui · worktree (Agent isolation) · spec design/shared-folder-spec.md (designer done, 699e973, checked) · state: delegated · next: verify, merge after the backend, then tester (boundary attack, browser desktop + phone, screenshots)
+- R-123 · backend + web app merged (1ae1590, b738fc2; cargo 565, clippy 0, ui 630, site 36 on the merged tree) · next: tester in the main checkout
+- R-123 · backend-engineer · branch agent/R-123-dot-names · worktree agent-a6ad77b4226172948 · names "." / ".." never in archives · state: delegated · next: verify, merge, then start the tester
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
