@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
 import type { FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
 import { Player } from '../player/Player'
 import { useSession } from '../session/useSession'
-import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useBackdropClose } from '../components/useBackdropClose'
 import { LazyMarkdownDocument } from './markdown/LazyMarkdownDocument'
 import { folderResolver } from './markdown/resolve'
@@ -40,6 +39,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
   const dialog = useRef<HTMLDialogElement>(null)
   const [unsaved, setUnsaved] = useState(false)
   const [askClose, setAskClose] = useState(false)
+  const strip = useRef<HTMLDivElement>(null)
   // The shape of the video, once known: the board takes it (a wide video fills the board edge to edge).
   const [aspect, setAspect] = useState<{ id: string; ratio: number } | null>(null)
   const resolveImage = useMemo(() => (source === ownSource ? folderResolver(item.parent_id) : undefined), [source, item.parent_id])
@@ -49,12 +49,27 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
   const prevId = neighbor(ids, item.id, -1)
   const nextId = neighbor(ids, item.id, 1)
 
-  useEffect(() => {
+  // A layout effect, so that the strip below has its width before the first frame.
+  useLayoutEffect(() => {
     const element = dialog.current
     if (!element) return
     element.showModal()
     return () => element.close()
   }, [])
+
+  // The strip shows the open picture in the middle: from the first frame, and again when its width changes (the board takes the picture's shape).
+  useLayoutEffect(() => {
+    const row = strip.current
+    if (!row) return
+    const centre = () => {
+      const open = row.querySelector<HTMLElement>('[aria-current="true"]')
+      if (open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2
+    }
+    centre()
+    const observer = new ResizeObserver(centre)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [item.id, gallery.length])
 
   // Warm the cache for the neighbours so stepping is instant.
   useEffect(() => {
@@ -89,6 +104,7 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
       className="pv"
       aria-label={t('preview.label', { name: item.name })}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return // a dialog inside (the unsaved-changes alert) has its own Esc
         event.preventDefault()
         requestClose()
       }}
@@ -138,6 +154,9 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
                 resolveImage={resolveImage}
                 onSaved={onSaved}
                 onDirtyChange={setUnsaved}
+                closing={askClose}
+                onClose={onClose}
+                onKeep={() => setAskClose(false)}
               />
             ) : (
               <Player
@@ -182,16 +201,13 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
         </MediaStage>
 
         {kind === 'image' && gallery.length > 1 && (
-          <div className="pv-strip" role="list" aria-label={t('preview.strip')}>
+          <div ref={strip} className="pv-strip" role="list" aria-label={t('preview.strip')}>
             {gallery.slice(span.from, span.to).map((g) => (
               <div key={g.id} role="listitem">
                 <button
                   type="button"
                   aria-current={g.id === item.id}
                   aria-label={g.name}
-                  ref={(button) => {
-                    if (g.id === item.id) button?.scrollIntoView({ block: 'nearest', inline: 'center' })
-                  }}
                   onClick={() => go(g.id)}
                 >
                   <StripPicture item={g} src={source.thumbnail(g.id)} />
@@ -201,15 +217,6 @@ export function Preview({ item, kind, gallery, onGo, onClose, onShare, onSaved, 
           </div>
         )}
       </div>
-      {askClose && (
-        <ConfirmDialog
-          title={t('md.discard.title')}
-          text={t('md.discard.text')}
-          confirmLabel={t('md.discard')}
-          onClose={() => setAskClose(false)}
-          onConfirm={async () => onClose()}
-        />
-      )}
     </dialog>
   )
 }

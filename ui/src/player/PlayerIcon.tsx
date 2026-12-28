@@ -12,6 +12,7 @@ const LINE = {
   filmx: <path d="M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM7.5 5v14M16.5 5v14M3 10h4.5M3 14h4.5M16.5 10H21M16.5 14H21M2 21L22 3" />,
   replay: <path d="M19.5 11a7.5 7.5 0 1 0-2.2 5.5M19.5 5v6h-6" />,
   speed: <path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 15.5l4-5" />,
+  more: <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3} />,
 } as const
 
 const TEN = (forward: boolean) => (

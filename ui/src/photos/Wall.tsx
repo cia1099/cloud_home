@@ -428,20 +428,28 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const unhide = scope === 'hidden' || (selectedPhotos.length > 0 && selectedPhotos.every((p) => p.hidden))
   const none = selected.size === 0
   // What the bar and a right-click offer for the selection.
-  const actionList: { label: string; short?: string; icon: IconName; danger?: boolean; run: () => void }[] = [
-    { label: t('al.add_to'), icon: 'albums', run: () => setAlbumTargets(selectedPhotos.map((p) => p.id)) },
-    { label: t(unfavorite ? 'fav.remove' : 'fav.add'), short: unfavorite ? t('fav.remove_short') : undefined, icon: 'heart', run: () => void actions.favorite(selectedPhotos, !unfavorite).then(clear) },
-    { label: t(unhide ? 'hid.unhide' : 'hid.hide'), icon: unhide ? 'eye' : 'eyeOff', run: () => void actions.hide(selectedPhotos, !unhide).then(clear) },
-    ...(flat && album ? [{ label: t('al.remove'), short: t('al.remove_short'), icon: 'minus' as const, run: () => void actions.removeFromAlbum(selectedPhotos).then(clear) }] : []),
-    { label: t('photos.trash'), short: t('photos.trash_short'), icon: 'trash', danger: true, run: () => void actions.trash(selectedPhotos).then(clear) },
+  type Action = 'album' | 'favorite' | 'hide' | 'remove' | 'trash'
+  const actionList: { id: Action; label: string; short?: string; icon: IconName }[] = [
+    { id: 'album', label: t('al.add_to'), icon: 'albums' },
+    { id: 'favorite', label: t(unfavorite ? 'fav.remove' : 'fav.add'), short: unfavorite ? t('fav.remove_short') : undefined, icon: 'heart' },
+    { id: 'hide', label: t(unhide ? 'hid.unhide' : 'hid.hide'), icon: unhide ? 'eye' : 'eyeOff' },
+    ...(flat && album ? [{ id: 'remove' as const, label: t('al.remove'), short: t('al.remove_short'), icon: 'minus' as const }] : []),
+    { id: 'trash', label: t('photos.trash'), short: t('photos.trash_short'), icon: 'trash' },
   ]
+  const act = (id: Action) => {
+    if (id === 'album') setAlbumTargets(selectedPhotos.map((p) => p.id))
+    else if (id === 'favorite') void actions.favorite(selectedPhotos, !unfavorite).then(clear)
+    else if (id === 'hide') void actions.hide(selectedPhotos, !unhide).then(clear)
+    else if (id === 'remove') void actions.removeFromAlbum(selectedPhotos).then(clear)
+    else void actions.trash(selectedPhotos).then(clear)
+  }
   const moreItems: MenuItem[] = [
     { label: t('share.action'), icon: 'share', disabled: !single, onSelect: () => single && setSharing(single) },
     { label: t('download.action'), icon: 'download', onSelect: () => startDownload(selectedPhotos) },
     { label: t('photos.show_in_folder'), icon: 'folder', disabled: !single, onSelect: () => single && showInFolder(single) },
   ]
   const menuItems: MenuItem[] = menu?.full
-    ? [...moreItems, ...actionList.map(({ label, icon, danger, run }, i) => ({ label, icon, danger, separated: i === 0 || danger, disabled: !online, onSelect: run }))]
+    ? [...moreItems, ...actionList.map(({ id, label, icon }, i) => ({ label, icon, danger: id === 'trash', separated: i === 0 || id === 'trash', disabled: !online, onSelect: () => act(id) }))]
     : moreItems
 
   const uploadButton = upload && (
@@ -522,8 +530,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                 {selectionGroup ? t('sel.in_group', { count: tn('photos.selected', selected.size), group: selectionGroup }) : tn('photos.selected', selected.size)}
               </span>
               <div className="acts photos-acts">
-                {actionList.map(({ label, short, icon, danger, run }) => (
-                  <button key={icon} type="button" className={danger ? 'abtn dng' : 'abtn'} disabled={none || !online} aria-label={label} title={label} onClick={run}>
+                {actionList.map(({ id, label, short, icon }) => (
+                  <button key={id} type="button" className={id === 'trash' ? 'abtn dng' : 'abtn'} disabled={none || !online} aria-label={label} title={label} onClick={() => act(id)}>
                     <Icon name={icon} size={18} />
                     <span>{(phone && short) || label}</span>
                   </button>
