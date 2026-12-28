@@ -15,7 +15,7 @@ export function useCopy(): { copy: (near: HTMLElement, text: string, done: Toast
   const { t } = useI18n()
   const toast = useToast()
   const coarse = useCoarse()
-  const [text, setText] = useState<string | null>(null)
+  const [manual, setManual] = useState<{ title: string; text: string } | null>(null)
   const how = t(coarse ? 'copy.touch' : isApple(navigator.userAgent) ? 'copy.cmd' : 'copy.ctrl')
 
   const copy = async (near: HTMLElement, value: string, done: ToastOptions, field?: HTMLInputElement | null) => {
@@ -25,9 +25,9 @@ export function useCopy(): { copy: (near: HTMLElement, text: string, done: Toast
       field.focus()
       field.setSelectionRange(0, value.length)
       toast({ text: how })
-    } else setText(value)
+    } else setManual({ title: near.textContent?.trim() || (near.getAttribute('aria-label') ?? ''), text: value })
     return copied
   }
 
-  return { copy, manual: text === null ? null : <ManualCopy text={text} how={how} onClose={() => setText(null)} /> }
+  return { copy, manual: manual === null ? null : <ManualCopy {...manual} how={how} onClose={() => setManual(null)} /> }
 }

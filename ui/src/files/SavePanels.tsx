@@ -4,7 +4,6 @@ import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
-import { useCoarse } from './useCoarse'
 
 const REASON: Record<FailReason, MessageKey> = { conn: 'download.reason.conn', disk: 'download.reason.disk' }
 
@@ -20,14 +19,13 @@ function Cancel({ onClick }: { onClick: () => void }) {
 /** Phone, step 1: fetching the files for the share sheet, with what is done so far. */
 export function PreparingSheet({ count, progress, onCancel }: { count: number; progress: PrepareProgress; onCancel: () => void }) {
   const { t, tn, bytes } = useI18n()
-  const coarse = useCoarse()
   const known = progress.total > 0
   const ratio = known ? progress.loaded / progress.total : progress.items / count
   const line = known
     ? t('download.prep.progress', { a: progress.items, n: count, s: bytes(progress.loaded), t: bytes(progress.total) })
     : t('download.prep.count', { a: progress.items, n: count })
   return (
-    <Dialog title={tn('download.prep.title', count)} onClose={onCancel} sheet={coarse}>
+    <Dialog title={tn('download.prep.title', count)} onClose={onCancel}>
       <div className="dialog-form">
         <div className="progress" role="progressbar" aria-label={line} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
           <i style={{ width: `${Math.round(ratio * 100)}%` }} />
@@ -47,9 +45,8 @@ export function PreparingSheet({ count, progress, onCancel }: { count: number; p
 /** Phone, step 2: the share sheet needs one more tap. */
 export function ReadySheet({ count, onShare, onCancel }: { count: number; onShare: () => void; onCancel: () => void }) {
   const { t, tn } = useI18n()
-  const coarse = useCoarse()
   return (
-    <Dialog title={tn('download.ready.title', count)} onClose={onCancel} sheet={coarse}>
+    <Dialog title={tn('download.ready.title', count)} onClose={onCancel}>
       <div className="dialog-form">
         <p className="small">{t('download.ready.hint')}</p>
         <div className="row-end save-actions">

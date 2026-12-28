@@ -77,9 +77,30 @@ export function visibleRange(scrollTop: number, viewport: number, rowHeight: num
   return { first, last }
 }
 
-/** Grid tiles per row for a container width (CSS: minmax(168px, 1fr) with 16 px gaps and 24 px padding). */
-export function gridColumns(width: number, minTile = 168, gap = 16, padding = 24): number {
-  return Math.max(1, Math.floor((width - padding * 2 + gap) / (minTile + gap)))
+/** How many tiles of at least `minTile` fit a row of `width` with `gap` between them and `padding` at both ends. */
+const fits = (width: number, minTile: number, gap: number, padding: number) => Math.max(1, Math.floor((width - padding * 2 + gap) / (minTile + gap)))
+
+export interface GridLayout {
+  columns: number
+  gap: number
+  padding: number
+  /** Heights of a tile and of its picture: every row has the same height, so the list can be windowed. */
+  tile: number
+  thumb: number
+}
+
+/**
+ * The icon view for a container width. Tablet and desktop: tiles of at least 168 px, 196 px high. Phone (design/system.md
+ * 16): tiles of at least 104 px, two columns under 380 px, and a 4:3 picture, so the height follows the tile width.
+ */
+export function gridLayout(width: number, phone: boolean): GridLayout {
+  if (!phone) return { columns: fits(width, 168, 16, 24), gap: 16, padding: 24, tile: 196, thumb: 120 }
+  const gap = 8
+  const padding = 12
+  const columns = width < 380 ? 2 : fits(width, 104, gap, padding)
+  // 6 px tile padding on each side of the picture; 74 px below it for two lines of name and one of details.
+  const thumb = Math.max(0, Math.round(((width - padding * 2 - gap * (columns - 1)) / columns - 12) * 0.75))
+  return { columns, gap, padding, tile: thumb + 74, thumb }
 }
 
 export function chunk<T>(items: readonly T[], size: number): T[][] {

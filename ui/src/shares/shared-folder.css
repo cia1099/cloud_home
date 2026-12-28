@@ -46,7 +46,6 @@
 .sf-columns span:first-child { grid-column: 1 / 3; }
 .sf-columns span:last-child { text-align: end; }
 .sf .virtual { width: min(860px, 100% - 48px); background: var(--surface); border-radius: 0 0 20px 20px; box-shadow: var(--sh-1); }
-.sf:not(.has-rows) .virtual { display: none; }
 .sf .rrow { gap: 0; padding: 0 12px 0 20px; border-radius: 0; }
 .sf .rrow + .rrow::before { inset-inline: 66px 0; }
 .sf .rrow:hover { background: rgba(120,120,128,.06); }
@@ -90,3 +89,5 @@
   .sf-date, .sf-size { display: none; }
   .sf-phone-meta { display: block; }
 }
+/* the bar over a public card stays at the top of the window */
+.public-top { position: absolute; inset: 0 0 auto 0; }

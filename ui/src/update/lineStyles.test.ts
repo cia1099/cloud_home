@@ -38,7 +38,7 @@ describe('LINE screens styling (R-068), checked without a browser', () => {
   })
 
   it('the phone sheet insets its pair content by at least 16px and codes never wrap', () => {
-    const inset = /\.dialog\.sheet > \.au-pair-body \{ padding-inline: (\d+)px; \}/.exec(appCss)
+    const inset = /\.dialog:not\(\[role=alertdialog\]\) \{ --dlg-pad: (\d+)px;/.exec(appCss)
     expect(Number(inset?.[1])).toBeGreaterThanOrEqual(16)
     expect(chatCss).toMatch(/\.chat-kv \.v\.mono \{[^}]*white-space: nowrap/)
     expect(chatCss).toMatch(/\.chat-kv \.k \{[^}]*white-space: nowrap/)

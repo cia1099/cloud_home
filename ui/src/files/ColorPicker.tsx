@@ -117,7 +117,7 @@ export function ColorSheet({ name, initial, disabled, apply, onClose }: { name: 
   const [value, pick] = useColorValue(initial, apply)
   const stop = tabbable(value)
   return (
-    <Dialog title={t('fc.title')} onClose={onClose} sheet>
+    <Dialog title={t('fc.title')} onClose={onClose}>
       {name !== null && (
         <p className="fc-sheet-name">
           <FolderIcon color={value === 'mixed' ? null : value} size={26} />

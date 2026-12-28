@@ -100,18 +100,18 @@ describe('copy', () => {
   })
 
   it.each([
-    ['en', 'Press Ctrl+C to copy', 'Copy Manually', 'X11; Linux'],
-    ['zh-Hans', '按 Cmd+C 复制', '手动复制', 'Macintosh'],
-    ['zh-Hant', '按 Cmd+C 複製', '手動複製', 'Macintosh'],
-  ])('shows the text selected and how to copy it when nothing works (%s)', async (locale, how, title, agent) => {
+    ['en', 'Press Ctrl+C to copy', 'Link to copy', 'X11; Linux'],
+    ['zh-Hans', '按 Cmd+C 复制', '要复制的链接', 'Macintosh'],
+    ['zh-Hant', '按 Cmd+C 複製', '要複製的連結', 'Macintosh'],
+  ])('shows the text selected, in a dialog titled like the button, and how to copy it (%s)', async (locale, how, name, agent) => {
     localStorage.setItem('lang', locale)
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent)
     commandWorks = false
     show()
     press()
-    const dialog = await screen.findByRole('dialog', { name: title })
+    const dialog = await screen.findByRole('dialog', { name: 'go' })
     expect(dialog.textContent).toContain(how)
-    const field = within(dialog).getByRole('textbox') as HTMLTextAreaElement
+    const field = within(dialog).getByRole('textbox', { name }) as HTMLInputElement
     expect(field.value).toBe(LINK)
     await waitFor(() => expect([field.selectionStart, field.selectionEnd]).toEqual([0, LINK.length]))
     expect(toasts()).toEqual([])

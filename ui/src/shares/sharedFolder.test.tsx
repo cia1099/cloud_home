@@ -416,7 +416,7 @@ describe('the Shared with You list', () => {
   ] as const)('asks once for the folders of a selection (%s): an archive each, next to the files', async (label, format, mime) => {
     received = [...received, { ...received[0], id: 's4', file_id: 'f4', name: 'Nara' }, fileShare('s2', 'cat.jpg')]
     await downloadAllPicked()
-    expect((await screen.findByRole('dialog')).textContent).toContain('Each of the 2 folders is packed into its own archive.')
+    expect((await screen.findByRole('dialog')).textContent).toContain('Each folder is saved as its own archive.')
     expect(saved).not.toHaveBeenCalled()
     await pick(label)
     const url = (id: string, file: string) => `/api/v1/shares/received/${id}/files/${file}/download`

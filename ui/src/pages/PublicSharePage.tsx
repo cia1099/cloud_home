@@ -3,12 +3,12 @@ import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { publicMedia, type MediaApi } from '../api/media'
 import { getPublicShare, publicDownloadUrl, type PublicShare } from '../api/shares'
-import { AuthLayout } from '../auth/AuthLayout'
 import { Icon } from '../components/Icon'
 import { LoadError } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
 import { useI18n } from '../i18n/useI18n'
+import { PublicFrame } from '../shares/PublicFrame'
 import { SharedFolderView } from '../shares/SharedFolderView'
 import { publicSource } from '../shares/sources'
 import { Player } from '../player/Player'
@@ -16,7 +16,7 @@ import { LazyPdfViewer } from '../preview/LazyPdfViewer'
 import { LazyMarkdownDocument } from '../preview/markdown/LazyMarkdownDocument'
 import { mediaKind } from '../preview/model'
 
-/** `/s/:token/:folderId?`: the page anyone with the link sees. No session, no shell; it has its own language switch. */
+/** `/s/:token/:folderId?`: the page anyone with the link sees. No session, no shell; the top bar has the language switch. */
 export function PublicSharePage() {
   const { t } = useI18n()
   const { token = '', folderId = null } = useParams()
@@ -35,20 +35,20 @@ export function PublicSharePage() {
 
   if (state.status === 'loading') {
     return (
-      <AuthLayout>
+      <PublicFrame>
         <div role="status" aria-label={t('loading')} className="centered-inline">
           <Icon name="spinner" size={32} className="spin" />
         </div>
-      </AuthLayout>
+      </PublicFrame>
     )
   }
   if (state.status === 'error') {
     const refused = state.error instanceof ApiError && state.error.code !== 'NETWORK' && state.error.status < 500
-    return <AuthLayout>{refused ? gone : <LoadError error={state.error} onRetry={reload} />}</AuthLayout>
+    return <PublicFrame>{refused ? gone : <LoadError error={state.error} onRetry={reload} />}</PublicFrame>
   }
 
   if (state.data.file_type === 'folder') {
-    return <SharedFolderView source={source} folderId={folderId} pathTo={pathTo} who={t('sf.shared_by_folder', { name: state.data.shared_by })} gone={<AuthLayout>{gone}</AuthLayout>} />
+    return <SharedFolderView source={source} folderId={folderId} pathTo={pathTo} who={t('sf.shared_by_folder', { name: state.data.shared_by })} gone={<PublicFrame>{gone}</PublicFrame>} />
   }
   return <PublicShareView share={state.data} token={token} media={media} />
 }
@@ -59,7 +59,7 @@ export function PublicShareView({ share, token, media }: { share: PublicShare; t
   const kind = mediaKind(share)
   const src = publicDownloadUrl(token)
   return (
-    <AuthLayout wide={kind !== null}>
+    <PublicFrame wide={kind !== null}>
       {kind === 'video' || kind === 'audio' ? (
         <Player
           kind={kind}
@@ -102,7 +102,7 @@ export function PublicShareView({ share, token, media }: { share: PublicShare; t
         {t('public.download')}
       </a>
       <p className="auth-foot">{t('public.note')}</p>
-    </AuthLayout>
+    </PublicFrame>
   )
 }
 

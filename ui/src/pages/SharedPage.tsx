@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { errorKey } from '../api/errors'
 import { getFile, type FileItem } from '../api/files'
@@ -15,8 +15,9 @@ import { checkDownload, inFormat, startFile, type ArchiveFormat } from '../api/d
 import { DownloadDialog } from '../files/Dialogs'
 import { FileGlyph } from '../files/FileGlyph'
 import { useSaveFiles } from '../files/useSaveFiles'
-import { SelectionBar } from '../files/Toolbar'
+import { SelectionAction, SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
+import { useBreakpoint } from '../photos/useBreakpoint'
 import { mediaKind } from '../preview/model'
 import { Preview } from '../preview/Preview'
 import { checkPicked, type Refused } from '../shares/checkPicked'
@@ -54,11 +55,13 @@ async function loadOwn(signal: AbortSignal): Promise<OwnShare[]> {
 }
 
 function ExpiryChip({ expiresAt }: { expiresAt: string | null }) {
-  const { t, date } = useI18n()
+  const { t, date, shortDate } = useI18n()
   const now = useNow()
+  // A phone has room for the day only.
+  const phone = useBreakpoint() === 'phone'
   if (expiresAt === null) return <span className="chip">{t('shared.never_expires')}</span>
   if (isExpired(expiresAt, now)) return <span className="chip err"><Icon name="clock" size={13} />{t('shared.expired')}</span>
-  return <span className={expiresSoon(expiresAt, now) ? 'chip warn' : 'chip'}>{t('shared.expires_on', { date: date(expiresAt) })}</span>
+  return <span className={expiresSoon(expiresAt, now) ? 'chip warn' : 'chip'}>{t('shared.expires_on', { date: phone ? shortDate(expiresAt) : date(expiresAt) })}</span>
 }
 
 function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) => void }) {
@@ -74,11 +77,13 @@ function OwnRow({ entry, onStop }: { entry: OwnShare; onStop: (entry: OwnShare) 
     <>
       <span className="rico"><FileGlyph item={file} size={40} /></span>
       <span className="rtext">
-        <span className="rname">{file.name}</span>
-        <span className="rmeta">
+        <span className="rname"><span className="rlabel">{file.name}</span></span>
+        <span className="rmeta own">
           <ExpiryChip expiresAt={share.expires_at} />
-          {share.token !== null && <span className="small">{tn('shared.opened', share.access_count)}</span>}
-          {names !== '' && <span className="small rclip">{t('shared.with_names', { names })}</span>}
+          <span className="small ofacts">
+            {share.token !== null && <span>{tn('shared.opened', share.access_count)}</span>}
+            {names !== '' && <span className="rclip">{t('shared.with_names', { names })}</span>}
+          </span>
         </span>
       </span>
       <span className="racts">
@@ -121,12 +126,6 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
       <span className="rico"><FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: item.mime_type, color: item.color }} size={40} /></span>
       <span className="rtext">
         <span className="rname">
-          {unseen && (
-            <>
-              <span className="dot" aria-hidden="true" />
-              <span className="sr-only">{t('shared.new')}</span>
-            </>
-          )}
           {item.file_type === 'folder' ? (
             <Link className="linkish" to={folderPath(item)}>
               {item.name}
@@ -136,7 +135,13 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
               {item.name}
             </button>
           ) : (
-            item.name
+            <span className="rlabel">{item.name}</span>
+          )}
+          {unseen && (
+            <>
+              <span className="dot" aria-hidden="true" />
+              <span className="sr-only">{t('shared.new')}</span>
+            </>
           )}
         </span>
         <span className="rmeta">
@@ -197,8 +202,8 @@ export function SharedPage() {
   const ownRows = own.state.status === 'ready' ? own.state.data : NO_OWN
   const receivedRows = received.state.status === 'ready' ? received.state.data : NO_RECEIVED
   const order = useMemo(() => (tab === 'with' ? receivedRows.map(receivedKey) : ownRows.map(ownKey)), [tab, ownRows, receivedRows])
-  /** Folders leave as archives: how many, and what to do once their format is picked. */
-  const [asking, setAsking] = useState<{ count: number; run: (format: ArchiveFormat) => void } | null>(null)
+  /** Folders leave as archives: whether several items are picked, and what to do once the format is. */
+  const [asking, setAsking] = useState<{ each: boolean; run: (format: ArchiveFormat) => void } | null>(null)
   const selection = useRowSelection(order, !previewing && !stopping && !asking)
   const pickedOwn = tab === 'by' ? ownRows.filter((entry) => selection.selected.has(ownKey(entry))) : NO_OWN
   const pickedReceived = tab === 'with' ? receivedRows.filter((item) => selection.selected.has(item.id)) : NO_RECEIVED
@@ -222,7 +227,7 @@ export function SharedPage() {
   }
   const download = (item: ReceivedShare) => {
     const href = receivedDownloadUrl(item.id, item.file_id)
-    if (item.file_type === 'folder') setAsking({ count: 1, run: (format) => startOne(item, inFormat(href, format)) })
+    if (item.file_type === 'folder') setAsking({ each: false, run: (format) => startOne(item, inFormat(href, format)) })
     else startOne(item, href)
   }
   const open = (item: ReceivedShare) => {
@@ -260,70 +265,59 @@ export function SharedPage() {
       setRefused(refused)
       if (refused.some(({ reason }) => reason === 'gone')) reloadReceived()
       if (passed.length === 0) return
-      const folders = passed.filter((item) => item.file_type === 'folder').length
       // Without folders the format names nothing.
-      if (folders === 0) saveAll(passed, 'zip')
-      else setAsking({ count: folders, run: (format) => saveAll(passed, format) })
+      if (!passed.some((item) => item.file_type === 'folder')) saveAll(passed, 'zip')
+      else setAsking({ each: true, run: (format) => saveAll(passed, format) })
     } catch (error) {
       toast({ text: t(errorKey(error)) })
     } finally {
       checking.current = false
     }
   }
-  let body
-  if (active.state.status === 'loading') body = <ListSkeleton />
-  else if (active.state.status === 'error') body = <LoadError error={active.state.error} onRetry={active.reload} />
-  else if (tab === 'by') {
-    body = ownRows.length === 0 ? (
-      <StateView icon="share" tone="gray" title={t('shared.by.empty.title')} text={t('shared.by.empty.text')} />
-    ) : (
-      <VirtualRows items={ownRows} rowHeight={ROW_HEIGHT} itemKey={ownKey} label={t('shared.tab.by')} selection={selection} render={(entry) => <OwnRow entry={entry} onStop={(entry) => setStopping([entry])} />} />
-    )
-  } else {
-    body = receivedRows.length === 0 ? (
-      <StateView icon="users" tone="gray" title={t('shared.with.empty.title')} text={t('shared.with.empty.text')} />
-    ) : (
-      <VirtualRows items={receivedRows} rowHeight={ROW_HEIGHT} itemKey={receivedKey} label={t('shared.tab.with')} selection={selection} onOpen={open} render={(item) => <ReceivedRow item={item} onOpen={open} onDownload={download} />} />
-    )
-  }
+  /** What stands where the rows would be. */
+  let instead: ReactNode
+  if (active.state.status === 'loading') instead = <ListSkeleton />
+  else if (active.state.status === 'error') instead = <LoadError error={active.state.error} onRetry={active.reload} />
+  else if (tab === 'by') instead = <StateView icon="share" tone="gray" title={t('shared.by.empty.title')} text={t('shared.by.empty.text')} />
+  else instead = <StateView icon="users" tone="gray" title={t('shared.with.empty.title')} text={t('shared.with.empty.text')} />
+
+  /** The large title and the tabs: they scroll with the list, under the bar. */
+  const head = (
+    <div className="phead">
+      <h1 className="h1">{t('shared.title')}</h1>
+      <div className="seg" role="tablist" aria-label={t('shared.tabs')}>
+        <button type="button" role="tab" id="tab-by" aria-selected={tab === 'by'} aria-controls="shared-panel" onClick={() => choose('by')}>
+          {t('shared.tab.by')}
+        </button>
+        <button type="button" role="tab" id="tab-with" aria-selected={tab === 'with'} aria-controls="shared-panel" onClick={() => choose('with')}>
+          {t('shared.tab.with')}
+          {unseen && (
+            <>
+              <span className="dot" aria-hidden="true" />
+              <span className="sr-only">{t('shared.new')}</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  )
+  const list = { rowHeight: ROW_HEIGHT, selection, header: head, instead, body: { id: 'shared-panel', role: 'tabpanel', 'aria-labelledby': `tab-${tab}` } }
 
   return (
     <div className="lpage">
-      {picked > 0 ? (
-        <div className="bar sel">
+      <div className={picked > 0 ? 'bar sel' : 'bar'}>
+        {picked > 0 ? (
           <SelectionBar count={picked} group={selection.all ? t(tab === 'with' ? 'shared.tab.with' : 'shared.tab.by') : undefined} quiet={selection.dragging} onClear={selection.clear}>
             {tab === 'with' ? (
-              <button type="button" className="abtn" onClick={() => void downloadPicked()}>
-                <Icon name="download" size={18} />
-                {t('shared.download')}
-              </button>
+              <SelectionAction icon="download" label={t('shared.download')} onClick={() => void downloadPicked()} />
             ) : (
-              <button type="button" className="abtn dng" onClick={() => setStopping(pickedOwn)}>
-                <Icon name="x" size={18} />
-                {t('shared.stop')}
-              </button>
+              <SelectionAction icon="x" label={t('shared.stop')} danger onClick={() => setStopping(pickedOwn)} />
             )}
           </SelectionBar>
-        </div>
-      ) : (
-        <div className="phead">
-          <h1 className="h1">{t('shared.title')}</h1>
-          <div className="seg" role="tablist" aria-label={t('shared.tabs')}>
-            <button type="button" role="tab" id="tab-by" aria-selected={tab === 'by'} aria-controls="shared-panel" onClick={() => choose('by')}>
-              {t('shared.tab.by')}
-            </button>
-            <button type="button" role="tab" id="tab-with" aria-selected={tab === 'with'} aria-controls="shared-panel" onClick={() => choose('with')}>
-              {t('shared.tab.with')}
-              {unseen && (
-                <>
-                  <span className="dot" aria-hidden="true" />
-                  <span className="sr-only">{t('shared.new')}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      )}
+        ) : (
+          <span className="bar-title" aria-hidden="true">{t('shared.title')}</span>
+        )}
+      </div>
       {tab === 'with' && refused.length > 0 && (
         <div className="notice skipped" role="alert">
           <Icon name="alert" size={18} />
@@ -340,9 +334,11 @@ export function SharedPage() {
           </button>
         </div>
       )}
-      <div id="shared-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="lbody">
-        {body}
-      </div>
+      {tab === 'by' ? (
+        <VirtualRows {...list} items={ownRows} itemKey={ownKey} label={t('shared.tab.by')} render={(entry) => <OwnRow entry={entry} onStop={(entry) => setStopping([entry])} />} />
+      ) : (
+        <VirtualRows {...list} items={receivedRows} itemKey={receivedKey} label={t('shared.tab.with')} onOpen={open} render={(item) => <ReceivedRow item={item} onOpen={open} onDownload={download} />} />
+      )}
       {previewing && previewKind && previewSource && (
         <Preview
           item={asFileItem(previewing)}
@@ -354,7 +350,7 @@ export function SharedPage() {
         />
       )}
       {saver.panel}
-      {asking && <DownloadDialog count={asking.count} each onDownload={async (format) => asking.run(format)} onClose={() => setAsking(null)} />}
+      {asking && <DownloadDialog count={1} each={asking.each} onDownload={async (format) => asking.run(format)} onClose={() => setAsking(null)} />}
       {stopping && (
         <ConfirmDialog
           title={stopping.length === 1 ? t('shared.stop.title', { name: stopping[0].file.name }) : t('shared.stop_many.title', { n: stopping.length })}
