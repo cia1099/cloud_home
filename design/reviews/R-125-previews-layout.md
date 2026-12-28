@@ -9,8 +9,8 @@
 
 ### PV-1 The second line of the title cannot be read on a bright picture
 - **Where:** images and videos, 800 px and wider, both engines, also on public folder links (SF-2).
-- **Expected:** at least 4.5:1; the player's top bar is 72 px with `rgba(0,0,0,.72)` (`player-spec.md` 2). **Actual:** "5 of 12" / "928 kB" is `#a1a1a6`, 12.5 px at y 30-47 of a bar of 56 px whose shade is nearly gone there. On the light sky of the test picture about 1.5:1; on cyan and yellow the line disappears.
-- **Fix:** `.pv-top { min-height: 72px; background: linear-gradient(rgba(0,0,0,.68), rgba(0,0,0,.5) 60%, transparent) }`, `.pv-top small { color: rgba(255,255,255,.86); text-shadow: 0 1px 3px rgba(0,0,0,.6) }`. The lightbox and the player then share one top bar.
+- **Expected:** at least 4.5:1; the player's top bar is 72 px with `rgba(0,0,0,.72)` (`player-spec.md` 2). **Actual:** "5 of 12" / "928 kB" is `#a1a1a6`, 12.5 px at y 30-47 of a bar of 56 px whose shade is nearly gone there. On the teal sky of the test picture about 1.3:1; on yellow and cyan the line disappears.
+- **Fix:** `.pv-top { min-height: 72px; background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.62) 60%, transparent) }`, `.pv-top small { color: rgba(255,255,255,.9) }`: 5.6:1 even over white. The lightbox and the player then share one top bar.
 - ![](media/R-125/pv-caption.jpg)
 
 ### PV-2 Public video on a phone: tapping Play does not play
