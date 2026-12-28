@@ -1,0 +1,70 @@
+{
+ "suites": [
+  {
+   "name": "cargo test unit",
+   "passed": 445,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "cargo test api_http",
+   "passed": 94,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "cargo test approval_http",
+   "passed": 18,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "cargo test setup_guides_http",
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "cargo test share_recipients_http",
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "web app (vitest)",
+   "passed": 639,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "report site (bun test)",
+   "passed": 36,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "browser e2e",
+   "passed": 431,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "update e2e",
+   "passed": 100,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "install e2e",
+   "passed": 460,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "drive setup e2e",
+   "passed": 126,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}

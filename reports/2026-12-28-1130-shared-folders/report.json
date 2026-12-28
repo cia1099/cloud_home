@@ -1,0 +1,660 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "Shared folders open now: browse, preview and download everything, by link or for family members",
+  "zh": "分享的文件夹现在能打开了：可浏览、预览并全部下载，链接访客和家人都可以"
+ },
+ "summary": {
+  "en": "The folder link you reported, which showed only an icon and a name, now opens the folder. Visitors see its files and subfolders, preview photos, PDFs, Markdown and videos, and save one file, one subfolder or everything as a ZIP. Shared with You opens folders the same way. The Allow downloads switch and the View only label are gone; Stop Sharing is how access ends. The update stops every share that had downloads off, so nothing becomes downloadable by accident. A tester and I each tried to get outside a shared folder, as a link visitor and as a family member, and found no way out. The tester found two download problems: one is fixed, one rare case is left and described below. Nothing was tried on a real iPhone or in real Safari. R-123 is in review, and release candidate v0.6.0-rc.1 is tagged locally for you to push.",
+  "zh": "你报告的文件夹链接（打开后只有一个图标和名称）现在能打开文件夹了。访客可以看到里面的文件和子文件夹，预览照片、PDF、Markdown 和视频，并把单个文件、单个子文件夹或全部内容存为 ZIP。“分享给你的内容”也以同样方式打开文件夹。“允许下载”开关和“仅可查看”标签已移除；结束访问的方式是“停止分享”。更新会停止所有关闭了下载的分享，因此不会有文件意外变成可下载。测试员和我分别以链接访客和家人的身份尝试越出分享的文件夹，都没有找到出口。测试员发现两个下载问题：一个已修复，另一个罕见情况保留，见下文。没有在真实 iPhone 或真实 Safari 上试过。R-123 待验收，候选版 v0.6.0-rc.1 已在本地打标签，等你推送。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "R-123 in review · v0.6.0-rc.1 tagged locally, waits for your push",
+   "zh": "R-123 待验收 · v0.6.0-rc.1 已在本地打标签，等你推送"
+  }
+ },
+ "sections": [
+  {
+   "id": "kpis",
+   "title": {
+    "en": "This task",
+    "zh": "本任务"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Attempts to reach something outside the folder",
+       "zh": "越出文件夹的尝试"
+      },
+      "value": 138,
+      "sub": {
+       "en": "my own script, all answered 404; the tester's list is below",
+       "zh": "我自己的脚本，全部返回 404；测试员的清单见下文"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 431,
+      "sub": {
+       "en": "+45 for shared folders, 0 failed",
+       "zh": "分享文件夹新增 45 项，0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 566,
+      "sub": {
+       "en": "0 failed, 0 clippy warnings",
+       "zh": "0 失败，0 clippy 警告"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 639,
+      "sub": {
+       "en": "+35, 0 failed",
+       "zh": "+35，0 失败"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "film",
+   "title": {
+    "en": "A visitor opens a folder link",
+    "zh": "访客打开文件夹链接"
+   },
+   "component": "walkthrough",
+   "data": {
+    "duration_ms": 15600,
+    "steps": [
+     {
+      "title": {
+       "en": "Open, look inside, preview, download",
+       "zh": "打开、浏览、预览、下载"
+      },
+      "caption": {
+       "en": "A 15 second recording of the real app on a test box with invented names: open the link, enter a subfolder, preview a picture, press Download All.",
+       "zh": "在测试设备上录制的真实应用（名称均为虚构），15 秒：打开链接、进入子文件夹、预览图片、点“全部下载”。"
+      },
+      "media": {
+       "src": "media/folder-link.mp4",
+       "alt": {
+        "en": "Recording of a visitor using a folder link",
+        "zh": "访客使用文件夹链接的录屏"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "link",
+   "title": {
+    "en": "A folder link, on desktop and phone",
+    "zh": "文件夹链接：电脑与手机"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/link-desktop-light-en.jpg",
+      "alt": {
+       "en": "Folder link on a desktop",
+       "zh": "电脑上的文件夹链接"
+      },
+      "title": {
+       "en": "Folder link on a desktop",
+       "zh": "电脑上的文件夹链接"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/link-phone-dark-en.jpg",
+      "alt": {
+       "en": "Folder link on a phone, dark",
+       "zh": "手机上的文件夹链接，深色"
+      },
+      "title": {
+       "en": "Folder link on a phone, dark",
+       "zh": "手机上的文件夹链接，深色"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/link-phone-light-zh-Hans.jpg",
+      "alt": {
+       "en": "Folder link on a phone in Simplified Chinese",
+       "zh": "手机上的文件夹链接，简体中文"
+      },
+      "title": {
+       "en": "Folder link on a phone in Simplified Chinese",
+       "zh": "手机上的文件夹链接，简体中文"
+      },
+      "language": "zh",
+      "theme": "light"
+     },
+     {
+      "src": "media/link-subfolder-phone.jpg",
+      "alt": {
+       "en": "A subfolder, with the way back and Download This Folder",
+       "zh": "子文件夹：返回入口与“下载此文件夹”"
+      },
+      "title": {
+       "en": "A subfolder, with the way back and Download This Folder",
+       "zh": "子文件夹：返回入口与“下载此文件夹”"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/link-preview-phone.jpg",
+      "alt": {
+       "en": "A photo from the folder, opened on a phone",
+       "zh": "在手机上打开文件夹里的照片"
+      },
+      "title": {
+       "en": "A photo from the folder, opened on a phone",
+       "zh": "在手机上打开文件夹里的照片"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/empty-folder-phone.jpg",
+      "alt": {
+       "en": "An empty subfolder: nothing to download",
+       "zh": "空的子文件夹：没有可下载的内容"
+      },
+      "title": {
+       "en": "An empty subfolder: nothing to download",
+       "zh": "空的子文件夹：没有可下载的内容"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/link-busy-phone.jpg",
+      "alt": {
+       "en": "Two downloads are already being packed: the visitor is asked to wait",
+       "zh": "已有两个下载在打包：请访客稍后再试"
+      },
+      "title": {
+       "en": "Two downloads are already being packed: the visitor is asked to wait",
+       "zh": "已有两个下载在打包：请访客稍后再试"
+      },
+      "language": "en",
+      "theme": "light"
+     }
+    ]
+   }
+  },
+  {
+   "id": "received",
+   "title": {
+    "en": "Shared with You, on desktop and phone",
+    "zh": "分享给你的内容：电脑与手机"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/received-folder-desktop.jpg",
+      "alt": {
+       "en": "A received folder opened on a desktop",
+       "zh": "在电脑上打开收到的文件夹"
+      },
+      "title": {
+       "en": "A received folder opened on a desktop",
+       "zh": "在电脑上打开收到的文件夹"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/received-folder-phone.jpg",
+      "alt": {
+       "en": "The same folder on a phone",
+       "zh": "同一文件夹，手机"
+      },
+      "title": {
+       "en": "The same folder on a phone",
+       "zh": "同一文件夹，手机"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/shared-with-you-desktop.jpg",
+      "alt": {
+       "en": "The list: folders can be downloaded too",
+       "zh": "列表：文件夹也可以下载"
+      },
+      "title": {
+       "en": "The list: folders can be downloaded too",
+       "zh": "列表：文件夹也可以下载"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/shared-with-you-phone.jpg",
+      "alt": {
+       "en": "The list on a phone; item count and size are no longer cut off",
+       "zh": "手机上的列表；项目数和大小不再被截断"
+      },
+      "title": {
+       "en": "The list on a phone; item count and size are no longer cut off",
+       "zh": "手机上的列表；项目数和大小不再被截断"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/share-dialog-folder-note.jpg",
+      "alt": {
+       "en": "The Share dialog: no downloads switch, and a line about files added later",
+       "zh": "分享对话框：没有下载开关，并说明以后添加的文件会自动包含"
+      },
+      "title": {
+       "en": "The Share dialog: no downloads switch, and a line about files added later",
+       "zh": "分享对话框：没有下载开关，并说明以后添加的文件会自动包含"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "before",
+   "title": {
+    "en": "Before and now",
+    "zh": "以前与现在"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "What",
+      "zh": "项目"
+     },
+     {
+      "en": "Before",
+      "zh": "以前"
+     },
+     {
+      "en": "Now",
+      "zh": "现在"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Folder link",
+       "zh": "文件夹链接"
+      },
+      {
+       "en": "Icon and name only",
+       "zh": "只有图标和名称"
+      },
+      {
+       "en": "Opens; visitors click into subfolders",
+       "zh": "可打开，访客可进入子文件夹"
+      }
+     ],
+     [
+      {
+       "en": "Download a shared folder",
+       "zh": "下载分享的文件夹"
+      },
+      {
+       "en": "Refused",
+       "zh": "被拒绝"
+      },
+      {
+       "en": "One ZIP: everything, or just the folder shown",
+       "zh": "一个 ZIP：全部，或仅当前文件夹"
+      }
+     ],
+     [
+      {
+       "en": "Folder in Shared with You",
+       "zh": "“分享给你的内容”里的文件夹"
+      },
+      {
+       "en": "Could not be opened",
+       "zh": "无法打开"
+      },
+      {
+       "en": "Same view and downloads as a link",
+       "zh": "与链接相同的浏览和下载"
+      }
+     ],
+     [
+      {
+       "en": "Files added later",
+       "zh": "以后添加的文件"
+      },
+      {
+       "en": "Not visible",
+       "zh": "看不到"
+      },
+      {
+       "en": "Appear automatically; the Share dialog says so",
+       "zh": "自动出现；分享对话框会说明"
+      }
+     ],
+     [
+      {
+       "en": "Allow downloads switch",
+       "zh": "“允许下载”开关"
+      },
+      {
+       "en": "On or off for each share",
+       "zh": "每个分享可开可关"
+      },
+      {
+       "en": "Gone. **Shares that had it off are stopped by the update**; share again if needed",
+       "zh": "已移除。**关闭了下载的分享会被更新停止**；需要时请重新分享"
+      }
+     ],
+     [
+      {
+       "en": "ZIP files on a Mac",
+       "zh": "Mac 上的 ZIP"
+      },
+      {
+       "en": "The macOS extractor `ditto` got only the first files",
+       "zh": "macOS 解压工具 `ditto` 只能取出前几个文件"
+      },
+      {
+       "en": "All files come out; ZIPs under 4 GB are no longer compressed",
+       "zh": "全部文件都能取出；4 GB 以下的 ZIP 不再压缩"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "escape",
+   "title": {
+    "en": "Trying to get out of the folder",
+    "zh": "尝试越出文件夹"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Attempt",
+      "zh": "尝试"
+     },
+     {
+      "en": "Result",
+      "zh": "结果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Folder above, folder beside, other shares, other accounts, trash, random ids",
+       "zh": "上级文件夹、旁边的文件夹、其他分享、其他账户、回收站、随机编号"
+      },
+      {
+       "en": "Not found, on every address, for visitors and family members",
+       "zh": "所有地址都返回“找不到”，访客与家人相同"
+      }
+     ],
+     [
+      {
+       "en": "Tricks in the address (`../`, encoded and double encoded)",
+       "zh": "地址里的花招（`../`、编码与双重编码）"
+      },
+      {
+       "en": "Not found",
+       "zh": "找不到"
+      }
+     ],
+     [
+      {
+       "en": "Mixing links and ids of two shares",
+       "zh": "混用两个分享的链接和编号"
+      },
+      {
+       "en": "Not found",
+       "zh": "找不到"
+      }
+     ],
+     [
+      {
+       "en": "Contents of the ZIP",
+       "zh": "ZIP 的内容"
+      },
+      {
+       "en": "Nothing from outside the folder or from the trash",
+       "zh": "没有文件夹以外或回收站里的内容"
+      }
+     ],
+     [
+      {
+       "en": "Folder moved out while the page is open",
+       "zh": "页面打开时把子文件夹移走"
+      },
+      {
+       "en": "Access ends at once",
+       "zh": "立即失去访问"
+      }
+     ],
+     [
+      {
+       "en": "Stop Sharing, and expired links",
+       "zh": "停止分享，以及过期的链接"
+      },
+      {
+       "en": "Every address refuses",
+       "zh": "所有地址都拒绝"
+      }
+     ],
+     [
+      {
+       "en": "200 ZIP requests at the same moment without signing in",
+       "zh": "未登录同时请求 200 个 ZIP"
+      },
+      {
+       "en": "2 ran, 198 were told to wait. A signed-in member's requests took 3 ms (median), 376 ms at worst",
+       "zh": "2 个执行，198 个被告知稍后再试。已登录成员的请求中位数 3 毫秒，最慢 376 毫秒"
+      }
+     ]
+    ]
+   },
+   "intro": {
+    "en": "Done by the tester on throwaway boxes; the first and sixth rows were also checked by my own script.",
+    "zh": "由测试员在一次性测试设备上完成；第一行和第六行我也用自己的脚本检查过。"
+   }
+  },
+  {
+   "id": "problems",
+   "title": {
+    "en": "What went wrong, and what is left",
+    "zh": "出现的问题与遗留问题"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "info",
+      "title": {
+       "en": "Fixed: several items at once from Shared with You",
+       "zh": "已修复：从“分享给你的内容”一次下载多项"
+      },
+      "text": {
+       "en": "If one selected item could not be downloaded, such as an empty folder, the browser saved an error file. Each item is now checked first, and a notice names what was left out and why.",
+       "zh": "如果选中的某一项无法下载（例如空文件夹），浏览器会存下一个错误文件。现在会先逐项检查，并提示哪些没有下载以及原因。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Left: several visitors press Download All in the same instant",
+       "zh": "遗留：多位访客在同一瞬间点“全部下载”"
+      },
+      "text": {
+       "en": "When the box is already nearly full, the refused visitors can get a failed download or a small error file instead of the notice; trying again works. The fix would start every public ZIP in a hidden frame, which I cannot test on a real iPhone, so I left it.",
+       "zh": "设备接近满载时，被拒绝的访客可能看到下载失败或得到一个小的错误文件，而不是提示；重试即可。修复需要通过隐藏框架启动所有公开 ZIP，而我无法在真实 iPhone 上测试，所以保留原样。"
+      }
+     },
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Files over 4 GB on a Mac",
+       "zh": "Mac 上超过 4 GB 的内容"
+      },
+      "text": {
+       "en": "A ZIP over 4 GB unpacks with `unzip` and `bsdtar`, but not with the macOS tool `ditto`. Double-clicking in Finder was not tested. Downloading the big video on its own works around it.",
+       "zh": "超过 4 GB 的 ZIP 可用 `unzip` 和 `bsdtar` 解压，但 macOS 的 `ditto` 不行。没有测试在访达中双击。单独下载大视频可以避开这个问题。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "Empty subfolders",
+       "zh": "空的子文件夹"
+      },
+      "text": {
+       "en": "They are visible on the page but are not in the ZIP.",
+       "zh": "页面上能看到，但不会包含在 ZIP 里。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not verified",
+    "zh": "未验证的内容"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "A real iPhone, real Safari and Android. The tests used Chromium and Safari's engine (WebKit) on a Mac.",
+      "zh": "真实 iPhone、真实 Safari 和 Android。测试使用的是 Mac 上的 Chromium 和 Safari 引擎（WebKit）。"
+     },
+     {
+      "en": "Your own box and your real link. Everything ran on throwaway test boxes.",
+      "zh": "你自己的设备和你的真实链接。所有测试都在一次性测试设备上进行。"
+     },
+     {
+      "en": "Audio, and converting a video, inside a shared folder in the browser; screen readers; unplugging the drive while someone browses.",
+      "zh": "在浏览器中播放分享文件夹里的音频和转换视频；屏幕阅读器；有人浏览时拔掉硬盘。"
+     },
+     {
+      "en": "Going back to v0.5.0 after a failed update to this version. The code restores the database backup first, but this was read, not run.",
+      "zh": "更新到此版本失败后退回 v0.5.0。代码会先恢复数据库备份，但只是读过代码，没有实际运行。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Test runs on the release candidate",
+    "zh": "候选版的测试结果"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各领域进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "wiki",
+   "title": {
+    "en": "Wiki and Setup pages",
+    "zh": "Wiki 与设置页"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Published: “GitHub wiki published (3e2a7f0, from 49613ca)”. The API overview and the video formats page now describe shared folders. No Setup page mentioned the old switch, so none changed.",
+      "zh": "已发布：“GitHub wiki published (3e2a7f0, from 49613ca)”。API 概览和视频格式页现在说明了分享的文件夹。设置页没有提到旧开关，所以没有改动。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-030",
+     "A-029",
+     "A-028",
+     "A-024",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**You:** run `git push origin main`, then `git push origin v0.6.0-rc.1`. After the box updates, open a folder link on your phone and accept R-123, or tell me what is wrong.",
+      "zh": "**你：**运行 `git push origin main`，再运行 `git push origin v0.6.0-rc.1`。设备更新后，在手机上打开一个文件夹链接，然后接受 R-123，或告诉我哪里不对。"
+     },
+     {
+      "en": "**You:** four folders of test leftovers are still on your Mac because deleting them was refused in this run; one is about 13 GB. Their names are in `plan/STATUS.md`.",
+      "zh": "**你：**本次运行中删除被拒绝，所以你的 Mac 上还有四个测试残留文件夹，其中一个约 13 GB。名称见 `plan/STATUS.md`。"
+     },
+     {
+      "en": "**Team:** idle. Everything else waits for your answers.",
+      "zh": "**团队：**空闲。其余工作都在等你的回答。"
+     }
+    ]
+   }
+  }
+ ]
+}

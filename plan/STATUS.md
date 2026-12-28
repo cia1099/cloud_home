@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-25T18:55:00Z (UTC)._
+_Last updated: 2026-12-28T12:15:00Z (UTC)._
 
 ## Overall
+2026-12-28 (session 62): no open owner issues; release v0.5.0 fine; wiki was current. Owner task **R-123 built, verified, in review**: backend (1ae1590, 8f05399), web app (b738fc2, df9ae84), design (699e973), tests and media (eb5e8c5, e90b295, 2ac6205). My own probe: 138 requests outside the folder all 404; tester found no way out; upgrade stops downloads-off shares. **v0.6.0-rc.1 tagged LOCALLY on f75d77b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.1`)**, cut on the Breaking entry. All suites ran on that commit: cargo 566, clippy 0, ui 639, e2e_ui 431, update 100, install 460, drive 126. Wiki published 3e2a7f0. A-030 (stable v0.6.0) added. Report 2026-12-28-1130-shared-folders. Known limits: simultaneous Download All race when nearly full; >4 GiB ZIPs not readable by `ditto`; empty subfolders not in the ZIP; a stalled visitor's connection still counts as an active transfer for auto-update (older behaviour, also for single files). Not tested: real iPhone/Safari.
 **RELEASE: stable v0.5.0 is out: the owner pushed the tag, release run 51816594297 succeeded (2026-12-25T16:44Z; asset list not checked, `gh release view` refused).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
 2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) fixed and merged (5c8483c; 79 pages fit at 390 and 320 px, EN + zh). Last tag v0.5.0; 0 requirements changed → no rc.
 2026-12-25 (session 60, later): R-068 quota CHG merged (88f3ec4 backend, 1ff06e5 UI/docs; cargo 559, clippy 0, ui 604, site 36), wiki published 026d01d, tester shots 12ba0ec + read-only live check on the owner's dev box (LINE ok, 9/200, reserve 5; Telegram temporary_failure, 0 admins; told the owner). A-028 added (hands-on checks). Report 2026-12-25-1730-line-reserve-built. main = agent/manager.
@@ -32,10 +33,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-123 · tester done (eb5e8c5, e90b295): e2e_ui 418/418, update 100, install 460, drive 126; no way out of the folder; upgrade ok · Bug 1 (multi-item download from Shared with You saves an error file) → frontend-engineer, branch agent/R-123-multi-download, worktree (Agent isolation), state: delegated · next: verify, merge, rerun e2e_ui, review, report, rc
-- R-123 known limit, accepted by the manager: when 3+ visitors press Download All in the same instant while the box is busy, the refused one gets a failed download / download.json instead of the notice (a hidden-frame fix cannot be tested on a real iPhone). Empty subfolders are not in the ZIP.
-- Also left by the tester (deletion refused): /tmp/r123mut.zBerPo
-- Temp files left by the backend's large-ZIP test (deletion refused; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir
+_none_
+- Temp folders left on the owner's Mac (deletion refused in this run; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir, /tmp/r123mut.zBerPo
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -104,21 +103,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-25T18:55:00Z",
+  "updated": "2026-12-28T12:15:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "v0.5.0 released · WeChat plan ready · your decision A-029",
-      "zh": "v0.5.0 已发布 · 微信方案已完成 · 等你决定 A-029"
+      "en": "Shared folders work · v0.6.0-rc.1 waits for your push",
+      "zh": "分享文件夹可用 · v0.6.0-rc.1 等你推送"
     }
   },
   "headline": {
-    "en": "v0.5.0 is released: your tag went through and the release run succeeded. The WeChat plan is ready. I recommend a one-week trial of Tencent's personal bot before any code, because it is the only route that fits a family without a company, fixed IP or WebSocket, but users report lost messages. Please decide A-029 and answer the four WeChat questions. The hands-on LINE and Telegram check (A-028) is still open.",
-    "zh": "v0.5.0 已发布：你推送的标签已生效，发布流程成功。微信方案已完成。我建议先试用腾讯的个人机器人一周，再写代码：它是唯一不需要公司、固定 IP 或 WebSocket 的家庭方案，但有用户反映会丢消息。请决定 A-029，并回答四个微信问题。LINE 与 Telegram 的实际操作检查（A-028）仍待完成。"
+    "en": "A folder link now opens the folder: visitors and family members can look inside, preview files and download everything as a ZIP. The Allow downloads switch is gone, and the update stops shares that had it off. Attempts to get outside a shared folder all failed. Please push v0.6.0-rc.1, try a folder link on your phone, then answer A-030.",
+    "zh": "文件夹链接现在能打开文件夹了：访客和家人都可以查看内容、预览文件，并把全部内容下载为 ZIP。“允许下载”开关已移除，更新会停止关闭了下载的分享。所有越出分享文件夹的尝试都失败了。请推送 v0.6.0-rc.1，在手机上试一个文件夹链接，然后回答 A-030。"
   },
   "lede": {
-    "en": "Last tag: v0.5.0 (2026-12-25, pushed and released); since then about 15 commits, 0 requirements changed status, so no new release candidate. Counted from SPEC.md: 85 requirements, 76 done, 1 in review (R-119), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: up to date. Open for you: A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
-    "zh": "最新标签：v0.5.0（2026-12-25，已推送并发布）；此后约 15 个提交，0 项需求改变状态，因此没有新的候选版。按 SPEC.md 统计：85 项需求，76 项完成，1 项待验收（R-119），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：已是最新。等你处理：A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
+    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, not pushed). Last release: v0.5.0. Counted from SPEC.md: 86 requirements, 76 done, 2 in review (R-119, R-123), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: published 2026-12-28. Open for you: A-030 (stable v0.6.0), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
+    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，未推送）。最新发布：v0.5.0。按 SPEC.md 统计：86 项需求，76 项完成，2 项待验收（R-119、R-123），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：2026-12-28 已发布。等你处理：A-030（稳定版 v0.6.0）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -127,42 +126,42 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": false,
       "task": {
-        "en": "WeChat plan published; waiting for A-029",
-        "zh": "微信方案已发布；等待 A-029"
+        "en": "R-123 verified, rc tagged; waiting for your push and answers",
+        "zh": "R-123 已验证，候选版已打标签；等待你推送和回答"
       },
-      "at": "2026-12-25T18:55:00Z"
+      "at": "2026-12-28T12:15:00Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Idle · LINE reserve by family and 80 % member notice merged",
-        "zh": "空闲 · 按家庭计算的 LINE 预留与 80% 成员提醒已合并"
+        "en": "Idle · shared folder access, ZIP downloads and migration merged",
+        "zh": "空闲 · 分享文件夹访问、ZIP 下载和迁移已合并"
       },
-      "at": "2026-12-25T09:40:00Z"
+      "at": "2026-12-28T09:50:00Z"
     },
     "frontend": {
       "working": false,
       "task": {
-        "en": "Idle · report site phone layout fixed",
-        "zh": "空闲 · 报告网站手机布局已修复"
+        "en": "Idle · shared folder pages and the multi-item download fix merged",
+        "zh": "空闲 · 分享文件夹页面和多项下载修复已合并"
       },
-      "at": "2026-12-25T19:05:00Z"
+      "at": "2026-12-28T10:50:00Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Idle · several-apps design delivered",
-        "zh": "空闲 · 多应用设计已交付"
+        "en": "Idle · shared folder design delivered",
+        "zh": "空闲 · 分享文件夹设计已交付"
       },
-      "at": "2026-12-22T18:30:00Z"
+      "at": "2026-12-28T09:20:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · 9 screenshots + read-only live check of your dev box",
-        "zh": "空闲 · 9 张截图 + 对你开发设备的只读实测"
+        "en": "Idle · break-out attempts, new browser tests and pictures for R-123",
+        "zh": "空闲 · R-123 的越界尝试、新浏览器测试和截图"
       },
-      "at": "2026-12-25T09:40:00Z"
+      "at": "2026-12-28T10:30:00Z"
     }
   },
   "checks": [
@@ -171,10 +170,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Release",
         "zh": "发布"
       },
-      "state": "ok",
+      "state": "warn",
       "detail": {
-        "en": "v0.5.0 released, run 51816594297 succeeded, 2026-12-25; file list not checked",
-        "zh": "v0.5.0 已发布，流程 51816594297 成功，2026-12-25；未核对文件列表"
+        "en": "v0.6.0-rc.1 tagged locally 2026-12-28, not pushed; v0.5.0 is the latest release",
+        "zh": "v0.6.0-rc.1 于 2026-12-28 在本地打标签，未推送；最新发布为 v0.5.0"
       }
     },
     {
@@ -184,8 +183,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "559 passed (442 + 89 + 18 + 3 + 7), 0 failed, clippy 0 warnings, 2026-12-26",
-        "zh": "559 项通过（442 + 89 + 18 + 3 + 7），0 失败，clippy 0 警告，2026-12-26"
+        "en": "566 passed (445 + 94 + 18 + 3 + 6), 0 failed, clippy 0 warnings, on the rc, 2026-12-28",
+        "zh": "候选版上 566 项通过（445 + 94 + 18 + 3 + 6），0 失败，clippy 0 警告，2026-12-28"
       }
     },
     {
@@ -195,8 +194,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "604 passed in 65 files, build ok, lint has old warnings but no errors, 2026-12-26",
-        "zh": "65 个文件 604 项通过，构建成功，lint 有旧警告但没有错误，2026-12-26"
+        "en": "639 passed in 67 files, build ok, lint has old warnings but no errors, 2026-12-28",
+        "zh": "67 个文件 639 项通过，构建成功，lint 有旧警告但没有错误，2026-12-28"
       }
     },
     {
@@ -206,8 +205,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126 on the rc, 2026-12-22",
-        "zh": "候选版上 e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-22"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126 on the rc, 2026-12-28",
+        "zh": "候选版上 e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-28"
       }
     },
     {
@@ -217,8 +216,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "386 of 386 (19 files, incl. 41 new two-app tests), 2026-12-22",
-        "zh": "386/386（19 个文件，含 41 项新的双应用测试），2026-12-22"
+        "en": "431 of 431 (20 files, 45 for shared folders) on the rc, 2026-12-28",
+        "zh": "候选版上 431/431（20 个文件，其中 45 项针对分享文件夹），2026-12-28"
       }
     },
     {
@@ -228,8 +227,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Up to date, checked 2026-12-26",
-        "zh": "已是最新，2026-12-26 检查"
+        "en": "Published 2026-12-28 (3e2a7f0)",
+        "zh": "2026-12-28 已发布（3e2a7f0）"
       }
     }
   ]

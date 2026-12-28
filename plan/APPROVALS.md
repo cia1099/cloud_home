@@ -359,3 +359,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Why: 没有一种方式能做到 Telegram 和 LINE 的全部功能。只有 A 留在普通微信里，不需要公司、域名、中转或固定 IP，并且使用你要求的长轮询。但它没有按钮，只能在对方最后一次发消息后的有限时间内主动发送，而且本月有许多用户反映消息被接受却没有送达。这一点文档回答不了，真实使用一周可以。
 - zh Risk: 试用风险低。每位试用者扫一次二维码，微信里会出现一个机器人聊天；如果你已把它用于其他 AI 工具，原来的连接可能被替换。我没有找到该机器人的公开条款页面，请阅读扫码时微信显示的条款，不合适就停止。试用中不发送密码、重置链接或真实的家庭数据。
 - zh If approved: 批准 = A。要选 B 或 C，请在备注里写字母。随后我准备脚本，并把步骤发布在本站。 zh If denied: 即 D，不做微信；研究记录保留在 plan/proposals/wechat.md。
+
+### A-030 [ ] Approve stable v0.6.0 after you have tested v0.6.0-rc.1 on a box — 2026-12-28 — requested by manager
+- What: **Candidate: `v0.6.0-rc.1`** (local tag, not pushed: run `git push origin main`, then `git push origin v0.6.0-rc.1`, and test it on a box with `UPDATE_CHANNEL=beta`). Since v0.5.0 it adds: shared folders open, preview and download as a ZIP, by link and in Shared with You (R-123, in review); the LINE reserve sized by family and the 80 percent notice (R-068, still waiting for your check A-028); ZIP files that macOS can extract. **Breaking:** the *Allow downloads* switch is gone, and the update stops every share that had downloads off. R-119 is also still in review. Approve to let me tag stable `v0.6.0` on the tested commit, or on a newer rc if fixes land.
+- Why: every release goes out as a release candidate first and as stable only after you approve (R-040). The breaking share change met the release rule.
+- Risk: medium. The update changes the shares table; the updater backs up the database first, but going back from this version was not run as a test. Not tried on a real iPhone or in real Safari. Please open a folder link on your phone and press Download All.
+- Manager recommendation: test the rc on your box for a day, mainly folder links on a phone, then approve.
+- If approved: I tag `v0.6.0` locally on the approved commit (not pushed); you push it. If denied: tell me what failed; I fix it and cut rc.2.
+- zh title: 在设备上测试 v0.6.0-rc.1 后批准稳定版 v0.6.0
+- zh What: **候选版：`v0.6.0-rc.1`**（本地标签，未推送：先运行 `git push origin main`，再运行 `git push origin v0.6.0-rc.1`，然后在设置了 `UPDATE_CHANNEL=beta` 的设备上测试）。相比 v0.5.0 新增：分享的文件夹可以打开、预览并下载为 ZIP，链接和“分享给你的内容”都可以（R-123，待验收）；按家庭人数计算的 LINE 预留和 80% 提醒（R-068，仍等你完成 A-028）；macOS 能解压的 ZIP。**破坏性变更：**“允许下载”开关已移除，更新会停止所有关闭了下载的分享。R-119 也仍待验收。批准后我会在测试过的提交上打稳定版 `v0.6.0` 标签（如果有修复则用更新的候选版）。
+- zh Why: 你规定每次发布先出候选版，经你批准后才出稳定版（R-040）。这次是分享的破坏性变更满足了发布规则。
+- zh Risk: 中等。更新会修改分享数据表；更新程序会先备份数据库，但没有实际测试从此版本退回。没有在真实 iPhone 或真实 Safari 上试过。请在手机上打开一个文件夹链接并点“全部下载”。
+- zh 经理建议: 在你的设备上试用候选版一天，重点是手机上的文件夹链接，然后批准。
+- zh If approved: 我在批准的提交上本地打 `v0.6.0` 标签（不推送），由你推送。 zh If denied: 告诉我哪里失败了；我修复后出 rc.2。
