@@ -9,15 +9,15 @@
   "zh": "分享的文件夹现在能打开了：可浏览、预览并全部下载，链接访客和家人都可以"
  },
  "summary": {
-  "en": "The folder link you reported, which showed only an icon and a name, now opens the folder. Visitors see its files and subfolders, preview photos, PDFs, Markdown and videos, and save one file, one subfolder or everything as a ZIP. Shared with You opens folders the same way. The Allow downloads switch and the View only label are gone; Stop Sharing is how access ends. The update stops every share that had downloads off, so nothing becomes downloadable by accident. A tester and I each tried to get outside a shared folder, as a link visitor and as a family member, and found no way out. The tester found two download problems: one is fixed, one rare case is left and described below. Nothing was tried on a real iPhone or in real Safari. R-123 is in review, and release candidate v0.6.0-rc.1 is tagged locally for you to push.",
-  "zh": "你报告的文件夹链接（打开后只有一个图标和名称）现在能打开文件夹了。访客可以看到里面的文件和子文件夹，预览照片、PDF、Markdown 和视频，并把单个文件、单个子文件夹或全部内容存为 ZIP。“分享给你的内容”也以同样方式打开文件夹。“允许下载”开关和“仅可查看”标签已移除；结束访问的方式是“停止分享”。更新会停止所有关闭了下载的分享，因此不会有文件意外变成可下载。测试员和我分别以链接访客和家人的身份尝试越出分享的文件夹，都没有找到出口。测试员发现两个下载问题：一个已修复，另一个罕见情况保留，见下文。没有在真实 iPhone 或真实 Safari 上试过。R-123 待验收，候选版 v0.6.0-rc.1 已在本地打标签，等你推送。"
+  "en": "The folder link you reported, which showed only an icon and a name, now opens the folder. Visitors see its files and subfolders, preview photos, PDFs, Markdown and videos, and save one file, one subfolder or everything as a ZIP. Shared with You opens folders the same way. The Allow downloads switch and the View only label are gone; Stop Sharing is how access ends. The update stops every share that had downloads off, so nothing becomes downloadable by accident. A tester and I each tried to get outside a shared folder, as a link visitor and as a family member, and found no way out. The tester found two download problems: one is fixed, one rare case is left and described below. Nothing was tried on a real iPhone or in real Safari. R-123 is in review, and release candidate v0.6.0-rc.1 was tagged locally (later that day you found bugs in it: do not push it).",
+  "zh": "你报告的文件夹链接（打开后只有一个图标和名称）现在能打开文件夹了。访客可以看到里面的文件和子文件夹，预览照片、PDF、Markdown 和视频，并把单个文件、单个子文件夹或全部内容存为 ZIP。“分享给你的内容”也以同样方式打开文件夹。“允许下载”开关和“仅可查看”标签已移除；结束访问的方式是“停止分享”。更新会停止所有关闭了下载的分享，因此不会有文件意外变成可下载。测试员和我分别以链接访客和家人的身份尝试越出分享的文件夹，都没有找到出口。测试员发现两个下载问题：一个已修复，另一个罕见情况保留，见下文。没有在真实 iPhone 或真实 Safari 上试过。R-123 待验收，候选版 v0.6.0-rc.1 当时已在本地打标签（当天稍后你在其中发现了问题：请不要推送）。"
  },
  "chip": {
   "tone": "ok",
   "icon": "check",
   "text": {
-   "en": "R-123 in review · v0.6.0-rc.1 tagged locally, waits for your push",
-   "zh": "R-123 待验收 · v0.6.0-rc.1 已在本地打标签，等你推送"
+   "en": "Superseded: you found bugs in this build, do not push v0.6.0-rc.1",
+   "zh": "已被取代：你在此版本中发现了问题，请不要推送 v0.6.0-rc.1"
   }
  },
  "sections": [
@@ -642,8 +642,8 @@
    "data": {
     "bullets": [
      {
-      "en": "**You:** run `git push origin main`, then `git push origin v0.6.0-rc.1`. After the box updates, open a folder link on your phone and accept R-123, or tell me what is wrong.",
-      "zh": "**你：**运行 `git push origin main`，再运行 `git push origin v0.6.0-rc.1`。设备更新后，在手机上打开一个文件夹链接，然后接受 R-123，或告诉我哪里不对。"
+      "en": "**Updated later on 2026-12-28:** you tested this build and found bugs, so v0.6.0-rc.1 will not be pushed. Nothing to do here; see the newest report.",
+      "zh": "**2026-12-28 稍后更新：**你测试了这个版本并发现了问题，因此不会推送 v0.6.0-rc.1。这里不需要操作，请看最新的报告。"
      },
      {
       "en": "**You:** four folders of test leftovers are still on your Mac because deleting them was refused in this run; one is about 13 GB. Their names are in `plan/STATUS.md`.",

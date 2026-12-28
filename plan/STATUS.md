@@ -1,9 +1,10 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-28T12:15:00Z (UTC)._
+_Last updated: 2026-12-28T16:00:00Z (UTC)._
 
 ## Overall
-2026-12-28 (session 62): no open owner issues; release v0.5.0 fine; wiki was current. Owner task **R-123 built, verified, in review**: backend (1ae1590, 8f05399), web app (b738fc2, df9ae84), design (699e973), tests and media (eb5e8c5, e90b295, 2ac6205). My own probe: 138 requests outside the folder all 404; tester found no way out; upgrade stops downloads-off shares. **v0.6.0-rc.1 tagged LOCALLY on f75d77b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.1`)**, cut on the Breaking entry. All suites ran on that commit: cargo 566, clippy 0, ui 639, e2e_ui 431, update 100, install 460, drive 126. Wiki published 3e2a7f0. A-030 (stable v0.6.0) added. Report 2026-12-28-1130-shared-folders. Known limits: simultaneous Download All race when nearly full; >4 GiB ZIPs not readable by `ditto`; empty subfolders not in the ZIP; a stalled visitor's connection still counts as an active transfer for auto-update (older behaviour, also for single files). Not tested: real iPhone/Safari.
+2026-12-28 (session 63): no open owner issues; release v0.5.0 fine; wiki current. Owner tested v0.6.0-rc.1 on a dev build, found bugs: **do not push rc.1**; R-123 reopened, R-124 added, three workers running, A-030 rewritten to wait for rc.2.
+2026-12-28 (session 62): no open owner issues; release v0.5.0 fine; wiki was current. Owner task **R-123 built, verified, in review**: backend (1ae1590, 8f05399), web app (b738fc2, df9ae84), design (699e973), tests and media (eb5e8c5, e90b295, 2ac6205). My own probe: 138 requests outside the folder all 404; tester found no way out; upgrade stops downloads-off shares. **v0.6.0-rc.1 tagged LOCALLY on f75d77b (not pushed; superseded in session 63: will NOT be pushed)**, cut on the Breaking entry. All suites ran on that commit: cargo 566, clippy 0, ui 639, e2e_ui 431, update 100, install 460, drive 126. Wiki published 3e2a7f0. A-030 (stable v0.6.0) added. Report 2026-12-28-1130-shared-folders. Known limits: simultaneous Download All race when nearly full; >4 GiB ZIPs not readable by `ditto`; empty subfolders not in the ZIP; a stalled visitor's connection still counts as an active transfer for auto-update (older behaviour, also for single files). Not tested: real iPhone/Safari.
 **RELEASE: stable v0.5.0 is out: the owner pushed the tag, release run 51816594297 succeeded (2026-12-25T16:44Z; asset list not checked, `gh release view` refused).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
 2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) fixed and merged (5c8483c; 79 pages fit at 390 and 320 px, EN + zh). Last tag v0.5.0; 0 requirements changed → no rc.
 2026-12-25 (session 60, later): R-068 quota CHG merged (88f3ec4 backend, 1ff06e5 UI/docs; cargo 559, clippy 0, ui 604, site 36), wiki published 026d01d, tester shots 12ba0ec + read-only live check on the owner's dev box (LINE ok, 9/200, reserve 5; Telegram temporary_failure, 0 admins; told the owner). A-028 added (hands-on checks). Report 2026-12-25-1730-line-reserve-built. main = agent/manager.
@@ -105,65 +106,65 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-28T12:15:00Z",
+  "updated": "2026-12-28T16:00:00Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "Shared folders work · v0.6.0-rc.1 waits for your push",
-      "zh": "分享文件夹可用 · v0.6.0-rc.1 等你推送"
+      "en": "Fixing what you found in rc.1 · nothing to push",
+      "zh": "正在修复你在 rc.1 中发现的问题 · 无需推送"
     }
   },
   "headline": {
-    "en": "A folder link now opens the folder: visitors and family members can look inside, preview files and download everything as a ZIP. The Allow downloads switch is gone, and the update stops shares that had it off. Attempts to get outside a shared folder all failed. Please push v0.6.0-rc.1, try a folder link on your phone, then answer A-030.",
-    "zh": "文件夹链接现在能打开文件夹了：访客和家人都可以查看内容、预览文件，并把全部内容下载为 ZIP。“允许下载”开关已移除，更新会停止关闭了下载的分享。所有越出分享文件夹的尝试都失败了。请推送 v0.6.0-rc.1，在手机上试一个文件夹链接，然后回答 A-030。"
+    "en": "You tested v0.6.0-rc.1 and found bugs, so please do not push it. Being fixed now: Copy Link on a plain-http address, the ZIP or tar.gz choice in shared folders, and small pictures on public folder links. Also being built: the same strip of small pictures in the Photos viewer. The next candidate, rc.2, follows once this is verified.",
+    "zh": "你测试了 v0.6.0-rc.1 并发现了问题，所以请不要推送它。正在修复：普通 http 地址上的“拷贝链接”、分享文件夹的 ZIP 或 tar.gz 选择、公开文件夹链接上的缩略图条。同时正在制作：照片查看器中的同样缩略图条。验证后会出下一个候选版 rc.2。"
   },
   "lede": {
-    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, not pushed). Last release: v0.5.0. Counted from SPEC.md: 86 requirements, 76 done, 2 in review (R-119, R-123), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Wiki: published 2026-12-28. Open for you: A-030 (stable v0.6.0), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
-    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，未推送）。最新发布：v0.5.0。按 SPEC.md 统计：86 项需求，76 项完成，2 项待验收（R-119、R-123），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。Wiki：2026-12-28 已发布。等你处理：A-030（稳定版 v0.6.0）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
+    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 87 requirements, 76 done, 1 in review (R-119), 5 doing (R-123, R-124, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
+    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，不会推送）。最新发布：v0.5.0。按 SPEC.md 统计：87 项需求，76 项完成，1 项待验收（R-119），5 项进行中（R-123、R-124、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。A-030 等待 rc.2。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "R-123 verified, rc tagged; waiting for your push and answers",
-        "zh": "R-123 已验证，候选版已打标签；等待你推送和回答"
+        "en": "Verifying the rc.1 fixes as they arrive",
+        "zh": "逐项验证 rc.1 的修复"
       },
-      "at": "2026-12-28T12:15:00Z"
+      "at": "2026-12-28T16:00:00Z"
     },
     "backend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · shared folder access, ZIP downloads and migration merged",
-        "zh": "空闲 · 分享文件夹访问、ZIP 下载和迁移已合并"
+        "en": "R-123: tar.gz for shared folders, small pictures for public links",
+        "zh": "R-123：分享文件夹的 tar.gz、公开链接的缩略图"
       },
-      "at": "2026-12-28T09:50:00Z"
+      "at": "2026-12-28T16:00:00Z"
     },
     "frontend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · shared folder pages and the multi-item download fix merged",
-        "zh": "空闲 · 分享文件夹页面和多项下载修复已合并"
+        "en": "R-123: copy buttons, format choice, strip on public links",
+        "zh": "R-123：拷贝按钮、格式选择、公开链接的缩略图条"
       },
-      "at": "2026-12-28T10:50:00Z"
+      "at": "2026-12-28T16:00:00Z"
     },
     "designer": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Idle · shared folder design delivered",
-        "zh": "空闲 · 分享文件夹设计已交付"
+        "en": "R-124: strip in the Photos viewer",
+        "zh": "R-124：照片查看器的缩略图条"
       },
-      "at": "2026-12-28T09:20:00Z"
+      "at": "2026-12-28T16:00:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Idle · break-out attempts, new browser tests and pictures for R-123",
-        "zh": "空闲 · R-123 的越界尝试、新浏览器测试和截图"
+        "en": "Waiting for the fixes, then tests on a plain-http address",
+        "zh": "等待修复，然后在普通 http 地址上测试"
       },
-      "at": "2026-12-28T10:30:00Z"
+      "at": "2026-12-28T16:00:00Z"
     }
   },
   "checks": [
@@ -174,8 +175,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "warn",
       "detail": {
-        "en": "v0.6.0-rc.1 tagged locally 2026-12-28, not pushed; v0.5.0 is the latest release",
-        "zh": "v0.6.0-rc.1 于 2026-12-28 在本地打标签，未推送；最新发布为 v0.5.0"
+        "en": "v0.6.0-rc.1 stays local and is skipped (bugs found); rc.2 follows; v0.5.0 is the latest release",
+        "zh": "v0.6.0-rc.1 只留在本地并跳过（发现问题）；接下来是 rc.2；最新发布为 v0.5.0"
       }
     },
     {
