@@ -80,7 +80,7 @@ export function PairDialog({ password, app, knownIds, onPaired, onClose }: { pas
   const message = pairing ? `/pair ${pairing.code}` : ''
   return (
     <>
-      <Dialog title={`${t('ad.chat_pair')} · ${appName(app)}`} onClose={onClose} sheet={phone}>
+      <Dialog title={`${t('ad.chat_pair')} · ${appName(app)}`} onClose={onClose}>
         <div className="au-pair-body">
           <p className="hint">{t('ad.pd_lead')}</p>
           {failed !== null && (

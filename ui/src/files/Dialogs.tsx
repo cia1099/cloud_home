@@ -107,7 +107,7 @@ export function MoveDialog({
   )
 }
 
-/** Folders and multiple items leave as an archive; the person picks ZIP (default) or tar.gz. `each`: every one of the `count` folders is an archive of its own. */
+/** Folders and multiple items leave as an archive; the person picks ZIP (default) or tar.gz. `each`: several items are picked and every folder among them is an archive of its own. */
 export function DownloadDialog({ count, each = false, onDownload, onClose }: { count: number; each?: boolean; onDownload: (format: ArchiveFormat) => Promise<void>; onClose: () => void }) {
   const { t, tn } = useI18n()
   const [format, setFormat] = useState<ArchiveFormat>('zip')
@@ -133,7 +133,7 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
   return (
     <Dialog title={t('download.title')} onClose={onClose}>
       <form onSubmit={(event) => void submit(event)} className="dialog-form">
-        <p className="small">{each && count > 1 ? t('download.summary.each', { n: count }) : tn('download.summary', count)}</p>
+        <p className="small">{each ? t('sf.each_own') : tn('download.summary', count)}</p>
         <fieldset className="choice">
           <legend className="label">{t('download.format')}</legend>
           {(['zip', 'tar.gz'] as const).map((value) => (

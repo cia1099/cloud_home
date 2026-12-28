@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FileItem } from '../api/files'
-import { affectsFolder, ancestorsOf, chunk, gridColumns, kindOf, rangeIds, sortItems, splitName, toggleId, visibleRange } from './model'
+import { affectsFolder, ancestorsOf, chunk, gridLayout, kindOf, rangeIds, sortItems, splitName, toggleId, visibleRange } from './model'
 
 function item(name: string, extra: Partial<FileItem> = {}): FileItem {
   return {
@@ -98,9 +98,14 @@ describe('windowing', () => {
     expect(visibleRange(49_900, 500, 50, 1000)).toEqual({ first: 994, last: 1000 })
   })
   it('fits as many grid tiles as the width allows, at least one', () => {
-    expect(gridColumns(1000)).toBe(5)
-    expect(gridColumns(300)).toBe(1)
-    expect(gridColumns(0)).toBe(1)
+    expect(gridLayout(1000, false).columns).toBe(5)
+    expect(gridLayout(300, false).columns).toBe(1)
+    expect(gridLayout(0, false).columns).toBe(1)
+  })
+  it('shows three columns of 4:3 pictures on a phone, two under 380 px', () => {
+    expect(gridLayout(390, true)).toMatchObject({ columns: 3, thumb: 79, tile: 153 })
+    expect(gridLayout(375, true).columns).toBe(2)
+    expect(gridLayout(660, true).columns).toBeGreaterThan(3)
   })
   it('chunks items into rows', () => {
     expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]])

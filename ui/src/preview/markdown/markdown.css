@@ -39,7 +39,7 @@
 .md-doc ul, .md-doc ol { padding-inline-start: 1.6em; }
 .md-doc li + li { margin-top: .25em; }
 .md-doc li > ul, .md-doc li > ol { margin: .25em 0 0; }
-.md-doc ul.contains-task-list { list-style: none; padding-inline-start: .4em; }
+.md-doc li.task-list-item { list-style: none; }
 .md-doc li.task-list-item input { margin-inline: 0 .5em; vertical-align: middle; }
 .md-doc a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; }
 .md-doc a:hover { text-decoration-color: currentColor; }

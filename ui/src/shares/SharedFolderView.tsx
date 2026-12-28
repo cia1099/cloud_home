@@ -5,7 +5,6 @@ import { checkDownload, inFormat, startFile, type ArchiveFormat } from '../api/d
 import { errorKey } from '../api/errors'
 import type { FileItem } from '../api/files'
 import { Icon } from '../components/Icon'
-import { LanguageSwitch } from '../components/LanguageSwitch'
 import { LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
 import { DownloadDialog } from '../files/Dialogs'
@@ -17,6 +16,7 @@ import { useI18n } from '../i18n/useI18n'
 import { galleryOf, mediaKind, withPreview } from '../preview/model'
 import { Preview } from '../preview/Preview'
 import { useToast } from '../toast/useToast'
+import { BrandBar } from './PublicFrame'
 import type { SharedSource } from './sources'
 import { isGone, useSharedFolder } from './useSharedFolder'
 import './shared-folder.css'
@@ -380,18 +380,12 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
   }
 
   return (
-    <div ref={root} className={[home ? 'sf' : 'sf public', items.length > 0 ? 'has-rows' : ''].join(' ').trim()}>
+    <div ref={root} className={home ? 'sf' : 'sf public'}>
       {home ? (
         <div className="bar">{breadcrumb}</div>
       ) : (
         <div className="sf-top">
-          <div className="sf-brand">
-            <span className="logo" aria-hidden="true">
-              <Icon name="cloud" size={18} />
-            </span>
-            <span className="sf-product">{t('app.name')}</span>
-            <LanguageSwitch className="sf-lang" />
-          </div>
+          <BrandBar />
           {breadcrumb && <div className="sf-col">{breadcrumb}</div>}
         </div>
       )}

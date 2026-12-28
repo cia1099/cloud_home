@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useCoarse } from '../files/useCoarse'
 import { rowsIn } from '../files/marquee'
 import { MarqueeBox } from '../files/MarqueeBox'
@@ -31,6 +31,8 @@ export function VirtualRows<T>({
   selection,
   onOpen,
   header,
+  instead,
+  body,
   initialTop,
   focusRow,
 }: {
@@ -44,6 +46,10 @@ export function VirtualRows<T>({
   onOpen?: (item: T) => void
   /** Scrolls together with the rows, above them. */
   header?: ReactNode
+  /** Shown when there are no rows: loading, empty and error states. */
+  instead?: ReactNode
+  /** Attributes of the element around the rows (a tab panel). */
+  body?: HTMLAttributes<HTMLDivElement>
   /** Where the list is scrolled to when it appears. */
   initialTop?: number
   /** A new object scrolls that row into view and focuses it. */
@@ -77,13 +83,14 @@ export function VirtualRows<T>({
   }, [])
 
   const order = useMemo(() => items.map(itemKey), [items, itemKey])
-  const height = items.length * rowHeight
+  /** The content: the header, then the rows. */
+  const height = metrics.head + items.length * rowHeight
   const drag = useDragSelect({
     scroller,
     order,
     selection: selected,
     height,
-    hitTest: (box) => rowsIn(box, 0, rowHeight, items.length).map((index) => order[index]),
+    hitTest: (box) => rowsIn(box, metrics.head, rowHeight, items.length).map((index) => order[index]),
     layout: `${items.length}:${rowHeight}`,
     canStart: (target) => selection !== undefined && isBlank(target),
     itemOf: (target) => (selection && target instanceof Element && !isControl(target) ? (target.closest<HTMLElement>('[data-key]')?.dataset.key ?? null) : null),
@@ -160,38 +167,44 @@ export function VirtualRows<T>({
       onKeyDown={onKeyDown}
     >
       {header !== undefined && <div ref={head}>{header}</div>}
-      <div
-        className={selected.size > 0 ? 'virtual rows selecting' : 'virtual rows'}
-        role={selection ? 'listbox' : 'list'}
-        aria-multiselectable={selection ? true : undefined}
-        aria-label={label}
-        style={{ height }}
-      >
-        <div className="window" style={{ transform: `translateY(${first * rowHeight}px)` }}>
-          {items.slice(first, last).map((item, i) => {
-            const key = order[first + i]
-            return (
-              <div
-                key={key}
-                data-key={key}
-                role={selection ? 'option' : 'listitem'}
-                aria-selected={selection ? selected.has(key) : undefined}
-                className="rrow"
-                style={{ height: rowHeight }}
-                aria-posinset={first + i + 1}
-                aria-setsize={items.length}
-                onDoubleClick={onOpen ? (event) => !isControl(event.target) && onOpen(item) : undefined}
-              >
-                {selection && (
-                  <span className="rtick" data-tick="" aria-hidden="true">
-                    <Icon name="check" size={14} />
-                  </span>
-                )}
-                {render(item)}
-              </div>
-            )
-          })}
-        </div>
+      <div {...body}>
+        {items.length === 0 ? (
+          instead
+        ) : (
+          <div
+            className={selected.size > 0 ? 'virtual rows selecting' : 'virtual rows'}
+            role={selection ? 'listbox' : 'list'}
+            aria-multiselectable={selection ? true : undefined}
+            aria-label={label}
+            style={{ height: items.length * rowHeight }}
+          >
+            <div className="window" style={{ transform: `translateY(${first * rowHeight}px)` }}>
+              {items.slice(first, last).map((item, i) => {
+                const key = order[first + i]
+                return (
+                  <div
+                    key={key}
+                    data-key={key}
+                    role={selection ? 'option' : 'listitem'}
+                    aria-selected={selection ? selected.has(key) : undefined}
+                    className="rrow"
+                    style={{ height: rowHeight }}
+                    aria-posinset={first + i + 1}
+                    aria-setsize={items.length}
+                    onDoubleClick={onOpen ? (event) => !isControl(event.target) && onOpen(item) : undefined}
+                  >
+                    {selection && (
+                      <span className="rtick" data-tick="" aria-hidden="true">
+                        <Icon name="check" size={14} />
+                      </span>
+                    )}
+                    {render(item)}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
       {selection && <MarqueeBox box={drag.box} fading={drag.fading} />}
     </div>

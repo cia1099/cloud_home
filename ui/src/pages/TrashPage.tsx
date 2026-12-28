@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { getFile, trashFile } from '../api/files'
@@ -11,7 +11,7 @@ import { VirtualRows } from '../components/VirtualRows'
 import { useNow } from '../data/useNow'
 import { useRemote } from '../data/useRemote'
 import { FileGlyph } from '../files/FileGlyph'
-import { SelectionBar } from '../files/Toolbar'
+import { SelectionAction, SelectionBar } from '../files/Toolbar'
 import { useI18n } from '../i18n/useI18n'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
@@ -100,18 +100,44 @@ export function TrashPage() {
   const picked = items.filter((item) => selection.selected.has(item.id))
   const totalBytes = items.reduce((sum, item) => sum + item.size_bytes, 0)
 
-  let body
-  if (state.status === 'loading') body = <ListSkeleton />
-  else if (state.status === 'error') body = <LoadError error={state.error} onRetry={reload} />
-  else if (items.length === 0) body = <StateView icon="trash" tone="gray" title={t('trash.empty.title')} text={t('trash.empty.text')} />
-  else {
-    body = (
+  /** What stands where the rows would be. */
+  let instead: ReactNode
+  if (state.status === 'loading') instead = <ListSkeleton />
+  else if (state.status === 'error') instead = <LoadError error={state.error} onRetry={reload} />
+  else instead = <StateView icon="trash" tone="gray" title={t('trash.empty.title')} text={t('trash.empty.text')} />
+
+  return (
+    <div className="lpage">
+      <div className={picked.length > 0 ? 'bar sel' : 'bar'}>
+        {picked.length > 0 ? (
+          <SelectionBar count={picked.length} group={selection.all ? t('trash.title') : undefined} quiet={selection.dragging} onClear={selection.clear}>
+            <SelectionAction icon="restore" label={t('trash.restore')} onClick={() => void (picked.length === 1 ? restore(picked[0]) : restoreMany(picked))} />
+            <SelectionAction icon="trash" label={t('trash.delete_forever')} danger onClick={() => setConfirm(picked.length === 1 ? { kind: 'one', item: picked[0] } : { kind: 'many', items: picked })} />
+          </SelectionBar>
+        ) : (
+          <span className="bar-title" aria-hidden="true">{t('trash.title')}</span>
+        )}
+      </div>
       <VirtualRows
         items={items}
         rowHeight={ROW_HEIGHT}
         itemKey={keyOf}
         label={t('trash.items')}
         selection={selection}
+        instead={instead}
+        header={
+          <div className="phead">
+            <div>
+              <h1 className="h1">{t('trash.title')}</h1>
+              <p className="small">{t('trash.note')}</p>
+            </div>
+            {items.length > 0 && (
+              <button type="button" className="btn plain danger-text" onClick={() => setConfirm({ kind: 'all' })}>
+                {t('trash.empty_trash')}
+              </button>
+            )}
+          </div>
+        }
         render={(item) => (
           <>
             <span className="rico">
@@ -137,38 +163,6 @@ export function TrashPage() {
           </>
         )}
       />
-    )
-  }
-
-  return (
-    <div className="lpage">
-      {picked.length > 0 ? (
-        <div className="bar sel">
-          <SelectionBar count={picked.length} group={selection.all ? t('trash.title') : undefined} quiet={selection.dragging} onClear={selection.clear}>
-            <button type="button" className="abtn" onClick={() => void (picked.length === 1 ? restore(picked[0]) : restoreMany(picked))}>
-              <Icon name="restore" size={18} />
-              {t('trash.restore')}
-            </button>
-            <button type="button" className="abtn dng" onClick={() => setConfirm(picked.length === 1 ? { kind: 'one', item: picked[0] } : { kind: 'many', items: picked })}>
-              <Icon name="trash" size={18} />
-              {t('trash.delete_forever')}
-            </button>
-          </SelectionBar>
-        </div>
-      ) : (
-        <div className="phead">
-          <div>
-            <h1 className="h1">{t('trash.title')}</h1>
-            <p className="small">{t('trash.note')}</p>
-          </div>
-          {items.length > 0 && (
-            <button type="button" className="btn plain danger-text" onClick={() => setConfirm({ kind: 'all' })}>
-              {t('trash.empty_trash')}
-            </button>
-          )}
-        </div>
-      )}
-      {body}
       {confirm?.kind === 'one' && (
         <ConfirmDialog
           title={t('trash.confirm_delete.title', { name: confirm.item.name })}

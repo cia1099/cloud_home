@@ -1,6 +1,8 @@
-import type { KeyboardEvent, ReactNode } from 'react'
-import { Link } from 'react-router'
-import { Icon } from '../components/Icon'
+import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
+import type { Anchor } from '../components/floating'
+import { Icon, type IconName } from '../components/Icon'
+import { Menu } from '../components/Menu'
 import { useI18n } from '../i18n/useI18n'
 import { FolderIcon } from './FolderIcon'
 import { folderColorOf } from './folderColor'
@@ -12,10 +14,10 @@ import type { View } from './prefs'
 const folderPath = (id: string | null) => (id ? `/files/${encodeURIComponent(id)}` : '/files')
 
 /** An ancestor in the path: a link, and a place dragged items can be dropped. */
-function CrumbLink({ id, name, onNavigate }: { id: string | null; name: string; onNavigate: () => void }) {
+function CrumbLink({ id, name, middle, onNavigate }: { id: string | null; name: string; middle: boolean; onNavigate: () => void }) {
   const drop = useDropTarget({ id, name })
   return (
-    <span className="crumb-part">
+    <span className={middle ? 'crumb-part mid' : 'crumb-part'}>
       <Link to={folderPath(id)} draggable={false} className={drop.over === 'ok' ? 'drop-ok' : undefined} onClick={onNavigate} {...drop.props}>
         {name}
       </Link>
@@ -25,26 +27,79 @@ function CrumbLink({ id, name, onNavigate }: { id: string | null; name: string; 
   )
 }
 
-/** Every ancestor is a link. On a phone only a back chevron and the current folder remain (CSS). */
+/**
+ * Every ancestor is a link; the current folder is the last to be shortened. When even the shortened path does not fit,
+ * the middle folders fold into a "..." menu (desktop) or only a back chevron and the current folder remain (below
+ * 1100 px, and always on a phone); CSS picks which.
+ */
 export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate: () => void }) {
   const { t } = useI18n()
+  const navigate = useNavigate()
+  const nav = useRef<HTMLElement>(null)
+  const [width, setWidth] = useState(0)
   const all: { id: string | null; name: string; color?: string | null }[] = [{ id: null, name: t('nav.files') }, ...trail]
   const current = all[all.length - 1]
   const parent = all[all.length - 2]
+  const middle = all.slice(1, -2)
+  // "It does not fit" holds for one width and one path; either changing measures again.
+  const measured = `${width}|${all.map((crumb) => crumb.name).join('/')}`
+  const [tooNarrowFor, setTooNarrowFor] = useState('')
+  const tight = tooNarrowFor === measured
+  const [anchor, setAnchor] = useState<Anchor | null>(null)
+
+  useLayoutEffect(() => {
+    const element = nav.current
+    if (!element) return
+    const read = () => setWidth(element.clientWidth)
+    read()
+    const observer = new ResizeObserver(read)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  useLayoutEffect(() => {
+    const element = nav.current
+    if (element && !tight && element.scrollWidth > element.clientWidth) setTooNarrowFor(measured)
+  }, [measured, tight])
+
   return (
-    <nav className="crumbs" aria-label={t('files.breadcrumb')}>
+    <nav ref={nav} className={tight ? 'crumbs tight' : 'crumbs'} aria-label={t('files.breadcrumb')}>
       {parent && (
         <Link className="crumb-back ibtn" to={folderPath(parent.id)} aria-label={t('files.back')} onClick={onNavigate}>
           <Icon name="chevL" size={20} />
         </Link>
       )}
-      {all.slice(0, -1).map((crumb) => (
-        <CrumbLink key={crumb.id ?? 'root'} id={crumb.id} name={crumb.name} onNavigate={onNavigate} />
+      {all.slice(0, -1).map((crumb, i) => (
+        <Fragment key={crumb.id ?? 'root'}>
+          {tight && i === 1 && middle.length > 0 && (
+            <span className="crumb-fold">
+              <button type="button" className="ibtn" aria-label={t('files.breadcrumb_more')} aria-haspopup="menu" onClick={(event) => setAnchor(event.currentTarget)}>
+                <Icon name="more" size={18} />
+              </button>
+              <Icon name="chevR" size={14} />
+            </span>
+          )}
+          <CrumbLink id={crumb.id} name={crumb.name} middle={i > 0 && i < all.length - 2} onNavigate={onNavigate} />
+        </Fragment>
       ))}
       <span className="cur" aria-current="page">
         {current.id && <FolderIcon color={folderColorOf(current.color)} size={22} />}
         <span className="cur-name">{current.name}</span>
       </span>
+      {anchor && (
+        <Menu
+          anchor={anchor}
+          label={t('files.breadcrumb_more')}
+          onClose={() => setAnchor(null)}
+          items={middle.map((crumb) => ({
+            label: crumb.name,
+            icon: 'folder' as const,
+            onSelect: () => {
+              onNavigate()
+              void navigate(folderPath(crumb.id))
+            },
+          }))}
+        />
+      )}
     </nav>
   )
 }
@@ -120,5 +175,15 @@ export function SelectionBar({
         {t('files.deselect')}
       </button>
     </div>
+  )
+}
+
+/** One action of the selection bar. Where the bar has no room for words (tablet) the icon stands alone, with a tooltip. */
+export function SelectionAction({ icon, label, danger = false, onClick }: { icon: IconName; label: string; danger?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className={danger ? 'abtn dng' : 'abtn'} title={label} onClick={onClick}>
+      <Icon name={icon} size={18} />
+      <span className="alabel">{label}</span>
+    </button>
   )
 }

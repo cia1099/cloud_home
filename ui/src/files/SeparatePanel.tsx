@@ -3,15 +3,13 @@ import { startFile, type SeparateFile } from '../api/download'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
-import { useCoarse } from './useCoarse'
 
 /** The files of one tap, each with a button that starts it again. */
 export function SeparatePanel({ files, onClose }: { files: readonly SeparateFile[]; onClose: () => void }) {
   const { t, tn } = useI18n()
-  const coarse = useCoarse()
   const [again, setAgain] = useState<ReadonlySet<string>>(new Set())
   return (
-    <Dialog title={tn('download.sep.title', files.length)} onClose={onClose} sheet={coarse}>
+    <Dialog title={tn('download.sep.title', files.length)} onClose={onClose}>
       <div className="dialog-form">
         <p className="small">{t('download.sep.hint')}</p>
         <ul className="sep-list">

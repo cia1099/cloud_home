@@ -10,6 +10,8 @@
 .pdf-pos small { font-weight: 400; color: #a1a1a6; font-size: 12px; }
 .pv-stage.is-pdf { padding: 0; place-items: stretch; touch-action: auto; }
 .pv-stage.is-pdf > .pv-img.loading, .pv-stage.is-pdf > .state { place-self: center; }
-.public-pdf { height: min(72dvh, 760px); border-radius: 14px; overflow: hidden; background: #0b0b0d; color: #f5f5f7; display: grid; place-items: stretch; position: relative; }
+.public-pdf { height: min(max(320px, 100dvh - 400px), 760px); border-radius: 14px; overflow: hidden; background: var(--surface-2); display: grid; place-items: stretch; position: relative; } /* low enough to leave Download in the window */
 .public-pdf .pdf-scroll { padding-top: 0; }
+.public-pdf .pdf-page { box-shadow: var(--sh-1); }
+.public-pdf > .pv-img.loading { border-color: var(--track); border-top-color: var(--accent-fill); }
 .public-pdf > .pv-img.loading, .public-pdf > .state { place-self: center; }

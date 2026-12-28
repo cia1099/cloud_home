@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import type { Anchor } from '../components/floating'
@@ -9,18 +9,18 @@ import { beginDrag, currentDrag, dropOn, endDrag, isInternalDrag, useDragSession
 import { DropTip } from './DropTip'
 import { FileGlyph, MediaDuration } from './FileGlyph'
 import { COLOR_NAME_KEY, folderColorOf } from './folderColor'
-import { chunk, gridColumns, visibleRange, type Sort, type SortKey } from './model'
+import { chunk, gridLayout, visibleRange, type Sort, type SortKey } from './model'
 import { RenameField } from './RenameField'
 import { rowsIn, tilesIn, type Box } from './marquee'
 import { MarqueeBox } from './MarqueeBox'
 import { useDragSelect } from './useDragSelect'
+import { useBreakpoint } from '../photos/useBreakpoint'
 import type { View } from './prefs'
 
 export type SelectMode = 'replace' | 'toggle' | 'range'
 
 export interface CollectionActions {
   select: (item: FileItem, mode: SelectMode) => void
-  selectAll: () => void
   /** Replaces the whole selection (the marquee, R-098). */
   setSelection: (ids: ReadonlySet<string>) => void
   clearSelection: () => void
@@ -45,8 +45,6 @@ const LONG_PRESS_SLOP = 8
 const isBlank = (target: EventTarget | null) => target instanceof Element && target.closest('.tile, .lrow, .lhead, button, a, input, .more-row') === null
 
 const LIST_ROW = 56
-const GRID_TILE = 196
-const GRID_ROW = GRID_TILE + 16 // tile + gap
 const GRID_TOP = 20
 
 /** The slot for the item's secondary line: where a search hit lives, otherwise nothing. */
@@ -63,6 +61,10 @@ interface Props {
   coarse: boolean
   label: string
   actions: CollectionActions
+  /** Scrolls together with the items, above them (the search field on a phone). */
+  header?: ReactNode
+  /** Shown in place of the items: loading, empty and error states. */
+  instead?: ReactNode
   /** Rendered after the last row (the "Show More" button of search results). */
   footer?: ReactNode
   /** Scrolls this item into view (Show in Folder from Photos, a new folder). */
@@ -76,10 +78,12 @@ interface Props {
 }
 
 /** Windowed grid or list: only the rows near the viewport are in the DOM, so folders with thousands of items stay fast. */
-export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, footer, revealId = null, flashId = null, movable = false, onMarquee }: Props) {
+export function Collection({ items, view, sort, onSort, selection, renamingId, renameError, coarse, label, actions, header, instead, footer, revealId = null, flashId = null, movable = false, onMarquee }: Props) {
   const { t, tn, bytes, date } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
-  const [metrics, setMetrics] = useState({ width: 0, height: 0, top: 0 })
+  const head = useRef<HTMLDivElement>(null)
+  const [metrics, setMetrics] = useState({ width: 0, height: 0, top: 0, head: 0 })
+  const phone = useBreakpoint() === 'phone'
   const [active, setActive] = useState(0)
   const focusAfterRender = useRef(false)
   const revealed = useRef<string | null>(null)
@@ -103,22 +107,26 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   useLayoutEffect(() => {
     const element = scroller.current
     if (!element) return
-    const measure = () => setMetrics((m) => ({ ...m, width: element.clientWidth, height: element.clientHeight }))
+    const measure = () => setMetrics((m) => ({ ...m, width: element.clientWidth, height: element.clientHeight, head: head.current?.offsetHeight ?? 0 }))
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
+    if (head.current) observer.observe(head.current)
     return () => observer.disconnect()
-  }, [])
+  }, [header !== undefined]) // eslint-disable-line react-hooks/exhaustive-deps -- the header node comes and goes with the breakpoint
 
-  const columns = view === 'grid' ? gridColumns(metrics.width) : 1
-  const rowHeight = view === 'grid' ? GRID_ROW : LIST_ROW
+  const grid = gridLayout(metrics.width, phone)
+  const columns = view === 'grid' ? grid.columns : 1
+  const rowHeight = view === 'grid' ? grid.tile + grid.gap : LIST_ROW
   const top = view === 'grid' ? GRID_TOP : 0
   const rows = view === 'grid' ? chunk(items, columns) : items.map((item) => [item])
-  const header = view === 'list' ? 36 : 0
-  const { first, last } = visibleRange(metrics.top - top - header, metrics.height, rowHeight, rows.length)
+  const columnHead = view === 'list' ? 36 : 0
+  /** Where the first row begins: after the header, the sticky column titles and the padding of the grid. */
+  const start = metrics.head + columnHead + top
+  const { first, last } = visibleRange(metrics.top - start, metrics.height, rowHeight, rows.length)
   const activeIndex = Math.min(active, Math.max(0, items.length - 1))
   const order = useMemo(() => items.map((item) => item.id).filter((id) => id !== PLACEHOLDER_ID), [items])
-  const contentHeight = header + top + rows.length * rowHeight
+  const contentHeight = start + rows.length * rowHeight
   // The rows are laid out by this file, so the hit test is arithmetic on their geometry; rows that are not rendered count.
   const hitTest = (area: Box) => {
     const element = scroller.current
@@ -126,8 +134,8 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     const style = getComputedStyle(element.querySelector('.vrow') ?? element)
     const hits =
       view === 'list'
-        ? rowsIn(area, header, LIST_ROW, items.length)
-        : tilesIn(area, { columns, top, rowHeight, tileHeight: GRID_TILE, height: contentHeight, width: element.clientWidth, padding: parseFloat(style.paddingLeft) || 0, gap: parseFloat(style.columnGap) || 0 }, items.length)
+        ? rowsIn(area, start, LIST_ROW, items.length)
+        : tilesIn(area, { columns, top: start, rowHeight, tileHeight: grid.tile, height: contentHeight, width: element.clientWidth, padding: parseFloat(style.paddingLeft) || 0, gap: parseFloat(style.columnGap) || 0 }, items.length)
     return hits.map((index) => items[index].id).filter((id) => id !== PLACEHOLDER_ID)
   }
   /** The item a touch is on (not its buttons, not the new-folder placeholder). */
@@ -145,7 +153,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     layout: `${view}:${columns}:${items.length}`,
     canStart: isBlank,
     itemOf,
-    topInset: header,
+    topInset: columnHead,
     onSelect: actions.setSelection,
     onHold: (id) => {
       const item = items.find((candidate) => candidate.id === id)
@@ -164,9 +172,9 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
   const reveal = (index: number) => {
     const element = scroller.current
     if (!element) return
-    // The sticky list header covers the first `header` px of the viewport.
-    const rowTop = header + top + Math.floor(index / columns) * rowHeight
-    if (rowTop < element.scrollTop + header) element.scrollTop = rowTop - header
+    // The sticky column titles cover the first `columnHead` px of the viewport.
+    const rowTop = start + Math.floor(index / columns) * rowHeight
+    if (rowTop < element.scrollTop + columnHead) element.scrollTop = rowTop - columnHead
     else if (rowTop + rowHeight > element.scrollTop + element.clientHeight) element.scrollTop = rowTop + rowHeight - element.clientHeight
     setMetrics((m) => ({ ...m, top: element.scrollTop }))
   }
@@ -197,7 +205,6 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
 
   const onKeyDown = (event: KeyboardEvent) => {
     const item = items[activeIndex]
-    const mod = event.metaKey || event.ctrlKey
     const horizontal = view === 'grid'
     switch (event.key) {
       case 'ArrowDown':
@@ -214,12 +221,6 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         return moveTo(0, event)
       case 'End':
         return moveTo(items.length - 1, event)
-      case 'a':
-        if (mod) {
-          event.preventDefault()
-          actions.selectAll()
-        }
-        return
       case 'Enter':
         if (item) {
           event.preventDefault()
@@ -354,7 +355,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
           {!placeholder && tick}
           {!placeholder && more}
           <div className={folder ? 'thumb folder' : 'thumb'}>
-            <FileGlyph item={item} size={folder ? 112 : 56} thumbnail />
+            <FileGlyph item={item} size={phone ? (folder ? Math.round(grid.thumb * 1.05) : 44) : folder ? 112 : 56} thumbnail />
           </div>
           <div className="nm">{name}</div>
           <div className="mt">{placeholder ? !renaming && <Icon name="spinner" size={14} className="spin" /> : (sub ?? (folder ? date(item.updated_at) : size))}</div>
@@ -376,7 +377,10 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
             <span className="rn-name">{name}</span>
             {sub ? <span className="sub">{sub}</span> : <MediaDuration item={item} />}
             {mark}
-            <span className="sub compact">{[folder ? null : size, date(item.updated_at), colorName || null].filter(Boolean).join(' · ')}</span>
+            <span className="sub compact">
+              <span className="at-phone">{[folder ? null : size, date(item.updated_at)].filter(Boolean).join(' · ')}</span>
+              {colorName && <span className="cname">{colorName}</span>}
+            </span>
           </span>
         </span>
         <span className="meta col-color">
@@ -497,34 +501,39 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
         {cleared ? t('files.sel_cleared') : dragSelect.settled === null ? '' : tn('files.selected', dragSelect.settled)}
       </div>
       <MarqueeBox box={dragSelect.box} fading={dragSelect.fading} />
-      {view === 'list' && (
-        <div className="lhead" role="row">
-          <span />
-          {sortButton('name', t('files.col.name'))}
-          <span role="columnheader" className="col-color">
-            {t('fc.color')}
-          </span>
-          {sortButton('modified', t('files.col.modified'), 'col-date')}
-          {sortButton('size', t('files.col.size'), 'col-size')}
-          <span />
-        </div>
-      )}
-      <div
-        role="listbox"
-        aria-multiselectable="true"
-        aria-label={label}
-        className={view === 'grid' ? 'virtual grid' : 'virtual'}
-        style={{ height: top + rows.length * rowHeight }}
-        onKeyDown={onKeyDown}
-      >
-        <div className={view === 'grid' ? 'window grid-rows' : 'window'} style={{ transform: `translateY(${top + first * rowHeight}px)` }}>
-          {rows.slice(first, last).map((row, offset) => (
-            <div key={first + offset} className="vrow" style={{ height: rowHeight, gridTemplateColumns: view === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined }}>
-              {row.map((item, col) => renderItem(item, (first + offset) * columns + col))}
+      {header !== undefined && <div ref={head}>{header}</div>}
+      {instead ?? (
+        <>
+          {view === 'list' && (
+            <div className="lhead" role="row">
+              <span />
+              {sortButton('name', t('files.col.name'))}
+              <span role="columnheader" className="col-color">
+                {t('fc.color')}
+              </span>
+              {sortButton('modified', t('files.col.modified'), 'col-date')}
+              {sortButton('size', t('files.col.size'), 'col-size')}
+              <span />
             </div>
-          ))}
-        </div>
-      </div>
+          )}
+          <div
+            role="listbox"
+            aria-multiselectable="true"
+            aria-label={label}
+            className={view === 'grid' ? 'virtual grid' : 'virtual'}
+            style={{ height: top + rows.length * rowHeight, ...(view === 'grid' && { '--tile-h': `${grid.tile}px`, '--thumb-h': `${grid.thumb}px` }) } as CSSProperties}
+            onKeyDown={onKeyDown}
+          >
+            <div className={view === 'grid' ? 'window grid-rows' : 'window'} style={{ transform: `translateY(${top + first * rowHeight}px)` }}>
+              {rows.slice(first, last).map((row, offset) => (
+                <div key={first + offset} className="vrow" style={{ height: rowHeight, gridTemplateColumns: view === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined }}>
+                  {row.map((item, col) => renderItem(item, (first + offset) * columns + col))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
       {footer}
     </div>
   )

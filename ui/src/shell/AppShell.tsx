@@ -24,6 +24,8 @@ interface NavItem {
   to: string
   icon: IconName
   label: MessageKey
+  /** A shorter word for the 76 px icon rail, where the label does not fit. */
+  short?: MessageKey
   /** Shown in the phone tab bar; the others live inside Settings there. */
   tab: boolean
   /** Only in the phone tab bar: on larger screens the mode switch does this job. */
@@ -43,7 +45,7 @@ const DRIVE_NAV: NavItem[] = [
   { to: '/storage', icon: 'drive', label: 'nav.storage', tab: false },
   { to: '/settings', icon: 'sliders', label: 'nav.settings', tab: true },
   { to: '/update', icon: 'update', label: 'nav.update', tab: false, group: 'nav.system' },
-  { to: '/admin', icon: 'shield', label: 'nav.admin', tab: false, group: 'nav.system' },
+  { to: '/admin', icon: 'shield', label: 'nav.admin', short: 'nav.admin_short', tab: false, group: 'nav.system' },
 ]
 
 // Photos: the three tabs, the Library group, the upload settings and System Update; the phone tab bar swaps the group for one Library entry.
@@ -66,9 +68,10 @@ function NavEntry({ item, className, dropRoot, tabs }: { item: NavItem; classNam
   const drop = useDropTarget({ id: null, name: t('nav.files') })
   const target = dropRoot && item.to === '/files'
   return (
-    <NavLink to={item.to} end={item.end} draggable={false} className={target && drop.over === 'ok' ? `${className} drop-ok` : className} {...(target ? drop.props : {})}>
+    <NavLink to={item.to} end={item.end} draggable={false} aria-label={item.short ? t(item.label) : undefined} className={target && drop.over === 'ok' ? `${className} drop-ok` : className} {...(target ? drop.props : {})}>
       <Icon name={item.icon} size={22} />
-      <span>{t(item.label)}</span>
+      <span className={item.short ? 'nlong' : undefined}>{t(item.label)}</span>
+      {item.short && <span className="nshort">{t(item.short)}</span>}
       {(tabs ? item.to === '/settings' : item.to === '/update') && <UpdateDot />}
       {target && <DropTip over={drop.over} name={t('nav.files')} at={drop.at} />}
     </NavLink>

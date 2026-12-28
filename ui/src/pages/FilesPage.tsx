@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
 import { hideFolderFromPhotos } from '../api/collections'
@@ -19,7 +19,8 @@ import { useDragSession } from '../files/dragSession'
 import { sharedColor } from '../files/folderColor'
 import { affectsFolder, rangeIds, sortItems, toggleId, type Sort, type SortKey } from '../files/model'
 import { useSort, useView } from '../files/prefs'
-import { Breadcrumbs, SearchField, SelectionBar, ViewToggle } from '../files/Toolbar'
+import { Breadcrumbs, SearchField, SelectionAction, SelectionBar, ViewToggle } from '../files/Toolbar'
+import { useBreakpoint } from '../photos/useBreakpoint'
 import { useCoarse } from '../files/useCoarse'
 import { useCrumbs } from '../files/useCrumbs'
 import { useFolderColor } from '../files/useFolderColor'
@@ -78,6 +79,7 @@ export function FilesPage() {
   const selectId = selectParam.split(',')[0] || null
   const searching = query !== ''
   const coarse = useCoarse()
+  const phone = useBreakpoint() === 'phone'
   const online = useOnline()
   const { enqueue } = useUpload()
 
@@ -340,13 +342,12 @@ export function FilesPage() {
   const actions: CollectionActions = {
     select,
     setSelection: updateSelection,
-    selectAll: () => updateSelection(new Set(items.map((item) => item.id))),
     clearSelection: () => updateSelection(NO_SELECTION),
     open,
     startRename: (item) => setRenaming({ id: item.id, error: null }),
     commitRename: (item, name) => void (item.id === PLACEHOLDER_ID ? createHere(name) : commitRename(item, name)),
     cancelRename: () => (creating ? setCreating(null) : setRenaming(null)),
-    areaMenu: searching ? undefined : openAreaMenu,
+    areaMenu: searching || listing.status !== 'ready' ? undefined : openAreaMenu,
     trashSelection: () => void trash(selectedItems),
     menu: (item, at) => {
       const targets = targetsFor(item)
@@ -371,12 +372,17 @@ export function FilesPage() {
     },
   }
 
-  // N starts a new folder; Esc lets go of the selection when no menu, dialog or layer is open. Neither fires while typing.
+  // N starts a new folder, Cmd/Ctrl+A selects every item, Esc lets go of the selection, when no menu, dialog or layer is
+  // open. None of them fires while typing.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]') !== null
       if (typing || menu || dialog || previewId || document.querySelector('dialog[open]')) return
       if (event.key === 'Escape' && selection.size > 0) updateSelection(NO_SELECTION)
+      else if (event.key.toLowerCase() === 'a' && (event.metaKey || event.ctrlKey) && !event.altKey) {
+        event.preventDefault() // otherwise the browser marks the text of the whole window
+        updateSelection(new Set(items.map((item) => item.id)))
+      }
       else if (event.key.toLowerCase() === 'n' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.repeat && canCreate) {
         event.preventDefault()
         startCreate()
@@ -384,7 +390,7 @@ export function FilesPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [menu, dialog, previewId, selection, canCreate, startCreate, updateSelection])
+  }, [menu, dialog, previewId, items, selection, canCreate, startCreate, updateSelection])
 
   const previewItem = previewId ? items.find((item) => item.id === previewId) : undefined
   const previewKind = previewItem ? mediaKind(previewItem) : null
@@ -417,22 +423,15 @@ export function FilesPage() {
     [creating?.name, folderId],
   )
 
-  // Right-click on blank space outside the list (an empty folder's message) opens the same area menu.
-  const onAreaContextMenu = (event: MouseEvent) => {
-    const blank = event.target instanceof Element && event.target.closest('.bar, .menu, dialog, input, textarea, a, button, .lhead, .tile, .lrow') === null
-    if (event.defaultPrevented || !blank || searching || previewId || listing.status !== 'ready') return
-    event.preventDefault()
-    openAreaMenu({ x: event.clientX, y: event.clientY })
-  }
-
   // While items are being dragged the breadcrumb stays in the bar: it is a drop target the selection bar would hide.
   const itemsDragged = useDragSession() !== null
   const selecting = selectedItems.length > 0 && !itemsDragged
   const barTrail = folderId && trail.length === 0 ? [{ id: folderId, name: '…' }] : trail
 
-  let body: ReactNode
+  /** What stands where the items would be. */
+  let instead: ReactNode
   if (listing.status === 'loading') {
-    body = <Skeleton list={view === 'list'} />
+    instead = <Skeleton list={view === 'list'} />
   } else if (listing.status === 'error') {
     const code = listing.error instanceof ApiError ? listing.error.code : ''
     const retry = (
@@ -440,19 +439,19 @@ export function FilesPage() {
         {t('retry')}
       </button>
     )
-    if (code === 'DRIVE_UNAVAILABLE') body = <StateView icon="drive" tone="warn" title={t('files.error_drive.title')} text={t('files.error_drive.text')}>{retry}</StateView>
-    else if (code === 'NETWORK') body = <StateView icon="wifioff" tone="gray" title={t('files.offline.title')} text={t('files.offline.text')}>{retry}</StateView>
+    if (code === 'DRIVE_UNAVAILABLE') instead = <StateView icon="drive" tone="warn" title={t('files.error_drive.title')} text={t('files.error_drive.text')}>{retry}</StateView>
+    else if (code === 'NETWORK') instead = <StateView icon="wifioff" tone="gray" title={t('files.offline.title')} text={t('files.offline.text')}>{retry}</StateView>
     else if (!searching && (code === 'NOT_FOUND' || code === 'BAD_REQUEST')) {
-      body = (
+      instead = (
         <StateView icon="folder" tone="gray" title={t('files.gone.title')} text={t(errorKey(listing.error))}>
           <button type="button" className="btn primary" onClick={() => void navigate('/files')}>
             {t('files.gone.action')}
           </button>
         </StateView>
       )
-    } else body = <StateView icon="alert" tone="err" title={t('files.error.title')} text={t('files.error.text')}>{retry}</StateView>
+    } else instead = <StateView icon="alert" tone="err" title={t('files.error.title')} text={t('files.error.text')}>{retry}</StateView>
   } else if (items.length === 0 && !creating) {
-    body = searching ? (
+    instead = searching ? (
       <StateView icon="search" tone="gray" title={t('files.search.empty.title')} text={t('files.search.empty.text', { q: query })} />
     ) : (
       <StateView icon="folder" title={t('files.empty.title')} text={t('files.empty.text')}>
@@ -468,38 +467,20 @@ export function FilesPage() {
         </div>
       </StateView>
     )
-  } else {
-    body = (
-      <Collection
-        items={creating ? [placeholder, ...items] : items}
-        view={view}
-        sort={sort}
-        onSort={onSort}
-        selection={selection}
-        renamingId={creating ? (creating.busy ? null : PLACEHOLDER_ID) : (renaming?.id ?? null)}
-        renameError={renaming?.error ?? null}
-        coarse={coarse}
-        label={t('files.items')}
-        revealId={creating ? PLACEHOLDER_ID : (focusId ?? selectId)}
-        flashId={flashId}
-        movable={online && !searching && !coarse} // touch keeps Move (a long press must open the menu, not start a drag)
-        actions={actions}
-        onMarquee={setMarqueeing}
-        footer={
-          searching && search.hasMore ? (
-            <div className="more-row">
-              <button type="button" className="btn plain" disabled={search.loadingMore} onClick={search.loadMore}>
-                {t('files.search.more')}
-              </button>
-            </div>
-          ) : undefined
-        }
-      />
-    )
   }
 
+  const resultsHead = searching && listing.status === 'ready' && items.length > 0 && (
+    <div className="results-head">
+      <h2 className="h2">{t('files.search.results_for', { q: query })}</h2>
+      <span className="small" role="status">
+        {tn('files.found', search.total)}
+      </span>
+    </div>
+  )
+  const searchField = <SearchField value={draft} onChange={setDraft} />
+
   return (
-    <div className="fpage" {...dropHandlers} onContextMenu={onAreaContextMenu}>
+    <div className="fpage" {...dropHandlers}>
       <h1 className="sr-only">{t('files.title')}</h1>
       {pickers.inputs}
       <div className="sr-only" role="status">
@@ -513,43 +494,24 @@ export function FilesPage() {
             quiet={marqueeing}
             onClear={() => updateSelection(NO_SELECTION)}
           >
-            <button type="button" className="abtn" onClick={() => startDownload(selectedItems)}>
-              <Icon name="download" size={18} />
-              {t('download.action')}
-            </button>
-            {selectedItems.length === 1 && (
-              <button type="button" className="abtn" onClick={() => setDialog('share')}>
-                <Icon name="share" size={18} />
-                {t('share.action')}
-              </button>
-            )}
-            {selectedItems.length === 1 && (
-              <button type="button" className="abtn" onClick={() => setRenaming({ id: selectedItems[0].id, error: null })}>
-                <Icon name="edit" size={18} />
-                {t('files.rename')}
-              </button>
-            )}
-            <button type="button" className="abtn" onClick={() => setDialog('move')}>
-              <Icon name="move" size={18} />
-              {t('files.move')}
-            </button>
-            <button type="button" className="abtn dng" onClick={() => void trash(selectedItems)}>
-              <Icon name="trash" size={18} />
-              {t('files.delete')}
-            </button>
+            <SelectionAction icon="download" label={t('download.action')} onClick={() => startDownload(selectedItems)} />
+            {selectedItems.length === 1 && <SelectionAction icon="share" label={t('share.action')} onClick={() => setDialog('share')} />}
+            {selectedItems.length === 1 && <SelectionAction icon="edit" label={t('files.rename')} onClick={() => setRenaming({ id: selectedItems[0].id, error: null })} />}
+            <SelectionAction icon="move" label={t('files.move')} onClick={() => setDialog('move')} />
+            <SelectionAction icon="trash" label={t('files.delete')} danger onClick={() => void trash(selectedItems)} />
           </SelectionBar>
         ) : (
           <>
             <Breadcrumbs trail={barTrail} onNavigate={() => setDraft('')} />
-            <SearchField value={draft} onChange={setDraft} />
+            {!phone && searchField}
             <ViewToggle view={view} onChange={setView} />
             <button type="button" className="ibtn" aria-label={t('files.sort_by')} aria-haspopup="menu" onClick={(event) => openSortMenu(event.currentTarget)}>
               <Icon name="sort" size={20} />
             </button>
             {!searching && (
-              <button type="button" className="btn tint btn-new" disabled={!online} onClick={startCreate}>
+              <button type="button" className="btn tint btn-new" title={t('files.new_folder')} disabled={!online} onClick={startCreate}>
                 <Icon name="folderPlus" size={16} />
-                <span>{t('files.new_folder')}</span>
+                <span className="btn-new-label">{t('files.new_folder')}</span>
               </button>
             )}
             <UploadButton disabled={!online} pickFiles={pickers.pickFiles} pickFolder={pickers.pickFolder} onNewFolder={canCreate ? startCreate : undefined} />
@@ -558,16 +520,43 @@ export function FilesPage() {
         <SlideHint selecting={selecting} items />
       </div>
 
-      {searching && listing.status === 'ready' && items.length > 0 && (
-        <div className="results-head">
-          <h2 className="h2">{t('files.search.results_for', { q: query })}</h2>
-          <span className="small" role="status">
-            {tn('files.found', search.total)}
-          </span>
-        </div>
-      )}
+      {!phone && resultsHead}
 
-      {body}
+      <Collection
+        key={folderId ?? 'root'}
+        items={instead ? [] : creating ? [placeholder, ...items] : items}
+        view={view}
+        sort={sort}
+        onSort={onSort}
+        selection={selection}
+        renamingId={creating ? (creating.busy ? null : PLACEHOLDER_ID) : (renaming?.id ?? null)}
+        renameError={renaming?.error ?? null}
+        coarse={coarse}
+        label={t('files.items')}
+        revealId={creating ? PLACEHOLDER_ID : (focusId ?? selectId)}
+        flashId={flashId}
+        movable={online && !searching && !coarse} // touch keeps Move (a long press must open the menu, not start a drag)
+        actions={actions}
+        onMarquee={setMarqueeing}
+        header={
+          phone ? (
+            <>
+              <div className="search-row">{searchField}</div>
+              {resultsHead}
+            </>
+          ) : undefined
+        }
+        instead={instead}
+        footer={
+          !instead && searching && search.hasMore ? (
+            <div className="more-row">
+              <button type="button" className="btn plain" disabled={search.loadingMore} onClick={search.loadMore}>
+                {t('files.search.more')}
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {dragging && (
         <div className="drop" aria-hidden="true">

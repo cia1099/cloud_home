@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SelectMode } from '../files/Collection'
 import { rangeIds, toggleId } from '../files/model'
 
@@ -50,7 +50,8 @@ export function useRowSelection(order: readonly string[], enabled: boolean): Row
   )
   const clear = useCallback(() => setRaw(NONE), [])
 
-  useEffect(() => {
+  // A layout effect: the keys must see the rows from the moment they are on screen, not a task later.
+  useLayoutEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]') !== null
