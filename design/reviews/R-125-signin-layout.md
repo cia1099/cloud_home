@@ -26,7 +26,7 @@
 |---|---|---|---|
 | SI-3 | Drive gone while the app is open: the page has the blue "no network" picture, no title, and *Try Again* 36 px | Amber drive tile and title, as Files shows it | `RequireAuth` uses the same `StateView` as Files for `DRIVE_UNAVAILABLE` |
 | SI-4 | Status pages carry two tiles of the same size on top of each other: app icon 64 px, state 72 px | One main picture. Mockup: app icon 40 px | `.logo` 40 px, radius 11 on every page that has a state tile or the ring |
-| SI-5 | Approval code: the page is longer than the window (58 px at 390 x 844, 73 px at 1280 x 800); *Cancel Sign-In* lies below the edge ![](media/R-125/si-code.jpg) | Everything in view | Solved by SI-4 plus an 80 px ring in this step; the empty message lines keep no gap |
+| SI-5 | Approval code: the page is longer than the window (58 px at 390 x 844, 73 to 87 px at 1280 x 800); *Cancel Sign-In* lies below the edge ![](media/R-125/si-code.jpg) | Everything in view | Solved by SI-4 plus an 80 px ring in this step; the empty message lines keep no gap |
 | SI-6 | New password: "Use at least 8 characters." and "The passwords don't match." are grey like a hint | Red with the warning glyph, as on sign-in | `hint err` and the icon |
 | SI-7 | Links *Forgot password?*, *Create Account*, *Sign In* are 17 px high; language and *Email / Phone number* switches 36 px on the phone | 44 px touch area | Padding with a negative margin, so nothing moves; switches as AU-9 |
 | SI-8 | *Email / Phone number*: two small buttons at the left of a grey band as wide as the form (171 of 342 px used) | Two equal halves | `.auth .seg button { flex: 1 }` |
