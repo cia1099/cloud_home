@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0-rc.1] - 2026-12-28
+
+Release candidate for 0.6.0. **Breaking:** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
+
 ### Added
 - **Shared folders can be opened and downloaded (R-123).** A public link or a received share of a folder can be browsed (`GET /public/shares/{token}/files`, `GET /shares/received/{id}/files`, both now returning `items`, `path`, `file_count` and `total_bytes`), files inside preview and download like a single shared file (`/public/shares/{token}/files/{file_id}/…`), and `download` on a folder returns it as a streamed `<name>.zip`; `HEAD` runs the same checks without packing. Public archives are limited to 2 at a time for the whole box (`429 ARCHIVE_BUSY` with `Retry-After`) and aborted when the visitor stops reading for 60 seconds. `GET /public/shares/{token}` now includes `file_id`.
 
