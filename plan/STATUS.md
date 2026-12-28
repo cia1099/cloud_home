@@ -39,6 +39,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - R-125(c) fixes Drive + Shared + public pages (DR, SH, SF) · frontend-engineer · branch agent/R-125-drive-shared · worktree isolation · state: delegated · next: verify, merge
 - R-125(c) fixes Photos + previews (PH, PV, DR-4) · frontend-engineer · branch agent/R-125-photos-previews · worktree isolation · state: delegated · next: verify, merge
 - R-125(c) rest of the review (Trash, Storage, Settings, Update, Administration, map, sign-in, R-124 strip) · designer · main checkout · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
+- R-125(c) rest of the review: DONE (7 files, copy passes, 10 more blocks). Second fix round still to delegate after the two merges: ST, AU, TS, MP, SI-2..10, CP, LS-10 (reviews in design/reviews/)
+- R-125 backend (SI-1 web app while the drive is missing, TS-2 original_folder) · backend-engineer · branch agent/R-125-backend · worktree isolation · state: delegated
+- Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
+- Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
 - After that: designer looks again, tester (R-123 copy/plain http, R-124, menus), report, v0.6.0-rc.2, A-030
 - Also left by session 63 (deletion refused): /tmp/r123ui.ax9E, /tmp/r123ui-shots
 - Temp folders left on the owner's Mac (deletion refused in this run; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir, /tmp/r123mut.zBerPo
