@@ -179,7 +179,7 @@ for (const [label, size] of SIZES) {
       await shot(page, `r087-markdown-unsaved-${label}`)
       expect(await layer(page).count()).toBe(1)
 
-      await alert.getByRole('button', { name: 'Cancel' }).click() // keep editing
+      await alert.getByRole('button', { name: 'Keep Editing' }).click()
       await stillOpen(page)
       expect(await editor.inputValue()).toContain('My unsaved sentence')
 
