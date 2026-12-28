@@ -33,7 +33,7 @@
 | AU-8 | Phone: the menu of the own account touches the window edge (12-390) | 8 px margin (12-382) ![](media/R-125/au-self.jpg) | `max-width: calc(100vw - 16px)` and clamp after measuring in `floating.ts` |
 | AU-9 | Phone: *Read the Release Notes* is 21 px high; the Update Settings switches are 36 px high | 44 px touch target | `.au-link { min-height: 44px; display: flex; align-items: center }`; `.seg button` 44 px high under `pointer: coarse` |
 | AU-10 | *Unlock* is a small button at the right (78 px) | Full width of the field (3.1) | `width: 100%` in `.au-state` |
-| AU-11 | Phone: no tab is marked on either page, and nothing leads back to Settings | Settings marked; back link "Settings" above the title | Match `/admin` and `/update` to the Settings tab; `.back-link` as in Storage |
+| AU-11 | Phone: no tab is marked on either page, and nothing leads back to Settings | Settings marked; back link "Settings" above the title | Match `/admin` and `/update` to the Settings tab; `.chat-back` as in Devices |
 | AU-12 | Unlocking makes the *Update window* row grow: the select fills the row, its arrow sits 2 px from the edge | 170 px at the end of the row, like the switches | `.input` wins over `.upd-select`; use `.input.upd-select` |
 | AU-13 | "Transfers are running 3 uploads..." | A colon between the two parts | Put it into the text of each language |
 | AU-14 | Offline is announced twice (amber strip and blue note) | The strip only (3.5) | Remove the note; see DR-4 for the strip |

@@ -11,7 +11,7 @@
 
 ### ST-1 Phone: Settings is wider than the screen
 - **Where:** `/settings`, 390 px, both engines, all languages, every account.
-- **Expected:** one column of 358 px; nothing scrolls sideways (`app-spec.md` 5). **Actual:** the content is 653 px wide in 390 (636 in Chinese). *Save*, *Verify*, *Change*, *Remove*, *Sign Out*, the switches and all arrows lie outside; one has to push the page sideways to find them. ![](media/R-125/st-phone.jpg)
+- **Expected:** one column of 358 px; nothing scrolls sideways (`system.md` 13: columns use `minmax(0, 1fr)`). **Actual:** the content is 653 px wide in 390 (636 in Chinese). *Save*, *Verify*, *Change*, *Remove*, *Sign Out*, the switches and all arrows lie outside; one has to push the page sideways to find them. ![](media/R-125/st-phone.jpg)
 - **Cause:** two chips in the card *Full ffmpeg* hold whole sentences (download source, license: 605 px) and `.chip` never wraps. `.page` is a grid whose column grows with its widest child, so one chip stretches every card.
 - **Fix:** both: (1) `.page { grid-template-columns: minmax(0, 1fr) }`, so no card can ever widen the page again; (2) show source and license as plain text lines (`.cap`, `overflow-wrap: anywhere`), not as chips; a chip is for one or two words. Tried with wrapping chips: the page is 390 px wide and the rest of the layout holds.
 
