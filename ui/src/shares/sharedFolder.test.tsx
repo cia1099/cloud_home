@@ -184,7 +184,7 @@ describe('a public folder link', () => {
     // One the box will not give shows the file glyph, not a broken picture; its button still works.
     fireEvent.error(pictures[1])
     expect(dialog.querySelectorAll('.strip img')).toHaveLength(1)
-    expect(within(dialog).getByRole('listitem', { name: 'IMG_10.jpg' }).querySelector('.fileglyph.kind-image')).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'IMG_10.jpg' }).querySelector('.fileglyph.kind-image')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(at).toBe('/s/tok?preview=b10'))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Previous' }))

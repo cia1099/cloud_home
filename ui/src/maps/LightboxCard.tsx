@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { fetchMapPoints, type Gps, type Photo } from '../api/photos'
 import { useLoad } from '../collections/useLoad'
-import { useBreakpoint } from '../photos/useBreakpoint'
+import { useBreakpoint, useShort } from '../photos/useBreakpoint'
 import { useOnline } from '../shell/useOnline'
 import type { Placed } from './cluster'
 import { PlaceCard } from './PlaceCard'
@@ -27,7 +27,8 @@ interface Props {
 /** The place card over the lightbox (design/photos-map-spec.md section 12.6): this photo's place and the photos taken within 100 m of it. */
 export function LightboxCard({ photo, gps, provider, lookup, keyboard, onJump, onOpenInMap, onClose }: Props) {
   const online = useOnline()
-  const sheet = useBreakpoint() === 'phone'
+  const short = useShort()
+  const sheet = useBreakpoint() === 'phone' && !short
   const { state } = useLoad((signal) => fetchMapPoints({}, signal))
   const subject = useMemo(() => subjectFromGps(gps), [gps])
   const photos = useMemo<readonly Placed[] | null>(() => {

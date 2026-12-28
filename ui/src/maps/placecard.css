@@ -37,7 +37,7 @@
 
 /* over the lightbox the card is dark in both themes */
 .lb .pc.lbcard { z-index: 30; background: rgba(40,40,43,.94); color: #fff; --text: #fff; --text-2: rgba(255,255,255,.72); --surface-2: rgba(255,255,255,.12); --surface-3: rgba(255,255,255,.2); --accent: #64b5ff; --accent-tint: rgba(100,181,255,.18); --seg-track: rgba(255,255,255,.14); --pin-hair: rgba(255,255,255,.28); --focus: #64b5ff; }
-.lb .pc.lbcard.desk { top: 56px; inset-inline-end: 346px; }
+.lb .pc.lbcard.desk { top: 56px; inset-inline-end: 346px; max-height: calc(100% - 56px - var(--strip-h) - 14px); }
 
 /* the spot marker of a clicked point and the keyboard's crosshair */
 .mp-spot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent-fill); box-shadow: 0 0 0 3px #fff, var(--pin-shadow); pointer-events: none; }

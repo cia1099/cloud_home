@@ -6,6 +6,11 @@ function subscribe(callback: () => void): () => void {
   return () => window.removeEventListener('resize', callback)
 }
 
+/** A window under 500 px high (a phone held sideways): the lightbox has a layout of its own. */
+export function useShort(): boolean {
+  return useSyncExternalStore(subscribe, () => window.innerHeight < 500)
+}
+
 /** phone < 700, tablet 700-1099, desktop >= 1100 (the viewport media queries of the app, as a value). */
 export function useBreakpoint(): Breakpoint {
   return useSyncExternalStore(subscribe, () => breakpointOf(window.innerWidth))

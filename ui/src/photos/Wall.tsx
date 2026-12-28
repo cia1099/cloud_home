@@ -28,6 +28,7 @@ import { keyBelongsToSplit } from '../maps/sheetHold'
 import { Lightbox, type Side } from './Lightbox'
 import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
 import { extendTo, toggleGroup } from './selection'
+import { bucketSlots, listSlots } from './stripSlots'
 import { loadedPhotos, neighborOf, visibleRangeText, type Neighbor } from './timeline'
 import { onlyImages, photosDestinations, PHOTOS_FOLDER } from './upload'
 import { useBreakpoint } from './useBreakpoint'
@@ -141,7 +142,9 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const [zoomPref, setZoom] = usePreference<Zoom>('ch.photos.zoom', 'days', (raw) => ZOOMS.find((z) => z === raw) ?? undefined)
   const zoom = flat || byPlace ? 'days' : zoomPref
   const [mapScope, setClusterScope] = useState<readonly { id: string; day: string }[] | null>(null)
-  const scopedOnly = map ? mapScope : null
+  const mapShown = map !== undefined
+  // A photo that was removed (its day is loaded without it) leaves the map's list; Undo brings it back in its place.
+  const scopedOnly = useMemo(() => (mapShown && mapScope ? mapScope.filter((entry) => !byDay.has(entry.day) || photoById.has(entry.id)) : null), [mapShown, mapScope, byDay, photoById])
   const gallery = useRef<GalleryHandle>(null)
   const picker = useRef<HTMLInputElement>(null)
 
@@ -230,7 +233,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   )
   const jumpTo = useCallback(
     (id: string, day: string) => {
-      setClusterScope(null)
+      // A photo of the current list stays in it; any other one moves the lightbox to the library.
+      setClusterScope((list) => (list?.some((entry) => entry.id === id) ? list : null))
       void navigate({ search: `?p=${encodeURIComponent(id)}&d=${day}` }, { replace: true, state: { lightbox: true } })
     },
     [navigate],
@@ -306,6 +310,15 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   useEffect(() => {
     if (openPhoto) lastOpen.current = { older, newer }
   }, [openPhoto, older, newer])
+
+  const slots = useMemo(() => {
+    if (!openId) return null
+    return scopedOnly ? listSlots(scopedOnly, photoById) : bucketSlots(days, byDay, bucketOf)
+  }, [openId, scopedOnly, photoById, days, byDay, bucketOf])
+  const needStrip = useCallback((buckets: readonly string[]) => want('strip', buckets), [want])
+  useEffect(() => {
+    if (!openId) want('strip', [])
+  }, [openId, want])
 
   useEffect(() => {
     const pendingDays = [dayHint, ...[newer, older].map((n) => (n && 'pending' in n ? n.pending : null))].filter((d): d is string => !!d)
@@ -568,11 +581,13 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         )}
       </div>
 
-      {openPhoto && (
+      {openPhoto && slots && (
         <Lightbox
           photo={openPhoto}
           newer={sideOf(newer)}
           older={sideOf(older)}
+          slots={slots}
+          onNeed={needStrip}
           online={online}
           removed={removedNote}
           onGo={goTo}

@@ -14,7 +14,9 @@ import { useCopy } from '../copy/useCopy'
 import type { MessageKey } from '../i18n/messages/en'
 import { useI18n } from '../i18n/useI18n'
 import { fitBox } from './layout'
-import { useBreakpoint } from './useBreakpoint'
+import { Strip } from './Strip'
+import type { Slots } from './stripSlots'
+import { useBreakpoint, useShort } from './useBreakpoint'
 
 const COMMIT_FRACTION = 0.25
 const COMMIT_VELOCITY = 0.5 // px per ms
@@ -26,6 +28,8 @@ const TRAVEL_MS = 350
 const SLOW_MS = 800
 const LARGE_EDGE = 2048
 const PANEL_W = 320
+/** Without a strip the photo sits in the middle, this far from the top and bottom. */
+const ALONE = { wide: 65, phone: 95 }
 
 const SOURCE_TEXT: Record<Photo['taken_source'], MessageKey> = { exif: 'photos.src.exif', mtime: 'photos.src.modified', upload: 'photos.src.uploaded' }
 
@@ -38,6 +42,10 @@ interface Props {
   newer: Side
   /** The older photo (right arrow, swipe left). */
   older: Side
+  /** The photos of the view it was opened from, for the strip. */
+  slots: Slots
+  /** The strip asks for the buckets whose photos it shows. */
+  onNeed: (buckets: readonly string[]) => void
   online: boolean
   /** The open photo was removed elsewhere: it stays until the person moves on. */
   removed: boolean
@@ -101,11 +109,18 @@ function Slide({ photo, box, current, onFail }: { photo: Photo; box: { w: number
 }
 
 /** Full-screen viewer over the photo stream: swipe, arrows, keyboard, info panel (design/photos-spec.md section 8). */
-export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover, onOpenInMap, onJump }: Props) {
+export function Lightbox({ photo, newer, older, slots, onNeed, online, removed, onGo, onClose, onTrash, onShare, onShowInFolder, onFavorite, onAddToAlbum, onHide, onMakeCover, onOpenInMap, onJump }: Props) {
   const { t, locale, bytes } = useI18n()
   const tag = INTL_TAGS[locale]
   const bp = useBreakpoint()
-  const phone = bp === 'phone'
+  const short = useShort()
+  const phone = bp === 'phone' && !short
+  const index = slots.indexOf(photo)
+  const strip = index >= 0 && slots.total > 1
+  // The room above and below the photo: the bars and the strip (design/photos-spec.md 8.1).
+  const alone = phone ? ALONE.phone : ALONE.wide
+  const top = !strip ? alone : short ? 56 : 72
+  const bottom = !strip ? alone : short ? 64 : phone ? 160 : 96
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
@@ -131,7 +146,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   // The info panel or the place card unmounting with focus inside it drops focus to BODY, where Esc and the arrows no longer reach the dialog.
   useEffect(() => {
     if (root.current && !root.current.contains(document.activeElement)) root.current.focus({ preventScroll: true })
-  }, [info, card])
+  }, [info, card, photo.id])
 
   useEffect(() => {
     const element = stage.current
@@ -150,7 +165,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     track.current.style.transform = ''
   }, [photo.id])
 
-  const box = { w: Math.max(1, size.w - (phone ? 0 : 160)), h: Math.max(1, size.h - (phone ? 190 : 130)) }
+  const box = { w: Math.max(1, size.w - (phone ? 0 : 160)), h: Math.max(1, size.h - top - bottom) }
   const date = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeZone: 'UTC' }), [tag])
   const takenText = useMemo(() => new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeStyle: 'medium', timeZone: 'UTC' }).format(Date.parse(photo.taken_at)), [tag, photo.taken_at])
   const when = date.format(Date.parse(photo.taken_at))
@@ -161,9 +176,10 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    if (event.key === 'ArrowLeft') go(newer)
-    else if (event.key === 'ArrowRight') go(older)
-    else if (event.key === 'Escape') {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault() // or the strip would scroll by itself too
+      go(event.key === 'ArrowLeft' ? newer : older)
+    } else if (event.key === 'Escape') {
       if (card) setCard(null)
       else if (info) setInfo(false)
       else onClose()
@@ -173,7 +189,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
     } else if (event.key === 'Delete' || event.key === 'Backspace') onTrash()
     else if (event.key === 'Tab') {
       // Focus stays inside the viewer: the page behind is not reachable.
-      const items = [...(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex="0"]') ?? [])].filter((el) => el.offsetParent !== null)
+      const items = [...(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex="0"]') ?? [])].filter((el) => el.tabIndex >= 0 && !el.closest('[inert]') && el.offsetParent !== null)
       const first = items[0]
       const last = items[items.length - 1]
       if (!first || !last) return
@@ -252,7 +268,7 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
   const dims = photo.width && photo.height ? `${photo.width} × ${photo.height} · ${((photo.width * photo.height) / 1e6).toFixed(1)} MP` : null
 
   return (
-    <div ref={root} className={info ? 'lb info-open' : 'lb'} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
+    <div ref={root} className={['lb', info && 'info-open', strip && 'has-strip'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} onKeyDown={onKeyDown} {...backdropClose}>
       <div className="lb-layer">
         <div ref={backdrop} className="lb-bg" />
         <div
@@ -263,11 +279,13 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={() => (gesture.current = null)}
+          // A tap on the photo above the phone's info sheet closes the sheet.
+          onClick={info && phone ? () => setInfo(false) : undefined}
         >
           <div ref={track} className="lb-track">
             {slides.map((side, i) =>
               side && side !== 'pending' ? (
-                <div key={side.id} className="lb-slide" style={{ transform: `translateX(${(i - 1) * 100}%)` }}>
+                <div key={side.id} className="lb-slide" style={{ top, bottom, transform: `translateX(${(i - 1) * 100}%)` }}>
                   <Slide photo={side} box={box} current={i === 1} onFail={setFailed} />
                 </div>
               ) : null,
@@ -279,11 +297,12 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
           <button type="button" className="ibtn" aria-label={t('preview.close')} onClick={onClose}>
             <Icon name={phone ? 'chevL' : 'x'} size={22} />
           </button>
-          <div className="meta">
+          <div className="meta" aria-live="polite">
             <div className="d">{when}</div>
             <div className="n trunc" title={photo.name}>
               {photo.name}
             </div>
+            {index >= 0 && <span className="sr-only">{t('preview.n_of_m', { n: index + 1, m: slots.total })}</span>}
           </div>
           <button
             type="button"
@@ -339,7 +358,9 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
           </button>
         )}
 
-        <div className="lb-bottom">
+        {strip && <Strip slots={slots} current={photo} size={short ? 44 : phone ? 48 : 56} online={online} inert={info && phone} onGo={onGo} onNeed={onNeed} />}
+
+        <div className="lb-bottom" inert={info && phone}>
           <button type="button" aria-label={t('share.action')} onClick={onShare}>
             <Icon name="share" size={24} />
           </button>
@@ -357,6 +378,11 @@ export function Lightbox({ photo, newer, older, online, removed, onGo, onClose, 
         {info && (
           <aside className="lb-info" aria-label={t('photos.info')}>
             <div className="grab" aria-hidden="true" />
+            {phone && (
+              <button type="button" className="ibtn lb-x" aria-label={t('preview.close')} autoFocus onClick={() => setInfo(false)}>
+                <Icon name="x" size={20} />
+              </button>
+            )}
             <dl>
               <div>
                 <dt>{t('photos.taken')}</dt>
