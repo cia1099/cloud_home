@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { FileItem, SearchItem } from '../api/files'
 import { Icon } from '../components/Icon'
 import type { Anchor } from '../components/floating'
@@ -299,6 +299,8 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
       'aria-selected': selected,
       'data-index': index,
       tabIndex: index === activeIndex ? 0 : -1,
+      // The keys act on the row that has the focus, however it got there (a screen reader can focus any row).
+      onFocus: (event: FocusEvent) => event.target === event.currentTarget && setActive(index),
       onClick,
       onDoubleClick: () => !coarse && !renaming && actions.open(item),
       onContextMenu: (event: MouseEvent) => {

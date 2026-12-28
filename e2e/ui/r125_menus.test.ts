@@ -85,19 +85,38 @@ async function session(engine: Engine, width: number, height = HEIGHT, view: 'gr
   )
   await ctx.addInitScript((v) => localStorage.setItem('files.view', v), view)
   expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
-  return { ctx, page: await ctx.newPage() }
+  const page = await ctx.newPage()
+  if (engine === 'webkit') webkitPages.add(page)
+  return { ctx, page }
 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+// WebKit: this Mac's screen is locked and Playwright's WebKit then delivers mouse coordinates to the wrong place (even on a
+// bare page), so there the events are dispatched on the element, as in r113.test.ts; what is measured is the same.
+const webkitPages = new WeakSet<Page>()
+const press = (target: Locator) => (webkitPages.has(target.page()) ? target.dispatchEvent('click') : target.click())
+const doublePress = (target: Locator) => (webkitPages.has(target.page()) ? target.dispatchEvent('dblclick') : target.dblclick())
+const pointAt = async (target: Locator) => void (webkitPages.has(target.page()) || (await target.hover()))
+async function rightPress(target: Locator, at?: { x: number; y: number }): Promise<void> {
+  const box = (await target.boundingBox())!
+  const point = at ?? { x: box.x + Math.min(box.width / 2, 200), y: box.y + box.height / 2 }
+  // Made by hand: Playwright's dispatchEvent('contextmenu') gives WebKit an event without the point.
+  if (webkitPages.has(target.page())) await target.evaluate((e, p) => void e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: p.x, clientY: p.y })), point)
+  else await target.page().mouse.click(point.x, point.y, { button: 'right' })
+}
+
 const goto = (page: Page, path: string) => page.goto(server.url + path)
 const settle = (page: Page) => page.waitForTimeout(500)
 
-/** Every element that is not part of a menu, with its box, and every scroll position; kept in the page to compare later. */
-const remember = (page: Page) =>
-  page.evaluate(() => {
-    const outside = [...document.querySelectorAll('body *')].filter((e) => !e.closest('.floating, .toast-region, .spin'))
+/**
+ * Every element that is not part of a menu, with its box, and every scroll position; kept in the page to compare later.
+ * `hovered`: a map pin, which grows and shows its name while the pointer is on it and stops when the menu takes the pointer.
+ */
+const remember = async (page: Page, hovered?: Locator) =>
+  page.evaluate((pin) => {
+    const outside = [...document.querySelectorAll('body *')].filter((e) => !e.closest('.floating, .toast-region, .spin, .pl-spin') && !pin?.contains(e))
     Object.assign(window, { __boxes: outside.map((e) => [e, JSON.stringify([e.getBoundingClientRect(), e.scrollLeft, e.scrollTop])]) })
-  })
+  }, hovered ? await hovered.elementHandle() : null)
 const moved = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as { __boxes: [Element, string][] }).__boxes
@@ -143,6 +162,8 @@ interface Case {
   name: string
   widths?: number[]
   grid?: boolean
+  /** The opener changes its own look under the pointer (a map pin). */
+  hoverZooms?: boolean
   /** Brings the screen to the state right before the menu opens. */
   open: (page: Page, width: number) => Promise<From>
 }
@@ -154,8 +175,11 @@ async function drive(page: Page): Promise<void> {
 async function item(page: Page, name: string): Promise<From> {
   await drive(page)
   const more = button(page, t('files.actions', { name }))
-  await page.locator('.lrow, .tile').filter({ hasText: name }).hover()
-  await selectByMenu(page, () => more.click())
+  const entry = page.locator('.lrow, .tile').filter({ hasText: name })
+  await pointAt(entry)
+  // A tile on a phone has no button until it is selected.
+  if (page.viewportSize()!.width < PHONE && (await entry.getAttribute('class'))!.includes('tile')) await press(entry.locator('.tick'))
+  await selectByMenu(page, () => press(more))
   return { click: more }
 }
 /** Opening an item's menu selects the item; the selection bar that brings is not the menu moving things, so it is opened once before. */
@@ -170,7 +194,7 @@ async function preview(page: Page): Promise<void> {
   const row = page.locator('.lrow').filter({ hasText: 'film.webm' })
   await row.waitFor()
   // A tap opens on a phone; elsewhere a double click would miss once the selection bar has moved the list.
-  if (page.viewportSize()!.width < PHONE) await row.click()
+  if (page.viewportSize()!.width < PHONE) await press(row)
   else {
     await row.focus()
     await page.keyboard.press('Enter')
@@ -185,7 +209,7 @@ async function paused(page: Page): Promise<void> {
 async function admin(page: Page): Promise<void> {
   await goto(page, '/admin')
   await page.getByRole('textbox', { name: t('pw.title') }).fill(ADMIN_PASSWORD)
-  await button(page, t('pw.go')).click()
+  await press(button(page, t('pw.go')))
   await button(page, t('ad.more', { name: 'bob' })).waitFor()
 }
 async function timeline(page: Page): Promise<void> {
@@ -194,8 +218,8 @@ async function timeline(page: Page): Promise<void> {
 }
 async function map(page: Page): Promise<void> {
   await timeline(page)
-  await page.getByRole('radio', { name: t('view.map'), exact: true }).click()
-  await button(page, t('map.turn_on')).click()
+  await press(page.getByRole('radio', { name: t('view.map'), exact: true }))
+  await press(button(page, t('map.turn_on')))
   await page.locator('.mp-pins .mp-pin').first().waitFor()
   await page.locator('.mp-chip.loading').waitFor({ state: 'detached' })
 }
@@ -210,7 +234,7 @@ const CASES: Case[] = [
   { name: 'Drive item right-click', widths: WIDTHS.filter((w) => w >= PHONE), open: async (page) => {
     await drive(page)
     const row = page.locator('.lrow').filter({ hasText: 'notes.txt' })
-    await selectByMenu(page, () => row.click({ button: 'right' }))
+    await selectByMenu(page, () => rightPress(row))
     return { context: row }
   } },
   {
@@ -222,7 +246,7 @@ const CASES: Case[] = [
   { name: 'Album card "..."', open: async (page) => {
     await goto(page, '/photos/albums')
     const more = button(page, t('files.actions', { name: 'Summer' }))
-    await page.locator('.acard-w').hover()
+    await pointAt(page.locator('.acard-w'))
     return { click: more }
   } },
   { name: 'Album page "..."', open: async (page) => (await goto(page, `/photos/albums/${albumId}`), await page.locator('.ph img').first().waitFor(), { click: page.locator('button.ibtn[aria-haspopup=menu]') }) },
@@ -232,22 +256,22 @@ const CASES: Case[] = [
   { name: 'Administration member right-click', open: async (page) => (await admin(page), { context: page.locator('li.au-row').filter({ has: button(page, t('ad.more', { name: 'bob' })) }) }) },
   { name: 'Photos selection "More"', open: async (page) => {
     await timeline(page)
-    await page.locator('.ph').first().hover()
-    await page.locator('.ph .tk').first().click()
+    await pointAt(page.locator('.ph').first())
+    await press(page.locator('.ph .tk').first())
     return { click: button(page, t('photos.more')) }
   } },
   { name: 'Photo viewer "..."', open: async (page) => {
     await timeline(page)
     const photo = page.locator('.ph').first()
-    await (page.viewportSize()!.width < PHONE ? photo.click() : photo.dblclick())
+    await (page.viewportSize()!.width < PHONE ? press(photo) : doublePress(photo))
     return { click: page.locator('.lb button[aria-haspopup=menu]') }
   } },
-  { name: 'Map pin right-click', open: async (page) => (await map(page), { context: page.locator('.mp-pins .mp-pin').first() }) },
+  { name: 'Map pin right-click', hoverZooms: true, open: async (page) => (await map(page), { context: page.locator('.mp-pins .mp-pin').first() }) },
   { name: 'Map selection "More"', open: async (page) => {
     await map(page)
     const photo = page.locator('.ag-t').first()
-    await photo.hover()
-    await photo.locator('.tk').click()
+    await pointAt(photo)
+    await press(photo.locator('.tk'))
     return { click: button(page, t('photos.more')) }
   } },
   { name: 'Player speed', widths: WIDTHS.filter((w) => w >= PHONE), open: async (page) => (await preview(page), { click: button(page, t('pl.speed')) }) },
@@ -271,15 +295,15 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
           const target = 'click' in from ? from.click : from.context
           await target.waitFor()
           await target.scrollIntoViewIfNeeded()
-          if (!('context' in from && from.at)) await target.hover()
+          if (!('context' in from && from.at)) await pointAt(target)
           await settle(page)
-          await remember(page)
+          await remember(page, menuCase.hoverZooms ? target : undefined)
           const opener = (await target.boundingBox())!
           let point = { x: opener.x + Math.min(opener.width / 2, 200), y: opener.y + opener.height / 2 }
           if ('context' in from) {
             point = from.at ?? point
-            await page.mouse.click(point.x, point.y, { button: 'right' })
-          } else await target.click()
+            await rightPress(target, point)
+          } else await press(target)
           const menu = await measure(page)
           await shot(page, `${engine}-${width}-${menuCase.name.replace(/[^a-z]+/gi, '-')}`, 'R-125')
           expectInside(menu)
@@ -302,12 +326,12 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
   test('a menu taller than the window scrolls inside it', async () => {
     const { ctx, page } = await session(engine, 390, 340)
     const from = await item(page, 'Holiday')
-    await (from as { click: Locator }).click.click()
+    await press((from as { click: Locator }).click)
     const menu = await measure(page)
     expectInside(menu)
     expect(menu.scrolls).toBe(true)
     await page.keyboard.press('End')
-    expect(await page.getByRole('menuitem', { name: t('trash.move_action'), exact: true }).evaluate((e) => e === document.activeElement)).toBe(true)
+    expect(await page.getByRole('menuitem', { name: t('files.delete'), exact: true }).evaluate((e) => e === document.activeElement)).toBe(true)
     expectInside(await measure(page))
     await ctx.close()
   }, 60_000)
@@ -316,7 +340,7 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
     const { ctx, page } = await session(engine, 1280)
     await drive(page)
     const upload = button(page, t('upload.menu'))
-    await upload.click()
+    await press(upload)
     await measure(page)
     for (const width of [900, 390, 1680]) {
       await page.setViewportSize({ width, height: HEIGHT })
@@ -327,17 +351,20 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
     }
     await page.keyboard.press('Escape')
 
-    await page.locator('.lrow').filter({ hasText: 'notes.txt' }).click({ button: 'right' })
+    await rightPress(page.locator('.lrow').filter({ hasText: 'notes.txt' }))
     await page.getByRole('menu').waitFor()
     await page.setViewportSize({ width: 1280, height: HEIGHT })
     await page.getByRole('menu').waitFor({ state: 'detached' })
 
     await page.setViewportSize({ width: 1280, height: 500 })
     await goto(page, `/files/${manyId}`)
-    await page.locator('.lrow').first().click({ button: 'right' })
+    await rightPress(page.locator('.lrow').first())
     await page.getByRole('menu').waitFor()
-    await page.mouse.move(400, 300)
-    await page.mouse.wheel(0, 300)
+    if (engine === 'webkit') await page.locator('.scroller').evaluate((e) => void (e.scrollTop += 300))
+    else {
+      await page.mouse.move(400, 300)
+      await page.mouse.wheel(0, 300)
+    }
     await page.getByRole('menu').waitFor({ state: 'detached' })
     await ctx.close()
   }, 60_000)
@@ -347,7 +374,7 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
     await drive(page)
     const upload = button(page, t('upload.menu'))
     const focused = () => page.evaluate(() => document.activeElement?.textContent ?? '')
-    await upload.click()
+    await press(upload)
     await measure(page)
     expect(await focused()).toBe(t('upload.files'))
     await page.keyboard.press('ArrowDown')
@@ -355,8 +382,9 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
     await page.keyboard.press('Escape')
     await page.getByRole('menu').waitFor({ state: 'detached' })
     expect(await upload.evaluate((e) => e === document.activeElement)).toBe(true)
-    await upload.click()
-    await page.mouse.click(400, 500)
+    await press(upload)
+    if (engine === 'webkit') await page.locator('.scroller').dispatchEvent('pointerdown')
+    else await page.mouse.click(400, 500)
     await page.getByRole('menu').waitFor({ state: 'detached' })
     await ctx.close()
   }, 60_000)
@@ -365,15 +393,15 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
     const { ctx, page } = await session(engine, 1280)
     await preview(page)
     const speed = button(page, t('pl.speed'))
-    await speed.click()
+    await press(speed)
     await page.getByRole('menu').waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('menu').waitFor({ state: 'detached' })
     await page.waitForTimeout(300)
     expect(await page.locator('dialog[open]').count()).toBe(1)
     expect(await speed.evaluate((e) => e === document.activeElement)).toBe(true)
-    await speed.click()
-    await page.getByRole('menuitemradio', { name: '1.5×' }).click()
+    await press(speed)
+    await press(page.getByRole('menuitemradio', { name: '1.5×' }))
     expect(await page.evaluate(() => document.querySelector('video')!.playbackRate)).toBe(1.5)
     await ctx.close()
   }, 60_000)
@@ -381,7 +409,7 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
   test('the phone selection bar actions (not a menu) stay at the bottom of the window', async () => {
     const { ctx, page } = await session(engine, 390)
     await drive(page)
-    await selectByMenu(page, () => button(page, t('files.actions', { name: 'notes.txt' })).click())
+    await selectByMenu(page, () => press(button(page, t('files.actions', { name: 'notes.txt' }))))
     const acts = (await page.locator('.selbar .acts').boundingBox())!
     expect(acts.x).toBeGreaterThanOrEqual(0)
     expect(acts.x + acts.width).toBeLessThanOrEqual(390)
