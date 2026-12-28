@@ -4,7 +4,8 @@
 //! 再不行用 `./dev_drive`。
 //! 一体机（已安装、受更新管理）：绝不回退到上述目录——否则服务会悄悄跑在系统卡上。
 //! 它等硬盘出现：周期性重扫，每 30 秒最多一条警告；等待期间由一个极小的监听器
-//! 对所有请求回 `503 DRIVE_UNAVAILABLE`（沿用统一错误信封），浏览器看到的是「硬盘缺失」而不是连接被拒。
+//! 对 `/api` 请求回 `503 DRIVE_UNAVAILABLE`（沿用统一错误信封），页面与静态资源照常给内嵌 Web UI
+//! （与正式服务同一个处理函数），由网页自己显示「硬盘缺失」。
 //! 数据库在硬盘上，所以正常路由必须等硬盘到位后才能起来。
 
 use std::net::SocketAddr;
@@ -13,8 +14,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use axum::Router;
-use axum::http::{HeaderValue, header};
-use axum::response::IntoResponse;
+use axum::http::{HeaderValue, Method, Uri, header};
+use axum::response::{IntoResponse, Response};
 
 use super::detector::{self, DriveProblem};
 use crate::config::Config;
@@ -67,10 +68,15 @@ fn log_problems(problems: &[DriveProblem]) {
     }
 }
 
-/// 等待期间的 503 监听器：所有路径、所有方法都回 `DRIVE_UNAVAILABLE`。
+/// 等待期间的监听器：`/api` 下所有路径、所有方法回 `DRIVE_UNAVAILABLE`，其余交给内嵌 Web UI。
 /// `Connection: close` 保证浏览器的长连接不会黏在这个临时监听器上，换成正式服务后能立刻连到新的。
-async fn wait_responder() -> axum::response::Response {
-    let mut resp = AppError::DriveUnavailable.into_response();
+async fn wait_responder(method: Method, uri: Uri) -> Response {
+    let resp = if crate::ui::is_api_path(uri.path()) {
+        AppError::DriveUnavailable.into_response()
+    } else {
+        crate::ui::fallback(method, uri).await
+    };
+    let mut resp = crate::ui::noindex(resp).await;
     resp.headers_mut()
         .insert(header::CONNECTION, HeaderValue::from_static("close"));
     resp
@@ -181,12 +187,21 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn wait_responder_answers_503_drive_unavailable() {
-        let resp = wait_responder().await;
-        assert_eq!(resp.status(), axum::http::StatusCode::SERVICE_UNAVAILABLE);
-        assert_eq!(resp.headers()[header::CONNECTION], "close");
-        let body = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
-        let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(v["error"]["code"], "DRIVE_UNAVAILABLE");
+    async fn wait_responder_answers_503_for_the_api_only() {
+        for path in ["/api", "/api/v1/health", "/api/v1/nope?x=1"] {
+            let resp = wait_responder(Method::GET, path.parse().unwrap()).await;
+            assert_eq!(resp.status(), axum::http::StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(resp.headers()[header::CONNECTION], "close");
+            let body = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+            let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(v["error"]["code"], "DRIVE_UNAVAILABLE", "{path}");
+        }
+        // 页面请求走 Web UI（未构建 UI 时是它的 404），不是 503。
+        for path in ["/", "/files", "/apiary"] {
+            let resp = wait_responder(Method::GET, path.parse().unwrap()).await;
+            assert_ne!(resp.status(), axum::http::StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(resp.headers()[header::CONNECTION], "close");
+            assert_eq!(resp.headers()["x-robots-tag"], "noindex, nofollow");
+        }
     }
 }

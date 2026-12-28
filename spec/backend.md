@@ -1027,7 +1027,7 @@ LIMIT ? OFFSET ?
 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
-| GET    | /trash              | JWT | 列出回收站内容（含 expires_at、资料夹 `color`，恢复后不变） |
+| GET    | /trash              | JWT | 列出回收站内容（含 expires_at、资料夹 `color`，恢复后不变；`original_folder` 为原所在资料夹名，原在根目录 "Files" 或该资料夹已不存在、含它自己也在回收站里时为 null） |
 | POST   | /trash/:id/restore  | JWT | 恢复文件（原目录已删则恢复到根目录） |
 | DELETE | /trash/:id          | JWT | 立即永久删除单个文件 |
 | DELETE | /trash              | JWT | 清空回收站，返回删除数量和释放空间 |
@@ -1154,7 +1154,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 - 多个外接硬盘同时挂载时，优先使用含 `.cloud_home_marker` 的硬盘
 - **启动选盘**（`src/drive/select.rs`）：
   - 开发（`UPDATE_ROOT/current` 不是符号链接）：侦测不到时用 `DEV_DRIVE_PATH`，再不行用 `./dev_drive`（仅开发）。
-  - 一体机（`UPDATE_ROOT/current` 是符号链接）：**绝不**回退到 `DEV_DRIVE_PATH` 或 `./dev_drive`。进程等待硬盘：每 5 秒重扫，每 30 秒最多一条 `warn`（首条立即输出，附带每个不可用硬盘的 `error`）；等待期间在 `SERVER_HOST:SERVER_PORT` 上由一个极小监听器对所有请求回 `503 DRIVE_UNAVAILABLE`（统一错误信封，带 `Connection: close`），硬盘出现后释放端口并走正常启动。数据库在硬盘上，所以等待期间没有数据库、没有聊天服务，**无法发送聊天告警**（硬盘缺失只体现在日志与 503 上）。
+  - 一体机（`UPDATE_ROOT/current` 是符号链接）：**绝不**回退到 `DEV_DRIVE_PATH` 或 `./dev_drive`。进程等待硬盘：每 5 秒重扫，每 30 秒最多一条 `warn`（首条立即输出，附带每个不可用硬盘的 `error`）；等待期间在 `SERVER_HOST:SERVER_PORT` 上由一个极小监听器应答：`/api` 与 `/api/*`（含 `/api/v1/health`）回 `503 DRIVE_UNAVAILABLE`（统一错误信封），页面与静态资源请求与正常运行时一样给内嵌 Web UI（同一处理函数、缓存头与回退规则，见「Web UI 的提供」），响应都带 `Connection: close`，硬盘出现后释放端口并走正常启动。数据库在硬盘上，所以等待期间没有数据库、没有聊天服务，**无法发送聊天告警**（硬盘缺失只体现在日志、API 的 503 与网页上）。
 
 ### 硬盘目录结构
 

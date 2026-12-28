@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `GET /trash` items carry `original_folder`: the name of the folder the item was deleted from, or null for the top level and when that folder no longer exists (R-125).
 - **ZIP or tar.gz for shared folders (R-123).** The folder downloads of public links and Shared with You (`GET`/`HEAD /public/shares/{token}/download`, `/public/shares/{token}/files/{file_id}/download`, `/shares/received/{id}/files/{file_id}/download`) take `?format=zip|tar.gz` (default `zip`); any other value is `400 BAD_REQUEST`. Both formats use the same 2 public archive slots.
 - **Small pictures on public folder links (R-123).** `GET /public/shares/{token}/files/{file_id}/thumbnail?size=64|128|256` (default 256) returns a JPEG for an image inside the shared folder, without signing in: `404` outside the folder or for a stopped link, `410` for an expired one, `400` for a non-image or another size. It does not count as a share access, and `Cache-Control` is `private, max-age=3600`. The box makes at most 2 such pictures at a time; when 200 requests are already being made or waiting, more are refused with `429 THUMBNAIL_BUSY` and `Retry-After: 5`.
 
@@ -16,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - tar.gz downloads (shared folders and `POST /files/download`) use the fastest gzip level: photos and videos hardly shrink, so the box's CPU is not spent on them.
 
 ### Fixed
+- A Cloud Home that starts without its drive serves the web app instead of raw JSON for pages (R-125). Requests under `/api/` still answer `503 DRIVE_UNAVAILABLE` until the drive appears.
 - **Web app: copy buttons work on a plain `http://` home address (R-123).** When the browser cannot copy, the text is left selected with the keys to press, and *Link copied* shows above an open dialog.
 - Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.
 
