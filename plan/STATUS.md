@@ -39,9 +39,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - v0.6.0-rc.2 · version bumped in 61055d5 (all branches merged, no worktrees), built in the main checkout, NOT tagged yet · do NOT rebuild while the two workers below run
-- R-123..R-126 · tester · browser suite on 61055d5: 862 pass, 0 fail; now running e2e_update/install/drive_setup in the main checkout (do NOT rebuild or merge until its final report)
+- Tester on 61055d5: browser 862/0, e2e_update 100/0, e2e_install 460/0, e2e_drive_setup 126/0. Big folder from My Files on plain http: 1/3/6 GB saved whole in 5/15/29 s, but Cancel does not cancel and nothing shows the work (bugs 1-3) → frontend, same branch
 - R-125 · designer: all changes since the pass are right, but one older block found, MP-16 (map split view with a mouse, grid under 365 px) (5c7d4b3)
-- R-125 · round six DONE d7e23d2 on agent/R-125-round6 (diff read by me), built in worktree agent-a5885cdb485e16e26; the designer looks at it there now · next: after the tester's final report merge, build, re-run the touched browser files, tag rc.2 on that commit (not 61055d5)
+- R-125 round six: designer PASS on all areas (1f982fd) · frontend-engineer · branch agent/R-125-round6 (worktree agent-a5885cdb485e16e26): PV-12 slot fill, then cancel/progress/failure of archive downloads (R-123) · state: delegated · next: merge, build, designer glance at the dialog, full browser suite again, tag rc.2 on that commit
 - Next: if both are green: tag rc.2 on 61055d5, SPEC R-123..R-126 to review, A-030, wiki, report 2026-12-29-1500-v060-rc2, main
 - R-126 done so far: manager (16 report media, 331 plan/media files, 44 MB; 2.2 GB of old temp files moved to /private/tmp/cloud_home_team/old-tmp-R-126), designer bcefbb8, backend c3a8084, frontend 7c0c83c. For the owner: about 50 small logs in /private/tmp (1.5 MB), `memory/` (old style guides, one is about Next.js). Disk at start: 123 GB free, target 65 GB
 - Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
