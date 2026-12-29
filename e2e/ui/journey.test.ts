@@ -164,6 +164,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       const trashed = page.getByText('notes.txt')
       await trashed.waitFor()
       await shot(page, `${tag}-09-trash`)
+      await trashed.hover() // the row's two actions appear for the pointer
       await page.getByRole('button', { name: t('trash.restore') }).first().click()
       await trashed.waitFor({ state: 'hidden' })
       await page.getByText(t('trash.empty.title')).waitFor()
