@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Fragment } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import '../photos/photos.css'
 import '../collections/collections.css'
 import { Icon, type IconName } from '../components/Icon'
@@ -62,11 +62,24 @@ const PHOTOS_NAV: NavItem[] = [
   { to: '/update', icon: 'update', label: 'nav.update', tab: false },
 ]
 
+/** Screens a phone reaches through Settings: its tab stays marked there. */
+const UNDER_SETTINGS = ['/storage', '/update', '/admin']
+
 /** One entry of the sidebar or tab bar. In the sidebar, Files is also a drop target: dragged items go to the root of the drive. */
 function NavEntry({ item, className, dropRoot, tabs }: { item: NavItem; className: string; dropRoot: boolean; tabs: boolean }) {
   const { t } = useI18n()
   const drop = useDropTarget({ id: null, name: t('nav.files') })
   const target = dropRoot && item.to === '/files'
+  const { pathname } = useLocation()
+  if (tabs && item.to === '/settings' && UNDER_SETTINGS.includes(pathname)) {
+    return (
+      <Link to={item.to} draggable={false} aria-current="true">
+        <Icon name={item.icon} size={22} />
+        <span>{t(item.label)}</span>
+        <UpdateDot />
+      </Link>
+    )
+  }
   return (
     <NavLink to={item.to} end={item.end} draggable={false} aria-label={item.short ? t(item.label) : undefined} className={target && drop.over === 'ok' ? `${className} drop-ok` : className} {...(target ? drop.props : {})}>
       <Icon name={item.icon} size={22} />

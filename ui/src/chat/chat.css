@@ -1,6 +1,5 @@
 /* Connect Telegram (R-091; design/chat-security-spec.md section 2, design/system.md section 25) */
 .chat-page { gap: 20px; }
-.chat-back { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 15px; justify-self: start; min-height: 32px; }
 .chat-head { display: grid; gap: 8px; }
 .chat-head .hint { font-size: 15px; }
 .chat-cell-text { display: grid; gap: 2px; min-width: 0; flex: 1; }

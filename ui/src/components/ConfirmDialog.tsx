@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dialog } from './Dialog'
+import { ErrorLine } from '../settings/Parts'
 import { useI18n } from '../i18n/useI18n'
 
-/** The alert for irreversible actions (Delete Forever, Empty Trash, Stop Sharing): centred, one paragraph per entry of `text`, the action full width above Cancel, which has the focus. Closes itself after `onConfirm`. */
+/** The alert for irreversible actions (Delete Forever, Empty Trash, Stop Sharing): centred, one paragraph per entry of `text`, the action full width above Cancel, which has the focus. Closes itself after `onConfirm`, unless that resolves to `false`: the caller then goes on by itself. */
 export function ConfirmDialog({
   title,
   text,
   confirmLabel,
+  error,
   onConfirm,
   onClose,
 }: {
   title: string
   text: string | readonly string[]
   confirmLabel: string
-  onConfirm: () => Promise<void>
+  /** Why the last attempt did not work; shown under the text. */
+  error?: string | null
+  onConfirm: () => Promise<void | false>
   onClose: () => void
 }) {
   const { t } = useI18n()
@@ -28,6 +32,7 @@ export function ConfirmDialog({
           {paragraph}
         </p>
       ))}
+      {error !== undefined && <ErrorLine message={error} />}
       <div className="alert-actions">
         <button
           type="button"
@@ -35,7 +40,10 @@ export function ConfirmDialog({
           disabled={busy}
           onClick={() => {
             setBusy(true)
-            void onConfirm().finally(onClose)
+            void onConfirm().then((result) => {
+              if (result === false) setBusy(false)
+              else onClose()
+            }, onClose)
           }}
         >
           {confirmLabel}

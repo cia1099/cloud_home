@@ -4,6 +4,7 @@ import { errorKey } from '../api/errors'
 import { checkForUpdate, fetchUpdateStatus, installUpdate } from '../api/update'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
+import { SettingsBack } from '../components/SettingsBack'
 import { LoadError } from '../components/StateView'
 import { joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
@@ -144,6 +145,7 @@ export function SystemUpdatePage() {
   if (status === null) {
     return (
       <div className="page">
+        <SettingsBack />
         <h1 className="h1">{t('up.title')}</h1>
         {error ? <LoadError error={error} onRetry={refresh} /> : <Skeleton />}
       </div>
@@ -272,6 +274,7 @@ export function SystemUpdatePage() {
   const idle = status.enabled && !working && !isStale(__APP_VERSION__, current)
   return (
     <div className="page">
+      <SettingsBack />
       <h1 className="h1">{t('up.title')}</h1>
       {hero}
       {!online && idle && (

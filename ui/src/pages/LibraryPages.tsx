@@ -4,6 +4,7 @@ import { Crumb, Heading, CollectionFrame } from '../collections/CollectionFrame'
 import { useLoad } from '../collections/useLoad'
 import { Icon, type IconName } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
+import { formatNumber } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
 import { usePhotoStream } from '../photos/usePhotoStream'
 import { useBreakpoint } from '../photos/useBreakpoint'
@@ -54,7 +55,7 @@ function LibraryRow({ to, icon, label, count }: { to: string; icon: IconName; la
         <Icon name={icon} size={18} />
       </span>
       <span className="nm">{t(label)}</span>
-      {count !== undefined && <span className="v">{new Intl.NumberFormat(locale).format(count)}</span>}
+      {count !== undefined && <span className="v">{formatNumber(locale, count)}</span>}
       <Icon name="chevR" size={16} className="chev" />
     </Link>
   )

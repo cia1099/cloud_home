@@ -96,4 +96,5 @@ button.mp-chip:hover { background: var(--surface); }
   .mp-pin { transition: none; }
   .mp-pin.hot { transform: translate(-50%, -50%); }
 }
-.mp-set { margin-top: 20px; }
+.mp-set { margin-top: 28px; }
+@media (max-width: 699px) { .mp-set { margin-top: 22px; } }

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import type { User } from '../api/auth'
@@ -43,6 +43,9 @@ export function IdentifierDialog({ user, provider, action, onDone, onClose }: Pr
   const [touchedPhone, setTouchedPhone] = useState(false)
 
   const current = identityOf(user, provider)?.identifier
+  const number = useRef<HTMLInputElement>(null)
+  // The number is what gets typed, not the country. (This effect runs after the dialog has opened.)
+  useEffect(() => number.current?.focus(), [])
   const target = challengeTarget(user, provider)
   const shown = (value: string) => (value.startsWith('+') ? formatPhone(value) : value)
 
@@ -160,6 +163,7 @@ export function IdentifierDialog({ user, provider, action, onDone, onClose }: Pr
           ) : (
             <>
               <PhoneField
+                inputRef={number}
                 country={country}
                 onCountry={setCountry}
                 value={national}

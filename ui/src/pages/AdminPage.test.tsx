@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminApi } from '../update/useAdmin'
 import { Providers } from '../update/testHarness'
@@ -12,7 +13,9 @@ const show = (access: AdminApi['access'], locale: 'en' | 'zh-Hans' | 'zh-Hant' =
   const harness = makeHarness({ admin: { access } })
   render(
     <Providers harness={harness} locale={locale}>
-      <AdminPage />
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>
     </Providers>,
   )
   return harness
