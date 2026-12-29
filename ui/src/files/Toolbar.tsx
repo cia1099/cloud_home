@@ -116,11 +116,12 @@ export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate:
 
 export function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { t } = useI18n()
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && value) {
-      event.preventDefault()
-      onChange('')
-    }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    // First the words, then the field: an empty one closes with its focus.
+    if (value) onChange('')
+    else event.currentTarget.blur()
   }
   return (
     <div className="search" role="search">

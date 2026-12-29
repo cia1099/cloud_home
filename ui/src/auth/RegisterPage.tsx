@@ -1,4 +1,4 @@
-import { useCallback, useId, useState, type FormEvent } from 'react'
+import { useCallback, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import type { ApprovalRequest } from '../api/auth'
 import { ApiError } from '../api/client'
@@ -32,6 +32,7 @@ export function RegisterPage() {
   const [national, setNational] = useState('')
   /** The number was refused by the check below, on leaving the field or on Create Account. */
   const [badPhone, setBadPhone] = useState(false)
+  const phoneInput = useRef<HTMLInputElement>(null)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<MessageKey | null>(null)
@@ -46,6 +47,7 @@ export function RegisterPage() {
     const phone = method === 'phone' ? checkPhone(country, national) : null
     if (phone && !phone.ok) {
       setBadPhone(true)
+      phoneInput.current?.focus()
       return
     }
     setBusy(true)
@@ -129,6 +131,7 @@ export function RegisterPage() {
         ) : (
           <div>
             <PhoneField
+              inputRef={phoneInput}
               country={country}
               onCountry={(next) => {
                 setCountry(next)
