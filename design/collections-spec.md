@@ -124,7 +124,7 @@ Saves on toggle: a green "Saved" check next to the buttons for 3 s (`role=status
 | Empty | `.state` block (96 px tile radius 28, title 24/700, text 15 `--text-2` max 380, one primary button when there is an action). Albums: New Album. Album: Add Photos. Favorites, Hidden, Duplicates, Explore: no button. |
 | Error | Same block with warn tile (amber) + **Try Again**; copy names the cause ("Cloud Home didn't answer…"). Dialog and sheet errors are inline, never nested alerts. |
 | Offline | Amber strip under the toolbar ("You're offline. Albums can be viewed but not changed." / the Photos text elsewhere); already-loaded data stays; New, Add Photos, Arrange, menu items that write, selection actions and Clean Up are disabled (`disabled`, 40% opacity). SSE `photos.changed` refetches when back. |
-| Selection | As Photos; toolbar swaps to the accent-tinted selection bar; actions per section 3. Tablet shows icons only. |
+| Selection | As Photos; toolbar swaps to the accent-tinted selection bar; actions per section 3. Tablet shows icons only; from 1100 to 1359 px the short labels of the phone (*Unfavorite*, *Remove*, *Trash*). The count is never cut and *Done* never leaves the bar (R-125 PH-19). |
 | Drag and drop | Arrange only (section 3). Dropping files onto an album page uploads to the Photos folder and adds them to that album (same drop overlay as `/photos`, text "They will be added to the Photos folder."; adding to the album is the follow-up `POST …/items` after the upload ids return). |
 
 ## 12. Responsive, accessibility, motion
