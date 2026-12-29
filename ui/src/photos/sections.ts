@@ -8,7 +8,7 @@ export type Section =
   | { key: string; kind: 'city'; country: string; name: string; place: string; count: number }
   | { key: typeof NO_LOCATION; kind: 'none'; count: number }
 
-export const NO_LOCATION = 'none'
+const NO_LOCATION = 'none'
 
 /** Countries and cities by photo count (the server's order), and No Location last; a band is left out of sight when it has no photos. */
 export function buildSections(places: Places): Section[] {

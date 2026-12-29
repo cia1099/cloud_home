@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
-import { LOCALES, type Locale } from '../../ui/src/i18n/locale'
+import { LOCALES } from '../../ui/src/i18n/locale'
 import { adminApp, adminChat, adminItem, adminOff, adminRejected, appBlock, chatGroup, linkedApp, meApp, NAME, offApp, openAdmin, signedIn, stubMe, t, type AdminStub, type App, type MeApp, type MeStub, type View } from './chat_stub'
 import { ADMIN_PASSWORD, launch, startServer, USER_PASSWORD, type Server } from './harness'
 import { shot, shotElement } from './media'

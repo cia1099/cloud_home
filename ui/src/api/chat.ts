@@ -11,7 +11,7 @@ export type ChatAppState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_fa
 export type ChatStage = 'awaiting_friend' | 'awaiting_code' | 'chat_in_use'
 
 /** The LINE allowance warning one member sees while it applies: `low` (80%), `reserve_only` (only the reserve is left), `used_up`. `resets_at` is `YYYY-MM-DD`. */
-export interface ChatQuotaWarning {
+interface ChatQuotaWarning {
   level: 'low' | 'reserve_only' | 'used_up'
   resets_at: string
 }

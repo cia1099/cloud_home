@@ -1,7 +1,7 @@
 import { api } from './client'
 import type { User } from './auth'
 
-export type DeviceKind = 'computer' | 'phone' | 'tablet'
+type DeviceKind = 'computer' | 'phone' | 'tablet'
 
 export interface DeviceSession {
   id: string

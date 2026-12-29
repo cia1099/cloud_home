@@ -75,7 +75,7 @@ export interface Capabilities {
 }
 
 /** The "install the full ffmpeg" job. After a successful install the phase is back to `idle`. */
-export interface FfmpegInstall {
+interface FfmpegInstall {
   /** A trusted build exists for this computer. */
   available: boolean
   phase: 'idle' | 'downloading' | 'verifying' | 'testing' | 'failed'

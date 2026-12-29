@@ -41,13 +41,13 @@ export const unhidePhotos = (fileIds: readonly string[]) => api<{ changed: numbe
 export const hideFolderFromPhotos = (folderId: string, hidden: boolean) =>
   api<FileItem & { hide_from_photos: boolean }>(`/folders/${encodeURIComponent(folderId)}/hide-from-photos`, { method: 'PUT', body: { hidden } })
 
-export interface ExploreEntry {
+interface ExploreEntry {
   name: string
   count: number
   cover_file_id: string
 }
 
-export interface ExploreFolder {
+interface ExploreFolder {
   /** null = the top level of the drive. */
   folder_id: string | null
   path: string

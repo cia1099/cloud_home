@@ -19,7 +19,7 @@ export interface Country {
   dial: string
 }
 
-export const COUNTRIES: readonly Country[] = DIAL.split(' ').map((entry) => ({ region: entry.slice(0, 2), dial: entry.slice(2) }))
+const COUNTRIES: readonly Country[] = DIAL.split(' ').map((entry) => ({ region: entry.slice(0, 2), dial: entry.slice(2) }))
 
 /** Shared calling codes resolve to one region when an E.164 number is split. */
 const PREFERRED: Record<string, string> = { '1': 'US', '7': 'RU' }

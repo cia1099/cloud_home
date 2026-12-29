@@ -3,7 +3,7 @@ import { fetchPhotoPage, PHOTO_PAGE_SIZE, type Photo } from '../api/photos'
 import type { PhotoStream } from './usePhotoStream'
 
 /** The one "day" a manual album is laid out under: its photos are in album order, not grouped by date. */
-export const FLAT = 'album'
+const FLAT = 'album'
 
 type Loaded = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; photos: Photo[] }
 

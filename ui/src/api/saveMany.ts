@@ -22,7 +22,7 @@ interface DirectoryPicker {
  * "Phone" means the primary pointer is a finger (`pointer: coarse`: phones and tablets, not a laptop with a touch
  * screen and a trackpad). The layout breakpoint is not used: a narrow desktop window is still a desktop browser.
  */
-export const isPhone = (): boolean => window.matchMedia('(pointer: coarse)').matches
+const isPhone = (): boolean => window.matchMedia('(pointer: coarse)').matches
 
 const isMedia = (file: SeparateFile): boolean => /^(image|video)\//.test(file.mime ?? '')
 
@@ -90,7 +90,7 @@ export async function shareFiles(files: File[]): Promise<ShareResult> {
   }
 }
 
-export type FolderState = 'waiting' | 'saving' | 'done' | 'failed'
+type FolderState = 'waiting' | 'saving' | 'done' | 'failed'
 /** The fetch broke off, or the folder refused the bytes. */
 export type FailReason = 'conn' | 'disk'
 

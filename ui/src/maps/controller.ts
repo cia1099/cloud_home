@@ -13,7 +13,7 @@ const CHIP_PADDING = 112
 const CHIP_LIFT = 80
 const MAX_PINS = 60
 
-export type MapStatus = 'loading' | 'ready' | 'failed' | 'rejected'
+type MapStatus = 'loading' | 'ready' | 'failed' | 'rejected'
 
 export interface MapSnapshot {
   status: MapStatus

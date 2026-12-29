@@ -32,8 +32,8 @@ button.sp-count { cursor: default; }
 .sp-sheet .sp-grid > .state { padding-block: 16px; gap: 6px; }
 .sp-sheet .sp-grid > .state .big { width: 56px; height: 56px; border-radius: 16px; margin-bottom: 0; }
 .sp-sheet .sp-grid > .state .btn { margin-top: 4px; flex: none; }
-.coarse .sp-link, .narrow .sp-link { min-height: 44px; padding: 0 10px; font-size: 15px; }
-.coarse .sp-ibtn, .narrow .sp-ibtn { width: 44px; height: 44px; }
+.narrow .sp-link { min-height: 44px; padding: 0 10px; font-size: 15px; }
+.narrow .sp-ibtn { width: 44px; height: 44px; }
 /* the sheet: one header row of one height, selecting or not, so nothing under it moves */
 .narrow .sp-sel .sp-hd { min-height: 60px; padding-block: 8px; }
 .narrow .sp-sel .sp-count { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

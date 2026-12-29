@@ -9,7 +9,7 @@ import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ADMIN_PASSWORD, USER_PASSWORD } from './harness'
 
 export type App = 'telegram' | 'line'
-export type AppState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
+type AppState = 'off' | 'ok' | 'credentials_rejected' | 'temporary_failure'
 
 export const t = (locale: Locale, key: MessageKey, params?: Record<string, string | number>) => translate(locale, key, params)
 export const BROWSER_LANG: Record<Locale, string> = { en: 'en-US', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }
@@ -18,7 +18,7 @@ export const FRIEND = 'https://line.me/R/ti/p/@cloudhome-demo'
 export const LINE_SEND = 'https://line.me/R/oaMessage/@cloudhome-demo/?K7M2QX4P'
 export const PAIR_SEND = 'https://line.me/R/oaMessage/@cloudhome-demo/?%2Fpair%20Q8W3ER5T'
 export const TG_LINK = 'https://t.me/cloudhome_demo_bot?start=K7M2QX4P'
-export const CHECKED = '2026-12-22T12:00:00Z'
+const CHECKED = '2026-12-22T12:00:00Z'
 export const SINCE = '2026-12-20T08:30:00Z'
 const BOT: Record<App, string> = { telegram: 'cloudhome_demo_bot', line: 'cloudhome-demo' }
 const AGENT: Record<App, string> = { telegram: 'Cloud Home Bot', line: 'Cloud Home' }

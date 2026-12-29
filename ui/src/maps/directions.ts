@@ -3,7 +3,7 @@ import type { LatLng } from './mercator'
 import type { MapProvider } from './provider'
 
 /** Which service a Directions link opens: the chosen provider, Apple Maps, or the phone's own maps app (`geo:`). */
-export type DirectionsKind = 'provider' | 'apple' | 'geo'
+type DirectionsKind = 'provider' | 'apple' | 'geo'
 
 export interface DirectionsLink {
   kind: DirectionsKind

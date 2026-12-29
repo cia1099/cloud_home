@@ -63,8 +63,6 @@
   .chat-kv .v { grid-column: 1; }
   .chat-kv .ibtn { grid-column: 2; grid-row: 2; }
 }
-.chat-note { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border-radius: var(--r-m); font-size: 14px; background: var(--warn-bg); color: var(--warn); overflow-wrap: anywhere; }
-.chat-note svg { flex: none; margin-top: 1px; }
 
 /* Connect LINE (R-068, design/chat-apps-spec.md section 4): two numbered steps, the same on desktop and phone */
 .chat-step { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border-radius: var(--r-m); padding: 16px; }

@@ -1,10 +1,10 @@
 import { CATEGORIES, type Category, type PhotoFilter } from '../api/photos'
 
-export const EXPLORE_KINDS = ['category', 'place', 'camera', 'folder'] as const
+const EXPLORE_KINDS = ['category', 'place', 'camera', 'folder'] as const
 export type ExploreKind = (typeof EXPLORE_KINDS)[number]
 
 export const isExploreKind = (value: string | undefined): value is ExploreKind => EXPLORE_KINDS.some((kind) => kind === value)
-export const isCategory = (value: string): value is Category => (CATEGORIES as readonly string[]).includes(value)
+const isCategory = (value: string): value is Category => (CATEGORIES as readonly string[]).includes(value)
 
 /** `/photos/explore/:kind/:name` with the name url-encoded (a folder's name is its path). */
 export const explorePath = (kind: ExploreKind, name: string): string => `/photos/explore/${kind}/${encodeURIComponent(name)}`

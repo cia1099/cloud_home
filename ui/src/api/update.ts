@@ -1,6 +1,6 @@
 import { API_BASE, api } from './client'
 
-export type Phase = 'idle' | 'checking' | 'downloading' | 'installing' | 'restarting' | 'failed'
+type Phase = 'idle' | 'checking' | 'downloading' | 'installing' | 'restarting' | 'failed'
 export type Mode = 'manual' | 'auto'
 export type Channel = 'stable' | 'beta'
 
