@@ -1,6 +1,11 @@
 # R-125 layout review: copying (R-123)
 
-**Verdict: pass** (second look, 2026-12-29; 0 blocks, 1 polish).
+**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 0 polish).
+
+## Last look (2026-12-29, commit 5e2f279)
+
+- **CP-7 fixed.** The Share dialog keeps its size and place after copying by hand (390 px: 511-800, 1280 px: 262-538), the hint leaves its room, the toast shows. Chromium and WebKit, 简体中文 and English, light only.
+- **To check once on a real iPhone or in Safari:** in the WebKit pictures of the phone sheet the list behind shows through unblurred, faint but readable. The blur is set in the page (40 px), so this is probably the test browser, which I cannot prove here. Not counted as a finding.
 
 ## Second look (2026-12-29)
 
@@ -20,7 +25,7 @@ Build of commit 5a46219 (not rebuilt), invented data. The six findings are fixed
 
 In every case the toast is the top-most thing on the screen, and with a working clipboard the focus stays on the copy button.
 
-### Polish
+### Polish then (fixed)
 
 - **CP-7** After copying by hand the hint disappears and the dialog gets 24 px lower (a centred one moves by 12 to 14 px) under the pointer. Keep the line's height until the dialog closes.
 

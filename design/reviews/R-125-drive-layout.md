@@ -1,6 +1,19 @@
 # R-125 layout review: Drive
 
-**Verdict: pass** (second look, closed 2026-12-29 on the build of commit 5a46219; 0 blocks, 2 polish).
+**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 1 polish).
+
+## Last look (2026-12-29, commit 5e2f279)
+
+**Covered:** a folder three levels deep, search closed, open, with a word, and Esc twice; 390, 700, 800, 900, 1100, 1180, 1280, 1680 px, Chromium and WebKit, the languages in turn, light.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom.
+
+| Id | Result |
+|---|---|
+| DR-20 | **Fixed.** With search open the name always ends inside the breadcrumb, with an ellipsis: 96 px at 800, 82 at 900, 83 at 1100, 138 at 1180, 116 at 1280, whole at 1680. |
+| DR-21 | **Fixed.** The first Esc empties the field, the second closes it, and every size returns. |
+
+**Ruling, 700 px with search open: acceptable.** The name has 0 px with the field empty and 25 px ("K...") with a word typed. That lasts only while one searches; the back button stays, and closing the search gives the name its 141 px again. Search needs the room more at that moment.
+- **DR-22** (polish) What is left there is half a folder glyph, cut by the search field, which looks like a mistake. From 700 to 799 px hide it together with the name while the search is open: `.bar:has(.search:focus-within, .search .x) .crumbs .cur { visibility: hidden; }`. Not tried in the app.
 
 ## Second look (2026-12-29)
 
@@ -18,7 +31,7 @@
 
 Nothing beside the changed parts broke: no two controls of the toolbar overlap with the search closed, the bar is 56 px high (phone 57) with and without a selection, nothing scrolls sideways.
 
-Polish left:
+Polish then (fixed):
 - **DR-20** 900 and 1100 px, third level, search open: the name keeps its 140 px and runs 14 and 38 px out of the breadcrumb, so its end is cut without an ellipsis. `.bar:has(.search:focus-within, .search .x) .crumbs .cur { min-width: 0 }` below 1280 px.
 - **DR-21** Esc in the search field empties it, but the empty field stays open (200 px) until one clicks elsewhere. Esc in an empty field should close it.
 

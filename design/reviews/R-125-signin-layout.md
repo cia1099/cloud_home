@@ -1,6 +1,10 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (second look, 2026-12-29; 0 blocks, 1 polish). SI-11 waits for the owner (Q-R125-manager-2).
+**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 0 polish). SI-11 waits for the owner (Q-R125-manager-2).
+
+## Last look (2026-12-29, commit 5e2f279)
+
+- **SI-12 fixed.** After a wrong phone number the cursor stands in the phone field: 390 px in 简体中文 and 1280 px in English, Chromium and WebKit. Light only.
 
 ## Second look (2026-12-29)
 
@@ -20,7 +24,7 @@ Build of commit 5a46219 (not rebuilt), invented data. The ten findings are fixed
 | SI-9 | Fixed: "Approve this / sign-in in your chat". |
 | SI-10 | Fixed: cursor in the first field with a mouse, none on touch, both engines. |
 
-### Polish
+### Polish then (fixed)
 
 - **SI-12** After a wrong phone number the cursor stays where Enter was pressed (the password). Put it into the phone field, the one to correct.
 

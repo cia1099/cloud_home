@@ -1,6 +1,16 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: pass** (second look, 2026-12-29).
+**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 1 polish).
+
+## Last look (2026-12-29, commit 5e2f279)
+
+**Covered:** the phone sheet collapsed, with *Select All*, and opened to half, in English and 简体中文; 800 and 1280 px with *Select All*; Chromium and WebKit, light.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom. A pin under the chip did not occur in the test data; the ruling rests on the engineer's report and the code.
+
+- **MP-11 fixed.** Collapsed: no hint, chip at 456-500, action bar at 538-602, nothing overlaps. At half height the hint stands at 596-644, above the action bar at 650.
+
+**Ruling, the chip "n photos have no location" over a pin: not a block.** A control that floats over a movable map may cover a pin after one has moved the map; moving it again frees the pin. But the map should not *open* like that, or after *Show All Photos*:
+- **MP-12** (polish) `controller.ts` fits the pins with 64 px on all four sides. The chip reaches 76 px up from the bottom edge, and a pin is 56 px high, so a pin can land under it. While the chip shows, use 112 px at the bottom (76 + half a pin + 8). Written into `photos-map-spec.md` 13.7. Not tried in the app.
 
 ## Second look (2026-12-29)
 
@@ -19,7 +29,7 @@ Merged app of 2026-12-29 (not rebuilt), 102 invented photos, a stand-in for Goog
 | MP-7, MP-8 | Fixed: one offline strip. |
 
 **The phone's collapsed sheet, looked at again (commit 5a46219): right as built.** Sheet 612-724; grabber and header together are one drag area of 79 px over the full width (612-691), almost twice the 44 px minimum. A touch drag that starts in the middle of the header, or on the count, opens the sheet (612 to 408) and closes it again; the arrow keys on the grabber do the same. While selecting, the action bar floats at 538-602, 10 px above the sheet, the map buttons move up, the count stays in the header. Checked in Chromium and WebKit (dragging in Chromium only), light and dark, English and 简体中文.
-- **MP-11** (polish) *Select All* with the sheet collapsed: the hint "Slide across photos to select more" covers the end of "38 photos have no location", and there is no photo in view to slide across. Show the hint only at half or full sheet.
+- **MP-11** (polish, fixed since) *Select All* with the sheet collapsed: the hint "Slide across photos to select more" covers the end of "38 photos have no location", and there is no photo in view to slide across. Show the hint only at half or full sheet.
 
 **Rulings** (written into `photos-map-spec.md` 13.5 and 13.7)
 1. Phone, collapsed sheet while selecting: the action bar floats above the sheet and the map buttons move up. Accepted: sheet 612-724, bar 538-602, map buttons 376-516, nothing overlaps, and the count stays visible.

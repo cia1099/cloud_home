@@ -1,6 +1,35 @@
 # R-125 layout review: Photos, albums, Explore, Library
 
-**Verdict: changes needed** (second look, 2026-12-29 on the build of commit 5a46219; 1 block, PH-19, 2 polish).
+**Verdict: changes needed** (last look, 2026-12-29 on the build of commit 5e2f279; 1 block, PH-21, a one-line fix; PH-19 and PH-20 are fixed).
+
+## Last look (2026-12-29, commit 5e2f279)
+
+**Covered:** an album with a favorite selected, and By Date with a whole day of an earlier year selected; 390, 700, 800, 1100, 1180, 1280, 1310, 1360, 1680 px, three languages, Chromium and WebKit, 繁體中文 in dark.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom, counts of three digits, very long place names in the count.
+
+| Id | Result |
+|---|---|
+| PH-19 | **Fixed** in the album, at every width, language and engine: the count is whole (77 px English, 82 简体中文, 115 繁體中文) and *Done* ends 20 px before the window edge (1029-1080 at 1100 px). Short labels below 1360 px, full ones from 1360 px, and those fit. At 800 px only icons show; their names for screen readers stay the full ones. |
+| PH-20 | **Fixed.** *Select* moves no photo: 109 px before and after at 700 and 800, 104 from 1100 px, 161 on the phone. |
+
+![](media/R-125/second/photos-selbar-fixed.jpg)
+
+### Block
+
+**PH-21 By Date, 1100 px: a long count pushes *Done* out of the window.** Both engines. **This comes from my own advice:** PH-19 asked for `flex: none` on the count, and I had not tried that line with a long count.
+- **Steps:** 1100 px, *Select*, tick a day of an earlier year. The count then also names the day: "3 selected · Sat, Dec 14, 2024".
+
+| 1100 px | Count | *Done* as built | *Done* with the fix |
+|---|---|---|---|
+| English | 227 px | 1051-1102, touches the edge and is cut by 2 px | 1029-1080 |
+| 繁體中文 | 290 px | 1109-1153, **completely outside** | 1036-1080 |
+| 简体中文 | fits | 1036-1080 | the same |
+
+- At 700 px in 繁體中文 *Done* ends at 683 instead of 680 px, repaired by the same fix. All other widths fit.
+- **Expected:** *Done* never leaves the bar. When room is short the day shortens, never the number (`collections-spec.md`, Selection).
+- **Fix:** delete the rule `.photos .selbar .count { flex: none; }` in `photos.css`. The short labels alone keep the album right. Tried in the running app, both engines: *Done* as in the table, the number stays readable ("3 selected · Sat, Dec 1..."), album counts stay whole from 390 to 1680 px.
+- Browser test: By Date, 1100 px, 繁體中文, a day of an earlier year ticked: *Done* ends inside the window.
+- ![](media/R-125/second/fault-photos-selbar-day.jpg) As built, then with the fix (1100 px, 繁體中文).
 
 ## Second look (2026-12-29)
 
@@ -16,7 +45,7 @@
 | *Clean Up* in Library | Fixed: 28 px above (phone 22), 8 px below. |
 | Phone: photos move on *Select* | Fixed: 161 px before and after. |
 
-### Block
+### Block then (fixed, see the last look)
 
 **PH-19 Album, desktop: *Done* and the count leave the selection bar.** Older than the fixes; earlier looks used 800, 1280 and 1680 px with other photos. 1100 to about 1310 px, English, both engines.
 - **Steps:** open an album, *Select*, click a photo that is a favorite. The bar then has six actions, among them *Remove from Favorites* and *Remove from Album*.
@@ -29,11 +58,11 @@
 
 - Favorites with one photo at 1100 px shows 51 of 182 px of the count; 繁體中文 in the album 26 of 115 px, its *Done* fits.
 - **Expected:** the selection bar always shows the count (one selection model, rule 8), and nothing lies outside the window.
-- **Fix:** `Wall.tsx` line 537 uses the short labels on the phone only. Use them below 1360 px too: *Unfavorite*, *Remove*, *Trash* (the full text stays as `aria-label` and `title`). Also `.photos .selbar .count { flex: none }`. The short labels tried in the running app: count 77 of 77 px, *Done* ends 20 px before the window edge at 1100, 1180, 1280 and 1366 px in both engines; Favorites 182 of 182.
+- **Fix:** `Wall.tsx` line 537 uses the short labels on the phone only. Use them below 1360 px too: *Unfavorite*, *Remove*, *Trash* (the full text stays as `aria-label` and `title`). (This entry also asked for `flex: none` on the count. That was wrong, see PH-21.) The short labels tried in the running app: count 77 of 77 px, *Done* ends 20 px before the window edge at 1100, 1180, 1280 and 1366 px in both engines; Favorites 182 of 182.
 - Add to the browser tests: album, favorite selected, 1100 px: *Done* ends inside the window and the count is not cut.
 - ![](media/R-125/second/fault-photos-selbar.jpg) Above as built, below with the fix (1180 px).
 
-Polish left:
+Polish then (fixed):
 - **PH-20** 800 and 900 px: *Select* moves the photos up by 5 px (109 to 104); give the toolbar the same height in both states, as in Drive.
 
 ### As first written

@@ -1,6 +1,20 @@
 # R-125 layout review: Administration and System Update (R-092, R-103, R-117, R-118)
 
-**Verdict: changes needed** (second look, 2026-12-29; 1 block, AU-17, 3 polish). System Update alone passes.
+**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 0 polish).
+
+## Last look (2026-12-29, commit 5e2f279)
+
+**Covered:** Rejected and Deleted with its menu, pairing, reset link; the phone in three languages, 800 px in 简体中文, 1280 px in English; Chromium and WebKit, 简体中文 in dark.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom; the *Undo* toast in WebKit; the *Update window* select, read in the code only (44 px).
+
+| Id | Result |
+|---|---|
+| AU-17 | **Fixed.** The name has 270 px: "Grandma" is whole, a name of 37 characters stands on two lines, whole. *Restore* 44 px high under it, "..." beside it, its menu 6 px below and inside the window. 800 and 1280 px as before. |
+| AU-18 | **Fixed.** Both texts start at the same place: 80 px on the phone, 164 at 800, 362 at 1280. |
+| AU-19 | **Fixed.** *Undo* is 61 x 44 px and the toast keeps its size (318 x 52), measured in Chromium. |
+| AU-20 | **Fixed.** After *Create Link* the focus is on *Copy Link*, three languages, both engines. |
+
+![](media/R-125/second/admin-gone-fixed.jpg)
 
 ## Second look (2026-12-29)
 
@@ -24,7 +38,7 @@ Build of commit 5a46219 (not rebuilt), invented data. All 16 findings are fixed.
 
 Nothing behind a menu or dialog moves; no page scrolls sideways.
 
-### Block
+### Block then (fixed, see the last look)
 
 **AU-17 Phone: the name of a deleted member is cut to two letters.** 390 px, both engines. This answers the open question: it is a fault, not a matter of extreme names.
 - **Expected:** one can read whose account *Restore* brings back and *Erase Files Permanently* empties. **Actual:** name, *Deleted*, *Restore* and "..." share one line. In English 40 px are left for the name: "Grandma" (70 px) reads "Gr...". A grandma and a grandpa cannot be told apart. In 繁體中文 70 px are left, so "Grandma" just fits and "Alexandria-Whitfield" (156 px) does not. In a row without "..." there are 80 px.
@@ -43,7 +57,7 @@ Nothing behind a menu or dialog moves; no page scrolls sideways.
 - Spec: `admin-update-spec.md` 3.3 now says so.
 - ![](media/R-125/second/fault-admin-gone.jpg) As built, then with the fix.
 
-### Polish
+### Polish then (fixed)
 
 - **AU-18** The text of *Pair an Administrator* starts 6 px left of the text in the row above it (phone and desktop). Use the same gap as the rows.
 - **AU-19** Phone: *Undo* in the toast is 61 x 32 px and the *Update window* select 40 px high; 44 px touch area.
