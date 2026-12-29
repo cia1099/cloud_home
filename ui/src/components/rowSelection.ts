@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SelectMode } from '../files/Collection'
 import { rangeIds, toggleId } from '../files/model'
+import { modalOpen } from './modal'
 
 /** What a click on a row does to the selection: replace it, toggle one id, or add the range from the anchor in reading order. */
 export function applyRowSelect(selection: ReadonlySet<string>, order: readonly string[], anchor: string | null, id: string, mode: SelectMode): Set<string> {
@@ -55,7 +56,7 @@ export function useRowSelection(order: readonly string[], enabled: boolean): Row
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]') !== null
-      if (typing || document.querySelector('dialog[open]')) return
+      if (typing || modalOpen()) return
       if (event.key === 'Escape' && selected.size > 0) setRaw(NONE)
       else if (event.key.toLowerCase() === 'a' && (event.metaKey || event.ctrlKey) && !event.altKey && order.length > 0) {
         event.preventDefault()

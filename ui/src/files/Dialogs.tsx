@@ -107,7 +107,7 @@ export function MoveDialog({
   )
 }
 
-/** Folders and multiple items leave as an archive; the person picks ZIP (default) or tar.gz. `each`: several items are picked and every folder among them is an archive of its own. Closing the dialog while it works stops the download. */
+/** Folders and multiple items leave as an archive; the person picks ZIP (default) or tar.gz. `each`: several items are picked and every folder among them is an archive of its own. Closing the dialog while it works, or taking it off the page, stops the download. */
 export function DownloadDialog({ count, each = false, onDownload, onClose }: { count: number; each?: boolean; onDownload: (format: ArchiveFormat, watch: ArchiveWatch) => Promise<void>; onClose: () => void }) {
   const { t, tn, bytes } = useI18n()
   const [format, setFormat] = useState<ArchiveFormat>('zip')
@@ -115,6 +115,15 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
   const [loaded, setLoaded] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const running = useRef<AbortController | null>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
+  const downloadButton = useRef<HTMLButtonElement>(null)
+
+  // Gone for any reason, also with the selection it was opened from: nothing may be saved later.
+  useEffect(() => () => running.current?.abort(), [])
+  // The button is enabled again only after the render that shows the error.
+  useEffect(() => {
+    if (error) downloadButton.current?.focus()
+  }, [error])
 
   const cancel = () => {
     running.current?.abort()
@@ -123,6 +132,8 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    // Before the button that was pressed is disabled and drops the focus.
+    cancelButton.current?.focus()
     setBusy(true)
     setLoaded(0)
     setError(null)
@@ -130,7 +141,10 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
     running.current = controller
     try {
       await onDownload(format, { signal: controller.signal, onProgress: setLoaded })
-      if (!controller.signal.aborted) onClose()
+      if (controller.signal.aborted) return
+      // Accepted: a file piped to disk goes on after the dialog is gone.
+      running.current = null
+      onClose()
     } catch (cause) {
       if (controller.signal.aborted) return
       // Dismissing the browser's save dialog is not a failure.
@@ -146,7 +160,7 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
     <Dialog title={t('download.title')} onClose={cancel}>
       <form onSubmit={(event) => void submit(event)} className="dialog-form">
         <p className="small">{each ? t('sf.each_own') : tn('download.summary', count)}</p>
-        <fieldset className="choice">
+        <fieldset className="choice" disabled={busy}>
           <legend className="label">{t('download.format')}</legend>
           {(['zip', 'tar.gz'] as const).map((value) => (
             <label key={value}>
@@ -158,17 +172,17 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
             </label>
           ))}
         </fieldset>
-        {/* Only the state is announced: the amount changes all the time. */}
-        <p className="small work" role="status">
+        {/* One line: the amount takes the place of the state. Only the state is announced, the amount changes all the time. */}
+        <p className={loaded > 0 ? 'sr-only' : 'small work'} role="status">
           {busy ? t('sf.preparing') : ''}
         </p>
         {busy && loaded > 0 && <p className="small">{t('download.received', { size: bytes(loaded) })}</p>}
         <ErrorLine message={error} />
         <div className="row-end">
-          <button type="button" className="btn plain" onClick={cancel}>
+          <button ref={cancelButton} type="button" className="btn plain" onClick={cancel}>
             {t('files.cancel')}
           </button>
-          <button type="submit" className="btn primary" disabled={busy}>
+          <button ref={downloadButton} type="submit" className="btn primary" disabled={busy}>
             <Icon name={busy ? 'spinner' : 'download'} size={18} className={busy ? 'spin' : undefined} />
             {t('download.action')}
           </button>

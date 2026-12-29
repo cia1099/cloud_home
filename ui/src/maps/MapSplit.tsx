@@ -7,6 +7,7 @@ import type { Bounds, MapPoint } from '../api/photos'
 import { restoreTrashItem } from '../api/trash'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon } from '../components/Icon'
+import { modalOpen } from '../components/modal'
 import type { Anchor } from '../components/floating'
 import { Menu } from '../components/Menu'
 import { StateView } from '../components/StateView'
@@ -280,6 +281,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
 
   /** Esc peels one layer (the selection, then the open place); Cmd/Ctrl+A selects the area. Returns whether the key was used. */
   const handleKey = (event: { key: string; metaKey: boolean; ctrlKey: boolean; target: EventTarget | null; preventDefault: () => void }): boolean => {
+    if (modalOpen()) return false
     if (event.key === 'Escape' && (selecting || open)) {
       if (selecting) clear()
       else closeCard()
