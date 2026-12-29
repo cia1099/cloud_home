@@ -1,6 +1,27 @@
 # R-125 layout review: Shared
 
-**Verdict: changes needed** (3 blocks, 7 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
+**Verdict: pass** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), invented data. No block remains.
+
+**Covered:** both tabs, selection of one and two rows and clearing it, Stop Sharing, Copy Link and copying by hand, Download with the format dialog, empty states. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, an expired share, loading and error states.
+
+| Id | Result |
+|---|---|
+| SH-1 | Fixed. The bar is 56 px in every state; only its contents change, rows stay where they are. |
+| SH-2 to SH-4 | Fixed. Three-line rows on the phone with *Expires Jan 5* and the counter, 16 px margins, title and icons on one edge (334 at 1280, 100 at 800). |
+| SH-5 to SH-10 | Fixed. Person readable, dot after the name, toast 12 px above the tab bar or the actions, tabs 48 px, text about archives, one-line link field with *Close*. |
+
+### Polish
+
+- Phone, third line: "928 kB · Shared Dec 29, 2026, 10:36 …" is cut inside the time. Show the date without the time below 700 px; the time stays in the tooltip.
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (3 blocks, 7 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
 
 **Covered:** both tabs with rows, selection of one and two rows and clearing it, Stop Sharing alert, Copy Link with its toast, copying by hand when the browser refuses, Download of a row and of a selection with a folder (format dialog), both empty states. 390, 800, 1280, 1680 px in Chromium and WebKit; dark (简体中文, 繁體中文), light in three languages. The Share dialog is in `R-125-drive-layout.md` (DR-8, DR-17).
 **Not covered:** the amber "skipped" notice after a mixed download, an expired share (red chip), loading and error states.

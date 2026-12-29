@@ -1,6 +1,35 @@
 # R-125 layout review: Trash and Storage (R-011)
 
-**Verdict: changes needed** (Trash: 1 block of its own, 6 polish, and SH-1 and SH-3 from the Shared review apply in full. Storage: no block, 5 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
+**Verdict: pass** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), invented data. No block remains.
+
+**Covered:** Trash with long and Chinese names, one and several selected, row menu, right-click, Restore with Undo, Delete Forever, Empty Trash, empty Trash; Storage normal and nearly full. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, restoring an item whose folder is gone, a missing drive.
+
+| Id | Result |
+|---|---|
+| TS-1 | Fixed: "7 days left" comes first in the line and can be read in every row. |
+| SH-1, SH-3 | Fixed here too: selecting moves nothing, margins 16 px. |
+| TS-2 | Fixed: the folder of origin shows from 700 px up (often shortened, see polish). |
+| TS-3 to TS-6 | Fixed: right-click menu, one "…" per row, ellipsis, *Empty Trash* on the title line. |
+| TS-7 | Fixed: 已恢复到“…” and 已還原到「…」 (read in the text files, not seen as a toast). |
+| TS-8 | Fixed differently, acceptable: "1.9 TB used" large with "of 2 TB" beside it. |
+| TS-9 to TS-12 | Fixed: thousands separator, sentence with *Open Trash*, *Everything else on the drive*, back link and marked tab. |
+
+**Ruling:** a right-click on a selected row acts on the whole selection. Accepted: Drive does the same, and so does every desktop system. A right-click on a row that is not selected acts on that row alone. Written into `system.md` 19.
+
+### Polish
+
+- **TS-13** From 700 px up the hidden *Restore* and *Delete Forever* keep their room, so at rest "from Lakeside Week…" and "Deleted Dec 29, 2026, 10…" are cut beside an empty strip. Lay the two buttons over the end of the row (absolute, background in the row colour) and leave out the time in the date.
+
+**Pictures:** `second/trash-phone.jpg` (before: `ts-phone.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (Trash: 1 block of its own, 6 polish, and SH-1 and SH-3 from the Shared review apply in full. Storage: no block, 5 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
 
 **Covered:** Trash with ten items (long name, folder, Chinese name), one and two selected, press and slide on the phone, *Delete Forever* for one and for two, *Empty Trash*, restore and Undo, days-left chip from today to 7 days, empty, error, loading; Storage normal and with less than 10 % free. 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, three languages.
 **Not covered:** restore of an item whose folder is gone; box selection with the mouse; Storage with low space in WebKit (seen there with the real figures only); a missing drive on Storage (stubbed figures always had one; see `R-125-signin-layout.md`); real mouse clicks in WebKit (screen locked).

@@ -1,6 +1,27 @@
 # R-125 layout review: previews
 
-**Verdict: changes needed** (3 blocks, 8 polish). The layer itself is good: margins (56 x 40, tablet 32 x 28), radius 20, blurred backdrop, nothing behind it moves, and it fits the shape of the picture. Reviewed 2026-12-29, build of `agent/manager`, invented data.
+**Verdict: pass** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), invented data. All eleven findings are fixed and no new fault was seen.
+
+**Covered:** image, PDF, damaged PDF, video (paused, playing, speed, *More*, shortcuts), a format that cannot be played, audio, Markdown (read, edit, unsaved change), public video page. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, full screen, Picture in Picture, subtitles, swipe.
+
+| Id | Result |
+|---|---|
+| PV-1 | Fixed: 72 px bar, second line white at 90 %. |
+| PV-2 | Fixed: Play button 56 px, a press in its middle starts the video. |
+| PV-3 | Fixed: the question has *Save*, *Discard* and *Keep Editing*, focus on *Save*; one Esc closes only the question. |
+| PV-4 | Fixed: the open picture is in the middle of the strip to 0.0 px at 390 and 1280. |
+| PV-5 to PV-11 | Fixed: all seven speeds visible at 800, shortcuts in one column on the phone, words and table whole. |
+
+**Pictures:** `second/sf-strip-phone.jpg` (before: `pv-strip.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (3 blocks, 8 polish). The layer itself is good: margins (56 x 40, tablet 32 x 28), radius 20, blurred backdrop, nothing behind it moves, and it fits the shape of the picture. Reviewed 2026-12-29, build of `agent/manager`, invented data.
 
 **Covered:** image (wide, tall, next, Share from the preview), PDF (zoom, last page, damaged file), video (paused, playing, controls hidden, speed menu, *More* on the phone, shortcuts, closed), format that cannot be played, audio (paused, playing, speed), Markdown (read, end of a long note, edit, unsaved change, both columns), public video page. 390, 800, 1280, 1680 px in Chromium and WebKit; dark and light, three languages.
 **Not covered:** full screen, Picture in Picture, subtitles, *Next in 5 s*, converting, swipe on a real screen, MP4 in Safari itself. In some WebKit pictures the blur behind the layer was missing right after opening; that may be the test browser, look at it once in Safari.

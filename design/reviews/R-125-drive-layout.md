@@ -1,6 +1,68 @@
 # R-125 layout review: Drive
 
-**Verdict: changes needed** (9 blocks, 8 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
+**Verdict: changes needed** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), invented data. Three blocks remain: one is the rest of DR-1, two are older faults the first look missed.
+
+**Covered:** grid, list, all menus (sort, Upload, folder, file, empty space), Share, New Folder, Rename, Move, folder colour, search, selection, a folder with many files, move to Trash and Undo, upload panel, offline strip, drop overlay, resize with a menu open. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, a real drag of items.
+
+### First findings
+
+| Id | Result |
+|---|---|
+| DR-1 | **Not fully fixed, still blocks.** Good at 800, 1024 and 1680 px; not on the phone and not from 1100 to 1280 px. See below. |
+| DR-2 to DR-9 | Fixed. Phone grid has 3 columns (tiles 116.7 px), strip 33 px, menus sit above or below their button and follow a resize, selecting does not move the rows from 700 px up, sheets stand at the bottom edge, Cmd/Ctrl+A selects all 22 items. |
+| DR-10 | Fixed as asked (one row). My advice was wrong: the view toggle in that row takes the room of the folder name. Design corrected, see DR-1. |
+| DR-11 to DR-17 | Fixed. Rename field 392 of 436 px at 1280 and 226 of 270 at 800; glyph in the clear button centred. |
+
+### Blocks
+
+**DR-1 (rest) The name of the open folder is still cut or missing.** Both engines.
+
+| Width | Room for the name | Seen |
+|---|---|---|
+| 390 | 60 px | "Lakes…", "Many…", even "Empty folder" (98 px) is cut |
+| 900 | 96 px | "Kitchen a…" |
+| 1100, third level | **0 px**: the breadcrumb ends at 420, the name starts at 472 | the open folder is not on the screen |
+| 1180, third level | 28 of 96 px | "Kitc", cut through a letter |
+| 1280, third level | 96 px, its parent 72 px | "Co… > Kitchen a…" |
+
+- **Expected:** the current folder can always be read (`system.md` 19 Breadcrumb; HIG `toolbars.md`: "A title helps people confirm their location as they navigate your app").
+- **Fix, phone (< 700):** move the grid/list toggle out of the bar into the search row: search field, 8 px, toggle 88 px; the row scrolls away with the list. Bar: back chevron, name, sort, `+`. Drop the folder glyph before the name. Tried in the running app: 192 px for the name.
+- **Fix, 700 to 1279:** one rule for the whole range instead of the breaks at 900 and 1100: search is the 36 px icon button that opens the field over the toolbar (as built for 700 to 899), and the breadcrumb is back chevron plus current folder. Tried: 256 px at 1100, 336 px at 1180.
+- **Fix, from 1280:** field and full path stay, but the parent folds into "…" as soon as it would get less than 80 px, and the name keeps `min-width: 140px` inside the visible part. Nothing may be cut by the end of `.crumbs`: check that `.cur` ends before `.crumbs` does.
+- Spec corrected: `system.md` 19 (Toolbar, Breadcrumb), `app-spec.md` 3.
+- ![](media/R-125/second/fault-drive-crumb.jpg)
+
+**DR-18 Touch, list view: a tap on the round tick opens the item instead of selecting it.** New here, older than the fixes. 390 and 800 px, both engines.
+- **Steps:** list view, nothing selected, tap the empty circle of a folder. **Actual:** the folder opens, 0 selected. In the grid the same circle selects.
+- **Expected:** the tick is the visible way to select (`selection-spec.md` 5.7); the same gesture means the same everywhere (rules 6 and 8).
+- **Cause:** the list tick is a plain `<span className="cb">` (`Collection.tsx`, about line 371) and the row handler opens on every tap while nothing is selected (about line 275). The grid tick is a button with its own handler (about line 325).
+- **Fix:** make the list tick the same button: `onClick` toggles and calls `stopPropagation`, also on touch and with an empty selection; touch area 44 x 44 px, drawn circle unchanged; accessible name "Select {name}". Then check that a tap on icon or name still opens.
+
+**DR-19 Phone: the first selection pushes the list down, and a menu opened then misses its button.** 390 px, both engines.
+- **Steps:** select the first item. **Actual:** the line "Slide across items…" makes the bar 50 px taller, every row drops 50 px (first tile 123 to 173) and jumps back after about 4.5 s. The "…" menu opened meanwhile is placed for the old position: the row's button is elsewhere and *Move to Trash* is cut in half.
+- **Expected:** nothing moves while selecting (layout rule 4; `selection-spec.md` R1, already right in Photos).
+- **Fix:** remove `.bar:has(> .sel-hint) { flex-wrap: wrap }` and `.bar > .sel-hint { position: static; flex: 1 1 100% }` (`app.css:457-458`) and use the rule Photos has (`photos.css:131`) for both: `position: fixed`, 12 px above the action bar, centred. Close the hint when a menu opens.
+- ![](media/R-125/second/fault-drive-phone-menu.jpg)
+
+### Polish
+
+- "…" is 32 x 32 px in the phone list, and 28 x 28 on a selected small tile. List: 44 x 44 px touch area, same drawing. Small tile: leave it out while selecting, the action bar has the same actions (DR-3).
+- *Name* in the list header is 53 x 18 px: make the touch area 44 px high.
+- Renaming in a phone grid tile leaves 105 px for the text: open the rename in the bottom sheet that New Folder uses.
+- Search field on the phone is 34 px high: 36 px drawn, 44 px touch area.
+
+**Not a layout matter, for the manager:** at 800 px three uploads at once into a folder that already holds the same names ended with "Upload failed" and "Cloud Home had a problem". In WebKit the *Undo* toast after Move to Trash was not found at 390, 800 and 1680 px but was at 1280 and always in Chromium; this may be the test's sent click. Worth a check by the tester.
+
+**Pictures:** `second/drive-phone-list.jpg` (before: `drive-phone-list.jpg`), `second/drive-phone-grid.jpg` (`drive-phone-grid.jpg`), `second/drive-crumb-1280.jpg` (`drive-crumb.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (9 blocks, 8 polish). Reviewed 2026-12-29, build of `agent/manager`, invented data.
 
 **Covered:** My Files grid and list, three levels deep, empty folder, missing folder, search (results, none), sort menu, row menu (folder, file), area menu, Upload menu, New Folder, Rename, Move, Share (link, people, result, copied), Download, colour sheet, selection of one and three items, scrolled to the end, move to Trash, upload panel (running, finished, failed), drop overlay, offline strip, window made narrower with a menu open. 390, 800, 1280, 1680 px in Chromium and WebKit; dark (grid 简体中文, list English), 繁體中文 list. Positions compared before, while open and after.
 **Not covered:** a real drag of items (only the overlay for files), minimised upload panel, reduced transparency, 200 % text zoom, real touch devices.

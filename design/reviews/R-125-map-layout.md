@@ -1,6 +1,38 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: changes needed** (2 blocks, 6 polish). On tablet and desktop the split view is one of the best screens of the app and matches the mockup. On the phone the sheet is too small for what it carries: selecting and opening a place both push the photos out of it. Reviewed 2026-12-29, build of `agent/manager`, 102 invented photos, 65 with a place.
+**Verdict: pass** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), 102 invented photos, a stand-in for Google's program. No block remains.
+
+**Covered:** split view and phone sheet (collapsed, half, full), one and more photos selected, place card, an area without photos, offline, map not available, double-click into the viewer. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, real map pictures of Google or AMap, dragging the sheet with a finger, pins in a very dense place (covered by the engineers' own test only).
+
+| Id | Result |
+|---|---|
+| MP-1 | Fixed: selecting moves nothing on the phone. Sheet stays at 408-724, header 61 px, the actions float at 650-714. |
+| MP-2 | Fixed: place card 120 px, name on one line. |
+| MP-3 | Fixed: no pin covers another in the test data. |
+| MP-4 | Fixed with 79 px instead of 92, see the rulings. |
+| MP-5, MP-6 | Fixed: chip 44 px; *Show All Photos* 138.5 x 44 px inside the half sheet. |
+| MP-7, MP-8 | Fixed: one offline strip. |
+
+**Rulings** (written into `photos-map-spec.md` 13.5 and 13.7)
+1. Phone, collapsed sheet while selecting: the action bar floats above the sheet and the map buttons move up. Accepted: sheet 612-724, bar 538-602, map buttons 376-516, nothing overlaps, and the count stays visible.
+2. Drag area 79 px high instead of 92. Accepted: that is the real height of grabber and header, over the full width; well above 44 px.
+3. From 700 px up the actions stay as icons in the header. Accepted, with the short label of MP-9.
+
+### Polish
+
+- **MP-9** 800 to 1280 px: the first selection makes the header grow from 52 to 79 px and the photos drop 27 px, because *Select All in This Area* takes a second line. Use the short *Select All* in the row while selecting (it fits in 404 px); a second line only for "{n} outside this area".
+- **MP-10** Phone: the card "The map can't be shown" is cut at top and bottom by the segments and the sheet. 40 px picture and 16 px gaps while the sheet is half open.
+
+**Pictures:** `second/map-phone-select.jpg` (before: `mp-select.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (2 blocks, 6 polish). On tablet and desktop the split view is one of the best screens of the app and matches the mockup. On the phone the sheet is too small for what it carries: selecting and opening a place both push the photos out of it. Reviewed 2026-12-29, build of `agent/manager`, 102 invented photos, 65 with a place.
 
 **Covered:** first turn-on, map with pins, place card on a pin and on an empty point, address found and not found, right-click menu, one and two photos selected, *More*, divider dragged, sheet full and collapsed, an area without photos, offline, map key refused, window resized with the card open. 390, 800, 1280, 1680 px in Chromium and WebKit (selection, states and sheet positions in Chromium at 390, 800, 1280); light and dark, three languages.
 **Not covered:** the real map picture: a small stand-in for Google's program was used, without a key and without network, so tiles, Google's own marks, panning, dark tiles and how pins move after a resize were not judged; AMap; the loading state; dragging the sheet with a real finger; real mouse clicks in WebKit (screen locked).

@@ -1,6 +1,29 @@
 # R-125 layout review: strip in the Photos viewer (R-124)
 
-**Verdict: changes needed** (2 blocks, 8 polish). The strip itself is right: every size of `photos-spec.md` 8.1 is met to the pixel in both engines. The two blocks lie beside it. Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
+**Verdict: pass** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All ten findings are fixed.
+
+**Covered:** open from the timeline and from albums, arrows, Info panel, place card, Trash three times in a row with Undo, last photo removed, 844 x 390. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, momentum and swipe on the strip, 20,000 photos.
+
+| Id | Result |
+|---|---|
+| LS-1 | Fixed: after Undo the keyboard stays in the viewer; arrows and Esc work in both engines. |
+| LS-2 | Fixed: no arrows over the photo on the phone. |
+| LS-3, LS-4 | Fixed: no shadow, close button at the right edge (338-382). |
+| LS-5 | Fixed: with Info open the photo is 384 px in a stage of 416 at 800, 688 px at 1280. |
+| LS-6, LS-7 | Fixed: link colour `#64b5ff` on dark. |
+| LS-8 | Fixed: the open photo stays in the middle (0 px off after three rounds of Trash and Undo). |
+| LS-9, LS-10 | Fixed: after the last photo the viewer closes and no selection is left; place card buttons 44 x 44. |
+
+**Pictures:** `second/photos-viewer-strip.jpg` (before: `ls-info-800.jpg`), `second/photos-viewer-phone.jpg` (`photos-lb-phone.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (2 blocks, 8 polish). The strip itself is right: every size of `photos-spec.md` 8.1 is met to the pixel in both engines. The two blocks lie beside it. Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
 
 **Covered:** opened from the timeline, By Place, a place page, an album (14 and 3 photos), Favorites (4); first, middle and last photo; Info panel and place card open; click, arrow keys, scrolling away and back, hover, ring, focus ring; Trash four times in a row, Undo, one photo left, none left; resize from 1280 to 390 to 844 x 390 with the viewer open. 390 x 780, 844 x 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, English and 繁體中文.
 **Not covered:** a finger on a real screen (momentum, swipe on the strip), 20,000 photos, HEIC square, offline slots, strip opened from the map grid. WebKit's mouse is unreliable on this machine, so there clicks were sent as events and keys. WebKit pictures lack the blur behind the layer; look at it once in Safari. PH-2 and PH-3 are being fixed and not repeated.

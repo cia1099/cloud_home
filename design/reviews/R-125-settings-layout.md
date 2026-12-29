@@ -1,6 +1,35 @@
 # R-125 layout review: Settings, Devices, Chat Apps (R-012, R-093, R-103, R-113)
 
-**Verdict: changes needed** (1 block, 14 polish). On the phone the whole Settings page is 1.7 times as wide as the screen, so nearly every button on it is out of sight. On wider windows the page works, but its cards have two widths and several headings and notes stick to them. Reviewed 2026-12-29, build of `agent/manager`, invented data.
+**Verdict: pass** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), invented data. No block remains. ST-15 waits for the owner and was not judged.
+
+**Covered:** every card of Settings, email and phone dialogs with the country list, password, Photos switches, Devices, Chat Apps with unlink. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, a linked Google account (ST-12), a failed ffmpeg installation.
+
+| Id | Result |
+|---|---|
+| ST-1 | Fixed: nothing is wider than the screen; one card width (358 at 390, 676 at 800, 712 at 1280). |
+| ST-2 | Fixed: Esc closes only the country list, the typed number stays. |
+| ST-3 to ST-7 | Fixed: switches at the end of the row, 28 / 22 px between groups, notes indented. |
+| ST-8 | Fixed: a toast confirms, the page stays still, apart from the ruling below. |
+| ST-9 to ST-11 | Fixed: *Save* centred on its field, select at the end of the row (phone: full width below), focus in the phone field. |
+| ST-12 | Not seen, no linked Google account in the test data. |
+| ST-13, ST-14 | Fixed: unlinking uses the common alert (seen for Telegram). |
+
+**Ruling:** switching *Sort into Year and Month Folders* changes the example path below it, which can take one more line and move the rest by 17.5 px (390 and 1280; 0 at 800). Accepted: the person caused it, it happens at the switch, and the text explains the new state. Limit, now in `app-spec.md` 8: only the explanation of the switch itself may grow, by at most one line; nothing else is inserted or moved.
+
+### Polish
+
+- Phone, *Full ffmpeg*: the version chip squeezes the text into a narrow column. Put the chip under the text below 700 px.
+
+**Pictures:** `second/settings-phone.jpg` (before: `st-phone.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (1 block, 14 polish). On the phone the whole Settings page is 1.7 times as wide as the screen, so nearly every button on it is out of sight. On wider windows the page works, but its cards have two widths and several headings and notes stick to them. Reviewed 2026-12-29, build of `agent/manager`, invented data.
 
 **Covered:** every card of Settings; change and remove email, add and change phone with the country list, verify with a code, unlink Google, change password; Devices with *Sign Out Everywhere Else*; Chat Apps (connected, not connected, can't be reached, paused), unlink, *Connect LINE*; saving a name, both Photos switches, offline. 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, three languages, a 29-character name and a 42-character address.
 **Not covered:** a failed or running ffmpeg installation, a real text message or chat (chat apps, extra sign-in methods and codes are stubbed answers), real mouse clicks in WebKit (screen locked, clicks were sent as events), the native list of the select on a real phone.

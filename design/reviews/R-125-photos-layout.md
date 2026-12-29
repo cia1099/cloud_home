@@ -1,6 +1,42 @@
 # R-125 layout review: Photos, albums, Explore, Library
 
-**Verdict: changes needed** (8 blocks, 9 polish). Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
+**Verdict: changes needed** (second look, 2026-12-29).
+
+## Second look (2026-12-29)
+
+Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All 17 findings are fixed; one block is new to this review.
+
+**Covered:** By Date in Days, Months and Years, By Place, selection and its menus, viewer, albums and all album dialogs, smart album, Explore, a place page, Library with Favorites, Hidden, Duplicates, Largest Photos. Every 20 px of scrolling checked for overlap. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, 20,000 photos, HEIC, swipe and pinch.
+
+| Id | Result |
+|---|---|
+| PH-1 to PH-5 | Fixed. Smart album form readable; phone viewer has five actions inside the screen; its menu is white on dark with 44 px rows; Esc closes only the menu and keeps the selection; Library rows in shape. |
+| PH-6 to PH-12 | Fixed. Labels whole at 1280 (one exception on the phone, see polish), all controls inside at 800, menus follow a resize, hint 12 px above the action bar with the photos still, first tile at 16 px. |
+| PH-13 | Fixed on desktop (0 px). On the phone the photos still move 4 px (65 to 69): polish. |
+| PH-14 to PH-17 | Fixed. *Done* 66.6 x 44, 44 px targets, right-click menu. |
+
+### Blocks
+
+**PH-18 The day header slides over the toolbar while scrolling.** Older than the fixes, missed in the first look. 700 px and wider, both engines, light and dark, in every view with day headers. The phone is right.
+- **Steps:** *By Date*, 1280 px, scroll to 900 px. **Expected:** the next day pushes the pinned header up and it leaves *under* the toolbar (`photos-spec.md` 4). **Actual:** it leaves *over* the toolbar and covers up to 47 of its 56 to 61 px. Title, *By Date / By Place / Map*, *Select* and *Upload Photos* are half hidden and cannot be pressed there. This is so in about one of seven scroll positions, and scrolling can stop in any of them.
+- **Cause:** `.bar` (`app.css:222`) and `.stick` (`photos.css:66`) both have `z-index: 5`, and `.stick` comes later; the scrubber has 6.
+- **Fix:** `.photos .bar { z-index: 7 }`. Tried in the running app: nothing covers the toolbar any more. Menus of the toolbar must stay above it (they are at 30 and more).
+- Spec: `photos-spec.md` 4 now says it in words.
+- ![](media/R-125/second/fault-photos-header.jpg) with the fix: ![](media/R-125/second/fault-photos-header-fixed.jpg)
+
+### Polish
+
+- Album page, phone, six actions: "Unfavorite" breaks inside the word ("Unfavorit/e"). `overflow-wrap: normal` and no side padding on the label; if it still does not fit, 10.5 px.
+- Library: the heading *Clean Up* touches the card above (0 px). 28 px above (phone 22), 8 px below.
+- Phone: entering selection moves the photos 4 px. Give the day header the same height in both states.
+- *New Smart Album* and *Add to Album* have a plain text *Cancel*, all other sheets a filled one. Use the filled one.
+
+**Pictures:** `second/photos-viewer-phone.jpg` (before: `photos-lb-phone.jpg`), `second/photos-viewer-strip.jpg` (`ls-info-800.jpg`).
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (8 blocks, 9 polish). Reviewed 2026-12-29, build of `agent/manager`, 110 invented photos.
 
 **Covered:** timeline in Days, Months, Years, scrolled; By Place; selection (Select button, ticks, press and hold), the *More* menu, Add to Album and New Album; lightbox with Info, menu, next photo, Share; albums page, card menu, *New* menu, all album dialogs, album page, Add Photos, Arrange, smart album, empty album; Explore and a place page; Library list, Favorites, Hidden, Duplicates, Largest Photos; empty and offline states. 390, 800, 1280, 1680 px in Chromium and WebKit; dark and light, three languages.
 **Not covered:** swipe and pinch on a real touch screen, HEIC card, drop overlay, the duplicates confirmation, Cameras and Categories in Explore (no such test data), 20,000 photos. The map has its own file. The lightbox strip (R-124) is not built yet; what `photos-spec.md` 8.1 already changes (top bar over the info panel, photo box) is not listed.
