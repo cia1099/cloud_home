@@ -1,6 +1,16 @@
 # R-125 layout review: previews
 
-**Verdict: pass** (second look, 2026-12-29).
+**Verdict: pass** (second look, 2026-12-29). One polish added since, PV-12.
+
+## The strip while pictures load (2026-12-29, build of commit d7e23d2)
+
+Public folder link, image preview, 1200 x 760 and 390 x 780 px, Chromium and WebKit, with some small pictures held back. Only this was looked at; not on *Files* or *Shared with you*, which use the same strip.
+
+- **PV-12** (polish) A slot without its picture shows nothing, so the strip has a hole or seems to end, and the white ring of the open picture stands around black. **Expected:** the quiet square of the Photos strip (`photos-spec.md` 8.1). **Fix,** the same values as there:
+  - `.pv-strip button { position: relative; background: rgba(255,255,255,.12) }`
+  - `.pv-strip button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3) }`
+  - Tried in the running app. The fill alone is too weak on the black strip, because slots are dimmed to .55; the hairline makes the shape clear and also holds dark pictures. A stronger fill (.24) without the line looks like a grey picture. No shimmer.
+  - ![](media/R-125/second/preview-strip-slot.jpg) As built, then with the fix.
 
 ## Second look (2026-12-29)
 

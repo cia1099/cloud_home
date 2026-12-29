@@ -1,8 +1,28 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 0 blocks, 3 polish). SI-11 waits for the owner (Q-R125-manager-2).
+**Verdict: pass** (sixth round, 2026-12-29 on the build of commit d7e23d2; 0 blocks, 1 polish). SI-11 waits for the owner (Q-R125-manager-2).
+
+## Sixth round (2026-12-29, commit d7e23d2)
+
+**Covered:** a wrong number and the country button, in Register and in *Add Phone Number*: 390 x 560 in English and in 繁體中文 (dark), 390 x 844 in 简体中文, 1280 x 800 in English with a real double click; choosing a row with one click, a double click and Enter. Chromium and WebKit, real clicks and taps.
+**Not covered:** a real finger, a real phone's keyboard, Safari itself, 200 % text zoom, 800 and 1680 px.
+
+| Id | Result |
+|---|---|
+| SI-13 | **Fixed.** 390 x 560: the whole list is in view (224-560), with the button and the number above it (170-218), in both languages and engines. Where the list already fitted, nothing scrolls. |
+| SI-14 | **Fixed.** 6 px between number and error (258 to 264), in all three languages. |
+| SI-15 | **Fixed with a mouse.** After a double click the list is open and the country unchanged, also in Settings, where *Canada* lies under the pointer. One click, a double click on a row and Enter still choose. |
+
+![](media/R-125/second/signin-country-fixed.jpg) 390 x 560: list open and after Esc, English and 繁體中文.
+
+### Polish
+
+- **SI-16** Two quick taps on the country button (80 ms apart) still choose a country in WebKit, in Settings at 390 px: WebKit reports the second tap as a first click, so the check on `event.detail` does not see it. Chromium is right. Seen with simulated taps; whether a real iPhone does it was not tested. **Fix if wanted:** ignore a click on a row in the first 300 ms after the list opened, by time. Not tried.
+
 
 ## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
+
+Verdict then: pass, 3 polish (see above).
 
 Only the phone-number form on Register (the same form in Settings: `R-125-settings-layout.md`).
 
