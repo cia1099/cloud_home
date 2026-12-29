@@ -123,12 +123,12 @@ describe.each([...ENGINES])('Drive and Shared layout in %s', (engine) => {
   }
 
   test('DR-20 and DR-21: an open search leaves the name an ellipsis, and a second Escape closes the field', async () => {
-    const page = await open(engine, 900, `/files/${deepest}`)
+    const page = await open(engine, 700, `/files/${deepest}`)
     const search = page.locator('.bar .search input')
     await search.focus()
     await search.fill('manual')
     await page.waitForTimeout(400)
-    for (const width of [900, 1100]) {
+    for (const width of [700, 900, 1100]) {
       await page.setViewportSize({ width, height: 800 })
       await page.waitForTimeout(400)
       const nav = await box(page.locator('.crumbs'))
