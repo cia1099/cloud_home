@@ -34,7 +34,7 @@ D at small sizes (favicon, tab, 16 to 24 px): the roof and door read as one bold
 
 - (Superseded by "Round 3" at the end of this file: files were rendered and the corner replaced.) Not rendered: there was no shell in this session, so there are no PNG previews. Check each SVG at 16, 32 and 256 px in a browser, `rsvg-convert` or `qlmanage -t -s 256 file.svg`. Likely tuning points: the house/roof proportions in C, and the door width in D at 16 px.
 - Corner curve is the same cubic approximation of a continuous corner used before; review before shipping an OS icon.
-- Applying the chosen mark to `manager-site/` (LOGO constant, favicon) is for the frontend. `design/brand/README.md` still lists the old A-001 directions and should be marked superseded.
+- Applying the chosen mark to `manager-site/` (LOGO constant, favicon) is for the frontend.
 
 # Round 3 (A-004 denied): squircle fix and variants E, F, G
 

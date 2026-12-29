@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Regenerates the README art in this folder (hero, how-it-works, feature icons).
+"""Regenerates the README art in docs/images/ (hero, how-it-works, feature icons).
 
 Run: python3 design/readme/build_assets.py   (no dependencies, no network)
 
-Brand mark: MARK_FILE below points at the variant used. To swap the brand
-mark (A-004), change MARK_LIGHT / MARK_DARK to another file from design/brand/
+Brand mark: MARK_LIGHT / MARK_DARK below name the variant used. To swap the
+brand mark (A-014), change them to another file from design/brand/
 and run the script again; every asset picks it up.
 """
 import re
 from pathlib import Path
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
 BRAND = HERE.parent / "brand"
+OUT = HERE.parents[1] / "docs" / "images"
 MARK_LIGHT, MARK_DARK = "cloud-c.svg", "cloud-c-dark.svg"
 
 FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','PingFang SC','PingFang TC','Noto Sans CJK SC','Noto Sans CJK TC','Segoe UI',Helvetica,Arial,sans-serif"
@@ -159,12 +160,12 @@ def how(lang, theme):
 
 def main():
     for th in T:
-        (HERE / f"hero-{th}.svg").write_text(hero(th))
+        (OUT / f"hero-{th}.svg").write_text(hero(th))
         for n in G:
-            (HERE / "icons").mkdir(exist_ok=True)
-            (HERE / "icons" / f"{n}-{th}.svg").write_text(icon(n, th))
+            (OUT / "icons").mkdir(exist_ok=True)
+            (OUT / "icons" / f"{n}-{th}.svg").write_text(icon(n, th))
         for lg in L:
-            (HERE / f"how-it-works.{lg}-{th}.svg").write_text(how(lg, th))
+            (OUT / f"how-it-works.{lg}-{th}.svg").write_text(how(lg, th))
 
 
 main()
