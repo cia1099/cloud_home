@@ -1,7 +1,8 @@
 // R-125(c) MP-12 and MP-13 (design/reviews/R-125-map-layout.md): on a phone the chip about photos without a location covers
-// no pin when the map opens and after Show All Photos, also where selecting has moved the chip up. The map provider is a tiny fake SDK; the pins are the app's own.
+// no pin when the map opens and after Show All Photos, also where selecting has moved the chip up. Then the sheet's
+// motion and the size of the buttons on a wide touch screen. The map provider is a tiny fake SDK; the pins are the app's own.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { Browser, Locator, Page } from 'playwright-core'
+import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
@@ -72,9 +73,9 @@ async function covered(page: Page): Promise<string[]> {
 }
 
 describe.each(ENGINES)('%s', (engine) => {
-  /** A phone on the map, turned on, with the tiny fake SDK; `run` gets the page. */
-  async function onPhoneMap(run: (page: Page) => Promise<void>): Promise<void> {
-    const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+  /** A screen on the map, turned on, with the tiny fake SDK; `run` gets the page. */
+  async function onMap(screen: BrowserContextOptions, run: (page: Page) => Promise<void>): Promise<void> {
+    const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', ...screen })
     ctx.setDefaultTimeout(10_000)
     try {
       await ctx.route(
@@ -96,6 +97,7 @@ describe.each(ENGINES)('%s', (engine) => {
     }
   }
 
+  const onPhoneMap = (run: (page: Page) => Promise<void>) => onMap({ viewport: { width: 390, height: 844 } }, run)
   const showAll = (page: Page) => press(engine, page.locator('.mp-ctl').getByRole('button', { name: t('map.fit'), exact: true }))
 
   test('MP-12: on a phone the chip covers no pin, on opening and after Show All Photos', () =>
@@ -127,4 +129,75 @@ describe.each(ENGINES)('%s', (engine) => {
       await shot(page, `noloc-chip-selecting-${engine}`, 'r125_layout')
       expect(await covered(page)).toEqual([])
     }))
+
+  test('the phone sheet moves between its snaps with --ease-io, and jumps with reduced motion', () =>
+    onPhoneMap(async (page) => {
+      const sheet = page.locator('.sp-sheet')
+      await sheet.waitFor()
+      const transition = () => sheet.evaluate((e) => `${getComputedStyle(e).transitionDuration} ${getComputedStyle(e).transitionTimingFunction}`)
+      expect(await transition()).toBe('0.35s cubic-bezier(0.65, 0, 0.35, 1)')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      expect(parseFloat(await transition())).toBeLessThan(0.01)
+    }))
+
+  /** The buttons of the split view smaller than `min` px either way. Not a photo's tick (its hit area is larger) nor what cannot be pressed. */
+  const small = (page: Page, min: number) =>
+    page.locator('.sp').evaluate((view, min) => [...view.querySelectorAll('button:not(.ag-t .tk, [tabindex="-1"]), a[href]')].flatMap((e) => {
+      const r = e.getBoundingClientRect()
+      return e.checkVisibility() && (r.width < min - 0.5 || r.height < min - 0.5) ? [`${e.getAttribute('aria-label') ?? e.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`] : []
+    }), min)
+
+  /** The heights and overflow of the grid pane's header, and where the first photo stands. */
+  const header = (page: Page) =>
+    page.locator('.sp-pane').evaluate((pane) => {
+      // What stands above the photos, without the slide hint that is shown once.
+      const hint = pane.querySelector('.sel-hint')?.getBoundingClientRect().height ?? 0
+      const box = pane.getBoundingClientRect()
+      const count = pane.querySelector<HTMLElement>('.sp-count')!
+      return {
+        pane: Math.round(box.width),
+        header: Math.round(pane.querySelector('.sp-grid')!.getBoundingClientRect().top - box.top - hint),
+        photo: Math.round(pane.querySelector('.ag-t')!.getBoundingClientRect().top),
+        out: [...pane.querySelectorAll('.sp-hd > button')].filter((b) => b.getBoundingClientRect().right > box.right + 0.5).length,
+        countCut: count.scrollWidth > count.clientWidth || count.getBoundingClientRect().height > pane.querySelector('.sp-hd')!.getBoundingClientRect().height,
+      }
+    })
+
+  test('on a wide touch screen the narrowest grid pane holds the selection bar, at the height of the plain header', () =>
+    onMap({ viewport: { width: 1180, height: 820 }, hasTouch: true }, async (page) => {
+      await page.locator('.mp-pins .mp-pin').first().waitFor()
+      await page.locator('.ag-t').first().waitFor()
+      for (const key of ['End', 'Home']) {
+        await page.locator('.sp-div').press(key)
+        await page.waitForTimeout(500)
+        const plain = await header(page)
+        await press(engine, page.locator('.ag-t .tk').first())
+        await page.locator('.sp-sel').waitFor()
+        await page.waitForTimeout(500)
+        const selecting = await header(page)
+        await shot(page, `split-selecting-touch-${key}-${engine}`, 'r125_layout')
+        expect({ key, header: selecting.header, out: selecting.out, small: await small(page, 44) }).toEqual({ key, header: plain.header, out: 0, small: [] })
+        expect(selecting.countCut).toBe(false)
+        await press(engine, page.getByRole('button', { name: t('photos.deselect'), exact: true }))
+      }
+    }))
+
+  for (const touch of [true, false]) {
+    test(`a wide ${touch ? 'touch screen has buttons of 44 px' : 'window keeps its small buttons for a mouse'}`, () =>
+      onMap({ viewport: { width: 1180, height: 820 }, hasTouch: touch }, async (page) => {
+        await page.locator('.mp-pins .mp-pin').first().waitFor()
+        await page.waitForTimeout(800)
+        const found: Record<string, string[]> = { opened: await small(page, 44) }
+        await press(engine, page.locator('.mp-pins .mp-pin').first())
+        await page.locator('.pc.docked').waitFor()
+        await page.waitForTimeout(500)
+        found.card = await small(page, 44)
+        await press(engine, page.locator('.sp').getByRole('button', { name: t('split.select_area'), exact: true }))
+        await page.locator('.sp-sel').waitFor()
+        await page.waitForTimeout(500)
+        found.selecting = await small(page, 44)
+        if (touch) expect(found).toEqual({ opened: [], card: [], selecting: [] })
+        else expect(found.selecting.some((b) => b.startsWith(`${t('photos.deselect')} 32x32`))).toBe(true)
+      }))
+  }
 })
