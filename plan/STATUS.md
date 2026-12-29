@@ -38,11 +38,11 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-125 · layout review: every area PASS (5adf829). Polish PH-22, MP-13 · frontend-engineer · branch agent/R-126-ui-clean · own worktree · state: delegated with R-126 (ui/, manager-site/, e2e/) · next: merge, build, designer looks at phone album bar, phone map, phone-number form
-- R-126 · backend-engineer: MERGED c3a8084, 583 tests, clippy 0
-- R-126 · designer: DONE bcefbb8 (46 files; .tmp/.scratch 573 MB cleared by the next manager start)
-- R-126 · manager: DONE: 16 report media (4.3 MB) and 331 plan/media files (39.7 MB) no document names, removed; old temp files (2.2 GB) and the stray worktree folder moved to /private/tmp/cloud_home_team/old-tmp-R-126 (next start deletes). About 50 small logs in /private/tmp (1.5 MB, unclear names) listed for the owner. Disk at start: 123 GB free, target 65 GB
-- After that: one full tester run on the merged code, incl. big folder download (1, 3, 6 GB) from My Files on plain http (saveArchive collects it in the browser)
+- v0.6.0-rc.2 · version bumped in 61055d5 (all branches merged, no worktrees), built in the main checkout, NOT tagged yet · do NOT rebuild while the two workers below run
+- R-123/R-124/R-125/R-126 · tester · main checkout, build of 61055d5 · full browser suite, e2e_update/install/drive_setup, big folder download on plain http, pictures into reports/2026-12-29-1500-v060-rc2/media · state: delegated
+- R-125 · designer · main checkout, same build · last look: phone-number form, PH-22, MP-13, map sheet motion, map split view on touch · state: delegated
+- Next: if both are green: tag rc.2 on 61055d5, SPEC R-123..R-126 to review, A-030, wiki, report 2026-12-29-1500-v060-rc2, main
+- R-126 done so far: manager (16 report media, 331 plan/media files, 44 MB; 2.2 GB of old temp files moved to /private/tmp/cloud_home_team/old-tmp-R-126), designer bcefbb8, backend c3a8084, frontend 7c0c83c. For the owner: about 50 small logs in /private/tmp (1.5 MB), `memory/` (old style guides, one is about Next.js). Disk at start: 123 GB free, target 65 GB
 - Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
 - B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
