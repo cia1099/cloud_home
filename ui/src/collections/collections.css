@@ -117,8 +117,9 @@
 
 /* library list */
 .lgroup { background: var(--surface); border-radius: 16px; box-shadow: var(--sh-1); overflow: hidden; margin-top: 20px; max-width: 640px; }
-.lgroup-tight { margin-top: 6px; }
-.lib-label { margin-top: 26px; }
+.lgroup-tight { margin-top: 0; }
+.flabel.lib-label { margin: 28px 0 8px 4px; }
+@media (max-width: 699px) { .flabel.lib-label { margin-top: 22px; } }
 .lib-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 0 16px; text-align: start; font-size: 16px; position: relative; color: inherit; }
 .lib-row + .lib-row::before { content: ""; position: absolute; top: 0; inset-inline: 58px 0; border-top: 1px solid var(--line); }
 .lib-row:hover { background: var(--accent-tint); }

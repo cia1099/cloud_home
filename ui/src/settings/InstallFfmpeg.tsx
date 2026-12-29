@@ -52,7 +52,7 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
     <div>
       <h3 className="group-label">{t('md.install.title')}</h3>
       <form className="cell-list" onSubmit={(event) => void submit(event)}>
-        <div className="cell">
+        <div className="cell ffmpeg-about">
           <div className="grow-text">
             <p className="cap">{t('md.install.text')}</p>
             {working && (

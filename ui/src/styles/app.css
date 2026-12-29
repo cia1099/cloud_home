@@ -553,12 +553,14 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .notice.skipped .ibtn { color: inherit; flex: none; }
 .racts { display: flex; gap: 8px; flex: none; }
 /* quiet rows (Trash): the "..." button is always there, the two actions appear beside it for a pointer or the keyboard */
-.racts.quiet { align-items: center; }
+.racts.quiet { align-items: center; position: relative; }
 .racts.quiet > .ibtn { width: 28px; height: 28px; }
-.racts.quiet > .btn { opacity: 0; transition: opacity var(--d1); }
-.rrow:hover .racts.quiet > .btn, .rrow:focus-within .racts.quiet > .btn { opacity: 1; }
+/* the two actions lie over the end of the row, so they take no room from the text while they are away */
+.rover { position: absolute; inset-inline-end: 100%; display: flex; gap: 8px; padding-inline: 8px; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity var(--d1); }
+.rrow[aria-selected=true] .rover { background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--bg); }
+.rrow:hover .rover, .rrow:focus-within .rover { opacity: 1; pointer-events: auto; }
 @media (max-width: 699px), (pointer: coarse) {
-  .racts.quiet > .btn { display: none; }
+  .rover { display: none; }
   .racts.quiet > .ibtn { width: 44px; height: 44px; }
 }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -614,6 +616,8 @@ a.cell { color: var(--text); }
   .racts { gap: 4px; }
   .racts .btn { width: 44px; padding: 0; }
   .big-num { font-size: 36px; }
+  .cell.ffmpeg-about { flex-wrap: wrap; row-gap: 8px; }
+  .ffmpeg-about .grow-text { flex-basis: 100%; }
 }
 /* upload (R-008): drop overlay and progress panel */
 .drop { position: absolute; inset: 10px; z-index: 30; border-radius: 24px; border: 2.5px dashed var(--accent-fill); background: color-mix(in srgb, var(--accent-fill) 9%, var(--bg)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: grid; place-items: center; text-align: center; pointer-events: none; animation: pop var(--d2) var(--ease); }

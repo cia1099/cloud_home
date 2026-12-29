@@ -117,7 +117,8 @@ const asFileItem = (share: ReceivedShare): FileItem => ({
 })
 
 function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen: (item: ReceivedShare) => void; onDownload: (item: ReceivedShare) => void }) {
-  const { t, tn, bytes, date } = useI18n()
+  const { t, tn, bytes, date, shortDate } = useI18n()
+  const phone = useBreakpoint() === 'phone'
   const unseen = item.seen_at === null
   const now = useNow()
   const size = item.file_type === 'folder' ? tn('shared.folder_items', item.child_count ?? 0) : bytes(item.size_bytes)
@@ -147,7 +148,7 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
         <span className="rmeta">
           <span className="small rfacts">
             <span className="rfrom">{t('shared.from', { name: item.owner.display_name })}</span>
-            <span className="rwhen">{t('shared.on', { date: date(item.created_at) })}</span>
+            <span className="rwhen" title={date(item.created_at)}>{t('shared.on', { date: phone ? shortDate(item.created_at) : date(item.created_at) })}</span>
             <span className="rsize">{size}</span>
           </span>
           {expiresSoon(item.expires_at, now) && item.expires_at && <ExpiryChip expiresAt={item.expires_at} />}
