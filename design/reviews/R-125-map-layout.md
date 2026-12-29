@@ -1,8 +1,31 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: changes needed** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 1 block, MP-16, and 3 polish). Everything that changed in this build is right. The block is older: it is in the split view with a mouse, and my earlier looks missed it because they never selected a photo with the grid pane at its narrowest.
+**Verdict: pass** (sixth round, 2026-12-29 on the build of commit d7e23d2; 0 blocks, 1 polish).
 
-## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
+## Sixth round (2026-12-29, commit d7e23d2)
+
+**Covered:** the split view with a remembered width of 320 px, narrowest, 420 px and dragged; plain, one photo, all selected. Mouse at 1280 px in three languages, 1180 and 800 px in English; touch at 1180 px in English and 繁體中文. The phone sheet between all three snaps, frame by frame and stopped halfway, with and without reduced motion. The *Download* dialog at 390 px on touch in three languages and at 1280 px with a mouse. Chromium and WebKit, 繁體中文 in dark.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom, real map pictures, 1680 px.
+
+| Id | Result |
+|---|---|
+| MP-16 | **Fixed.** A remembered 320 opens at 400 px, and nothing makes the pane narrower. With a mouse the count is always clear of what follows: "1 selected" on one line with 24 px of air (简体中文 54, 繁體中文 24). With all selected, English and 繁體中文 take two lines at 400 px, at least 9 px clear. |
+| MP-17 | **Fixed.** The photos start 52 px under the pane's top edge with a mouse, 53 on touch, whether nothing, one or all are selected, in every language and width measured. |
+| MP-15 | **Fixed.** The divider says 400 at its end, and the pane follows a drag from the first 10 px (410). At 800 px only 4 px of travel are left (400 to 404); that is all the room there is. |
+| MP-14 | **Fixed.** Map and photos stay until the sheet rests and are hidden 0 to 17 ms after it (sheet at rest after 344 to 367 ms). With reduced motion sheet and hiding come together, in the next frame. |
+| *Download* rows | **Fixed.** 44 px on touch, 41 with a mouse. |
+
+By eye: the header reads calmly at 400 px in all three languages, and the sheet now glides over a map that stays.
+
+![](media/R-125/second/map-count-fixed.jpg) 400 px. Above with a mouse, below on touch: one and all selected, English, then 繁體中文.
+
+### Polish
+
+- *Download* rows on touch: the text sits 1.5 px above the middle (10 px above it, 13 below). `padding-block: 12px` on touch in place of the minimum height centres it (45 px). Hardly visible; not tried, not worth a build of its own.
+
+## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5): what was found
+
+Verdict then: changes needed (1 block, MP-16, and 3 polish; all fixed, see above). Everything that changed in this build is right. The block is older: it is in the split view with a mouse, and my earlier looks missed it because they never selected a photo with the grid pane at its narrowest.
 
 **Covered:** the phone map with the sheet collapsed, *Select All* and *Show All Photos*, 390 x 844, 390 x 667, 360 x 740 px (the last one in Chromium only); the sheet's motion, frame by frame and stopped halfway, normal and with reduced motion, dragged with touch events; the split view with touch at 1180, 1024, 1366 and 800 px and with a mouse at 1180 and 1280 px, grid pane default, narrowest and widest, one photo and all selected, a photo outside the area, the place card. Three languages, light and dark, Chromium and WebKit. The rows of the *Download* dialog.
 **Not covered:** a real finger, Safari itself (most WebKit clicks were sent as events), 200 % text zoom, real map pictures (a stand-in for Google's program), 1680 px, a tablet turned while photos are selected.
