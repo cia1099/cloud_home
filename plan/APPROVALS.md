@@ -360,18 +360,18 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 试用风险低。每位试用者扫一次二维码，微信里会出现一个机器人聊天；如果你已把它用于其他 AI 工具，原来的连接可能被替换。我没有找到该机器人的公开条款页面，请阅读扫码时微信显示的条款，不合适就停止。试用中不发送密码、重置链接或真实的家庭数据。
 - zh If approved: 批准 = A。要选 B 或 C，请在备注里写字母。随后我准备脚本，并把步骤发布在本站。 zh If denied: 即 D，不做微信；研究记录保留在 plan/proposals/wechat.md。
 
-### A-030 [ ] Stable v0.6.0: nothing to do yet, the next candidate is being built — 2026-12-28 — requested by manager
-- What: **Please do not push `v0.6.0-rc.1`.** You tested it on a dev build and found bugs, so it stays a local tag and is skipped. The fixes (R-123) and the gallery strip in Photos (R-124) are built; one last fault is being fixed. When it is verified I cut `v0.6.0-rc.2` and put the push commands and the test list here. Until then there is nothing for you to approve.
-- Why: every release goes out as a release candidate first and as stable only after you approve (R-040).
-- Risk: none while it waits. The published version stays v0.5.0.
-- Manager recommendation: wait for rc.2.
-- If approved: nothing happens until rc.2 exists. If denied: same.
-- zh title: 稳定版 v0.6.0：暂时不需要处理，下一个候选版正在制作
-- zh What: **请不要推送 `v0.6.0-rc.1`。**你在开发版上测试并发现了问题，因此它只保留为本地标签并被跳过。修复（R-123）和照片查看器的缩略图条（R-124）已完成；最后一处问题正在修复。验证后我会打 `v0.6.0-rc.2` 标签，并把推送命令和测试清单写在这里。在那之前没有需要你批准的内容。
-- zh Why: 你规定每次发布先出候选版，经你批准后才出稳定版（R-040）。
-- zh Risk: 等待期间没有风险。已发布的版本仍是 v0.5.0。
-- zh 经理建议: 等待 rc.2。
-- zh If approved: 在 rc.2 出现之前不会有任何动作。 zh If denied: 同上。
+### A-030 [ ] Approve stable v0.6.0 after you have tested v0.6.0-rc.2 — 2026-12-30 — requested by manager
+- What: **Candidate: `v0.6.0-rc.2`** (local tag, not pushed). To publish it, run `git push origin main`, then `git push origin v0.6.0-rc.2`. Please do not use `git push --tags`: it would also push `v0.6.0-rc.1`, which is skipped for good. **Please test at your home address:** (1) Copy Link in the Share dialog, then paste it; (2) *Download All* of a shared folder, as ZIP and as tar.gz; (3) the strip of small pictures on a public folder link and in Photos; (4) start a folder download and press Cancel or Esc; (5) the Upload menu, and any screen that looked wrong before; (6) one check on a real phone. **Breaking:** the *Allow downloads* switch is gone, and shares that had it off are stopped by the update; share the item again if people should still get it. In review: R-119, R-123, R-124, R-125, R-126. Known: closing *Add to Album* clears your photo selection (also in v0.5.0); on a Mac the `ditto` tool could not open a ZIP over 4 GB, so choose tar.gz for very large folders.
+- Why: every release goes out as a release candidate first and as stable only after you approve (R-040). It also carries the fix for the Trash bug of v0.5.0 (A-031).
+- Risk: medium: many screens changed. All suites pass on this code (backend 583, web app 715, browser 873, update 100, install 460, drive setup 126), but no real phone, Safari or Firefox was used.
+- Manager recommendation: test the candidate, then approve.
+- If approved: I tag `v0.6.0` locally on the tested code; you push it. If denied: tell me what failed; I fix it and cut rc.3.
+- zh title: 测试 v0.6.0-rc.2 后批准稳定版 v0.6.0
+- zh What: **候选版：`v0.6.0-rc.2`**（本地标签，未推送）。发布方法：先运行 `git push origin main`，再运行 `git push origin v0.6.0-rc.2`。请不要使用 `git push --tags`：它会同时推送已永久跳过的 `v0.6.0-rc.1`。**请在家庭地址上测试：**（1）在分享对话框中拷贝链接并粘贴；（2）对分享的文件夹“全部下载”，ZIP 和 tar.gz 各一次；（3）公开文件夹链接和“照片”中的缩略图条；（4）开始下载文件夹后按“取消”或 Esc；（5）上传菜单，以及之前显示不正常的界面；（6）用真实手机检查一次。**破坏性变更：**“允许下载”开关已移除，更新会停止之前关闭下载的分享；如仍需分享，请重新分享。待验收：R-119、R-123、R-124、R-125、R-126。已知问题：关闭“添加到相簿”会清除照片选择（v0.5.0 也有）；在 Mac 上 `ditto` 工具无法打开超过 4 GB 的 ZIP，非常大的文件夹请选择 tar.gz。
+- zh Why: 你规定每次发布先出候选版，经你批准后才出稳定版（R-040）。此版本也包含 v0.5.0 回收站问题的修复（A-031）。
+- zh Risk: 中等：许多界面有改动。此代码上的所有测试均通过（后端 583、网页应用 715、浏览器 873、更新 100、安装 460、硬盘设置 126），但没有使用真实手机、Safari 或 Firefox。
+- zh 经理建议: 先测试候选版，再批准。
+- zh If approved: 我在测试过的代码上本地打 `v0.6.0` 标签，由你推送。 zh If denied: 告诉我哪里失败了；我修复后出 rc.3。
 
 ### A-031 [ ] Fix the Trash bug in the published version now (v0.5.1), or with v0.6.0? — 2026-12-29 — requested by manager
 - What: the published v0.5.0 can erase a file that is not in the Trash. It happens when something is deleted, then the folder it was in is deleted, and then that folder is restored: the file comes back, but it is erased when the Trash is emptied or after 7 days. The fix is ready and tested for the next version. Options: **wait** (the fix comes with v0.6.0) or **patch** (I also prepare v0.5.1, which is v0.5.0 plus only this fix, as a local tag; you push it).
