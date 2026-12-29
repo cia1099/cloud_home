@@ -5,6 +5,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, BrowserContextOptions, Locator, Page } from 'playwright-core'
+import { landscape } from './landscape'
 import { launch, REPO, startServer, USER_PASSWORD } from './harness'
 import { makePdf } from './pdf'
 import { api, folder, register, upload, type Account } from './photos_data'
@@ -16,50 +17,6 @@ const server = await startServer()
 process.on('exit', () => server.stop()) // also when a step fails
 const url = server.url
 const browser: Browser = await launch()
-
-/** A drawn landscape: sky, sun, two ridges and water. */
-async function landscape(width: number, height: number, hue: number): Promise<Buffer> {
-  const page = await browser.newPage()
-  const data: string = await page.evaluate(
-    ({ width, height, hue }) => {
-      const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
-      const c = canvas.getContext('2d')!
-      const sky = c.createLinearGradient(0, 0, 0, height * 0.7)
-      sky.addColorStop(0, `hsl(${hue} 55% 45%)`)
-      sky.addColorStop(1, `hsl(${hue - 180} 80% 76%)`)
-      c.fillStyle = sky
-      c.fillRect(0, 0, width, height)
-      c.fillStyle = 'hsl(44 100% 80%)'
-      c.beginPath()
-      c.arc(width * 0.68, height * 0.34, width * 0.09, 0, Math.PI * 2)
-      c.fill()
-      for (const [base, tall, light] of [[0.62, 0.22, 34], [0.7, 0.14, 22]]) {
-        c.fillStyle = `hsl(${hue} 35% ${light}%)`
-        c.beginPath()
-        c.moveTo(0, height)
-        for (let x = 0; x <= width; x += width / 8) c.lineTo(x, height * (base - tall * Math.abs(Math.sin((x / width) * 5 + light))))
-        c.lineTo(width, height)
-        c.fill()
-      }
-      c.fillStyle = `hsl(${hue} 45% 30%)`
-      c.fillRect(0, height * 0.74, width, height * 0.26)
-      c.strokeStyle = 'rgba(255,230,190,.5)'
-      c.lineWidth = height / 200
-      for (let i = 0; i < 9; i++) {
-        c.beginPath()
-        c.moveTo(width * (0.6 + 0.008 * i), height * (0.77 + 0.025 * i))
-        c.lineTo(width * (0.76 - 0.008 * i), height * (0.77 + 0.025 * i))
-        c.stroke()
-      }
-      return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
-    },
-    { width, height, hue },
-  )
-  await page.close()
-  return Buffer.from(data, 'base64')
-}
 
 await register(url, 'keeper', USER_PASSWORD) // the first account is the administrator: not one that is pictured
 const maya = await register(url, 'Maya', USER_PASSWORD)
@@ -75,20 +32,20 @@ async function share(fileId: string, to: string[] = []): Promise<{ id: string; t
 const trip = await folder(url, maya, 'Lakeside Weekend')
 const saturday = await folder(url, maya, 'Saturday', trip)
 await folder(url, maya, 'Receipts', trip)
-await put(maya, 'sunrise.jpg', await landscape(1200, 900, 214), trip, 'image/jpeg')
-await put(maya, 'pine trail.jpg', await landscape(1200, 900, 150), trip, 'image/jpeg')
-await put(maya, 'evening pier.jpg', await landscape(900, 1200, 262), trip, 'image/jpeg')
+await put(maya, 'sunrise.jpg', await landscape(browser, 1200, 900, 214), trip, 'image/jpeg')
+await put(maya, 'pine trail.jpg', await landscape(browser, 1200, 900, 150), trip, 'image/jpeg')
+await put(maya, 'evening pier.jpg', await landscape(browser, 900, 1200, 262), trip, 'image/jpeg')
 await put(maya, 'menu.pdf', makePdf(['Saturday supper']), trip, 'application/pdf')
 await put(maya, 'packing list.md', Buffer.from('# Packing list\n\n- Tent\n- Stove\n- Rain jackets\n'), trip, 'text/markdown')
 await put(maya, '行李清单.txt', Buffer.from('帐篷、炉子、雨衣\n'), trip, 'text/plain')
-await put(maya, 'morning swim.jpg', await landscape(1200, 900, 190), saturday, 'image/jpeg')
-await put(maya, 'lunch by the water.jpg', await landscape(1200, 900, 36), saturday, 'image/jpeg')
+await put(maya, 'morning swim.jpg', await landscape(browser, 1200, 900, 190), saturday, 'image/jpeg')
+await put(maya, 'lunch by the water.jpg', await landscape(browser, 1200, 900, 36), saturday, 'image/jpeg')
 await put(maya, 'campfire notes.txt', Buffer.from('Bring more wood.\n'), saturday, 'text/plain')
 
 const zhTrip = await folder(url, maya, '湖边周末')
 await folder(url, maya, '星期六', zhTrip)
-await put(maya, '日出.jpg', await landscape(1200, 900, 214), zhTrip, 'image/jpeg')
-await put(maya, '松林小路.jpg', await landscape(1200, 900, 150), zhTrip, 'image/jpeg')
+await put(maya, '日出.jpg', await landscape(browser, 1200, 900, 214), zhTrip, 'image/jpeg')
+await put(maya, '松林小路.jpg', await landscape(browser, 1200, 900, 150), zhTrip, 'image/jpeg')
 await put(maya, '晚餐菜单.pdf', makePdf(['Menu']), zhTrip, 'application/pdf')
 await put(maya, '行李清单.txt', Buffer.from('帐篷、炉子、雨衣\n'), zhTrip, 'text/plain')
 

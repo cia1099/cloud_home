@@ -137,7 +137,9 @@ describe.each([...ENGINES])('Trash layout in %s', (engine) => {
     const restore = page.getByRole('button', { name: `${t('trash.restore')}: receipt-0.txt` })
     // the two actions lie in one layer over the end of the row, which is what shows and hides
     const opacity = () => restore.evaluate((el) => getComputedStyle(el.closest('.rover')!).opacity)
+    const clickable = () => restore.evaluate((el) => getComputedStyle(el.closest('.rover')!).pointerEvents !== 'none')
     expect(await opacity()).toBe('0')
+    expect(await clickable()).toBe(false)
     await restore.focus()
     await page.waitForFunction((el) => getComputedStyle(el!).opacity === '1', await restore.elementHandle())
     await page.locator('.rrow', { hasText: 'receipt-1.txt' }).dispatchEvent('contextmenu', { clientX: 500, clientY: 400 })
