@@ -14,7 +14,7 @@ const READY = 'Cloud Home backend started'
 export interface Server {
   url: string
   dir: string
-  stop(): void
+  stop(signal?: NodeJS.Signals): void
 }
 
 /** Starts the server on a free port. The port is confirmed by the server's own startup log line,
@@ -67,8 +67,8 @@ export async function startServer(env: Record<string, string> = {}): Promise<Ser
       return {
         url,
         dir,
-        stop() {
-          child.kill()
+        stop(signal) {
+          child.kill(signal)
           rmSync(dir, { recursive: true, force: true })
         },
       }

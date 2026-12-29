@@ -212,16 +212,16 @@ test('an archive on its way is shown, Cancel saves nothing, and a broken one say
   try {
     const owner = await register(box.url, 'archive-person', USER_PASSWORD)
     const camping = await folder(box.url, owner, 'Camping')
-    await put(box.url, owner, 'big.bin', randomBytes(3_000_000), 'application/octet-stream', camping)
+    await put(box.url, owner, 'big.bin', randomBytes(12_000_000), 'application/octet-stream', camping)
     expect((await ctx.request.post(`${address.replace('box.test', '127.0.0.1')}/api/v1/auth/login`, { data: { identifier: owner.email, password: USER_PASSWORD } })).status()).toBe(200)
     await ctx.addCookies((await ctx.cookies()).map((cookie) => ({ ...cookie, domain: 'box.test' })))
     const page = await ctx.newPage()
     await page.goto(`${address}/files`)
     let saved = 0
     page.on('download', () => saved++)
-    // About 6 s for the archive.
+    // About 8 s for the archive, and more of it than the sockets between the server and the browser can hold.
     const network = await ctx.newCDPSession(page)
-    await network.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: 500_000, uploadThroughput: -1 })
+    await network.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: 1_500_000, uploadThroughput: -1 })
 
     await select(page, ['Camping'], false)
     await page.getByRole('button', { name: t('download.action'), exact: true }).click()
@@ -236,15 +236,15 @@ test('an archive on its way is shown, Cancel saves nothing, and a broken one say
     await ask.getByRole('button', { name: t('files.cancel') }).click()
     await stopped
     await ask.waitFor({ state: 'hidden' })
-    await page.waitForTimeout(8000)
+    await page.waitForTimeout(10_000)
     expect(saved).toBe(0)
     expect(await page.locator('.toast').count()).toBe(0)
 
-    // The server goes away midway.
+    // The server dies midway. (Asked to stop, it would first finish sending what is under way.)
     await page.getByRole('button', { name: t('download.action'), exact: true }).click()
     await go.click()
     await ask.getByText(/received$/).waitFor()
-    box.stop()
+    box.stop('SIGKILL')
     await ask.getByRole('alert').getByText(t('error.DOWNLOAD_INCOMPLETE')).waitFor()
     expect(await go.isEnabled()).toBe(true)
     await shot(page, 'plain-http-archive-broken', 'r123')
