@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.6.0-rc.2] - 2026-12-29
+## [0.6.0-rc.2] - 2026-12-30
 
 Second release candidate for 0.6.0; 0.6.0-rc.1 was never published, so its section below belongs to this one too. **Breaking (from rc.1):** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
 
