@@ -42,7 +42,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - Round 2 B: MERGED in source (NOT yet built in the main checkout: the designer is using the older build); after the first second look: build, then the designer looks at Administration, Update, copy, sign-in. Known: phone, name of a deleted member cut beside Restore
 - Designer second look: 6 areas pass (shared, previews, strip, trash+storage, settings, map); drive, shared-folder, photos need changes: SF-9, PH-18, DR-1, DR-18, DR-19 + polish - frontend-engineer - branch agent/R-125-round3 - state: delegated
 - Designer second look at Administration, Update, copy, sign-in - main checkout, built - state: delegated; do NOT rebuild meanwhile
-- Backend bug to reproduce: three uploads at once with names that already exist end in an internal error
+- B-017 (P2, same-name uploads at once) - backend-engineer - to delegate when a worker slot is free; wanted in rc.2
 - Round 2 C: MERGED; second look pending (ask the designer: collapsed map sheet bar above the sheet, 79 px grab area)
 - r123.test.ts: 13 old cases fail because Download All now asks for the format; tester to update
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md

@@ -211,3 +211,8 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 **Status: fixed (36dc0fa, merged 2026-12-29; HTTP tests for both cases, nested rows, restore of an account, and an upgraded drive).** Found by backend-engineer while working on R-125, reproduced by the manager over HTTP on a throwaway server, 2026-12-29. The same code is in the released v0.5.0.
 **Case A:** trash `inner.txt` in folder F, trash F, *Delete Forever* on F. **Expected:** `inner.txt` keeps its own Trash row until its own date. **Actual:** the row and the file are gone. Expiry of F does the same.
 **Case B (worse):** trash `inner.txt`, trash F, restore F. **Expected:** `inner.txt` stays in the Trash. **Actual:** it is live again in F **and** still has its Trash row; deleting that row, *Empty Trash* or its expiry after 7 days erases the live file (download answers 404 afterwards).
+
+## B-017 (P2, backend) Uploading several files of the same name at once: one fails with an internal error, or two files end up with the same name
+
+**Status: open.** Seen once by the designer (second look, 2026-12-29: three uploads at once into a folder that already held the names, "Upload failed", "Cloud Home had a problem"). Not reproduced yet; the manager read the cause in the code: `file_service::dedupe_name` looks for a free name and `insert_entry` inserts it later, with nothing in between that keeps the name. In a folder the unique index refuses the second insert (internal error); at the top level `parent_id` is NULL, which the index never compares, so both rows may keep the same name. Phones often name every photo `image.jpg`.
+**Expected:** every upload succeeds, each under its own name.
