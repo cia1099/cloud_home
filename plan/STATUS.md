@@ -1,6 +1,6 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T17:37:34Z (UTC)._
+_Last updated: 2026-12-29T18:33:46Z (UTC)._
 
 ## Overall
 2026-12-30 (session 68): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (publish with rc.2). Recovered the finished, committed branch agent/R-125-round6, read its diff and merged it (ui 711 pass, build ok).
@@ -117,7 +117,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-29T14:16:59Z",
+  "updated": "2026-12-29T18:33:46Z",
   "chip": {
     "tone": "accent",
     "text": {
@@ -126,8 +126,8 @@ The report site renders the Overview from this block. Every field is optional; w
     }
   },
   "headline": {
-    "en": "The bugs you found in v0.6.0-rc.1 are fixed and every screen passed the layout review. Two faults with whole-folder downloads at a plain http address are being fixed now; then the next candidate, rc.2, is tagged. The published v0.5.0 still has the Trash bug (see A-031). Please do not push v0.6.0-rc.1.",
-    "zh": "你在 v0.6.0-rc.1 中发现的问题已修复，所有界面通过布局检查。普通 http 地址上下载整个文件夹的两处问题正在修复；之后打下一个候选版 rc.2 标签。已发布的 v0.5.0 仍有回收站问题（见 A-031）。请不要推送 v0.6.0-rc.1。"
+    "en": "Whole-folder downloads can now be cancelled and show their progress. The final test before rc.2 found one more fault: on Photos, Esc hides the download dialog but the download goes on. It is being fixed; then the next candidate, rc.2, is tagged. The published v0.5.0 still has the Trash bug (see A-031). Please do not push v0.6.0-rc.1.",
+    "zh": "下载整个文件夹现在可以取消，并显示进度。rc.2 之前的最后测试又发现一处问题：在“照片”中按 Esc 会隐藏下载对话框，但下载仍在继续。正在修复；之后打下一个候选版 rc.2 标签。已发布的 v0.5.0 仍有回收站问题（见 A-031）。请不要推送 v0.6.0-rc.1。"
   },
   "lede": {
     "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 89 requirements, 76 done, 1 in review (R-119), 7 doing (R-123, R-124, R-125, R-126, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-031 (Trash fix for v0.5.0), Q-R126-manager-1 (old guides), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
@@ -140,10 +140,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "Checking the fixes, preparing v0.6.0-rc.2",
-        "zh": "检查修复，准备 v0.6.0-rc.2"
+        "en": "Checking the last fix, preparing v0.6.0-rc.2",
+        "zh": "检查最后一处修复，准备 v0.6.0-rc.2"
       },
-      "at": "2026-12-29T14:16:59Z"
+      "at": "2026-12-29T18:33:46Z"
     },
     "backend": {
       "working": false,
@@ -156,26 +156,26 @@ The report site renders the Overview from this block. Every field is optional; w
     "frontend": {
       "working": true,
       "task": {
-        "en": "Cancel and progress for whole-folder downloads",
-        "zh": "整个文件夹下载的取消与进度"
+        "en": "Esc on Photos must stop a download (R-123)",
+        "zh": "在“照片”中按 Esc 必须停止下载（R-123）"
       },
-      "at": "2026-12-29T14:16:59Z"
+      "at": "2026-12-29T18:33:46Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Every screen passed the layout review (R-125)",
-        "zh": "所有界面通过布局检查（R-125）"
+        "en": "Passed the last changed screens (R-125)",
+        "zh": "最后改动的界面已通过检查（R-125）"
       },
-      "at": "2026-12-29T14:16:59Z"
+      "at": "2026-12-29T18:33:46Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Full test run passed; one more run before rc.2",
-        "zh": "完整测试已通过；rc.2 之前再运行一次"
+        "en": "Found one fault in the final test; tests again after the fix",
+        "zh": "最后测试中发现一处问题；修复后再次测试"
       },
-      "at": "2026-12-29T14:16:59Z"
+      "at": "2026-12-29T18:33:46Z"
     }
   },
   "checks": [
@@ -197,8 +197,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "583 passed, 0 failed, 2026-12-29",
-        "zh": "583 项通过，0 失败，2026-12-29"
+        "en": "583 passed, 0 failed, 2026-12-30",
+        "zh": "583 项通过，0 失败，2026-12-30"
       }
     },
     {
@@ -208,8 +208,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "700 passed, 0 failed, 2026-12-29",
-        "zh": "700 项通过，0 失败，2026-12-29"
+        "en": "711 passed, 0 failed, 2026-12-30",
+        "zh": "711 项通过，0 失败，2026-12-30"
       }
     },
     {
@@ -219,8 +219,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-29",
-        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-29"
+        "en": "100/100, 460/460 and 126/126 on 2026-12-29; run again before rc.2",
+        "zh": "2026-12-29：100/100、460/460、126/126；rc.2 之前再运行一次"
       }
     },
     {
@@ -228,10 +228,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Browser e2e",
         "zh": "浏览器 e2e"
       },
-      "state": "ok",
+      "state": "warn",
       "detail": {
-        "en": "862 passed, 0 failed, now also at a plain http address, 2026-12-29",
-        "zh": "862 项通过，0 失败，现在也在普通 http 地址上运行，2026-12-29"
+        "en": "871 of 872 passed, 2026-12-30; the failure was a mistake in the test, corrected. A separate hand test found the Esc fault",
+        "zh": "872 项中 871 项通过，2026-12-30；失败的一项是测试本身的错误，已改正。另一次手动测试发现了 Esc 问题"
       }
     },
     {

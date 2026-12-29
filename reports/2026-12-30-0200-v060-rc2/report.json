@@ -1,0 +1,342 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Whole-folder downloads can be cancelled; one last fault before rc.2",
+  "zh": "整个文件夹的下载可以取消；rc.2 之前还有一处问题"
+ },
+ "summary": {
+  "en": "The previous session was cut off by the usage limit. Its finished work was recovered, checked and merged: downloading a whole folder shows its progress, can be cancelled, and says when it breaks off. The designer passed all changed screens. The final test found one more fault: on Photos, pressing Esc hides the download dialog but does not stop the download. It is being fixed, so v0.6.0-rc.2 is not tagged yet.",
+  "zh": "上一次运行因用量限制中断。已完成的工作已找回、检查并合并：下载整个文件夹会显示进度、可以取消，中断时会给出提示。设计师通过了所有改动的界面。最后的测试又发现一处问题：在“照片”中按 Esc 会隐藏下载对话框，但不会停止下载。正在修复，因此尚未打 v0.6.0-rc.2 标签。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "swap",
+  "text": {
+   "en": "One fault being fixed · rc.2 next",
+   "zh": "正在修复一处问题 · 接下来是 rc.2"
+  }
+ },
+ "sections": [
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked today",
+    "zh": "今天的检查"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 871,
+      "sub": {
+       "en": "the one failure was a mistake in the test, corrected; the whole set runs again after the fix",
+       "zh": "失败的一项是测试本身的错误，已改正；修复后会重新运行全部测试"
+      },
+      "of": 872
+     },
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 583,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 711,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Checks of public folder links by hand",
+       "zh": "公开文件夹链接的手动检查"
+      },
+      "value": 15,
+      "sub": {
+       "en": "nothing outside the shared folder could be reached",
+       "zh": "无法访问分享文件夹以外的任何内容"
+      },
+      "of": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "archive",
+   "title": {
+    "en": "Downloading a whole folder at a plain http address",
+    "zh": "在普通 http 地址上下载整个文件夹"
+   },
+   "intro": {
+    "en": "The dialog now shows that it works and how much has arrived. Cancel stops the download on the box too, and a download that breaks off says so.",
+    "zh": "对话框现在会显示正在工作以及已接收的大小。“取消”会同时停止设备上的下载，中断的下载也会给出提示。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/archive-working-desktop.jpg",
+      "alt": {
+       "en": "A folder on its way: Preparing and the amount received",
+       "zh": "正在下载文件夹：显示“正在准备”和已接收的大小"
+      },
+      "title": {
+       "en": "A folder on its way: Preparing and the amount received",
+       "zh": "正在下载文件夹：显示“正在准备”和已接收的大小"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/archive-working-phone.jpg",
+      "alt": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "title": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/archive-broken-desktop.jpg",
+      "alt": {
+       "en": "The box was switched off midway: the message says what happened, and Download tries again",
+       "zh": "中途关闭设备：提示说明发生了什么，点按“下载”可重试"
+      },
+      "title": {
+       "en": "The box was switched off midway: the message says what happened, and Download tries again",
+       "zh": "中途关闭设备：提示说明发生了什么，点按“下载”可重试"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "cancel",
+   "title": {
+    "en": "Start, progress, Cancel",
+    "zh": "开始、进度、取消"
+   },
+   "component": "walkthrough",
+   "data": {
+    "steps": [
+     {
+      "title": {
+       "en": "Cancel a download",
+       "zh": "取消下载"
+      },
+      "caption": {
+       "en": "Nothing is saved after Cancel.",
+       "zh": "取消后不会保存任何内容。"
+      },
+      "media": {
+       "src": "media/archive-cancel.webm"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "results",
+   "title": {
+    "en": "What the tester tried by hand",
+    "zh": "测试员手动尝试的内容"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Check",
+      "zh": "检查"
+     },
+     {
+      "en": "Result",
+      "zh": "结果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Cancel or a click outside, ZIP and tar.gz",
+       "zh": "取消或点按对话框外部，ZIP 和 tar.gz"
+      },
+      {
+       "en": "Works in My Files and Photos",
+       "zh": "在“我的文件”和“照片”中均可用"
+      }
+     ],
+     [
+      {
+       "en": "Esc in My Files",
+       "zh": "在“我的文件”中按 Esc"
+      },
+      {
+       "en": "Works",
+       "zh": "可用"
+      }
+     ],
+     [
+      {
+       "en": "Esc in Photos (By Date and map)",
+       "zh": "在“照片”中按 Esc（按日期和地图）"
+      },
+      {
+       "en": "**Fault:** the dialog closes, but the download goes on and the file is saved later. Being fixed now",
+       "zh": "**问题：**对话框关闭，但下载继续，文件稍后仍会保存。正在修复"
+      }
+     ],
+     [
+      {
+       "en": "Connection broken midway, then tried again",
+       "zh": "中途断开连接后重试"
+      },
+      {
+       "en": "Clear message; the second file opened and every checksum matched",
+       "zh": "提示清楚；第二次的文件可打开，所有校验和一致"
+      }
+     ],
+     [
+      {
+       "en": "A folder of 1 GB as ZIP",
+       "zh": "1 GB 文件夹，ZIP"
+      },
+      {
+       "en": "Saved whole, checksums match. The test browser's memory rose from 388 to 1602 MB, which may be too much for a small phone",
+       "zh": "完整保存，校验和一致。测试浏览器内存从 388 MB 升至 1602 MB，对低配置手机可能过高"
+      }
+     ],
+     [
+      {
+       "en": "Copy Link at a plain http name, desktop and phone width",
+       "zh": "普通 http 名称上的“拷贝链接”，桌面与手机宽度"
+      },
+      {
+       "en": "The pasted text equals the link",
+       "zh": "粘贴的文字与链接一致"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "design",
+   "title": {
+    "en": "Layout review",
+    "zh": "布局检查"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The designer looked at every screen changed since the last review and passed them all: the download dialog, the preview strip, the map next to the photos, and Register with a phone number.",
+      "zh": "设计师检查了上次检查后改动的所有界面，全部通过：下载对话框、预览缩略图条、地图与照片并排视图，以及用手机号注册。"
+     },
+     {
+      "en": "Three small points in the download dialog are being improved with the Esc fault: one line of progress instead of two, the keyboard focus, and the format that can still be changed while it works.",
+      "zh": "下载对话框的三处小问题与 Esc 问题一起改进：进度显示为一行而不是两行、键盘焦点，以及下载时仍可更改格式。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Test runs",
+    "zh": "测试运行"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not verified",
+    "zh": "未验证内容"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "No real phone, Safari or Firefox was used; Safari's engine was used for the layout review.",
+      "zh": "没有使用真实的手机、Safari 或 Firefox；布局检查使用了 Safari 的引擎。"
+     },
+     {
+      "en": "1 GB was tried as ZIP only, on this Mac and not over a home network.",
+      "zh": "1 GB 只测试了 ZIP，并且是在本机而不是家庭网络上。"
+     },
+     {
+      "en": "The update, install and drive scripts passed on 2026-12-29. They run again on the final version before the tag.",
+      "zh": "更新、安装和硬盘脚本在 2026-12-29 通过。打标签前会在最终版本上再次运行。"
+     },
+     {
+      "en": "Google sign-in at the home address still needs your real Firebase project.",
+      "zh": "家庭地址上的 Google 登录仍需要你真实的 Firebase 项目。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-030",
+     "A-031",
+     "A-029",
+     "A-028",
+     "A-024",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Team:** fix the Esc fault, run every test again, then tag v0.6.0-rc.2 on this Mac.",
+      "zh": "**团队：**修复 Esc 问题，重新运行所有测试，然后在本机打 v0.6.0-rc.2 标签。"
+     },
+     {
+      "en": "**You:** nothing to push yet. v0.6.0-rc.1 stays local and is skipped.",
+      "zh": "**你：**暂时没有需要推送的内容。v0.6.0-rc.1 只保留在本地并跳过。"
+     }
+    ]
+   }
+  }
+ ]
+}

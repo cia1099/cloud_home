@@ -361,13 +361,13 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 批准 = A。要选 B 或 C，请在备注里写字母。随后我准备脚本，并把步骤发布在本站。 zh If denied: 即 D，不做微信；研究记录保留在 plan/proposals/wechat.md。
 
 ### A-030 [ ] Stable v0.6.0: nothing to do yet, the next candidate is being built — 2026-12-28 — requested by manager
-- What: **Please do not push `v0.6.0-rc.1`.** You tested it on a dev build and found bugs, so it stays a local tag and is skipped. The fixes (R-123) and the gallery strip in Photos (R-124) are being built now. When they are verified I cut `v0.6.0-rc.2` and put the push commands and the test list here. Until then there is nothing for you to approve.
+- What: **Please do not push `v0.6.0-rc.1`.** You tested it on a dev build and found bugs, so it stays a local tag and is skipped. The fixes (R-123) and the gallery strip in Photos (R-124) are built; one last fault is being fixed. When it is verified I cut `v0.6.0-rc.2` and put the push commands and the test list here. Until then there is nothing for you to approve.
 - Why: every release goes out as a release candidate first and as stable only after you approve (R-040).
 - Risk: none while it waits. The published version stays v0.5.0.
 - Manager recommendation: wait for rc.2.
 - If approved: nothing happens until rc.2 exists. If denied: same.
 - zh title: 稳定版 v0.6.0：暂时不需要处理，下一个候选版正在制作
-- zh What: **请不要推送 `v0.6.0-rc.1`。**你在开发版上测试并发现了问题，因此它只保留为本地标签并被跳过。修复（R-123）和照片查看器的缩略图条（R-124）正在制作。验证后我会打 `v0.6.0-rc.2` 标签，并把推送命令和测试清单写在这里。在那之前没有需要你批准的内容。
+- zh What: **请不要推送 `v0.6.0-rc.1`。**你在开发版上测试并发现了问题，因此它只保留为本地标签并被跳过。修复（R-123）和照片查看器的缩略图条（R-124）已完成；最后一处问题正在修复。验证后我会打 `v0.6.0-rc.2` 标签，并把推送命令和测试清单写在这里。在那之前没有需要你批准的内容。
 - zh Why: 你规定每次发布先出候选版，经你批准后才出稳定版（R-040）。
 - zh Risk: 等待期间没有风险。已发布的版本仍是 v0.5.0。
 - zh 经理建议: 等待 rc.2。
