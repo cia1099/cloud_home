@@ -210,9 +210,9 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
   .au-chat-head > .au-chat-id, .au-link-row > .au-chat-id { flex: 1 1 0; }
   .au-chat-head > .au-chat-act { flex: 1 1 100%; justify-content: flex-start; padding-inline-start: 46px; }
   /* a chat link: the name, and Remove Chat Link 4 px under it, its text on the name's edge */
-  .au-link-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); row-gap: 4px; }
+  .cell.au-link-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); row-gap: 4px; }
   .au-link-row > .au-chat-act { grid-column: 2; }
-  .au-link-row .btn.text { padding-inline: 0; }
+  .cell.au-link-row > .au-chat-act > .btn.text { margin-inline: 0; padding-inline: 0; }
 }
 .au-note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Chat Apps group (R-068): one block per app, the quota card and the pairing dialog */
