@@ -15,6 +15,7 @@ import { useSaveFiles } from '../files/useSaveFiles'
 import { usePreference } from '../files/prefs'
 import { useI18n } from '../i18n/useI18n'
 import type { PickMode } from '../photos/Gallery'
+import { useBreakpoint } from '../photos/useBreakpoint'
 import type { MapApi } from '../photos/Wall'
 import { extendTo, toggleGroup } from '../photos/selection'
 import { PHOTOS_FOLDER } from '../photos/upload'
@@ -22,7 +23,7 @@ import { ShareDialog } from '../shares/ShareDialog'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
-import { AreaBar } from './AreaBar'
+import { AreaActions, AreaBar, type AreaBarProps } from './AreaBar'
 import { AreaGrid } from './AreaGrid'
 import type { AreaEntry } from './areaLayout'
 import { photosInArea, WORLD } from './area'
@@ -112,6 +113,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   const [rootRef, box] = useWidth()
   const wide = box.w >= WIDE_PX
   const phone = !wide
+  const floating = useBreakpoint() === 'phone' && phone
   const pane = useRef<MapPaneHandle>(null)
   const [controller, setController] = useState<MapController | null>(null)
   const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscribe, () => controller?.getSnapshot() ?? EMPTY)
@@ -302,30 +304,30 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   }, [])
 
   const known = bounds !== null
-  const header = (
-    <AreaBar
-      count={known ? order.length : null}
-      all={down}
-      phone={phone}
-      selected={selection.size}
-      quiet={selectDrag}
-      outside={outsideCount(selection, areaIds)}
-      onShowOutside={() => controller?.fitPhotos(selection)}
-      allSelected={order.length > 0 && order.every((id) => selection.has(id))}
-      manual={manual}
-      online={online}
-      canShare={single !== null}
-      onSelectArea={selectArea}
-      onManual={() => setManual(true)}
-      onClear={clear}
-      onCountClick={() => phone && setSnap(snap === 2 ? 1 : 2)}
-      onAlbum={() => setAlbumTargets([...selection])}
-      onDownload={download}
-      onShare={() => single && setSharing({ id: single, name: singlePhoto?.name ?? t('split.photo_n', { i: 1 }) })}
-      onTrash={() => void trash()}
-      onMore={setMoreMenu}
-    />
-  )
+  const bar: AreaBarProps = {
+    count: known ? order.length : null,
+    all: down,
+    narrow: phone,
+    floating,
+    selected: selection.size,
+    quiet: selectDrag,
+    outside: outsideCount(selection, areaIds),
+    onShowOutside: () => controller?.fitPhotos(selection),
+    allSelected: order.length > 0 && order.every((id) => selection.has(id)),
+    manual,
+    online,
+    canShare: single !== null,
+    onSelectArea: selectArea,
+    onManual: () => setManual(true),
+    onClear: clear,
+    onCountClick: () => phone && setSnap(snap === 2 ? 1 : 2),
+    onAlbum: () => setAlbumTargets([...selection]),
+    onDownload: download,
+    onShare: () => single && setSharing({ id: single, name: singlePhoto?.name ?? t('split.photo_n', { i: 1 }) }),
+    onTrash: () => void trash(),
+    onMore: setMoreMenu,
+  }
+  const header = <AreaBar {...bar} />
 
   const openPinNow = open && !open.spot && controller ? pinHolding(pins, open.ids) : null
   const card = open && (
@@ -357,7 +359,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
     </div>
   ) : order.length === 0 ? (
     <StateView icon="image" title={t('split.empty_title')} text={t('split.empty_text')}>
-      <button type="button" className="btn pri" onClick={() => controller?.fitAll()}>
+      <button type="button" className="btn tint" onClick={() => controller?.fitAll()}>
         {t('map.fit')}
       </button>
     </StateView>
@@ -418,7 +420,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   )
 
   return (
-    <div ref={rootRef} className={wide ? 'sp wide' : 'sp narrow'} onKeyDown={(event) => handleKey(event) && event.stopPropagation()}>
+    <div ref={rootRef} className={wide ? 'sp wide' : floating && selecting && snap === 0 ? 'sp narrow lifted' : 'sp narrow'} onKeyDown={(event) => handleKey(event) && event.stopPropagation()}>
       <div className="sr-only" role="status">
         {open && open.ids.size > 0 ? t('split.hl_live', { n: open.ids.size, place: placeName }) : ''}
       </div>
@@ -435,7 +437,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
           <div className="sp-map" style={{ visibility: snap === 2 ? 'hidden' : undefined }}>
             {mapPane}
           </div>
-          <PhotoSheet snap={snap} onSnap={setSnap} onDragStart={() => setHeld((prev) => heldArea(prev, settled, { drag: true }))} total={box.h} selecting={selecting} header={header}>
+          <PhotoSheet snap={snap} onSnap={setSnap} onDragStart={() => setHeld((prev) => heldArea(prev, settled, { drag: true }))} total={box.h} header={header}>
             {down && (
               <div className="sp-warn" role="status">
                 <Icon name="alert" size={16} />
@@ -445,6 +447,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
             {card}
             <div className="sp-grid">{body}</div>
           </PhotoSheet>
+          {floating && selecting && <AreaActions {...bar} />}
         </>
       )}
       {moreMenu && (

@@ -6,6 +6,7 @@ import type { Anchor } from '../components/floating'
 import { Menu } from '../components/Menu'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
+import { useOfflineNote } from '../shell/offlineNote'
 import { useOnline } from '../shell/useOnline'
 import { useTheme } from '../theme/useTheme'
 import { readCamera, saveCamera } from './camera'
@@ -58,6 +59,7 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
   const { t, tn, locale } = useI18n()
   const { resolved } = useTheme()
   const online = useOnline()
+  useOfflineNote(t('map.offline'))
   const box = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const press = useRef<{ x: number; y: number } | null>(null)
@@ -134,12 +136,6 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
   const spotAt = spot ? toScreen(spot, view, size) : null
   return (
     <div className="mp-view">
-      {!online && (
-        <div className="mp-stat" role="status">
-          <Icon name="wifioff" size={16} />
-          {t('map.offline')}
-        </div>
-      )}
       <div ref={box} className="mp-wrap" role="region" tabIndex={0} aria-label={t('map.region')} aria-describedby={hint} onKeyDown={onKeyDown} onPointerDownCapture={(event) => (press.current = { x: event.clientX, y: event.clientY })} onClick={onMapClick}>
         <div ref={host} className="mp-host" />
         {status !== 'ready' && <div className="mp-skel" />}

@@ -480,6 +480,9 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .lpage .skeleton { width: 100%; max-width: 860px; margin-inline: auto; }
 .phead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 28px 24px 16px; max-width: 908px; width: 100%; margin-inline: auto; }
 .phead .small { margin-top: 4px; }
+/* Trash: the button stays on the title's line, the sentence goes under both */
+.phead.trash-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 0; }
+.trash-head .small { grid-column: 1 / -1; }
 /* 12 px wider than the title at each side, which is what the rows keep inside for the selected fill */
 .lpage .rows { width: calc(100% - 24px); max-width: 884px; margin-inline: auto; }
 .rrow { display: flex; align-items: center; gap: 14px; padding: 0 12px; position: relative; border-radius: 8px; transition: background var(--d1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -499,6 +502,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .rlabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ofacts { display: flex; gap: 8px; min-width: 0; }
 .rmeta { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.rmeta > .chip { flex: none; }
 .rclip { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* Shared with You: who, when and how big. One line, or two on a phone. */
 .rfacts { display: flex; min-width: 0; overflow: hidden; }
@@ -514,6 +518,15 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .notice.skipped ul { list-style: none; margin: 0; padding: 0; max-height: 20vh; overflow-y: auto; }
 .notice.skipped .ibtn { color: inherit; flex: none; }
 .racts { display: flex; gap: 8px; flex: none; }
+/* quiet rows (Trash): the "..." button is always there, the two actions appear beside it for a pointer or the keyboard */
+.racts.quiet { align-items: center; }
+.racts.quiet > .ibtn { width: 28px; height: 28px; }
+.racts.quiet > .btn { opacity: 0; pointer-events: none; transition: opacity var(--d1); }
+.rrow:hover .racts.quiet > .btn, .rrow:focus-within .racts.quiet > .btn { opacity: 1; pointer-events: auto; }
+@media (max-width: 699px), (pointer: coarse) {
+  .racts.quiet > .btn { display: none; }
+  .racts.quiet > .ibtn { width: 44px; height: 44px; }
+}
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .switch-row .lbl { font-weight: 500; font-size: 15px; }
 .switch { appearance: none; -webkit-appearance: none; flex: none; width: 51px; height: 31px; border-radius: 16px; background: rgba(120,120,128,.32); position: relative; cursor: pointer; transition: background var(--d1); margin: 0; }

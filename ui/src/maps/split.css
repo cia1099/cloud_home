@@ -23,14 +23,31 @@ button.sp-count { cursor: default; }
 .sp-sel { flex: none; background: var(--accent-tint); border-bottom: 1px solid var(--line); }
 .sp-sel .sp-hd { background: transparent; border-bottom: 0; min-height: 44px; padding-block: 4px; gap: 2px; }
 .sp-sel .sp-count { margin-inline-start: 4px; margin-inline-end: 0; }
-.sp-acts { display: flex; justify-content: space-between; padding: 0 12px 4px; }
 .sp-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 0 12px 6px 16px; font-size: 13px; color: var(--hdr-text-2); }
 .sp-note:empty { display: none; }
 .sp-warn { flex: none; display: flex; gap: 8px; align-items: center; padding: 9px 16px; font-size: 13px; font-weight: 500; background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid var(--line); }
 .sp-grid { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .sp-grid > .state { margin: auto; }
+/* half open there is little room: the way out of an empty area must be in view */
+.sp-sheet .sp-grid > .state { padding-block: 16px; gap: 6px; }
+.sp-sheet .sp-grid > .state .big { width: 56px; height: 56px; border-radius: 16px; margin-bottom: 0; }
+.sp-sheet .sp-grid > .state .btn { margin-top: 4px; flex: none; }
 .coarse .sp-link, .narrow .sp-link { min-height: 44px; padding: 0 10px; font-size: 15px; }
 .coarse .sp-ibtn, .narrow .sp-ibtn { width: 44px; height: 44px; }
+/* the sheet: one header row of one height, selecting or not, so nothing under it moves */
+.narrow .sp-sel .sp-hd { min-height: 60px; padding-block: 8px; }
+.narrow .sp-sel .sp-count { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.narrow .sp-sel .sel-hint { position: absolute; top: calc(100% + 6px); inset-inline: 12px; z-index: 4; border-radius: var(--r-pill); background: var(--glass-pop); box-shadow: var(--sh-2); }
+.narrow .sp-sel { position: relative; }
+/* a phone: the actions float above the tab bar (styles/app.css `.selbar .acts`), the hint and the outside-area note above them */
+.sp-float { display: contents; }
+.sp-float .abtn:disabled { opacity: .45; pointer-events: none; }
+.sp-over { position: fixed; z-index: 30; inset-inline: 12px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + var(--acts-h)); display: grid; justify-items: center; gap: 6px; }
+.sp-over > * { border-radius: var(--r-pill); background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); }
+/* with the sheet collapsed the bar would cover its header: it floats over the map, above the sheet */
+.sp.lifted .selbar .acts, .sp.lifted .sp-over { translate: 0 -112px; }
+.sp.lifted .sp-map .mp-ctl, .sp.lifted .sp-map .mp-chip:not(.loading) { translate: 0 -80px; }
+.app:has(.sp-float) .ag-scroll { padding-bottom: calc(var(--acts-h) + 16px); }
 
 /* the grid */
 .ag { flex: 1; min-height: 0; position: relative; }
@@ -76,10 +93,19 @@ button.sp-count { cursor: default; }
 .pc.docked { position: static; animation: none; box-shadow: none; border-radius: 0; background: var(--bg-alt); backdrop-filter: none; border-bottom: 1px solid var(--line); flex: none; max-height: 44%; overflow: auto; padding-bottom: 14px; }
 .pc.docked .pc-ttl h2 { font-size: 17px; font-weight: 600; }
 .pc.docked .pc-none { margin: 12px 18px 0; }
-.pc.docked.compact { max-height: none; padding-bottom: 8px; }
-.pc.docked.compact .pc-hd { padding-bottom: 0; align-items: center; }
-.pc.docked.compact .pc-acts { padding: 0; flex: none; flex-wrap: nowrap; }
-.pc.docked.compact .pc-dir { flex: none; padding-inline: 14px; }
+/* compact, always 120 px: 16 + title 22 + address 18 + 8 + actions 44 + 11 and the hairline */
+.pc.docked.compact { max-height: none; padding-bottom: 11px; }
+.pc.docked.compact .pc-hd { padding-bottom: 0; min-height: 56px; }
+.pc.docked.compact h2, .pc.docked.compact .pc-addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 22px; }
+.pc.docked.compact .pc-addr { height: 18px; line-height: 18px; margin: 0; }
+.pc.docked.compact .pc-skel { margin-block: 2px 0; }
+.pc.docked.compact .pc-fail { display: block; }
+.pc.docked.compact .pc-fail .ic { vertical-align: -2px; margin-inline-end: 6px; }
+.pc.docked.compact .pc-fail button { display: block; min-height: 44px; margin-block: -13px; }
+.pc.docked.compact .pc-x { margin-block: -2px; }
+.pc.docked.compact .pc-acts { padding-top: 8px; flex-wrap: nowrap; }
+.pc.docked.compact .pc-dir, .pc.docked.compact .pc-zin { min-height: 44px; }
+.pc.docked.compact .pc-zin { width: 44px; }
 .pc.docked.compact .pc-dir2 { display: none; }
 
 /* pins linked to the grid */
@@ -97,7 +123,10 @@ button.sp-count { cursor: default; }
 .sp-sheet .sp-hd { background: transparent; min-height: 56px; }
 .sp-sheet .sp-sel { background: var(--accent-tint); }
 .sp-handle { flex: none; touch-action: none; cursor: grab; }
-.sp-grab { height: 36px; display: flex; align-items: flex-start; justify-content: center; }
+/* the grabber's touch area lies over the top of the header; the header's buttons stay on top of it */
+.sp-grab { position: relative; z-index: 1; height: 36px; margin-bottom: -18px; display: flex; align-items: flex-start; justify-content: center; }
+.sp-handle .sp-hd button { position: relative; z-index: 2; }
+.sp-sheet.collapsed .sp-sheet-body { visibility: hidden; }
 .sp-grab span { width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin-top: 8px; }
 .sp-grab:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 8px; }
 .sp-sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }

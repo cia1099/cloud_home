@@ -65,7 +65,8 @@
   .pc-sp { width: 84px; height: 84px; }
   .pc-sh button, .pc-fail button { min-height: 44px; padding-inline: 6px; }
 }
-@media (max-width: 699px) { .pc-x { width: 44px; height: 44px; } }
+@media (max-width: 699px), (pointer: coarse) { .pc-x { width: 44px; height: 44px; } }
+@media (max-width: 699px), (pointer: coarse) { .pc-fail button { min-height: 44px; min-width: 44px; } }
 @media (prefers-reduced-transparency: reduce) { .pc { backdrop-filter: none; background: var(--surface); } .lightbox .pc.lbcard { background: #2c2c2e; } }
 @media (prefers-reduced-motion: reduce) {
   .pc.desk, .pc.sheet { animation-name: fade; }

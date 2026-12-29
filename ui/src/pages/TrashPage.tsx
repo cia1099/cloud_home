@@ -4,7 +4,9 @@ import { errorKey } from '../api/errors'
 import { getFile, trashFile } from '../api/files'
 import { deleteForever, emptyTrash, listTrash, restoreTrashItem, type TrashItem } from '../api/trash'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import type { Anchor } from '../components/floating'
 import { Icon } from '../components/Icon'
+import { Menu } from '../components/Menu'
 import { useRowSelection } from '../components/rowSelection'
 import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { VirtualRows } from '../components/VirtualRows'
@@ -39,12 +41,15 @@ function DaysChip({ expiresAt }: { expiresAt: string }) {
 
 /** The Trash: restore, delete forever and empty; entries show how many days are left before they go. */
 export function TrashPage() {
-  const { t, tn, bytes, date, shortDate } = useI18n()
-  // A phone has room for the day only, and the days left go on a line of their own.
+  const { t, tn, bytes, date } = useI18n()
+  // A phone has room for the days left and the size: the days left say what the date would.
   const phone = useBreakpoint() === 'phone'
   const toast = useToast()
   const { state, reload } = useRemote(listTrash)
   const [confirm, setConfirm] = useState<Confirm>(null)
+  /** The open menu of a row, and what it acts on. */
+  const [menu, setMenu] = useState<{ at: Anchor; items: TrashItem[] } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
 
   useStreamEvent('files', reload)
 
@@ -103,6 +108,15 @@ export function TrashPage() {
   const picked = items.filter((item) => selection.selected.has(item.id))
   const totalBytes = items.reduce((sum, item) => sum + item.size_bytes, 0)
 
+  const restoreAll = (chosen: TrashItem[]) => void (chosen.length === 1 ? restore(chosen[0]) : restoreMany(chosen))
+  const askDelete = (chosen: TrashItem[]) => setConfirm(chosen.length === 1 ? { kind: 'one', item: chosen[0] } : { kind: 'many', items: chosen })
+  /** Right-click: on a selected row the menu acts on the whole selection, on another one that row becomes the selection. */
+  const rightClick = (item: TrashItem, at: Anchor) => {
+    const inSelection = selection.selected.has(item.id)
+    if (!inSelection) selection.select(item.id, 'replace')
+    setMenu({ at, items: inSelection ? picked : [item] })
+  }
+
   /** What stands where the rows would be. */
   let instead: ReactNode
   if (state.status === 'loading') instead = <ListSkeleton />
@@ -114,8 +128,8 @@ export function TrashPage() {
       <div className={picked.length > 0 ? 'bar sel' : 'bar'}>
         {picked.length > 0 ? (
           <SelectionBar count={picked.length} group={selection.all ? t('trash.title') : undefined} quiet={selection.dragging} onClear={selection.clear}>
-            <SelectionAction icon="restore" label={t('trash.restore')} onClick={() => void (picked.length === 1 ? restore(picked[0]) : restoreMany(picked))} />
-            <SelectionAction icon="trash" label={t('trash.delete_forever')} danger onClick={() => setConfirm(picked.length === 1 ? { kind: 'one', item: picked[0] } : { kind: 'many', items: picked })} />
+            <SelectionAction icon="restore" label={t('trash.restore')} onClick={() => restoreAll(picked)} />
+            <SelectionAction icon="trash" label={t('trash.delete_forever')} danger onClick={() => askDelete(picked)} />
           </SelectionBar>
         ) : (
           <span className="bar-title" aria-hidden="true">{t('trash.title')}</span>
@@ -127,45 +141,70 @@ export function TrashPage() {
         itemKey={keyOf}
         label={t('trash.items')}
         selection={selection}
+        onMenu={rightClick}
         instead={instead}
         header={
-          <div className="phead">
-            <div>
-              <h1 className="h1">{t('trash.title')}</h1>
-              <p className="small">{t('trash.note')}</p>
-            </div>
+          <div className="phead trash-head">
+            <h1 className="h1">{t('trash.title')}</h1>
             {items.length > 0 && (
               <button type="button" className="btn plain danger-text" onClick={() => setConfirm({ kind: 'all' })}>
                 {t('trash.empty_trash')}
               </button>
             )}
+            <p className="small">{t('trash.note')}</p>
           </div>
         }
-        render={(item) => (
-          <>
-            <span className="rico">
-              <FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: null, color: item.color }} size={40} />
-            </span>
-            <span className="rtext">
-              <span className="rname"><span className="rlabel">{item.name}</span></span>
-              <span className="rmeta own">
-                <span className="small ofacts">{[item.file_type === 'file' ? bytes(item.size_bytes) : null, t('trash.deleted_on', { date: phone ? shortDate(item.deleted_at) : date(item.deleted_at) })].filter(Boolean).join(' · ')}</span>
-                <DaysChip expiresAt={item.expires_at} />
+        render={(item) => {
+          const size = item.file_type === 'file' ? bytes(item.size_bytes) : null
+          return (
+            <>
+              <span className="rico">
+                <FileGlyph item={{ id: item.file_id, name: item.name, file_type: item.file_type, mime_type: null, color: item.color }} size={40} />
               </span>
-            </span>
-            <span className="racts">
-              <button type="button" className="btn plain" aria-label={`${t('trash.restore')}: ${item.name}`} onClick={() => void restore(item)}>
-                <Icon name="restore" size={18} />
-                <span className="btn-label">{t('trash.restore')}</span>
-              </button>
-              <button type="button" className="btn plain danger-text" aria-label={`${t('trash.delete_forever')}: ${item.name}`} onClick={() => setConfirm({ kind: 'one', item })}>
-                <Icon name="trash" size={18} />
-                <span className="btn-label">{t('trash.delete_forever')}</span>
-              </button>
-            </span>
-          </>
-        )}
+              <span className="rtext">
+                <span className="rname"><span className="rlabel">{item.name}</span></span>
+                {phone ? (
+                  <span className="rmeta">
+                    <DaysChip expiresAt={item.expires_at} />
+                    {size && <span className="small rclip">{size}</span>}
+                  </span>
+                ) : (
+                  <span className="rmeta">
+                    <span className="small rclip">
+                      {[size, item.original_folder === null ? null : t('trash.from', { folder: item.original_folder }), t('trash.deleted_on', { date: date(item.deleted_at) })].filter(Boolean).join(' · ')}
+                    </span>
+                    <DaysChip expiresAt={item.expires_at} />
+                  </span>
+                )}
+              </span>
+              <span className="racts quiet">
+                <button type="button" className="btn plain" aria-label={`${t('trash.restore')}: ${item.name}`} onClick={() => void restore(item)}>
+                  <Icon name="restore" size={18} />
+                  <span className="btn-label">{t('trash.restore')}</span>
+                </button>
+                <button type="button" className="btn plain danger-text" aria-label={`${t('trash.delete_forever')}: ${item.name}`} onClick={() => askDelete([item])}>
+                  <Icon name="trash" size={18} />
+                  <span className="btn-label">{t('trash.delete_forever')}</span>
+                </button>
+                <button type="button" className="ibtn" aria-label={t('files.actions', { name: item.name })} aria-haspopup="menu" onClick={(event) => setMenu({ at: event.currentTarget, items: [item] })}>
+                  <Icon name="more" size={18} />
+                </button>
+              </span>
+            </>
+          )
+        }}
       />
+      {menu && (
+        <Menu
+          anchor={menu.at}
+          label={menu.items.length === 1 ? t('files.actions', { name: menu.items[0].name }) : tn('files.selected', menu.items.length)}
+          onClose={closeMenu}
+          items={[
+            { label: t('trash.restore'), icon: 'restore', onSelect: () => restoreAll(menu.items) },
+            { label: t('trash.delete_forever_menu'), icon: 'trash', danger: true, separated: true, onSelect: () => askDelete(menu.items) },
+          ]}
+        />
+      )}
       {confirm?.kind === 'one' && (
         <ConfirmDialog
           title={t('trash.confirm_delete.title', { name: confirm.item.name })}

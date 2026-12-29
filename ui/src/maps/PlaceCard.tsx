@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { thumbnailUrl } from '../api/files'
 import { Icon } from '../components/Icon'
 import { INTL_TAGS } from '../i18n/locale'
@@ -89,6 +89,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const { t, tn, locale } = useI18n()
   const tag = INTL_TAGS[locale]
   const title = useRef<HTMLHeadingElement>(null)
+  const id = useId()
   const { address, retry } = useAddress(lookup, subject.wgs, locale, online)
   const offline = useOfflinePlace(source)
   const city = offline ? placeParts(offline.place, offline.place_name, tag) : null
@@ -110,7 +111,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
   const cls = ['pc', docked ? 'docked' : sheet ? 'sheet' : 'desk', compact ? 'compact' : '', dark ? 'lbcard' : ''].filter(Boolean).join(' ')
 
   return (
-    <section className={cls} role="dialog" aria-label={t('card.label')}>
+    <section id={id} className={cls} role="dialog" aria-label={t('card.label')} aria-labelledby={compact ? `${id} ${id}t` : undefined}>
       {keyboard && (
         <p className="sr-only" role="status">
           {t('card.opened', { place: name })}
@@ -119,7 +120,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
       <div className="pc-hd">
         <div className="pc-ttl">
           {sheet && !docked && <div className="mp-grab" aria-hidden="true" />}
-          <h2 ref={title} tabIndex={-1}>
+          <h2 ref={title} id={`${id}t`} tabIndex={-1}>
             <span key={name} className="pc-fade">
               {name}
             </span>
@@ -132,7 +133,7 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
           {line && <p className="pc-addr">{line}</p>}
           {address.status === 'failed' && (
             <p className="pc-addr pc-fail" role="status">
-              {t('card.lookup_failed')}
+              <span className={compact ? 'sr-only' : undefined}>{t('card.lookup_failed')}</span>
               <button type="button" onClick={retry}>
                 {t('retry')}
               </button>
@@ -145,27 +146,26 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
             </p>
           )}
         </div>
-        {compact && (
-          <Directions
-            provider={provider}
-            wgs={subject.wgs}
-            name={name}
-            compact
-            extra={
-              onZoomIn && (
-                <button type="button" className="pc-zin" aria-label={t('map.zoom_in')} title={t('map.zoom_in')} onClick={onZoomIn}>
-                  <Icon name="plus" size={18} />
-                </button>
-              )
-            }
-          />
-        )}
         <button type="button" className="pc-x" aria-label={t('preview.close')} onClick={onClose}>
           <Icon name="x" size={16} />
         </button>
       </div>
 
-      {!compact && (
+      {compact ? (
+        <Directions
+          provider={provider}
+          wgs={subject.wgs}
+          name={name}
+          compact
+          extra={
+            onZoomIn && (
+              <button type="button" className="pc-zin" aria-label={t('map.zoom_in')} title={t('map.zoom_in')} onClick={onZoomIn}>
+                <Icon name="plus" size={18} />
+              </button>
+            )
+          }
+        />
+      ) : (
         <div className="pc-body">
           <div className="pc-meta">
             <div>

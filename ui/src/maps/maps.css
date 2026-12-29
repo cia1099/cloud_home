@@ -21,7 +21,6 @@
 
 /* map view */
 .mp-view { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
-.mp-stat { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 20px; font-size: 13px; font-weight: 500; background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid var(--line); }
 .mp-wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--map-land); }
 .mp-host { position: absolute; inset: 0; }
 .mp-skel { position: absolute; inset: 0; background-color: var(--map-land); background-image: linear-gradient(var(--map-grid) 1px, transparent 1px), linear-gradient(90deg, var(--map-grid) 1px, transparent 1px); background-size: 48px 48px; z-index: 1; }
@@ -49,6 +48,7 @@
 .mp-zgrp .mp-cbtn + .mp-cbtn { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
 .mp-chip { position: absolute; inset-inline-start: 14px; bottom: 36px; z-index: 3; display: inline-flex; gap: 8px; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-pop); backdrop-filter: blur(16px) saturate(1.6); box-shadow: var(--sh-1); font-size: 13px; font-weight: 500; }
 .mp-chip.loading { top: 14px; bottom: auto; }
+@media (pointer: coarse) { .mp-chip { height: 44px; } }
 button.mp-chip:hover { background: var(--surface); }
 .mp-chip .ic { color: var(--accent); }
 
@@ -81,11 +81,11 @@ button.mp-chip:hover { background: var(--surface); }
 .cell.mp-none .mp-tile { width: 56px; height: 56px; border-radius: 16px; margin-bottom: 4px; }
 
 @media (max-width: 699px) {
+  .mp-chip { height: 44px; }
   .mp-ctl { top: auto; bottom: 16px; inset-inline-end: 12px; }
   .mp-cbtn { width: 44px; height: 44px; }
   .mp-chip { bottom: 20px; inset-inline-start: 12px; }
   .mp-chip.loading { top: 8px; bottom: auto; }
-  .mp-stat { padding-inline: 16px; }
   .view-row { display: block; padding: 4px 16px 8px; }
   .view-row .view-seg { display: flex; }
   .view-row .view-seg button { flex: 1; min-height: 44px; }

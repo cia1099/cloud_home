@@ -1,5 +1,5 @@
 import type { Anchor } from '../components/floating'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { SlideHint } from '../files/SlideHint'
 import { useI18n } from '../i18n/useI18n'
 
@@ -8,7 +8,10 @@ export interface AreaBarProps {
   count: number | null
   /** The map is down: the grid shows every photo with a location and the header counts plainly. */
   all: boolean
-  phone: boolean
+  /** The sheet's layout: the header keeps its one row, so the sheet and its photos do not move while selecting. */
+  narrow: boolean
+  /** A phone: the actions float above the tab bar instead of standing in the header (`AreaActions`). */
+  floating: boolean
   selected: number
   /** A box or a slide is running: the live count stays quiet until it ends. */
   quiet: boolean
@@ -42,15 +45,15 @@ export function AreaBar(p: AreaBarProps) {
   if (!selecting) {
     return (
       <div className="sp-hd">
-        <button type="button" className="sp-count" aria-live="polite" onClick={p.onCountClick} tabIndex={p.phone ? 0 : -1}>
+        <button type="button" className="sp-count" aria-live="polite" onClick={p.onCountClick} tabIndex={p.narrow ? 0 : -1}>
           {p.count === null ? t('split.loading') : p.all ? tn('photos.count', p.count) : tn('split.in_area', p.count)}
         </button>
         {p.count !== null && p.count > 0 && !p.allSelected && (
           <button type="button" className="sp-link" onClick={p.onSelectArea}>
-            {p.phone ? t('split.select_all') : t('split.select_area')}
+            {p.narrow ? t('split.select_all') : t('split.select_area')}
           </button>
         )}
-        {p.phone && p.count !== null && p.count > 0 && (
+        {p.narrow && p.count !== null && p.count > 0 && (
           <button type="button" className="sp-link" onClick={p.onManual}>
             {t('photos.select')}
           </button>
@@ -58,55 +61,79 @@ export function AreaBar(p: AreaBarProps) {
       </div>
     )
   }
-  const none = p.selected === 0 || !p.online
   const showAll = !p.allSelected && p.count !== null && p.count > 0
+  const outside = p.outside > 0 && !p.floating && (
+    <button type="button" className="sp-link" onClick={p.onShowOutside}>
+      {tn('split.outside', p.outside)}
+    </button>
+  )
+  const selectAll = showAll && (
+    <button type="button" className="sp-link" onClick={p.onSelectArea}>
+      {p.narrow ? t('split.select_all') : t('split.select_area')}
+    </button>
+  )
   return (
     <div className="sp-sel">
-      <SlideHint selecting />
+      {!p.floating && <SlideHint selecting />}
       <div className="sp-hd" role="toolbar" aria-label={tn('photos.selected', p.selected)}>
-        {p.phone ? (
-          <button type="button" className="sp-link" onClick={p.onClear}>
-            {t('photos.deselect')}
-          </button>
-        ) : (
-          <button type="button" className="sp-ibtn" aria-label={t('photos.deselect')} title={t('photos.deselect')} onClick={p.onClear}>
-            <Icon name="x" size={18} />
-          </button>
-        )}
+        <button type="button" className="sp-ibtn" aria-label={t('photos.deselect')} title={t('photos.deselect')} onClick={p.onClear}>
+          <Icon name="x" size={18} />
+        </button>
         <span className="sp-count" role={p.quiet ? undefined : 'status'}>
           {p.allSelected ? t('sel.in_group', { count: tn('photos.selected', p.selected), group: t('split.this_area') }) : tn('photos.selected', p.selected)}
         </span>
         <span className="sp-grow" />
-        {!p.phone && <Actions {...p} none={none} />}
+        {p.narrow && selectAll}
+        {!p.floating && <Actions {...p} />}
       </div>
-      {p.phone && (
-        <div className="sp-acts" role="toolbar" aria-label={tn('photos.selected', p.selected)}>
-          <Actions {...p} none={none} />
-        </div>
-      )}
-      {(p.outside > 0 || showAll) && (
+      {(outside || (!p.narrow && selectAll)) && (
         <div className="sp-note">
-          {p.outside > 0 && (
-            <button type="button" className="sp-link" onClick={p.onShowOutside}>
-              {tn('split.outside', p.outside)}
-            </button>
-          )}
-          {showAll && (
-            <button type="button" className="sp-link" onClick={p.onSelectArea}>
-              {t('split.select_area')}
-            </button>
-          )}
+          {outside}
+          {!p.narrow && selectAll}
         </div>
       )}
     </div>
   )
 }
 
-function Actions({ none, canShare, onAlbum, onDownload, onShare, onTrash, onMore }: AreaBarProps & { none: boolean }) {
+/** A phone's selection actions: the floating bar over the tab bar that Photos, Drive and Trash use, the hint above it. */
+export function AreaActions(p: AreaBarProps) {
+  const { tn } = useI18n()
+  return (
+    <>
+      <div className="sp-over">
+        <SlideHint selecting />
+        {p.outside > 0 && (
+          <button type="button" className="sp-link" onClick={p.onShowOutside}>
+            {tn('split.outside', p.outside)}
+          </button>
+        )}
+      </div>
+      <div className="selbar sp-float">
+        <div className="acts" role="toolbar" aria-label={tn('photos.selected', p.selected)}>
+          <Actions {...p} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Actions({ floating, selected, online, canShare, onAlbum, onDownload, onShare, onTrash, onMore }: AreaBarProps) {
   const { t } = useI18n()
-  const button = (label: string, icon: Parameters<typeof Icon>[0]['name'], run: () => void, disabled: boolean, cls = 'sp-ibtn') => (
-    <button type="button" className={cls} disabled={disabled} aria-label={label} title={label} onClick={run}>
+  const none = selected === 0 || !online
+  /** In the header an icon; in the floating bar the icon above its name. */
+  const button = (label: string, icon: IconName, run: (at: HTMLElement) => void, disabled: boolean, danger = false, menu = false) => (
+    <button
+      type="button"
+      className={[floating ? 'abtn' : 'sp-ibtn', danger ? 'dng' : ''].filter(Boolean).join(' ')}
+      disabled={disabled}
+      aria-label={floating ? undefined : label}
+      title={label}
+      aria-haspopup={menu ? 'menu' : undefined}
+      onClick={(event) => run(event.currentTarget)}
+    >
       <Icon name={icon} size={18} />
+      {floating && <span className="alabel">{label}</span>}
     </button>
   )
   return (
@@ -114,19 +141,8 @@ function Actions({ none, canShare, onAlbum, onDownload, onShare, onTrash, onMore
       {button(t('al.add_to'), 'albums', onAlbum, none)}
       {button(t('download.action'), 'download', onDownload, none)}
       {button(t('share.action'), 'share', onShare, none || !canShare)}
-      {button(t('photos.trash'), 'trash', onTrash, none, 'sp-ibtn dng')}
-      <button
-        type="button"
-        className="sp-ibtn"
-        aria-label={t('photos.more')}
-        title={t('photos.more')}
-        aria-haspopup="menu"
-        onClick={(event) => {
-          onMore(event.currentTarget)
-        }}
-      >
-        <Icon name="more" size={18} />
-      </button>
+      {button(t('photos.trash'), 'trash', onTrash, none, true)}
+      {button(t('photos.more'), 'more', onMore, false, false, true)}
     </>
   )
 }

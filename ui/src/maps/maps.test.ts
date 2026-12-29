@@ -61,6 +61,17 @@ describe('clusterPins', () => {
     expect(clusterPins(photos, view, size, 80, 1).map((p) => p.key)).toEqual(['a'])
   })
 
+  it('merges neighbouring cells until no two pins, badges included, cover each other', () => {
+    // A tight row of points, one per 30 px: every 80 px cell has some, and their pins would touch.
+    const perPx = 360 / (256 * 2 ** 12)
+    const photos = Array.from({ length: 40 }, (_, i) => at(`p${i}`, 48.85 - (i % 3) * perPx * 20, 2.35 + (i - 20) * perPx * 30))
+    const pins = clusterPins(photos, view, size, 80, 60)
+    const boxes = pins.map((p) => ({ left: p.x - pinSize(p.photos.length) / 2, right: p.x + pinSize(p.photos.length) / 2 + 9, top: p.y - pinSize(p.photos.length) / 2 - 9, bottom: p.y + pinSize(p.photos.length) / 2 }))
+    expect(pins.length).toBeGreaterThan(1)
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom).toBe(true)
+    for (const pin of pins) expect(pin.key).toBe(pin.photos[0].id)
+  })
+
   it('sizes pins 44, 48, 56, 64 by count', () => {
     expect([1, 2, 9, 10, 99, 100].map(pinSize)).toEqual([44, 48, 48, 56, 56, 64])
   })
