@@ -183,7 +183,7 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
         )}
       </div>
       {!app.enabled && (
-        <p className="hint">{tn('ad.chat_off_x', app.members_connected, { app: name })}</p>
+        <p className="hint group-note">{tn('ad.chat_off_x', app.members_connected, { app: name })}</p>
       )}
       {app.enabled && app.unreachable_members.length > 0 && (
         <p className="au-note" role="status">
@@ -229,8 +229,8 @@ function AppBlock({ app, total, password, checking, onCheck, onChanged }: { app:
               </button>
             </li>
           </ul>
-          <p className="hint">{t('ad.chat_admins_x')}</p>
-          {app.admins.some((admin) => admin.unreachable) && <p className="hint">{t('ad.chat_unreach_x')}</p>}
+          <p className="hint group-note">{t('ad.chat_admins_x')}</p>
+          {app.admins.some((admin) => admin.unreachable) && <p className="hint group-note">{t('ad.chat_unreach_x')}</p>}
         </>
       )}
       {pairing && <PairDialog password={password} app={app.app} knownIds={app.admins.map((admin) => admin.id)} onPaired={paired} onClose={() => setPairing(false)} />}
@@ -305,7 +305,7 @@ function ChatLinks({ accounts, apps, onRemove }: { accounts: readonly AdminAccou
             }),
         )}
       </ul>
-      <p className="hint">{t('ad.chat_links_x')}</p>
+      <p className="hint group-note">{t('ad.chat_links_x')}</p>
     </>
   )
 }

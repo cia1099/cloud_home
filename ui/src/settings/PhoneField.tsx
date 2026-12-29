@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState, type Ref } from 'react'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { byRegion, filterCountries, listCountries, regionName, SUGGESTED, type Country, type NamedCountry } from './countries'
@@ -12,10 +12,12 @@ interface Props {
   invalid: boolean
   /** Id of the element that describes the field (the error line). */
   describedBy?: string
+  /** The number input, for a caller that puts the focus on it. */
+  inputRef?: Ref<HTMLInputElement>
 }
 
 /** `[CC +n]` button plus the national number; the country list opens inline, so it also works inside a dialog. */
-export function PhoneField({ country, onCountry, value, onChange, onBlur, invalid, describedBy }: Props) {
+export function PhoneField({ country, onCountry, value, onChange, onBlur, invalid, describedBy, inputRef }: Props) {
   const { t, locale } = useI18n()
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
@@ -50,8 +52,18 @@ export function PhoneField({ country, onCountry, value, onChange, onBlur, invali
     </button>
   )
 
+  // Escape closes the country list only, not the dialog around it.
   return (
-    <div className="field">
+    <div
+      className="field"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          close()
+        }
+      }}
+    >
       <label htmlFor={`${id}-tel`}>{t('auth.phone')}</label>
       <div className="phone-row">
         <button
@@ -67,6 +79,7 @@ export function PhoneField({ country, onCountry, value, onChange, onBlur, invali
           <Icon name="chevD" size={14} />
         </button>
         <input
+          ref={inputRef}
           id={`${id}-tel`}
           className="input"
           type="tel"
@@ -80,15 +93,7 @@ export function PhoneField({ country, onCountry, value, onChange, onBlur, invali
         />
       </div>
       {open && (
-        <div
-          className="cc-panel"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.stopPropagation()
-              close()
-            }
-          }}
-        >
+        <div className="cc-panel">
           <input
             className="input"
             type="search"

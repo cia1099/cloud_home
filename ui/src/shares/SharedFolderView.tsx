@@ -268,7 +268,7 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
   )
 
   const size = (n: number) => bytes(n).replace(/ /g, '\u00a0')
-  const count = listing && (listing.file_count === 0 ? t('sf.count.none') : `${tn('sf.count', listing.file_count, { n: listing.file_count.toLocaleString(INTL_TAGS[locale]) })} · ${size(listing.total_bytes)}`)
+  const count = listing && (listing.file_count === 0 ? t('sf.count.none') : `${tn('sf.count', listing.file_count)} · ${size(listing.total_bytes)}`)
   const label = t(nested ? 'sf.download_this' : 'sf.download_all')
   const isPreparing = preparing === key
   const current = listing?.path.at(-1)

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UpdateStatus } from '../api/update'
 import { Providers } from '../update/testHarness'
@@ -44,7 +45,9 @@ const show = (current: UpdateStatus, locale: 'en' | 'zh-Hans' | 'zh-Hant' = 'en'
   const harness = makeHarness({ admin, update: { status: current } })
   render(
     <Providers harness={harness} locale={locale}>
-      <SystemUpdatePage />
+      <MemoryRouter>
+        <SystemUpdatePage />
+      </MemoryRouter>
     </Providers>,
   )
   return harness

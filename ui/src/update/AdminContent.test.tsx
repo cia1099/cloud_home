@@ -172,7 +172,7 @@ describe('delete and restore', () => {
     const dialog = screen.getByRole('dialog', { hidden: true })
     expect(within(dialog).getByRole('heading', { name: 'Delete Ming?', hidden: true })).toBeTruthy()
     expect(within(dialog).getByText('Ming can no longer sign in.')).toBeTruthy()
-    expect(within(dialog).getByText('9000 files (318 GB) move to Trash and are removed for good after 7 days.')).toBeTruthy()
+    expect(within(dialog).getByText('9,000 files (318 GB) move to Trash and are removed for good after 7 days.')).toBeTruthy()
     expect(within(dialog).getByText(/You can restore Ming until/)).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel', hidden: true }))
     expect(posts(fetchMock)).toEqual([])
@@ -219,7 +219,7 @@ describe('erasing files for good', () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Ming' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Empty Trash…' }))
-    expect(screen.getByText(/This removes 18 GB \(1234 files\) from the drive/, { exact: false })).toBeTruthy()
+    expect(screen.getByText(/This removes 18 GB \(1,234 files\) from the drive/, { exact: false })).toBeTruthy()
     const go = screen.getByRole('button', { name: 'Erase Permanently', hidden: true }) as HTMLButtonElement
     expect(go.disabled).toBe(true)
     const field = screen.getByLabelText('Type Ming to confirm', { selector: 'input' })

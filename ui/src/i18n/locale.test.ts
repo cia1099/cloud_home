@@ -44,6 +44,13 @@ describe('translate', () => {
   })
 })
 
+describe('counts in messages', () => {
+  it('are written as the chosen language writes numbers, and text is left alone', () => {
+    for (const locale of LOCALES) expect(translate(locale, 'storage.files.other', { n: 48213 })).toContain('48,213')
+    expect(translate('en', 'files.search.location', { path: '48213' })).toBe('In 48213')
+  })
+})
+
 describe('pluralKey', () => {
   it('uses the singular form in English and one form in Chinese', () => {
     expect(pluralKey('en', 'files.selected', 1)).toBe('files.selected.one')

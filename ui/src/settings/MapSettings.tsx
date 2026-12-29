@@ -29,9 +29,9 @@ export function MapSettings() {
   }
   const name = t(PROVIDER_LABEL[maps.provider.id])
   return (
-    <div className="sp-wrap mp-set">
-      <div className="cell-list mp-set">
-        <div className="cell">
+    <div className="mp-set">
+      <div className="cell-list">
+        <div className="cell one-row">
           <div id={switchId} className="lbl grow-text">
             {t('mapset.toggle')}
           </div>
@@ -50,8 +50,8 @@ export function MapSettings() {
           )}
         </div>
       </div>
-      {failed && <p className="hint err">{t('st.fail')}</p>}
-      <p id={noteId} className="cap">
+      {failed && <p className="hint err group-note">{t('st.fail')}</p>}
+      <p id={noteId} className="cap group-note">
         {t('map.privacy', { provider: name })} {t('mapset.group_note')}
       </p>
     </div>

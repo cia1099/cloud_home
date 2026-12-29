@@ -49,7 +49,7 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
 
   const mayInstall = access.state === 'locked' || access.state === 'unlocked'
   return (
-    <>
+    <div>
       <h3 className="group-label">{t('md.install.title')}</h3>
       <form className="cell-list" onSubmit={(event) => void submit(event)}>
         <div className="cell">
@@ -60,6 +60,8 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
                 <Icon name="spinner" size={14} className="spin" /> {t(PHASE_LABEL[install.phase])}
               </p>
             )}
+            {install.publisher && <p className="cap">{t('md.install.publisher', { p: install.publisher })}</p>}
+            {install.license && <p className="cap">{t('md.license', { l: install.license })}</p>}
             {install.phase === 'failed' && (
               <p className="cap" role="alert">
                 {t('md.install.failed')}
@@ -74,8 +76,6 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
           </div>
           {install.version && <span className="chip num">{t('md.version', { v: install.version })}</span>}
           {install.size_bytes !== null && <span className="chip num">{t('md.install.size', { s: bytes(install.size_bytes) })}</span>}
-          {install.publisher && <span className="chip">{t('md.install.publisher', { p: install.publisher })}</span>}
-          {install.license && <span className="chip">{t('md.license', { l: install.license })}</span>}
         </div>
         {offer && !mayInstall && (
           <div className="cell">
@@ -99,6 +99,6 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
           </div>
         )}
       </form>
-    </>
+    </div>
   )
 }

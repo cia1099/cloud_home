@@ -1,5 +1,7 @@
+import { Link } from 'react-router'
 import { getUsage, type Usage } from '../api/usage'
 import { Icon } from '../components/Icon'
+import { SettingsBack } from '../components/SettingsBack'
 import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import type { MessageKey } from '../i18n/messages/en'
@@ -27,8 +29,10 @@ function Meter({ usage }: { usage: Usage }) {
   return (
     <>
       <section className="scard" aria-labelledby="storage-used">
-        <p id="storage-used" className="big-num num">{bytes(driveUsed)}</p>
-        <p className="small">{t('storage.used', { used: bytes(total - usage.volume_available_bytes), total: bytes(total) })}</p>
+        <p id="storage-used" className="used-line">
+          <b className="big-num num">{t('storage.used', { used: bytes(driveUsed) })}</b>
+          <span className="num">{t('ad.of', { total: bytes(total) })}</span>
+        </p>
         <div
           className="sbar"
           role="img"
@@ -47,13 +51,13 @@ function Meter({ usage }: { usage: Usage }) {
             </li>
           ))}
         </ul>
-        <p className="small">{t('storage.free', { free: bytes(usage.volume_available_bytes) })} · {tn('storage.files', usage.file_count)}</p>
+        <p className="small">{tn('storage.files', usage.file_count)}</p>
       </section>
       {isLow(usage) && (
         <div className="notice" role="status">
           <Icon name="alert" size={18} />
           <span>
-            <strong>{t('storage.low')}</strong> {t('storage.low.text')}
+            <strong>{t('storage.low')}</strong> {t('storage.low.text')} <Link to="/trash">{t('storage.low.open')}</Link>
           </span>
         </div>
       )}
@@ -90,6 +94,7 @@ export function StoragePage() {
 
   return (
     <div className="page">
+      <SettingsBack />
       <h1 className="h1">{t('storage.title')}</h1>
       {body}
     </div>

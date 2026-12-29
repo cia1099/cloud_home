@@ -15,8 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - **Web app (R-123):** downloading a shared folder offers ZIP or tar.gz, on public links and in Shared with You, and public folder links have the thumbnail strip in the image preview.
 - tar.gz downloads (shared folders and `POST /files/download`) use the fastest gzip level: photos and videos hardly shrink, so the box's CPU is not spent on them.
+- **Web app: Settings and Storage (R-125).** Storage says each figure once, calls what is not yours *Everything else on the drive*, and links to Trash when space is low. Counts are written with thousands separators. Phones get a way back to Settings from Storage, System Update and Administration.
 
 ### Fixed
+- **Web app: Settings was wider than a phone's screen**, which hid its buttons (R-125). Its cards now share one width, and Escape in the country list no longer closes the dialog around it.
 - **Trash: data loss (B-016).** An item deleted on its own before its folder now stays separate from that folder. *Delete Forever*, *Empty Trash* and expiry of the folder no longer erase it (it keeps its own date and, once the folder is gone, restores to the top level), and restoring the folder, or a removed account, no longer brings it back. Before, such a restored file kept its Trash row and was erased 7 days later. The update drops the rows that point at live files before the first cleanup runs, and moves any live item left inside a deleted folder to the top level. Nothing that is not in the Trash is erased.
 - Restoring an item into a folder that has a new item of the same name works (it gets the suffix) instead of failing with an internal error.
 - A Cloud Home that starts without its drive serves the web app instead of raw JSON for pages (R-125). Requests under `/api/` still answer `503 DRIVE_UNAVAILABLE` until the drive appears.

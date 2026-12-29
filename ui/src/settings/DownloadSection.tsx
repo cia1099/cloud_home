@@ -24,7 +24,7 @@ export function DownloadSection() {
               {t('st.dl.hint')}
             </span>
           </span>
-          <select aria-labelledby={labelId} aria-describedby={hintId} className="input upd-select" value={limit} onChange={(e) => {
+          <select aria-labelledby={labelId} aria-describedby={hintId} className="input upd-select short" value={limit} onChange={(e) => {
               setLimit(Number(e.target.value))
               toast({ text: t('st.saved') })
             }}>

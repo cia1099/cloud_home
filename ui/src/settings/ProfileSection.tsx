@@ -42,25 +42,27 @@ export function ProfileSection({ user }: { user: User }) {
   return (
     <form className="cell-list name-form" onSubmit={(event) => void submit(event)} noValidate>
       <div className="cell">
-        <div className="field grow">
+        <div className="field">
           <label htmlFor={`${id}-name`}>{t('auth.display_name')}</label>
-          <input
-            id={`${id}-name`}
-            className="input"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              setError(null)
-            }}
-            aria-invalid={error !== null || undefined}
-            aria-describedby={`${id}-error`}
-          />
+          <div className="name-row">
+            <input
+              id={`${id}-name`}
+              className="input"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setError(null)
+              }}
+              aria-invalid={error !== null || undefined}
+              aria-describedby={`${id}-error`}
+            />
+            <button type="submit" className="btn primary" disabled={busy || !changed}>
+              {t('account.name.save')}
+            </button>
+          </div>
           <ErrorLine id={`${id}-error`} message={error} />
         </div>
-        <button type="submit" className="btn primary" disabled={busy || !changed}>
-          {t('account.name.save')}
-        </button>
       </div>
     </form>
   )

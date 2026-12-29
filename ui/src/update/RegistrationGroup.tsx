@@ -113,7 +113,7 @@ export function RegistrationGroup({ password, online }: { password: string; onli
           {t('ad.rg_err')}
         </p>
       )}
-      <p className="au-fine au-rg-foot">{t('ad.rg_foot')}</p>
+      <p className="au-fine group-note">{t('ad.rg_foot')}</p>
       {confirming && (
         <ConfirmDialog
           title={t('ad.rg_confirm_title')}

@@ -43,7 +43,16 @@ export function rememberLocale(locale: Locale): void {
 export function translate(locale: Locale, key: MessageKey, params?: Record<string, string | number>): string {
   const text = catalogs[locale][key]
   if (!params) return text
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole))
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+    if (!(name in params)) return whole
+    const value = params[name]
+    return typeof value === 'number' ? formatNumber(locale, value) : value
+  })
+}
+
+/** A count as the chosen language writes it ("48,213"). */
+export function formatNumber(locale: Locale, value: number): string {
+  return new Intl.NumberFormat(INTL_TAGS[locale]).format(value)
 }
 
 /** Medium date plus short time in the locale's own conventions (for example "Nov 27, 2026, 3:04 PM"). */

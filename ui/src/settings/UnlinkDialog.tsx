@@ -8,6 +8,7 @@ import { POLL_MS } from '../auth/approval'
 import { firebaseFailure, googleIdToken, PopupClosed } from '../auth/googleSignIn'
 import { PasswordField } from '../auth/PasswordField'
 import { formatRemaining } from '../chat/model'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import type { MessageKey } from '../i18n/messages/en'
@@ -33,14 +34,13 @@ const providerName = (provider: string) => provider.charAt(0).toUpperCase() + pr
 export function UnlinkDialog({ user, provider, onDone, onClose }: { user: User; provider: string; onDone: (user: User) => void; onClose: () => void }) {
   const { t } = useI18n()
   const [step, setStep] = useState<Step>({ kind: 'confirm' })
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const name = providerName(provider)
 
-  const run = () => {
-    setBusy(true)
+  /** Always resolves to `false`: what happens next is decided here, not by the question that started it. */
+  const run = (): Promise<false> => {
     setError(null)
-    unlinkIdentity(provider)
+    return unlinkIdentity(provider)
       .then(
         (result) => {
           if (result.status === 'done') onDone(result.user)
@@ -51,7 +51,7 @@ export function UnlinkDialog({ user, provider, onDone, onClose }: { user: User; 
           else setError(t(errorKey(cause)))
         },
       )
-      .finally(() => setBusy(false))
+      .then(() => false as const)
   }
 
   if (step.kind === 'wait') return <WaitStep request={step.request} onDone={onDone} onEnded={(status) => setStep({ kind: 'ended', status })} onClose={onClose} />
@@ -69,28 +69,17 @@ export function UnlinkDialog({ user, provider, onDone, onClose }: { user: User; 
     )
   }
 
-  if (step.kind === 'reauth') return <ReauthStep user={user} onProven={run} onClose={onClose} />
+  if (step.kind === 'reauth') return <ReauthStep user={user} onProven={() => void run()} onClose={onClose} />
 
   return (
-    <Dialog title={t('methods.unlink.title', { provider: name })} alert onClose={onClose}>
-      <p className="hint">{t('methods.unlink.text', { provider: name })}</p>
-      <div role="alert">
-        {error && (
-          <p className="hint err">
-            <Icon name="alert" size={14} />
-            {error}
-          </p>
-        )}
-      </div>
-      <div className="row-end">
-        <button type="button" className="btn plain" onClick={onClose}>
-          {t('files.cancel')}
-        </button>
-        <button type="button" className="btn danger" disabled={busy} onClick={run}>
-          {t('methods.unlink.confirm')}
-        </button>
-      </div>
-    </Dialog>
+    <ConfirmDialog
+      title={t('methods.unlink.title', { provider: name })}
+      text={t('methods.unlink.text', { provider: name })}
+      confirmLabel={t('methods.unlink.confirm')}
+      error={error}
+      onConfirm={run}
+      onClose={onClose}
+    />
   )
 }
 

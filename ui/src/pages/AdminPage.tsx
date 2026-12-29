@@ -1,4 +1,5 @@
 import { Icon } from '../components/Icon'
+import { SettingsBack } from '../components/SettingsBack'
 import { useI18n } from '../i18n/useI18n'
 import { AdminContent } from '../update/AdminContent'
 import { PasswordForm } from '../update/PasswordGate'
@@ -15,6 +16,7 @@ export function AdminPage() {
 
   return (
     <div className="page wide">
+      <SettingsBack />
       <div className="au-top">
         <h1 className="h1">{t('admin.title')}</h1>
         {access.state === 'unlocked' && (

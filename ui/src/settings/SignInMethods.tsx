@@ -117,11 +117,7 @@ export function SignInMethods({ user }: { user: User }) {
             </div>
           )
         })}
-      </div>
-      {lastOne && <p className="hint pad-s">{t('account.keep_one')}</p>}
-      {thirdParty.length > 0 && (
-        <div className="cell-list">
-          {thirdParty.map(({ provider }) => (
+        {thirdParty.map(({ provider }) => (
             <div className="cell method" key={provider}>
               <Icon name="link" size={20} />
               <div className="method-text">
@@ -146,8 +142,8 @@ export function SignInMethods({ user }: { user: User }) {
               </div>
             </div>
           ))}
-        </div>
-      )}
+      </div>
+      {lastOne && <p className="hint group-note">{t('account.keep_one')}</p>}
 
       {open?.kind === 'identifier' && (
         <IdentifierDialog
