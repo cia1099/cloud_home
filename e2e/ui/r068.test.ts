@@ -219,8 +219,9 @@ describe('R-068: Pair an Administrator', () => {
     expect(await dialog.getByRole('link', { name: t('en', 'ad.pd_send') }).getAttribute('href')).toBe(PAIR_SEND)
     expect(await dialog.getByRole('img').count()).toBe(0)
     const box = (await dialog.boundingBox())!
-    const body = dialog.locator('.au-pair-body')
-    expect(parseFloat(await body.evaluate((el) => getComputedStyle(el).paddingLeft))).toBeGreaterThanOrEqual(16)
+    // nothing inside touches the edge of the sheet
+    const sheet = (await dialog.boundingBox())!
+    expect((await dialog.locator('.au-pair-body').boundingBox())!.x - sheet.x).toBeGreaterThanOrEqual(16)
     for (const h3 of await dialog.locator('.au-pair-step h3').all()) {
       expect((await h3.boundingBox())!.x - box.x).toBeGreaterThanOrEqual(16)
     }

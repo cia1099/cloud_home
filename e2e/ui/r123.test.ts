@@ -13,7 +13,7 @@ import { clip } from './media'
 import { makePdf } from './pdf'
 import { api, folder, register, upload, type Account } from './photos_data'
 import { gradientPng } from './png'
-import { readZip } from './zip'
+import { readTarGz, readZip } from './zip'
 
 let server: Server
 let url: string
@@ -155,9 +155,26 @@ async function saved(page: Page, click: () => Promise<unknown>): Promise<{ name:
   return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) }
 }
 
-/** Every entry of the saved ZIP has exactly the bytes that were uploaded. */
-function expectZip(bytes: Buffer, top: string, entries: string[]) {
-  const zip = readZip(bytes)
+type Format = 'zip' | 'tar.gz'
+const FORMATS: readonly Format[] = ['zip', 'tar.gz']
+
+/** A folder leaves as an archive: the dialog asks which kind first. */
+async function choose(page: Page, format: Format, press: (target: Locator) => Promise<unknown> = (target) => target.click(), locale: Locale = 'en') {
+  const dialog = page.getByRole('dialog', { name: t(locale, 'download.title') })
+  await dialog.waitFor()
+  await press(dialog.getByRole('radio').nth(FORMATS.indexOf(format)))
+  await press(dialog.getByRole('button', { name: t(locale, 'download.action'), exact: true }))
+}
+
+/** On a phone a tile shows its "…" button once it is selected. */
+async function openActions(page: Page, name: string, phone: boolean, locale: Locale = 'en') {
+  if (phone) await page.getByRole('button', { name: t(locale, 'files.select_item', { name }), exact: true }).click()
+  await page.getByRole('button', { name: t(locale, 'files.actions', { name }), exact: true }).click()
+}
+
+/** Every entry of the saved archive has exactly the bytes that were uploaded. */
+function expectArchive(format: Format, bytes: Buffer, top: string, entries: string[]) {
+  const zip = format === 'zip' ? readZip(bytes) : readTarGz(bytes)
   expect([...zip.keys()].sort()).toEqual(entries.map((e) => `${top}/${e}`).sort())
   for (const entry of entries) expect(zip.get(`${top}/${entry}`)!.equals(files[entry.split('/').at(-1)!] ?? Buffer.from(entry))).toBe(true)
 }
@@ -241,19 +258,31 @@ describe.each(ENGINES)('R-123: browsing a shared folder (%s)', (engine) => {
     expect(single.name).toBe('行李清单.txt')
     expect(single.bytes.equals(files['行李清单.txt'])).toBe(true)
 
-    // Download All: the folder without its trashed file
-    const all = await saved(page, () => press(mainButton(page)))
-    expect(all.name).toBe('Weekend 旅行.zip')
-    expectZip(all.bytes, 'Weekend 旅行', ZIP_ALL)
-    await page.getByText(t('en', 'download.zip.started')).waitFor()
+    // Download All, both formats: the folder without its trashed file
+    for (const format of FORMATS) {
+      await press(mainButton(page))
+      const all = await saved(page, () => choose(page, format, press))
+      expect(all.name).toBe(`Weekend 旅行.${format}`)
+      expectArchive(format, all.bytes, 'Weekend 旅行', ZIP_ALL)
+      await page.getByText(t('en', 'download.started', { format: t('en', format === 'zip' ? 'download.zip' : 'download.targz') })).waitFor()
+    }
+
+    // a subfolder from its row, without entering it
+    await press(page.getByRole('button', { name: t('en', 'sf.download_folder_label', { name: 'Day 1' }) }))
+    const fromRow = await saved(page, () => choose(page, 'tar.gz', press))
+    expect(fromRow.name).toBe('Day 1.tar.gz')
+    expectArchive('tar.gz', fromRow.bytes, 'Day 1', ['breakfast.txt', '地图.txt'])
 
     // Download This Folder
     await press(row(page, 'Day 1'))
     await row(page, '地图.txt').waitFor()
     expect((await mainButton(page).innerText()).trim()).toBe(t('en', 'sf.download_this'))
-    const sub = await saved(page, () => press(mainButton(page)))
-    expect(sub.name).toBe('Day 1.zip')
-    expectZip(sub.bytes, 'Day 1', ['breakfast.txt', '地图.txt'])
+    for (const format of FORMATS) {
+      await press(mainButton(page))
+      const sub = await saved(page, () => choose(page, format, press))
+      expect(sub.name).toBe(`Day 1.${format}`)
+      expectArchive(format, sub.bytes, 'Day 1', ['breakfast.txt', '地图.txt'])
+    }
   })
 })
 
@@ -273,8 +302,9 @@ describe('R-123: what changes while the folder is open', () => {
     await page.getByText(t('en', 'sf.item_gone')).waitFor()
     await row(page, 'harbor.png').waitFor({ state: 'detached' })
     expect(await page.locator('dialog.pv').count()).toBe(0)
-    const all = await saved(page, () => mainButton(page).click())
-    expectZip(all.bytes, 'Weekend 旅行', [...ZIP_ALL.filter((e) => e !== 'harbor.png'), 'late.txt'])
+    await mainButton(page).click()
+    const all = await saved(page, () => choose(page, 'zip'))
+    expectArchive('zip', all.bytes, 'Weekend 旅行', [...ZIP_ALL.filter((e) => e !== 'harbor.png'), 'late.txt'])
   })
 
   test.each(WHO)('%s: a subfolder moved out while it is open offers the way back; a folder moved in can be opened', async (who) => {
@@ -301,7 +331,7 @@ describe('R-123: what changes while the folder is open', () => {
 
   test.each(WHO)('%s: the share is stopped: entering a folder, downloading and opening a preview all end on the ended page', async (who) => {
     const trip = await makeTrip()
-    const actions: ((page: Page) => Promise<unknown>)[] = [(page) => row(page, 'Day 1').click(), (page) => mainButton(page).click(), (page) => row(page, 'harbor.png').click()]
+    const actions: ((page: Page) => Promise<unknown>)[] = [(page) => row(page, 'Day 1').click(), (page) => mainButton(page).click().then(() => choose(page, 'zip')), (page) => row(page, 'harbor.png').click()]
     for (const act of actions) {
       const { info, path } = await invite(who, trip.root)
       const page = await newPage(who)
@@ -364,9 +394,9 @@ describe('R-123: the owner and the lists', () => {
   test.each([false, true])('Share dialog: a folder has the note, a file has none, neither has an Allow downloads switch (phone %p)', async (phone) => {
     const trip = await makeTrip()
     const page = await newPage('owner', { phone })
-    await page.goto(`${url}/files/${trip.family}`)
     for (const [name, note] of [['Weekend 旅行', 1], ['diary.txt', 0]] as const) {
-      await page.getByRole('button', { name: t('en', 'files.actions', { name }) }).click()
+      await page.goto(`${url}/files/${trip.family}`) // on a phone the first item would stay selected
+      await openActions(page, name, phone)
       await page.getByRole('menuitem', { name: t('en', 'share.action') }).click()
       const dialog = page.getByRole('dialog', { name: t('en', 'share.dialog.title', { name }) })
       await dialog.getByRole('radiogroup').waitFor()
@@ -454,6 +484,7 @@ describe('R-123: two archives at a time for public links', () => {
       expect(refused.headers.get('retry-after')).toBeTruthy()
 
       await mainButton(page).click()
+      await choose(page, 'tar.gz')
       const notice = page.getByRole('alert')
       await notice.filter({ hasText: t('en', 'error.ARCHIVE_BUSY') }).waitFor()
       expect(await mainButton(page).isDisabled()).toBe(false)
@@ -471,7 +502,8 @@ describe('R-123: two archives at a time for public links', () => {
       for (const socket of held) socket.destroy()
     }
     await until(async () => (await head(zip)) === 200)
-    const all = await saved(page, () => mainButton(page).click())
+    await mainButton(page).click()
+    const all = await saved(page, () => choose(page, 'zip'))
     expect(readZip(all.bytes).get('Big/noise.bin')!.equals(bytes)).toBe(true)
     expect(await page.getByRole('alert').count()).toBe(0)
     await ok('DELETE', `/shares/${link.id}`, maya)
@@ -514,7 +546,8 @@ describe('R-123: 1,200 items and narrow phones', () => {
     expect(await page.locator('[aria-setsize="1200"]').count()).toBeGreaterThan(0)
     await page.keyboard.press('Home')
     await row(page, 'box 01').waitFor()
-    const all = await saved(page, () => mainButton(page).click())
+    await mainButton(page).click()
+    const all = await saved(page, () => choose(page, 'zip'))
     expect(readZip(all.bytes).size).toBe(1160)
   })
 
@@ -545,7 +578,7 @@ describe('R-123: 1,200 items and narrow phones', () => {
       }
       const owner = await newPage('owner', { locale, width, phone: true })
       await owner.goto(`${url}/files`)
-      await owner.getByRole('button', { name: t(locale, 'files.actions', { name: LONG }) }).click()
+      await openActions(owner, LONG, true, locale)
       await owner.getByRole('menuitem', { name: t(locale, 'share.action') }).click()
       await owner.getByRole('dialog').getByText(t(locale, 'share.folder_note')).waitFor()
       expect(await sideways(owner)).toEqual(fits)
@@ -580,11 +613,12 @@ describe('R-123: Shared with You, a folder and a file selected together', () => 
     const got: Download[] = []
     page.on('download', (d) => got.push(d))
     await page.locator('.bar.sel').getByRole('button', { name: t('en', 'shared.download') }).click()
+    await choose(page, 'zip')
     await until(async () => got.length === 2)
     const byName = new Map(await Promise.all(got.map(async (d) => [d.suggestedFilename(), readFileSync(await d.path())] as const)))
     expect([...byName.keys()].sort()).toEqual(['Pick file.txt', 'Pick folder.zip'])
     expect(byName.get('Pick file.txt')!.equals(files['地图.txt'])).toBe(true)
-    expectZip(byName.get('Pick folder.zip')!, 'Pick folder', ['breakfast.txt'])
+    expectArchive('zip', byName.get('Pick folder.zip')!, 'Pick folder', ['breakfast.txt'])
   })
 
   test('into a chosen folder (Chrome): both are written with the right bytes', async () => {
@@ -596,6 +630,7 @@ describe('R-123: Shared with You, a folder and a file selected together', () => 
     })
     await select(page, 'Disk')
     await page.locator('.bar.sel').getByRole('button', { name: t('en', 'shared.download') }).click()
+    await choose(page, 'zip')
     await page.getByRole('button', { name: t('en', 'download.pick.go') }).click()
     await page.getByText(/Saved 2 files/).waitFor()
     const written = await page.evaluate(async () => {
@@ -605,7 +640,39 @@ describe('R-123: Shared with You, a folder and a file selected together', () => 
       return out
     })
     expect(Buffer.from(written['Disk file.txt']).equals(files['地图.txt'])).toBe(true)
-    expectZip(Buffer.from(written['Disk folder.zip']), 'Disk folder', ['breakfast.txt'])
+    expectArchive('zip', Buffer.from(written['Disk folder.zip']), 'Disk folder', ['breakfast.txt'])
+  })
+})
+
+describe('R-123: Shared with You, several folders selected together', () => {
+  test.each([false, true])('the format is asked once and every folder arrives in it (phone %p)', async (phone) => {
+    const who = await register(url, `trio${phone ? 'phone' : 'desk'}`, USER_PASSWORD)
+    const id = await userId(who)
+    const names = ['a', 'b', 'c'].map((letter) => `Trio ${phone} ${letter}`)
+    for (const name of names) {
+      const dir = await folder(url, maya, name)
+      await put('breakfast.txt', files['breakfast.txt'], dir)
+      await share(dir, { to: [id] })
+    }
+    const context = await browsers.chromium.newContext({ locale: 'en-US', viewport: { width: phone ? 390 : 1280, height: 800 }, hasTouch: phone, acceptDownloads: true })
+    context.setDefaultTimeout(12_000)
+    contexts.push(context)
+    expect((await context.request.post(`${url}/api/v1/auth/login`, { data: { identifier: who.email, password: USER_PASSWORD } })).status()).toBe(200)
+    const page = await context.newPage()
+    await page.addInitScript(() => delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker)
+    await page.goto(`${url}/shared?tab=with`)
+    await page.locator('[role="option"]').nth(2).waitFor()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.getByText(/^3 selected/).waitFor()
+    const got: Download[] = []
+    page.on('download', (d) => got.push(d))
+    await page.locator('.bar.sel').getByRole('button', { name: t('en', 'shared.download') }).click()
+    await choose(page, 'tar.gz')
+    await until(async () => got.length === 3)
+    await Bun.sleep(1000) // nothing asks a second time
+    expect(await page.locator('input[name="download-format"]').count()).toBe(0)
+    expect(got.map((d) => d.suggestedFilename()).sort()).toEqual(names.map((n) => `${n}.tar.gz`))
+    for (const download of got) expectArchive('tar.gz', readFileSync(await download.path()), download.suggestedFilename().replace('.tar.gz', ''), ['breakfast.txt'])
   })
 })
 
