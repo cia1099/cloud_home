@@ -14,7 +14,8 @@ const t = (key: MessageKey, params?: Record<string, string | number>) => transla
 let server: Server
 let alice: Account
 let deepest = ''
-const DEEP = ['Family documents and insurance papers', 'Contracts and warranties for the house', 'Kitchen appliances bought since the move']
+let publicFolder = ''
+const DEEP = ['Family documents and insurance papers', 'Contracts and warranties for the house', 'Kitchen appliances bought since the move', 'Dishwasher manuals and service receipts']
 const browsers = new Map<Engine, Browser>()
 
 beforeAll(async () => {
@@ -29,6 +30,8 @@ beforeAll(async () => {
   const notes = await upload(server.url, alice, 'a note with quite a long name to share.txt', Buffer.from('x'), 'text/plain')
   const share = await api(server.url, '/shares', { method: 'POST', token: alice.token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file_id: notes }) })
   expect(share.ok).toBe(true)
+  const link = await api(server.url, '/shares', { method: 'POST', token: alice.token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file_id: deepest, type: 'public' }) })
+  publicFolder = ((await link.json()) as { data: { token: string } }).data.token
 }, 120_000)
 
 afterAll(async () => {
@@ -54,7 +57,93 @@ const box = async (target: Locator) => (await target.boundingBox())!
 // are dispatched on the element (as in r113.test.ts).
 const press = (engine: Engine, target: Locator) => (engine === 'webkit' ? target.dispatchEvent('click') : target.click())
 
+/** A device with a finger: `pointer: coarse`, and the one-time slide hint not seen yet. */
+async function openTouch(engine: Engine, width: number, path: string): Promise<Page> {
+  const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width, height: 800 }, hasTouch: true })
+  ctx.setDefaultTimeout(10_000)
+  await ctx.addInitScript(() => localStorage.setItem('files.view', 'list'))
+  expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
+  const page = await ctx.newPage()
+  await page.goto(server.url + path)
+  await page.locator('.lrow').first().waitFor()
+  return page
+}
+/** WebKit: see `press`. */
+const tap = (engine: Engine, target: Locator) => (engine === 'webkit' ? target.dispatchEvent('click') : target.tap())
+
 describe.each([...ENGINES])('Drive and Shared layout in %s', (engine) => {
+  for (const width of [390, 800, 1100, 1280, 1440, 1680]) {
+    test(`${width} px: four long folders deep, the current name has 140 px or its full width`, async () => {
+      const page = await open(engine, width, `/files/${deepest}`)
+      const name = page.locator('.crumbs .cur-name')
+      await name.filter({ hasText: DEEP[3] }).waitFor()
+      await page.waitForTimeout(300)
+      const room = await name.evaluate((e) => ({ shown: e.clientWidth, full: e.scrollWidth }))
+      expect(room.shown).toBeGreaterThanOrEqual(Math.min(140, room.full))
+      const crumbs = await box(page.locator('.crumbs'))
+      const current = await box(page.locator('.crumbs .cur'))
+      expect(current.x + current.width).toBeLessThanOrEqual(crumbs.x + crumbs.width + 0.5)
+      // No folder above is shown in a sliver: 80 px or its whole name.
+      for (const link of await page.locator('.crumbs .crumb-part a:visible').all()) {
+        const part = await link.evaluate((e) => ({ shown: e.clientWidth, full: e.scrollWidth }))
+        expect(part.shown).toBeGreaterThanOrEqual(Math.min(80, part.full))
+      }
+      await shot(page, `${engine}-${width}-crumbs`, 'R-125')
+      if (width >= 1100 && width < 1280) {
+        await press(engine, page.locator('.crumbs').getByRole('button', { name: t('files.breadcrumb_more') }))
+        expect(await page.getByRole('menuitem').allInnerTexts()).toEqual([t('nav.files'), ...DEEP.slice(0, 3)])
+      }
+      await page.context().close()
+    }, 60_000)
+  }
+
+  for (const width of [1280, 1680]) {
+    test(`${width} px: a public folder's rows stand under their header`, async () => sharedEdges(engine, width), 60_000)
+  }
+  for (const width of [390, 800]) {
+    test(`${width} px: a public folder's card has equal margins`, async () => sharedEdges(engine, width), 60_000)
+  }
+
+  for (const width of [390, 800]) {
+    test(`${width} px: a touch tap on the tick of a list row selects and does not open`, async () => {
+      const page = await openTouch(engine, width, '/files')
+      const row = page.locator('.lrow', { hasText: 'Archive' })
+      const tick = row.locator('.cb')
+      await tap(engine, tick)
+      await page.locator('.selbar').waitFor()
+      expect(page.url()).toBe(server.url + '/files')
+      expect(await row.getAttribute('aria-selected')).toBe('true')
+      expect(await tick.getAttribute('aria-label')).toBe(t('files.select_item', { name: 'Archive' }))
+      await tap(engine, tick)
+      await page.locator('.selbar').waitFor({ state: 'detached' })
+      await tap(engine, row.locator('.rn-name'))
+      await page.waitForURL((url) => url.pathname.startsWith('/files/'))
+      await page.context().close()
+    }, 60_000)
+  }
+
+  test('390 px: the slide hint moves nothing, and an open menu stays at its button', async () => {
+    const page = await openTouch(engine, 390, '/files')
+    const row = page.locator('.lrow', { hasText: 'Music' })
+    const before = await box(row)
+    await tap(engine, page.locator('.lrow', { hasText: 'Archive' }).locator('.cb'))
+    await page.locator('.sel-hint').waitFor()
+    expect(await box(row)).toEqual(before)
+    const more = row.getByRole('button', { name: t('files.actions', { name: 'Music' }) })
+    await tap(engine, more)
+    const menu = page.getByRole('menu')
+    await menu.waitFor()
+    await page.locator('.sel-hint').waitFor({ state: 'detached' })
+    await menu.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)))
+    const at = await box(more)
+    const shown = await box(menu)
+    // Right above or below the button, and whole inside the window.
+    expect(Math.min(Math.abs(shown.y - (at.y + at.height)), Math.abs(at.y - (shown.y + shown.height)))).toBeLessThan(24)
+    expect(shown.y >= 0 && shown.y + shown.height <= 800).toBe(true)
+    await shot(page, `${engine}-390-select-menu`, 'R-125')
+    await page.context().close()
+  }, 60_000)
+
   for (const width of [390, 800, 1280, 1680]) {
     test(`${width} px: the folder you are in is named in full view, and nothing moves when an item is selected`, async () => {
       const page = await open(engine, width, `/files/${deepest}`)
@@ -126,6 +215,24 @@ describe.each([...ENGINES])('Drive and Shared layout in %s', (engine) => {
     await page.context().close()
   }, 60_000)
 })
+
+/** The header row (from 700 px) and the rows are one card: the same left and right edges. */
+async function sharedEdges(engine: Engine, width: number) {
+  const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width, height: 800 } })
+  ctx.setDefaultTimeout(10_000)
+  const page = await ctx.newPage()
+  await page.goto(`${server.url}/s/${publicFolder}`)
+  await page.locator('.sf .rrow').first().waitFor()
+  const rows = await box(page.locator('.sf .virtual'))
+  const row = await box(page.locator('.sf .rrow').first())
+  expect([row.x, row.width]).toEqual([rows.x, rows.width])
+  if (width >= 700) {
+    const head = await box(page.locator('.sf-columns > div'))
+    expect([rows.x, rows.width]).toEqual([head.x, head.width])
+  } else expect([rows.x, rows.x + rows.width]).toEqual([16, width - 16])
+  await shot(page, `${engine}-${width}-public-folder`, 'R-125')
+  await ctx.close()
+}
 
 /** What the box says about ffmpeg on a computer it has a download for: the publisher and the license are whole sentences. */
 const PUBLISHER = 'the FFmpeg builds published by an independent maintainer at https://github.com/eugeneware/ffmpeg-static/releases'

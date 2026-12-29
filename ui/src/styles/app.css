@@ -239,7 +239,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .crumbs .crumb-part, .crumb-fold { display: inline-flex; align-items: center; color: var(--text-3); }
 .crumb-fold { flex: none; }
 .crumbs .crumb-part { flex: 0 100 auto; min-width: 48px; } /* ancestors shorten first, but never the short name of the root */
-.crumbs .crumb-part:first-of-type { flex: none; }
+.crumbs .crumb-part.top { flex: none; }
 .crumbs .crumb-part a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .crumbs .crumb-part > .ic { flex: none; }
 .crumbs .cur { flex: 0 1 auto; min-width: min(100%, 140px); padding: 4px 8px; color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

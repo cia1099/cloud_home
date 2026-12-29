@@ -20,7 +20,7 @@ const folderPath = (id: string | null) => (id ? `/files/${encodeURIComponent(id)
 function CrumbLink({ id, name, onNavigate }: { id: string | null; name: string; onNavigate: () => void }) {
   const drop = useDropTarget({ id, name })
   return (
-    <span className="crumb-part">
+    <span className={id === null ? 'crumb-part top' : 'crumb-part'}>
       <Link to={folderPath(id)} draggable={false} className={drop.over === 'ok' ? 'drop-ok' : undefined} onClick={onNavigate} {...drop.props}>
         {name}
       </Link>
