@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T06:43:00Z (UTC)._
+_Last updated: 2026-12-29T12:12:43Z (UTC)._
 
 ## Overall
+2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
 2026-12-29 (session 66): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki waits for rc.2. Recovered and merged: layout round 3 and the R-123/R-124 browser tests (ui 698 pass). Stopped 8 leftover review servers. Running: designer second look, tester, B-017.
 2026-12-29 (session 65): resumed after the usage limit; no open owner issues; release v0.5.0 run fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). B-016 (Trash data loss, also in v0.5.0) fixed and merged, A-031 asks wait or v0.5.1; interim report 2026-12-29-0545. Three frontend engineers on layout round two.
 2026-12-29 (session 64): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has one pending page (API-overview, publish with R-123). R-124 strip and the R-125 menu fix merged; designer rejected five areas (25 blocks, 38 polish); two engineers fix, designer reviews the rest.
@@ -37,13 +38,13 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Designer: PASS for every area except Photos; round five (PH-21, DR-22, MP-12) MERGED and built (ui 699 pass); designer takes the last look at the By Date and album selection bars, DR-22, MP-12 - state: delegated; do NOT rebuild meanwhile
-- r125_trash_map.test.ts: 4 stale checks at 1280 px (long name now fits, opacity moved to .rover), product ok - tester told
-- Tester: R-123, R-124, R-125 menus, plain-http journeys - own worktree, branch agent/R-123-R-124-tests2 - state: delegated (first half merged)
-- B-017: MERGED in source (583 backend tests pass; NOT yet built in the main checkout). Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
+- R-125 · designer · last look at the Photos selection bars (PH-21), DR-22, MP-12, main checkout, build of 5f69290 · state: delegated; do NOT rebuild the main checkout meanwhile
+- B-018 (country list needs a second press after a wrong number on a phone; e2e/ui/phone_and_undo.test.ts) · frontend-engineer · branch agent/B-018-country-press · own worktree · state: delegated · next: merge, designer look at the form, full browser suite
+- Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
+- B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
-- After that: designer looks again, tester (R-123 copy/plain http, R-124, menus), report, v0.6.0-rc.2, A-030
+- After that: SPEC to review, report, v0.6.0-rc.2, A-030, wiki
 - Also left by session 63 (deletion refused): /tmp/r123ui.ax9E, /tmp/r123ui-shots
 - Temp folders left on the owner's Mac (deletion refused in this run; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir, /tmp/r123mut.zBerPo
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
