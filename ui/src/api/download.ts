@@ -91,8 +91,47 @@ export function downloadFile(id: string): void {
   startFile(ownFile(id, '', null).href)
 }
 
+/** What the person can do about an archive on its way: stop it, and see how much of it has arrived. */
+export interface ArchiveWatch {
+  signal?: AbortSignal
+  onProgress?: (loaded: number) => void
+}
+
+/** The archive was on its way and did not arrive whole. The browser does not say why. */
+const incomplete = () => new ApiError(0, 'DOWNLOAD_INCOMPLETE', 'download incomplete')
+
+/** How much is gathered before it goes into a Blob, which the browser may keep on disk instead of in the page's memory. */
+const PART_BYTES = 8 * 1000 ** 2
+const PROGRESS_MS = 200
+
+async function collect(response: Response, onProgress: ArchiveWatch['onProgress']): Promise<Blob> {
+  const reader = (response.body as ReadableStream<Uint8Array<ArrayBuffer>>).getReader()
+  const parts: Blob[] = []
+  let pending: Uint8Array<ArrayBuffer>[] = []
+  let size = 0
+  let loaded = 0
+  let reported = -Infinity
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    pending.push(value)
+    size += value.byteLength
+    loaded += value.byteLength
+    if (size >= PART_BYTES) {
+      parts.push(new Blob(pending))
+      pending = []
+      size = 0
+    }
+    if (performance.now() - reported >= PROGRESS_MS) {
+      reported = performance.now()
+      onProgress?.(loaded)
+    }
+  }
+  return new Blob([...parts, ...pending], { type: response.headers.get('Content-Type') ?? '' })
+}
+
 /** The archive endpoint takes a JSON body, which a plain form cannot send, so it is fetched. */
-async function requestArchive(ids: readonly string[], format: ArchiveFormat): Promise<Response> {
+async function requestArchive(ids: readonly string[], format: ArchiveFormat, signal?: AbortSignal): Promise<Response> {
   let response: Response
   try {
     response = await fetch(`${API_BASE}/files/download`, {
@@ -100,8 +139,10 @@ async function requestArchive(ids: readonly string[], format: ArchiveFormat): Pr
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'Accept-Language': acceptLanguage() },
       body: JSON.stringify({ ids, format }),
+      signal,
     })
-  } catch {
+  } catch (cause) {
+    if (signal?.aborted) throw cause
     throw new ApiError(0, 'NETWORK', 'network error')
   }
   return ensureOk(response)
@@ -118,14 +159,23 @@ export async function ensureOk(response: Response): Promise<Response> {
 
 /**
  * Downloads files and folders as one archive. Where the browser can write to a chosen file
- * (Chromium) the body is piped straight to disk; elsewhere it is collected into a Blob first.
- * Resolves once the server accepted the request; `finished` settles when the bytes are saved.
+ * (Chromium) the body is piped straight to disk and this resolves once the server accepted the
+ * request; `finished` settles when the bytes are saved. Elsewhere the whole body is collected into
+ * a Blob first, reporting what has arrived. Aborting the signal rejects and saves nothing.
  */
-async function saveArchive(ids: readonly string[], format: ArchiveFormat, name: string): Promise<{ finished: Promise<void> }> {
+async function saveArchive(ids: readonly string[], format: ArchiveFormat, name: string, { signal, onProgress }: ArchiveWatch): Promise<{ finished: Promise<void> }> {
   const filename = `${name}.${format}`
   const { showSaveFilePicker } = window as unknown as SaveFilePicker
   if (!showSaveFilePicker) {
-    const blob = await requestArchive(ids, format).then((r) => r.blob())
+    const response = await requestArchive(ids, format, signal)
+    let blob: Blob
+    try {
+      blob = await collect(response, onProgress)
+    } catch (cause) {
+      if (signal?.aborted) throw cause
+      throw incomplete()
+    }
+    signal?.throwIfAborted()
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -139,12 +189,17 @@ async function saveArchive(ids: readonly string[], format: ArchiveFormat, name: 
   const writable = await handle.createWritable()
   let response: Response
   try {
-    response = await requestArchive(ids, format)
+    response = await requestArchive(ids, format, signal)
   } catch (cause) {
     await writable.abort().catch(() => undefined)
     throw cause
   }
-  return { finished: (response.body as ReadableStream<Uint8Array>).pipeTo(writable) }
+  const piped = (response.body as ReadableStream<Uint8Array>).pipeTo(writable)
+  return {
+    finished: piped.catch(() => {
+      throw incomplete()
+    }),
+  }
 }
 
 let running = 0
@@ -188,7 +243,7 @@ export function downloadSeparately(files: readonly SeparateFile[]): Promise<void
 }
 
 /** Counts the download from the moment it is requested until the last byte is saved (or it fails). */
-export async function downloadArchive(ids: readonly string[], format: ArchiveFormat, name: string): Promise<{ finished: Promise<void> }> {
+export async function downloadArchive(ids: readonly string[], format: ArchiveFormat, name: string, watch: ArchiveWatch = {}): Promise<{ finished: Promise<void> }> {
   running += 1
   changed()
   const end = () => {
@@ -196,7 +251,7 @@ export async function downloadArchive(ids: readonly string[], format: ArchiveFor
     changed()
   }
   try {
-    const result = await saveArchive(ids, format, name)
+    const result = await saveArchive(ids, format, name, watch)
     void result.finished.then(end, end)
     return result
   } catch (cause) {

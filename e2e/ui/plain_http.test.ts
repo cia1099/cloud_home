@@ -3,6 +3,7 @@
 // thing that needs a secure context: the share sheet and the folder picker (separate downloads), the save picker (the
 // archive is collected and saved), the Clipboard API (checked button by button in r123_copy.test.ts).
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, type Browser, type BrowserContext, type Download, type Page } from 'playwright-core'
@@ -10,7 +11,7 @@ import { t as translate } from './chat_stub'
 import { FAKE_SDK } from './fake_maps'
 import { ADMIN_PASSWORD, startServer, USER_PASSWORD, type Server } from './harness'
 import { shot } from './media'
-import { baseJpegs, withExifGps } from './photos_data'
+import { baseJpegs, folder, register, upload as put, withExifGps } from './photos_data'
 import { gradientPng } from './png'
 import { readZip } from './zip'
 
@@ -201,3 +202,55 @@ describe.each([false, true])('plain http (phone %p)', (phone) => {
     await ctx.close()
   }, 120_000)
 })
+
+// R-123: without a save picker the archive is collected in the page, which can be stopped and can break off.
+test('an archive on its way is shown, Cancel saves nothing, and a broken one says so', async () => {
+  const box = await startServer()
+  const address = box.url.replace('127.0.0.1', 'box.test')
+  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 860 }, acceptDownloads: true })
+  ctx.setDefaultTimeout(12_000)
+  try {
+    const owner = await register(box.url, 'archive-person', USER_PASSWORD)
+    const camping = await folder(box.url, owner, 'Camping')
+    await put(box.url, owner, 'big.bin', randomBytes(3_000_000), 'application/octet-stream', camping)
+    expect((await ctx.request.post(`${address.replace('box.test', '127.0.0.1')}/api/v1/auth/login`, { data: { identifier: owner.email, password: USER_PASSWORD } })).status()).toBe(200)
+    await ctx.addCookies((await ctx.cookies()).map((cookie) => ({ ...cookie, domain: 'box.test' })))
+    const page = await ctx.newPage()
+    await page.goto(`${address}/files`)
+    let saved = 0
+    page.on('download', () => saved++)
+    // About 6 s for the archive.
+    const network = await ctx.newCDPSession(page)
+    await network.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: 500_000, uploadThroughput: -1 })
+
+    await select(page, ['Camping'], false)
+    await page.getByRole('button', { name: t('download.action'), exact: true }).click()
+    const ask = page.getByRole('dialog', { name: t('download.title') })
+    const go = ask.getByRole('button', { name: t('download.action'), exact: true })
+    await go.click()
+    await ask.getByText(t('sf.preparing')).waitFor()
+    await ask.getByText(/received$/).waitFor()
+    expect(await go.isDisabled()).toBe(true)
+    await shot(page, 'plain-http-archive-working', 'r123')
+    const stopped = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/files/download'))
+    await ask.getByRole('button', { name: t('files.cancel') }).click()
+    await stopped
+    await ask.waitFor({ state: 'hidden' })
+    await page.waitForTimeout(8000)
+    expect(saved).toBe(0)
+    expect(await page.locator('.toast').count()).toBe(0)
+
+    // The server goes away midway.
+    await page.getByRole('button', { name: t('download.action'), exact: true }).click()
+    await go.click()
+    await ask.getByText(/received$/).waitFor()
+    box.stop()
+    await ask.getByRole('alert').getByText(t('error.DOWNLOAD_INCOMPLETE')).waitFor()
+    expect(await go.isEnabled()).toBe(true)
+    await shot(page, 'plain-http-archive-broken', 'r123')
+    expect(saved).toBe(0)
+  } finally {
+    await ctx.close()
+    box.stop()
+  }
+}, 60_000)

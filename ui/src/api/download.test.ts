@@ -32,6 +32,77 @@ describe('downloadArchive', () => {
     await expect(downloadArchive(['a'], 'zip', 'x')).rejects.toMatchObject({ code: 'NOT_FOUND' } satisfies Partial<ApiError>)
     expect(out.abort).toHaveBeenCalled()
   })
+
+  it('stops the request and discards the file when cancelled before the answer', async () => {
+    const out = sink()
+    vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))))))
+    const controller = new AbortController()
+    const result = downloadArchive(['a'], 'zip', 'x', { signal: controller.signal })
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+    controller.abort()
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    expect(out.abort).toHaveBeenCalled()
+  })
+
+  it('says that the download did not finish when the body breaks off on its way to the file', async () => {
+    const out = sink()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(breaking().body)))
+    const { finished } = await downloadArchive(['a'], 'zip', 'x')
+    await expect(finished).rejects.toMatchObject({ code: 'DOWNLOAD_INCOMPLETE' })
+    expect(out.abort).toHaveBeenCalled()
+  })
+})
+
+/** A body the test feeds by hand, and breaks. */
+function breaking() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>
+  const body = new ReadableStream<Uint8Array>({ start: (c) => void (controller = c) })
+  setTimeout(() => (controller.enqueue(new Uint8Array([1])), controller.error(new TypeError('network'))))
+  return { body }
+}
+
+describe('downloadArchive without a save picker', () => {
+  function page() {
+    const click = vi.fn()
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('document', { createElement: () => ({ click }) })
+    vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() })
+    return { click, saved: () => vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob }
+  }
+  /** A body that gives one chunk and then waits, until the signal aborts it. */
+  const waiting = (signal?: AbortSignal | null) =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new Uint8Array([1, 2]))
+        signal?.addEventListener('abort', () => c.error(new DOMException('', 'AbortError')))
+      },
+    })
+
+  it('saves the whole body and reports what has arrived', async () => {
+    const out = page()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'application/zip' } })))
+    const onProgress = vi.fn()
+    await downloadArchive(['a'], 'zip', 'x', { onProgress })
+    expect(onProgress).toHaveBeenCalledWith(3)
+    expect(out.click).toHaveBeenCalled()
+    expect([out.saved().size, out.saved().type]).toEqual([3, 'application/zip'])
+  })
+
+  it('saves nothing when cancelled while the body arrives', async () => {
+    const out = page()
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => new Response(waiting(init.signal))))
+    const controller = new AbortController()
+    const result = downloadArchive(['a'], 'zip', 'x', { signal: controller.signal, onProgress: () => controller.abort() })
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    expect(out.click).not.toHaveBeenCalled()
+  })
+
+  it('saves nothing and says that the download did not finish when the body breaks off', async () => {
+    const out = page()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(breaking().body)))
+    await expect(downloadArchive(['a'], 'zip', 'x')).rejects.toMatchObject({ code: 'DOWNLOAD_INCOMPLETE' })
+    expect(out.click).not.toHaveBeenCalled()
+  })
 })
 
 describe('planDownload', () => {

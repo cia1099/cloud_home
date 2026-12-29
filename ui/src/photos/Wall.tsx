@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
+import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat, type ArchiveWatch } from '../api/download'
 import { errorKey } from '../api/errors'
 import { setAlbumCover, type Album } from '../api/collections'
 import type { Photo } from '../api/photos'
@@ -402,11 +402,11 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const startDownload = (targets: readonly Photo[]) => {
     if (planDownload(targets) === 'archive') setDownloading(true)
     else if (targets.length === 1) downloadFile(targets[0].id)
-    else saver.start(targets.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)), () => void downloadSelection('zip'))
+    else saver.start(targets.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)), () => downloadSelection('zip'))
   }
 
-  const downloadSelection = async (format: ArchiveFormat) => {
-    const { finished } = await downloadArchive(selectedPhotos.map((p) => p.id), format, PHOTOS_FOLDER)
+  const downloadSelection = async (format: ArchiveFormat, watch?: ArchiveWatch) => {
+    const { finished } = await downloadArchive(selectedPhotos.map((p) => p.id), format, PHOTOS_FOLDER, watch)
     void finished.then(() => toast({ text: t('download.done') }), fail)
   }
 
