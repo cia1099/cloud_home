@@ -1,20 +1,8 @@
 # Cloud Home — Copilot Instructions
 
-**Cloud Home** is a self-hosted, Google-Drive-style file storage service for external hard drives. The backend is Rust; a Next.js frontend (`ui/`) comes later. It supports multi-account isolation, a 7-day trash retention, and public share links.
+**Cloud Home** is a self-hosted, Google-Drive-style file storage service for external hard drives. The backend is Rust; the web app in `ui/` is a Vite + React + TypeScript single-page app. It supports multi-account isolation, a 7-day trash retention, and public share links.
 
 The authoritative spec is [`spec/backend.md`](../spec/backend.md) — read it before implementing any backend feature. It defines the tech stack, module layout, DB schema, every API endpoint, the cross-platform drive-detection scheme, and security requirements. Most docs and code comments are written in Chinese; keep new docs/comments consistent with surrounding language.
-
-## Project status
-
-Follow the implementation plan in @CLAUDE.md.
-
-When executing work:
-
-* complete steps in order unless blocked
-* make small commits/changes
-* run relevant tests after each milestone
-* report progress against the plan
-* stop and explain blockers before making large speculative changes
 
 ## Commands
 

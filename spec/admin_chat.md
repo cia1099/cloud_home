@@ -45,7 +45,7 @@ Registration mode, stored in the database only (`app_settings`, set on the Admin
 | `closed` | `403 REGISTRATION_CLOSED` |
 
 **Bootstrap rule (owner decision):** in `approval` mode (a fresh box is `open`, so its first account is simply active; the bootstrap applies when the stored mode is `approval` and the table is empty) the first account is auto-approved
-(`approved_by = bootstrap`) so the owner can get in — but **only if** the `users` table is completely empty
+(`approval_decided_by = bootstrap`) so the owner can get in — but **only if** the `users` table is completely empty
 (soft-deleted rows count) **and** the caller's IP is loopback/private (same test as `AdminGuard`). Decided inside one
 transaction so two simultaneous first registrations cannot both win. Once a chat admin is paired the bootstrap no longer applies (the owner already has an approval channel; R-090). A remote first registrant is `pending`.
 

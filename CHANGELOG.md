@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Web app: the country or region button after a wrong phone number** opens its list at the first press: the error line no longer moves the button away between press and release (on phones, in Settings, it took a second tap).
 - Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.
 
+### Removed
+- Housekeeping (R-126), no change in behaviour: crate features the backend never used (`tower` `full`, now only `util`; the `chrono`/`uuid` bindings of `sqlx` and `serde` support of `chrono`/`uuid`, which also drops one crate from the build), the pre-implementation plan `spec/plan_batch_download_and_image_preview.md`, and statements in `spec/` and `.github/copilot-instructions.md` about things that no longer exist.
+
 ## [0.6.0-rc.1] - 2026-12-28
 
 Release candidate for 0.6.0. **Breaking:** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
