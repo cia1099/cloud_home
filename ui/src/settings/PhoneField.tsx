@@ -73,6 +73,11 @@ export function PhoneField({ country, onCountry, value, onChange, onBlur, invali
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={t('account.country.label', { name: regionName(locale, country.region), dial: country.dial })}
+          // Leaving the number field checks it, and the error line moves this button. Were that on the press, the
+          // release would miss it: the focus stays put until the click, when the list's search field takes it.
+          onMouseDown={(event) => {
+            if (document.activeElement?.id === `${id}-tel`) event.preventDefault()
+          }}
           onClick={() => setOpen((v) => !v)}
         >
           {country.region} +{country.dial}

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../i18n/I18nProvider'
@@ -15,7 +15,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-function register(number: string) {
+function enterNumber(number: string) {
   render(
     <I18nProvider>
       <MemoryRouter>
@@ -28,6 +28,10 @@ function register(number: string) {
   fireEvent.change(screen.getByRole('textbox', { name: '顯示名稱' }), { target: { value: 'Mei' } })
   fireEvent.click(screen.getByRole('button', { name: '手機號碼' }))
   fireEvent.change(screen.getByRole('textbox', { name: '手機號碼' }), { target: { value: number } })
+}
+
+function register(number: string) {
+  enterNumber(number)
   fireEvent.change(document.querySelector('input[type=password]') as HTMLInputElement, { target: { value: 'long enough' } })
   fireEvent.submit(document.querySelector('form') as HTMLFormElement)
 }
@@ -42,4 +46,17 @@ it('says which country a wrong number does not fit, and asks nothing of the serv
   expect(screen.getByText(/臺灣/).textContent).toContain('號碼')
   expect(screen.getByRole('textbox', { name: '手機號碼' }).getAttribute('aria-invalid')).toBe('true')
   expect(signUp).not.toHaveBeenCalled()
+})
+
+it('keeps the focus in a wrong number while the country button is pressed, and checks it once the list is open', () => {
+  enterNumber('12')
+  const number = screen.getByRole('textbox', { name: '手機號碼' })
+  const country = screen.getByRole('button', { expanded: false })
+  act(() => number.focus())
+  // false: the press was not allowed to move the focus, so nothing moves under it
+  expect(fireEvent.mouseDown(country)).toBe(false)
+  expect(number.getAttribute('aria-invalid')).toBeNull()
+  fireEvent.click(country)
+  expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  expect(number.getAttribute('aria-invalid')).toBe('true')
 })
