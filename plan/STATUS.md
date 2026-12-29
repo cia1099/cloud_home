@@ -40,7 +40,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - v0.6.0-rc.2 · product code frozen at a6e2970 (cargo 583, clippy 0, ui 711, my HTTP probe 15/15) · NOT tagged yet · do NOT rebuild while the two workers run
-- R-125 · designer · main checkout · layout look at round six (Download dialog states, strip slots, map split, phone register) · state: delegated · next: verdict in design/reviews
+- R-125 · designer PASS on round six (a44330a) · open polish in the Download dialog, for the frontend-engineer: DR-23 (working text on one line), DR-24 (focus to Cancel while working, to Download after a failure), DR-25 (lock the format while working) · state: not delegated · next: together with a product fault from the tester, otherwise after the rc.2 tag
 - R-123 · tester · main checkout · full browser suite, retest of archive cancel/progress/failure on plain http, media in reports/2026-12-30-0200-v060-rc2/media · state: delegated
 - After both: e2e_update, e2e_install, e2e_drive_setup by the manager
 - Next: tag rc.2 on the tested commit, SPEC R-123..R-126 to review, A-030, wiki, new report reports/2026-12-30-0200-v060-rc2 (the 12-29-1500 one is live), main
