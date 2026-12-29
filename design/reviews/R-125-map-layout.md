@@ -1,10 +1,10 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: pass** (merged build, 2026-12-30, commit a6e2970; 0 blocks; the polish DR-23 to DR-25 is in the shared *Download* dialog).
+**Verdict: pass** (merged build, commit a6e2970, and the *Download* dialog, commit 08c8d2a, both 2026-12-30; 0 blocks, 0 polish).
 
 ## The merged build (2026-12-30, commit a6e2970)
 
-**Covered:** split view with a mouse and a remembered width of 320 px, at its narrowest: 1280 px in English and 简体中文, 800 px in 繁體中文 (dark); plain, one photo, all selected. The phone sheet between its three snaps, frame by frame, with and without reduced motion. The *Download* dialog (`R-125-drive-layout.md`). Chromium and WebKit.
+**Covered:** split view with a mouse and a remembered width of 320 px, at its narrowest: 1280 px in English and 简体中文, 800 px in 繁體中文 (dark); plain, one photo, all selected. The phone sheet between its three snaps, frame by frame, with and without reduced motion. The *Download* dialog (`R-125-drive-layout.md`; its polish DR-23 to DR-25 is fixed in commit 08c8d2a, and Esc in it leaves the selection as it was). Chromium and WebKit.
 **Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom. Also not: 1680 px, real map pictures.
 
 | Id | Result |

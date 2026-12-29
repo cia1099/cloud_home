@@ -1,6 +1,24 @@
 # R-125 layout review: Drive
 
-**Verdict: pass** (*Download* dialog, 2026-12-30 on the build of commit a6e2970; 0 blocks, 3 polish).
+**Verdict: pass** (*Download* dialog, second look, 2026-12-30 on the build of commit 08c8d2a; 0 blocks, 0 polish).
+
+## The *Download* dialog, second look (2026-12-30, commit 08c8d2a)
+
+Only the dialog, on a plain-http address, with the archive slowed down and broken off by a proxy.
+
+**Covered:** My Files at 1280 and 390 px in English (light and dark), 简体中文 (light), 繁體中文 (dark), and at 320 px in English and 繁體中文. Photos By Date at 1280 px in English and 390 px in 繁體中文 (dark); the map at 1280 px in 简体中文 (dark) and 390 px in English. Each time: choose tar.gz, start with Enter, *Preparing…*, amount, failure, second try, Esc. Chromium and WebKit; both measure the same.
+**Not covered:** a real finger, Safari itself, 200 % text zoom, a screen reader, 800 and 1680 px, *Cancel* and a click outside while it works (only Esc). A start with the mouse only in Chromium.
+
+| Id | Result |
+|---|---|
+| DR-23 | **Fixed.** One line; the amount takes the place of *Preparing…* and nothing moves. The dialog grows once: English 291 to 325 px at 1280 (buttons 17 px down), 312 to 346 on the phone (buttons stay); Chinese 293 to 330 and 315 to 351. The screen reader's line still says *Preparing…*. |
+| DR-24 | **Fixed.** The focus goes to *Cancel* at the start and to *Download* after a failure; there Enter tries again. After the keyboard the ring is 3 px, 2 px off, whole, and 5 px clear of the button beside it. After a mouse press no ring shows, as it should. |
+| DR-25 | **Fixed.** The format is locked while it works: the radio buttons fade, the words stay readable. tar.gz is still chosen after a failure. |
+| Esc | Closes the dialog while it works. Selection, count and bar are the same before and after, to the pixel, in My Files, Photos and the map; nothing is saved, no toast, the focus is back on the button that opened it. |
+
+After a failure the dialog grows once more, for the text of the error: 18 to 21 px at 1280, 21 to 37 on the phone. Accepted: the words need the room, and on the phone the buttons stay.
+
+![](media/R-125/second/download-fixed.jpg) 1280 px, after the keyboard: preparing, receiving, failed.
 
 ## The *Download* dialog while it works and when it fails (2026-12-30, commit a6e2970)
 
