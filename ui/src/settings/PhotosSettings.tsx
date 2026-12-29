@@ -48,15 +48,17 @@ export function PhotosSettings() {
   const path = checked ? `${PHOTOS_FOLDER}/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${EXAMPLE}` : `${PHOTOS_FOLDER}/${EXAMPLE}`
   return (
     <div className="cell-list">
-      <div className="cell one-row">
+      <div className="cell">
         <div className="grow-text">
           <div className="lbl">{t('st.upload_folder')}</div>
           <p className="cap">{t('st.upload_folder_hint')}</p>
         </div>
-        <span className="lbl">{t('st.upload_folder_val')}</span>
-        <button type="button" className="btn plain" disabled={!settings.folder_id} onClick={() => settings.folder_id && void navigate(`/files/${encodeURIComponent(settings.folder_id)}`)}>
-          {t('st.show_in_drive')}
-        </button>
+        <div className="method-actions folder-val">
+          <span className="lbl">{t('st.upload_folder_val')}</span>
+          <button type="button" className="btn plain" disabled={!settings.folder_id} onClick={() => settings.folder_id && void navigate(`/files/${encodeURIComponent(settings.folder_id)}`)}>
+            {t('st.show_in_drive')}
+          </button>
+        </div>
       </div>
       <div className="cell one-row">
         <div className="grow-text">

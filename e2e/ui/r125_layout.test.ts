@@ -1,5 +1,6 @@
 // R-125(c) the layout faults of Drive and Shared that can be measured: the current folder stays readable, phone rows and
 // tiles keep their places, selecting moves nothing, dialogs are sheets on a phone, Cmd/Ctrl+A selects the items.
+// Settings and Storage: nothing is wider than the window, cards share one width, Esc closes one layer at a time.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
@@ -122,6 +123,75 @@ describe.each([...ENGINES])('Drive and Shared layout in %s', (engine) => {
     const sheet = await box(dialog)
     expect({ x: sheet.x, width: sheet.width, bottom: Math.round(sheet.y + sheet.height) }).toEqual({ x: 0, width: 390, bottom: 800 })
     await shot(page, `${engine}-390-sheet`, 'R-125')
+    await page.context().close()
+  }, 60_000)
+})
+
+/** What the box says about ffmpeg on a computer it has a download for: the publisher and the license are whole sentences. */
+const PUBLISHER = 'the FFmpeg builds published by an independent maintainer at https://github.com/eugeneware/ffmpeg-static/releases'
+const LICENSE = 'GPL version 3 or later, with the source code offered at https://ffmpeg.org/download.html'
+
+async function openSettings(engine: Engine, width: number, path = '/settings'): Promise<Page> {
+  const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width, height: 800 } })
+  ctx.setDefaultTimeout(10_000)
+  await ctx.route('**/api/v1/media/capabilities', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    body.data.install = { available: true, phase: 'idle', version: '7.1', license: LICENSE, publisher: PUBLISHER, size_bytes: 48_000_000, last_error: null, message: '' }
+    body.data.ffmpeg.source = 'system'
+    await route.fulfill({ response, json: body })
+  })
+  expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
+  const page = await ctx.newPage()
+  await page.goto(server.url + path)
+  await page.locator(path === '/settings' ? '#media .cell' : '.scard').first().waitFor()
+  return page
+}
+/** How far the screen can be pushed sideways, in px. */
+const overflow = (page: Page) => page.locator('.content').evaluate((element) => element.scrollWidth - element.clientWidth)
+const cardWidths = (page: Page) => page.locator('.page .cell-list').evaluateAll((cards) => [...new Set(cards.map((card) => Math.round(card.getBoundingClientRect().width)).filter((width) => width > 0))])
+
+describe.each([...ENGINES])('Settings and Storage layout in %s', (engine) => {
+  for (const width of [390, 800, 1280]) {
+    test(`${width} px: Settings is not wider than the window, and its cards share one width`, async () => {
+      const page = await openSettings(engine, width)
+      await page.getByText(PUBLISHER, { exact: false }).waitFor()
+      expect(await overflow(page)).toBe(0)
+      expect(await cardWidths(page)).toHaveLength(1)
+      // No explanation is squeezed into a sliver by the control beside it.
+      const widths = await page.locator('.page .cell p.cap').evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().width))
+      expect(Math.min(...widths.filter((w) => w > 0))).toBeGreaterThanOrEqual(60)
+      expect((await box(page.locator('#photos .cell .grow-text').first())).width).toBeGreaterThanOrEqual(180)
+      await shot(page, `${engine}-${width}-settings`, 'R-125')
+      await page.context().close()
+    }, 60_000)
+  }
+
+  test('390 px: Storage is reached from Settings, keeps its tab marked and leads back', async () => {
+    const page = await openSettings(engine, 390, '/storage')
+    expect(await overflow(page)).toBe(0)
+    expect(await page.locator('.tabs a[aria-current]').innerText()).toBe(t('nav.settings'))
+    const back = page.locator('.settings-back')
+    expect((await box(back)).height).toBeGreaterThanOrEqual(44)
+    await shot(page, `${engine}-390-storage`, 'R-125')
+    await press(engine, back)
+    await page.waitForURL(server.url + '/settings')
+    await page.context().close()
+  }, 60_000)
+
+  test('390 px: adding a phone number starts in the number field, and Escape closes the country list only', async () => {
+    const page = await openSettings(engine, 390)
+    await press(engine, page.locator('.cell.method', { hasText: t('auth.phone') }).getByRole('button', { name: t('account.add') }))
+    const dialog = page.getByRole('dialog')
+    const number = dialog.locator('input[type=tel]')
+    await number.waitFor()
+    await page.waitForFunction(() => document.activeElement?.getAttribute('type') === 'tel')
+    await number.fill('2015550123')
+    await press(engine, dialog.locator('.cc-btn'))
+    await dialog.locator('.cc-panel input[type=search]').waitFor()
+    await page.keyboard.press('Escape')
+    await dialog.locator('.cc-panel').waitFor({ state: 'detached' })
+    expect(await number.inputValue()).toBe('2015550123')
     await page.context().close()
   }, 60_000)
 })

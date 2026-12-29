@@ -132,8 +132,10 @@ select.input { appearance: none; -webkit-appearance: none; padding-inline-end: 4
 .group-label { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 0 16px 8px; letter-spacing: .01em; }
 .group-note { padding: 8px 16px 0; }
 .groups { display: grid; gap: 28px; }
-.grow-text { flex: 1 1 0; min-width: 0; }
+.grow-text { flex: 1 1 200px; min-width: 0; }
+/* a switch stays at the end of its row, however long the text beside it is */
 .cell.one-row { flex-wrap: nowrap; }
+.cell.one-row > .grow-text { flex-basis: 0; }
 .progress { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent-fill); transition: width var(--d2) var(--ease); }
 
@@ -700,6 +702,7 @@ a.cell { color: var(--text); }
 .method-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 180px; }
 .method-value { overflow-wrap: anywhere; }
 .method-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
+.folder-val { align-items: center; justify-content: flex-end; }
 .phone-row { display: flex; gap: 8px; }
 .cc-btn { flex: none; height: 48px; padding: 0 12px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .cc-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus), 0 0 0 4px var(--accent-tint-2); }
