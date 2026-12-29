@@ -9,7 +9,6 @@ pub struct RegistrationPolicy {
     pub rate_per_ip_per_hour: i64,
     /// pending 账户总数上限，超出返回 429（仅 approval 模式）。
     pub pending_max: i64,
-    /// 被拒绝的标识在此天数内不得重新注册。
     /// pending 超过此天数自动拒绝。
     pub pending_expire_days: i64,
 }

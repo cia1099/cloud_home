@@ -2,11 +2,11 @@
 
 ## Context
 
-这是一个替代 Google Drive 的家庭云端存储服务，后端完全用 Rust 实现。目标：通过 RESTful API 管理外接硬盘上的文件，支持多账户隔离、回收站保留 7 天、分享链接访问。当前项目仅有 Hello World（`src/main.rs`），所有功能从零开始。
+这是一个替代 Google Drive 的家庭云端存储服务，后端完全用 Rust 实现。目标：通过 RESTful API 管理外接硬盘上的文件，支持多账户隔离、回收站保留 7 天、分享链接访问。
 
 **关键决策：**
 - SQLite 数据库文件存放在外接硬盘上（随盘携带，易于迁移）
-- 账户注册开放：任何人均可通过 API 注册
+- 账户注册经 API 进行，能否直接登录取决于注册模式（见「账户审批」）
 - JWT 存放在 HttpOnly Cookie 中（浏览器自动携带，重开页面保持登录，防 XSS）；同时支持 `Authorization: Bearer` header 供 API 客户端使用
 
 ---
@@ -17,27 +17,27 @@
 [dependencies]
 # Web 框架
 axum = { version = "0.8", features = ["multipart"] }
-tower = { version = "0.5", features = ["full"] }
-tower-http = { version = "0.7", features = ["cors", "trace", "limit", "request-id", "catch-panic"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["cors", "trace", "limit", "request-id", "catch-panic", "map-response-body"] }
 
 # 异步运行时
 tokio = { version = "1", features = ["full"] }
-tokio-util = { version = "0.7", features = ["io"] }
+tokio-util = { version = "0.7", features = ["io", "io-util", "compat"] }
 
 # 序列化
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 # 数据库
-sqlx = { version = "0.9", features = ["sqlite", "runtime-tokio", "migrate", "chrono", "uuid"] }
+sqlx = { version = "0.9", features = ["sqlite", "runtime-tokio", "migrate"] }
 
 # 认证
-jsonwebtoken = "10"
+jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 argon2 = "0.5"
 
 # UUID / 时间 / 随机数
-uuid = { version = "1", features = ["v4", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = "0.4"
 rand = "0.10"
 base64 = "0.22"
 
@@ -61,6 +61,38 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2"
 # 按大小滚动日志文件（tracing-appender 内建滚动仅支持按时间）
 file-rotate = "0.8"
+
+# OpenAPI 文档 + Scalar 交互式 UI
+utoipa = { version = "5.5.0", features = ["axum_extras"] }
+utoipa-axum = "0.2.0"
+utoipa-scalar = { version = "0.3.0", features = ["axum"] }
+
+# 图片缩略图（image/预览）
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+
+# 照片 EXIF 拍摄时间读取（只在上传 / 回填时读一次）
+kamadak-exif = "0.6.2"
+
+# 批量下载打包（流式 ZIP / tar.gz）
+async_zip = { version = "0.0.19", features = ["tokio", "deflate"] }
+futures-lite = "2.6.1"
+tar = { version = "0.4.46", default-features = false }
+flate2 = "1.1.10"
+# 解 ffmpeg 静态构建的 .tar.xz（只在所有者点「安装 ffmpeg」时用；C 源码随 crate 编译，无系统依赖）
+liblzma = "0.4"
+
+# 实时事件推送（SSE）
+async-stream = "0.3"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream"] }
+# TLS 加密后端用 ring：交叉编译 musl 目标时比 aws-lc 省心（只需 C 编译器）
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+minisign-verify = "0.3"
+semver = "1"
+sha2 = "0.11"
+hex = "0.4"
+zune-heic = "0.5.1"
+avif-rust = "0.3.0"
+lofty = "0.25.5"
 ```
 
 ---
@@ -102,7 +134,7 @@ cloud_home/
     │   └── extractor.rs  # axum AuthUser extractor（Cookie 优先，fallback Bearer header）
     ├── drive/
     │   ├── detector.rs   # 跨平台硬盘扫描（#[cfg(target_os)] macOS + Linux）
-    │   ├── manager.rs    # DriveManager：Arc<RwLock<Option<ActiveDrive>>>
+    │   ├── manager.rs    # DriveManager：Arc<RwLock<Option<PathBuf>>>
     │   └── path_resolver.rs  # 逻辑 file_id → 硬盘物理路径
     ├── handlers/
     │   ├── mod.rs        # Router 组装，中间件注册
@@ -1391,7 +1423,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 
 - `event`：`领域.动作`（如 `file.upload`、`auth.login`），点号分隔，段内小写下划线。
 - `result`：`"success"` | `"failure"` | `"started"`（流式响应：已授权并开始，非「字节已全部送达」，见下）。
-- 失败行附加 `reason`，取自封闭词表：`unknown_user`、`bad_password`、`token_missing`、`token_invalid`、`duplicate_username_or_email`、`not_owner`、`share_expired`、`download_disabled`、`drive_unavailable`。
+- 失败行附加 `reason`，取自封闭词表：`unknown_user`、`bad_password`、`token_missing`、`token_invalid`、`duplicate_identifier`、`drive_unavailable`。
 - **可读优先于晦涩**：有 id 就尽量同时给人类名字——`file_name` 伴 `file_id`，`username` 伴 `user_id`。
 - **改名/移动用 git 风格记法**：`change` 字段用 `git diff --stat` 式的重命名记法渲染（`git_rename_notation`），折叠公共前后缀，差异中段用花括号——如 `Documents/2025/{draft.txt => final.txt}`、`{Documents/2025 => Archive}/photo.jpg`。`old_path`/`new_path` 离散字段同时记录，供机器查询；`change` 是给人看的渲染结果。
 - 字段名统一：`user_id`、`username`、`file_id`、`file_name`、`file_path`、`old_path`/`new_path`、`change`、`file_type`、`size_bytes`、`parent_id`、`old_parent_id`/`new_parent_id`、`count`、`freed_bytes`、`share_id`、`share_token_prefix`（仅前 8 字符）、`owner_id`。
@@ -1440,9 +1472,9 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `folder.hide_from_photos` | 同上 | `file_id`, `hidden` |
 | `folder.color` | `handlers/folders.rs` | `file_id`, `color`（`none` = 已清除） |
 | `share.received_view`（收件人，span 带其 `user_id`） | 同上 | `share_id`, `owner_id`, `file_id`, `what`（`list`/`metadata`/`raw`/`thumbnail`/`media`/`poster`/`subtitles`/`subtitle`） |
-| `share.received_download` | 同上 | `share_id`, `owner_id`, `file_id`, `size_bytes`；失败 `reason="download_disabled"` |
-| `public.share_view` | `handlers/public.rs`（访问者匿名） | `share_token_prefix`, `owner_id`, `file_id` + span 的 `client_ip`；预览类访问另带 `what`（`media`/`poster`/`subtitles`/`subtitle`），失败 `reason="download_disabled"` |
-| `public.share_download` | 同上 | 同上 + `size_bytes`；失败 `reason="download_disabled"` |
+| `share.received_download` | 同上 | `share_id`, `owner_id`, `file_id`, `size_bytes` |
+| `public.share_view` | `handlers/public.rs`（访问者匿名） | `share_token_prefix`, `owner_id`, `file_id` + span 的 `client_ip`；预览类访问另带 `what`（`media`/`poster`/`subtitles`/`subtitle`） |
+| `public.share_download` | 同上 | 同上 + `size_bytes` |
 | `drive.attached` / `drive.detached` | `tasks/drive_monitor.rs` | `mount` |
 | `task.trash_cleanup` | `tasks/trash_cleaner.rs` | `count` |
 | `process.panic` | panic hook（`logging.rs`） | 自动带当前请求 span（若有） |
@@ -1521,21 +1553,3 @@ CHAT_MASK_IDENTIFIERS=true
 同样写在 `.env`，见「地点分组与地图（R-099）」；`install.sh` 在新 `.env` 里把它们写成注释占位行。
 
 > `DATABASE_URL` 由程序在运行时根据侦测到的硬盘路径自动构造，无需在 .env 中写死。
-
----
-
-## 实现顺序
-
-1. `Cargo.toml` — 添加所有依赖
-2. `config.rs` + `error.rs` — 全局基础
-3. `drive/` 模块 — 硬盘侦测，确定 DB 路径
-4. `db/` + `migrations/` — 数据库连接池，运行迁移
-5. `state.rs` + `main.rs` 骨架 — 组装 AppState，启动 axum
-6. `auth/` 模块 + `/auth/*` 端点
-7. `handlers/files.rs` + `services/file_service.rs` — 文件 CRUD
-8. `handlers/folders.rs` — 资料夹
-9. `handlers/search.rs` — 搜索
-10. `handlers/trash.rs` + `services/trash_service.rs` — 回收站
-11. `handlers/shares.rs` + `handlers/public.rs` + `services/share_service.rs` — 分享链接
-12. `tasks/trash_cleaner.rs` — 定时清理
-13. `handlers/drives.rs` — 硬盘状态查询
