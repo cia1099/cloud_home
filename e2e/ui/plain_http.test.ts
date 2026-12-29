@@ -1,0 +1,203 @@
+// The app as the owner uses it: at a plain-http home address (box.test, not localhost), where the browser gives a page no
+// secure context. The main journeys on a desktop and a phone, with no error in the page, and what stands in for each
+// thing that needs a secure context: the share sheet and the folder picker (separate downloads), the save picker (the
+// archive is collected and saved), the Clipboard API (checked button by button in r123_copy.test.ts).
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { chromium, type Browser, type BrowserContext, type Download, type Page } from 'playwright-core'
+import { t as translate } from './chat_stub'
+import { FAKE_SDK } from './fake_maps'
+import { ADMIN_PASSWORD, startServer, USER_PASSWORD, type Server } from './harness'
+import { shot } from './media'
+import { baseJpegs, withExifGps } from './photos_data'
+import { gradientPng } from './png'
+import { readZip } from './zip'
+
+const t = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate('en', key, params)
+
+let server: Server
+let browser: Browser
+let url: string
+let jpeg: Buffer
+
+beforeAll(async () => {
+  server = await startServer({ MAPS_GOOGLE_API_KEY: 'FAKE_BROWSER_KEY' })
+  url = server.url.replace('127.0.0.1', 'box.test')
+  browser = await chromium.launch({ headless: true, args: ['--host-resolver-rules=MAP box.test 127.0.0.1'] })
+  jpeg = (await baseJpegs(browser))[0]
+}, 60_000)
+afterAll(async () => {
+  await browser?.close()
+  server?.stop()
+})
+
+async function context(phone: boolean, errors: string[]): Promise<BrowserContext> {
+  const ctx = await browser.newContext({ locale: 'en-US', viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, hasTouch: phone, isMobile: phone, acceptDownloads: true })
+  ctx.setDefaultTimeout(12_000)
+  await ctx.route(
+    (address) => !address.href.startsWith(url),
+    (route) => (route.request().url().startsWith('https://maps.googleapis.com/') ? route.fulfill({ contentType: 'application/javascript', body: FAKE_SDK }) : route.abort()),
+  )
+  ctx.on('page', (page) => {
+    page.on('pageerror', (e) => errors.push(e.message))
+    // 401 is the expected answer of the signed-out session probe and of the admin probe
+    page.on('console', (m) => m.type() === 'error' && !m.text().includes('status of 401') && errors.push(m.text()))
+  })
+  return ctx
+}
+
+async function downloads(page: Page, count: number, press: () => Promise<unknown>): Promise<Record<string, Buffer>> {
+  const got: Download[] = []
+  const listen = (d: Download) => got.push(d)
+  page.on('download', listen)
+  await press()
+  for (let i = 0; got.length < count && i < 100; i++) await page.waitForTimeout(100)
+  page.off('download', listen)
+  expect(got.length).toBe(count)
+  return Object.fromEntries(await Promise.all(got.map(async (d) => [d.suggestedFilename(), readFileSync(await d.path())])))
+}
+
+const tile = (page: Page, name: string) => page.getByRole('option', { name: new RegExp(name.replace('.', '\\.')) })
+
+async function upload(page: Page, item: 'upload.files' | 'upload.folder', files: Parameters<import('playwright-core').FileChooser['setFiles']>[0]) {
+  await page.getByRole('button', { name: t('upload.menu'), exact: true }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('menuitem', { name: t(item), exact: true }).click()
+  await (await chooser).setFiles(files)
+  await page.getByText(t('upload.title.done')).waitFor()
+  await page.getByRole('button', { name: t('upload.close') }).click()
+}
+
+/** Selects the named tiles: a modifier click on a desktop, the tick on a phone. */
+async function select(page: Page, names: string[], phone: boolean) {
+  for (const [i, name] of names.entries()) {
+    if (phone) await page.getByRole('button', { name: t('files.select_item', { name }), exact: true }).click()
+    else await tile(page, name).click({ modifiers: i ? ['ControlOrMeta'] : [] })
+  }
+}
+
+describe.each([false, true])('plain http (phone %p)', (phone) => {
+  test('sign in, upload a file and a folder, preview, download, share, public link, Photos, album, map, Settings, Administration', async () => {
+    const errors: string[] = []
+    const who = phone ? 'phone-person' : 'desk-person'
+    const ctx = await context(phone, errors)
+    const page = await ctx.newPage()
+
+    // register, sign out, sign in
+    await page.goto(`${url}/register`)
+    expect(await page.evaluate(() => [isSecureContext, typeof navigator.clipboard, typeof navigator.share, typeof (window as never as Record<string, unknown>).showDirectoryPicker, typeof (window as never as Record<string, unknown>).showSaveFilePicker])).toEqual([false, 'undefined', 'undefined', 'undefined', 'undefined'])
+    await page.getByLabel(t('auth.display_name')).fill(who)
+    await page.getByLabel(t('auth.email'), { exact: true }).fill(`${who}@example.test`)
+    await page.getByLabel(t('auth.password'), { exact: true }).fill(USER_PASSWORD)
+    await page.getByRole('button', { name: t('auth.register'), exact: true }).click()
+    await page.getByText(t('files.empty.title')).waitFor()
+    await page.goto(`${url}/settings`)
+    await page.locator('#content').getByRole('button', { name: t('auth.sign_out') }).click()
+    await page.getByLabel(t('auth.identifier')).fill(`${who}@example.test`)
+    await page.getByLabel(t('auth.password'), { exact: true }).fill(USER_PASSWORD)
+    await page.getByRole('button', { name: t('auth.sign_in'), exact: true }).click()
+    await page.getByRole('heading', { name: t('settings.title') }).waitFor()
+    // the session cookie must not be marked Secure, or the browser would drop it here
+    const cookies = await ctx.cookies()
+    expect(cookies.length).toBeGreaterThan(0)
+    expect(cookies.filter((c) => !c.httpOnly || c.secure)).toEqual([])
+
+    // upload a file, two more and a folder
+    await page.goto(`${url}/files`)
+    const png = gradientPng()
+    await upload(page, 'upload.files', [
+      { name: 'harbor.png', mimeType: 'image/png', buffer: png },
+      { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('two tents\n') },
+      { name: 'trip.jpg', mimeType: 'image/jpeg', buffer: withExifGps(jpeg, '2026:05:02 10:00:00', 25.033, 121.5654) },
+    ])
+    const dir = join(server.dir, who, 'Camping')
+    mkdirSync(join(dir, 'Day 1'), { recursive: true })
+    writeFileSync(join(dir, 'list.txt'), 'stove\n')
+    writeFileSync(join(dir, 'Day 1', 'menu.txt'), 'eggs\n')
+    await upload(page, 'upload.folder', dir)
+    await tile(page, 'Camping').waitFor()
+
+    // preview
+    // a tap opens on a phone, a double click on a desktop
+    await (phone ? tile(page, 'harbor.png').click() : tile(page, 'harbor.png').dblclick())
+    const preview = page.getByRole('dialog', { name: t('preview.label', { name: 'harbor.png' }) })
+    await preview.locator('img').first().waitFor()
+    await preview.getByRole('button', { name: t('preview.close') }).click()
+    await preview.waitFor({ state: 'hidden' })
+
+    // one file; two files (no folder picker, no share sheet: one by one); a folder (no save picker: the archive is collected)
+    await select(page, ['notes.txt'], phone)
+    const one = await downloads(page, 1, () => page.getByRole('button', { name: t('download.action'), exact: true }).click())
+    expect(one['notes.txt'].toString()).toBe('two tents\n')
+    await page.goto(`${url}/files`)
+    await select(page, ['notes.txt', 'harbor.png'], phone)
+    const two = await downloads(page, 2, () => page.getByRole('button', { name: t('download.action'), exact: true }).click())
+    expect(Object.keys(two).sort()).toEqual(['harbor.png', 'notes.txt'])
+    expect(two['harbor.png'].equals(png)).toBe(true)
+    await page.goto(`${url}/files`)
+    await select(page, ['Camping'], phone)
+    await page.getByRole('button', { name: t('download.action'), exact: true }).click()
+    const ask = page.getByRole('dialog', { name: t('download.title') })
+    const archive = await downloads(page, 1, () => ask.getByRole('button', { name: t('download.action'), exact: true }).click())
+    expect([...readZip(Object.values(archive)[0]).keys()].sort()).toEqual(['Camping/Day 1/menu.txt', 'Camping/list.txt'])
+
+    // share the folder, copy the link, open it as a stranger and download from it
+    await page.goto(`${url}/files`)
+    if (phone) await select(page, ['Camping'], phone)
+    await page.getByRole('button', { name: t('files.actions', { name: 'Camping' }) }).click()
+    await page.getByRole('menuitem', { name: t('share.action') }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: t('share.create_link'), exact: true }).click()
+    const link = await dialog.getByRole('textbox').inputValue()
+    expect(link).toStartWith(`${url}/s/`)
+    await dialog.getByRole('button', { name: t('share.copy_link') }).click()
+    await page.getByText(t('share.link_copied')).waitFor()
+    const guest = await context(phone, errors)
+    const stranger = await guest.newPage()
+    await stranger.goto(link)
+    await stranger.locator('.sf-name[title="list.txt"]').waitFor()
+    await stranger.locator('.sf-hero button', { hasText: t('sf.download_all') }).click()
+    const pick = stranger.getByRole('dialog', { name: t('download.title') })
+    const all = await downloads(stranger, 1, () => pick.getByRole('button', { name: t('download.action'), exact: true }).click())
+    expect(Object.keys(all)).toEqual(['Camping.zip'])
+    await guest.close()
+
+    // Photos: the viewer and its strip, an album, the map
+    await page.goto(`${url}/photos`)
+    await page.locator('.ph[role="option"] img').first().waitFor()
+    const photo = page.locator('.ph[role="option"]').first()
+    await (phone ? photo.click() : photo.dblclick())
+    await page.locator('.lbs [aria-current="true"] img').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.lightbox').waitFor({ state: 'detached' })
+
+    await page.goto(`${url}/photos/albums`)
+    await page.locator('.bar button[aria-haspopup="menu"]').click()
+    await page.getByRole('menuitem', { name: t('al.new_menu') }).click()
+    await page.getByRole('dialog').getByLabel(t('al.name')).fill('Coast')
+    await page.getByRole('dialog').getByRole('button', { name: t('al.create'), exact: true }).click()
+    await page.getByRole('button', { name: t('al.add_photos') }).first().click()
+    const picker = page.getByRole('dialog')
+    await picker.getByRole('option').first().click()
+    await picker.getByRole('button', { name: t('al.add_n.one', { n: 1 }) }).click()
+    await page.locator('.ph[role="option"] img').first().waitFor()
+    await shot(page, `plain-http-album-${phone ? 'phone' : 'desktop'}`, 'r123')
+
+    await page.goto(`${url}/photos`)
+    await page.getByRole('radio', { name: t('view.map'), exact: true }).click()
+    await page.getByRole('button', { name: t('map.turn_on') }).click()
+    await page.locator('.mp-pins .mp-pin').first().waitFor()
+
+    // Settings and Administration
+    await page.goto(`${url}/settings`)
+    await page.getByRole('heading', { name: t('settings.title') }).waitFor()
+    await page.goto(`${url}/admin`)
+    await page.getByRole('textbox', { name: t('pw.title') }).fill(ADMIN_PASSWORD)
+    await page.getByRole('button', { name: t('pw.go') }).click()
+    await page.getByRole('heading', { name: t('ad.storage') }).waitFor()
+
+    expect(errors).toEqual([])
+    await ctx.close()
+  }, 120_000)
+})

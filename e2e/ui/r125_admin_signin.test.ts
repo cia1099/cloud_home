@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { chromium, type Browser, type Locator } from 'playwright-core'
+import { type Browser, type Locator } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ADMIN_PASSWORD, ENGINES, launch, REPO, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
@@ -34,37 +34,6 @@ const press = async (target: Locator) => {
   await target.focus()
   await target.press('Enter')
 }
-
-test('on a plain http host name, where there is no Clipboard API, a reset link is copied from inside its dialog', async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--host-resolver-rules=MAP box.test 127.0.0.1'] })
-  try {
-    const ctx = await browser.newContext({ locale: 'en-US' })
-    const page = await ctx.newPage()
-    const url = server.url.replace('127.0.0.1', 'box.test')
-    await page.goto(`${url}/signin`)
-    await page.locator('#identifier').fill(alice.email)
-    await page.locator('input[type=password]').fill(USER_PASSWORD)
-    await page.locator('input[type=password]').press('Enter')
-    await page.waitForURL('**/files**')
-    await page.goto(`${url}/admin`)
-    await page.locator('.au-state input').fill(ADMIN_PASSWORD)
-    await page.locator('.au-state input').press('Enter')
-    expect(await page.evaluate(() => navigator.clipboard)).toBeUndefined()
-    await press(page.getByRole('button', { name: t('ad.more', { name: 'bob' }) }))
-    await press(page.getByRole('menuitem', { name: t('ad.reset') }))
-    const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: t('admin.acct.create') }).click()
-    const link = await dialog.locator('code').textContent()
-    await dialog.getByRole('button', { name: t('share.copy_link') }).click()
-    await page.getByText(t('share.link_copied')).waitFor()
-    // Paste into a field of the same dialog to see what reached the clipboard.
-    await dialog.evaluate((element) => element.appendChild(document.createElement('textarea')).focus())
-    await page.keyboard.press('ControlOrMeta+v')
-    expect(await dialog.locator('textarea').inputValue()).toBe(link!)
-  } finally {
-    await browser.close()
-  }
-}, 60_000)
 
 describe.each(ENGINES)('%s', (engine) => {
   test('the focus returns to the opener when a dialog closes', async () => {
