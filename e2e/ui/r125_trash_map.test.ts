@@ -275,3 +275,31 @@ describe.each([...ENGINES])('Map layout in %s', (engine) => {
     expect((await box(inViewer)).width).toBe(44)
   }, 60_000)
 })
+
+// Last: it moves photos to the Trash.
+describe.each([...ENGINES])('the viewer strip in %s', (engine) => {
+  test('1280 px: the open photo stays in the middle after photos of new days are moved to Trash (LS-8)', async () => {
+    const page = await open(engine, 1280, 800)
+    await page.goto(server.url + '/photos')
+    await page.locator('.ph img').first().waitFor()
+    await page.locator('.ph').first().dispatchEvent('dblclick')
+    const current = page.locator('.lbs [aria-current=true]')
+    await current.waitFor()
+    const moved = async (key: string) => {
+      const from = await current.getAttribute('aria-label')
+      await page.keyboard.press(key)
+      await page.waitForFunction((label) => document.querySelector('.lbs [aria-current=true]')?.getAttribute('aria-label') !== label, from)
+    }
+    for (let i = 0; i < 14; i++) await moved('ArrowRight') // well away from both ends of the strip
+    const off = async () => {
+      await page.waitForTimeout(700) // a glide and the next photo settle
+      const [item, strip] = [await box(current), await box(page.locator('.lbs'))]
+      return Math.abs(item.x + item.width / 2 - (strip.x + strip.width / 2))
+    }
+    expect(await off()).toBeLessThan(1)
+    for (let i = 0; i < 4; i++) {
+      await moved('Delete')
+      expect(await off()).toBeLessThan(1)
+    }
+  }, 60_000)
+})
