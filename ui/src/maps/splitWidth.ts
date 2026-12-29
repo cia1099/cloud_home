@@ -1,5 +1,6 @@
 // How wide the grid pane may be next to the map (design/photos-map-spec.md section 13.1).
-export const GRID_MIN = 320
+// Under 400 the count, Select All and the five actions of a selection do not fit beside each other.
+export const GRID_MIN = 400
 const GRID_MAX = 640
 export const GRID_DEFAULT = 420
 export const KEY_STEP = 16

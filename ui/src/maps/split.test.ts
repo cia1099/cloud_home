@@ -261,8 +261,9 @@ describe('the phone sheet', () => {
 })
 
 describe('the divider', () => {
-  it('keeps the grid pane between 320 and 640 px, at most 60 percent of the content, and the map at least 320 px', () => {
-    expect(clampGrid(100, 1200)).toBe(320)
+  it('keeps the grid pane between 400 and 640 px, at most 60 percent of the content, and the map at least 320 px', () => {
+    expect(clampGrid(320, 1200)).toBe(400) // also a narrower width remembered from before
+    expect(gridLimit(720)).toBe(400)
     expect(clampGrid(900, 1600)).toBe(640)
     expect(clampGrid(900, 1000)).toBe(600)
     expect(gridLimit(760)).toBe(440)

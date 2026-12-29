@@ -157,7 +157,8 @@ describe.each(ENGINES)('%s', (engine) => {
       return {
         pane: Math.round(box.width),
         header: Math.round(pane.querySelector('.sp-grid')!.getBoundingClientRect().top - box.top - hint),
-        photo: Math.round(pane.querySelector('.ag-t')!.getBoundingClientRect().top),
+        // The canvas, not a tile: a selected tile is drawn smaller.
+        photo: Math.round(pane.querySelector('.ag-canvas')!.getBoundingClientRect().top),
         out: [...pane.querySelectorAll('.sp-hd > button')].filter((b) => b.getBoundingClientRect().right > box.right + 0.5).length,
         countCut: count.scrollWidth > count.clientWidth || count.getBoundingClientRect().height > pane.querySelector('.sp-hd')!.getBoundingClientRect().height,
       }
@@ -180,6 +181,57 @@ describe.each(ENGINES)('%s', (engine) => {
         expect(selecting.countCut).toBe(false)
         await press(engine, page.getByRole('button', { name: t('photos.deselect'), exact: true }))
       }
+    }))
+
+  /** Is it visible, as seen half a second after `key` was pressed on the grabber, with the sheet slowed to 4 s? */
+  async function midMotion(page: Page, key: 'ArrowUp' | 'ArrowDown', selector: string): Promise<string> {
+    await page.getByRole('slider', { name: t('split.grabber') }).press(key)
+    await page.waitForTimeout(500)
+    return page.locator(selector).evaluate((e) => getComputedStyle(e).visibility)
+  }
+
+  test('MP-14: the map and the photos stay until the phone sheet has finished moving', () =>
+    onPhoneMap(async (page) => {
+      await page.locator('.mp-pins .mp-pin').first().waitFor()
+      await page.addStyleTag({ content: ':root { --d2: 4s !important }' })
+      const hidden = (selector: string) => page.waitForFunction((s) => getComputedStyle(document.querySelector(s)!).visibility === 'hidden', selector)
+      expect(await midMotion(page, 'ArrowUp', '.sp-map')).toBe('visible')
+      await hidden('.sp-map')
+      // Back to half: the map is there at once.
+      expect(await midMotion(page, 'ArrowDown', '.sp-map')).toBe('visible')
+      expect(await midMotion(page, 'ArrowDown', '.sp-sheet-body')).toBe('visible')
+      await hidden('.sp-sheet-body')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.getByRole('slider', { name: t('split.grabber') }).press('ArrowUp')
+      await page.getByRole('slider', { name: t('split.grabber') }).press('ArrowDown')
+      expect(await page.locator('.sp-sheet-body').evaluate((e) => getComputedStyle(e).visibility)).toBe('hidden')
+    }))
+
+  test('MP-16, MP-17: with a mouse the narrowest grid pane keeps the count beside Select All, and selecting moves no photo', () =>
+    onMap({ viewport: { width: 1180, height: 820 } }, async (page) => {
+      // A narrower width remembered from before.
+      await page.evaluate(() => localStorage.setItem('photos.split', '320'))
+      await page.reload()
+      await page.locator('.mp-pins .mp-pin').first().waitFor()
+      await page.locator('.ag-t').first().waitFor()
+      const divider = page.locator('.sp-div')
+      expect(await divider.getAttribute('aria-valuenow')).toBe('400')
+      await divider.press('End')
+      await page.waitForTimeout(500)
+      const plain = await header(page)
+      await press(engine, page.locator('.ag-t .tk').first())
+      await page.locator('.sp-sel').waitFor()
+      await page.waitForTimeout(500)
+      const selecting = await header(page)
+      await shot(page, `split-selecting-mouse-${engine}`, 'r125_layout')
+      // Where the text itself ends, also when it runs out of its box.
+      const gap = await page.locator('.sp-sel').evaluate((bar) => {
+        const range = document.createRange()
+        range.selectNodeContents(bar.querySelector('.sp-count')!)
+        return Math.round(bar.querySelector('.sp-link')!.getBoundingClientRect().left - range.getBoundingClientRect().right)
+      })
+      expect(gap).toBeGreaterThanOrEqual(0)
+      expect({ pane: selecting.pane, header: selecting.header, photo: selecting.photo, countCut: selecting.countCut }).toEqual({ pane: 400, header: plain.header, photo: plain.photo, countCut: false })
     }))
 
   for (const touch of [true, false]) {

@@ -23,6 +23,8 @@ button.sp-count { cursor: default; }
 .sp-sel { flex: none; background: var(--accent-tint); border-bottom: 1px solid var(--line); }
 .sp-sel .sp-hd { background: transparent; border-bottom: 0; min-height: 44px; padding-block: 4px; gap: 2px; }
 .sp-sel .sp-count { margin-inline-start: 4px; margin-inline-end: 0; }
+/* with the bar's hairline as high as the plain header (52 px), so no photo moves */
+.sp.wide .sp-sel .sp-hd { min-height: 51px; }
 .sp-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 0 12px 6px 16px; font-size: 13px; color: var(--hdr-text-2); }
 .sp-note:empty { display: none; }
 .sp-warn { flex: none; display: flex; gap: 8px; align-items: center; padding: 9px 16px; font-size: 13px; font-weight: 500; background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid var(--line); }
@@ -39,13 +41,11 @@ button.sp-count { cursor: default; }
 .narrow .sp-sel .sp-count { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .narrow .sp-sel .sel-hint { position: absolute; top: calc(100% + 6px); inset-inline: 12px; z-index: 4; border-radius: var(--r-pill); background: var(--glass-pop); box-shadow: var(--sh-2); }
 .narrow .sp-sel { position: relative; }
-/* touch at any width (R-105): 44 px targets. The wide header keeps one height, selecting or not, so no photo moves, and its
-   pane stays wide enough for the five actions beside the count. */
+/* touch at any width (R-105): 44 px targets. The wide header keeps one height, selecting or not, so no photo moves. */
 @media (pointer: coarse) {
   .sp-link { min-height: 44px; }
   .sp-ibtn { width: 44px; height: 44px; }
   .sp-sel .sel-hint .ibtn { width: 44px; height: 44px; margin-block: -4px; }
-  .sp.wide .sp-pane { min-width: 400px; }
   .sp.wide .sp-hd { padding-block: 4px; }
   .sp.wide .sp-sel .sp-hd { padding-inline: 4px; gap: 0; }
   .sp.wide .sp-sel .sp-count { margin-inline-start: 0; }
@@ -139,13 +139,15 @@ button.sp-count { cursor: default; }
 .sp-grab { position: relative; z-index: 1; height: 36px; margin-bottom: -18px; display: flex; align-items: flex-start; justify-content: center; }
 .sp-handle .sp-hd button { position: relative; z-index: 2; }
 .sp-sheet.collapsed .sp-sheet-body { visibility: hidden; }
+/* what a snap hides stays until the sheet has finished moving; what it shows is there at once */
+.sp.narrow .sp-map, .sp-sheet-body { transition: visibility var(--d2); }
 .sp-grab span { width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin-top: 8px; }
 .sp-grab:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 8px; }
 .sp-sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .narrow .sp-map .mp-chip { bottom: 32px; }
 .narrow .ag-skel { grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .sp-sheet, .ag-t, .mp-pin { transition: none; }
+  .sp-sheet, .sp.narrow .sp-map, .sp-sheet-body, .ag-t, .mp-pin { transition: none; }
   .ag-canvas { animation: none; }
   .ag-skel span { animation: none; }
 }
