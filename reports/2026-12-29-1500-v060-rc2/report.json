@@ -273,87 +273,97 @@
    }
   },
   {
-   "id": "ba1",
+   "id": "before",
    "title": {
-    "en": "Before and now: photo viewer on a phone",
-    "zh": "前后对比：手机上的照片查看器"
+    "en": "Before and now, on a phone",
+    "zh": "手机上的前后对比"
    },
-   "component": "compare",
-   "caption": {
-    "en": "The date was squeezed into a column and More was off the screen; now everything fits.",
-    "zh": "之前日期被挤成一列，“更多”在屏幕之外；现在全部显示完整。"
+   "intro": {
+    "en": "Three of the 35 blocking layout faults. The map and address are stand-ins.",
+    "zh": "35 处严重布局问题中的三处。地图和地址为替代数据。"
    },
+   "component": "gallery",
    "data": {
-    "before": "media/before-viewer-phone.jpg",
-    "after": "media/after-viewer-phone.jpg",
-    "before_label": {
-     "en": "Before",
-     "zh": "之前"
-    },
-    "after_label": {
-     "en": "Now",
-     "zh": "现在"
-    },
-    "alt": {
-     "en": "The date was squeezed into a column and More was off the screen; now everything fits.",
-     "zh": "之前日期被挤成一列，“更多”在屏幕之外；现在全部显示完整。"
-    }
-   }
-  },
-  {
-   "id": "ba2",
-   "title": {
-    "en": "Before and now: Settings on a phone",
-    "zh": "前后对比：手机上的设置"
-   },
-   "component": "compare",
-   "caption": {
-    "en": "Settings was wider than the phone and hid its buttons; now every button is in view.",
-    "zh": "之前设置页比手机屏幕宽，按钮被遮住；现在每个按钮都可见。"
-   },
-   "data": {
-    "before": "media/before-settings-phone.jpg",
-    "after": "media/after-settings-phone.jpg",
-    "before_label": {
-     "en": "Before",
-     "zh": "之前"
-    },
-    "after_label": {
-     "en": "Now",
-     "zh": "现在"
-    },
-    "alt": {
-     "en": "Settings was wider than the phone and hid its buttons; now every button is in view.",
-     "zh": "之前设置页比手机屏幕宽，按钮被遮住；现在每个按钮都可见。"
-    }
-   }
-  },
-  {
-   "id": "ba3",
-   "title": {
-    "en": "Before and now: a place on the map",
-    "zh": "前后对比：地图上的地点"
-   },
-   "component": "compare",
-   "caption": {
-    "en": "The place's name was squeezed into three lines; now it stands on one line. The map and address are stand-ins.",
-    "zh": "之前地名被挤成三行；现在只占一行。地图和地址为替代数据。"
-   },
-   "data": {
-    "before": "media/before-map-place-phone.jpg",
-    "after": "media/after-map-place-phone.jpg",
-    "before_label": {
-     "en": "Before",
-     "zh": "之前"
-    },
-    "after_label": {
-     "en": "Now",
-     "zh": "现在"
-    },
-    "alt": {
-     "en": "The place's name was squeezed into three lines; now it stands on one line. The map and address are stand-ins.",
-     "zh": "之前地名被挤成三行；现在只占一行。地图和地址为替代数据。"
-    }
+    "shots": [
+     {
+      "src": "media/before-viewer-phone.jpg",
+      "alt": {
+       "en": "Before: photo viewer, the date squeezed into a column, More off the screen",
+       "zh": "之前：照片查看器，日期被挤成一列，“更多”在屏幕之外"
+      },
+      "title": {
+       "en": "Before: photo viewer, the date squeezed into a column, More off the screen",
+       "zh": "之前：照片查看器，日期被挤成一列，“更多”在屏幕之外"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/after-viewer-phone.jpg",
+      "alt": {
+       "en": "Now: everything fits, with the strip below",
+       "zh": "现在：全部显示完整，下方有缩略图条"
+      },
+      "title": {
+       "en": "Now: everything fits, with the strip below",
+       "zh": "现在：全部显示完整，下方有缩略图条"
+      },
+      "language": "en",
+      "theme": "dark"
+     },
+     {
+      "src": "media/before-settings-phone.jpg",
+      "alt": {
+       "en": "Before: Settings wider than the phone, buttons hidden",
+       "zh": "之前：设置页比手机宽，按钮被遮住"
+      },
+      "title": {
+       "en": "Before: Settings wider than the phone, buttons hidden",
+       "zh": "之前：设置页比手机宽，按钮被遮住"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/after-settings-phone.jpg",
+      "alt": {
+       "en": "Now: every button in view",
+       "zh": "现在：每个按钮都可见"
+      },
+      "title": {
+       "en": "Now: every button in view",
+       "zh": "现在：每个按钮都可见"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/before-map-place-phone.jpg",
+      "alt": {
+       "en": "Before: a place on the map, its name in three lines",
+       "zh": "之前：地图上的地点，名称挤成三行"
+      },
+      "title": {
+       "en": "Before: a place on the map, its name in three lines",
+       "zh": "之前：地图上的地点，名称挤成三行"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/after-map-place-phone.jpg",
+      "alt": {
+       "en": "Now: the name on one line, the photos below",
+       "zh": "现在：名称在一行，照片在下方"
+      },
+      "title": {
+       "en": "Now: the name on one line, the photos below",
+       "zh": "现在：名称在一行，照片在下方"
+      },
+      "language": "en",
+      "theme": "light"
+     }
+    ]
    }
   },
   {

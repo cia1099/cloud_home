@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T14:16:59Z (UTC)._
+_Last updated: 2026-12-29T17:37:34Z (UTC)._
 
 ## Overall
+2026-12-30 (session 68): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (publish with rc.2). Recovered the finished, committed branch agent/R-125-round6, read its diff and merged it (ui 711 pass, build ok).
 2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
 2026-12-29 (session 66): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki waits for rc.2. Recovered and merged: layout round 3 and the R-123/R-124 browser tests (ui 698 pass). Stopped 8 leftover review servers. Running: designer second look, tester, B-017.
 2026-12-29 (session 65): resumed after the usage limit; no open owner issues; release v0.5.0 run fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). B-016 (Trash data loss, also in v0.5.0) fixed and merged, A-031 asks wait or v0.5.1; interim report 2026-12-29-0545. Three frontend engineers on layout round two.
@@ -38,11 +39,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- v0.6.0-rc.2 · version bumped in 61055d5 (all branches merged, no worktrees), built in the main checkout, NOT tagged yet · do NOT rebuild while the two workers below run
-- Tester on 61055d5: browser 862/0, e2e_update 100/0, e2e_install 460/0, e2e_drive_setup 126/0. Big folder from My Files on plain http: 1/3/6 GB saved whole in 5/15/29 s, but Cancel does not cancel and nothing shows the work (bugs 1-3) → frontend, same branch
-- R-125 · designer: all changes since the pass are right, but one older block found, MP-16 (map split view with a mouse, grid under 365 px) (5c7d4b3)
-- R-125 round six: designer PASS on all areas (1f982fd) · frontend-engineer · branch agent/R-125-round6 (worktree agent-a5885cdb485e16e26): PV-12 slot fill, then cancel/progress/failure of archive downloads (R-123) · state: delegated · next: merge, build, designer glance at the dialog, full browser suite again, tag rc.2 on that commit
-- Next: if both are green: tag rc.2 on 61055d5, SPEC R-123..R-126 to review, A-030, wiki, report 2026-12-29-1500-v060-rc2, main
+- v0.6.0-rc.2 · agent/R-125-round6 MERGED (cancel/progress of archive downloads, last layout faults) · NOT tagged yet · state: cargo tests, clippy, then designer look at the changed screens (never reviewed: Download dialog working/failed state, PV-12, MP-14/16/17) and the full browser + release scripts on the merged commit; do NOT rebuild while those run
+- Next: tag rc.2 on the tested commit, SPEC R-123..R-126 to review, A-030, wiki, report reports/2026-12-29-1500-v060-rc2 (report.json edited, not deployed), main
 - R-126 done so far: manager (16 report media, 331 plan/media files, 44 MB; 2.2 GB of old temp files moved to /private/tmp/cloud_home_team/old-tmp-R-126), designer bcefbb8, backend c3a8084, frontend 7c0c83c. For the owner: about 50 small logs in /private/tmp (1.5 MB), `memory/` (old style guides, one is about Next.js). Disk at start: 123 GB free, target 65 GB
 - Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
 - B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
