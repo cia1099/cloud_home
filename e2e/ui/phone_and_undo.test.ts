@@ -127,7 +127,14 @@ test.each(ENGINES)('390 px: the rows of the Download dialog are 44 px high (%s)'
   await page.locator('.sf-hero button', { hasText: t('sf.download_all') }).dispatchEvent('click')
   const rows = page.getByRole('dialog', { name: t('download.title') }).locator('.choice label')
   await rows.first().waitFor()
-  for (const row of await rows.all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  for (const row of await rows.all()) {
+    const { height, above, below } = await row.evaluate((label) => {
+      const [box, text] = [label.getBoundingClientRect(), label.querySelector('span')!.getBoundingClientRect()]
+      return { height: box.height, above: text.top - box.top, below: box.bottom - text.bottom }
+    })
+    expect(height).toBeGreaterThanOrEqual(44)
+    expect(Math.abs(above - below)).toBeLessThan(1)
+  }
   await ctx.close()
 }, 60_000)
 
