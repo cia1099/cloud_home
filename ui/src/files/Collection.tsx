@@ -322,7 +322,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     const tick = (
       <button
         type="button"
-        className="tick"
+        className={view === 'grid' ? 'tick' : 'cb'}
         aria-label={t('files.select_item', { name: item.name })}
         tabIndex={-1}
         onClick={(event) => {
@@ -368,9 +368,7 @@ export function Collection({ items, view, sort, onSort, selection, renamingId, r
     }
     return (
       <div key={item.id} className={['lrow', dropState === 'ok' && 'drop-ok', stateClass].filter(Boolean).join(' ')} {...common}>
-        <span className="cb" aria-hidden="true">
-          <Icon name="check" size={14} />
-        </span>
+        {!placeholder && tick}
         <span className="nm">
           <span className={folder ? 'ico f' : 'ico'}>
             <FileGlyph item={item} size={folder ? 30 : 32} thumbnail />

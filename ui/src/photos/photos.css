@@ -127,8 +127,6 @@
   .scrub .bubble { inset-inline-end: 32px; }
   .photos .selbar { gap: 0; }
   .photos:has(.selbar) .pscroll { padding-bottom: 88px; }
-  /* The hint lies over the photos, 12 px above the action bar (64 px high, 10 px above the tabs): nothing moves under the finger. */
-  .photos .bar > .sel-hint { position: fixed; inset: auto 12px calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 86px); width: fit-content; margin-inline: auto; z-index: 30; }
   .photos .selbar .acts { align-items: stretch; flex-wrap: nowrap; }
   .photos .abtn { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; height: auto; padding: 0 2px; font-size: 11px; line-height: 1.15; text-align: center; min-width: 0; }
   .photos .abtn span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -137,6 +135,7 @@
   .photos .pillnote { top: 12px; }
 }
 .photos .bar h1 { flex: none; white-space: nowrap; }
+.photos .bar { z-index: 7; } /* day headers, pinned or leaving, pass under the toolbar */
 @media (min-width: 700px) { .photos-done { display: none; } }
 
 /* lightbox */
