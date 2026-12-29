@@ -44,6 +44,9 @@ fi
 echo "$$" >"$lock/pid"
 trap 'rm -rf "$lock"' EXIT
 
+# A failed cleanup must not stop the run.
+scripts/clean_leftovers.sh || echo "[run_manager] clean_leftovers.sh failed; continuing" >&2
+
 headless=0
 for arg in "$@"; do
   case "$arg" in -p | --print) headless=1 ;; esac

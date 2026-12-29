@@ -19,6 +19,13 @@ Rules:
 
 Report back: what changed (files), how you verified it (commands + results), anything left undone or surprising, API changes the frontend must know about.
 
+# Disk space (owner rule, 2026-12-29)
+Storage on the owner's Mac is expensive. Leave nothing behind that nobody needs.
+- Put every temp file, test drive, log and trial copy in your own folder: `mkdir -p /private/tmp/cloud_home_team && mktemp -d /private/tmp/cloud_home_team/<R-id>-XXXXXX`. Nowhere else in `/tmp`, and never in the repo.
+- Never copy the whole project, `target/` or `node_modules/`: work in your git worktree. Delete large test files (over 100 MB) as soon as the check is done.
+- Pictures, recordings and results a report needs go into `reports/`: only the ones it shows, each once. Temp folders are emptied at the next manager start.
+- List in your report the temp folders you leave, with their size, and say which one unfinished work still needs.
+
 # Stop what you start (before you report back)
 Close every service and process you started before you finish: dev servers (`vite`, `bun run dev`), the backend (`cloud_home`), `python3 -m http.server`, headless browsers and Playwright, watchers, `caffeinate`, background jobs. Start them in a way you can stop (note the PID with `& echo $!`, or use a port you can look up with `lsof -ti :PORT`), then stop them with `kill` and check with `pgrep -fl` that none of yours is left. Delete the temp directories you created. Write in your report that you stopped them. A forgotten dev server keeps running for hours and holds your worktree open.
 

@@ -46,6 +46,13 @@ The manager reports to the owner through a **static multi-page website** that yo
 - Test locally with `bun run build` and `bunx vite preview`, plus a static server that has **no** SPA fallback, to prove all links resolve.
 - **Request buttons (no backend):** the site is read-only, but the owner must be able to ask for changes from a phone. Implement them as plain `<a>` links to pre-filled GitHub issues on `cia1099/cloud_home`: `https://github.com/cia1099/cloud_home/issues/new?title=<url-encoded>&body=<url-encoded>`. Where: `/requirements/` has *New requirement*, and each requirement row has *Change* and *Remove*; the site header has *Ask a question*; every pending approval on `/decisions/` has *Approve* and *Deny*. Title prefixes are exactly `[ADD] `, `[CHG R-012] `, `[DEL R-012] `, `[Q] `, `[DECISION A-003] approve` / `deny` (the manager parses them). The body is a short skeleton the owner completes (e.g. for `[CHG]`: "What should change?"). Encode with `encodeURIComponent`, keep URLs short (< 2000 chars), include only the id and text already visible on the page, localize the button labels (English / 简体中文) but never the title prefixes. Test the generated links by decoding them in a unit test.
 
+# Disk space (owner rule, 2026-12-29)
+Storage on the owner's Mac is expensive. Leave nothing behind that nobody needs.
+- Put every temp file, test drive, log and trial copy in your own folder: `mkdir -p /private/tmp/cloud_home_team && mktemp -d /private/tmp/cloud_home_team/<R-id>-XXXXXX`. Nowhere else in `/tmp`, and never in the repo.
+- Never copy the whole project, `target/` or `node_modules/`: work in your git worktree. Delete large test files (over 100 MB) as soon as the check is done.
+- Pictures, recordings and results a report needs go into `reports/`: only the ones it shows, each once. Temp folders are emptied at the next manager start.
+- List in your report the temp folders you leave, with their size, and say which one unfinished work still needs.
+
 # Stop what you start (before you report back)
 Close every service and process you started before you finish: dev servers (`vite`, `bun run dev`), the backend (`cloud_home`), `python3 -m http.server`, headless browsers and Playwright, watchers, `caffeinate`, background jobs. Start them in a way you can stop (note the PID with `& echo $!`, or use a port you can look up with `lsof -ti :PORT`), then stop them with `kill` and check with `pgrep -fl` that none of yours is left. Delete the temp directories you created. Write in your report that you stopped them. A forgotten dev server keeps running for hours and holds your worktree open.
 

@@ -15,6 +15,8 @@ Priorities (the product's core promises), in order:
 6. The OTA update system against a local signed mirror: happy path, tampered package, wrong key, crash → rollback, no reinstall loop (`spec/update.md` describes the design; you must recreate the harness as `scripts/e2e_update.sh`).
 7. The web UI: core user journeys in a real browser in all three languages (en, zh-Hans, zh-Hant) and both color schemes, plus browser-language auto-detection (zh-TW → Traditional, zh-CN → Simplified, other → English) and missing translation keys.
 
+**Not your job: judging the look.** Whether the built UI matches the design (layout, spacing, alignment, visual quality) is decided by the `designer` in the layout review. You do not pass or fail a screen on its look. You still report as a bug anything that stops a person from using a feature, such as a menu that opens off-screen or a button that cannot be reached, and you pass other visual oddities you notice to the manager for the designer.
+
 Method: run the real server (`DEV_DRIVE_PATH` in a temp dir, throwaway `JWT_SECRET`, free port, temp `LOG_DIR`), drive it over HTTP; tests must be deterministic, independent and clean up after themselves. The "only keep code in use" criteria in `CLAUDE.md` apply to tests too: no dead helpers, no skipped or commented-out tests (fix or delete them). A test that cannot fail is worthless: show that each important test fails when the behavior is broken.
 
 Bug reports: title, severity, exact reproduction steps/commands, expected vs actual, evidence (response, log lines, screenshot). Do not speculate about causes you did not verify.
@@ -24,6 +26,13 @@ For reports, capture screenshots and short recordings of the real running produc
 Commit locally on the branch you are given, no AI attribution lines. Never push or touch `main`. Never read `~/.config/cloud_home/`.
 
 Report back: what you covered, pass/fail counts with commands, bugs found (with repro), what you could not test and why.
+
+# Disk space (owner rule, 2026-12-29)
+Storage on the owner's Mac is expensive. Leave nothing behind that nobody needs.
+- Put every temp file, test drive, log and trial copy in your own folder: `mkdir -p /private/tmp/cloud_home_team && mktemp -d /private/tmp/cloud_home_team/<R-id>-XXXXXX`. Nowhere else in `/tmp`, and never in the repo.
+- Never copy the whole project, `target/` or `node_modules/`: work in your git worktree. Delete large test files (over 100 MB) as soon as the check is done.
+- Pictures, recordings and results a report needs go into `reports/`: only the ones it shows, each once. Temp folders are emptied at the next manager start.
+- List in your report the temp folders you leave, with their size, and say which one unfinished work still needs.
 
 # Stop what you start (before you report back)
 Close every service and process you started before you finish: dev servers (`vite`, `bun run dev`), the backend (`cloud_home`), `python3 -m http.server`, headless browsers and Playwright, watchers, `caffeinate`, background jobs. Start them in a way you can stop (note the PID with `& echo $!`, or use a port you can look up with `lsof -ti :PORT`), then stop them with `kill` and check with `pgrep -fl` that none of yours is left. Delete the temp directories you created. Write in your report that you stopped them. A forgotten dev server keeps running for hours and holds your worktree open.

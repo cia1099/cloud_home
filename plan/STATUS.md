@@ -38,8 +38,11 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-125 · designer · last look at the Photos selection bars (PH-21), DR-22, MP-12, main checkout, build of 5f69290 · state: delegated; do NOT rebuild the main checkout meanwhile
-- B-018 (country list on a phone): MERGED 8c7a834, source only; build after the designer is done, then designer look at the form + tester full suite
+- R-125 · layout review: every area PASS (5adf829). Polish PH-22, MP-13 · frontend-engineer · branch agent/R-126-ui-clean · own worktree · state: delegated with R-126 (ui/, manager-site/, e2e/) · next: merge, build, designer looks at phone album bar, phone map, phone-number form
+- R-126 · backend-engineer · branch agent/R-126-backend-clean · own worktree · state: delegated (src, tests, scripts, relay, Cargo deps)
+- R-126 · designer · main checkout, design/ only · state: delegated
+- R-126 · manager: reports/ media, plan/media, stray .claude/worktrees folder, /private/tmp leftovers · disk at start: 123 GB free, target 65 GB
+- After that: one full tester run on the merged code, incl. big folder download (1, 3, 6 GB) from My Files on plain http (saveArchive collects it in the browser)
 - Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
 - B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
