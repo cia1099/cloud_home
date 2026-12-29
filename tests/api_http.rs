@@ -1195,6 +1195,150 @@ fn restore_with_name_collision_never_overwrites_and_gets_a_suffix() {
     assert_eq!(srv.list(&alice, None).items().len(), 2);
 }
 
+/// 同时发出 `n` 个请求（B-017），按序号返回各自的响应。
+fn at_once(n: usize, request: impl Fn(usize) -> Resp + Sync) -> Vec<Resp> {
+    let barrier = std::sync::Barrier::new(n);
+    std::thread::scope(|s| {
+        let handles: Vec<_> = (0..n)
+            .map(|i| {
+                let (barrier, request) = (&barrier, &request);
+                s.spawn(move || {
+                    barrier.wait();
+                    request(i)
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    })
+}
+
+/// 断言 `parent` 下的名称两两不同，返回项目数。
+fn assert_distinct_names(srv: &Server, who: &Acct, parent: Option<&str>) -> usize {
+    let listing = srv.list(who, parent);
+    let mut names = listing.names();
+    let total = names.len();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), total, "出现重名：{}", listing.body);
+    total
+}
+
+const PARALLEL: usize = 16;
+
+#[test]
+fn parallel_uploads_of_one_name_all_succeed_under_their_own_names() {
+    let (srv, alice, _bob) = two();
+    let folder = srv.folder(&alice, None, "Phone");
+    let mut expected_files = 0;
+    for parent in [Some(folder.as_str()), None] {
+        // 第一轮名称还空着，第二轮名称已被占用。
+        for (round, name) in ["image.jpg", "image.jpg", "notes"].into_iter().enumerate() {
+            let content = |i: usize| format!("{parent:?} {round} {i}").into_bytes();
+            let responses = at_once(PARALLEL, |i| {
+                srv.upload_raw(&alice, parent, name, &content(i))
+            });
+            for (i, r) in responses.iter().enumerate() {
+                assert_eq!(r.status, 201, "{parent:?} 第 {round} 轮：{}", r.body);
+                let id = r.data()["id"].as_str().unwrap();
+                let got = srv.get(&alice, &format!("/files/{id}/download"));
+                assert_eq!(got.raw, content(i), "内容串了：{}", r.body);
+            }
+            expected_files += PARALLEL;
+        }
+        // 根目录还多出上面那个资料夹。
+        let extra = usize::from(parent.is_none());
+        assert_eq!(
+            assert_distinct_names(&srv, &alice, parent),
+            3 * PARALLEL + extra
+        );
+    }
+    // 没有残留的临时文件或无主内容。
+    assert_eq!(srv.disk_files().len(), expected_files);
+}
+
+#[test]
+fn parallel_folder_creation_rename_move_and_restore_never_share_a_name() {
+    let (srv, alice, _bob) = two();
+    let parent = srv.folder(&alice, None, "Parent");
+    for parent in [Some(parent.as_str()), None] {
+        let responses = at_once(PARALLEL, |_| {
+            srv.call(
+                Some(&alice),
+                "POST",
+                "/folders",
+                Some(&json!({"name": "New", "parent_id": parent})),
+            )
+        });
+        for r in &responses {
+            assert_eq!(r.status, 201, "create folder {parent:?}: {}", r.body);
+        }
+        assert_distinct_names(&srv, &alice, parent);
+
+        // 改名撞同一个新名：只有一个成功，其余仍是 409。
+        let ids: Vec<String> = (0..PARALLEL)
+            .map(|i| srv.upload(&alice, parent, &format!("r{i}.txt"), b"r"))
+            .collect();
+        let responses = at_once(PARALLEL, |i| {
+            srv.call(
+                Some(&alice),
+                "PATCH",
+                &format!("/files/{}", ids[i]),
+                Some(&json!({"name": "same.txt"})),
+            )
+        });
+        assert_one_wins(&responses);
+        assert_distinct_names(&srv, &alice, parent);
+
+        // 移动：各自资料夹里的同名文件一起移进来，只有一个成功。
+        let ids: Vec<String> = (0..PARALLEL)
+            .map(|i| {
+                let from = srv.folder(&alice, None, &format!("from-{}-{i}", parent.is_some()));
+                srv.upload(&alice, Some(&from), "moved.txt", b"m")
+            })
+            .collect();
+        let responses = at_once(PARALLEL, |i| {
+            srv.call(
+                Some(&alice),
+                "POST",
+                &format!("/files/{}/move", ids[i]),
+                Some(&json!({"target_parent_id": parent})),
+            )
+        });
+        assert_one_wins(&responses);
+        assert_distinct_names(&srv, &alice, parent);
+
+        // 还原：同名的项目一起从回收站回到原处，全部成功。
+        let trash_ids: Vec<String> = (0..PARALLEL)
+            .map(|_| {
+                let id = srv.upload(&alice, parent, "back.txt", b"b");
+                srv.delete_file(&alice, &id);
+                srv.trash_id(&alice, &id)
+            })
+            .collect();
+        srv.upload(&alice, parent, "back.txt", b"kept");
+        let responses = at_once(PARALLEL, |i| {
+            srv.call(
+                Some(&alice),
+                "POST",
+                &format!("/trash/{}/restore", trash_ids[i]),
+                None,
+            )
+        });
+        for r in &responses {
+            assert_eq!(r.status, 200, "restore {parent:?}: {}", r.body);
+        }
+        assert_distinct_names(&srv, &alice, parent);
+    }
+}
+
+fn assert_one_wins(responses: &[Resp]) {
+    let ok = responses.iter().filter(|r| r.status == 200).count();
+    assert_eq!(ok, 1, "应只有一个成功");
+    for r in responses.iter().filter(|r| r.status != 200) {
+        assert_eq!((r.status, r.code()), (409, "CONFLICT"), "{}", r.body);
+    }
+}
+
 #[test]
 fn deleting_a_folder_trashes_the_subtree_and_restore_falls_back_to_root_when_parent_is_gone() {
     let (srv, alice, _bob) = two();

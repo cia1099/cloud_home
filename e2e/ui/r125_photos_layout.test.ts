@@ -145,6 +145,36 @@ describe.each(ENGINES)('%s', (engine) => {
     }, 60_000)
   }
 
+  // Six actions (a favorite is selected, in an album) in the narrowest desktop windows.
+  test('PH-19: the count can be read and Done is inside the window from 1100 px up', async () => {
+    const page = await open(engine, 1100, `/photos/albums/${albumId}`)
+    await page.locator('.ph img.in').first().waitFor()
+    await press(engine, button(page, t('photos.select')))
+    await press(engine, page.locator('.ph .tk').first()) // the oldest photo, a favorite
+    await page.locator('.photos-acts').getByRole('button', { name: t('fav.remove'), exact: true }).waitFor()
+    for (const width of [1100, 1180, 1280, 1310, 1360, 1680]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.waitForTimeout(300)
+      const count = await page.locator('.photos .selbar .count').evaluate((e) => ({ shown: e.clientWidth, needed: e.scrollWidth }))
+      expect({ width, cut: count.needed - count.shown, readable: count.shown > 60 }).toEqual({ width, cut: 0, readable: true })
+      expect({ width, out: insideWidth(await boxes(page.locator('.photos .selbar button, .photos .selbar .count')), width) }).toEqual({ width, out: [] })
+      await shot(page, `selbar-${width}-${engine}`, SUB)
+    }
+  })
+
+  test('PH-20: on a tablet, entering selection moves no photo', async () => {
+    for (const width of [800, 900]) {
+      const page = await open(engine, width, '/photos')
+      await page.locator('.ph img.in').first().waitFor()
+      await page.waitForTimeout(500)
+      const [before] = await boxes(page.locator('.ph').first())
+      await press(engine, button(page, t('photos.select')))
+      await page.locator('.bar.sel').waitFor()
+      await page.waitForTimeout(500)
+      expect((await boxes(page.locator('.ph').first()))[0].y).toBe(before.y)
+    }
+  })
+
   test('PH-13: entering selection moves no photo on a phone', async () => {
     const page = await open(engine, 390, '/photos')
     await page.locator('.ph img.in').first().waitFor()

@@ -122,6 +122,27 @@ describe.each([...ENGINES])('Drive and Shared layout in %s', (engine) => {
     }, 60_000)
   }
 
+  test('DR-20 and DR-21: an open search leaves the name an ellipsis, and a second Escape closes the field', async () => {
+    const page = await open(engine, 700, `/files/${deepest}`)
+    const search = page.locator('.bar .search input')
+    await search.focus()
+    await search.fill('manual')
+    await page.waitForTimeout(400)
+    for (const width of [700, 900, 1100]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.waitForTimeout(400)
+      const nav = await box(page.locator('.crumbs'))
+      const name = await box(page.locator('.crumbs .cur'))
+      expect({ width, over: Math.max(0, Math.round(name.x + name.width - nav.x - nav.width)) }).toEqual({ width, over: 0 })
+    }
+    const focused = () => search.evaluate((e) => e === document.activeElement)
+    await search.press('Escape')
+    expect([await search.inputValue(), await focused()]).toEqual(['', true])
+    await search.press('Escape')
+    expect(await focused()).toBe(false)
+    await page.waitForFunction(() => document.querySelector('.bar .search')!.getBoundingClientRect().width === 36)
+  })
+
   test('390 px: the slide hint moves nothing, and an open menu stays at its button', async () => {
     const page = await openTouch(engine, 390, '/files')
     const row = page.locator('.lrow', { hasText: 'Music' })

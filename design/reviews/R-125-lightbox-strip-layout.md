@@ -4,6 +4,9 @@
 
 ## Second look (2026-12-29)
 
+**Confirmed on the build of commit 5a46219.** One look per width at 390, 800, 900, 1100, 1180, 1280 and 1680 px, Chromium and WebKit, light and dark: open a photo, next photo, Info open. Strip 84 px with 56 px pictures (phone 64 and 48); every picture in view loaded; the open photo is 0 px off the middle, except near the first photo, where the strip rests against its start as specified; with Info open the strip ends at the panel and centres again. Trash and Undo were not repeated.
+
+
 Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All ten findings are fixed.
 
 **Covered:** open from the timeline and from albums, arrows, Info panel, place card, Trash three times in a row with Undo, last photo removed, 844 x 390. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.

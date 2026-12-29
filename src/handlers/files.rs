@@ -278,9 +278,6 @@ async fn finalize_upload(
     let name = name.ok_or_else(|| AppError::BadRequest("缺少文件名".into()))?;
     file_service::validate_name(&name)?;
     file_service::validate_parent(&state.db, owner_id, parent_id).await?;
-    // 上传时若同名已存在，仿照系统复制文件的做法自动追加 (1)/(2)……而非拒绝。
-    let name = file_service::dedupe_name(&state.db, owner_id, parent_id, &name, false).await?;
-
     let mime = file_service::guess_mime(&name);
     let path_str = physical_path.to_string_lossy().to_string();
 

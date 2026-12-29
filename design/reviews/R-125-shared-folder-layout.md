@@ -1,8 +1,24 @@
 # R-125 layout review: shared folder pages and public links
 
-**Verdict: changes needed** (second look, 2026-12-29).
+**Verdict: pass** (second look, closed 2026-12-29 on the build of commit 5a46219; 0 blocks).
 
 ## Second look (2026-12-29)
+
+### SF-9 and the strip, looked at again (commit 5a46219)
+
+**SF-9 is fixed.** Header and rows are one card again, centred, at all seven widths in both engines, on the public link and in Shared with You:
+
+| | 390 | 800 | 900 | 1100 | 1180 | 1280 | 1680 |
+|---|---|---|---|---|---|---|---|
+| public link | 16-374 | 24-776 | 24-876 | 120-980 | 160-1020 | 210-1070 | 410-1270 |
+| Shared with You | 16-374 | 100-776 | 100-876 | 272-1076 | 284-1144 | 334-1194 | 534-1394 |
+
+**The strip on public links (R-123) still passes:** 84 px high with 56 px pictures (phone 72 and 48), 12 of 12 pictures loaded, one ring, name and "1 of 12" above, nothing overlaps, at all seven widths in both engines.
+**Covered:** folder link with 21 files, one with 70, the folder in Shared with You, one picture opened from the list; light and dark, three languages. **Not covered:** a real finger, Safari itself, the pages for one file, the download.
+
+![](media/R-125/second/sf-aligned.jpg)
+
+### As first written
 
 Merged app of 2026-12-29 (not rebuilt), invented data. The eight findings are fixed; the fixes caused one new block.
 
@@ -18,7 +34,7 @@ Merged app of 2026-12-29 (not rebuilt), invented data. The eight findings are fi
 
 The strip on public links now shows pictures; all 12 were loaded after 0.4 s, the open one in the middle.
 
-### Blocks
+### Block found then (fixed, see above)
 
 **SF-9 The file list no longer stands under its header.** New, caused by the fixes (commit 54fc61b). Every width, both engines, public link and Shared with You.
 

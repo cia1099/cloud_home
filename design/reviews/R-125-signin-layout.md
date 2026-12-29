@@ -1,26 +1,56 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: changes needed** (2 blocks, 9 polish). The sign-in pages themselves are calm, centred and right in all three languages. The two blocks are at the edges: a box that starts without its drive shows program text instead of a page, and registering with a phone number fails without saying why. Reviewed 2026-12-29, build of `agent/manager`, invented data.
+**Verdict: pass** (second look, 2026-12-29; 0 blocks, 1 polish). SI-11 waits for the owner (Q-R125-manager-2).
+
+## Second look (2026-12-29)
+
+Build of commit 5a46219 (not rebuilt), invented data. The ten findings are fixed.
+
+**Covered:** sign in, wrong password, register by email and phone number, country list, wrong number, submitted, closed, busy, pending, not approved, approval in the chat (waiting, code, wrong code, declined), forgot, sent, dead link, new password with both errors, done, drive missing; a real box started without a drive. 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, three languages.
+**Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (clicks were sent as events), Safari itself, 200 % text zoom, *Sign in with Google*, the page with a phone's keyboard open, a phone in landscape, and that the box goes on by itself once a drive is plugged in (it asks again without the page moving; no drive was plugged in).
+
+| Id | Result |
+|---|---|
+| SI-1 | **Fixed.** The box without a drive shows the page: amber drive tile 96 px, title, one sentence, *Try Again*, centred at every width, in the visitor's language. It stood still for 6 s while asking again. |
+| SI-2 | **Fixed.** Country button in front of the number, set by the browser's language (US +1, TW +886, CN +86); a wrong number is marked red with "This number doesn't look right for {country}. Check the digits." under it. Esc closes the list and gives the focus back. |
+| SI-3 | Fixed: the same picture when the drive goes while the app is open. |
+| SI-4, SI-5 | Fixed: app icon 40 px above a state tile, ring 80 px in the code step; the page no longer scrolls (code step 688 of 844 px on the phone, 659 to 673 of 800 at 1280). |
+| SI-6 | Fixed: both errors red with the glyph. |
+| SI-7, SI-8 | Fixed: links and switches 44 px on touch; two equal halves (169 px each on the phone). |
+| SI-9 | Fixed: "Approve this / sign-in in your chat". |
+| SI-10 | Fixed: cursor in the first field with a mouse, none on touch, both engines. |
+
+### Polish
+
+- **SI-12** After a wrong phone number the cursor stays where Enter was pressed (the password). Put it into the phone field, the one to correct.
+
+**Pictures:** `second/signin-phone.jpg` (before: `si-nodrive.jpg`).
+
+![](media/R-125/second/signin-phone.jpg)
+
+## First look (2026-12-29)
+
+**Verdict then: changes needed** (2 blocks, 9 polish). The sign-in pages themselves are calm, centred and right in all three languages. The two blocks are at the edges: a box that starts without its drive shows program text instead of a page, and registering with a phone number fails without saying why. Reviewed 2026-12-29, build of `agent/manager`, invented data.
 
 **Covered:** sign in (empty, wrong password), register by email and by phone number, request submitted, closed, busy, pending, not approved; approval in the chat (waiting, code, wrong code, declined); forgot password, link sent, link that does not work, new password, both errors, done; drive missing with the app open and with a box started without a drive; a new box without any account. 390, 800, 1280, 1680 px in Chromium and WebKit; light and dark, three languages.
 **Not covered:** *Sign in with Google*, linking accounts and the note for browsers inside other apps (no Google project here); approval timed out and locked; a phone in landscape; the page with a phone's keyboard open. The server's answers for the special cases were stubbed; wrong password, dead reset link, the new box, the refused phone number and the box without a drive are real.
 
 **Measured:** card 400 px (342 on the phone), centred to the pixel in both engines (24 and 24, 200 and 200, 440 and 440, 640 and 640); fields and buttons 48 px; language switch 16 px from the corner, never over the card; nothing scrolls sideways; no text cut.
 
-## Blocks
+### Blocks
 
-### SI-1 A box that starts without its drive shows program text
+#### SI-1 A box that starts without its drive shows program text
 - **Where:** any address, any browser. **Steps:** start an installed Cloud Home with the drive unplugged (tried with a throwaway installation) and open it.
 - **Expected:** the drive-missing page (`system.md` 19, `.state`): amber drive tile, "The drive isn't connected", what to do, and it continues by itself. **Actual:** `{"error":{"code":"DRIVE_UNAVAILABLE","message":"外接硬盘不可用"}}` in the browser, in Chinese for everybody. This is the first thing a person sees after a power cut. ![](media/R-125/si-nodrive.jpg)
 - **Cause:** while it waits for a drive the server answers every request with this error, the page itself included (`src/drive/select.rs`, `wait_responder`). The web app is inside the program, so it could be served.
 - **Fix (backend first):** while waiting, serve the web app for page requests and keep the error for `/api/`. The web app then shows its own state (see SI-3), tries again every 5 seconds and goes on when the drive is there.
 
-### SI-2 Registering with a phone number: no country, and an error that names nothing
+#### SI-2 Registering with a phone number: no country, and an error that names nothing
 - **Where:** `/register`, *Phone number*, all widths. **Steps:** type a number as one writes it at home ("0912 345 678"), Create Account.
 - **Expected:** the country-or-region button in front of the number, as in Settings, and "This number doesn't look right for {country}. Check the digits." under the field (owner decision, `app-spec.md` 12, item 5). **Actual:** a plain field with the example "+1 555 0134" in every language, then "Some of the details are not valid. Check them and try again." under the password, with no field marked. A person without knowledge of country codes stops here.
 - **Fix:** use `PhoneField` of Settings on this page, with its check and its error.
 
-## Polish
+### Polish
 
 | Id | Finding | Expected, actual | Fix |
 |---|---|---|---|

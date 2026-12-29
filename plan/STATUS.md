@@ -37,9 +37,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Designer: second look at Administration, Update, copy, sign-in, and at the round 3 fixes in Drive, Photos, shared folder - main checkout, built at 5a46219 - state: delegated; do NOT rebuild meanwhile
+- Designer second look: PASS for sign-in, copy, Drive, shared folder, public strip, viewer strip, map, System Update. Round four (PH-19, AU-17, 9 polish) MERGED and built (ui 698 pass) at the commit before this line; designer checks Photos selection and Administration - state: delegated; do NOT rebuild meanwhile
+- r125_trash_map.test.ts: 4 stale checks at 1280 px (long name now fits, opacity moved to .rover), product ok - tester told
 - Tester: R-123, R-124, R-125 menus, plain-http journeys - own worktree, branch agent/R-123-R-124-tests2 - state: delegated (first half merged)
-- B-017 (P2, same-name uploads at once) - backend-engineer - branch agent/B-017-upload-names - state: delegated; wanted in rc.2
+- B-017: MERGED in source (583 backend tests pass; NOT yet built in the main checkout). Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
 - After that: designer looks again, tester (R-123 copy/plain http, R-124, menus), report, v0.6.0-rc.2, A-030

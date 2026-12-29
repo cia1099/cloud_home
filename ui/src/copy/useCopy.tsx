@@ -14,8 +14,8 @@ interface Manual {
   onCopied?: () => void
   /** Where the text is shown: a field of the screen, under the pressed button's row, or a dialog of its own. */
   at: HTMLInputElement | 'below' | 'dialog'
-  /** How to copy by hand is shown until the person did. */
-  hint: boolean
+  /** The person copied by hand: how to do it is no longer shown, but keeps its room. */
+  used: boolean
   /** A new press selects the field again. */
   press: number
 }
@@ -43,7 +43,7 @@ export function useCopy(): {
   const byHand = () => {
     if (!manual) return
     succeeded(manual.done, manual.onCopied)
-    setManual({ ...manual, hint: false })
+    setManual({ ...manual, used: true })
   }
 
   // A field of the caller has no `onCopy` of ours.
@@ -65,17 +65,16 @@ export function useCopy(): {
       at.setSelectionRange(0, text.length)
     }
     const title = near.textContent?.trim() || (near.getAttribute('aria-label') ?? '')
-    setManual((was) => ({ text, title, done, onCopied, at: at ?? 'dialog', hint: true, press: (was?.press ?? 0) + 1 }))
+    setManual((was) => ({ text, title, done, onCopied, at: at ?? 'dialog', used: false, press: (was?.press ?? 0) + 1 }))
   }
 
-  const hint = manual?.hint ? how : null
   let shown: ReactNode = null
-  if (manual?.at === 'dialog') shown = <ManualCopy key={manual.press} title={manual.title} text={manual.text} how={hint} onCopy={byHand} onClose={() => setManual(null)} />
-  else if (manual?.at === 'below') shown = <CopyField key={manual.press} text={manual.text} how={hint} onCopy={byHand} />
-  else if (manual && hint !== null) {
+  if (manual?.at === 'dialog') shown = <ManualCopy key={manual.press} title={manual.title} text={manual.text} how={how} used={manual.used} onCopy={byHand} onClose={() => setManual(null)} />
+  else if (manual?.at === 'below') shown = <CopyField key={manual.press} text={manual.text} how={how} used={manual.used} onCopy={byHand} />
+  else if (manual) {
     shown = (
-      <p className="hint" role="status">
-        {hint}
+      <p className={manual.used ? 'hint used' : 'hint'} role="status">
+        {how}
       </p>
     )
   }

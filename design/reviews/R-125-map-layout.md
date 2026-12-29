@@ -18,6 +18,9 @@ Merged app of 2026-12-29 (not rebuilt), 102 invented photos, a stand-in for Goog
 | MP-5, MP-6 | Fixed: chip 44 px; *Show All Photos* 138.5 x 44 px inside the half sheet. |
 | MP-7, MP-8 | Fixed: one offline strip. |
 
+**The phone's collapsed sheet, looked at again (commit 5a46219): right as built.** Sheet 612-724; grabber and header together are one drag area of 79 px over the full width (612-691), almost twice the 44 px minimum. A touch drag that starts in the middle of the header, or on the count, opens the sheet (612 to 408) and closes it again; the arrow keys on the grabber do the same. While selecting, the action bar floats at 538-602, 10 px above the sheet, the map buttons move up, the count stays in the header. Checked in Chromium and WebKit (dragging in Chromium only), light and dark, English and 简体中文.
+- **MP-11** (polish) *Select All* with the sheet collapsed: the hint "Slide across photos to select more" covers the end of "38 photos have no location", and there is no photo in view to slide across. Show the hint only at half or full sheet.
+
 **Rulings** (written into `photos-map-spec.md` 13.5 and 13.7)
 1. Phone, collapsed sheet while selecting: the action bar floats above the sheet and the map buttons move up. Accepted: sheet 612-724, bar 538-602, map buttons 376-516, nothing overlaps, and the count stays visible.
 2. Drag area 79 px high instead of 92. Accepted: that is the real height of grabber and header, over the full width; well above 44 px.

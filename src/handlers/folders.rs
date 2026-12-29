@@ -32,16 +32,6 @@ pub async fn create(
 ) -> AppResult<(StatusCode, ApiResponse<FileResponse>)> {
     file_service::validate_name(&dto.name)?;
     file_service::validate_parent(&state.db, &user.user_id, dto.parent_id.as_deref()).await?;
-    // 创建时若同名已存在，仿照系统复制文件的做法自动追加 (1)/(2)……而非拒绝。
-    let name = file_service::dedupe_name(
-        &state.db,
-        &user.user_id,
-        dto.parent_id.as_deref(),
-        &dto.name,
-        true,
-    )
-    .await?;
-
     let id = uuid::Uuid::new_v4().to_string();
     let entry = file_service::insert_entry(
         &state.db,
@@ -49,7 +39,7 @@ pub async fn create(
         &user.user_id,
         dto.parent_id.as_deref(),
         &state.drive_id,
-        &name,
+        &dto.name,
         FILE_TYPE_FOLDER,
         0,
         None,

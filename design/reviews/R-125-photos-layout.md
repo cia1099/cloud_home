@@ -1,8 +1,42 @@
 # R-125 layout review: Photos, albums, Explore, Library
 
-**Verdict: changes needed** (second look, 2026-12-29).
+**Verdict: changes needed** (second look, 2026-12-29 on the build of commit 5a46219; 1 block, PH-19, 2 polish).
 
 ## Second look (2026-12-29)
+
+### The last faults, looked at again (commit 5a46219)
+
+**Covered:** By Date scrolled over 4,000 px in steps of 23 px, selecting, an album and Favorites with one photo selected, Library, viewer. 390, 800, 900, 1100, 1180, 1280, 1680 px in Chromium and WebKit, the selection bar also at 1366 and 1440; light and dark, three languages.
+**Not covered:** a real finger, Safari itself, 200 % text zoom, the album dialogs again (their *Cancel* was read in the code only).
+
+| Id | Result |
+|---|---|
+| PH-18 | **Fixed.** 0 of 174 scroll positions cover a control of the toolbar, at all seven widths and in both engines (was about one in seven). The day header now leaves under it. |
+| *Unfavorite* on the phone | Fixed: one line in 57 px. The word is 3 px wider than its box and shown whole. |
+| *Clean Up* in Library | Fixed: 28 px above (phone 22), 8 px below. |
+| Phone: photos move on *Select* | Fixed: 161 px before and after. |
+
+### Block
+
+**PH-19 Album, desktop: *Done* and the count leave the selection bar.** Older than the fixes; earlier looks used 800, 1280 and 1680 px with other photos. 1100 to about 1310 px, English, both engines.
+- **Steps:** open an album, *Select*, click a photo that is a favorite. The bar then has six actions, among them *Remove from Favorites* and *Remove from Album*.
+
+| Width | Count "1 selected" (77 px) | *More* | *Done* |
+|---|---|---|---|
+| 1100 | **0 px** | 1072-1155, cut by the window | 1163-1213, **outside** |
+| 1180 | **0 px** | whole | 1163-1213, only its first letter shows |
+| 1280 | 47 px, "1 se..." | whole | whole |
+
+- Favorites with one photo at 1100 px shows 51 of 182 px of the count; 繁體中文 in the album 26 of 115 px, its *Done* fits.
+- **Expected:** the selection bar always shows the count (one selection model, rule 8), and nothing lies outside the window.
+- **Fix:** `Wall.tsx` line 537 uses the short labels on the phone only. Use them below 1360 px too: *Unfavorite*, *Remove*, *Trash* (the full text stays as `aria-label` and `title`). Also `.photos .selbar .count { flex: none }`. The short labels tried in the running app: count 77 of 77 px, *Done* ends 20 px before the window edge at 1100, 1180, 1280 and 1366 px in both engines; Favorites 182 of 182.
+- Add to the browser tests: album, favorite selected, 1100 px: *Done* ends inside the window and the count is not cut.
+- ![](media/R-125/second/fault-photos-selbar.jpg) Above as built, below with the fix (1180 px).
+
+Polish left:
+- **PH-20** 800 and 900 px: *Select* moves the photos up by 5 px (109 to 104); give the toolbar the same height in both states, as in Drive.
+
+### As first written
 
 Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All 17 findings are fixed; one block is new to this review.
 
@@ -16,7 +50,7 @@ Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All 17 findings are
 | PH-13 | Fixed on desktop (0 px). On the phone the photos still move 4 px (65 to 69): polish. |
 | PH-14 to PH-17 | Fixed. *Done* 66.6 x 44, 44 px targets, right-click menu. |
 
-### Blocks
+### Block found then (fixed, see above)
 
 **PH-18 The day header slides over the toolbar while scrolling.** Older than the fixes, missed in the first look. 700 px and wider, both engines, light and dark, in every view with day headers. The phone is right.
 - **Steps:** *By Date*, 1280 px, scroll to 900 px. **Expected:** the next day pushes the pinned header up and it leaves *under* the toolbar (`photos-spec.md` 4). **Actual:** it leaves *over* the toolbar and covers up to 47 of its 56 to 61 px. Title, *By Date / By Place / Map*, *Select* and *Upload Photos* are half hidden and cannot be pressed there. This is so in about one of seven scroll positions, and scrolling can stop in any of them.
