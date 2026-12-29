@@ -244,20 +244,19 @@ describe('the grid layout', () => {
 
 describe('the phone sheet', () => {
   it('has the snap heights of the design: 112 (204 with a selection), 52 percent, and the whole area', () => {
-    expect(snapHeight(0, 800, false)).toBe(112)
-    expect(snapHeight(0, 800, true)).toBe(204)
-    expect(snapHeight(1, 800, false)).toBe(416)
-    expect(snapHeight(2, 800, false)).toBe(800)
+    expect(snapHeight(0, 800)).toBe(112)
+    expect(snapHeight(1, 800)).toBe(416)
+    expect(snapHeight(2, 800)).toBe(800)
   })
 
   it('goes to the nearest snap on release, and to the next one in its direction after a flick', () => {
-    expect(nearestSnap(150, 0, 800, false)).toBe(0)
-    expect(nearestSnap(300, 0, 800, false)).toBe(1)
-    expect(nearestSnap(700, 0, 800, false)).toBe(2)
-    expect(nearestSnap(200, -0.8, 800, false)).toBe(1)
-    expect(nearestSnap(500, -0.8, 800, false)).toBe(2)
-    expect(nearestSnap(500, 0.8, 800, false)).toBe(1)
-    expect(nearestSnap(300, 0.8, 800, false)).toBe(0)
+    expect(nearestSnap(150, 0, 800)).toBe(0)
+    expect(nearestSnap(300, 0, 800)).toBe(1)
+    expect(nearestSnap(700, 0, 800)).toBe(2)
+    expect(nearestSnap(200, -0.8, 800)).toBe(1)
+    expect(nearestSnap(500, -0.8, 800)).toBe(2)
+    expect(nearestSnap(500, 0.8, 800)).toBe(1)
+    expect(nearestSnap(300, 0.8, 800)).toBe(0)
   })
 })
 

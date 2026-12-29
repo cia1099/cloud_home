@@ -12,6 +12,8 @@ export interface TrashItem {
   expires_at: string
   /** Folder colour (null for files, shares and uncoloured folders). */
   color: string | null
+  /** The folder it was deleted from; null for the top level and when that folder no longer exists. */
+  original_folder: string | null
 }
 
 export const listTrash = (signal?: AbortSignal) => api<{ items: TrashItem[] }>('/trash', { signal }).then((r) => r.items)

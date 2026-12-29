@@ -18,6 +18,7 @@ import { UploadPanel } from '../upload/UploadPanel'
 import { UploadProvider } from '../upload/UploadProvider'
 import { ChatUnlinkedNotice } from './ChatUnlinkedNotice'
 import { lastPath, modeOf, rememberRoute, type Mode } from './mode'
+import { OfflineNoteContext } from './offlineNote'
 import { useOnline } from './useOnline'
 
 interface NavItem {
@@ -150,6 +151,7 @@ export function AppShell() {
   const stream = useStreamStatus()
   const { pathname } = useLocation()
   const mode = modeOf(pathname)
+  const [offlineNote, setOfflineNote] = useState<string | null>(null)
   useEffect(() => rememberRoute(pathname), [pathname])
   return (
     <UploadProvider>
@@ -174,7 +176,7 @@ export function AppShell() {
         {!online && (
           <div className="strip offline" role="status">
             <Icon name="wifioff" size={16} />
-            {t('offline.strip')}
+            {offlineNote ?? t('offline.strip')}
           </div>
         )}
         {online && stream === 'reconnecting' && (
@@ -186,7 +188,9 @@ export function AppShell() {
         <ChatUnlinkedNotice />
         <div id="content"className="content" tabIndex={-1}>
           {/* Place names come from the server in the UI language: changing it loads the page again. */}
-          <Outlet key={locale} />
+          <OfflineNoteContext value={setOfflineNote}>
+            <Outlet key={locale} />
+          </OfflineNoteContext>
         </div>
       </div>
       <nav className="tabs" aria-label={t('nav.main')}>

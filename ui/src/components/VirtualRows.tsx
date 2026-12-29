@@ -4,6 +4,7 @@ import { rowsIn } from '../files/marquee'
 import { MarqueeBox } from '../files/MarqueeBox'
 import { visibleRange } from '../files/model'
 import { useDragSelect } from '../files/useDragSelect'
+import type { Anchor } from './floating'
 import { Icon } from './Icon'
 import { modeOf, type RowSelection } from './rowSelection'
 
@@ -30,6 +31,7 @@ export function VirtualRows<T>({
   label,
   selection,
   onOpen,
+  onMenu,
   header,
   instead,
   body,
@@ -44,6 +46,8 @@ export function VirtualRows<T>({
   selection?: RowSelection
   /** A double-click on a row, outside its buttons and links. */
   onOpen?: (item: T) => void
+  /** A right-click on a row, outside its buttons and links: the row's menu. A finger's hold selects instead. */
+  onMenu?: (item: T, at: Anchor) => void
   /** Scrolls together with the rows, above them. */
   header?: ReactNode
   /** Shown when there are no rows: loading, empty and error states. */
@@ -192,6 +196,15 @@ export function VirtualRows<T>({
                     aria-posinset={first + i + 1}
                     aria-setsize={items.length}
                     onDoubleClick={onOpen ? (event) => !isControl(event.target) && onOpen(item) : undefined}
+                    onContextMenu={
+                      onMenu
+                        ? (event) => {
+                            if (isControl(event.target)) return
+                            event.preventDefault()
+                            if (!coarse) onMenu(item, { x: event.clientX, y: event.clientY })
+                          }
+                        : undefined
+                    }
                   >
                     {selection && (
                       <span className="rtick" data-tick="" aria-hidden="true">
