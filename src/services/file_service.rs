@@ -287,18 +287,21 @@ async fn is_descendant(
     Ok(false)
 }
 
-/// 收集某个节点的所有子孙 id（含自身），用于递归软删除/恢复。
+/// 收集归某个节点所有的子树 id（含自身），供软删除、还原与永久删除共用。
+/// 有自己回收站记录的子孙只属于那条记录，连同其下的一切都不收集。
 pub async fn collect_subtree_ids(db: &Db, owner_id: &str, root_id: &str) -> AppResult<Vec<String>> {
     let mut result = vec![root_id.to_string()];
     let mut queue = vec![root_id.to_string()];
 
     while let Some(current) = queue.pop() {
-        let children: Vec<(String,)> =
-            sqlx::query_as("SELECT id FROM files WHERE parent_id = ? AND owner_id = ?")
-                .bind(&current)
-                .bind(owner_id)
-                .fetch_all(db)
-                .await?;
+        let children: Vec<(String,)> = sqlx::query_as(
+            "SELECT id FROM files WHERE parent_id = ? AND owner_id = ? \
+                 AND NOT EXISTS (SELECT 1 FROM trash WHERE trash.file_id = files.id)",
+        )
+        .bind(&current)
+        .bind(owner_id)
+        .fetch_all(db)
+        .await?;
         for (child_id,) in children {
             result.push(child_id.clone());
             queue.push(child_id);

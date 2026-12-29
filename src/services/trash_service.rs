@@ -1,4 +1,8 @@
 //! 回收站业务逻辑：软删除、恢复、永久删除、清理。
+//!
+//! 归属规则：有自己回收站记录的项目，连同其下的一切，只属于那条记录。对上层资料夹的
+//! 删除、还原、永久删除都不碰它（见 [`file_service::collect_subtree_ids`]）。
+//! 永久删除另有兜底：只动 `is_deleted = 1` 的行，活着的文件绝不物理删除。
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -29,7 +33,7 @@ pub struct Trashed {
 /// 一次最多删除的项目数。
 pub const MAX_BATCH: usize = 1000;
 
-/// 软删除：把每个目标及其所有子孙标记为已删除，并为顶层项目各建一条回收站记录。
+/// 软删除：把每个目标及归它所有的子孙标记为已删除（早已在回收站里的子孙原样不动），并为顶层项目各建一条回收站记录。
 /// 先逐个校验归属（任何一个不存在或不属于该账户，整批 404、什么都不改），
 /// 再在同一个事务里写入，所以要么全部进回收站，要么一个都没进。
 /// 列表里若同时有资料夹和它的子孙，子孙随资料夹进回收站，不另建记录。
@@ -200,17 +204,8 @@ pub async fn restore(db: &Db, owner_id: &str, trash_id: &str) -> AppResult<FileE
     let now = now_rfc3339();
 
     let mut tx = db.begin().await?;
-    for fid in &subtree {
-        sqlx::query(
-            "UPDATE files SET is_deleted = 0, updated_at = ? WHERE id = ? AND owner_id = ?",
-        )
-        .bind(&now)
-        .bind(fid)
-        .bind(owner_id)
-        .execute(&mut *tx)
-        .await?;
-    }
-    // 顶层项目更新父目录与（可能调整后的）名称。
+    // 顶层项目先更新父目录与（可能调整后的）名称，再解除删除标记：
+    // 顺序反过来，原名会在原目录里撞上唯一索引。
     sqlx::query(
         "UPDATE files SET parent_id = ?, name = ?, updated_at = ? WHERE id = ? AND owner_id = ?",
     )
@@ -221,6 +216,16 @@ pub async fn restore(db: &Db, owner_id: &str, trash_id: &str) -> AppResult<FileE
     .bind(owner_id)
     .execute(&mut *tx)
     .await?;
+    for fid in &subtree {
+        sqlx::query(
+            "UPDATE files SET is_deleted = 0, updated_at = ? WHERE id = ? AND owner_id = ?",
+        )
+        .bind(&now)
+        .bind(fid)
+        .bind(owner_id)
+        .execute(&mut *tx)
+        .await?;
+    }
 
     sqlx::query("DELETE FROM trash WHERE id = ? AND owner_id = ?")
         .bind(trash_id)
@@ -278,8 +283,9 @@ pub async fn cleanup_expired(db: &Db, data_root: &Path) -> AppResult<u64> {
     Ok(count)
 }
 
-/// 物理删除某项目子树的所有文件并从 DB 移除（CASCADE 删除 trash 行）。
-/// 返回 (删除文件数, 释放字节数)。物理删除失败仅告警，不中断。
+/// 永久删除归某个回收站项目所有的子树：先在一个事务里删行（CASCADE 删除回收站记录），
+/// 提交后再删这些行对应的物理文件。里面有自己记录的项目保留，它指向本子树的 `parent_id`
+/// 由外键置空，之后还原到根目录。返回 (删除文件数, 释放字节数)。物理删除失败仅告警，不中断。
 async fn purge_subtree(
     db: &Db,
     data_root: &Path,
@@ -288,42 +294,41 @@ async fn purge_subtree(
 ) -> AppResult<(u64, u64)> {
     let subtree = file_service::collect_subtree_ids(db, owner_id, root_id).await?;
 
-    let mut deleted_files = 0u64;
-    let mut released = 0u64;
-
+    let mut tx = db.begin().await?;
+    let mut purged = Vec::new();
     for fid in &subtree {
-        let row: Option<(String, i64)> =
-            sqlx::query_as("SELECT file_type, size_bytes FROM files WHERE id = ? AND owner_id = ?")
-                .bind(fid)
-                .bind(owner_id)
-                .fetch_optional(db)
-                .await?;
-
+        // `is_deleted = 1`：活着的行删不掉，它的物理文件也就不会进下面的清单。
+        let row: Option<(String, i64)> = sqlx::query_as(
+            "DELETE FROM files WHERE id = ? AND owner_id = ? AND is_deleted = 1 \
+             RETURNING file_type, size_bytes",
+        )
+        .bind(fid)
+        .bind(owner_id)
+        .fetch_optional(&mut *tx)
+        .await?;
         if let Some((file_type, size)) = row
             && file_type == crate::models::file::FILE_TYPE_FILE
         {
-            super::media_service::remove_cache(data_root, owner_id, fid).await;
-            let path = path_resolver::file_path(data_root, owner_id, fid);
-            match tokio::fs::remove_file(&path).await {
-                Ok(_) => {
-                    deleted_files += 1;
-                    released += size.max(0) as u64;
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => {
-                    tracing::warn!(path = %path.display(), error = %e, "{}", crate::log_text!(TrashRemovePhysicalFailed));
-                }
-            }
+            purged.push((fid, size));
         }
     }
+    tx.commit().await?;
 
-    // 删除顶层行，子孙依赖 ON DELETE CASCADE (parent_id) 之外需显式删除；逐个删除更稳妥。
-    for fid in &subtree {
-        sqlx::query("DELETE FROM files WHERE id = ? AND owner_id = ?")
-            .bind(fid)
-            .bind(owner_id)
-            .execute(db)
-            .await?;
+    let mut deleted_files = 0u64;
+    let mut released = 0u64;
+    for (fid, size) in purged {
+        super::media_service::remove_cache(data_root, owner_id, fid).await;
+        let path = path_resolver::file_path(data_root, owner_id, fid);
+        match tokio::fs::remove_file(&path).await {
+            Ok(_) => {
+                deleted_files += 1;
+                released += size.max(0) as u64;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => {
+                tracing::warn!(path = %path.display(), error = %e, "{}", crate::log_text!(TrashRemovePhysicalFailed));
+            }
+        }
     }
 
     Ok((deleted_files, released))
