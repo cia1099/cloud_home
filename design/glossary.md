@@ -406,6 +406,7 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | empty_trash | Empty Trash | 清空回收站 | 清空垃圾桶 |
 | restore | Restore | 恢复 | 還原 |
 | delete_forever | Delete Forever | 永久删除 | 永久刪除 |
+| trash_from | from {folder} | 来自“{folder}” | 來自「{folder}」 |
 | trash_empty_title | Trash is empty | 回收站是空的 | 垃圾桶是空的 |
 | trash_empty_text | Items you delete wait here for 7 days before they are removed for good. | 你删除的项目会在这里保留 7 天，之后才会永久移除。 | 你刪除的項目會在這裡保留 7 天，之後才會永久移除。 |
 | confirm_empty_title | Empty the Trash? | 要清空回收站吗？ | 要清空垃圾桶嗎？ |
