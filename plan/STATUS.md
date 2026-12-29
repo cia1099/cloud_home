@@ -38,7 +38,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - Session 65 (2026-12-29) resumed after the usage limit. Recovered: B-016 Trash fix (merged, 583 tests pass, docs taken from the worktree); round-1 layout fixes were already merged; round 2 had not started (empty worktrees), delegated again as three tasks:
 - Round 2 A: MERGED (ui tests and build ok, my own look at the pictures ok); layout second look pending. Known: month switch can move the page 17.5 px (example path wraps); possible: Add Phone Number, invalid number then tap on the country button (tester to check)
-- Round 2 B (AU rest, CP-1..6, SI-1..10) - frontend-engineer - branch agent/R-125-admin-signin - state: delegated
+- Round 2 B: MERGED in source (NOT yet built in the main checkout: the designer is using the older build); after the first second look: build, then the designer looks at Administration, Update, copy, sign-in. Known: phone, name of a deleted member cut beside Restore
 - Designer second look (Drive, Shared, shared folders, Photos, previews, strip, Trash, Storage, Settings, map) - main checkout - state: delegated; do NOT rebuild ui/dist or target/debug in the main checkout while it runs
 - Round 2 C: MERGED; second look pending (ask the designer: collapsed map sheet bar above the sheet, 79 px grab area)
 - r123.test.ts: 13 old cases fail because Download All now asks for the format; tester to update
