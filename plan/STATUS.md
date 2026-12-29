@@ -39,7 +39,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - Session 65 (2026-12-29) resumed after the usage limit. Recovered: B-016 Trash fix (merged, 583 tests pass, docs taken from the worktree); round-1 layout fixes were already merged; round 2 had not started (empty worktrees), delegated again as three tasks:
 - Round 2 A: MERGED (ui tests and build ok, my own look at the pictures ok); layout second look pending. Known: month switch can move the page 17.5 px (example path wraps); possible: Add Phone Number, invalid number then tap on the country button (tester to check)
 - Round 2 B (AU rest, CP-1..6, SI-1..10) - frontend-engineer - branch agent/R-125-admin-signin - state: delegated
-- Round 2 C (TS-1..7, MP-1..8, LS-10) - frontend-engineer - branch agent/R-125-trash-map2 - state: delegated
+- Round 2 C: MERGED; second look pending (ask the designer: collapsed map sheet bar above the sheet, 79 px grab area)
 - r123.test.ts: 13 old cases fail because Download All now asks for the format; tester to update
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
