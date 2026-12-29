@@ -37,7 +37,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Designer second look: PASS for sign-in, copy, Drive, shared folder, public strip, viewer strip, map, System Update. Round four (PH-19, AU-17, 9 polish) MERGED and built (ui 698 pass) at the commit before this line; designer checks Photos selection and Administration - state: delegated; do NOT rebuild meanwhile
+- Designer: PASS for every area (5786879) except Photos: PH-21 (Done leaves the window at 1100 px when the count shows a date) - frontend-engineer, with DR-22 and MP-12 - branch agent/R-125-round5 - state: delegated; then the designer looks at the By Date bar (700, 1100) and the album bar (1100)
 - r125_trash_map.test.ts: 4 stale checks at 1280 px (long name now fits, opacity moved to .rover), product ok - tester told
 - Tester: R-123, R-124, R-125 menus, plain-http journeys - own worktree, branch agent/R-123-R-124-tests2 - state: delegated (first half merged)
 - B-017: MERGED in source (583 backend tests pass; NOT yet built in the main checkout). Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
