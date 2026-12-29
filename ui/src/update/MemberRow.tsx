@@ -50,7 +50,8 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
   const used = account.bytes_files + account.bytes_trash
   const percent = (fraction: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
   const items = menuItems(account, self, t, actions)
-  const showBar = !pending && !rejected
+  // A deleted member whose files are gone has nothing to show.
+  const showBar = !pending && !rejected && !(deleted && used === 0)
 
   let sub: string
   if (pending) sub = t('ad.requested', { d: shortDate(account.created_at) })
@@ -67,7 +68,7 @@ export function MemberRow({ account, self, total, disabled, actions }: { account
   }
 
   return (
-    <li className={deleted || rejected ? 'au-row gone' : 'au-row'} onContextMenu={items.length > 0 ? open : undefined}>
+    <li className={deleted || rejected ? 'au-row gone' : pending ? 'au-row pend' : 'au-row'} onContextMenu={items.length > 0 ? open : undefined}>
       <span className="au-avatar" aria-hidden="true">
         {Array.from(account.username)[0]?.toUpperCase()}
       </span>

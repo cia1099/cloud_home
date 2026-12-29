@@ -24,6 +24,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
 import { StoragePage } from './pages/StoragePage'
 import { TrashPage } from './pages/TrashPage'
+import { DriveGate } from './session/DriveGate'
 import { SessionProvider } from './session/SessionProvider'
 import { AppShell } from './shell/AppShell'
 import { landingPath } from './shell/mode'
@@ -38,6 +39,7 @@ export function App() {
         <BrowserRouter>
           <SessionProvider>
             <ToastProvider>
+            <DriveGate>
             <Routes>
               <Route path="/signin" element={<SignInPage />} />
               <Route path="/register" element={<RegisterPage />} />
@@ -72,6 +74,7 @@ export function App() {
               </Route>
               <Route path="*" element={<Navigate to={landingPath()} replace />} />
             </Routes>
+            </DriveGate>
             </ToastProvider>
           </SessionProvider>
         </BrowserRouter>

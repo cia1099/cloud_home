@@ -79,7 +79,6 @@ export function PairDialog({ password, app, knownIds, onPaired, onClose }: { pas
 
   const message = pairing ? `/pair ${pairing.code}` : ''
   return (
-    <>
       <Dialog title={`${t('ad.chat_pair')} · ${appName(app)}`} onClose={onClose}>
         <div className="au-pair-body">
           <p className="hint">{t('ad.pd_lead')}</p>
@@ -126,8 +125,9 @@ export function PairDialog({ password, app, knownIds, onPaired, onClose }: { pas
                 <div className="au-pair-step-body">
                   <h3>{t('ad.pd_s2')}</h3>
                   <div className="cell-list chat-kv">
-                    <CopyRow label={t('ad.pd_message')} value={message} mono onCopy={(button) => void copyWith(button, message, { text: t('chat.copied'), detail: t('ad.pd_message') })} />
+                    <CopyRow label={t('ad.pd_message')} value={message} mono onCopy={(button) => void copyWith(button, message, { text: t('chat.copied'), detail: t('ad.pd_message') }, 'below')} />
                   </div>
+                  {manual}
                   {expired ? (
                     <p className="callout warn" role="status">
                       <Icon name="clock" size={18} />
@@ -169,7 +169,5 @@ export function PairDialog({ password, app, knownIds, onPaired, onClose }: { pas
           </div>
         </div>
       </Dialog>
-      {manual}
-    </>
   )
 }

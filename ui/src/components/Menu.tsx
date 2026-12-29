@@ -1,4 +1,4 @@
-import { useEffect, type KeyboardEvent, type ReactNode } from 'react'
+import { useLayoutEffect, type KeyboardEvent, type ReactNode } from 'react'
 import { useFloating, type Anchor } from './floating'
 import { Icon, type IconName } from './Icon'
 
@@ -28,7 +28,8 @@ const STOPS = 'button:not([role=radio]):not(:disabled), [role=radio][tabindex="0
 export function Menu({ anchor, items, label, onClose }: { anchor: Anchor; items: (MenuItem | MenuCustom)[]; label: string; onClose: () => void }) {
   const ref = useFloating(anchor, onClose)
 
-  useEffect(() => {
+  // A layout effect: the focus is back on the opener before a dialog that a row opened records where it came from.
+  useLayoutEffect(() => {
     // The anchor is the opener when it is the button: WebKit does not focus a button on click.
     const focused = anchor instanceof HTMLElement ? anchor : document.activeElement
     const opener = focused instanceof HTMLElement ? focused : null

@@ -114,8 +114,8 @@ details.au-more > summary::-webkit-details-marker { display: none; }
 details.au-more > summary .ic { transition: transform var(--d1) var(--ease); }
 details.au-more[open] > summary .ic { transform: rotate(90deg); }
 ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
-.au-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 240px auto; gap: 8px 16px; align-items: center; min-height: 72px; padding: 12px 8px 12px 16px; position: relative; }
-.au-row + .au-row::before { content: ""; position: absolute; top: 0; inset-inline: 72px 0; height: 1px; background: var(--line); }
+.au-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 240px auto; gap: 8px 16px; align-items: center; min-height: 72px; padding: 12px 16px; position: relative; }
+.au-row + .au-row::before { content: ""; position: absolute; top: 0; inset-inline: 72px 16px; height: 1px; background: var(--line); }
 .au-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 600; color: #fff; background: linear-gradient(160deg, #5eb2ff, #0071e3 70%); }
 .au-row.gone .au-avatar { filter: grayscale(.9); opacity: .7; }
 .au-row .nm { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 600; }
@@ -126,6 +126,14 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-mb .sz { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .au-mb .sz b { color: var(--text); font-weight: 600; }
 .au-acts { grid-column: 4; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+/* The "..." button hangs out by its own padding, so the dots end on the card's 16 px margin. */
+.au-acts > .ibtn { margin-inline-end: -8px; }
+/* Rows of one group share their columns: a fixed width for the actions under Rejected and Deleted; no storage column for a person who waits. */
+@media (min-width: 700px) {
+  .au-more .au-row { grid-template-columns: 40px minmax(0, 1fr) 240px 150px; }
+  .au-row.pend { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .au-row.pend .au-acts { grid-column: 3; }
+}
 .au-eff { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 15px; }
 .au-eff li { display: flex; gap: 12px; align-items: flex-start; }
 .au-eff .ic { color: var(--text-2); margin-top: 1px; flex: none; }
@@ -134,6 +142,7 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-state h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .au-state .au-tile { width: 64px; height: 64px; border-radius: 18px; }
 .au-state form { width: 100%; text-align: start; }
+.au-state .row-end .btn { flex: 1; }
 .au-tg { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .au-home { width: min(600px, 100%); background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; text-align: start; margin-top: 8px; }
 .state:has(.au-home) { max-width: 640px; }
@@ -149,14 +158,17 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-qr { width: 164px; height: 164px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line-strong); }
 .au-qr .qr { width: 100%; height: 100%; fill: #000; }
 @media (max-width: 899px) { .au-row { grid-template-columns: 40px minmax(0, 1fr) 190px auto; } }
+@media (min-width: 700px) and (max-width: 899px) { .au-more .au-row { grid-template-columns: 40px minmax(0, 1fr) 190px 150px; } }
 @media (max-width: 699px) {
   .au-home { grid-template-columns: 1fr; padding: 18px; }
   .au-addr code, .au-addr.lead code { font-size: 13px; flex-basis: 100%; }
   .au-addr .v { flex-wrap: wrap; gap: 0; }
+  .au-addr .btn.text { padding-inline-start: 0; }
   .au-tg .btn { width: 100%; justify-content: center; }
   .au-qr { justify-self: center; width: 188px; height: 188px; order: 2; }
   .au-leg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .au-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 12px 4px 12px 12px; }
+  .au-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .au-acts > .ibtn { margin-inline-end: -12px; }
   .au-row .au-mb { grid-column: 2 / -1; grid-row: 2; }
   /* The Pending chip drops under the name, so the whole name shows (on two lines if it must). */
   .au-row .nm.pend { flex-wrap: wrap; row-gap: 4px; }
@@ -164,7 +176,6 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
   .au-acts { grid-column: 3; grid-row: 1; }
   .au-acts.inl { grid-column: 2 / -1; grid-row: 2; justify-content: stretch; }
   .au-acts.inl .btn { flex: 1; min-height: 44px; }
-  .au-row + .au-row::before { inset-inline-start: 64px; }
   .au-hero-top { flex-direction: column; text-align: center; }
   .au-hero-tx { justify-items: center; }
   .au-act { width: 100%; flex-direction: column; }
@@ -197,7 +208,11 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 @media (max-width: 699px) {
   .au-chat-head, .au-link-row { flex-wrap: wrap; row-gap: 8px; }
   .au-chat-head > .au-chat-id, .au-link-row > .au-chat-id { flex: 1 1 0; }
-  .au-chat-head > .au-chat-act, .au-link-row > .au-chat-act { flex: 1 1 100%; justify-content: flex-start; padding-inline-start: 46px; }
+  .au-chat-head > .au-chat-act { flex: 1 1 100%; justify-content: flex-start; padding-inline-start: 46px; }
+  /* a chat link: the name, and Remove Chat Link 4 px under it, its text on the name's edge */
+  .au-link-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); row-gap: 4px; }
+  .au-link-row > .au-chat-act { grid-column: 2; }
+  .au-link-row .btn.text { padding-inline: 0; }
 }
 .au-note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Chat Apps group (R-068): one block per app, the quota card and the pairing dialog */

@@ -4,6 +4,7 @@ import type { ApprovalRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
+import { useCoarse } from '../files/useCoarse'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
@@ -16,6 +17,7 @@ import { StatusScreen, type StatusKind } from './StatusScreen'
 
 export function SignInPage() {
   const { t } = useI18n()
+  const coarse = useCoarse()
   const { session, signIn, setUser } = useSession()
   const location = useLocation()
   const [identifier, setIdentifier] = useState('')
@@ -88,6 +90,8 @@ export function SignInPage() {
             type="text"
             inputMode="email"
             autoComplete="username"
+            // With a keyboard the cursor starts here; on a phone the keyboard would cover the page.
+            autoFocus={!coarse}
             autoCapitalize="none"
             spellCheck={false}
             placeholder={t('auth.identifier.placeholder')}

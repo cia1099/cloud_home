@@ -1,11 +1,15 @@
 import { createContext, useContext } from 'react'
 import type { ApprovalRequest, Credentials, Registration, User } from '../api/auth'
+import { ApiError } from '../api/client'
 
 export type Session =
   | { phase: 'loading' }
   | { phase: 'error'; error: unknown }
   | { phase: 'anon'; expired: boolean }
   | { phase: 'authed'; user: User }
+
+/** The box answers but has no drive (it may have started without it); the session is asked for again until it has one. */
+export const isDriveMissing = (session: Session) => session.phase === 'error' && session.error instanceof ApiError && session.error.code === 'DRIVE_UNAVAILABLE'
 
 /** `approval_needed`: this device must be approved in the account's chat first; no session exists yet. */
 export type SignInOutcome = { status: 'signed_in' | 'pending_approval' } | { status: 'approval_needed'; request: ApprovalRequest }

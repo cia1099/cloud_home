@@ -9,13 +9,15 @@ interface Props {
   invalid?: boolean
   autoComplete: 'current-password' | 'new-password'
   hint?: string
+  /** The hint names what is wrong: it is shown as an error. */
+  problem?: boolean
   /** Defaults to the plain "Password" label. */
   label?: MessageKey
   ref?: Ref<HTMLInputElement>
 }
 
 /** Password input with a show/hide button; labelled, and `hint` is announced with it. */
-export function PasswordField({ value, onChange, invalid, autoComplete, hint, label = 'auth.password', ref }: Props) {
+export function PasswordField({ value, onChange, invalid, autoComplete, hint, problem = false, label = 'auth.password', ref }: Props) {
   const { t } = useI18n()
   const [visible, setVisible] = useState(false)
   const id = useId()
@@ -46,7 +48,8 @@ export function PasswordField({ value, onChange, invalid, autoComplete, hint, la
         </button>
       </div>
       {hint && (
-        <p id={`${id}-hint`} className="hint">
+        <p id={`${id}-hint`} className={problem ? 'hint err' : 'hint'}>
+          {problem && <Icon name="alert" size={14} />}
           {hint}
         </p>
       )}

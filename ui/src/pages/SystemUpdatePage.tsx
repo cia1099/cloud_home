@@ -274,18 +274,13 @@ export function SystemUpdatePage() {
     <div className="page">
       <h1 className="h1">{t('up.title')}</h1>
       {hero}
-      {!online && idle && (
-        <p className="au-note acc" role="status">
-          <Icon name="wifioff" size={18} />
-          <span className="grow">{t('up.offline_x')}</span>
-        </p>
-      )}
       {idle && available && busyTransfers > 0 && status.phase !== 'failed' && (
         <div className="au-note" role="status">
           <Icon name="alert" size={18} />
           <div className="grow">
             <div>
-              <b>{t('up.busy_t')}</b> {t('up.busy_x', { n: busyTransfers })}
+              <b>{t('up.busy_t')}</b>
+              {t('up.busy_x', { n: busyTransfers })}
             </div>
             <button type="button" className="btn plain" disabled={!canAct || refused} onClick={() => void forceInstall()}>
               <Icon name="lock" size={16} />

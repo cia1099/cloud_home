@@ -11,7 +11,9 @@ import {
 import { firebaseLinkConfirm, firebaseLogin } from '../api/firebase'
 import { ApiError, setUnauthorizedHandler } from '../api/client'
 import { forgetPositions } from '../player/storage'
-import { SessionContext, type Session, type SignInOutcome } from './useSession'
+import { isDriveMissing, SessionContext, type Session, type SignInOutcome } from './useSession'
+
+const DRIVE_RETRY_MS = 5000
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ phase: 'loading' })
@@ -29,11 +31,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       (user) => setSession({ phase: 'authed', user }),
       (error: unknown) => {
         if (controller.signal.aborted) return
-        setSession(error instanceof ApiError && error.status === 401 ? { phase: 'anon', expired: false } : { phase: 'error', error })
+        setSession((was) => {
+          if (error instanceof ApiError && error.status === 401) return { phase: 'anon', expired: false }
+          // The box restarts its listener when the drive appears: a request that falls into that gap keeps the waiting state.
+          if (isDriveMissing(was) && error instanceof ApiError && error.code === 'NETWORK') return { ...was }
+          return { phase: 'error', error }
+        })
       },
     )
     return () => controller.abort()
   }, [attempt])
+
+  // Without the drive, ask again every 5 s, so that the page continues by itself.
+  useEffect(() => {
+    if (!isDriveMissing(session)) return
+    const timer = window.setTimeout(() => setAttempt((n) => n + 1), DRIVE_RETRY_MS)
+    return () => window.clearTimeout(timer)
+  }, [session])
 
   // A 401 while signed in means the session ended: back to sign-in, keeping the route (see RequireAuth).
   useEffect(() => {
@@ -77,7 +91,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const setUser = useCallback((user: User) => setSession({ phase: 'authed', user }), [])
 
   const retry = useCallback(() => {
-    setSession({ phase: 'loading' })
+    // The waiting page stays while it asks: no spinner in between.
+    setSession((was) => (isDriveMissing(was) ? was : { phase: 'loading' }))
     setAttempt((n) => n + 1)
   }, [])
 
