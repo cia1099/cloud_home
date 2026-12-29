@@ -9,7 +9,7 @@ import type { Browser, BrowserContext, Download, Locator, Page } from 'playwrigh
 import type { Locale } from '../../ui/src/i18n/locale'
 import { BROWSER_LANG, t } from './chat_stub'
 import { ENGINES, launch, REPO, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
-import { clip } from './media'
+import { clip, shot } from './media'
 import { makePdf } from './pdf'
 import { api, folder, register, upload, type Account } from './photos_data'
 import { gradientPng } from './png'
@@ -385,6 +385,65 @@ describe('R-123: what changes while the folder is open', () => {
     await page.getByText(t('en', 'sf.empty.title')).waitFor()
     await page.getByText(t('en', 'sf.count.none')).waitFor()
     expect(await mainButton(page).isDisabled()).toBe(true)
+  })
+})
+
+/* ---- the gallery strip on a public link ---- */
+
+describe.each([false, true])('R-123: the gallery strip on a public link (phone %p)', (phone) => {
+  async function gallery(expires?: string) {
+    const trip = await makeTrip()
+    await put('zz-cliff.png', files['harbor.png'], trip.root)
+    const inDay = [await put('day-a.png', files['harbor.png'], trip.day), await put('day-b.png', files['sunset.png'], trip.day)]
+    await put('outside.png', files['harbor.png'], trip.family)
+    await trash(await put('binned.png', files['harbor.png'], trip.root))
+    const { info, path } = await invite('public link', trip.root, expires)
+    const page = await newPage('public link', { phone })
+    const asked: { path: string; status: number }[] = []
+    page.on('response', (r) => asked.push({ path: new URL(r.url()).pathname, status: r.status() }))
+    await page.goto(url + path)
+    await row(page, 'harbor.png').click()
+    await previewOf(page, 'harbor.png').waitFor()
+    return { trip, inDay, info, page, asked, path }
+  }
+  const strip = (page: Page) => page.getByRole('list', { name: t('en', 'preview.strip') })
+  const items = (page: Page) => strip(page).getByRole('button').evaluateAll((els) => els.map((el) => [el.getAttribute('aria-label')!, el.getAttribute('aria-current') === 'true'] as const))
+  const loaded = (page: Page, count: number) => page.waitForFunction((n) => [...document.querySelectorAll<HTMLImageElement>('.pv-strip img')].filter((i) => i.naturalWidth > 0).length === n, count)
+
+  test('holds only the pictures of the folder shown, by the link’s token; a click jumps', async () => {
+    const { info, inDay, page, asked } = await gallery()
+    expect(await items(page)).toEqual([['harbor.png', true], ['sunset.png', false], ['zz-cliff.png', false]])
+    await loaded(page, 3)
+    await shot(page, `strip-public-${phone ? 'phone' : 'desktop'}`, 'r125')
+    await strip(page).getByRole('button', { name: 'zz-cliff.png' }).click()
+    await previewOf(page, 'zz-cliff.png').waitFor()
+    expect(await items(page)).toEqual([['harbor.png', false], ['sunset.png', false], ['zz-cliff.png', true]])
+    await page.keyboard.press('Escape')
+    await row(page, 'Day 1').click()
+    await row(page, 'day-a.png').click()
+    await loaded(page, 2)
+    expect(await items(page)).toEqual([['day-a.png', true], ['day-b.png', false]])
+
+    const pictures = asked.filter((r) => r.path.endsWith('/thumbnail'))
+    expect(pictures.length).toBeGreaterThanOrEqual(5)
+    expect(pictures.filter((r) => !r.path.startsWith(`/api/v1/public/shares/${info.token}/files/`) || r.status !== 200)).toEqual([])
+    expect(asked.filter((r) => r.path.startsWith('/api/v1/files/'))).toEqual([])
+    expect(await page.context().cookies()).toEqual([])
+    expect(inDay.every((id) => pictures.some((r) => r.path.includes(id)))).toBe(true)
+  })
+
+  test.each(['stopped', 'expired'] as const)('a link that %s: the next picture is refused and the page says so', async (how) => {
+    const until = Date.now() + 5000
+    const { trip, info, page } = await gallery(how === 'expired' ? new Date(until).toISOString() : undefined)
+    await loaded(page, 3)
+    const small = `/public/shares/${info.token}/files/${trip.ids['sunset.png']}/thumbnail?size=64`
+    expect((await send('GET', small, null)).status).toBe(200)
+    if (how === 'stopped') await ok('DELETE', `/shares/${info.id}`, maya)
+    else await Bun.sleep(until - Date.now() + 200)
+    expect((await send('GET', small, null)).status).toBe(how === 'stopped' ? 404 : 410)
+    await strip(page).getByRole('button', { name: 'sunset.png' }).click()
+    await title(page).filter({ hasText: t('en', 'public.gone.title') }).waitFor()
+    expect(await page.locator('dialog.pv').count()).toBe(0)
   })
 })
 
