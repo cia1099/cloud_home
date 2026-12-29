@@ -115,6 +115,7 @@ export const zhHans: Messages = {
   'download.zip.hint': '通用，任何设备都能打开',
   'download.targz': 'tar.gz',
   'download.targz.hint': '体积更小，适合 Mac 和 Linux',
+  'download.received': '已接收 {size}',
   'download.done': '下载已保存。',
   'files.select_item': '选择 {name}',
   'files.items': '文件和文件夹',
@@ -194,6 +195,7 @@ export const zhHans: Messages = {
   'error.UPDATE_IN_PROGRESS': '正在更新中。',
 
   'error.NETWORK': '无法连接到 Cloud Home。请检查网络后重试。',
+  'error.DOWNLOAD_INCOMPLETE': '下载没有完成。可能是网络连接中断，或这台设备的可用空间不足。',
   'error.UNKNOWN': '出了点问题，请重试。',
   'error.UNAUTHORIZED': '请重新登录',
   'error.FORBIDDEN': '你没有权限执行此操作。',

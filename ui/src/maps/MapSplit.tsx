@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
-import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
+import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat, type ArchiveWatch } from '../api/download'
 import { errorKey } from '../api/errors'
 import { batchTrash } from '../api/collections'
 import type { Bounds, MapPoint } from '../api/photos'
@@ -270,10 +270,10 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
     // A photo whose details are not loaded has no known size: the archive is the safe way.
     if (picked.length < selection.size || planDownload(picked) === 'archive') setDownloading(true)
     else if (single) downloadFile(single)
-    else saver.start(picked.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)), () => void downloadSelection('zip'))
+    else saver.start(picked.map((photo) => ownFile(photo.id, photo.name, photo.mime_type, photo.size_bytes)), () => downloadSelection('zip'))
   }
-  const downloadSelection = async (format: ArchiveFormat) => {
-    const { finished } = await downloadArchive([...selection], format, PHOTOS_FOLDER)
+  const downloadSelection = async (format: ArchiveFormat, watch?: ArchiveWatch) => {
+    const { finished } = await downloadArchive([...selection], format, PHOTOS_FOLDER, watch)
     void finished.then(() => toast({ text: t('download.done') }), fail)
   }
   const singlePhoto = single ? items.get(single) : undefined

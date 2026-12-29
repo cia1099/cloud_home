@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat } from '../api/download'
+import { downloadArchive, downloadFile, ownFile, planDownload, type ArchiveFormat, type ArchiveWatch } from '../api/download'
 import { hideFolderFromPhotos } from '../api/collections'
 import { createFolder, renameFile, restoreFromTrash, trashFile, type FileItem } from '../api/files'
 import { ApiError } from '../api/client'
@@ -295,15 +295,16 @@ export function FilesPage() {
   const startDownload = (targets: readonly FileItem[]) => {
     if (planDownload(targets) === 'archive') setDialog('download')
     else if (targets.length === 1) downloadFile(targets[0].id)
-    else saver.start(targets.map((item) => ownFile(item.id, item.name, item.mime_type, item.size_bytes)), () => void downloadSelection('zip'))
+    else saver.start(targets.map((item) => ownFile(item.id, item.name, item.mime_type, item.size_bytes)), () => downloadSelection('zip'))
   }
 
-  const downloadSelection = async (format: ArchiveFormat) => {
+  const downloadSelection = async (format: ArchiveFormat, watch?: ArchiveWatch) => {
     const name = selectedItems.length === 1 ? selectedItems[0].name : t('app.name')
     const { finished } = await downloadArchive(
       selectedItems.map((item) => item.id),
       format,
       name,
+      watch,
     )
     void finished.then(() => toast({ text: t('download.done') }), fail)
   }

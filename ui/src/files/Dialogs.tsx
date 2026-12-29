@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import type { ArchiveFormat } from '../api/download'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import type { ArchiveFormat, ArchiveWatch } from '../api/download'
 import { listFolder, type FileItem } from '../api/files'
 import { errorKey } from '../api/errors'
 import { Dialog } from '../components/Dialog'
@@ -107,20 +107,32 @@ export function MoveDialog({
   )
 }
 
-/** Folders and multiple items leave as an archive; the person picks ZIP (default) or tar.gz. `each`: several items are picked and every folder among them is an archive of its own. */
-export function DownloadDialog({ count, each = false, onDownload, onClose }: { count: number; each?: boolean; onDownload: (format: ArchiveFormat) => Promise<void>; onClose: () => void }) {
-  const { t, tn } = useI18n()
+/** Folders and multiple items leave as an archive; the person picks ZIP (default) or tar.gz. `each`: several items are picked and every folder among them is an archive of its own. Closing the dialog while it works stops the download. */
+export function DownloadDialog({ count, each = false, onDownload, onClose }: { count: number; each?: boolean; onDownload: (format: ArchiveFormat, watch: ArchiveWatch) => Promise<void>; onClose: () => void }) {
+  const { t, tn, bytes } = useI18n()
   const [format, setFormat] = useState<ArchiveFormat>('zip')
   const [busy, setBusy] = useState(false)
+  const [loaded, setLoaded] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const running = useRef<AbortController | null>(null)
+
+  const cancel = () => {
+    running.current?.abort()
+    onClose()
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
+    setLoaded(0)
+    setError(null)
+    const controller = new AbortController()
+    running.current = controller
     try {
-      await onDownload(format)
-      onClose()
+      await onDownload(format, { signal: controller.signal, onProgress: setLoaded })
+      if (!controller.signal.aborted) onClose()
     } catch (cause) {
+      if (controller.signal.aborted) return
       // Dismissing the browser's save dialog is not a failure.
       if (cause instanceof DOMException && cause.name === 'AbortError') onClose()
       else {
@@ -131,7 +143,7 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
   }
 
   return (
-    <Dialog title={t('download.title')} onClose={onClose}>
+    <Dialog title={t('download.title')} onClose={cancel}>
       <form onSubmit={(event) => void submit(event)} className="dialog-form">
         <p className="small">{each ? t('sf.each_own') : tn('download.summary', count)}</p>
         <fieldset className="choice">
@@ -146,13 +158,18 @@ export function DownloadDialog({ count, each = false, onDownload, onClose }: { c
             </label>
           ))}
         </fieldset>
+        {/* Only the state is announced: the amount changes all the time. */}
+        <p className="small work" role="status">
+          {busy ? t('sf.preparing') : ''}
+        </p>
+        {busy && loaded > 0 && <p className="small">{t('download.received', { size: bytes(loaded) })}</p>}
         <ErrorLine message={error} />
         <div className="row-end">
-          <button type="button" className="btn plain" onClick={onClose}>
+          <button type="button" className="btn plain" onClick={cancel}>
             {t('files.cancel')}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            <Icon name="download" size={18} />
+            <Icon name={busy ? 'spinner' : 'download'} size={18} className={busy ? 'spin' : undefined} />
             {t('download.action')}
           </button>
         </div>

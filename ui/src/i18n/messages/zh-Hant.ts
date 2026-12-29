@@ -116,6 +116,7 @@ export const zhHant: Messages = {
   'download.zip.hint': '通用，任何裝置都能開啟',
   'download.targz': 'tar.gz',
   'download.targz.hint': '檔案較小，適合 Mac 和 Linux',
+  'download.received': '已接收 {size}',
   'download.done': '下載已儲存。',
   'files.select_item': '選取 {name}',
   'files.items': '檔案與資料夾',
@@ -195,6 +196,7 @@ export const zhHant: Messages = {
   'error.UPDATE_IN_PROGRESS': '正在更新中。',
 
   'error.NETWORK': '無法連線到 Cloud Home，請檢查網路後再試一次。',
+  'error.DOWNLOAD_INCOMPLETE': '下載沒有完成。可能是網路連線中斷，或這台裝置的可用空間不足。',
   'error.UNKNOWN': '發生問題，請再試一次。',
   'error.UNAUTHORIZED': '請重新登入',
   'error.FORBIDDEN': '你沒有權限執行這個動作。',

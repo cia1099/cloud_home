@@ -16,6 +16,11 @@ interface Props {
   inputRef?: Ref<HTMLInputElement>
 }
 
+/** A list opened at the foot of a low screen comes into view. */
+const reveal = (panel: HTMLDivElement | null) => {
+  panel?.scrollIntoView?.({ block: 'nearest' })
+}
+
 /** `[CC +n]` button plus the national number; the country list opens inline, so it also works inside a dialog. */
 export function PhoneField({ country, onCountry, value, onChange, onBlur, invalid, describedBy, inputRef }: Props) {
   const { t, locale } = useI18n()
@@ -44,7 +49,10 @@ export function PhoneField({ country, onCountry, value, onChange, onBlur, invali
       role="option"
       aria-selected={c.region === country.region}
       className={`picker-row${c.region === country.region ? ' on' : ''}`}
-      onClick={() => choose(c)}
+      // The second click of a double click on the country button lands on the list that just opened: it chooses nothing.
+      onClick={(event) => {
+        if (event.detail < 2) choose(c)
+      }}
     >
       <span className="grow">{c.name}</span>
       <span className="dim">+{c.dial}</span>
@@ -98,7 +106,7 @@ export function PhoneField({ country, onCountry, value, onChange, onBlur, invali
         />
       </div>
       {open && (
-        <div className="cc-panel">
+        <div className="cc-panel" ref={reveal}>
           <input
             className="input"
             type="search"

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nContext } from '../i18n/useI18n'
 import { i18n, stubDialog } from '../update/testSupport'
 import { ToastContext } from '../toast/useToast'
+import { ApiError } from '../api/client'
+import { en } from '../i18n/messages/en'
 import type { SeparateFile } from '../api/download'
 import { useSaveFiles } from './useSaveFiles'
 
@@ -12,7 +14,7 @@ const photos: SeparateFile[] = [
   { name: 'b.mov', href: '/f/b', mime: 'video/quicktime' },
 ]
 
-function Harness({ files, onZip }: { files: SeparateFile[]; onZip?: () => void }) {
+function Harness({ files, onZip }: { files: SeparateFile[]; onZip?: () => Promise<void> }) {
   const saver = useSaveFiles()
   return (
     <>
@@ -25,7 +27,7 @@ function Harness({ files, onZip }: { files: SeparateFile[]; onZip?: () => void }
 }
 
 const toasts: string[] = []
-const show = (files = photos, onZip?: () => void, locale: 'en' | 'zh-Hans' | 'zh-Hant' = 'en') =>
+const show = (files = photos, onZip?: () => Promise<void>, locale: 'en' | 'zh-Hans' | 'zh-Hant' = 'en') =>
   render(
     <I18nContext value={i18n(locale)}>
       <ToastContext value={(toast) => toasts.push(toast.text)}>
@@ -165,7 +167,7 @@ const docs: SeparateFile[] = [1, 2, 3].map((n) => ({ name: `f${n}.pdf`, href: `/
 describe('useSaveFiles on a computer with the folder picker', () => {
   it('asks first (Choose a Folder, Cancel, ZIP) and picks the folder only from the button', async () => {
     const files = desktop(new Set())
-    const zip = vi.fn()
+    const zip = vi.fn(async () => undefined)
     show(docs, zip)
     fireEvent.click(screen.getByText('go'))
     expect(await screen.findByRole('heading', { name: 'Save 3 files to a folder', hidden: true })).toBeTruthy()
@@ -173,6 +175,14 @@ describe('useSaveFiles on a computer with the folder picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download as ZIP Instead', hidden: true }))
     expect(zip).toHaveBeenCalled()
     expect(files.size).toBe(0)
+  })
+
+  it('says why the ZIP instead could not be made', async () => {
+    desktop(new Set())
+    show(docs, () => Promise.reject(new ApiError(0, 'DOWNLOAD_INCOMPLETE', '')))
+    fireEvent.click(screen.getByText('go'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download as ZIP Instead', hidden: true }))
+    await waitFor(() => expect(toasts).toContain(en['error.DOWNLOAD_INCOMPLETE']))
   })
 
   it('has no ZIP button when the page cannot pack the files', async () => {

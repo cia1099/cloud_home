@@ -11,7 +11,7 @@ type Panel =
   | { kind: 'separate'; files: readonly SeparateFile[] }
   | { kind: 'preparing'; count: number; progress: PrepareProgress }
   | { kind: 'ready'; files: File[] }
-  | { kind: 'pick'; files: readonly SeparateFile[]; onZip?: () => void }
+  | { kind: 'pick'; files: readonly SeparateFile[]; onZip?: () => Promise<void> }
   | { kind: 'folder'; files: readonly SeparateFile[]; directory: DirectoryHandle; progress: ReadonlyMap<string, FileProgress>; running: boolean }
 
 /**
@@ -37,9 +37,12 @@ export function useSaveFiles() {
   useEffect(() => () => abort.current?.abort(), [])
 
   const zip = useCallback(
-    (onZip: () => void) => {
+    (onZip: () => Promise<void>) => {
       toast({ text: t('download.started', { format: 'ZIP' }) })
-      onZip()
+      // No dialog stands over this one to say what went wrong. Dismissing the save picker is not a failure.
+      onZip().catch((cause: unknown) => {
+        if (!(cause instanceof DOMException && cause.name === 'AbortError')) toast({ text: t(errorKey(cause)) })
+      })
     },
     [t, toast],
   )
@@ -74,7 +77,7 @@ export function useSaveFiles() {
   }, [])
 
   const start = useCallback(
-    async (files: readonly SeparateFile[], onZip?: () => void) => {
+    async (files: readonly SeparateFile[], onZip?: () => Promise<void>) => {
       const plan = planSave(files)
       if (plan === 'separate') {
         setPanel({ kind: 'separate', files })

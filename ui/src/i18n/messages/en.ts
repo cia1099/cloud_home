@@ -115,6 +115,7 @@ export const en = {
   'download.zip.hint': 'Opens everywhere',
   'download.targz': 'tar.gz',
   'download.targz.hint': 'Smaller, for Mac and Linux',
+  'download.received': '{size} received',
   'download.done': 'Download saved.',
   'files.select_item': 'Select {name}',
   'files.items': 'Files and folders',
@@ -194,6 +195,7 @@ export const en = {
   'error.UPDATE_IN_PROGRESS': 'An update is already in progress.',
 
   'error.NETWORK': 'Can’t reach Cloud Home. Check your connection and try again.',
+  'error.DOWNLOAD_INCOMPLETE': 'The download did not finish. The connection may have dropped, or this device may not have enough free space.',
   'error.UNKNOWN': 'Something went wrong. Please try again.',
   'error.UNAUTHORIZED': 'Please sign in again',
   'error.FORBIDDEN': 'You don’t have permission to do this.',
