@@ -1,6 +1,29 @@
 # R-125 layout review: Drive
 
-**Verdict: pass** (closing look, 2026-12-29 on the build of commit 662f316; 0 blocks, 0 polish).
+**Verdict: pass** (*Download* dialog, 2026-12-30 on the build of commit a6e2970; 0 blocks, 3 polish).
+
+## The *Download* dialog while it works and when it fails (2026-12-30, commit a6e2970)
+
+Only the dialog was looked at, on a plain-http address (no save picker), with the archive slowed down and then broken off by a proxy.
+
+**Covered:** My Files: choose, *Preparing…*, amount received, failed, second try, Esc while it works, finished. 1280 and 390 px in English (light and dark), 简体中文 (light), 繁體中文 (dark); 320 px in English and 繁體中文. Photos wall and map: working, failed, Cancel, at 1280 px in English and 390 px in 繁體中文 (dark). Chromium and WebKit; both measure the same.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom. Also not: 800 and 1680 px, a real full disk, a screen reader, *Shared with you* and public links (their dialog closes at once, by design).
+
+| | Result |
+|---|---|
+| Size | English, 1280 px: 291 px high, then 325 (*Preparing…*), 359 (amount), 343 (failed). It grows from its middle, 17 px up and down each time (18 in Chinese). On the phone it grows upwards only, 34 px each time (37 in Chinese), and *Cancel* and *Download* stay where they are (774 to 824). Calm enough, no fault. |
+| Long texts | Nothing is cut and nothing scrolls. The error takes two lines at 1280 px; at 390 and 320 px three in English, two in Chinese. |
+| Error text | 5.3:1 light, 6.2:1 dark, measured over a plain page. |
+| Rows | 44 px on touch, 41 with a mouse. |
+| Behaviour | Esc closes it while it works and nothing was saved; the focus returns to the button that opened it. *Cancel* closes it after a failure. After a failure *Download* works again (tried); the format is kept (read from the code). |
+
+### Polish
+
+- **DR-23** *Preparing…* and "360 kB received" stand on two lines, 34 px apart, and *Preparing…* is no longer true once data arrives. The second line moves the desktop buttons a second time, 34 px in all, so *Cancel* leaves the pointer that was on its middle. **Fix:** one line; the amount takes the place of the visible *Preparing…*. The state is still announced once, the changing amount never. Not tried. **Spec written** (`app-spec.md` 6).
+- **DR-24** Starting disables the focused *Download* button, and the focus falls to the page; after a failure it stays there. In Chromium the next Tab leaves the page, the one after reaches the format. In WebKit three Tabs did not reach the dialog again, but WebKit skips buttons by default, so that proves little. Esc works in both. **Fix:** on start focus *Cancel*, after a failure focus *Download*. Not tried.
+- **DR-25** While it works the format can still be changed, without effect. **Fix:** `<fieldset disabled={busy}>`. Read from the code, not tried.
+
+![](media/R-125/second/download-working-phone.jpg) 390 px: working and failed, English in Chromium, 繁體中文 in WebKit.
 
 ## Closing look (2026-12-29, commit 662f316)
 

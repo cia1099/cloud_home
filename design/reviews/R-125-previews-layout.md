@@ -1,6 +1,15 @@
 # R-125 layout review: previews
 
-**Verdict: pass** (second look, 2026-12-29). One polish added since, PV-12.
+**Verdict: pass** (third look, 2026-12-30 on the build of commit a6e2970; 0 blocks, 0 polish).
+
+## Third look: the strip while pictures load (2026-12-30, commit a6e2970)
+
+**Covered:** image preview with three pictures held back and one file that is no picture: *Files* and a public folder link, 1280 px in English (light), 390 px in 繁體中文 (dark), Chromium and WebKit.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom. Also not: 800 and 1680 px, *Shared with you* (same component).
+
+- **PV-12 fixed.** A slot without its picture is a quiet square with a hairline, 56 px (48 on the phone), also inside the white ring of the open one. Loaded pictures fill their slot and only gain the hairline. The glyph of an unreadable picture stands in the middle, 8 px from every edge (4 on the phone).
+
+![](media/R-125/second/preview-strip-fixed.jpg) 1280 px: three slots still loading; at the end of the strip, the glyph.
 
 ## The strip while pictures load (2026-12-29, build of commit d7e23d2)
 

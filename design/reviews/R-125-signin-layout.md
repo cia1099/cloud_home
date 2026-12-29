@@ -1,6 +1,14 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (sixth round, 2026-12-29 on the build of commit d7e23d2; 0 blocks, 1 polish). SI-11 waits for the owner (Q-R125-manager-2).
+**Verdict: pass** (merged build, 2026-12-30, commit a6e2970; 0 blocks, 1 polish: SI-16, not looked at again). SI-11 waits for the owner (Q-R125-manager-2).
+
+## The merged build (2026-12-30, commit a6e2970)
+
+**Covered:** Register with a wrong phone number, then the country list: 390 x 560 in English, 简体中文 and 繁體中文 (dark), 1280 x 800 in English. Chromium and WebKit, clicks sent as events in both.
+**Not covered:** a real finger, a real phone's keyboard, Safari itself, 200 % text zoom, 800 and 1680 px, double click.
+
+- **SI-14 holds:** 6 px between number and error in every case.
+- **SI-13 holds:** at 390 x 560 the whole list is in view (224 to 560), four countries visible, button and number above it (170 to 218). At 1280 x 800 the list ends exactly at the window's edge (464 to 800).
 
 ## Sixth round (2026-12-29, commit d7e23d2)
 

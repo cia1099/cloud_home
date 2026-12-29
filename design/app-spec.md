@@ -51,7 +51,13 @@ State machine for the content area: `loading` (skeleton, same footprint as real 
 
 ## 6. Batch download (R-010)
 
-- Selection bar Download: one file -> direct download; folders or several items -> dialog "Download n items": format radio (ZIP default / tar.gz) with one-line hints, summary "Includes n folders and everything inside them · About 3.6 GB", Cancel / Download. After pressing Download, show the "Preparing" phase of the dialog (indeterminate bar) and start the browser download through a normal navigation or hidden link to the archive endpoint (the server streams while packing, so no waiting screen is needed; the dialog can close as soon as the browser takes over). The dialog's second phase in the mockup exists to show copy for the slow case; the final UX may skip it if the response starts immediately.
+- Selection bar Download: one file -> direct download; folders or several items -> dialog "Download n items": format radio (ZIP default / tar.gz) with one-line hints, summary "Includes n folders and everything inside them · About 3.6 GB", Cancel / Download. What follows depends on the browser:
+  - **With a save picker** (Chromium on https or localhost): the picker opens, the dialog closes when the server answers, the browser writes to the chosen file; toast `download.done` at the end.
+  - **Without one** (Safari, Firefox, every browser on a plain-http address): the page collects the archive first, so the dialog stays open in its **working** state, below.
+- **Working.** Everything stays in place. Between the format rows and the buttons stands one line, 13 px `--text-2`: `sf.preparing` until the first bytes arrive, then `download.received` in its place (updated at most five times a second; no percentage, the total is not known). *Download* is disabled, its glyph a spinner; the format cannot be changed; focus goes to *Cancel*. *Cancel*, Esc and a click outside stop the download, save nothing and show no message. Only `sf.preparing` is announced (`role=status`, present and empty beforehand), never the amount. When all has arrived the dialog closes and the browser saves the file.
+- **Failed.** The line gives way to the error (13 px `--err`, alert glyph, `role=alert`, wraps, never cut): `error.DOWNLOAD_INCOMPLETE` when the archive broke off, otherwise the message of the error. *Download* is enabled again and has the focus, the format is kept, pressing it starts from the beginning. The error goes at the next start.
+- **Size.** The dialog has no reserved space for the line: on the phone the sheet grows upwards and the buttons stay; on wider screens it grows from its middle by one line.
+- Rows of the format: 44 px on touch, 41 px with a mouse, text centred.
 - Size shown is an estimate (sum of sizes the browser knows); folders need a size from the API.
 - Download progress is shown by the browser. R-027: block auto-reload while a download is running if the app can know (keep a counter for archive downloads it started).
 

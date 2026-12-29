@@ -1780,6 +1780,8 @@ Mockup: `design/mockups/shared-folder.html`, spec: `design/shared-folder-spec.md
 | sf.each_own | Each folder is saved as its own archive. | 每个文件夹会分别打包为一个压缩文件。 | 每個資料夾會各自打包成一個壓縮檔。 |
 | sf.started | Your download has started. | 已开始下载。 | 已開始下載。 |
 | sf.preparing | Preparing… | 正在准备… | 正在準備… |
+| download.received | {size} received | 已接收 {size} | 已接收 {size} |
+| error.DOWNLOAD_INCOMPLETE | The download did not finish. The connection may have dropped, or this device may not have enough free space. | 下载没有完成。可能是网络连接中断，或这台设备的可用空间不足。 | 下載沒有完成。可能是網路連線中斷，或這台裝置的可用空間不足。 |
 | sf.busy | Cloud Home is busy preparing other downloads. Try again in a minute. | Cloud Home 正在准备其他下载，请一分钟后再试。 | Cloud Home 正在準備其他下載，請一分鐘後再試。 |
 | sf.empty.title | Nothing here yet | 这里还没有内容 | 這裡還沒有內容 |
 | sf.empty.text | Files added to this folder will appear here. | 添加到此文件夹的文件会显示在这里。 | 加入這個資料夾的檔案會顯示在這裡。 |

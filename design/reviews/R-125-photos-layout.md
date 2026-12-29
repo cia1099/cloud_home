@@ -1,6 +1,10 @@
 # R-125 layout review: Photos, albums, Explore, Library
 
-**Verdict: pass** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 0 blocks, 0 polish).
+**Verdict: pass** (*Download* dialog, 2026-12-30, commit a6e2970; 0 blocks, 3 polish, all in the shared dialog).
+
+## The *Download* dialog (2026-12-30, commit a6e2970)
+
+Working and failed, opened from the wall: right, the photos behind it do not move. Coverage, numbers and the polish DR-23 to DR-25: `R-125-drive-layout.md`.
 
 ## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
 

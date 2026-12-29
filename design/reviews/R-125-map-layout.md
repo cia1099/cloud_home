@@ -1,6 +1,18 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: pass** (sixth round, 2026-12-29 on the build of commit d7e23d2; 0 blocks, 1 polish).
+**Verdict: pass** (merged build, 2026-12-30, commit a6e2970; 0 blocks; the polish DR-23 to DR-25 is in the shared *Download* dialog).
+
+## The merged build (2026-12-30, commit a6e2970)
+
+**Covered:** split view with a mouse and a remembered width of 320 px, at its narrowest: 1280 px in English and 简体中文, 800 px in 繁體中文 (dark); plain, one photo, all selected. The phone sheet between its three snaps, frame by frame, with and without reduced motion. The *Download* dialog (`R-125-drive-layout.md`). Chromium and WebKit.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom. Also not: 1680 px, real map pictures.
+
+| Id | Result |
+|---|---|
+| MP-14 | **Holds.** Map and photos are hidden 0 to 17 ms after the sheet rests (341 to 371 ms after the key). Going back to half the map is there at once. With reduced motion both happen in the same frame. |
+| MP-16 | **Holds.** A remembered 320 opens at 400 px and stays there at the divider's end. "1 selected" is on one line, 16 px clear of *Select All* (简体中文 46, 繁體中文 16). |
+| MP-17 | **Holds.** The photos start at the same height plain, with one and with all selected: 108 px at 1280, 113 at 800. |
+| *Download* rows | 44 px on touch, 41 with a mouse, text in the middle: the polish below is done. |
 
 ## Sixth round (2026-12-29, commit d7e23d2)
 
