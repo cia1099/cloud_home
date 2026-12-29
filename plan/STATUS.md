@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-28T20:59:00Z (UTC)._
+_Last updated: 2026-12-29T02:15:00Z (UTC)._
 
 ## Overall
+2026-12-29 (session 65): resumed after the usage limit; no open owner issues; release v0.5.0 run fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). B-016 (Trash data loss, also in v0.5.0) fixed and merged, A-031 asks wait or v0.5.1; interim report 2026-12-29-0545. Three frontend engineers on layout round two.
 2026-12-29 (session 64): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has one pending page (API-overview, publish with R-123). R-124 strip and the R-125 menu fix merged; designer rejected five areas (25 blocks, 38 polish); two engineers fix, designer reviews the rest.
 2026-12-28 (session 63): no open owner issues; release v0.5.0 fine; wiki current. Owner tested v0.6.0-rc.1 on a dev build, found bugs: **do not push rc.1**; R-123 reopened, R-124 added, three workers running, A-030 rewritten to wait for rc.2.
 2026-12-28 (session 62): no open owner issues; release v0.5.0 fine; wiki was current. Owner task **R-123 built, verified, in review**: backend (1ae1590, 8f05399), web app (b738fc2, df9ae84), design (699e973), tests and media (eb5e8c5, e90b295, 2ac6205). My own probe: 138 requests outside the folder all 404; tester found no way out; upgrade stops downloads-off shares. **v0.6.0-rc.1 tagged LOCALLY on f75d77b (not pushed; superseded in session 63: will NOT be pushed)**, cut on the Breaking entry. All suites ran on that commit: cargo 566, clippy 0, ui 639, e2e_ui 431, update 100, install 460, drive 126. Wiki published 3e2a7f0. A-030 (stable v0.6.0) added. Report 2026-12-28-1130-shared-folders. Known limits: simultaneous Download All race when nearly full; >4 GiB ZIPs not readable by `ditto`; empty subfolders not in the ZIP; a stalled visitor's connection still counts as an active transfer for auto-update (older behaviour, also for single files). Not tested: real iPhone/Safari.
@@ -113,7 +114,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-28T20:59:00Z",
+  "updated": "2026-12-29T02:15:00Z",
   "chip": {
     "tone": "accent",
     "text": {
@@ -122,12 +123,12 @@ The report site renders the Overview from this block. Every field is optional; w
     }
   },
   "headline": {
-    "en": "The Upload menu and every other menu now open in the right place, and Copy Link works on a plain-http address. The designer compared five areas of the app with the design and rejected all five; those faults are being fixed now. The next candidate, rc.2, follows once the fixes are checked. Please do not push v0.6.0-rc.1.",
-    "zh": "“上传”菜单和所有其他菜单现在都在正确位置打开，“拷贝链接”在普通 http 地址上可用。设计师把应用的五个区域与设计稿比较，全部判为不通过；这些问题正在修复。修复经检查后会出下一个候选版 rc.2。请不要推送 v0.6.0-rc.1。"
+    "en": "A Trash bug that could erase a restored file is fixed for the next version; the published v0.5.0 is affected (see A-031). The first half of the layout faults is fixed; three engineers are working on the rest. The next candidate, rc.2, follows once everything is checked. Please do not push v0.6.0-rc.1.",
+    "zh": "可能抹掉已还原文件的回收站问题已在下一版本中修复；已发布的 v0.5.0 受影响（见 A-031）。布局问题的前一半已修复；三位工程师正在处理其余部分。全部检查后会出下一个候选版 rc.2。请不要推送 v0.6.0-rc.1。"
   },
   "lede": {
-    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 88 requirements, 76 done, 1 in review (R-119), 6 doing (R-123, R-124, R-125, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
-    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，不会推送）。最新发布：v0.5.0。按 SPEC.md 统计：88 项需求，76 项完成，1 项待验收（R-119），6 项进行中（R-123、R-124、R-125、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。A-030 等待 rc.2。"
+    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 88 requirements, 76 done, 1 in review (R-119), 6 doing (R-123, R-124, R-125, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-031 (Trash fix for v0.5.0), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
+    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，不会推送）。最新发布：v0.5.0。按 SPEC.md 统计：88 项需求，76 项完成，1 项待验收（R-119），6 项进行中（R-123、R-124、R-125、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-031（v0.5.0 的回收站修复）、Q-R125-manager-1..2（设置顺序、首页）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。A-030 等待 rc.2。"
   },
   "built_before_plan": {
     "backend": 10
@@ -139,31 +140,31 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Checking and merging the layout fixes",
         "zh": "检查并合并布局修复"
       },
-      "at": "2026-12-28T20:59:00Z"
+      "at": "2026-12-29T02:15:00Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Done: tar.gz and small pictures for shared folders",
-        "zh": "已完成：分享文件夹的 tar.gz 与缩略图"
+        "en": "Done: Trash data-loss fix (B-016)",
+        "zh": "已完成：回收站数据丢失修复（B-016）"
       },
-      "at": "2026-12-28T20:59:00Z"
+      "at": "2026-12-29T02:15:00Z"
     },
     "frontend": {
       "working": true,
       "task": {
-        "en": "R-125: two engineers fix layout faults (Drive and Shared; Photos and previews)",
-        "zh": "R-125：两位工程师修复布局问题（云盘与分享；照片与预览）"
+        "en": "R-125: three engineers fix the remaining layout faults",
+        "zh": "R-125：三位工程师修复其余布局问题"
       },
-      "at": "2026-12-28T20:59:00Z"
+      "at": "2026-12-29T02:15:00Z"
     },
     "designer": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "R-125: reviewing the remaining screens",
-        "zh": "R-125：检查其余界面"
+        "en": "Review of every screen done; second look after the fixes",
+        "zh": "所有界面已检查；修复后复查"
       },
-      "at": "2026-12-28T20:59:00Z"
+      "at": "2026-12-29T02:15:00Z"
     },
     "tester": {
       "working": false,
@@ -171,7 +172,7 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Waiting for the fixes, then tests on a plain-http address",
         "zh": "等待修复，然后在普通 http 地址上测试"
       },
-      "at": "2026-12-28T20:59:00Z"
+      "at": "2026-12-29T02:15:00Z"
     }
   },
   "checks": [
@@ -193,8 +194,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "571 passed after the shared-folder change (2026-12-28), 0 failed",
-        "zh": "分享文件夹改动后 571 项通过（2026-12-28），0 失败"
+        "en": "583 passed, 0 failed, 2026-12-29",
+        "zh": "583 项通过，0 失败，2026-12-29"
       }
     },
     {
@@ -204,8 +205,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "680 passed in 71 files, build ok, lint has old warnings but no errors, 2026-12-29",
-        "zh": "71 个文件 680 项通过，构建成功，lint 有旧警告但没有错误，2026-12-29"
+        "en": "691 passed after the first round of layout fixes, 2026-12-29",
+        "zh": "第一轮布局修复后 691 项通过，2026-12-29"
       }
     },
     {

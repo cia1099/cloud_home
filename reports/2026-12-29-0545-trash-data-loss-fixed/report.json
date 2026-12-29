@@ -1,0 +1,199 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "check"
+ },
+ "title": {
+  "en": "A Trash bug that could erase a restored file is fixed",
+  "zh": "已修复可能抹掉已还原文件的回收站问题"
+ },
+ "summary": {
+  "en": "This is a short interim report. While working on the layout fixes, the backend engineer found that the Trash could erase a file that was no longer in it. The published v0.5.0 has this bug. The fix is merged and tested and goes into the next candidate. The first half of the layout faults is fixed and merged; three engineers are fixing the rest now. R-123, R-124 and R-125 are not finished, and there is nothing to push.",
+  "zh": "这是一份简短的中期报告。在修复布局时，后端工程师发现回收站可能抹掉已经不在回收站里的文件。已发布的 v0.5.0 存在此问题。修复已合并并通过测试，将进入下一个候选版。布局问题的前一半已修复并合并；三位工程师正在修复其余部分。R-123、R-124、R-125 尚未完成，目前没有需要推送的内容。"
+ },
+ "chip": {
+  "tone": "warn",
+  "icon": "check",
+  "text": {
+   "en": "Fixed for the next version · v0.5.0 is affected",
+   "zh": "下一版本已修复 · v0.5.0 受影响"
+  }
+ },
+ "sections": [
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Numbers",
+    "zh": "数字"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 583,
+      "sub": {
+       "en": "0 failed on the fix, before it was merged",
+       "zh": "修复合并前运行，0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "New tests that fail on the old code",
+       "zh": "在旧代码上失败的新测试"
+      },
+      "value": 6,
+      "of": 7,
+      "sub": {
+       "en": "the seventh starts an old drive after an update; it also passes on the old code, because the update itself cleans up",
+       "zh": "第七项测试模拟更新后启动旧硬盘；它在旧代码上也能通过，因为清理由更新步骤完成"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "what",
+   "title": {
+    "en": "When it happened, and what is different now",
+    "zh": "何时发生，现在有何不同"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Steps",
+      "zh": "步骤"
+     },
+     {
+      "en": "v0.5.0",
+      "zh": "v0.5.0"
+     },
+     {
+      "en": "Next version",
+      "zh": "下一版本"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Delete a file, delete its folder, restore the folder",
+       "zh": "删除文件，再删除其文件夹，然后还原文件夹"
+      },
+      {
+       "en": "The file comes back, but is **erased** when the Trash is emptied or after 7 days",
+       "zh": "文件会回来，但清空回收站时或 7 天后会被**抹掉**"
+      },
+      {
+       "en": "The file stays in the Trash until its own date",
+       "zh": "文件留在回收站，直到它自己的到期日"
+      }
+     ],
+     [
+      {
+       "en": "Delete a file, delete its folder, then *Delete Forever* on the folder",
+       "zh": "删除文件，再删除其文件夹，然后永久删除该文件夹"
+      },
+      {
+       "en": "The file is erased with the folder, before its own date",
+       "zh": "文件随文件夹一起被抹掉，早于它自己的到期日"
+      },
+      {
+       "en": "The file keeps its place in the Trash and can be restored to the top level",
+       "zh": "文件仍在回收站，可还原到最上层"
+      }
+     ],
+     [
+      {
+       "en": "Restore a file into a folder that has a new file of the same name",
+       "zh": "把文件还原到已有同名新文件的文件夹"
+      },
+      {
+       "en": "An internal error",
+       "zh": "内部错误"
+      },
+      {
+       "en": "It is restored under a name with a number",
+       "zh": "以带编号的名称还原"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "now",
+   "title": {
+    "en": "What you can do on v0.5.0",
+    "zh": "在 v0.5.0 上可以怎么做"
+   },
+   "component": "callouts",
+   "data": {
+    "items": [
+     {
+      "tone": "risk",
+      "title": {
+       "en": "Check folders you restored in the last 7 days",
+       "zh": "检查最近 7 天内还原过的文件夹"
+      },
+      "text": {
+       "en": "If you had deleted something from such a folder before you deleted the folder itself, that item is at risk. Download a copy, upload it again as a new file, and do not empty the Trash before that. Files you never deleted are not affected.",
+       "zh": "如果在删除该文件夹之前，你曾从中单独删除过某个项目，那个项目就有风险。请先下载一份并作为新文件重新上传，在此之前不要清空回收站。从未删除过的文件不受影响。"
+      }
+     },
+     {
+      "tone": "info",
+      "title": {
+       "en": "The update repairs the drive",
+       "zh": "更新会修复硬盘上的记录"
+      },
+      "text": {
+       "en": "On its first start the next version removes the Trash entries that point at files you can see, before any cleanup runs. It cannot bring back a file that was already erased.",
+       "zh": "下一版本首次启动时，会在清理之前移除指向可见文件的回收站记录。已经被抹掉的文件无法找回。"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-031"
+    ]
+   }
+  },
+  {
+   "id": "state",
+   "title": {
+    "en": "Not verified, and next",
+    "zh": "尚未验证与下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Not done yet:** the designer's second look at the fixed screens, the tester's run on a plain-http address, and browser tests of the strip in Photos. There are no new pictures in this report because this fix changes nothing you can see.",
+      "zh": "**尚未完成：**设计师对已修复界面的复查、测试员在普通 http 地址上的测试，以及照片缩略图条的浏览器测试。本报告没有新截图，因为这项修复不改变界面。"
+     },
+     {
+      "en": "**Next:** the remaining layout fixes, those checks, then v0.6.0-rc.2 and a full report with pictures.",
+      "zh": "**下一步：**完成其余布局修复和上述检查，然后发布 v0.6.0-rc.2 和带截图的完整报告。"
+     },
+     {
+      "en": "**You:** do not push v0.6.0-rc.1. It is skipped.",
+      "zh": "**你：**请不要推送 v0.6.0-rc.1，它已被跳过。"
+     }
+    ]
+   }
+  }
+ ]
+}

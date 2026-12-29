@@ -372,3 +372,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 等待期间没有风险。已发布的版本仍是 v0.5.0。
 - zh 经理建议: 等待 rc.2。
 - zh If approved: 在 rc.2 出现之前不会有任何动作。 zh If denied: 同上。
+
+### A-031 [ ] Fix the Trash bug in the published version now (v0.5.1), or with v0.6.0? — 2026-12-29 — requested by manager
+- What: the published v0.5.0 can erase a file that is not in the Trash. It happens when something is deleted, then the folder it was in is deleted, and then that folder is restored: the file comes back, but it is erased when the Trash is emptied or after 7 days. The fix is ready and tested for the next version. Options: **wait** (the fix comes with v0.6.0) or **patch** (I also prepare v0.5.1, which is v0.5.0 plus only this fix, as a local tag; you push it).
+- Why: it is the one kind of fault a family drive must not have, and v0.6.0 still needs your test of the next candidate first.
+- Risk: waiting: the bug stays in v0.5.0 until you publish v0.6.0. Patching: one more release for you to push and install; the change itself is small.
+- Manager recommendation: wait, if you expect to test and publish v0.6.0 within a few days; otherwise patch. Until then, after restoring a folder, check for files you had deleted from it earlier: download a copy of any you want to keep and upload it again as a new file.
+- If approved: name the option in the note (`wait` or `patch`); without a note I take **patch**. If denied: the fix comes with v0.6.0 only.
+- zh title: 回收站问题：现在就为已发布版本出修复版（v0.5.1），还是随 v0.6.0 一起？
+- zh What: 已发布的 v0.5.0 可能抹掉不在回收站里的文件。情形是：先删除某个文件，再删除它所在的文件夹，然后还原该文件夹：文件会回来，但在清空回收站时或 7 天后会被抹掉。修复已在下一版本中完成并通过测试。选项：**wait**（修复随 v0.6.0 发布）或 **patch**（我另外准备 v0.5.1，即 v0.5.0 只加这一项修复，打本地标签，由你推送）。
+- zh Why: 这是家庭云盘最不该有的一类问题，而 v0.6.0 还需要你先测试下一个候选版。
+- zh Risk: 等待：在你发布 v0.6.0 之前，v0.5.0 仍有此问题。出修复版：你要多推送并安装一个版本；改动本身很小。
+- zh 经理建议: 如果几天内会测试并发布 v0.6.0，就等待；否则出修复版。在此之前，还原文件夹后请检查其中是否有你之前删除过的文件：想保留的请下载一份，再作为新文件上传。
+- zh If approved: 请在备注中写明选项（`wait` 或 `patch`）；没有备注则按 **patch** 处理。 zh If denied: 修复只随 v0.6.0 发布。

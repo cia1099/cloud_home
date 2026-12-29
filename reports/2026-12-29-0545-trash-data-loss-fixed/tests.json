@@ -1,0 +1,10 @@
+{
+ "suites": [
+  {
+   "name": "backend (cargo test)",
+   "passed": 583,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}
