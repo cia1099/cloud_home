@@ -129,7 +129,7 @@
   .photos:has(.selbar) .pscroll { padding-bottom: 88px; }
   .photos .selbar .acts { align-items: stretch; flex-wrap: nowrap; }
   .photos .abtn { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; height: auto; padding: 0; font-size: 11px; line-height: 1.15; text-align: center; min-width: 0; }
-  .photos .abtn span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; white-space: normal; overflow-wrap: normal; }
+  .photos .abtn span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: visible; max-width: 100%; white-space: normal; overflow-wrap: normal; }
   .photos .selbar .count { font-size: 15px; }
   .photos .selbar .ibtn { display: none; }
   .photos .pillnote { top: 12px; }

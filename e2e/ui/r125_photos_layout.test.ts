@@ -323,6 +323,28 @@ describe.each(ENGINES)('%s', (engine) => {
     }
   })
 
+  // The word may stand out of its box, but none of it is hidden and no two words touch.
+  test('PH-22: no word of the phone selection bar is cut', async () => {
+    const hidden = await upload(server.url, alice, `hidden-${engine}.jpg`, withExifDate(base, '2020:01:01 10:00:00'), 'image/jpeg')
+    expect((await post('/photos/hidden', { file_ids: [hidden] })).ok).toBe(true)
+    for (const width of [360, 390]) {
+      for (const path of [`/photos/albums/${albumId}`, '/photos/library/favorites', '/photos/library/hidden']) {
+        const page = await open(engine, width, path)
+        await selectFirst(engine, page)
+        const labels = page.locator('.photos-acts .abtn span')
+        const cut = await labels.evaluateAll((spans) => spans.filter((e) => getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth).map((e) => e.textContent))
+        const words = await labels.evaluateAll((spans) =>
+          spans.flatMap((e) => {
+            const range = document.createRange()
+            range.selectNodeContents(e)
+            return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }))
+          }),
+        )
+        expect({ width, path, cut, over: overlapping(words), out: insideWidth(words, width) }).toEqual({ width, path, cut: [], over: [], out: [] })
+      }
+    }
+  }, 60_000)
+
   test('PH-6: the labels of the phone selection actions do not overlap', async () => {
     for (const path of [`/photos/albums/${albumId}`, '/photos/library/favorites']) {
       const page = await open(engine, 390, path)

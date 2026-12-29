@@ -38,6 +38,8 @@ interface Props {
   focusId: string | null
   noLocation: number
   phone: boolean
+  /** The chip and the controls stand higher, above the selection's action bar. */
+  lifted: boolean
   /** How each pin is marked: linked hover, open place, selected photos. */
   marks: ReadonlyMap<string, PinMark>
   /** The marker of a clicked point (in road coordinates); null when the open place is a pin. */
@@ -55,7 +57,7 @@ interface Props {
 }
 
 /** The map: the provider's tiles, our own pins, controls and chips. What the pins are about is decided by the split view around it. */
-export function MapPane({ ref, provider, points, focusId, noLocation, phone, marks, spot, onController, onBrowsePlace, onPin, onPinSelect, onPinHot, onSpot, onFocused }: Props) {
+export function MapPane({ ref, provider, points, focusId, noLocation, phone, lifted, marks, spot, onController, onBrowsePlace, onPin, onPinSelect, onPinHot, onSpot, onFocused }: Props) {
   const { t, tn, locale } = useI18n()
   const { resolved } = useTheme()
   const online = useOnline()
@@ -102,7 +104,7 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
   }, [provider, cell, focusId])
 
   useEffect(() => controller?.setPoints(points), [controller, points])
-  useEffect(() => controller?.setBottomChip(phone && noLocation > 0), [controller, phone, noLocation])
+  useEffect(() => controller?.setBottomChip(phone && noLocation > 0, lifted), [controller, phone, noLocation, lifted])
   useEffect(() => controller?.setLook({ theme: resolved, lang: locale }), [controller, resolved, locale])
 
   const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscribe, () => controller?.getSnapshot() ?? EMPTY)

@@ -1,5 +1,5 @@
-// R-125(c) MP-12 (design/reviews/R-125-map-layout.md): on a phone the chip about photos without a location covers no pin
-// when the map opens and after Show All Photos. The map provider is a tiny fake SDK; the pins are the app's own.
+// R-125(c) MP-12 and MP-13 (design/reviews/R-125-map-layout.md): on a phone the chip about photos without a location covers
+// no pin when the map opens and after Show All Photos, also where selecting has moved the chip up. The map provider is a tiny fake SDK; the pins are the app's own.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
@@ -25,7 +25,7 @@ const FAKE_SDK = `(() => {
 
 // Two places, the southern one at the start side, so far apart from north to south that fitting them fills the height.
 const NORTH = { lat: 48.9, lng: 2.6 }
-const SOUTH = { lat: 48.77, lng: 2.33 }
+const SOUTH = { lat: 48.6, lng: 2.33 }
 
 let server: Server
 let alice: Account
@@ -72,7 +72,8 @@ async function covered(page: Page): Promise<string[]> {
 }
 
 describe.each(ENGINES)('%s', (engine) => {
-  test('MP-12: on a phone the chip covers no pin, on opening and after Show All Photos', async () => {
+  /** A phone on the map, turned on, with the tiny fake SDK; `run` gets the page. */
+  async function onPhoneMap(run: (page: Page) => Promise<void>): Promise<void> {
     const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
     ctx.setDefaultTimeout(10_000)
     try {
@@ -85,15 +86,45 @@ describe.each(ENGINES)('%s', (engine) => {
       await page.goto(server.url + '/photos')
       await page.locator('.ph img.in').first().waitFor()
       await press(engine, page.getByRole('radio', { name: t('view.map'), exact: true }))
-      await press(engine, page.getByRole('button', { name: t('map.turn_on'), exact: true }))
+      // Turning it on is remembered for the account, so the card shows in the first test only.
+      const turnOn = page.getByRole('button', { name: t('map.turn_on'), exact: true })
+      await turnOn.or(page.locator('.mp-pins .mp-pin').first()).first().waitFor()
+      if (await turnOn.isVisible()) await press(engine, turnOn)
+      await run(page)
+    } finally {
+      await ctx.close()
+    }
+  }
+
+  const showAll = (page: Page) => press(engine, page.locator('.mp-ctl').getByRole('button', { name: t('map.fit'), exact: true }))
+
+  test('MP-12: on a phone the chip covers no pin, on opening and after Show All Photos', () =>
+    onPhoneMap(async (page) => {
       const opened = await covered(page)
       await shot(page, `noloc-chip-${engine}`, 'r125_layout')
       expect(opened).toEqual([])
       await press(engine, page.getByRole('button', { name: t('map.zoom_out'), exact: true }))
-      await press(engine, page.locator('.mp-ctl').getByRole('button', { name: t('map.fit'), exact: true }))
+      await showAll(page)
       expect(await covered(page)).toEqual([])
-    } finally {
-      await ctx.close()
-    }
-  })
+    }))
+
+  test('MP-13: with the sheet collapsed and photos selected, selecting moves no pin and Show All Photos frees the chip', () =>
+    onPhoneMap(async (page) => {
+      await covered(page)
+      const grabber = page.getByRole('slider', { name: t('split.grabber') })
+      await grabber.press('ArrowDown')
+      await page.locator('.sp-sheet.collapsed').waitFor()
+      await page.waitForTimeout(800)
+      // Against the map's own box, rounded: where the pins are, whatever lies over them.
+      const pins = () =>
+        page.locator('.mp-wrap').evaluate((map) => [...map.querySelectorAll('.mp-pin')].map((pin) => `${Math.round(pin.getBoundingClientRect().left)},${Math.round(pin.getBoundingClientRect().top - map.getBoundingClientRect().top)}`))
+      const before = await pins()
+      await press(engine, page.locator('.sp-sheet').getByRole('button', { name: t('split.select_all'), exact: true }))
+      await page.locator('.sp.lifted').waitFor()
+      await page.waitForTimeout(800)
+      expect(await pins()).toEqual(before)
+      await showAll(page)
+      await shot(page, `noloc-chip-selecting-${engine}`, 'r125_layout')
+      expect(await covered(page)).toEqual([])
+    }))
 })

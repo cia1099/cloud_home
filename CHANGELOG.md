@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `GET /trash` items carry `original_folder`: the name of the folder the item was deleted from, or null for the top level and when that folder no longer exists (R-125).
+- **Web app: the strip of small pictures in every Photos view (R-124).** The full-screen viewer has a row of the view's photos under the open one; click or tap one to go to it.
 - **ZIP or tar.gz for shared folders (R-123).** The folder downloads of public links and Shared with You (`GET`/`HEAD /public/shares/{token}/download`, `/public/shares/{token}/files/{file_id}/download`, `/shares/received/{id}/files/{file_id}/download`) take `?format=zip|tar.gz` (default `zip`); any other value is `400 BAD_REQUEST`. Both formats use the same 2 public archive slots.
 - **Small pictures on public folder links (R-123).** `GET /public/shares/{token}/files/{file_id}/thumbnail?size=64|128|256` (default 256) returns a JPEG for an image inside the shared folder, without signing in: `404` outside the folder or for a stopped link, `410` for an expired one, `400` for a non-image or another size. It does not count as a share access, and `Cache-Control` is `private, max-age=3600`. The box makes at most 2 such pictures at a time; when 200 requests are already being made or waiting, more are refused with `429 THUMBNAIL_BUSY` and `Retry-After: 5`.
 
@@ -32,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Web app (R-125), last layout faults:** in an album on a narrower desktop window the number selected and *Done* stay in view; on a phone the names of deleted members are read in full; Escape in an empty search field closes it; after a wrong phone number on *Create Account*, and after *Create Link*, the cursor is where the next step is.
 - **Web app: copy buttons work on a plain `http://` home address (R-123).** When the browser cannot copy, the text is left selected with the keys to press, and *Link copied* shows above an open dialog.
 - **Web app: the country or region button after a wrong phone number** opens its list at the first press: the error line no longer moves the button away between press and release (on phones, in Settings, it took a second tap).
+- **Web app (R-125), phones:** *Unfavorite* in the Photos selection bar is shown whole, and *Show All Photos* on the map leaves no pin under the chip about photos without a location while photos are selected.
 - Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.
 
 ## [0.6.0-rc.1] - 2026-12-28
