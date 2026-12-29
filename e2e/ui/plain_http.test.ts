@@ -231,6 +231,8 @@ test('an archive on its way is shown, Cancel saves nothing, and a broken one say
     await ask.getByText(t('sf.preparing')).waitFor()
     await ask.getByText(/received$/).waitFor()
     expect(await go.isDisabled()).toBe(true)
+    expect(await ask.getByRole('button', { name: t('files.cancel') }).evaluate((e) => e === document.activeElement)).toBe(true)
+    expect(await ask.getByRole('radio').first().isDisabled()).toBe(true)
     await shot(page, 'plain-http-archive-working', 'r123')
     const stopped = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/files/download'))
     await ask.getByRole('button', { name: t('files.cancel') }).click()
@@ -247,6 +249,7 @@ test('an archive on its way is shown, Cancel saves nothing, and a broken one say
     box.stop('SIGKILL')
     await ask.getByRole('alert').getByText(t('error.DOWNLOAD_INCOMPLETE')).waitFor()
     expect(await go.isEnabled()).toBe(true)
+    expect(await go.evaluate((e) => e === document.activeElement)).toBe(true)
     await shot(page, 'plain-http-archive-broken', 'r123')
     expect(saved).toBe(0)
   } finally {
@@ -254,3 +257,65 @@ test('an archive on its way is shown, Cancel saves nothing, and a broken one say
     box.stop()
   }
 }, 60_000)
+
+// R-123: Esc in the dialog is Cancel. The selection the dialog came from stays, so nothing takes the dialog away unasked.
+test('Esc in the archive dialog of Photos and of the map stops it, saves nothing and keeps the selection', async () => {
+  const errors: string[] = []
+  const owner = await register(server.url, 'escape-person', USER_PASSWORD)
+  // More than the smallest download limit of Settings (250 MB), so that they leave as an archive.
+  for (const [i, name] of ['first.jpg', 'second.jpg'].entries()) await put(server.url, owner, name, Buffer.concat([withExifGps(jpeg, `2026:05:0${i + 1} 10:00:00`, 25.033, 121.5654), randomBytes(130_000_000)]), 'image/jpeg')
+  const ctx = await context(false, errors)
+  // not on the blank page a new tab starts with, which has no storage
+  await ctx.addInitScript(() => location.protocol === 'http:' && localStorage.setItem('download.limit', '250000000'))
+  try {
+    expect((await ctx.request.post(`${server.url}/api/v1/auth/login`, { data: { identifier: owner.email, password: USER_PASSWORD } })).status()).toBe(200)
+    await ctx.addCookies((await ctx.cookies()).map((cookie) => ({ ...cookie, domain: 'box.test' })))
+    const page = await ctx.newPage()
+    let saved = 0
+    page.on('download', () => saved++)
+    const network = await ctx.newCDPSession(page)
+    const throttle = (downloadThroughput: number) => network.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput, uploadThroughput: -1 })
+    const ask = page.getByRole('dialog', { name: t('download.title') })
+
+    /** Starts the archive of the two selected photos, presses Esc on its way and looks at what is left. */
+    const escape = async (count: ReturnType<Page['locator']>, press: () => Promise<void>) => {
+      const selected = t('photos.selected.other', { n: 2 })
+      await count.filter({ hasText: selected }).waitFor()
+      await throttle(1_500_000)
+      await press()
+      await ask.getByRole('button', { name: t('download.action'), exact: true }).click()
+      await ask.getByText(/received$/).waitFor()
+      const stopped = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/files/download'))
+      await page.keyboard.press('Escape')
+      await stopped
+      await ask.waitFor({ state: 'hidden' })
+      expect(await count.textContent()).toContain(selected)
+      await throttle(-1)
+    }
+
+    await page.goto(`${url}/photos`)
+    await page.locator('.ph img.in').first().waitFor()
+    for (const i of [0, 1]) await page.getByRole('option').nth(i).locator('.tk').click()
+    // in Photos the action is in the menu of the selection bar, on the map it has its own button
+    await escape(page.locator('.selbar .count'), async () => {
+      await page.locator('.selbar').getByRole('button', { name: t('photos.more'), exact: true }).click()
+      await page.getByRole('menuitem', { name: t('download.action'), exact: true }).click()
+    })
+    // with no dialog the key is the view's again
+    await page.keyboard.press('Escape')
+    await page.locator('.selbar').waitFor({ state: 'hidden' })
+
+    await page.getByRole('radio', { name: t('view.map'), exact: true }).click()
+    await page.getByRole('button', { name: t('map.turn_on'), exact: true }).click()
+    await page.locator('.mp-pins .mp-pin').first().waitFor()
+    await page.locator('.sp').getByRole('button', { name: t('split.select_area'), exact: true }).click()
+    await escape(page.locator('.sp-count'), () => page.locator('.sp').getByRole('button', { name: t('download.action'), exact: true }).click())
+
+    // long enough for the archive to have arrived had it gone on
+    await page.waitForTimeout(3_000)
+    expect(saved).toBe(0)
+    expect(errors).toEqual([])
+  } finally {
+    await ctx.close()
+  }
+}, 120_000)
