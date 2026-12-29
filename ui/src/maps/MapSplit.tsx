@@ -144,6 +144,8 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   const anchor = useRef<string | null>(null)
   const selecting = manual || selection.size > 0
   const [snap, setSnapState] = useState<Snap>(1)
+  // Collapsed and selecting, the action bar floats over the map and the map's chip and controls stand above it.
+  const lifted = floating && selecting && snap === 0
   const setSnap = (next: Snap) => {
     setHeld((prev) => heldArea(prev, settled, { snap: next }))
     setSnapState(next)
@@ -407,6 +409,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
       focusId={focusId}
       noLocation={noLocation}
       phone={phone}
+      lifted={lifted}
       marks={marks}
       spot={open?.spot ?? null}
       onController={setController}
@@ -420,7 +423,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
   )
 
   return (
-    <div ref={rootRef} className={wide ? 'sp wide' : floating && selecting && snap === 0 ? 'sp narrow lifted' : 'sp narrow'} onKeyDown={(event) => handleKey(event) && event.stopPropagation()}>
+    <div ref={rootRef} className={wide ? 'sp wide' : lifted ? 'sp narrow lifted' : 'sp narrow'} onKeyDown={(event) => handleKey(event) && event.stopPropagation()}>
       <div className="sr-only" role="status">
         {open && open.ids.size > 0 ? t('split.hl_live', { n: open.ids.size, place: placeName }) : ''}
       </div>

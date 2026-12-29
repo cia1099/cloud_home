@@ -6,7 +6,7 @@ const NAME_MIN = 3
 const NAME_MAX = 64
 const PASSWORD_MIN = 8
 const CODE_LENGTH = 6
-export const RESEND_SECONDS = 60
+const RESEND_SECONDS = 60
 
 /** Mirrors the server: 3 to 64 characters after trimming (code points, like Rust's `chars().count()`). */
 export function checkName(raw: string): 'ok' | 'short' | 'long' {

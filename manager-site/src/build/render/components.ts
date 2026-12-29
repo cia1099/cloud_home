@@ -9,7 +9,7 @@ import { asArray, asBi, asObject, asString, optBi } from '../util.ts';
 import { al, alBi, bi, D, esc, fmt, plainBi, t, T } from './html.ts';
 
 /** Segments in the order they fill a ring or bar, with the chart colour token each one uses. */
-export const SEGS: [Status, string][] = [
+const SEGS: [Status, string][] = [
   ['done', 'c-done'],
   ['review', 'c-review'],
   ['doing', 'c-doing'],
@@ -49,7 +49,7 @@ export interface Kpi {
   sub?: Bi;
 }
 
-export function kpi(k: Kpi, i: number): string {
+function kpi(k: Kpi, i: number): string {
   const v = typeof k.value === 'number' ? `<span data-count="${k.value}">${k.value}</span>` : `<span class="k-text">${typeof k.value === 'string' ? esc(k.value) : plainBi(k.value)}</span>`;
   return `<article class="card kpi rv" style="--rd:${i}"><div class="k-l">${k.icon ? `<span class="k-ic">${ic(k.icon)}</span>` : ''}<span>${plainBi(k.label)}</span></div><div class="k-v">${v}${k.of === undefined ? '' : `<small>${T('of', '共')} ${k.of}</small>`}</div>${k.sub ? `<div class="k-s">${plainBi(k.sub)}</div>` : ''}</article>`;
 }
@@ -209,7 +209,7 @@ export function otaDiagram(steps: OtaStep[], rollback: Bi): string {
 
 const EVENT_ICON: Record<EventType, IconName> = { commit: 'commit', release: 'tag', report: 'reports', decision: 'decisions', spec: 'requirements' };
 
-export function eventItem(e: SiteEvent, root: string, month: string): { html: string; month: string } {
+function eventItem(e: SiteEvent, root: string, month: string): { html: string; month: string } {
   const m = e.at.slice(0, 7);
   const head = m !== month ? `<li class="tl-month" aria-hidden="true">${D(e.at, { month: 'long', year: 'numeric' })}</li>` : '';
   const hash = e.hash ? `<a class="hash" href="${COMMIT_URL}${e.hash}" target="_blank" rel="noopener" ${al('ui.open_commit')}>${ic('commit')}${e.hash}</a>` : '';
@@ -293,7 +293,7 @@ export interface Shot {
   wide?: boolean;
 }
 
-export const img = (src: string, w: number, h: number, alt: Bi): string =>
+const img = (src: string, w: number, h: number, alt: Bi): string =>
   `<img src="${src}" width="${w}" height="${h}" loading="lazy" decoding="async" alt="${esc(alt.en)}" data-al-en="${esc(alt.en)}" data-al-zh="${esc(alt.zh)}" data-alt="1">`;
 
 export function gallery(shots: Shot[]): string {

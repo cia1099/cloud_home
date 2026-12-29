@@ -1,12 +1,12 @@
 import { ApiError, api } from './client'
 import type { ChatApp, ChatAppState } from './chat'
 
-export interface AdminIdentity {
+interface AdminIdentity {
   provider: string
   identifier: string
 }
 
-export interface AdminChatLink {
+interface AdminChatLink {
   app: ChatApp
   unreachable: boolean
 }
@@ -101,7 +101,7 @@ export const fetchRegistration = (password: string, signal?: AbortSignal) =>
 export const setRegistration = (password: string, mode: RegistrationMode) =>
   api<{ mode: RegistrationMode }>('/admin/registration', { method: 'PUT', adminPassword: password, body: { mode } }).then((data) => data.mode)
 
-export interface AdminChatPaired {
+interface AdminChatPaired {
   id: string
   label: string
   /** The name with only its first character kept (`M***`). */

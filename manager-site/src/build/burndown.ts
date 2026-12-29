@@ -1,6 +1,6 @@
 import { readText, repoPath } from './util.ts';
 
-export interface BurnPoint {
+interface BurnPoint {
   date: string;
   open: number;
 }

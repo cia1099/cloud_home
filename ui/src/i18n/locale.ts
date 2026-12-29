@@ -15,7 +15,7 @@ export const INTL_TAGS: Record<Locale, string> = { en: 'en', 'zh-Hans': 'zh-Hans
 
 const STORAGE_KEY = 'lang'
 
-export function isLocale(value: unknown): value is Locale {
+function isLocale(value: unknown): value is Locale {
   return LOCALES.includes(value as Locale)
 }
 

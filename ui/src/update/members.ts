@@ -21,7 +21,7 @@ export function saveSort(sort: MemberSort): void {
 export const isDeleted = (account: AdminAccount): boolean => account.deleted_at !== null
 
 /** Everything the account holds on the drive: files in use and its Trash. */
-export const usedBytes = (account: AdminAccount): number => account.bytes_files + account.bytes_trash
+const usedBytes = (account: AdminAccount): number => account.bytes_files + account.bytes_trash
 
 export interface MemberGroups {
   waiting: AdminAccount[]

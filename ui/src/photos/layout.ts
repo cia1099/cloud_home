@@ -51,7 +51,7 @@ export function aspectOf(width: number | null, height: number | null): number {
   return Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, width / height))
 }
 
-export interface Tile {
+interface Tile {
   /** Index into the group's photo list. */
   index: number
   x: number
@@ -96,7 +96,7 @@ export function justify(aspects: readonly number[], width: number, target: numbe
   return rows
 }
 
-export interface LayoutPhoto {
+interface LayoutPhoto {
   id: string
   aspect: number
 }
@@ -110,7 +110,7 @@ export interface GroupInput {
   photos: readonly LayoutPhoto[] | null
 }
 
-export interface LaidRow {
+interface LaidRow {
   y: number
   h: number
   group: number
@@ -120,7 +120,7 @@ export interface LaidRow {
   placeholders: number
 }
 
-export interface LaidGroup {
+interface LaidGroup {
   key: string
   date: string
   y: number

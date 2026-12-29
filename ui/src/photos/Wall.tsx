@@ -44,7 +44,7 @@ const NO_SELECTION: ReadonlySet<string> = new Set()
 
 const sideOf = (n: Neighbor): Side => (n === null ? null : 'photo' in n ? n.photo : 'pending')
 
-export function ZoomControl({ zoom, onChange }: { zoom: Zoom; onChange: (zoom: Zoom) => void }) {
+function ZoomControl({ zoom, onChange }: { zoom: Zoom; onChange: (zoom: Zoom) => void }) {
   const { t } = useI18n()
   return (
     <div className="seg" role="radiogroup" aria-label={t('zoom.label')}>
@@ -58,7 +58,7 @@ export function ZoomControl({ zoom, onChange }: { zoom: Zoom; onChange: (zoom: Z
 }
 
 /** Placeholder with the footprint of the real wall at this zoom: group headers and rows of blocks with varied shapes. */
-export function WallSkeleton({ zoom, label }: { zoom: Zoom; label: string }) {
+function WallSkeleton({ zoom, label }: { zoom: Zoom; label: string }) {
   const bp = useBreakpoint()
   const spec = ZOOM_SPECS[zoom][bp]
   const pad = PADDING[bp]

@@ -1,13 +1,13 @@
 import { ROLES, type Bi, type Role } from '../shared/i18n.ts';
 import { asArray, asBi, asObject, asString, oneOf, optBi, readText, repoPath } from './util.ts';
 
-export interface RoleState {
+interface RoleState {
   working: boolean;
   task: Bi;
   at?: string;
 }
 
-export interface Check {
+interface Check {
   name: Bi;
   state: 'ok' | 'warn' | 'neutral';
   detail: Bi;

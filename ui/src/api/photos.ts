@@ -111,14 +111,14 @@ export const fetchPhotoRange = (filter: PhotoFilter, from: string, to: string, s
 /** The calendar day (UTC) a photo belongs to, the same bucket the timeline counts. */
 export const dayOf = (photo: Pick<Photo, 'taken_at'>): string => photo.taken_at.slice(0, 10)
 
-export interface PlaceCity {
+interface PlaceCity {
   name: string
   /** `Paris, FR`: the value of the `place` filter. */
   place: string
   count: number
 }
 
-export interface PlaceCountry {
+interface PlaceCountry {
   /** Two-letter code, the value of the `country` filter. */
   country: string
   count: number

@@ -48,7 +48,7 @@
 .mp-zgrp .mp-cbtn + .mp-cbtn { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
 .mp-chip { position: absolute; inset-inline-start: 14px; bottom: 36px; z-index: 3; display: inline-flex; gap: 8px; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-pop); backdrop-filter: blur(16px) saturate(1.6); box-shadow: var(--sh-1); font-size: 13px; font-weight: 500; }
 .mp-chip.loading { top: 14px; bottom: auto; }
-@media (pointer: coarse) { .mp-chip { height: 44px; } }
+@media (pointer: coarse) { .mp-chip { height: 44px; } .mp-cbtn { width: 44px; height: 44px; } }
 button.mp-chip:hover { background: var(--surface); }
 .mp-chip .ic { color: var(--accent); }
 

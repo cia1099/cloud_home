@@ -104,7 +104,7 @@ function testsBlock(c: Ctx, note: Bi | undefined): string {
 }
 
 /** One report section: the component named in report.json, composed from its data. */
-export function renderSection(c: Ctx, s: Section): string {
+function renderSection(c: Ctx, s: Section): string {
   const w = `reports/${c.report.id} section "${s.id}"`;
   const d = s.data;
   switch (s.component) {

@@ -6,7 +6,7 @@ export interface Picked {
   dirs: string[]
 }
 
-export type Status = 'waiting' | 'uploading' | 'done' | 'failed' | 'cancelled'
+type Status = 'waiting' | 'uploading' | 'done' | 'failed' | 'cancelled'
 
 export interface Transfer {
   id: string

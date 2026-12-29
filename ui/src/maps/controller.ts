@@ -9,9 +9,11 @@ const SAME_PLACE_M = 25
 const FIT_PADDING = 64
 /** The bottom padding while a chip lies over that edge: the chip's 76 px, half a pin and 8 px. */
 const CHIP_PADDING = 112
+/** While photos are selected under a collapsed sheet the chip sits this much higher, above the action bar. */
+const CHIP_LIFT = 80
 const MAX_PINS = 60
 
-export type MapStatus = 'loading' | 'ready' | 'failed' | 'rejected'
+type MapStatus = 'loading' | 'ready' | 'failed' | 'rejected'
 
 export interface MapSnapshot {
   status: MapStatus
@@ -123,10 +125,13 @@ export class MapController {
     if (!this.touched && this.photos.length > 0) this.fitAll()
   }
 
-  /** A chip over the bottom edge (the phone's "no location") needs more room there, so that no pin opens under it. */
-  setBottomChip(shown: boolean) {
-    this.bottom = shown ? CHIP_PADDING : FIT_PADDING
-    if (!this.touched && this.photos.length > 0 && this.snapshot.size.h > 0) this.fitAll()
+  /**
+   * A chip over the bottom edge (the phone's "no location") needs more room there, so that no pin opens under it.
+   * A lifted chip counts from the next fit on: selecting never moves the map.
+   */
+  setBottomChip(shown: boolean, lifted: boolean) {
+    this.bottom = shown ? CHIP_PADDING + (lifted ? CHIP_LIFT : 0) : FIT_PADDING
+    if (!lifted && !this.touched && this.photos.length > 0 && this.snapshot.size.h > 0) this.fitAll()
   }
 
   private fit(photos: readonly Placed[]): MapView {

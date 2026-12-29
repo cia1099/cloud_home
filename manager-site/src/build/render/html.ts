@@ -39,7 +39,5 @@ export function D(iso: string, o?: Intl.DateTimeFormatOptions): string {
   return T(f.en, f.zh);
 }
 
-export const DT = (iso: string): string => D(iso, DATE_TIME);
 export const fmtDateTime = (iso: string): Bi => fmt(iso, DATE_TIME);
 
-export const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

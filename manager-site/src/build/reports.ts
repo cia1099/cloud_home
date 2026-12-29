@@ -13,7 +13,7 @@ export interface Section {
   data: Record<string, unknown>;
 }
 
-export interface Suite {
+interface Suite {
   name: string;
   passed: number;
   failed: number;

@@ -3,7 +3,7 @@ import { askUrl } from '../../shared/issue.ts';
 import type { Site } from '../site.ts';
 import { al, esc, fmtDateTime, t, T } from './html.ts';
 
-export type NavKey = 'overview' | 'reports' | 'timeline' | 'requirements' | 'product' | 'decisions' | 'setup';
+type NavKey = 'overview' | 'reports' | 'timeline' | 'requirements' | 'product' | 'decisions' | 'setup';
 
 export interface Page {
   /** URL path with leading and trailing slash, e.g. /reports/ */
@@ -20,7 +20,7 @@ export interface Bundle {
 }
 
 /** Relative prefix from a page to the site root: "/" -> "", "/reports/" -> "../", "/reports/x/" -> "../../". */
-export const rootOf = (path: string): string => '../'.repeat(path.split('/').filter(Boolean).length);
+const rootOf = (path: string): string => '../'.repeat(path.split('/').filter(Boolean).length);
 
 const NAV: [NavKey, string][] = [
   ['overview', ''],

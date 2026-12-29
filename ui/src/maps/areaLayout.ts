@@ -16,7 +16,7 @@ export interface AreaOptions {
   header: number
 }
 
-export type AreaRow =
+type AreaRow =
   | { kind: 'header'; y: number; h: number; day: string; count: number; ids: readonly string[] }
   | { kind: 'tiles'; y: number; h: number; ids: readonly string[] }
 

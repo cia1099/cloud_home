@@ -1,7 +1,7 @@
 import type { DeviceSession } from '../api/devices'
 
 /** A session seen this recently counts as in use right now. */
-export const ACTIVE_NOW_MS = 5 * 60 * 1000
+const ACTIVE_NOW_MS = 5 * 60 * 1000
 
 export const isActiveNow = (session: DeviceSession, now: number): boolean => session.is_current || now - Date.parse(session.last_seen_at) < ACTIVE_NOW_MS
 

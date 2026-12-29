@@ -132,7 +132,6 @@ async function driveScene(count: number, o: Opts = {}): Promise<Page> {
   await page.locator(o.list ? '.lrow' : '.tile').first().waitFor()
   return page
 }
-const rows = (page: Page) => page.locator('.lrow[role="option"]')
 const row = (page: Page, i: number) => page.locator(`.lrow[data-index="${i}"]`)
 const driveCount = (page: Page) => page.locator('.selbar .count')
 const selectedIndexes = (page: Page, item: '.lrow' | '.tile') => page.locator(`${item}[aria-selected="true"]`).evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset.index)).sort((a, b) => a - b))
@@ -311,7 +310,6 @@ describe('Drive on a phone: press and hold, then slide', () => {
 // ---------------------------------------------------------------- Photos
 
 const photos = (page: Page) => page.locator('.ph[role="option"]')
-const on = (page: Page) => page.locator('.ph[aria-selected="true"]')
 const ids = (page: Page) => page.locator('.ph[aria-selected="true"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id!).sort())
 const waitWall = async (page: Page) => {
   await photos(page).first().waitFor()

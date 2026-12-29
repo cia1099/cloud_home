@@ -1,7 +1,7 @@
 import type { FileItem } from '../api/files'
 
 export type SortKey = 'name' | 'modified' | 'size'
-export type SortDir = 'asc' | 'desc'
+type SortDir = 'asc' | 'desc'
 export interface Sort {
   key: SortKey
   dir: SortDir

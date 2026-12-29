@@ -139,11 +139,11 @@ export function tapSeekTotal(run: TapRun): number {
 
 /* ---- resume position (section 7) ---- */
 
-export const RESUME_MIN = 5
-export const RESUME_END_MARGIN = 10
+const RESUME_MIN = 5
+const RESUME_END_MARGIN = 10
 export const RESUME_MAX_ENTRIES = 500
 /** Songs shorter than this never resume. */
-export const AUDIO_RESUME_MIN_DURATION = 600
+const AUDIO_RESUME_MIN_DURATION = 600
 
 export interface ResumeEntry {
   /** Position in seconds. */

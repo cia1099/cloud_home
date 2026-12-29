@@ -26,7 +26,7 @@ export interface SearchPage {
   total: number
 }
 
-export const SEARCH_PAGE_SIZE = 100
+const SEARCH_PAGE_SIZE = 100
 
 export const listFolder = (parentId: string | null, signal?: AbortSignal) =>
   api<{ items: FileItem[] }>(`/files${parentId ? `?parent_id=${encodeURIComponent(parentId)}` : ''}`, { signal }).then((r) => r.items)

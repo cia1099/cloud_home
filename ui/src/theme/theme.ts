@@ -3,7 +3,7 @@ export type Appearance = (typeof APPEARANCES)[number]
 
 const STORAGE_KEY = 'theme'
 
-export function isAppearance(value: unknown): value is Appearance {
+function isAppearance(value: unknown): value is Appearance {
   return APPEARANCES.includes(value as Appearance)
 }
 
