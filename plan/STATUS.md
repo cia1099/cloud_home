@@ -43,7 +43,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - R-125 · designer PASS on round six (a44330a)
 - R-123 · tester done: browser suite 871/1 of 872 (the 1 = test fault, fixed e9210e1, that file 5/5 after), archive retests pass except one product bug: Esc in the Download dialog on Photos and the map hides it without stopping the download
 - R-123 · agent/R-123-dialog-esc MERGED at 08c8d2a (Esc on Photos and the map, DR-23..25), worktree removed; cargo 583, clippy 0, ui 715, build ok · product code frozen at 08c8d2a, do NOT rebuild while the two below run
-- R-125 · designer · second look at the Download dialog · state: delegated
+- R-125 · designer PASS on the Download dialog, DR-23..25 closed (f325365); no layout work left for rc.2
 - R-123 · tester · Esc retest, full browser suite, new media · state: delegated · next: manager runs e2e_update, e2e_install, e2e_drive_setup, then tag rc.2
 - Next: tag rc.2 on the tested commit, SPEC R-123..R-126 to review, A-030, wiki, new report reports/2026-12-30-0200-v060-rc2 (the 12-29-1500 one is live), main
 - R-126 done so far: manager (16 report media, 331 plan/media files, 44 MB; 2.2 GB of old temp files moved to /private/tmp/cloud_home_team/old-tmp-R-126), designer bcefbb8, backend c3a8084, frontend 7c0c83c. For the owner: about 50 small logs in /private/tmp (1.5 MB), `memory/` (old style guides, one is about Next.js). Disk at start: 123 GB free, target 65 GB
