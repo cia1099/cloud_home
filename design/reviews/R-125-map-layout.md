@@ -1,6 +1,41 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: pass** (closing look, 2026-12-29 on the build of commit 662f316; 0 blocks, 1 polish, MP-13).
+**Verdict: changes needed** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 1 block, MP-16, and 3 polish). Everything that changed in this build is right. The block is older: it is in the split view with a mouse, and my earlier looks missed it because they never selected a photo with the grid pane at its narrowest.
+
+## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
+
+**Covered:** the phone map with the sheet collapsed, *Select All* and *Show All Photos*, 390 x 844, 390 x 667, 360 x 740 px (the last one in Chromium only); the sheet's motion, frame by frame and stopped halfway, normal and with reduced motion, dragged with touch events; the split view with touch at 1180, 1024, 1366 and 800 px and with a mouse at 1180 and 1280 px, grid pane default, narrowest and widest, one photo and all selected, a photo outside the area, the place card. Three languages, light and dark, Chromium and WebKit. The rows of the *Download* dialog.
+**Not covered:** a real finger, Safari itself (most WebKit clicks were sent as events), 200 % text zoom, real map pictures (a stand-in for Google's program), 1680 px, a tablet turned while photos are selected.
+
+### Block
+
+#### MP-16 Split view with a mouse: the count lies on top of *Select All*
+- **Where:** 1180 and 1280 px, both engines, grid pane narrower than about 365 px (it can go down to 320). **Steps:** drag the divider to the right, or focus it and press End; select a photo.
+- **Expected:** the count is always readable (rule 8). **Actual:** in English "1 selected" gets 6 px of room and its text runs 42 px into *Select All*. In 繁體中文 the count breaks into four lines, and the header grows from 52 to 93 px, so the photos drop by 41.
+- **The spec was wrong:** it allowed 320 px, and five actions, *Select All* and a count do not fit there.
+- **Fix:** `GRID_MIN = 400` in `splitWidth.ts`, for mouse and touch; then `min-width: 400px` in `split.css` can go. It fits the narrowest split view, too (720 px: map 320, grid 400). Tried in the running app with `min-width: 400px`, both engines, three languages: "1 selected" on one line with 24 px of air, "33 selected" 15, no overlap. **Spec changed** (13.1).
+- Browser test: mouse, divider to its end, one photo selected: the count's text ends before *Select All* begins.
+- ![](media/R-125/second/fault-map-count.jpg) Above as built (320 px), below with the fix.
+
+### What was asked
+
+| | Result |
+|---|---|
+| MP-13 | **Fixed.** After *Show All Photos* no pin lies under the chip, in any of the five cases: the lowest pin's middle is 209 to 261 px above the map's edge (192 asked), chip 520-564 of 676. Selecting itself moves no pin. Until *Show All Photos* is pressed a pin may lie under the chip, as ruled. |
+| Sheet motion | **Right.** 0.35 s with `--ease-io`: it starts and lands softly, at most 45 px between two frames, at rest after 345 to 364 ms. The bottom edge stays at 788, map buttons and chip travel with the sheet. It follows a drag exactly and glides on from where it is let go. With reduced motion it is there in the next frame. See MP-14 for what the motion now shows. |
+| Split view on touch | **Right.** No button under 44 px (map buttons, chip, header, card). The header is 53 px, selecting or not, so no photo moves. Five icons of 44 px side by side without a gap read well, because each glyph has 13 px of air around it. "1 selected" on two lines at 400 px is fine: 42 px in 52, calm, nothing cut; from 420 px on it is one line. |
+| With a mouse | Unchanged: 28, 32 and 36 px buttons, 52 px header. |
+| Choice rows | 12 px, the same in both engines; they match the cards and fields beside them. |
+
+![](media/R-125/second/map-split-touch.jpg) Touch, 400 px: plain, one selected, 繁體中文.
+
+### Polish
+
+- **MP-14** Phone: the content goes before the sheet moves. From half to full the map turns blank at once, and an empty area stands above the rising sheet; from half to collapsed the photos vanish and an empty sheet slides down. Nobody saw it while the sheet jumped. **Fix:** `.sp.narrow .sp-map, .sp-sheet-body { transition: visibility var(--d2) }`, and `none` with reduced motion: both then stay until the sheet rests and are hidden afterwards, as now. Tried, both engines.
+  - ![](media/R-125/second/map-sheet-motion.jpg) Halfway: to full as built and with the fix, to collapsed as built and with the fix.
+- **MP-15** Touch, grid pane at its narrowest: it shows 400 px but the app remembers 320, so the first 80 px of a drag on the divider do nothing, and the divider says 320 to a screen reader. Gone with the fix of MP-16.
+- **MP-17** With a mouse the header shrinks from 52 to 45 px on the first selection and the photos rise by 7. `.sp.wide .sp-sel .sp-hd { min-height: 52px }`, as on touch. Tried together with MP-16: 52 and 53 px.
+- Seen besides: the rows of the *Download* dialog are 41 px high on the phone; 44 px on touch.
 
 ## Closing look (2026-12-29, commit 662f316)
 

@@ -1,6 +1,24 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 0 polish). SI-11 waits for the owner (Q-R125-manager-2).
+**Verdict: pass** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 0 blocks, 3 polish). SI-11 waits for the owner (Q-R125-manager-2).
+
+## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
+
+Only the phone-number form on Register (the same form in Settings: `R-125-settings-layout.md`).
+
+**Covered:** a wrong number, then the country button at the first press; Esc; the button again after leaving the number for the password. 390 x 844 in English, 390 x 560 (the room a phone's keyboard leaves) in 繁體中文 and dark, 1280 x 800 in 简体中文; Chromium and WebKit, this time with real mouse clicks and touch taps in both.
+**Not covered:** a real finger, a real phone's keyboard, Safari itself, 200 % text zoom, 800 and 1680 px.
+
+- **Right:** the list opens at the first press, every time. While the button is held down nothing moves (button 452.4 to 500.4 px before and during the press at 1280), and the error appears only after the release. The search field of the list has the cursor. Esc closes the list and gives the focus to the button. Nothing scrolls sideways.
+- **Accepted:** the form stands in the middle of the page, so it moves up when the list makes it longer: button 492 to 449 px at 390 x 844, 452 to 418 at 1280, 0 px at 390 x 560. It is the answer to the press, and the button stays in view above its list.
+
+### Polish
+
+- **SI-13** 390 x 560: the list opens below the edge. Only its search field shows (510-558 of 560 px), no country. **Fix:** when the list opens, `scrollIntoView({ block: 'nearest' })` on `.cc-panel`. Tried in the running app, both engines: list 224-560, button and number still in view at 170-218.
+- **SI-14** The error stands 0 px under the number; in Settings it has 16. **Fix:** 6 px, `.auth-card .field + [role=alert]:not(:empty) { padding-top: 6px }`. Tried, both engines: 258 to 264 px.
+- **SI-15** 1280 px: after the first press the list lies under the pointer in Settings (184-520, pointer at 335), so a double click chooses a country unasked. Ignore a click on a row in the first 300 ms after opening. Read from the measured positions, not tried.
+
+![](media/R-125/second/signin-country.jpg) 390 x 560: wrong number typed, list open (SI-13), after Esc (SI-14).
 
 ## Last look (2026-12-29, commit 5e2f279)
 

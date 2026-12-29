@@ -1,6 +1,15 @@
 # R-125 layout review: Photos, albums, Explore, Library
 
-**Verdict: pass** (closing look, 2026-12-29 on the build of commit 662f316; 0 blocks, 1 polish, PH-22).
+**Verdict: pass** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 0 blocks, 0 polish).
+
+## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
+
+**Covered:** the phone's action bar with one photo selected, in an album (six actions), Favorites and Hidden (five), 360 and 390 px, three languages, 繁體中文 in dark, Chromium and WebKit; in Hidden with a favorite and with a photo that is none (the favorite in English only).
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom.
+
+- **PH-22 fixed.** *Unfavorite* is whole everywhere: 55.7 px of text, nothing hides it. In the album it stands out of its button by 1.7 px on each side at 360 px (button 52.3), which nobody sees: the nearest word is 10.5 px away, 15.1 at 390. Smallest gap in Chinese 10.3 px. No label has more than two lines, the bar is 64 px high in every case.
+
+![](media/R-125/second/photos-unfavorite-fixed.jpg) 360 px: album, a favorite in Hidden, Favorites in 繁體中文.
 
 ## Closing look (2026-12-29, commit 662f316)
 

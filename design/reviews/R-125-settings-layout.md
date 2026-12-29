@@ -1,6 +1,16 @@
 # R-125 layout review: Settings, Devices, Chat Apps (R-012, R-093, R-103, R-113)
 
-**Verdict: pass** (second look, 2026-12-29).
+**Verdict: pass** (look at v0.6.0-rc.2, 2026-12-29, commit 61055d5; 0 blocks).
+
+## Look at v0.6.0-rc.2 (2026-12-29, commit 61055d5)
+
+Only *Add Phone Number*.
+
+**Covered:** a wrong number, then the country button at the first press; Esc; the button again after leaving the number. 390 x 844 in English, 390 x 560 in 繁體中文 and dark, 1280 x 800 in 简体中文; Chromium and WebKit with real clicks and taps.
+**Not covered:** a real finger, a real phone's keyboard, Safari itself, 200 % text zoom, 800 and 1680 px, *Change Phone Number* (the same dialog).
+
+- **Right:** the list opens at the first press; nothing moves while the button is held. The page behind the dialog stays still. The error has 16 px above it.
+- **Accepted:** the dialog grows with its list. Phone: the sheet stays on the bottom edge and its top goes from 448 to 70 px (180 to 24 at 390 x 560, where it scrolls inside). 1280 px: 217-582 becomes 36-764, whole inside the window. *Cancel* and *Send Code* do not move at 390 x 844. The double click of SI-15 (`R-125-signin-layout.md`) applies here.
 
 ## Second look (2026-12-29)
 
