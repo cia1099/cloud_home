@@ -177,6 +177,7 @@ pub async fn list(db: &Db, owner_id: &str) -> AppResult<Vec<TrashItem>> {
 
 /// 恢复回收站中的项目。原目录已删则恢复到根目录。
 pub async fn restore(db: &Db, owner_id: &str, trash_id: &str) -> AppResult<FileEntry> {
+    let _names = file_service::NAME_LOCK.lock().await;
     let trash = fetch_trash(db, owner_id, trash_id).await?;
 
     // 决定恢复目标父目录：原父目录仍存在且未删除才使用，否则回到根目录。
@@ -196,8 +197,11 @@ pub async fn restore(db: &Db, owner_id: &str, trash_id: &str) -> AppResult<FileE
 
     // 处理目标目录下的重名冲突。
     let mut name = trash.original_name.clone();
-    if name_taken(db, owner_id, restore_parent.as_deref(), &name).await? {
-        name = format!("{name} (已还原 {})", Utc::now().format("%Y%m%d%H%M%S"));
+    if file_service::name_taken(db, owner_id, restore_parent.as_deref(), &name).await? {
+        // 时间戳只精确到秒，同一秒里还原多个同名项目时还要再排一次序号（整名之后追加）。
+        let suffixed = format!("{name} (已还原 {})", Utc::now().format("%Y%m%d%H%M%S"));
+        let parent = restore_parent.as_deref();
+        name = file_service::dedupe_name(db, owner_id, parent, &suffixed, true).await?;
     }
 
     let subtree = file_service::collect_subtree_ids(db, owner_id, &trash.file_id).await?;
@@ -347,30 +351,4 @@ async fn fetch_trash(
     .fetch_optional(db)
     .await?
     .ok_or(AppError::NotFound)
-}
-
-async fn name_taken(
-    db: &Db,
-    owner_id: &str,
-    parent_id: Option<&str>,
-    name: &str,
-) -> AppResult<bool> {
-    let row: Option<(String,)> = match parent_id {
-        Some(pid) => sqlx::query_as(
-            "SELECT id FROM files WHERE owner_id = ? AND parent_id = ? AND name = ? AND is_deleted = 0",
-        )
-        .bind(owner_id)
-        .bind(pid)
-        .bind(name)
-        .fetch_optional(db)
-        .await?,
-        None => sqlx::query_as(
-            "SELECT id FROM files WHERE owner_id = ? AND parent_id IS NULL AND name = ? AND is_deleted = 0",
-        )
-        .bind(owner_id)
-        .bind(name)
-        .fetch_optional(db)
-        .await?,
-    };
-    Ok(row.is_some())
 }

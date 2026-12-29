@@ -12,6 +12,10 @@ use crate::util::now_rfc3339;
 /// 资料夹允许的颜色（`files.color` 只会是其中之一或 NULL）。
 pub const FOLDER_COLORS: [&str; 7] = ["red", "orange", "yellow", "green", "blue", "purple", "gray"];
 
+/// 「查名称是否空闲 → 写入」必须一气呵成：新建、改名、移动、还原都要持有这把锁（B-017）。
+/// 唯一索引顶不了这件事：它从不比较根目录的 NULL `parent_id`。
+pub static NAME_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// 设置或清除（`None`）资料夹颜色；只能是本人的资料夹，颜色不在白名单返回 400 `INVALID_FOLDER_COLOR`。
 pub async fn set_folder_color(
     db: &Db,
@@ -173,7 +177,7 @@ pub async fn dedupe_name(
     Err(AppError::Conflict(format!("无法为 {desired} 生成可用名称")))
 }
 
-/// 插入一条文件/资料夹行。
+/// 插入一条文件/资料夹行。同名已存在时不拒绝，实际名称见返回值（[`dedupe_name`]）。
 #[allow(clippy::too_many_arguments)]
 pub async fn insert_entry(
     db: &Db,
@@ -187,6 +191,8 @@ pub async fn insert_entry(
     mime_type: Option<&str>,
     physical_path: Option<&str>,
 ) -> AppResult<FileEntry> {
+    let _names = NAME_LOCK.lock().await;
+    let name = dedupe_name(db, owner_id, parent_id, name, file_type == FILE_TYPE_FOLDER).await?;
     let now = now_rfc3339();
     sqlx::query(
         "INSERT INTO files \
@@ -197,7 +203,7 @@ pub async fn insert_entry(
     .bind(owner_id)
     .bind(parent_id)
     .bind(drive_id)
-    .bind(name)
+    .bind(&name)
     .bind(file_type)
     .bind(size_bytes)
     .bind(mime_type)
@@ -212,6 +218,7 @@ pub async fn insert_entry(
 
 /// 重命名文件/资料夹。
 pub async fn rename(db: &Db, owner_id: &str, id: &str, new_name: &str) -> AppResult<FileEntry> {
+    let _names = NAME_LOCK.lock().await;
     let entry = get_owned(db, owner_id, id).await?;
     validate_name(new_name)?;
     ensure_name_available(db, owner_id, entry.parent_id.as_deref(), new_name).await?;
@@ -234,6 +241,7 @@ pub async fn move_entry(
     id: &str,
     target_parent_id: Option<&str>,
 ) -> AppResult<FileEntry> {
+    let _names = NAME_LOCK.lock().await;
     let entry = get_owned(db, owner_id, id).await?;
     validate_parent(db, owner_id, target_parent_id).await?;
 
