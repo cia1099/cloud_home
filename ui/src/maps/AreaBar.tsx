@@ -69,7 +69,7 @@ export function AreaBar(p: AreaBarProps) {
   )
   const selectAll = showAll && (
     <button type="button" className="sp-link" onClick={p.onSelectArea}>
-      {p.narrow ? t('split.select_all') : t('split.select_area')}
+      {t('split.select_all')}
     </button>
   )
   return (
@@ -83,15 +83,10 @@ export function AreaBar(p: AreaBarProps) {
           {p.allSelected ? t('sel.in_group', { count: tn('photos.selected', p.selected), group: t('split.this_area') }) : tn('photos.selected', p.selected)}
         </span>
         <span className="sp-grow" />
-        {p.narrow && selectAll}
+        {selectAll}
         {!p.floating && <Actions {...p} />}
       </div>
-      {(outside || (!p.narrow && selectAll)) && (
-        <div className="sp-note">
-          {outside}
-          {!p.narrow && selectAll}
-        </div>
-      )}
+      {outside && <div className="sp-note">{outside}</div>}
     </div>
   )
 }

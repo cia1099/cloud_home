@@ -41,7 +41,7 @@ function DaysChip({ expiresAt }: { expiresAt: string }) {
 
 /** The Trash: restore, delete forever and empty; entries show how many days are left before they go. */
 export function TrashPage() {
-  const { t, tn, bytes, date } = useI18n()
+  const { t, tn, bytes, shortDate } = useI18n()
   // A phone has room for the days left and the size: the days left say what the date would.
   const phone = useBreakpoint() === 'phone'
   const toast = useToast()
@@ -171,21 +171,23 @@ export function TrashPage() {
                 ) : (
                   <span className="rmeta">
                     <span className="small rclip">
-                      {[size, item.original_folder === null ? null : t('trash.from', { folder: item.original_folder }), t('trash.deleted_on', { date: date(item.deleted_at) })].filter(Boolean).join(' · ')}
+                      {[size, item.original_folder === null ? null : t('trash.from', { folder: item.original_folder }), t('trash.deleted_on', { date: shortDate(item.deleted_at) })].filter(Boolean).join(' · ')}
                     </span>
                     <DaysChip expiresAt={item.expires_at} />
                   </span>
                 )}
               </span>
               <span className="racts quiet">
-                <button type="button" className="btn plain" aria-label={`${t('trash.restore')}: ${item.name}`} onClick={() => void restore(item)}>
-                  <Icon name="restore" size={18} />
-                  <span className="btn-label">{t('trash.restore')}</span>
-                </button>
-                <button type="button" className="btn plain danger-text" aria-label={`${t('trash.delete_forever')}: ${item.name}`} onClick={() => askDelete([item])}>
-                  <Icon name="trash" size={18} />
-                  <span className="btn-label">{t('trash.delete_forever')}</span>
-                </button>
+                <span className="rover">
+                  <button type="button" className="btn plain" aria-label={`${t('trash.restore')}: ${item.name}`} onClick={() => void restore(item)}>
+                    <Icon name="restore" size={18} />
+                    <span className="btn-label">{t('trash.restore')}</span>
+                  </button>
+                  <button type="button" className="btn plain danger-text" aria-label={`${t('trash.delete_forever')}: ${item.name}`} onClick={() => askDelete([item])}>
+                    <Icon name="trash" size={18} />
+                    <span className="btn-label">{t('trash.delete_forever')}</span>
+                  </button>
+                </span>
                 <button type="button" className="ibtn" aria-label={t('files.actions', { name: item.name })} aria-haspopup="menu" onClick={(event) => setMenu({ at: event.currentTarget, items: [item] })}>
                   <Icon name="more" size={18} />
                 </button>

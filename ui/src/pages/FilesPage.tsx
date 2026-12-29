@@ -504,7 +504,7 @@ export function FilesPage() {
           <>
             <Breadcrumbs trail={barTrail} onNavigate={() => setDraft('')} />
             {!phone && searchField}
-            <ViewToggle view={view} onChange={setView} />
+            {!phone && <ViewToggle view={view} onChange={setView} />}
             <button type="button" className="ibtn" aria-label={t('files.sort_by')} aria-haspopup="menu" onClick={(event) => openSortMenu(event.currentTarget)}>
               <Icon name="sort" size={20} />
             </button>
@@ -517,7 +517,7 @@ export function FilesPage() {
             <UploadButton disabled={!online} pickFiles={pickers.pickFiles} pickFolder={pickers.pickFolder} onNewFolder={canCreate ? startCreate : undefined} />
           </>
         )}
-        <SlideHint selecting={selecting} items />
+        <SlideHint selecting={selecting} items covered={menu !== null} />
       </div>
 
       {!phone && resultsHead}
@@ -541,7 +541,10 @@ export function FilesPage() {
         header={
           phone ? (
             <>
-              <div className="search-row">{searchField}</div>
+              <div className="search-row">
+                {searchField}
+                <ViewToggle view={view} onChange={setView} />
+              </div>
               {resultsHead}
             </>
           ) : undefined

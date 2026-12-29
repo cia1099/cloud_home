@@ -12,15 +12,15 @@ import type { Crumb } from './model'
 import type { View } from './prefs'
 
 /** A parent folder narrower than this, with its name cut off, no longer tells which folder it is. */
-const READABLE_CRUMB = 88
+const READABLE_CRUMB = 80
 
 const folderPath = (id: string | null) => (id ? `/files/${encodeURIComponent(id)}` : '/files')
 
 /** An ancestor in the path: a link, and a place dragged items can be dropped. */
-function CrumbLink({ id, name, middle, onNavigate }: { id: string | null; name: string; middle: boolean; onNavigate: () => void }) {
+function CrumbLink({ id, name, onNavigate }: { id: string | null; name: string; onNavigate: () => void }) {
   const drop = useDropTarget({ id, name })
   return (
-    <span className={middle ? 'crumb-part mid' : 'crumb-part'}>
+    <span className={id === null ? 'crumb-part top' : 'crumb-part'}>
       <Link to={folderPath(id)} draggable={false} className={drop.over === 'ok' ? 'drop-ok' : undefined} onClick={onNavigate} {...drop.props}>
         {name}
       </Link>
@@ -31,9 +31,9 @@ function CrumbLink({ id, name, middle, onNavigate }: { id: string | null; name: 
 }
 
 /**
- * Every ancestor is a link; the current folder is the last to be shortened. When even the shortened path does not fit,
- * the middle folders fold into a "..." menu (desktop) or only a back chevron and the current folder remain (below
- * 1100 px, and always on a phone); CSS picks which.
+ * From 1280 px the path in full; an ancestor that would be cut to less than 80 px folds into a "..." menu, the middle
+ * ones first, then the parent. Below that a back chevron and the current folder, and from 1100 px the "..." menu of all
+ * folders above between them (R-125). CSS picks by the width of the window; this component only measures what fits.
  */
 export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate: () => void }) {
   const { t } = useI18n()
@@ -42,13 +42,15 @@ export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate:
   const [width, setWidth] = useState(0)
   const all: { id: string | null; name: string; color?: string | null }[] = [{ id: null, name: t('nav.files') }, ...trail]
   const current = all[all.length - 1]
-  const parent = all[all.length - 2]
-  const middle = all.slice(1, -2)
-  // "It does not fit" holds for one width and one path; either changing measures again.
+  const above = all.slice(0, -1)
+  const parent = above.at(-1)
+  // "It does not fit" holds for one width and one path; either changing measures again, from the full path.
   const measured = `${width}|${all.map((crumb) => crumb.name).join('/')}`
-  const [tooNarrowFor, setTooNarrowFor] = useState('')
-  const tight = tooNarrowFor === measured
-  const [anchor, setAnchor] = useState<Anchor | null>(null)
+  const [fold, setFold] = useState({ of: '', level: 0 })
+  const level = fold.of === measured ? fold.level : 0
+  // Level 1 folds the folders between the top and the parent, level 2 the parent too; the top always stays.
+  const folded = level === 0 ? [] : above.slice(1, level === 1 ? -1 : above.length)
+  const [menu, setMenu] = useState<{ at: Anchor; crumbs: typeof above } | null>(null)
 
   useLayoutEffect(() => {
     const element = nav.current
@@ -61,41 +63,44 @@ export function Breadcrumbs({ trail, onNavigate }: { trail: Crumb[]; onNavigate:
   }, [])
   useLayoutEffect(() => {
     const element = nav.current
-    if (!element || tight) return
+    if (!element || level === 2) return
     const unreadable = [...element.querySelectorAll('.crumb-part a')].some((link) => link.clientWidth < Math.min(link.scrollWidth, READABLE_CRUMB))
-    if (unreadable || element.scrollWidth > element.clientWidth) setTooNarrowFor(measured)
-  }, [measured, tight])
+    if (unreadable || element.scrollWidth > element.clientWidth) setFold({ of: measured, level: level + 1 })
+  }, [measured, level])
+
+  const foldButton = (crumbs: typeof above, className: string) => (
+    <span className={className}>
+      <button type="button" className="ibtn" aria-label={t('files.breadcrumb_more')} aria-haspopup="menu" onClick={(event) => setMenu({ at: event.currentTarget, crumbs })}>
+        <Icon name="more" size={18} />
+      </button>
+      <Icon name="chevR" size={14} />
+    </span>
+  )
 
   return (
-    <nav ref={nav} className={tight ? 'crumbs tight' : 'crumbs'} aria-label={t('files.breadcrumb')}>
+    <nav ref={nav} className="crumbs" aria-label={t('files.breadcrumb')}>
       {parent && (
         <Link className="crumb-back ibtn" to={folderPath(parent.id)} aria-label={t('files.back')} onClick={onNavigate}>
           <Icon name="chevL" size={20} />
         </Link>
       )}
-      {all.slice(0, -1).map((crumb, i) => (
+      {above.length > 1 && foldButton(above, 'crumb-fold all')}
+      {above.map((crumb, i) => (
         <Fragment key={crumb.id ?? 'root'}>
-          {tight && i === 1 && middle.length > 0 && (
-            <span className="crumb-fold">
-              <button type="button" className="ibtn" aria-label={t('files.breadcrumb_more')} aria-haspopup="menu" onClick={(event) => setAnchor(event.currentTarget)}>
-                <Icon name="more" size={18} />
-              </button>
-              <Icon name="chevR" size={14} />
-            </span>
-          )}
-          <CrumbLink id={crumb.id} name={crumb.name} middle={i > 0 && i < all.length - 2} onNavigate={onNavigate} />
+          {i === 1 && folded.length > 0 && foldButton(folded, 'crumb-fold')}
+          {!folded.includes(crumb) && <CrumbLink id={crumb.id} name={crumb.name} onNavigate={onNavigate} />}
         </Fragment>
       ))}
       <span className="cur" aria-current="page">
         {current.id && <FolderIcon color={folderColorOf(current.color)} size={22} />}
         <span className="cur-name">{current.name}</span>
       </span>
-      {anchor && (
+      {menu && (
         <Menu
-          anchor={anchor}
+          anchor={menu.at}
           label={t('files.breadcrumb_more')}
-          onClose={() => setAnchor(null)}
-          items={middle.map((crumb) => ({
+          onClose={() => setMenu(null)}
+          items={menu.crumbs.map((crumb) => ({
             label: crumb.name,
             icon: 'folder' as const,
             onSelect: () => {

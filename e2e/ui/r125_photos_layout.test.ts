@@ -123,6 +123,58 @@ describe.each(ENGINES)('%s', (engine) => {
     await shot(page, `smart-${engine}`, SUB)
   })
 
+  for (const width of [800, 1280]) {
+    test(`PH-18: at ${width} px the toolbar stays on top wherever the timeline is scrolled`, async () => {
+      const page = await open(engine, width, '/photos')
+      await page.locator('.ph img.in').first().waitFor()
+      const hidden = await page.locator('.pscroll').evaluate(async (scroller) => {
+        const found: string[] = []
+        for (let at = 0; at <= Math.min(5000, scroller.scrollHeight - scroller.clientHeight); at += 11) {
+          scroller.scrollTop = at
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          for (const control of document.querySelectorAll('.photos .bar button, .photos .bar h1')) {
+            if (!control.checkVisibility()) continue
+            const r = control.getBoundingClientRect()
+            const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+            if (!control.contains(top)) found.push(`${at}: ${control.textContent || control.getAttribute('aria-label')}`)
+          }
+        }
+        return found
+      })
+      expect(hidden).toEqual([])
+    }, 60_000)
+  }
+
+  test('PH-13: entering selection moves no photo on a phone', async () => {
+    const page = await open(engine, 390, '/photos')
+    await page.locator('.ph img.in').first().waitFor()
+    await page.waitForTimeout(500)
+    const [before] = await boxes(page.locator('.ph').first())
+    await press(engine, button(page, t('photos.select')))
+    await page.locator('.bar.sel').waitFor()
+    await page.waitForTimeout(500)
+    expect((await boxes(page.locator('.ph').first()))[0].y).toBe(before.y)
+  })
+
+  test('the Cancel button of a sheet is filled, "Unfavorite" stays one word, Clean Up has air', async () => {
+    const page = await open(engine, 390, `/photos/albums/${albumId}`)
+    await selectFirst(engine, page)
+    const label = page.locator('.photos-acts .abtn span', { hasText: t('fav.remove_short') })
+    // One line: the word is not broken.
+    expect(await label.evaluate((e) => { const range = document.createRange(); range.selectNodeContents(e); return range.getClientRects().length })).toBe(1)
+    expect(await label.evaluate((e) => e.scrollWidth <= e.parentElement!.clientWidth)).toBe(true)
+    await press(engine, page.locator('.photos-acts').getByRole('button', { name: t('al.add_to'), exact: true }))
+    const cancel = page.getByRole('dialog').getByRole('button', { name: t('files.cancel'), exact: true })
+    await cancel.waitFor()
+    expect(await cancel.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+    await page.goto(server.url + '/photos/library')
+    const heading = page.locator('.lib-label')
+    await heading.waitFor()
+    const [above] = await boxes(page.locator('.lgroup').first())
+    const [own] = await boxes(heading)
+    expect(Math.round(own.y - above.y - above.h)).toBe(22)
+  })
+
   test('PH-2: every button of the phone lightbox is inside the window', async () => {
     const page = await open(engine, 390, '/photos')
     await page.locator('.ph img.in').first().waitFor()

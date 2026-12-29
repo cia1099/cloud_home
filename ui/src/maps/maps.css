@@ -63,6 +63,12 @@ button.mp-chip:hover { background: var(--surface); }
 .mp-cc p.mp-pv { color: var(--text); font-size: 14px; background: var(--surface-2); border-radius: var(--r-m); padding: 12px 14px; margin: 16px 0 6px; text-align: start; }
 .mp-cc p.mp-alt { font-size: 13px; margin-top: 8px; }
 .mp-btns { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+/* phone: the map above a half open sheet is short */
+.narrow .mp-card { padding: 12px 16px; }
+.narrow .mp-cc { padding: 16px; }
+.narrow .mp-tile { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 8px; }
+.narrow .mp-tile .ic { width: 22px; height: 22px; }
+.narrow .mp-btns { margin-top: 16px; }
 .mp-btns .btn:not(.pri) { background: var(--accent-tint); color: var(--accent); }
 .mp-btns .btn.pri { background: var(--btn-fill); color: #fff; }
 
