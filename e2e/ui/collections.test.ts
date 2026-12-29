@@ -695,7 +695,7 @@ describe('languages and color schemes', () => {
         await page.locator('.dgroup').first().waitFor()
         await shot(page, `duplicates-${locale}-${scheme}`)
         await page.goto(server.url + '/settings#photos')
-        await page.getByText(t('st.upload_sec', undefined, locale)).waitFor()
+        await page.getByText(t('st.upload_folder', undefined, locale)).waitFor()
         await shot(page, `photos-settings-${locale}-${scheme}`)
         expect(errors).toEqual([])
       })
