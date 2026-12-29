@@ -40,16 +40,13 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - R-125 · layout review: every area PASS (5adf829). Polish PH-22, MP-13 · frontend-engineer · branch agent/R-126-ui-clean · own worktree · state: delegated with R-126 (ui/, manager-site/, e2e/) · next: merge, build, designer looks at phone album bar, phone map, phone-number form
 - R-126 · backend-engineer · branch agent/R-126-backend-clean · own worktree · state: delegated (src, tests, scripts, relay, Cargo deps)
-- R-126 · designer · main checkout, design/ only · state: delegated
-- R-126 · manager: reports/ media, plan/media, stray .claude/worktrees folder, /private/tmp leftovers · disk at start: 123 GB free, target 65 GB
+- R-126 · designer: DONE bcefbb8 (46 files; .tmp/.scratch 573 MB cleared by the next manager start)
+- R-126 · manager: DONE: 16 report media (4.3 MB) and 331 plan/media files (39.7 MB) no document names, removed; old temp files (2.2 GB) and the stray worktree folder moved to /private/tmp/cloud_home_team/old-tmp-R-126 (next start deletes). About 50 small logs in /private/tmp (1.5 MB, unclear names) listed for the owner. Disk at start: 123 GB free, target 65 GB
 - After that: one full tester run on the merged code, incl. big folder download (1, 3, 6 GB) from My Files on plain http (saveArchive collects it in the browser)
 - Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
 - B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
-- Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
 - After that: SPEC to review, report, v0.6.0-rc.2, A-030, wiki
-- Also left by session 63 (deletion refused): /tmp/r123ui.ax9E, /tmp/r123ui-shots
-- Temp folders left on the owner's Mac (deletion refused in this run; told the owner): /tmp/r123-live.sPp6dO (13 GB), /tmp/r123-zip.ZtZTg6, /tmp/r123-dir, /tmp/r123mut.zBerPo
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
