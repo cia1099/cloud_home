@@ -736,7 +736,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     expect(await barCount(page).textContent()).toBe(selectedText(2))
     expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 }))
     expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(0)
-    await page.locator('.sp-note').getByRole('button', { name: t('split.select_area') }).click()
+    await page.locator('.sp-hd').getByRole('button', { name: t('split.select_all'), exact: true }).click() // shortened while selecting
     expect(await barCount(page).textContent()).toBe(areaSelectedText(3))
     expect(await page.locator('.ag-t[aria-selected="true"]').count()).toBe(1)
     expect(await page.locator('.sp-note').textContent()).toContain(t('split.outside.other', { n: 2 })) // the two from before are still outside
@@ -750,7 +750,7 @@ describe('Map split view, desktop (map and photo grid side by side)', () => {
     expect(await lastZoom(page)).toBe(zoomBefore)
     await page.locator('.sp-note').getByRole('button', { name: t('split.outside.other', { n: 2 }) }).click()
     await gridIs(withMaps, page, ['row-4.jpg', 'row-3.jpg', 'row-2.jpg', 'row-1.jpg']) // the fit is a whole zoom level: row-1 comes into view too
-    expect(await page.locator('.sp-note').textContent()).not.toContain(t('split.outside.other', { n: 2 })) // all selected photos are in view now
+    expect(await page.getByRole('button', { name: t('split.outside.other', { n: 2 }) }).count()).toBe(0) // all selected photos are in view now
     expect(await barCount(page).textContent()).toBe(selectedText(3))
     const fitted = await lastZoom(page)
     await page.waitForTimeout(500)

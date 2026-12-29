@@ -129,6 +129,9 @@ describe.each(['album', 'timeline', 'favorites'] as const)('R-124: the strip in 
     await marked(page, want[4])
     await page.keyboard.press('ArrowRight')
     await marked(page, want[5])
+    // the strip is one Tab stop, and the focus that was put in it stays with the open photo
+    expect(await page.locator('.lbs button[tabindex="0"]').count()).toBe(1)
+    await page.waitForFunction(() => document.activeElement === document.querySelector('.lbs [aria-current="true"]'))
     await page.keyboard.press('ArrowLeft')
     await marked(page, want[4])
     await page.keyboard.press('ArrowLeft')
@@ -189,7 +192,9 @@ describe('R-124: a library of 5,000 photos', () => {
     await page.locator('.ph img').first().waitFor()
     await page.waitForLoadState('networkidle')
     const asked: string[] = []
-    page.on('request', (r) => r.url().includes('/thumbnail?size=256') && asked.push(r.url()))
+    let waiting = 0
+    page.on('request', (r) => r.url().includes('/thumbnail?size=256') && (asked.push(r.url()), waiting++))
+    for (const done of ['requestfinished', 'requestfailed'] as const) page.on(done, (r) => r.url().includes('/thumbnail?size=256') && waiting--)
 
     const began = Date.now()
     await (phone ? tile.click() : tile.dblclick())
@@ -227,7 +232,12 @@ describe('R-124: a library of 5,000 photos', () => {
     const heldAsked = asked.length - openAsked
 
     // to the far end of the strip and open the oldest photo
-    await page.waitForTimeout(600) // the glide to the last photo has ended (a wheel or a finger would stop it)
+    // The box makes a small picture when it is first asked for, and this test runs an unoptimized build: the ones
+    // flown past are let through first, so that the jump is timed and not their backlog. Also ends the glide to the
+    // last photo (a wheel or a finger would stop it).
+    const held = Date.now()
+    while (waiting > 0 && Date.now() - held < 90_000) await page.waitForTimeout(100)
+    await page.waitForTimeout(600)
     await page.locator('.lbs').evaluate((el) => (el.scrollLeft = el.scrollWidth))
     const last = page.locator(`.lbs [role="listitem"][aria-posinset="${COUNT}"] button`)
     const jumpBegan = Date.now()

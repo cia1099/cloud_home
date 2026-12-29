@@ -4,33 +4,16 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
+import { FAKE_SDK } from './fake_maps'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
 import { shot } from './media'
 import { api, baseJpegs, folder, register, upload, withExifGps, type Account } from './photos_data'
 
 const t = (key: MessageKey, params?: Record<string, string | number>) => translate('en', key, params)
 
-const FAKE_SDK = `(() => {
-  class Map {
-    constructor(el, o) { this.c = o.center; this.z = o.zoom; this.l = {}; el.style.background = '#cde' }
-    getCenter() { return { lat: () => this.c.lat, lng: () => this.c.lng } }
-    getZoom() { return this.z }
-    moveCamera(c) { this.c = c.center; this.z = c.zoom; setTimeout(() => this.l.idle && this.l.idle(), 0) }
-    addListener(e, f) { this.l[e] = f }
-  }
-  class Geocoder {
-    async geocode() {
-      if (localStorage.getItem('fake.geocode') === 'fail') throw new Error('no')
-      return { results: [{ formatted_address: '1 Very Long Street Name Indeed, 75004 Faketown, Far Away Country', address_components: [{ long_name: 'Paris 04 Hotel-de-Ville and the Old Quarter Around It', types: ['point_of_interest'] }] }] }
-    }
-  }
-  window.google = { maps: { importLibrary: async (name) => (name === 'geocoding' ? { Geocoder } : { Map }) } }
-  window[new URL(document.currentScript.src).searchParams.get('callback')]()
-})()`
-
 // Towns a little apart, many photos each: at every zoom some of their pins would lie on each other.
 const TOWNS: [number, number, number][] = [[48.8566, 2.3522, 12], [50.8503, 4.3517, 10], [51.5072, -0.1276, 4], [49.6, 6.13, 3], [47.37, 8.54, 1], [52.37, 4.9, 2], [45.76, 4.83, 1], [41.9, 12.49, 3]]
-const LONG = 'the minutes of the first half of the year with every appendix and the corrections that came later.txt'
+const LONG = 'the minutes of the first half of the year with every appendix and the corrections that came later, with the notes of everyone who could not attend.txt'
 
 let server: Server
 let alice: Account
@@ -152,8 +135,11 @@ describe.each([...ENGINES])('Trash layout in %s', (engine) => {
   test('1280 px: the two actions appear for the keyboard, and a right-click opens the row menu', async () => {
     const page = await trash(engine, 1280)
     const restore = page.getByRole('button', { name: `${t('trash.restore')}: receipt-0.txt` })
-    const opacity = () => restore.evaluate((el) => getComputedStyle(el).opacity)
+    // the two actions lie in one layer over the end of the row, which is what shows and hides
+    const opacity = () => restore.evaluate((el) => getComputedStyle(el.closest('.rover')!).opacity)
+    const clickable = () => restore.evaluate((el) => getComputedStyle(el.closest('.rover')!).pointerEvents !== 'none')
     expect(await opacity()).toBe('0')
+    expect(await clickable()).toBe(false)
     await restore.focus()
     await page.waitForFunction((el) => getComputedStyle(el!).opacity === '1', await restore.elementHandle())
     await page.locator('.rrow', { hasText: 'receipt-1.txt' }).dispatchEvent('contextmenu', { clientX: 500, clientY: 400 })

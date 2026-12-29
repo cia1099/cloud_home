@@ -75,6 +75,7 @@ describe('R-084 New Folder is always available', () => {
     const parent = await fresh('Empty')
     const { page, errors } = await open()
     await gridOf(page, parent)
+    await page.getByText(t('files.empty.title')).waitFor()
     expect(await page.getByRole('button', { name: t('files.new_folder') }).count()).toBe(2) // toolbar + empty state
     await page.locator('.btn-new').click()
     const field = page.getByRole('textbox', { name: t('files.rename.label') })
@@ -117,7 +118,11 @@ describe('R-084 New Folder is always available', () => {
     await page.keyboard.press('Enter')
     await exact(page, 'From key').waitFor()
     // area menu on blank space (right-click clears the selection first)
-    await page.evaluate(() => (document.querySelector('.scroller')!.scrollTop = 0))
+    // the scroll must be over before the menu opens: a right-click menu closes when the area under it scrolls
+    await page.evaluate(() => {
+      document.querySelector('.scroller')!.scrollTop = 0
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    })
     const box = (await page.locator('.scroller').boundingBox())!
     await page.mouse.click(box.x + 8, box.y + 8, { button: 'right' })
     const menu = page.getByRole('menu')

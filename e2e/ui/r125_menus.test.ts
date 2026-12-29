@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
+import { FAKE_SDK } from './fake_maps'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ADMIN_PASSWORD, ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
@@ -17,25 +18,13 @@ const t = (key: MessageKey, params?: Record<string, string | number>) => transla
 const WIDTHS = [390, 800, 1280, 1680]
 const HEIGHT = 800
 
-const FAKE_SDK = `(() => {
-  class Map {
-    constructor(el, o) { this.c = o.center; this.z = o.zoom; this.l = {}; el.style.background = '#cde' }
-    getCenter() { return { lat: () => this.c.lat, lng: () => this.c.lng } }
-    getZoom() { return this.z }
-    moveCamera(c) { this.c = c.center; this.z = c.zoom; setTimeout(() => this.l.idle && this.l.idle(), 0) }
-    addListener(e, f) { this.l[e] = f }
-  }
-  class Geocoder { async geocode() { return { results: [] } } }
-  window.google = { maps: { importLibrary: async (name) => (name === 'geocoding' ? { Geocoder } : { Map }) } }
-  window[new URL(document.currentScript.src).searchParams.get('callback')]()
-})()`
-
 let server: Server
 let alice: Account
 let shareToken = ''
 let albumId = ''
 let videoId = ''
 let manyId = ''
+let deepId = ''
 const browsers = new Map<Engine, Browser>()
 
 const json = (who: Account, path: string, body: unknown) =>
@@ -57,6 +46,9 @@ beforeAll(async () => {
   await upload(server.url, alice, 'film.en.srt', Buffer.from('1\n00:00:01,000 --> 00:00:05,000\nHello\n'), 'application/x-subrip')
   manyId = await folder(server.url, alice, 'Many')
   for (let i = 0; i < 40; i++) await upload(server.url, alice, `line-${String(i).padStart(2, '0')}.txt`, Buffer.from('x'), 'text/plain', manyId)
+  for (const name of ['Projects for the whole family 2026', 'The garden behind the old house', 'Plans, drawings and offers 2025', 'Photographs sent by the neighbours', 'The final version after the meeting']) deepId = await folder(server.url, alice, name, deepId || null)
+  const binned = await upload(server.url, alice, 'old-list.txt', Buffer.from('x'), 'text/plain')
+  expect((await api(server.url, `/files/${binned}`, { method: 'DELETE', token: alice.token })).ok).toBe(true)
   albumId = ((await (await json(alice, '/photos/albums', { name: 'Summer' })).json()) as { data: { id: string } }).data.id
   expect((await json(alice, `/photos/albums/${albumId}/items`, { file_ids: photos })).ok).toBe(true)
   const share = await json(alice, '/shares', { file_id: videoId, type: 'public' })
@@ -242,6 +234,9 @@ const CASES: Case[] = [
     widths: WIDTHS.filter((w) => w >= PHONE),
     open: async (page, width) => (await drive(page), { context: page.locator('.scroller'), at: { x: width / 2, y: 700 } }),
   },
+  // a phone and a narrow tablet have a Back button there instead
+  { name: 'Breadcrumb "..."', widths: WIDTHS.filter((w) => w >= 1280), open: async (page) => (await goto(page, `/files/${deepId}`), { click: button(page, t('files.breadcrumb_more')) }) },
+  { name: 'Trash row "..."', open: async (page) => (await goto(page, '/trash'), { click: button(page, t('files.actions', { name: 'old-list.txt' })) }) },
   { name: 'Albums New Album button', open: async (page) => (await goto(page, '/photos/albums'), { click: page.locator('button.btn.primary[aria-haspopup=menu]') }) },
   { name: 'Album card "..."', open: async (page) => {
     await goto(page, '/photos/albums')
@@ -321,6 +316,36 @@ describe.each([...ENGINES])('menus in %s', (engine) => {
         }
       }, 60_000)
     }
+  }
+
+  for (const width of WIDTHS) {
+    test(`${width} px: the place card popover is inside the window, by the place name, and nothing moves`, async () => {
+      const { ctx, page } = await session(engine, width)
+      try {
+        await timeline(page)
+        const photo = page.locator('.ph').first()
+        await (width < PHONE ? press(photo) : doublePress(photo))
+        await page.locator('.lightbox').waitFor()
+        await press(page.locator('.lightbox').getByRole('button', { name: t('photos.info'), exact: true }).filter({ visible: true }).first())
+        const name = page.locator('.lightbox .mp-nmb')
+        await name.waitFor()
+        await name.scrollIntoViewIfNeeded()
+        await settle(page)
+        await remember(page)
+        await press(name)
+        const card = page.getByRole('dialog', { name: t('card.label') })
+        await card.waitFor()
+        await settle(page)
+        const inside = await card.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return r.x >= -0.5 && r.y >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + 20))
+        })
+        expect(inside).toBe(true)
+        await shot(page, `${engine}-${width}-place-card`, 'R-125')
+      } finally {
+        await ctx.close()
+      }
+    }, 60_000)
   }
 
   test('a menu taller than the window scrolls inside it', async () => {
