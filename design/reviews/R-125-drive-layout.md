@@ -32,7 +32,7 @@ Merged app of 2026-12-29 (not rebuilt), invented data. Three blocks remain: one 
 
 - **Expected:** the current folder can always be read (`system.md` 19 Breadcrumb; HIG `toolbars.md`: "A title helps people confirm their location as they navigate your app").
 - **Fix, phone (< 700):** move the grid/list toggle out of the bar into the search row: search field, 8 px, toggle 88 px; the row scrolls away with the list. Bar: back chevron, name, sort, `+`. Drop the folder glyph before the name. Tried in the running app: 192 px for the name.
-- **Fix, 700 to 1279:** one rule for the whole range instead of the breaks at 900 and 1100: search is the 36 px icon button that opens the field over the toolbar (as built for 700 to 899), and the breadcrumb is back chevron plus current folder. Tried: 256 px at 1100, 336 px at 1180.
+- **Fix, 700 to 1279:** search is the 36 px icon button that opens the field over the toolbar (as built for 700 to 899, now up to 1279), and the breadcrumb is back chevron plus current folder. From 1100 px the existing "…" menu (50 px, lists all folders above) stays between them, so no jump to a higher folder is lost. Tried: 256 px for the name at 1100 and 336 at 1180 without the menu, so about 205 and 285 with it; at 900 px 96 becomes 235.
 - **Fix, from 1280:** field and full path stay, but the parent folds into "…" as soon as it would get less than 80 px, and the name keeps `min-width: 140px` inside the visible part. Nothing may be cut by the end of `.crumbs`: check that `.cur` ends before `.crumbs` does.
 - Spec corrected: `system.md` 19 (Toolbar, Breadcrumb), `app-spec.md` 3.
 - ![](media/R-125/second/fault-drive-crumb.jpg)

@@ -6,7 +6,7 @@
 
 Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All 17 findings are fixed; one block is new to this review.
 
-**Covered:** By Date in Days, Months and Years, By Place, selection and its menus, viewer, albums and all album dialogs, smart album, Explore, a place page, Library with Favorites, Hidden, Duplicates, Largest Photos. Every 20 px of scrolling checked for overlap. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
+**Covered:** By Date in Days, Months and Years, By Place, selection and its menus, viewer, albums and all album dialogs, smart album, Explore, a place page, Library with Favorites, Hidden, Duplicates, Largest Photos. The first 5,000 px of scrolling checked every 23 px for overlap. 390, 800, 1280 and 1680 px in Chromium and WebKit, light and dark, 简体中文 and 繁體中文 once per screen.
 **Not covered:** a real finger on a touch screen, real mouse clicks in WebKit (screen locked, clicks were sent as events), Safari itself, 200 % text zoom, reduced transparency, 20,000 photos, HEIC, swipe and pinch.
 
 | Id | Result |
@@ -21,7 +21,7 @@ Merged app of 2026-12-29 (not rebuilt), 110 invented photos. All 17 findings are
 **PH-18 The day header slides over the toolbar while scrolling.** Older than the fixes, missed in the first look. 700 px and wider, both engines, light and dark, in every view with day headers. The phone is right.
 - **Steps:** *By Date*, 1280 px, scroll to 900 px. **Expected:** the next day pushes the pinned header up and it leaves *under* the toolbar (`photos-spec.md` 4). **Actual:** it leaves *over* the toolbar and covers up to 47 of its 56 to 61 px. Title, *By Date / By Place / Map*, *Select* and *Upload Photos* are half hidden and cannot be pressed there. This is so in about one of seven scroll positions, and scrolling can stop in any of them.
 - **Cause:** `.bar` (`app.css:222`) and `.stick` (`photos.css:66`) both have `z-index: 5`, and `.stick` comes later; the scrubber has 6.
-- **Fix:** `.photos .bar { z-index: 7 }`. Tried in the running app: nothing covers the toolbar any more. Menus of the toolbar must stay above it (they are at 30 and more).
+- **Fix:** `.photos .bar { z-index: 7 }`. Tried in the running app: nothing covers the toolbar any more. Menus are not touched by this, they are drawn in the browser's top layer.
 - Spec: `photos-spec.md` 4 now says it in words.
 - ![](media/R-125/second/fault-photos-header.jpg) with the fix: ![](media/R-125/second/fault-photos-header-fixed.jpg)
 

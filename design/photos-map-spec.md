@@ -277,7 +277,7 @@ Same tools as the Photos grid (`photos-spec.md` section 7), plus the ones this v
 
 **Selected photo:** the Photos tile state (scale .88, radius 10, 24 px tick filled `--accent-fill` with a white check, 4.70:1 on `#0071e3` light, graphic >= 3:1). **Pins that hold selected photos:** 3 px `--accent-fill` ring and the badge becomes a check glyph with the number of selected photos in it ("check 3"), text and glyph, never colour alone; the accessible name adds "{k} selected". A pin with all its photos selected shows the same badge (the aria text says so).
 
-**Selection bar** replaces the header (desktop: close, "{n} selected" 15/600 `aria-live=polite`, then icon buttons 32 px; phone, changed by the R-125 review: close, count and *Select All* stand **in the normal header** (61 px, the sheet and the photos do not move) and the actions float above the tab bar in the same bar as in Photos and Drive, with the slide hint above them). Desktop second line: the outside-area note (when needed; a button that fits the map to the selection) and *Select All in This Area*.
+**Selection bar** replaces the header (desktop: close, "{n} selected" 15/600 `aria-live=polite`, then icon buttons 32 px; phone, changed by the R-125 review: close, count and *Select All* stand **in the normal header** (61 px, the sheet and the photos do not move) and the actions float above the tab bar in the same bar as in Photos and Drive, with the slide hint above them). Desktop second line: the outside-area note (when needed; a button that fits the map to the selection) and nothing else. While selecting, *Select All in This Area* is shortened to *Select All* and stands in the row, so the header keeps its 52 px and the photos do not move (R-125 second look, MP-9). From 700 px up the actions are icons in this header, also in the sheet layout; below 700 px they float.
 
 | Action | Result |
 |---|---|
@@ -303,11 +303,11 @@ The place card of section 12 is **docked**, one component with the same anatomy 
 
 | Snap | Height | Shows |
 |---|---|---|
-| **Collapsed** | 112 px, also while selecting | grabber and header (count, *Select All*, *Select*) |
+| **Collapsed** | 112 px, also while selecting; the action bar then floats 10 px above the sheet and the map buttons and the no-location chip move up above the bar | grabber and header (count, *Select All*, *Select*) |
 | **Half** (default when Map opens) | 52 % of the content area (between the View control and the tab bar) | header, place card if open, about two and a half rows of the grid |
 | **Full** | 100 % of that area (the title and View control stay above) | everything; the map is hidden and the grid does not update |
 
-- **Drag:** the grabber and the header row (together 92 px tall) are the drag handle; the sheet follows the finger and, on release, goes to the nearest snap (a flick faster than 0.5 px/ms goes to the next one in its direction); `--d2` `--ease-io`. A vertical drag that starts on the grid moves the sheet while it is not full; once full, the grid scrolls, and a downward drag at scroll top moves the sheet down to half.
+- **Drag:** the grabber and the header row (together 79 px tall) are the drag handle; the sheet follows the finger and, on release, goes to the nearest snap (a flick faster than 0.5 px/ms goes to the next one in its direction); `--d2` `--ease-io`. A vertical drag that starts on the grid moves the sheet while it is not full; once full, the grid scrolls, and a downward drag at scroll top moves the sheet down to half.
 - **Without dragging (rule 7):** the grabber is a `role=slider` named "Photos sheet" (`aria-valuemin=0`, `max=2`, `aria-valuetext` "Collapsed", "Half open", "Fully open"); Up/Down arrows change the snap; Enter, Space or a tap cycles Collapsed, Half, Full; a tap on the count header toggles Half and Full. Hit area: the full-width grabber row (36 px high) plus the header, so at least 44 px of touch target.
 - Look: 22 px top radius, `--glass-pop` with 28 px blur, shadow `0 -8px 40px rgba(0,0,0,.14)`, 1 px top hairline, grabber 36 x 5 px. Full snap: no radius.
 - **Map controls stay above the sheet:** zoom group and Show All Photos at the bottom end, the "{n} photos have no location" chip at the bottom start (32 px above the map's bottom edge), the provider attribution at the very bottom of the map pane (never covered because the map pane ends where the sheet begins). When the sheet changes height the map keeps its centre and zoom; the visible area changes (13.1).
@@ -349,7 +349,7 @@ Focus returns after Esc to the pin or tile that opened the layer. Focus ring 3 p
 ### 13.10 Accessibility, targets, motion, contrast
 
 - Regions: "Map of your photos" (region) and "Photos in this area" (listbox); after every map move the polite live region of the map says "{n} places in view" and the header count says "{n} photos in this area" once the grid settled (not during the drag). The grid pane is `aria-live=off` itself, only the count and the selection count are live.
-- Targets: tiles at least 100 px (126 on phone); tick 24 px with a 44 px hit area; pins 44 to 64 px; header buttons 32 px on pointer, 44 px on touch (`.coarse`); *Select All in This Area* 28 px high on pointer, 44 px on touch; the divider hit area is 13 px wide (pointer only, the keyboard path exists); sheet handle 92 px tall.
+- Targets: tiles at least 100 px (126 on phone); tick 24 px with a 44 px hit area; pins 44 to 64 px; header buttons 32 px on pointer, 44 px on touch (`.coarse`); *Select All in This Area* 28 px high on pointer, 44 px on touch; the divider hit area is 13 px wide (pointer only, the keyboard path exists); sheet handle 79 px tall.
 - Contrast: chip glyph and check badge white on `#0071e3` 4.70:1; links `--accent` `#0066cc` on the selection tint 5.0:1 (light), `#2997ff` on the dark tint above 4.5:1; outside-area note `--hdr-text-2` 6.4:1. Nothing relies on colour alone: highlight = ring and pin glyph chip, selection = tick and check badge with a number, hover = ring and lift.
 - Motion: grid scroll to a place `--d2`, cross-fade 120 ms, sheet snap `--d2` `--ease-io`, pin lift `--d1`, tile scale `--d1`. Reduced motion: scroll jumps, no cross-fade, no sheet animation (it jumps), no pin lift, no shimmer. Reduced transparency: the sheet and chips become opaque `--surface`.
 - Screen readers: pins are buttons "{place}, {n} photos" (or "..., {k} selected"); tiles "Photo {i}" plus the usual date; the sheet is announced by its slider; highlight announced as in 13.4.
@@ -365,7 +365,7 @@ Focus returns after Esc to the pin or tile that opened the layer. Focus ring 3 p
 | `AreaGrid` | listbox, day sections, tiles, marquee layer, scroll anchor, virtualization | populated, loading, empty area, empty (no GPS), error banner, drag box |
 | `AreaTile` | square thumbnail, tick, pin glyph chip | rest, hover/hot, highlighted, selected, selected+highlighted, focus |
 | `AreaHeader` | count + *Select All in This Area* | normal, loading |
-| `SelectionBar` | count, outside note, actions, *Select All in This Area* | desktop row, phone two rows |
+| `SelectionBar` | count, outside note, actions, *Select All* | row in the header, floating action bar below 700 px |
 | `PlaceCard` docked (section 12, no strip) | title, address, meta, Directions, Zoom In, caption; phone collapsed and half: one compact row, meta and caption hidden | opening, loading, populated, failed, offline, empty point, no provider; compact (sheet below full) |
 | `PhotoSheet` (narrow) | grabber slider, header, content, snap logic | collapsed, collapsed+selection, half, full, dragging |
 | `UndoToast` | text, Undo button | shown 4.5 s |
