@@ -1,8 +1,31 @@
 # R-125 layout review: Drive
 
-**Verdict: changes needed** (second look, 2026-12-29).
+**Verdict: pass** (second look, closed 2026-12-29 on the build of commit 5a46219; 0 blocks, 2 polish).
 
 ## Second look (2026-12-29)
+
+### The last faults, looked at again (commit 5a46219)
+
+**Covered:** My Files, a folder one level and three levels deep, a long Chinese name; toolbar, folder menu, search open and with a word, list tick, selection, row menu. 390, 800, 900, 1100, 1180, 1280, 1680 px in Chromium and WebKit; light and dark, three languages. The tick was touched with a real touch event in Chromium at 390 px.
+**Not covered:** a real finger, Safari itself, 200 % text zoom, renaming in a phone tile, uploads and the Undo toast in WebKit (functions, for the tester).
+
+| Id | Result |
+|---|---|
+| DR-1 | **Fixed.** Room for the name at the third level: 192 px at 390 (was 60), 260 at 800, 246 at 900 (96), 222 at 1100 (0), 326 at 1180 (28), 170 at 1280 (96), 334 at 1680. It always ends inside the breadcrumb, with an ellipsis. The "..." menu opens under its button and lists the folders above: all three at 1100 and 1180, the two middle ones at 1280. |
+| DR-18 | **Fixed.** The tick is a button "Select {name}", drawn 22 px, touch area 44 x 44; one tap selects one item and opens nothing; a tap on the name still opens. |
+| DR-19 | **Fixed.** Rows stay at 145, 201, 257 px before, during and after selecting; the hint floats at 590-638, 12 px above the action bar at 650, and goes when a menu opens; the menu sits 6 px under its button, whole. |
+| Polish | "..." and *Name* have 44 px touch areas, search field 44 px. |
+
+Nothing beside the changed parts broke: no two controls of the toolbar overlap with the search closed, the bar is 56 px high (phone 57) with and without a selection, nothing scrolls sideways.
+
+Polish left:
+- **DR-20** 900 and 1100 px, third level, search open: the name keeps its 140 px and runs 14 and 38 px out of the breadcrumb, so its end is cut without an ellipsis. `.bar:has(.search:focus-within, .search .x) .crumbs .cur { min-width: 0 }` below 1280 px.
+- **DR-21** Esc in the search field empties it, but the empty field stays open (200 px) until one clicks elsewhere. Esc in an empty field should close it.
+
+![](media/R-125/second/drive-crumb-fixed.jpg)
+![](media/R-125/second/drive-phone-fixed.jpg)
+
+### As first written
 
 Merged app of 2026-12-29 (not rebuilt), invented data. Three blocks remain: one is the rest of DR-1, two are older faults the first look missed.
 
@@ -18,7 +41,7 @@ Merged app of 2026-12-29 (not rebuilt), invented data. Three blocks remain: one 
 | DR-10 | Fixed as asked (one row). My advice was wrong: the view toggle in that row takes the room of the folder name. Design corrected, see DR-1. |
 | DR-11 to DR-17 | Fixed. Rename field 392 of 436 px at 1280 and 226 of 270 at 800; glyph in the clear button centred. |
 
-### Blocks
+### Blocks found then (all fixed, see above)
 
 **DR-1 (rest) The name of the open folder is still cut or missing.** Both engines.
 
