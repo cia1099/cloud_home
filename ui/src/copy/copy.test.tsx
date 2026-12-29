@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dialog } from '../components/Dialog'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { ShareDialog } from '../shares/ShareDialog'
+import { ResetLinkDialog } from '../update/ResetLinkDialog'
 import { ToastProvider } from '../toast/ToastProvider'
 import { useToast } from '../toast/useToast'
+import type { AdminAccount } from '../api/admin'
 import { useCopy } from './useCopy'
 
 const LINK = 'http://box.test/s/example'
@@ -149,6 +151,32 @@ describe('copy', () => {
     expect(document.activeElement).toBe(field)
     expect(field.selectionEnd).toBe(field.value.length)
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    // The hint stands under the field; it is no toast that would be gone in a few seconds.
+    expect(toasts()).toEqual([])
+    // Copied by hand: confirmed, and the hint goes.
+    fireEvent.copy(field)
+    expect(await screen.findByText('Link copied')).toBeTruthy()
+    expect(screen.queryByText(/to copy/)).toBeNull()
+  })
+
+  it('shows the field of a reset link in the same dialog, and counts a copy by hand', async () => {
+    commandWorks = false
+    const link = { url: LINK, expires_at: new Date(Date.now() + 900_000).toISOString(), chat_notified: false }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: link }))))
+    const closed = vi.fn()
+    show(<ResetLinkDialog password="pw" account={{ id: 'b', username: 'bob' } as AdminAccount} onClose={closed} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Link' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy Link' }))
+    const field = (await screen.findByRole('textbox', { name: 'Link to copy' })) as HTMLInputElement
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByRole('dialog').textContent).toContain('Shown only once')
+    expect(screen.getByText(/to copy$/)).toBeTruthy()
+    fireEvent.copy(field)
+    expect(await screen.findByText('Link copied')).toBeTruthy()
+    expect(screen.queryByText(/to copy$/)).toBeNull()
+    // Copied, so closing does not warn.
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(closed).toHaveBeenCalled()
   })
 })
 
