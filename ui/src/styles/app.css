@@ -521,8 +521,8 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 /* quiet rows (Trash): the "..." button is always there, the two actions appear beside it for a pointer or the keyboard */
 .racts.quiet { align-items: center; }
 .racts.quiet > .ibtn { width: 28px; height: 28px; }
-.racts.quiet > .btn { opacity: 0; pointer-events: none; transition: opacity var(--d1); }
-.rrow:hover .racts.quiet > .btn, .rrow:focus-within .racts.quiet > .btn { opacity: 1; pointer-events: auto; }
+.racts.quiet > .btn { opacity: 0; transition: opacity var(--d1); }
+.rrow:hover .racts.quiet > .btn, .rrow:focus-within .racts.quiet > .btn { opacity: 1; }
 @media (max-width: 699px), (pointer: coarse) {
   .racts.quiet > .btn { display: none; }
   .racts.quiet > .ibtn { width: 44px; height: 44px; }
