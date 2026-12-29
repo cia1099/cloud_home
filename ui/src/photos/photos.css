@@ -39,7 +39,6 @@
 .photos .seg button { height: 30px; min-width: 56px; padding: 0 14px; border-radius: 7px; text-align: center; color: var(--text); }
 .photos .seg button[aria-checked=true] { background: var(--seg-thumb); box-shadow: var(--seg-thumb-sh); font-weight: 600; }
 .photos .selbar { flex-wrap: nowrap; }
-.photos .selbar .count { flex: none; }
 .photos .selbar .acts .abtn[disabled] { opacity: .45; pointer-events: none; }
 .pbody { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .pbody > .state { margin: auto; }

@@ -38,6 +38,17 @@ describe('mercator', () => {
     expect(fitView([{ lat: 1, lng: 1 }], size, 64, 17).zoom).toBe(17)
   })
 
+  it('keeps more room at the bottom when asked to', () => {
+    const points = [{ lat: 48.79, lng: 2.3 }, { lat: 48.9, lng: 2.3 }]
+    const low = { w: 390, h: 322 }
+    const view = fitView(points, low, 64, 18, 112)
+    for (const p of points) {
+      const { y } = toScreen(p, view, low)
+      expect(y).toBeGreaterThanOrEqual(64)
+      expect(y).toBeLessThanOrEqual(low.h - 112)
+    }
+  })
+
   it('measures how far apart photos are', () => {
     expect(spanMeters([{ lat: 10, lng: 10 }])).toBe(0)
     expect(spanMeters([{ lat: 10, lng: 10 }, { lat: 10.001, lng: 10 }])).toBeCloseTo(111, -1)

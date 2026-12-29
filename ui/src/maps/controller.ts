@@ -7,6 +7,8 @@ import type { MapHandle, MapOptions, MapProvider } from './provider'
 /** Photos closer together than this cannot be told apart by zooming: the card offers no Zoom In. */
 const SAME_PLACE_M = 25
 const FIT_PADDING = 64
+/** The bottom padding while a chip lies over that edge: the chip's 76 px, half a pin and 8 px. */
+const CHIP_PADDING = 112
 const MAX_PINS = 60
 
 export type MapStatus = 'loading' | 'ready' | 'failed' | 'rejected'
@@ -40,6 +42,7 @@ export class MapController {
   private stopListening: (() => void) | null = null
   /** The person moved the camera: a later resize no longer re-fits all photos. */
   private touched = false
+  private bottom = FIT_PADDING
 
   /** `start` is where the person left the map last time: the camera opens there and is not re-fitted. */
   constructor(provider: MapProvider, points: readonly MapPoint[], cell: number, start: MapView | null) {
@@ -120,6 +123,16 @@ export class MapController {
     if (!this.touched && this.photos.length > 0) this.fitAll()
   }
 
+  /** A chip over the bottom edge (the phone's "no location") needs more room there, so that no pin opens under it. */
+  setBottomChip(shown: boolean) {
+    this.bottom = shown ? CHIP_PADDING : FIT_PADDING
+    if (!this.touched && this.photos.length > 0 && this.snapshot.size.h > 0) this.fitAll()
+  }
+
+  private fit(photos: readonly Placed[]): MapView {
+    return fitView(photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1, this.bottom)
+  }
+
   setView(view: MapView) {
     this.handle?.setView(view)
     this.publish({ view })
@@ -132,7 +145,7 @@ export class MapController {
   }
 
   fitAll() {
-    this.setView(fitView(this.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1))
+    this.setView(this.fit(this.photos))
   }
 
   /** Zooms and moves the map to fit the photos with these ids (ids without a location are ignored). */
@@ -140,7 +153,7 @@ export class MapController {
     const chosen = this.photos.filter((p) => ids.has(p.id))
     if (chosen.length === 0) return
     this.touched = true
-    this.setView(fitView(chosen, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1))
+    this.setView(this.fit(chosen))
   }
 
   /** From now on the map moves only when the person moves it (a resize no longer re-fits all photos). */
@@ -158,7 +171,7 @@ export class MapController {
   /** The view that separates a pin's photos, or null when zooming cannot (they are within about 25 m, or already apart). */
   zoomTarget(pin: Pin): MapView | null {
     if (spanMeters(pin.photos) < SAME_PLACE_M) return null
-    const fit = fitView(pin.photos, this.snapshot.size, FIT_PADDING, this.provider.maxZoom - 1)
+    const fit = this.fit(pin.photos)
     return fit.zoom > this.snapshot.view.zoom ? fit : null
   }
 
