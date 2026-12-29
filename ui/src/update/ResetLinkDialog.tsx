@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createResetLink, type AdminAccount, type ResetLink } from '../api/admin'
 import { errorKey } from '../api/errors'
 import { Dialog } from '../components/Dialog'
@@ -17,6 +17,11 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
   const [link, setLink] = useState<(ResetLink & { time: string }) | null>(null)
   const [copied, setCopied] = useState(false)
   const [warn, setWarn] = useState(false)
+  const copyButton = useRef<HTMLButtonElement>(null)
+  // The pressed Create Link is gone with its step: the next one is Copy Link.
+  useEffect(() => {
+    if (link) copyButton.current?.focus()
+  }, [link])
 
   const create = () => {
     setBusy(true)
@@ -84,7 +89,7 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
           )}
         </div>
         <div className="row-end">
-          <button type="button" className="btn plain" onClick={(event) => copy(event.currentTarget)}>
+          <button ref={copyButton} type="button" className="btn plain" onClick={(event) => copy(event.currentTarget)}>
             <Icon name={copied ? 'check' : 'copy'} size={16} />
             {t('share.copy_link')}
           </button>

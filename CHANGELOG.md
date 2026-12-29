@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Web app: closing a dialog keeps the keyboard focus (R-125):** it returns to the button, or the menu button, that opened the dialog.
 - **Web app: copying by hand (R-125).** When a reset link or pairing message cannot be copied, the field appears in the same dialog instead of a second one; the hint stays under the field, and copying by hand is confirmed.
 - **Web app layout (R-125):** Administration (order of the groups, member rows, long names, chat links, address card, *Unlock*), System Update (offline is said once), the account menu on phones, and the sign-in pages (smaller icon over status pictures so the code page fits, larger touch areas, errors in red, cursor in the first field with a keyboard).
+- **Web app (R-125), last layout faults:** in an album on a narrower desktop window the number selected and *Done* stay in view; on a phone the names of deleted members are read in full; Escape in an empty search field closes it; after a wrong phone number on *Create Account*, and after *Create Link*, the cursor is where the next step is.
 - **Web app: copy buttons work on a plain `http://` home address (R-123).** When the browser cannot copy, the text is left selected with the keys to press, and *Link copied* shows above an open dialog.
 - Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.
 

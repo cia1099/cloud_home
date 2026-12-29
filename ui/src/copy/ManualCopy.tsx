@@ -8,12 +8,12 @@ const stop = (event: SyntheticEvent) => event.stopPropagation()
 const KEPT_INSIDE = { onKeyDown: stop, onCancel: stop, onPointerDown: stop, onPointerUp: stop }
 
 /** Nothing could copy outside a dialog: the text in a dialog of its own. `title` is the name of the button pressed. */
-export function ManualCopy({ title, text, how, onCopy, onClose }: { title: string; text: string; how: string | null; onCopy: () => void; onClose: () => void }) {
+export function ManualCopy({ title, text, how, used, onCopy, onClose }: { title: string; text: string; how: string; used: boolean; onCopy: () => void; onClose: () => void }) {
   const { t } = useI18n()
   return (
     <div className="copy-manual" {...KEPT_INSIDE}>
       <Dialog title={title} onClose={onClose}>
-        <CopyField text={text} how={how} onCopy={onCopy} />
+        <CopyField text={text} how={how} used={used} onCopy={onCopy} />
         <div className="row-end">
           <button type="button" className="btn primary" onClick={onClose}>
             {t('preview.close')}

@@ -32,7 +32,7 @@ import { extendTo, toggleGroup } from './selection'
 import { bucketSlots, listSlots } from './stripSlots'
 import { loadedPhotos, neighborOf, visibleRangeText, type Neighbor } from './timeline'
 import { onlyImages, photosDestinations, PHOTOS_FOLDER } from './upload'
-import { useBreakpoint } from './useBreakpoint'
+import { useBreakpoint, useNarrowerThan } from './useBreakpoint'
 import { hideLeaves, usePhotoActions, type Scope } from './usePhotoActions'
 import type { PhotoStream } from './usePhotoStream'
 
@@ -139,7 +139,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const { enqueue } = useUpload()
   const flat = album?.kind === 'album'
   const byPlace = stream.sections !== null
-  const phone = useBreakpoint() === 'phone'
+  // Six actions, the count and Done fit in one row with the full words only from here (R-125).
+  const shortLabels = useNarrowerThan(1360)
   const { days, byDay, photoById, reload, bucketOf } = stream
   const [zoomPref, setZoom] = usePreference<Zoom>('ch.photos.zoom', 'days', (raw) => ZOOMS.find((z) => z === raw) ?? undefined)
   const zoom = flat || byPlace ? 'days' : zoomPref
@@ -534,7 +535,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
                 {actionList.map(({ id, label, short, icon }) => (
                   <button key={id} type="button" className={id === 'trash' ? 'abtn dng' : 'abtn'} disabled={none || !online} aria-label={label} title={label} onClick={() => act(id)}>
                     <Icon name={icon} size={18} />
-                    <span>{(phone && short) || label}</span>
+                    <span>{(shortLabels && short) || label}</span>
                   </button>
                 ))}
                 <button

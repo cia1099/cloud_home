@@ -38,6 +38,9 @@
 @media (max-width: 700px) {
   .upd-banner { top: 8px; }
 }
+@media (max-width: 699px), (pointer: coarse) {
+  .input.upd-select, .input.upd-select.short { height: 44px; }
+}
 @media (max-width: 599px) {
   .input.upd-select, .input.upd-select.short { width: 100%; }
 }
@@ -179,6 +182,13 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
   .au-acts { grid-column: 3; grid-row: 1; }
   .au-acts.inl { grid-column: 2 / -1; grid-row: 2; justify-content: stretch; }
   .au-acts.inl .btn { flex: 1; min-height: 44px; }
+  /* A deleted member: the whole name on its own line, the buttons under it, so one knows whose account comes back. */
+  .au-row.gone .nm { flex-wrap: wrap; row-gap: 4px; }
+  .au-row.gone .nm .trunc { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .au-row.gone .mid { grid-column: 2 / -1; }
+  .au-row.gone .au-mb { grid-row: 2; }
+  .au-row.gone .au-acts { grid-column: 2 / -1; grid-row: 3; justify-content: stretch; }
+  .au-row.gone .au-acts .btn { flex: 1; min-height: 44px; }
   .au-hero-top { flex-direction: column; text-align: center; }
   .au-hero-tx { justify-items: center; }
   .au-act { width: 100%; flex-direction: column; }
@@ -220,7 +230,7 @@ ul.cell-list { list-style: none; margin-block: 0; padding: 0; }
 .au-note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Chat Apps group (R-068): one block per app, the quota card and the pairing dialog */
 .au-chat-id { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: break-word; }
-.au-pair { margin-inline-start: -8px; justify-content: flex-start; min-height: 44px; height: auto; text-align: start; }
+.btn.au-pair { margin-inline-start: -8px; gap: 14px; justify-content: flex-start; min-height: 44px; height: auto; text-align: start; }
 .au-pair > span { display: grid; }
 .au-quota { display: grid; gap: 12px; background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); padding: 16px; margin-block: 12px; }
 .au-quota-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

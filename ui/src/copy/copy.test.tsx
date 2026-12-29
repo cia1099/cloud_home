@@ -153,10 +153,10 @@ describe('copy', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     // The hint stands under the field; it is no toast that would be gone in a few seconds.
     expect(toasts()).toEqual([])
-    // Copied by hand: confirmed, and the hint goes.
+    // Copied by hand: confirmed, and the hint goes (its line keeps its room, hidden).
     fireEvent.copy(field)
     expect(await screen.findByText('Link copied')).toBeTruthy()
-    expect(screen.queryByText(/to copy/)).toBeNull()
+    expect(screen.getByText(/to copy/).classList.contains('used')).toBe(true)
   })
 
   it('shows the field of a reset link in the same dialog, and counts a copy by hand', async () => {
@@ -173,7 +173,7 @@ describe('copy', () => {
     expect(screen.getByText(/to copy$/)).toBeTruthy()
     fireEvent.copy(field)
     expect(await screen.findByText('Link copied')).toBeTruthy()
-    expect(screen.queryByText(/to copy$/)).toBeNull()
+    expect(screen.getByText(/to copy$/).classList.contains('used')).toBe(true)
     // Copied, so closing does not warn.
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
     expect(closed).toHaveBeenCalled()

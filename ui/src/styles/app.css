@@ -125,6 +125,7 @@ select.input { appearance: none; -webkit-appearance: none; padding-inline-end: 4
 .pw .ibtn { position: absolute; inset-inline-end: 6px; top: 6px; }
 .hint { font-size: 13px; color: var(--text-2); }
 .hint.err { color: var(--err); display: flex; gap: 6px; align-items: center; }
+.hint.used { visibility: hidden; }
 .cell-list { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--sh-1); overflow: hidden; }
 .cell { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 10px 16px; position: relative; flex-wrap: wrap; }
 .cell + .cell::before { content: ""; position: absolute; top: 0; inset-inline: 16px; height: 1px; background: var(--line); }
@@ -411,6 +412,8 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .toast-detail { font-size: 13px; font-weight: 400; color: var(--text-2); }
 .toast-action { height: 32px; padding: 0 12px; border-radius: 8px; color: var(--accent); font-weight: 600; }
 .toast-action:hover { background: var(--accent-tint-2); }
+/* a finger's 44 px; the margin keeps the toast as high as it was */
+@media (max-width: 699px), (pointer: coarse) { .toast-action { height: 44px; margin-block: -6px; } }
 
 @media (max-width: 1279px) {
   .search, .search:focus-within { width: 200px; }
@@ -421,6 +424,8 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
   .bar .search:not(:focus-within, :has(.x)) input { height: 36px; padding: 0 0 0 36px; border-radius: 50%; cursor: pointer; }
   .bar .search:not(:focus-within, :has(.x)) input::placeholder { color: transparent; }
   .bar .search > .ic { top: 10px; }
+  /* the open field leaves less room than the name's 140 px: it ends with an ellipsis, inside the breadcrumb */
+  .bar:has(.search:focus-within, .search .x) .crumbs .cur { min-width: 0; }
 }
 /* a narrow tablet: New Folder is its icon too */
 @media (min-width: 700px) and (max-width: 899px) {

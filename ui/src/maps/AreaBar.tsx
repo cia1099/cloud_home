@@ -92,12 +92,12 @@ export function AreaBar(p: AreaBarProps) {
 }
 
 /** A phone's selection actions: the floating bar over the tab bar that Photos, Drive and Trash use, the hint above it. */
-export function AreaActions(p: AreaBarProps) {
+export function AreaActions(p: AreaBarProps & { /** The sheet shows no photos: nothing to slide across. */ collapsed: boolean }) {
   const { tn } = useI18n()
   return (
     <>
       <div className="sp-over">
-        <SlideHint selecting />
+        {!p.collapsed && <SlideHint selecting />}
         {p.outside > 0 && (
           <button type="button" className="sp-link" onClick={p.onShowOutside}>
             {tn('split.outside', p.outside)}

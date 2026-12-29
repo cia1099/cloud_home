@@ -447,7 +447,7 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
             {card}
             <div className="sp-grid">{body}</div>
           </PhotoSheet>
-          {floating && selecting && <AreaActions {...bar} />}
+          {floating && selecting && <AreaActions {...bar} collapsed={snap === 0} />}
         </>
       )}
       {moreMenu && (
