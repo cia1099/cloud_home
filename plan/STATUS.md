@@ -39,7 +39,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-125 · layout review: every area PASS (5adf829). Polish PH-22, MP-13 · frontend-engineer · branch agent/R-126-ui-clean · own worktree · state: delegated with R-126 (ui/, manager-site/, e2e/) · next: merge, build, designer looks at phone album bar, phone map, phone-number form
-- R-126 · backend-engineer · branch agent/R-126-backend-clean · own worktree · state: delegated (src, tests, scripts, relay, Cargo deps)
+- R-126 · backend-engineer: MERGED c3a8084, 583 tests, clippy 0
 - R-126 · designer: DONE bcefbb8 (46 files; .tmp/.scratch 573 MB cleared by the next manager start)
 - R-126 · manager: DONE: 16 report media (4.3 MB) and 331 plan/media files (39.7 MB) no document names, removed; old temp files (2.2 GB) and the stray worktree folder moved to /private/tmp/cloud_home_team/old-tmp-R-126 (next start deletes). About 50 small logs in /private/tmp (1.5 MB, unclear names) listed for the owner. Disk at start: 123 GB free, target 65 GB
 - After that: one full tester run on the merged code, incl. big folder download (1, 3, 6 GB) from My Files on plain http (saveArchive collects it in the browser)
