@@ -32,10 +32,12 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
       .finally(() => setBusy(false))
   }
 
-  const copy = async (button: HTMLElement) => {
-    if (!link || !(await copyWith(button, link.url, { text: t('admin.acct.copied') }))) return
-    setCopied(true)
-    setWarn(false)
+  const copy = (button: HTMLElement) => {
+    if (!link) return
+    void copyWith(button, link.url, { text: t('share.link_copied') }, 'below', () => {
+      setCopied(true)
+      setWarn(false)
+    })
   }
 
   // Backdrop click and Esc: an unseen link cannot be brought back, so ask before dropping it.
@@ -67,7 +69,6 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
   }
 
   return (
-    <>
       <Dialog title={t('admin.acct.ready_t')} onClose={dismiss}>
         <p className="hint">{t('admin.acct.ready_x', { time: link.time, name: account.username })}</p>
         <code className="reset-url" tabIndex={0}>
@@ -83,7 +84,7 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
           )}
         </div>
         <div className="row-end">
-          <button type="button" className="btn plain" onClick={(event) => void copy(event.currentTarget)}>
+          <button type="button" className="btn plain" onClick={(event) => copy(event.currentTarget)}>
             <Icon name={copied ? 'check' : 'copy'} size={16} />
             {t('share.copy_link')}
           </button>
@@ -91,8 +92,7 @@ export function ResetLinkDialog({ password, account, onClose }: { password: stri
             {t('share.done')}
           </button>
         </div>
+        {manual}
       </Dialog>
-      {manual}
-    </>
   )
 }

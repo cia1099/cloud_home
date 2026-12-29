@@ -22,7 +22,7 @@ type Audience = 'link' | 'people'
 /** Share one file or folder: a public link, or specific people on this Cloud Home. Two phases: options, then result. */
 export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'name'> & Partial<Pick<FileItem, 'file_type'>>; onClose: () => void }) {
   const { t } = useI18n()
-  const { copy: copyWith } = useCopy()
+  const { copy: copyWith, manual } = useCopy()
   const linkField = useRef<HTMLInputElement>(null)
   const ids = useId()
   const directory = useRemote(listDirectory)
@@ -74,6 +74,7 @@ export function ShareDialog({ item, onClose }: { item: Pick<FileItem, 'id' | 'na
             <div className="field">
               <label htmlFor={`${ids}-link`}>{t('share.link')}</label>
               <input ref={linkField} id={`${ids}-link`} className="input" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+              {manual}
             </div>
             <p className="hint">{t('share.link.note')}</p>
           </>

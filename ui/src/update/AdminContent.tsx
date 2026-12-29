@@ -171,12 +171,6 @@ export function AdminContent({ password }: { password: string }) {
 
   return (
     <>
-      {!online && (
-        <p className="au-note acc" role="status">
-          <Icon name="wifioff" size={18} />
-          <span className="grow">{t('ad.offline_x')}</span>
-        </p>
-      )}
       <section className="au-stor" aria-labelledby="ad-storage">
         <h2 id="ad-storage" className="group-label au-nopad">
           {t('ad.storage')}
@@ -210,8 +204,6 @@ export function AdminContent({ password }: { password: string }) {
       </section>
 
       <RegistrationGroup password={password} online={online} />
-
-      <ChatGroup password={password} accounts={data.items} onRemoveLink={(account, app) => setDialog({ kind: 'unlink', account, app })} />
 
       {groups.waiting.length > 0 && (
         <Group id="ad-waiting" title={`${t('ad.waiting')} · ${groups.waiting.length}`}>
@@ -248,6 +240,8 @@ export function AdminContent({ password }: { password: string }) {
           <ul className="cell-list">{groups.inactive.map(row)}</ul>
         </details>
       )}
+
+      <ChatGroup password={password} accounts={data.items} onRemoveLink={(account, app) => setDialog({ kind: 'unlink', account, app })} />
 
       {sortMenu && (
         <Menu

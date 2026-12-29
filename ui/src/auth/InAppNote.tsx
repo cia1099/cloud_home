@@ -16,7 +16,7 @@ export function InAppNote({ url }: { url: string }) {
         <a className="btn plain" href={url} target="_blank" rel="noopener noreferrer">
           {t('reset.inapp_open')}
         </a>
-        <button type="button" className="btn plain" onClick={(event) => void copy(event.currentTarget, url, { text: t('reset.inapp_copied') }).then(setCopied)}>
+        <button type="button" className="btn plain" onClick={(event) => void copy(event.currentTarget, url, { text: t('reset.inapp_copied') }, null, () => setCopied(true))}>
           {copied ? t('reset.inapp_copied') : t('reset.inapp_copy')}
         </button>
       </div>

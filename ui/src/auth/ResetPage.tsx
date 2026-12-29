@@ -132,9 +132,10 @@ export function ResetPage() {
           invalid={short}
           autoComplete="new-password"
           hint={short ? t('reset.short') : t('auth.password.hint')}
+          problem={short}
         />
         <div onBlur={() => setBlurred(true)}>
-          <PasswordField label="reset.confirm" value={confirm} onChange={setConfirm} invalid={mismatch} autoComplete="new-password" hint={mismatch ? t('reset.mismatch') : undefined} />
+          <PasswordField label="reset.confirm" value={confirm} onChange={setConfirm} invalid={mismatch} autoComplete="new-password" hint={mismatch ? t('reset.mismatch') : undefined} problem={mismatch} />
         </div>
         <div role="alert">
           {failure && (

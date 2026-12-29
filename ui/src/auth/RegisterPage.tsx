@@ -4,9 +4,13 @@ import type { ApprovalRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
+import { useCoarse } from '../files/useCoarse'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
+import { byRegion, checkPhone, regionName, SUGGESTED, type Country } from '../settings/countries'
+import { ErrorLine } from '../settings/Parts'
+import { PhoneField } from '../settings/PhoneField'
 import { ApprovalWait } from './ApprovalWait'
 import { AuthLayout } from './AuthLayout'
 import { GoogleButton } from './GoogleButton'
@@ -16,13 +20,18 @@ import { StatusScreen, type StatusKind } from './StatusScreen'
 type Method = 'email' | 'phone'
 
 export function RegisterPage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const coarse = useCoarse()
   const { session, signUp, setUser } = useSession()
   const navigate = useNavigate()
   const id = useId()
   const [username, setUsername] = useState('')
   const [method, setMethod] = useState<Method>('email')
-  const [identifier, setIdentifier] = useState('')
+  const [email, setEmail] = useState('')
+  const [country, setCountry] = useState<Country>(() => byRegion(SUGGESTED[locale][0]))
+  const [national, setNational] = useState('')
+  /** The number was refused by the check below, on leaving the field or on Create Account. */
+  const [badPhone, setBadPhone] = useState(false)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<MessageKey | null>(null)
@@ -34,14 +43,18 @@ export function RegisterPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    const phone = method === 'phone' ? checkPhone(country, national) : null
+    if (phone && !phone.ok) {
+      setBadPhone(true)
+      return
+    }
     setBusy(true)
     setFailure(null)
-    const value = identifier.trim()
     try {
       const outcome = await signUp({
         username: username.trim(),
         password,
-        ...(method === 'email' ? { email: value } : { phone: value }),
+        ...(phone ? { phone: phone.e164 } : { email: email.trim() }),
       })
       // 201: the session is already set and the route guard moves on. 202: wait for the administrator.
       if (outcome === 'pending_approval') navigate('/pending', { replace: true })
@@ -82,6 +95,8 @@ export function RegisterPage() {
             className="input"
             type="text"
             autoComplete="name"
+            // With a keyboard the cursor starts here; on a phone the keyboard would cover the page.
+            autoFocus={!coarse}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
@@ -94,22 +109,45 @@ export function RegisterPage() {
             </button>
           ))}
         </div>
-        <div className="field">
-          <label htmlFor={`${id}-id`}>{t(method === 'email' ? 'auth.email' : 'auth.phone')}</label>
-          <input
-            id={`${id}-id`}
-            className="input"
-            type={method === 'email' ? 'email' : 'tel'}
-            inputMode={method === 'email' ? 'email' : 'tel'}
-            autoComplete={method === 'email' ? 'email' : 'tel'}
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder={method === 'email' ? 'name@example.com' : '+1 555 0134'}
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            required
-          />
-        </div>
+        {method === 'email' ? (
+          <div className="field">
+            <label htmlFor={`${id}-id`}>{t('auth.email')}</label>
+            <input
+              id={`${id}-id`}
+              className="input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+        ) : (
+          <div>
+            <PhoneField
+              country={country}
+              onCountry={(next) => {
+                setCountry(next)
+                setBadPhone(false)
+              }}
+              value={national}
+              onChange={(value) => {
+                setNational(value)
+                setBadPhone(false)
+              }}
+              onBlur={() => {
+                if (national.trim() !== '') setBadPhone(!checkPhone(country, national).ok)
+              }}
+              invalid={badPhone}
+              describedBy={`${id}-phone-error`}
+            />
+            <ErrorLine id={`${id}-phone-error`} message={badPhone ? t('account.id.phone_bad', { country: regionName(locale, country.region) }) : null} />
+          </div>
+        )}
         <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={t('auth.password.hint')} />
         <div role="alert">
           {failure && (

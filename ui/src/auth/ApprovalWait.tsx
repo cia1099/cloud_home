@@ -167,7 +167,8 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
   const left = remainingShare(now, startedAt, expiresAt)
   return (
     <>
-      <div className="approval-ring" aria-hidden="true">
+      {/* The code step needs the room for its field and buttons. */}
+      <div className={phase === 'code' ? 'approval-ring small' : 'approval-ring'} aria-hidden="true">
         <svg viewBox="0 0 120 120">
           <circle className="track" cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="6" />
           <circle
@@ -184,7 +185,7 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
           />
         </svg>
         <div className="in">
-          <Icon name="chat" size={44} />
+          <Icon name="chat" size={phase === 'code' ? 32 : 44} />
         </div>
       </div>
       <h1>{t(phase === 'code' ? 'approval_wait.code_t' : 'approval_wait.title')}</h1>
