@@ -7154,6 +7154,75 @@ fn assert_refused(s: &Shared, public_status: u16) {
 }
 
 #[test]
+fn shared_tar_gz_and_small_pictures_stop_at_the_share_boundary() {
+    let s = Shared::new(Server::start(), json!({}));
+    let srv = &s.srv;
+    let eve = srv.signup("eve");
+    let pic = srv.upload(&s.alice, Some(&s.day1), "pic.png", &png_bytes());
+    let tar = |base: &str, id: &str| format!("{base}/files/{id}/download?format=tar.gz");
+    let thumb = format!("{}/files/{pic}/thumbnail?size=64", s.public_base());
+    let status = |who: Option<&Acct>, path: &str| srv.call(who, "GET", path, None).status;
+
+    for (who, base) in s.audiences() {
+        for id in &s.outside {
+            assert_eq!(status(who, &tar(&base, id)), 404, "{base} {id}");
+        }
+        assert_eq!(status(who, &tar(&base, &s.trip)), 200, "{base}");
+    }
+    assert_eq!(status(Some(&eve), &tar(&s.direct_base(), &s.trip)), 404);
+    assert_eq!(status(None, &thumb), 200);
+
+    // 分享里面的子资料夹进回收站：它的文件不进 tar.gz，小图也拿不到；还原后回来。
+    srv.delete_file(&s.alice, &s.day1);
+    for (who, base) in s.audiences() {
+        let whole = srv.call(who, "GET", &tar(&base, &s.trip), None);
+        let names: Vec<String> = read_tar_gz(&whole.raw)
+            .into_iter()
+            .map(|(n, _)| n)
+            .collect();
+        assert_eq!(names, ["旅行/b.txt", "旅行/clip.en.srt", "旅行/clip.mp4"]);
+        assert_eq!(status(who, &tar(&base, &s.day1)), 404, "{base}");
+    }
+    assert_eq!(status(None, &thumb), 404);
+    let restore = format!("/trash/{}/restore", srv.trash_id(&s.alice, &s.day1));
+    assert_eq!(srv.call(Some(&s.alice), "POST", &restore, None).status, 200);
+    assert_eq!(status(None, &thumb), 200);
+
+    // 分享资料夹上面的资料夹进回收站：两类访问者都被拒。
+    srv.delete_file(&s.alice, &s.home);
+    for (who, base) in s.audiences() {
+        assert_eq!(status(who, &tar(&base, &s.trip)), 404, "{base}");
+    }
+    assert_eq!(status(None, &thumb), 404);
+    let restore = format!("/trash/{}/restore", srv.trash_id(&s.alice, &s.home));
+    assert_eq!(srv.call(Some(&s.alice), "POST", &restore, None).status, 200);
+    assert_eq!(status(None, &thumb), 200);
+
+    // 停止分享与过期，带 ?format=tar.gz 也一样拒绝。
+    for share in [&s.public, &s.direct] {
+        let path = format!("/shares/{}", share["id"].as_str().unwrap());
+        assert_eq!(srv.call(Some(&s.alice), "DELETE", &path, None).status, 200);
+    }
+    for (who, base) in s.audiences() {
+        assert_eq!(status(who, &tar(&base, &s.trip)), 404, "{base}");
+    }
+    let expired = Shared::new(
+        Server::start(),
+        json!({"expires_at": "2000-01-01T00:00:00Z"}),
+    );
+    for (who, base) in expired.audiences() {
+        let answer = expired
+            .srv
+            .call(who, "GET", &tar(&base, &expired.trip), None);
+        assert_eq!(
+            answer.status,
+            if who.is_some() { 404 } else { 410 },
+            "{base}"
+        );
+    }
+}
+
+#[test]
 fn public_folder_link_serves_small_pictures_of_images_inside_only() {
     let s = Shared::new(Server::start(), json!({}));
     let srv = &s.srv;
