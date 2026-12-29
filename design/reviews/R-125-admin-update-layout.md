@@ -45,7 +45,7 @@ Nothing behind a menu or dialog moves; no page scrolls sideways.
 
 ### Polish
 
-- **AU-18** The text of *Pair an Administrator* starts 6 px left of the text in the row above it (phone 1274 and 1280 in the same picture). Same gap as the rows.
+- **AU-18** The text of *Pair an Administrator* starts 6 px left of the text in the row above it (phone and desktop). Use the same gap as the rows.
 - **AU-19** Phone: *Undo* in the toast is 61 x 32 px and the *Update window* select 40 px high; 44 px touch area.
 - **AU-20** After *Create Link* the pressed button is gone and the focus falls on `body` (the dialog stays open and Esc works). Focus *Copy Link*.
 
