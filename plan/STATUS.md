@@ -39,7 +39,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - R-125 · designer · last look at the Photos selection bars (PH-21), DR-22, MP-12, main checkout, build of 5f69290 · state: delegated; do NOT rebuild the main checkout meanwhile
-- B-018 (country list needs a second press after a wrong number on a phone; e2e/ui/phone_and_undo.test.ts) · frontend-engineer · branch agent/B-018-country-press · own worktree · state: delegated · next: merge, designer look at the form, full browser suite
+- B-018 (country list on a phone): MERGED 8c7a834, source only; build after the designer is done, then designer look at the form + tester full suite
 - Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
 - B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
