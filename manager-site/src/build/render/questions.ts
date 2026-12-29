@@ -8,7 +8,7 @@ import { D, esc, plainBi, t, T } from './html.ts';
 const roleName = (r: string): string => ((ROLES as readonly string[]).includes(r) ? t(`role.${r as Role}`) : esc(r));
 const blockingChip = (): string => `<span class="chip warn">${T('Blocking', '阻塞中')}</span>`;
 /** Open questions, blocking first, then by id. */
-export const openQuestions = (site: Site): Question[] =>
+const openQuestions = (site: Site): Question[] =>
   site.questions.filter((q) => q.state === 'open').sort((a, b) => Number(b.blocking) - Number(a.blocking) || a.id.localeCompare(b.id, 'en', { numeric: true }));
 
 function card(q: Question): string {

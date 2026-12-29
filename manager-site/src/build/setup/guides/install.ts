@@ -115,7 +115,7 @@ export const INSTALL: Guide = {
       id: 'drive',
       title: ['Prepare the external drive', '准备外接硬盘'],
       blocks: [
-        ['Cloud Home keeps its database and every file on the external drive, and the service runs as its own user, `cloudhome`. The drive must therefore be mounted somewhere that user can read and write. Until it is, Cloud Home waits and answers `503 DRIVE_UNAVAILABLE` instead of storing anything on the system disk.', 'Cloud Home 把数据库和所有文件都放在外接硬盘上，而服务是以它自己的用户 `cloudhome` 运行的。所以硬盘必须挂载在该用户能读写的位置。在那之前，Cloud Home 会一直等待，并回答 `503 DRIVE_UNAVAILABLE`，不会把任何东西存到系统盘上。'],
+        ['Cloud Home keeps its database and every file on the external drive, and the service runs as its own user, `cloudhome`. The drive must therefore be mounted somewhere that user can read and write. Until it is, Cloud Home waits (the web page loads and reports that the drive is not connected, and the API answers `503 DRIVE_UNAVAILABLE`) instead of storing anything on the system disk.', 'Cloud Home 把数据库和所有文件都放在外接硬盘上，而服务是以它自己的用户 `cloudhome` 运行的。所以硬盘必须挂载在该用户能读写的位置。在那之前，Cloud Home 会一直等待（网页能打开，并提示硬盘未连接；API 回答 `503 DRIVE_UNAVAILABLE`），不会把任何东西存到系统盘上。'],
         ['Why the desktop’s own mount does not work: when you plug a drive into a computer with a desktop, it is mounted under `/media/<user>/<label>`, and `/media/<user>` can only be entered by that user. `cloudhome` cannot see inside, and the log says "Permission denied". The fix below mounts the drive at `/media/cloud_home` instead, by its UUID, at every boot.', '为什么桌面系统自己的挂载不行：带桌面的电脑上插入硬盘时，它被挂载在 `/media/<用户名>/<卷标>` 下，而 `/media/<用户名>` 只有那个用户能进入。`cloudhome` 看不到里面，日志会写“Permission denied”。下面的做法是每次开机都按 UUID 把硬盘挂载到 `/media/cloud_home`。'],
         ['Nothing here formats a drive or changes the data on it. The drive needs a filesystem already: `exfat`, `ntfs`, `vfat` (FAT32), `ext4`, `xfs` or `btrfs`.', '这里的任何一步都不会格式化硬盘，也不会改动硬盘上的数据。硬盘上必须已经有文件系统：`exfat`、`ntfs`、`vfat`（FAT32）、`ext4`、`xfs` 或 `btrfs`。'],
       ],
@@ -233,7 +233,7 @@ export const INSTALL: Guide = {
         { copy: [{ label: ['Linux', 'Linux'], text: 'hostname -I' }, { label: ['macOS', 'macOS'], text: 'ipconfig getifaddr en0' }, { label: ['Either', '两者皆可'], text: 'hostname' }] },
         ['Choose **Create account** and register yourself first, from a device at home. A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the New Accounts switch on the Administration page, as described in [Registration mode](here:proxy-registration). [First run and account approval](wiki:First-run-and-account-approval) has the details and how to let family members in.', '选择“创建账号”，先用家里的设备为自己注册。新安装的设备一开始是开放的：第一个账号注册后立即可用，之后设备会自己切换到需批准，后来的账号都要等你批准。你随时可以在管理页面的“新账户”开关里修改，见[注册模式](here:proxy-registration)。详细做法以及怎样让家人加入，见 [First run and account approval](wiki:First-run-and-account-approval)。'],
         ['Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](here:proxy-secure).', '在家庭网络里用普通 `http://` 就能登录：只有请求本身是通过 HTTPS 到达时，登录 cookie 才会带 `Secure` 标记，见 [Secure cookie](here:proxy-secure)。'],
-        ['If the page shows an error with `DRIVE_UNAVAILABLE` instead of the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](here:troubleshooting).', '如果打开的不是登录页，而是带 `DRIVE_UNAVAILABLE` 的错误，说明 Cloud Home 在等硬盘：见[排错](here:troubleshooting)。'],
+        ['If the page says that the drive is not connected instead of showing the sign-in page, Cloud Home is waiting for the drive: see [Troubleshooting](here:troubleshooting).', '如果打开的不是登录页，而是硬盘未连接的提示，说明 Cloud Home 在等硬盘：见[排错](here:troubleshooting)。'],
       ],
     },
     {
@@ -329,8 +329,8 @@ export const INSTALL: Guide = {
           [{ copy: [{ text: `curl -fsSL ${RELEASES}/setup-drive.sh | sudo bash` }] }],
         ],
         [
-          ['"No usable external drive yet: waiting for one ..." and the browser shows `503 DRIVE_UNAVAILABLE` ("External drive unavailable")', '“还没有可用的外接硬盘：等待中 ……”，浏览器里显示 `503 DRIVE_UNAVAILABLE`（“外接硬盘不可用”）'],
-          ['This is by design: an installed Cloud Home never falls back to the system disk. It rescans every 5 seconds, warns every 30 seconds and answers every request with 503 until a drive it can use appears; then it starts by itself. Cause: no drive is plugged in or mounted, or the drive is unusable (the lines just above this one say why, see the other entries). Check the mount, and mount it if it is missing:', '这是有意的设计：已安装的 Cloud Home 绝不回退到系统盘。它每 5 秒重新扫描，每 30 秒警告一次，在出现可用的硬盘之前，对所有请求都回答 503；硬盘一出现，它会自己启动。原因：没有插硬盘或没有挂载，或者硬盘不可用（这一行上面几行会说明原因，见其他条目）。检查挂载，没挂就挂上：'],
+          ['"No usable external drive yet: waiting for one ..." and the web page says that the drive is not connected (the API answers `503 DRIVE_UNAVAILABLE`)', '“还没有可用的外接硬盘：等待中 ……”，网页提示硬盘未连接（API 回答 `503 DRIVE_UNAVAILABLE`）'],
+          ['This is by design: an installed Cloud Home never falls back to the system disk. It rescans every 5 seconds, warns every 30 seconds, serves the web page and answers every API request with 503 until a drive it can use appears; then it starts by itself. Cause: no drive is plugged in or mounted, or the drive is unusable (the lines just above this one say why, see the other entries). Check the mount, and mount it if it is missing:', '这是有意的设计：已安装的 Cloud Home 绝不回退到系统盘。它每 5 秒重新扫描，每 30 秒警告一次，在出现可用的硬盘之前，网页照常打开，所有 API 请求都回答 503；硬盘一出现，它会自己启动。原因：没有插硬盘或没有挂载，或者硬盘不可用（这一行上面几行会说明原因，见其他条目）。检查挂载，没挂就挂上：'],
           [{ copy: [{ text: 'findmnt /media/cloud_home || sudo mount /media/cloud_home' }] }],
         ],
         [

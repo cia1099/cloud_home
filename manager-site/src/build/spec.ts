@@ -19,7 +19,7 @@ export interface Area {
   reqs: Requirement[];
 }
 
-export interface SpecChange {
+interface SpecChange {
   date: string;
   text: string;
 }
@@ -32,7 +32,7 @@ export interface Spec {
 
 export type Counts = Record<Status, number>;
 
-export const emptyCounts = (): Counts => ({ todo: 0, doing: 0, review: 0, done: 0, blocked: 0, dropped: 0 });
+const emptyCounts = (): Counts => ({ todo: 0, doing: 0, review: 0, done: 0, blocked: 0, dropped: 0 });
 
 export function count(reqs: Requirement[]): Counts {
   const c = emptyCounts();

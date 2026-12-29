@@ -26,7 +26,7 @@ export function readJson(path: string): unknown {
 
 export const repoPath = (...p: string[]): string => resolve(REPO_ROOT, ...p);
 
-export function isObject(v: unknown): v is Record<string, unknown> {
+function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
