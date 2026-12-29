@@ -35,14 +35,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Session 64 resumed after the usage limit: R-124 strip merged; R-125 menu fix recovered from the uncommitted worktree, checked (lint, build, ui 680) and committed on agent/manager. Browser test r125_menus NOT green yet: phone list "..." (real fault DR-2), map pin (test measures the hover zoom), player cases at 800 px and wider (unknown), WebKit clicks (the Mac's screen is locked, Playwright WebKit then sends clicks to wrong places; use dispatchEvent as in r113).
-- R-125(c) Drive + Shared: merged 9fc3e36 (ui 691); its worker was still finishing test runs, look for late commits on agent/R-125-drive-shared
-- R-125(c) Photos + previews: merged (ui 690); its test r125_photos_layout 26 pass
-- B-016 Trash data loss (P1) · backend-engineer · branch agent/B-016-trash-data-loss · worktree isolation · state: delegated · must be in rc.2
-- R-125(c) rest of the review (Trash, Storage, Settings, Update, Administration, map, sign-in, R-124 strip) · designer · main checkout · state: delegated · do NOT rebuild ui/dist in the main checkout while it runs
-- R-125(c) rest of the review: DONE (7 files, copy passes). Round 2 A (ST, AU, SI, CP, TS-8..12) · frontend-engineer · branch agent/R-125-settings-admin · state: delegated
-- Round 2 B (TS-1..7, MP, LS-10) · frontend-engineer · branch agent/R-125-trash-map · state: delegated
-- R-125 backend: merged (cargo 573)
+- Session 65 (2026-12-29) resumed after the usage limit. Recovered: B-016 Trash fix (merged, 583 tests pass, docs taken from the worktree); round-1 layout fixes were already merged; round 2 had not started (empty worktrees), delegated again as three tasks:
+- Round 2 A (ST-1..14, TS-8..12, AU-7/9/11/12) - frontend-engineer - branch agent/R-125-settings-storage - state: delegated
+- Round 2 B (AU rest, CP-1..6, SI-1..10) - frontend-engineer - branch agent/R-125-admin-signin - state: delegated
+- Round 2 C (TS-1..7, MP-1..8, LS-10) - frontend-engineer - branch agent/R-125-trash-map2 - state: delegated
 - r123.test.ts: 13 old cases fail because Download All now asks for the format; tester to update
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)

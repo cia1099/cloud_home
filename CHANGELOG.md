@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - tar.gz downloads (shared folders and `POST /files/download`) use the fastest gzip level: photos and videos hardly shrink, so the box's CPU is not spent on them.
 
 ### Fixed
+- **Trash: data loss (B-016).** An item deleted on its own before its folder now stays separate from that folder. *Delete Forever*, *Empty Trash* and expiry of the folder no longer erase it (it keeps its own date and, once the folder is gone, restores to the top level), and restoring the folder, or a removed account, no longer brings it back. Before, such a restored file kept its Trash row and was erased 7 days later. The update drops the rows that point at live files before the first cleanup runs, and moves any live item left inside a deleted folder to the top level. Nothing that is not in the Trash is erased.
+- Restoring an item into a folder that has a new item of the same name works (it gets the suffix) instead of failing with an internal error.
 - A Cloud Home that starts without its drive serves the web app instead of raw JSON for pages (R-125). Requests under `/api/` still answer `503 DRIVE_UNAVAILABLE` until the drive appears.
 - **Web app: copy buttons work on a plain `http://` home address (R-123).** When the browser cannot copy, the text is left selected with the keys to press, and *Link copied* shows above an open dialog.
 - Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.

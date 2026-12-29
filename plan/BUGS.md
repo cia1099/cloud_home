@@ -208,6 +208,6 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 ## B-016 (P1, backend, data loss) Trash: an item trashed before its folder is erased together with the folder, or erased after the folder was restored
 
-**Status: open, being fixed (session 64).** Found by backend-engineer while working on R-125, reproduced by the manager over HTTP on a throwaway server, 2026-12-29. The same code is in the released v0.5.0.
+**Status: fixed (36dc0fa, merged 2026-12-29; HTTP tests for both cases, nested rows, restore of an account, and an upgraded drive).** Found by backend-engineer while working on R-125, reproduced by the manager over HTTP on a throwaway server, 2026-12-29. The same code is in the released v0.5.0.
 **Case A:** trash `inner.txt` in folder F, trash F, *Delete Forever* on F. **Expected:** `inner.txt` keeps its own Trash row until its own date. **Actual:** the row and the file are gone. Expiry of F does the same.
 **Case B (worse):** trash `inner.txt`, trash F, restore F. **Expected:** `inner.txt` stays in the Trash. **Actual:** it is live again in F **and** still has its Trash row; deleting that row, *Empty Trash* or its expiry after 7 days erases the live file (download answers 404 afterwards).
