@@ -227,6 +227,7 @@ describe('R-124: a library of 5,000 photos', () => {
     const heldAsked = asked.length - openAsked
 
     // to the far end of the strip and open the oldest photo
+    await page.waitForTimeout(600) // the glide to the last photo has ended (a wheel or a finger would stop it)
     await page.locator('.lbs').evaluate((el) => (el.scrollLeft = el.scrollWidth))
     const last = page.locator(`.lbs [role="listitem"][aria-posinset="${COUNT}"] button`)
     const jumpBegan = Date.now()
