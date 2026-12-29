@@ -130,7 +130,8 @@ export function PlaceCard({ subject, nearby, photos, source, provider, lookup, o
               <span className="pc-skel" role="status" aria-label={t('card.looking_up')} />
             </p>
           )}
-          {line && <p className="pc-addr">{line}</p>}
+          {/* compact has one line: what went wrong takes the place of the address */}
+          {line && !(compact && (address.status === 'failed' || address.status === 'offline')) && <p className="pc-addr">{line}</p>}
           {address.status === 'failed' && (
             <p className="pc-addr pc-fail" role="status">
               <span className={compact ? 'sr-only' : undefined}>{t('card.lookup_failed')}</span>

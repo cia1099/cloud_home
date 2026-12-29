@@ -40,7 +40,7 @@ button.sp-count { cursor: default; }
 .narrow .sp-sel .sel-hint { position: absolute; top: calc(100% + 6px); inset-inline: 12px; z-index: 4; border-radius: var(--r-pill); background: var(--glass-pop); box-shadow: var(--sh-2); }
 .narrow .sp-sel { position: relative; }
 /* a phone: the actions float above the tab bar (styles/app.css `.selbar .acts`), the hint and the outside-area note above them */
-.sp-float { display: contents; }
+.selbar.sp-float { display: contents; } /* it holds only the floating bar: it takes no room in the view */
 .sp-float .abtn:disabled { opacity: .45; pointer-events: none; }
 .sp-over { position: fixed; z-index: 30; inset-inline: 12px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + var(--acts-h)); display: grid; justify-items: center; gap: 6px; }
 .sp-over > * { border-radius: var(--r-pill); background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); }
