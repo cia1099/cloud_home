@@ -5,19 +5,19 @@
   "icon": "check"
  },
  "title": {
-  "en": "Whole-folder downloads can be cancelled; one last fault before rc.2",
-  "zh": "整个文件夹的下载可以取消；rc.2 之前还有一处问题"
+  "en": "v0.6.0-rc.2 is ready for your test: the bugs you found are fixed",
+  "zh": "v0.6.0-rc.2 可以测试了：你发现的问题已修复"
  },
  "summary": {
-  "en": "The previous session was cut off by the usage limit. Its finished work was recovered, checked and merged: downloading a whole folder shows its progress, can be cancelled, and says when it breaks off. The designer passed all changed screens. The final test found one more fault: on Photos, pressing Esc hides the download dialog but does not stop the download. It is being fixed, so v0.6.0-rc.2 is not tagged yet.",
-  "zh": "上一次运行因用量限制中断。已完成的工作已找回、检查并合并：下载整个文件夹会显示进度、可以取消，中断时会给出提示。设计师通过了所有改动的界面。最后的测试又发现一处问题：在“照片”中按 Esc 会隐藏下载对话框，但不会停止下载。正在修复，因此尚未打 v0.6.0-rc.2 标签。"
+  "en": "The bugs you found in v0.6.0-rc.1 are fixed, and the strip of small pictures is in every Photos view and on public folder links. The previous session was cut off by the usage limit; its finished work was recovered, checked and merged. The final test found one more fault, Esc on Photos did not stop a download, and that is fixed too. Every test passes and the designer passed every screen. v0.6.0-rc.2 is tagged on this Mac and not pushed. It has not been tried on a real phone, in Safari or in Firefox.",
+  "zh": "你在 v0.6.0-rc.1 中发现的问题已修复，每个照片视图和公开文件夹链接都有缩略图条。上一次运行因用量限制中断，已完成的工作已找回、检查并合并。最后的测试又发现一处问题：在“照片”中按 Esc 不会停止下载，也已修复。所有测试通过，设计师通过了所有界面。v0.6.0-rc.2 已在本机打标签，未推送。尚未在真实手机、Safari 或 Firefox 上试用。"
  },
  "chip": {
-  "tone": "accent",
-  "icon": "swap",
+  "tone": "ok",
+  "icon": "check",
   "text": {
-   "en": "One fault being fixed · rc.2 next",
-   "zh": "正在修复一处问题 · 接下来是 rc.2"
+   "en": "rc.2 ready for your test",
+   "zh": "rc.2 可以测试"
   }
  },
  "sections": [
@@ -35,12 +35,12 @@
        "en": "Browser tests",
        "zh": "浏览器测试"
       },
-      "value": 871,
+      "value": 873,
       "sub": {
-       "en": "the one failure was a mistake in the test, corrected; the whole set runs again after the fix",
-       "zh": "失败的一项是测试本身的错误，已改正；修复后会重新运行全部测试"
+       "en": "0 failed, on the tagged code",
+       "zh": "0 失败，基于打标签的代码"
       },
-      "of": 872
+      "of": 873
      },
      {
       "label": {
@@ -51,30 +51,178 @@
       "sub": {
        "en": "0 failed",
        "zh": "0 失败"
-      }
+      },
+      "of": 583
      },
      {
       "label": {
        "en": "Web app tests",
        "zh": "网页应用测试"
       },
-      "value": 711,
+      "value": 715,
       "sub": {
        "en": "0 failed",
        "zh": "0 失败"
-      }
+      },
+      "of": 715
      },
      {
       "label": {
-       "en": "Checks of public folder links by hand",
-       "zh": "公开文件夹链接的手动检查"
+       "en": "Update, install and drive checks",
+       "zh": "更新、安装和硬盘检查"
       },
-      "value": 15,
+      "value": 686,
       "sub": {
-       "en": "nothing outside the shared folder could be reached",
-       "zh": "无法访问分享文件夹以外的任何内容"
+       "en": "0 failed",
+       "zh": "0 失败"
       },
-      "of": 15
+      "of": 686
+     }
+    ]
+   }
+  },
+  {
+   "id": "changed",
+   "title": {
+    "en": "Requirements that moved to review",
+    "zh": "进入待验收的需求"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Requirement",
+      "zh": "需求"
+     },
+     {
+      "en": "What you get",
+      "zh": "你得到什么"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "R-123 Shared folders",
+       "zh": "R-123 分享的文件夹"
+      },
+      {
+       "en": "Copy buttons work at a plain http address; ZIP or tar.gz; the strip on public links; downloads can be cancelled",
+       "zh": "拷贝按钮在普通 http 地址上可用；ZIP 或 tar.gz；公开链接上的缩略图条；下载可取消"
+      }
+     ],
+     [
+      {
+       "en": "R-124 Photos strip",
+       "zh": "R-124 照片缩略图条"
+      },
+      {
+       "en": "The strip in every Photos view, in that view's order",
+       "zh": "每个照片视图都有缩略图条，按该视图的顺序"
+      }
+     ],
+     [
+      {
+       "en": "R-125 Layout review",
+       "zh": "R-125 布局检查"
+      },
+      {
+       "en": "Menus open beside their button; the designer passed every screen",
+       "zh": "菜单在按钮旁打开；设计师通过了所有界面"
+      }
+     ],
+     [
+      {
+       "en": "R-126 Clean-up",
+       "zh": "R-126 清理"
+      },
+      {
+       "en": "Redundant files removed; the list is in the report of 2026-12-29",
+       "zh": "多余文件已删除；清单见 2026-12-29 的报告"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "r123",
+   "title": {
+    "en": "The bugs you found, fixed",
+    "zh": "你发现的问题，已修复"
+   },
+   "intro": {
+    "en": "Pictures from the tests of 2026-12-29; these screens have not changed since.",
+    "zh": "图片来自 2026-12-29 的测试；这些界面此后没有改动。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/copy-link-plain-http-desktop.jpg",
+      "alt": {
+       "en": "Copy Link at a plain http name: the message stands above the dialog (link covered)",
+       "zh": "普通 http 名称上的“拷贝链接”：提示显示在对话框之上（链接已遮住）"
+      },
+      "title": {
+       "en": "Copy Link at a plain http name: the message stands above the dialog (link covered)",
+       "zh": "普通 http 名称上的“拷贝链接”：提示显示在对话框之上（链接已遮住）"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/copy-link-plain-http-phone.jpg",
+      "alt": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "title": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/link-strip-desktop.jpg",
+      "alt": {
+       "en": "The strip on a public folder link",
+       "zh": "公开文件夹链接上的缩略图条"
+      },
+      "title": {
+       "en": "The strip on a public folder link",
+       "zh": "公开文件夹链接上的缩略图条"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/photos-strip-album-desktop.jpg",
+      "alt": {
+       "en": "The strip in an album",
+       "zh": "相簿中的缩略图条"
+      },
+      "title": {
+       "en": "The strip in an album",
+       "zh": "相簿中的缩略图条"
+      },
+      "language": "en",
+      "theme": "dark",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/photos-strip-timeline-phone.jpg",
+      "alt": {
+       "en": "The strip in Photos on a phone",
+       "zh": "手机“照片”中的缩略图条"
+      },
+      "title": {
+       "en": "The strip in Photos on a phone",
+       "zh": "手机“照片”中的缩略图条"
+      },
+      "language": "en",
+      "theme": "dark"
      }
     ]
    }
@@ -86,8 +234,8 @@
     "zh": "在普通 http 地址上下载整个文件夹"
    },
    "intro": {
-    "en": "The dialog now shows that it works and how much has arrived. Cancel stops the download on the box too, and a download that breaks off says so.",
-    "zh": "对话框现在会显示正在工作以及已接收的大小。“取消”会同时停止设备上的下载，中断的下载也会给出提示。"
+    "en": "One line shows the work, then the amount received. The format is locked while it works. Cancel, Esc and a click outside stop the download on the box too.",
+    "zh": "一行文字先显示正在准备，然后显示已接收的大小。下载时格式不可更改。“取消”、Esc 和点按对话框外部都会同时停止设备上的下载。"
    },
    "component": "gallery",
    "data": {
@@ -95,12 +243,12 @@
      {
       "src": "media/archive-working-desktop.jpg",
       "alt": {
-       "en": "A folder on its way: Preparing and the amount received",
-       "zh": "正在下载文件夹：显示“正在准备”和已接收的大小"
+       "en": "A folder on its way, with the amount received",
+       "zh": "正在下载文件夹，显示已接收的大小"
       },
       "title": {
-       "en": "A folder on its way: Preparing and the amount received",
-       "zh": "正在下载文件夹：显示“正在准备”和已接收的大小"
+       "en": "A folder on its way, with the amount received",
+       "zh": "正在下载文件夹，显示已接收的大小"
       },
       "language": "en",
       "theme": "light",
@@ -128,6 +276,20 @@
       "title": {
        "en": "The box was switched off midway: the message says what happened, and Download tries again",
        "zh": "中途关闭设备：提示说明发生了什么，点按“下载”可重试"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/photos-esc-keeps-selection.jpg",
+      "alt": {
+       "en": "Photos after Esc: the download is stopped and the four photos are still selected",
+       "zh": "在“照片”中按 Esc 之后：下载已停止，四张照片仍处于选中状态"
+      },
+      "title": {
+       "en": "Photos after Esc: the download is stopped and the four photos are still selected",
+       "zh": "在“照片”中按 Esc 之后：下载已停止，四张照片仍处于选中状态"
       },
       "language": "en",
       "theme": "light",
@@ -182,32 +344,32 @@
     "rows": [
      [
       {
-       "en": "Cancel or a click outside, ZIP and tar.gz",
-       "zh": "取消或点按对话框外部，ZIP 和 tar.gz"
+       "en": "Cancel, Esc or a click outside in My Files, ZIP and tar.gz",
+       "zh": "在“我的文件”中取消、按 Esc 或点按外部，ZIP 和 tar.gz"
       },
       {
-       "en": "Works in My Files and Photos",
-       "zh": "在“我的文件”和“照片”中均可用"
+       "en": "Stops; nothing is saved",
+       "zh": "停止；不保存任何内容"
       }
      ],
      [
       {
-       "en": "Esc in My Files",
-       "zh": "在“我的文件”中按 Esc"
+       "en": "Esc in Photos: By Date, an album and the map",
+       "zh": "在“照片”中按 Esc：按日期、相簿和地图"
       },
       {
-       "en": "Works",
-       "zh": "可用"
+       "en": "**Fixed:** stops, nothing is saved, the photos stay selected",
+       "zh": "**已修复：**停止下载，不保存任何内容，照片仍处于选中状态"
       }
      ],
      [
       {
-       "en": "Esc in Photos (By Date and map)",
-       "zh": "在“照片”中按 Esc（按日期和地图）"
+       "en": "Closing Add to Album",
+       "zh": "关闭“添加到相簿”"
       },
       {
-       "en": "**Fault:** the dialog closes, but the download goes on and the file is saved later. Being fixed now",
-       "zh": "**问题：**对话框关闭，但下载继续，文件稍后仍会保存。正在修复"
+       "en": "**Known fault, small:** the photos are no longer selected. v0.5.0 has it too; planned for the next candidate",
+       "zh": "**已知小问题：**照片不再处于选中状态。v0.5.0 也有；计划在下一个候选版修复"
       }
      ],
      [
@@ -257,8 +419,8 @@
       "zh": "设计师检查了上次检查后改动的所有界面，全部通过：下载对话框、预览缩略图条、地图与照片并排视图，以及用手机号注册。"
      },
      {
-      "en": "Three small points in the download dialog are being improved with the Esc fault: one line of progress instead of two, the keyboard focus, and the format that can still be changed while it works.",
-      "zh": "下载对话框的三处小问题与 Esc 问题一起改进：进度显示为一行而不是两行、键盘焦点，以及下载时仍可更改格式。"
+      "en": "The three small points in the download dialog are fixed, and the designer passed it again.",
+      "zh": "下载对话框的三处小问题已修复，设计师再次检查后通过。"
      }
     ]
    }
@@ -282,20 +444,28 @@
    "data": {
     "bullets": [
      {
-      "en": "No real phone, Safari or Firefox was used; Safari's engine was used for the layout review.",
-      "zh": "没有使用真实的手机、Safari 或 Firefox；布局检查使用了 Safari 的引擎。"
+      "en": "No real phone, Safari or Firefox was used; Safari's engine was used for some browser tests and the layout review.",
+      "zh": "没有使用真实的手机、Safari 或 Firefox；部分浏览器测试和布局检查使用了 Safari 的引擎。"
      },
      {
-      "en": "1 GB was tried as ZIP only, on this Mac and not over a home network.",
-      "zh": "1 GB 只测试了 ZIP，并且是在本机而不是家庭网络上。"
+      "en": "The 1 GB folder was tried as ZIP only, on this Mac, before the last small fix. The memory figure is for the test browser.",
+      "zh": "1 GB 文件夹只测试了 ZIP，在本机进行，并且是在最后一处小修复之前。内存数字来自测试浏览器。"
      },
      {
-      "en": "The update, install and drive scripts passed on 2026-12-29. They run again on the final version before the tag.",
-      "zh": "更新、安装和硬盘脚本在 2026-12-29 通过。打标签前会在最终版本上再次运行。"
+      "en": "A screen reader and enlarged text were not tried.",
+      "zh": "未测试屏幕阅读器和放大文字。"
      },
      {
       "en": "Google sign-in at the home address still needs your real Firebase project.",
       "zh": "家庭地址上的 Google 登录仍需要你真实的 Firebase 项目。"
+     },
+     {
+      "en": "If the box stops, the app says it is restarting with a new version, even when no update runs.",
+      "zh": "如果设备停止运行，应用会提示正在以新版本重新启动，即使并没有更新。"
+     },
+     {
+      "en": "On a Mac, the `ditto` tool could not open a ZIP over 4 GB. For very large folders choose tar.gz.",
+      "zh": "在 Mac 上，`ditto` 工具无法打开超过 4 GB 的 ZIP。非常大的文件夹请选择 tar.gz。"
      }
     ]
    }
@@ -328,12 +498,16 @@
    "data": {
     "bullets": [
      {
-      "en": "**Team:** fix the Esc fault, run every test again, then tag v0.6.0-rc.2 on this Mac.",
-      "zh": "**团队：**修复 Esc 问题，重新运行所有测试，然后在本机打 v0.6.0-rc.2 标签。"
+      "en": "**You:** run `git push origin main`, then `git push origin v0.6.0-rc.2`, and test it with the list in A-030. Do not use `git push --tags`: it would also push the skipped rc.1.",
+      "zh": "**你：**先运行 `git push origin main`，再运行 `git push origin v0.6.0-rc.2`，然后按 A-030 的清单测试。不要使用 `git push --tags`：它会同时推送已跳过的 rc.1。"
      },
      {
-      "en": "**You:** nothing to push yet. v0.6.0-rc.1 stays local and is skipped.",
-      "zh": "**你：**暂时没有需要推送的内容。v0.6.0-rc.1 只保留在本地并跳过。"
+      "en": "**Team:** the Add to Album fault, together with anything you find in rc.2.",
+      "zh": "**团队：**修复“添加到相簿”的问题，以及你在 rc.2 中发现的问题。"
+     },
+     {
+      "en": "The GitHub wiki was published today (dd7e793).",
+      "zh": "GitHub wiki 已于今天发布（dd7e793）。"
      }
     ]
    }

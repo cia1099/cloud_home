@@ -1,9 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T18:33:46Z (UTC)._
+_Last updated: 2026-12-29T19:42:31Z (UTC)._
 
 ## Overall
-2026-12-30 (session 68): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (publish with rc.2). Recovered the finished, committed branch agent/R-125-round6, read its diff and merged it (ui 711 pass, build ok).
+2026-12-30 (session 68): resumed after the usage limit; no open owner issues. Merged R-125-round6 and R-123-dialog-esc; designer pass; R-123..R-126 to review. **v0.6.0-rc.2 tagged LOCALLY on 133abcd (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.2`; rc.1 stays local, skipped)**; product code = 08c8d2a. cargo 583, clippy 0, ui 715, e2e_ui 873, update 100, install 460, drive 126, relay 28. A-030 rewritten. Wiki published dd7e793. main = agent/manager. Report 2026-12-30-0200-v060-rc2.
 2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
 2026-12-29 (session 66): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki waits for rc.2. Recovered and merged: layout round 3 and the R-123/R-124 browser tests (ui 698 pass). Stopped 8 leftover review servers. Running: designer second look, tester, B-017.
 2026-12-29 (session 65): resumed after the usage limit; no open owner issues; release v0.5.0 run fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). B-016 (Trash data loss, also in v0.5.0) fixed and merged, A-031 asks wait or v0.5.1; interim report 2026-12-29-0545. Three frontend engineers on layout round two.
@@ -39,20 +39,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- v0.6.0-rc.2 · product code frozen at a6e2970 (cargo 583, clippy 0, ui 711, my HTTP probe 15/15) · NOT tagged yet · do NOT rebuild while the two workers run
-- R-125 · designer PASS on round six (a44330a)
-- R-123 · tester done: browser suite 871/1 of 872 (the 1 = test fault, fixed e9210e1, that file 5/5 after), archive retests pass except one product bug: Esc in the Download dialog on Photos and the map hides it without stopping the download
-- R-123 · agent/R-123-dialog-esc MERGED at 08c8d2a (Esc on Photos and the map, DR-23..25), worktree removed; cargo 583, clippy 0, ui 715, build ok · product code frozen at 08c8d2a, do NOT rebuild while the two below run
-- R-125 · designer PASS on the Download dialog, DR-23..25 closed (f325365); no layout work left for rc.2
-- R-123 · tester done on 08c8d2a: browser suite 873/0/0, Esc retest and archive regression pass, media 86fd29a
-- v0.6.0-rc.2 · manager running e2e_update, e2e_install, e2e_drive_setup (logs /private/tmp/cloud_home_team/e2e_*.log) · next: tag HEAD if green
-- Known, low, already in v0.5.0, NOT in rc.2: closing Add to Album (Esc, Cancel, outside) clears the photo selection (`onClose` calls `clear()` in Wall.tsx ~643, MapSplit.tsx ~470) · state: for the frontend-engineer after the tag
-- Next: tag rc.2 on the tested commit, SPEC R-123..R-126 to review, A-030, wiki, new report reports/2026-12-30-0200-v060-rc2 (the 12-29-1500 one is live), main
-- R-126 done so far: manager (16 report media, 331 plan/media files, 44 MB; 2.2 GB of old temp files moved to /private/tmp/cloud_home_team/old-tmp-R-126), designer bcefbb8, backend c3a8084, frontend 7c0c83c. For the owner: about 50 small logs in /private/tmp (1.5 MB), `memory/` (old style guides, one is about Next.js). Disk at start: 123 GB free, target 65 GB
-- Tester: R-123/R-124/R-125/plain-http tests MERGED (worktree removed)
-- B-017: MERGED and built. Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
+- _none running_
+- Next candidate, not delegated: closing Add to Album (Esc, Cancel, outside) clears the photo selection (`onClose` calls `clear()` in ui/src/photos/Wall.tsx ~643 and ui/src/maps/MapSplit.tsx ~470); low, also in v0.5.0
+- Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
-- After that: SPEC to review, report, v0.6.0-rc.2, A-030, wiki
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
@@ -121,33 +111,33 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-29T18:33:46Z",
+  "updated": "2026-12-29T19:42:31Z",
   "chip": {
-    "tone": "accent",
+    "tone": "ok",
     "text": {
-      "en": "Fixes verified · nothing to push yet",
-      "zh": "修复已验证 · 暂无需推送"
+      "en": "v0.6.0-rc.2 ready for your test",
+      "zh": "v0.6.0-rc.2 可以测试"
     }
   },
   "headline": {
-    "en": "Whole-folder downloads can now be cancelled and show their progress. The final test before rc.2 found one more fault: on Photos, Esc hides the download dialog but the download goes on. It is being fixed; then the next candidate, rc.2, is tagged. The published v0.5.0 still has the Trash bug (see A-031). Please do not push v0.6.0-rc.1.",
-    "zh": "下载整个文件夹现在可以取消，并显示进度。rc.2 之前的最后测试又发现一处问题：在“照片”中按 Esc 会隐藏下载对话框，但下载仍在继续。正在修复；之后打下一个候选版 rc.2 标签。已发布的 v0.5.0 仍有回收站问题（见 A-031）。请不要推送 v0.6.0-rc.1。"
+    "en": "The bugs you found are fixed and v0.6.0-rc.2 is ready for your test. It is tagged on this Mac and not pushed: the commands and a test list are in A-030. The published v0.5.0 still has the Trash bug (A-031); rc.2 has the fix.",
+    "zh": "你发现的问题已修复，v0.6.0-rc.2 可以测试了。标签在本机，未推送：命令和测试清单见 A-030。已发布的 v0.5.0 仍有回收站问题（A-031）；rc.2 已包含修复。"
   },
   "lede": {
-    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 89 requirements, 76 done, 1 in review (R-119), 7 doing (R-123, R-124, R-125, R-126, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-031 (Trash fix for v0.5.0), Q-R126-manager-1 (old guides), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
-    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，不会推送）。最新发布：v0.5.0。按 SPEC.md 统计：89 项需求，76 项完成，1 项待验收（R-119），7 项进行中（R-123、R-124、R-125、R-126、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-031（v0.5.0 的回收站修复）、Q-R126-manager-1（旧指南）、Q-R125-manager-1..2（设置顺序、首页）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。A-030 等待 rc.2。"
+    "en": "Last tag: v0.6.0-rc.2 (2026-12-30, local only, not pushed), 177 commits and 4 requirements after rc.1, which is skipped. Since rc.2: no change to the product. Last release: v0.5.0. Counted from SPEC.md: 89 requirements, 76 done, 5 in review (R-119, R-123, R-124, R-125, R-126), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-030 (test rc.2), A-031 (Trash fix for v0.5.0), Q-R126-manager-1 (old guides), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
+    "zh": "最新标签：v0.6.0-rc.2（2026-12-30，仅本地，未推送），比已跳过的 rc.1 多 177 个提交和 4 项需求。rc.2 之后产品没有改动。最新发布：v0.5.0。按 SPEC.md 统计：89 项需求，76 项完成，5 项待验收（R-119、R-123、R-124、R-125、R-126），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-030（测试 rc.2）、A-031（v0.5.0 的回收站修复）、Q-R126-manager-1（旧指南）、Q-R125-manager-1..2（设置顺序、首页）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Checking the last fix, preparing v0.6.0-rc.2",
-        "zh": "检查最后一处修复，准备 v0.6.0-rc.2"
+        "en": "v0.6.0-rc.2 tagged; waiting for your test",
+        "zh": "已打 v0.6.0-rc.2 标签；等待你的测试"
       },
-      "at": "2026-12-29T18:33:46Z"
+      "at": "2026-12-29T19:42:31Z"
     },
     "backend": {
       "working": false,
@@ -158,28 +148,28 @@ The report site renders the Overview from this block. Every field is optional; w
       "at": "2026-12-29T14:16:59Z"
     },
     "frontend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Esc on Photos must stop a download (R-123)",
-        "zh": "在“照片”中按 Esc 必须停止下载（R-123）"
+        "en": "Done: Esc on Photos stops a download (R-123)",
+        "zh": "已完成：在“照片”中按 Esc 会停止下载（R-123）"
       },
-      "at": "2026-12-29T18:33:46Z"
+      "at": "2026-12-29T19:42:31Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Passed the last changed screens (R-125)",
-        "zh": "最后改动的界面已通过检查（R-125）"
+        "en": "Every screen passed the layout review (R-125)",
+        "zh": "所有界面通过布局检查（R-125）"
       },
-      "at": "2026-12-29T18:33:46Z"
+      "at": "2026-12-29T19:42:31Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Found one fault in the final test; tests again after the fix",
-        "zh": "最后测试中发现一处问题；修复后再次测试"
+        "en": "Final test of rc.2 passed",
+        "zh": "rc.2 最终测试通过"
       },
-      "at": "2026-12-29T18:33:46Z"
+      "at": "2026-12-29T19:42:31Z"
     }
   },
   "checks": [
@@ -188,10 +178,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Release",
         "zh": "发布"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "v0.6.0-rc.1 stays local and is skipped; rc.2 follows; v0.5.0 is the latest release",
-        "zh": "v0.6.0-rc.1 只留在本地并跳过；接下来是 rc.2；最新发布为 v0.5.0"
+        "en": "v0.6.0-rc.2 is tagged locally, not pushed; rc.1 is skipped; v0.5.0 is the latest release",
+        "zh": "v0.6.0-rc.2 已在本地打标签，未推送；rc.1 已跳过；最新发布为 v0.5.0"
       }
     },
     {
@@ -212,8 +202,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "711 passed, 0 failed, 2026-12-30",
-        "zh": "711 项通过，0 失败，2026-12-30"
+        "en": "715 passed, 0 failed, 2026-12-30",
+        "zh": "715 项通过，0 失败，2026-12-30"
       }
     },
     {
@@ -223,8 +213,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "100/100, 460/460 and 126/126 on 2026-12-29; run again before rc.2",
-        "zh": "2026-12-29：100/100、460/460、126/126；rc.2 之前再运行一次"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-30",
+        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-30"
       }
     },
     {
@@ -232,10 +222,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Browser e2e",
         "zh": "浏览器 e2e"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "871 of 872 passed, 2026-12-30; the failure was a mistake in the test, corrected. A separate hand test found the Esc fault",
-        "zh": "872 项中 871 项通过，2026-12-30；失败的一项是测试本身的错误，已改正。另一次手动测试发现了 Esc 问题"
+        "en": "873 passed, 0 failed, also at a plain http address, 2026-12-30",
+        "zh": "873 项通过，0 失败，包括普通 http 地址，2026-12-30"
       }
     },
     {
@@ -245,8 +235,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 2026-12-28 (3e2a7f0); 4 updated pages wait for rc.2",
-        "zh": "2026-12-28 已发布（3e2a7f0）；4 个更新页面等待 rc.2"
+        "en": "Published 2026-12-30 (dd7e793)",
+        "zh": "2026-12-30 已发布（dd7e793）"
       }
     }
   ]

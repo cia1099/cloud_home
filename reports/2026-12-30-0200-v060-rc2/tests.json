@@ -8,14 +8,38 @@
   },
   {
    "name": "ui unit tests",
-   "passed": 711,
+   "passed": 715,
    "failed": 0,
    "skipped": 0
   },
   {
    "name": "browser e2e",
-   "passed": 871,
-   "failed": 1,
+   "passed": 873,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e_update",
+   "passed": 100,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e_install",
+   "passed": 460,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e_drive_setup",
+   "passed": 126,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "relay",
+   "passed": 28,
+   "failed": 0,
    "skipped": 0
   },
   {
