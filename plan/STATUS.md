@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T02:15:00Z (UTC)._
+_Last updated: 2026-12-29T06:43:00Z (UTC)._
 
 ## Overall
+2026-12-29 (session 66): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki waits for rc.2. Recovered and merged: layout round 3 and the R-123/R-124 browser tests (ui 698 pass). Stopped 8 leftover review servers. Running: designer second look, tester, B-017.
 2026-12-29 (session 65): resumed after the usage limit; no open owner issues; release v0.5.0 run fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). B-016 (Trash data loss, also in v0.5.0) fixed and merged, A-031 asks wait or v0.5.1; interim report 2026-12-29-0545. Three frontend engineers on layout round two.
 2026-12-29 (session 64): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has one pending page (API-overview, publish with R-123). R-124 strip and the R-125 menu fix merged; designer rejected five areas (25 blocks, 38 polish); two engineers fix, designer reviews the rest.
 2026-12-28 (session 63): no open owner issues; release v0.5.0 fine; wiki current. Owner tested v0.6.0-rc.1 on a dev build, found bugs: **do not push rc.1**; R-123 reopened, R-124 added, three workers running, A-030 rewritten to wait for rc.2.
@@ -36,15 +37,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Session 65 (2026-12-29) resumed after the usage limit. Recovered: B-016 Trash fix (merged, 583 tests pass, docs taken from the worktree); round-1 layout fixes were already merged; round 2 had not started (empty worktrees), delegated again as three tasks:
-- Round 2 A: MERGED (ui tests and build ok, my own look at the pictures ok); layout second look pending. Known: month switch can move the page 17.5 px (example path wraps); possible: Add Phone Number, invalid number then tap on the country button (tester to check)
-- Tester (R-123, R-124, plain-http journeys, menus) - branch agent/R-123-R-124-tests - own worktree - state: delegated
-- Round 2 B: MERGED in source (NOT yet built in the main checkout: the designer is using the older build); after the first second look: build, then the designer looks at Administration, Update, copy, sign-in. Known: phone, name of a deleted member cut beside Restore
-- Designer second look: 6 areas pass (shared, previews, strip, trash+storage, settings, map); drive, shared-folder, photos need changes: SF-9, PH-18, DR-1, DR-18, DR-19 + polish - frontend-engineer - branch agent/R-125-round3 - state: delegated
-- Designer second look at Administration, Update, copy, sign-in - main checkout, built - state: delegated; do NOT rebuild meanwhile
-- B-017 (P2, same-name uploads at once) - backend-engineer - to delegate when a worker slot is free; wanted in rc.2
-- Round 2 C: MERGED; second look pending (ask the designer: collapsed map sheet bar above the sheet, 79 px grab area)
-- r123.test.ts: 13 old cases fail because Download All now asks for the format; tester to update
+- Designer: second look at Administration, Update, copy, sign-in, and at the round 3 fixes in Drive, Photos, shared folder - main checkout, built at 5a46219 - state: delegated; do NOT rebuild meanwhile
+- Tester: R-123, R-124, R-125 menus, plain-http journeys - own worktree, branch agent/R-123-R-124-tests2 - state: delegated (first half merged)
+- B-017 (P2, same-name uploads at once) - backend-engineer - branch agent/B-017-upload-names - state: delegated; wanted in rc.2
 - Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Leftovers to remove by hand: /private/tmp/ch-r125, design/.scratch/r125 (64 MB, git-ignored)
 - After that: designer looks again, tester (R-123 copy/plain http, R-124, menus), report, v0.6.0-rc.2, A-030
