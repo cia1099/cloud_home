@@ -50,6 +50,7 @@
   .photos .bar .range, .photos .bar .abtn span, .photos .bar .btn .btn-label { display: none; }
   .photos .bar .abtn { padding: 0 10px; }
   .photos .bar .btn.primary:has(.btn-label) { width: 44px; height: 44px; padding: 0; }
+  .photos .bar { min-height: 61px; } /* as high with that button as without: selecting moves no photo */
 }
 .photos .bar .crumb { margin-inline-start: -8px; }
 .hint-bar { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: var(--accent-tint); color: var(--text); font-size: 13.5px; line-height: 1.4; margin: 6px 20px 8px; max-width: 720px; }
