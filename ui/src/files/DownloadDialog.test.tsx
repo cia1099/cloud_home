@@ -17,14 +17,14 @@ afterEach(cleanup)
 function open() {
   const calls: { watch: ArchiveWatch; resolve: () => void; reject: (cause: unknown) => void }[] = []
   const onClose = vi.fn()
-  render(
+  const view = render(
     <I18nProvider>
       <DownloadDialog count={2} onDownload={(_format, watch) => new Promise<void>((resolve, reject) => calls.push({ watch, resolve, reject }))} onClose={onClose} />
     </I18nProvider>,
   )
   const go = screen.getByRole('button', { name: en['download.action'], hidden: true }) as HTMLButtonElement
   fireEvent.click(go)
-  return { calls, onClose, go }
+  return { calls, onClose, go, unmount: view.unmount }
 }
 
 describe('DownloadDialog', () => {
@@ -35,6 +35,27 @@ describe('DownloadDialog', () => {
     act(() => calls[0].watch.onProgress?.(12_300_000))
     expect(screen.getByText('12.3 MB received')).not.toBe(status)
     expect(status.textContent).toBe(en['sf.preparing'])
+    // one visible line: the state is left to the screen reader
+    expect(status.className).toBe('sr-only')
+  })
+
+  it('keeps the format while it works, with the focus on Cancel', () => {
+    const { go } = open()
+    expect(go.closest('form')?.querySelector('fieldset')?.disabled).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: en['files.cancel'], hidden: true }))
+  })
+
+  it('stops the download when it is taken off the page', () => {
+    const { calls, unmount } = open()
+    unmount()
+    expect(calls[0].watch.signal?.aborted).toBe(true)
+  })
+
+  it('leaves a download that was accepted running after it closes', async () => {
+    const { calls, unmount } = open()
+    await act(async () => calls[0].resolve())
+    unmount()
+    expect(calls[0].watch.signal?.aborted).toBe(false)
   })
 
   it.each([
@@ -55,6 +76,7 @@ describe('DownloadDialog', () => {
     await act(async () => calls[0].reject(new ApiError(0, 'DOWNLOAD_INCOMPLETE', '')))
     expect(screen.getByRole('alert', { hidden: true }).textContent).toBe(en['error.DOWNLOAD_INCOMPLETE'])
     expect(go.disabled).toBe(false)
+    expect(document.activeElement).toBe(go)
     fireEvent.click(go)
     expect(screen.queryByRole('alert', { hidden: true })).toBeNull()
     await act(async () => calls[1].resolve())

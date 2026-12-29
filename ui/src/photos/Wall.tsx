@@ -7,6 +7,7 @@ import type { Photo } from '../api/photos'
 import { AddToAlbumDialog } from '../collections/AddToAlbumDialog'
 import { Icon, type IconName } from '../components/Icon'
 import type { Anchor } from '../components/floating'
+import { modalOpen } from '../components/modal'
 import { Menu, type MenuItem } from '../components/Menu'
 import { LoadError, StateView } from '../components/StateView'
 import { DownloadDialog } from '../files/Dialogs'
@@ -201,7 +202,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const handleEscape = useRef<(event: KeyboardEvent) => void>(() => undefined)
   useEffect(() => {
     handleEscape.current = (event) => {
-      if (event.key === 'Escape' && selecting && !openId && keyBelongsToSplit(event.target)) clear()
+      if (event.key === 'Escape' && selecting && !openId && !modalOpen() && keyBelongsToSplit(event.target)) clear()
     }
   })
   useEffect(() => {

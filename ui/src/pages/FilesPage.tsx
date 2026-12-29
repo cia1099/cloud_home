@@ -6,6 +6,7 @@ import { createFolder, renameFile, restoreFromTrash, trashFile, type FileItem } 
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
+import { modalOpen } from '../components/modal'
 import type { Anchor } from '../components/floating'
 import { Menu, type MenuCustom, type MenuItem } from '../components/Menu'
 import { StateView } from '../components/StateView'
@@ -378,7 +379,7 @@ export function FilesPage() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]') !== null
-      if (typing || menu || dialog || previewId || document.querySelector('dialog[open]')) return
+      if (typing || menu || dialog || previewId || modalOpen()) return
       if (event.key === 'Escape' && selection.size > 0) updateSelection(NO_SELECTION)
       else if (event.key.toLowerCase() === 'a' && (event.metaKey || event.ctrlKey) && !event.altKey) {
         event.preventDefault() // otherwise the browser marks the text of the whole window
