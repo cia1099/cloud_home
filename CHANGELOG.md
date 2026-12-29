@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0-rc.2] - 2026-12-29
+
+Second release candidate for 0.6.0; 0.6.0-rc.1 was never published, so its section below belongs to this one too. **Breaking (from rc.1):** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
+
 ### Added
 - `GET /trash` items carry `original_folder`: the name of the folder the item was deleted from, or null for the top level and when that folder no longer exists (R-125).
 - **Web app: the strip of small pictures in every Photos view (R-124).** The full-screen viewer has a row of the view's photos under the open one; click or tap one to go to it.
@@ -989,7 +993,8 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.5.0-rc.1...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.6.0-rc.2...HEAD
+[0.6.0-rc.2]: https://github.com/cia1099/cloud_home/compare/v0.5.0...v0.6.0-rc.2
 [0.5.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.4.0...v0.5.0-rc.1
 [0.4.0]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0
 [0.4.0-rc.4]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...v0.4.0-rc.4
