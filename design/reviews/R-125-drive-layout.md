@@ -1,6 +1,16 @@
 # R-125 layout review: Drive
 
-**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 1 polish).
+**Verdict: pass** (closing look, 2026-12-29 on the build of commit 662f316; 0 blocks, 0 polish).
+
+## Closing look (2026-12-29, commit 662f316)
+
+**Covered:** a folder three levels deep with a long name; search closed, open, with a word, and Esc twice; 700, 750, 799, 800, 1100, 1280, 1680 px, three languages, Chromium and WebKit, 繁體中文 in dark.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom. 390 px: only measured with the search closed; there the search is not a field in the toolbar.
+
+- **DR-22 fixed.** From 700 to 799 px name and glyph are hidden while the search is open; between the back button and the field is plain empty space. At 700 px the name's place is 134-155 px, the field 167-367 (with a word 215-415). After Esc twice the name is back at its old place (134-319). At 800 px the name shows, with an ellipsis (134-255, field from 267). Nothing overlaps or scrolls sideways. (English at 1280 px, field open: the name's box runs 6 px past the breadcrumb, but that is its own 8 px padding; the ellipsis is whole.)
+- **Ruling:** just below 800 px the hidden name leaves about 120 px empty while one searches. Accepted: it looks calm, the back button stays, and one more breakpoint is not worth it.
+
+![](media/R-125/second/drive-search-700-fixed.jpg) 700 px: closed, open, with a word.
 
 ## Last look (2026-12-29, commit 5e2f279)
 
@@ -13,7 +23,7 @@
 | DR-21 | **Fixed.** The first Esc empties the field, the second closes it, and every size returns. |
 
 **Ruling, 700 px with search open: acceptable.** The name has 0 px with the field empty and 25 px ("K...") with a word typed. That lasts only while one searches; the back button stays, and closing the search gives the name its 141 px again. Search needs the room more at that moment.
-- **DR-22** (polish) What is left there is half a folder glyph, cut by the search field, which looks like a mistake. From 700 to 799 px hide it together with the name while the search is open: `.bar:has(.search:focus-within, .search .x) .crumbs .cur { visibility: hidden; }`. Not tried in the app.
+- **DR-22** (polish) What is left there is half a folder glyph, cut by the search field, which looks like a mistake. From 700 to 799 px hide it together with the name while the search is open: `.bar:has(.search:focus-within, .search .x) .crumbs .cur { visibility: hidden; }`. Not tried in the app. (Fixed, see the closing look.)
 
 ## Second look (2026-12-29)
 

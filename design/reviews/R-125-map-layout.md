@@ -1,6 +1,19 @@
 # R-125 layout review: Photos map (R-099, R-105)
 
-**Verdict: pass** (last look, 2026-12-29 on the build of commit 5e2f279; 0 blocks, 1 polish).
+**Verdict: pass** (closing look, 2026-12-29 on the build of commit 662f316; 0 blocks, 1 polish, MP-13).
+
+## Closing look (2026-12-29, commit 662f316)
+
+**Covered:** the phone map on opening, after zooming out and *Show All Photos*, with the sheet at half and collapsed, and with *Select All*; 390 x 844 and 390 x 667 px, then 1280 px; three sets of invented places, two of them spread so far from north to south that they fill the height; Chromium and WebKit, three languages for one set, 繁體中文 in dark. A stand-in for Google's program.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom, real map pictures, the full sheet, 800 and 1680 px (only the phone's padding changed).
+
+- **MP-12 fixed.** With nothing selected, no pin lies under the chip on opening or after *Show All Photos*, in any set, language or engine. Tightest case at 844 px: lowest pin ends at 348, chip 363-407. With 64 px at the bottom that pin would have reached about 372. No pin lies under the map buttons or outside the map.
+
+![](media/R-125/second/map-chip.jpg) Left: opened. Right: MP-13.
+
+### Polish
+
+- **MP-13** Phone, sheet collapsed, photos selected, both engines: the chip moves up above the action bar (520-564) and can cover a pin (535-579), also after *Show All Photos*, because the 112 px do not count the action bar. Rare: it needs a pin low at the start side. **Fix:** in that state give `setBottomChip` 192 px instead of 112 (action bar 64 + gaps 16 more), and fit again only on *Show All Photos*, so that selecting never moves the map. Not tried: this needs a new build. Written into `photos-map-spec.md` 13.7.
 
 ## Last look (2026-12-29, commit 5e2f279)
 
@@ -10,7 +23,7 @@
 - **MP-11 fixed.** Collapsed: no hint, chip at 456-500, action bar at 538-602, nothing overlaps. At half height the hint stands at 596-644, above the action bar at 650.
 
 **Ruling, the chip "n photos have no location" over a pin: not a block.** A control that floats over a movable map may cover a pin after one has moved the map; moving it again frees the pin. But the map should not *open* like that, or after *Show All Photos*:
-- **MP-12** (polish) `controller.ts` fits the pins with 64 px on all four sides. The chip reaches 76 px up from the bottom edge, and a pin is 56 px high, so a pin can land under it. While the chip shows, use 112 px at the bottom (76 + half a pin + 8). Written into `photos-map-spec.md` 13.7. Not tried in the app.
+- **MP-12** (polish) `controller.ts` fits the pins with 64 px on all four sides. The chip reaches 76 px up from the bottom edge, and a pin is 56 px high, so a pin can land under it. While the chip shows, use 112 px at the bottom (76 + half a pin + 8). Written into `photos-map-spec.md` 13.7. Not tried in the app. (Fixed, see the closing look.)
 
 ## Second look (2026-12-29)
 

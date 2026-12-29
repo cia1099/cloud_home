@@ -1,8 +1,39 @@
 # R-125 layout review: Photos, albums, Explore, Library
 
-**Verdict: changes needed** (last look, 2026-12-29 on the build of commit 5e2f279; 1 block, PH-21, a one-line fix; PH-19 and PH-20 are fixed).
+**Verdict: pass** (closing look, 2026-12-29 on the build of commit 662f316; 0 blocks, 1 polish, PH-22).
+
+## Closing look (2026-12-29, commit 662f316)
+
+**Covered:** the selection bar in By Date with a whole day of an earlier year ticked (3 photos, and 120 photos), in By Place with a place ticked, and in an album with a favorite selected; *Select* and *Done* in By Date and the album. 390, 700, 800, 900, 1100, 1180, 1280, 1360, 1680 px (By Place without 900, 1180, 1360), English, 简体中文, 繁體中文, Chromium and WebKit, 繁體中文 in dark.
+**Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom, a very long place name (tested: "La Defense"), counts of four digits, more than six actions.
+
+| Id | Result |
+|---|---|
+| PH-21 | **Fixed.** *Done* ends 20 px before the window edge (phone 16) in all 198 bars measured. Nothing lies outside, nothing overlaps, nothing scrolls sideways. When room is short only the date gets an ellipsis; the number is always whole, also with 120 photos. |
+| PH-19 | **Still right** in the album: the count is whole everywhere (77 px English, 82 简体中文, 115 繁體中文; phone 69, 73, 102). |
+| PH-20 | **Still right.** The first photo stays at the same place before *Select*, while selecting and after *Done*, at all nine widths: By Date 161 px on the phone, 109 from 700, 104 from 1100; album 124, 149, 144 in English and 126, 151, 146 in Chinese. |
+
+| Where the day shortens | Count shown, needed | *Done* |
+|---|---|---|
+| 1100 px, English, 3 and 120 photos | 205 of 236, 205 of 247 | 1029-1080 |
+| 1100 px, 繁體中文, 3 and 120 photos | 217 of 290, 217 of 310 | 1036-1080 (was 1109-1153, outside) |
+| 1100 px, 简体中文, 120 photos | 259 of 277 | 1036-1080 |
+| 700 px, 繁體中文, 3 and 120 photos | 282 of 290, 282 of 310 | 636-680 (was 683) |
+| 1180 px, 繁體中文, 120 photos | 297 of 310 | 1116-1160 |
+
+Chromium's numbers; WebKit differs by at most 6 px in the count and 0.2 px in *Done*, and there 简体中文 with 3 photos at 1100 px also ends in an ellipsis (1 px short). By eye: count, actions and *Done* sit on one line with even gaps, in light and dark.
+
+![](media/R-125/second/photos-selbar-day-fixed.jpg) 1100 px: 120 photos of a day, 繁體中文 in dark, album with a favorite.
+
+### Polish
+
+- **PH-22** Phone, album, a favorite selected, English, both engines: the last letter of *Unfavorite* is cut. The word needs 55.7 px, its box has 53.4 and hides the rest (2.3 px). Not from round five: **the second look called this word whole, which was wrong.**
+  - **Fix:** `photos.css:132`, `.photos .abtn span`: `overflow: visible` instead of `hidden`. Tried in the running app, both engines, 360 and 390 px, three languages: the word is whole and touches no neighbour; the two-line labels stay as they are. Tried with the album's six actions only, not on Favorites or Hidden.
+  - ![](media/R-125/second/fault-photos-unfavorite.jpg) As built, then with the fix (390 px, 3x).
 
 ## Last look (2026-12-29, commit 5e2f279)
+
+Verdict then: changes needed (1 block, PH-21; fixed, see above).
 
 **Covered:** an album with a favorite selected, and By Date with a whole day of an earlier year selected; 390, 700, 800, 1100, 1180, 1280, 1310, 1360, 1680 px, three languages, Chromium and WebKit, 繁體中文 in dark.
 **Not covered:** a real finger, Safari itself (WebKit clicks were sent as events), 200 % text zoom, counts of three digits, very long place names in the count.
@@ -14,7 +45,7 @@
 
 ![](media/R-125/second/photos-selbar-fixed.jpg)
 
-### Block
+### Block then (fixed, see the closing look)
 
 **PH-21 By Date, 1100 px: a long count pushes *Done* out of the window.** Both engines. **This comes from my own advice:** PH-19 asked for `flex: none` on the count, and I had not tried that line with a long count.
 - **Steps:** 1100 px, *Select*, tick a day of an earlier year. The count then also names the day: "3 selected · Sat, Dec 14, 2024".
@@ -41,7 +72,7 @@
 | Id | Result |
 |---|---|
 | PH-18 | **Fixed.** 0 of 174 scroll positions cover a control of the toolbar, at all seven widths and in both engines (was about one in seven). The day header now leaves under it. |
-| *Unfavorite* on the phone | Fixed: one line in 57 px. The word is 3 px wider than its box and shown whole. |
+| *Unfavorite* on the phone | One line in 57 px. (Said here to be shown whole; that was wrong, see PH-22.) |
 | *Clean Up* in Library | Fixed: 28 px above (phone 22), 8 px below. |
 | Phone: photos move on *Select* | Fixed: 161 px before and after. |
 
