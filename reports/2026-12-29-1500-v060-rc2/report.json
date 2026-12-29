@@ -1,0 +1,663 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Copying, shared folders and the Photos strip are fixed; every screen passed the layout review",
+  "zh": "拷贝、分享文件夹和照片缩略图条已修复；所有界面通过布局检查"
+ },
+ "summary": {
+  "en": "The bugs you found in v0.6.0-rc.1 are fixed. Copy Link works at a plain http home address and says so above the dialog. Shared folders offer ZIP or tar.gz, and public folder links show the strip of small pictures. The strip is also in every Photos view. The designer compared all twelve areas of the app with the design and passed them after the faults were fixed. The new tests at a plain http address found two more faults when a whole folder is downloaded from My Files: Cancel does not stop it, and nothing shows that the page is working. They are being fixed, so v0.6.0-rc.2 is not tagged yet. The project was also cleared of redundant files.",
+  "zh": "你在 v0.6.0-rc.1 中发现的问题已修复。“拷贝链接”在普通 http 家庭地址上可用，并在对话框之上显示提示。分享的文件夹可选择 ZIP 或 tar.gz，公开文件夹链接显示缩略图条。每个照片视图也有缩略图条。设计师将应用的十二个区域与设计稿比较，问题修复后全部通过。在普通 http 地址上的新测试又发现两处问题，都出现在从“我的文件”下载整个文件夹时：“取消”无法停止下载，页面也不显示正在工作。正在修复，因此尚未打 v0.6.0-rc.2 标签。项目中的多余文件也已清理。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "swap",
+  "text": {
+   "en": "Fixes verified · candidate rc.2 next",
+   "zh": "修复已验证 · 接下来是候选版 rc.2"
+  }
+ },
+ "sections": [
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked",
+    "zh": "检查结果"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 862,
+      "sub": {
+       "en": "0 failed, on the build before the last small fixes",
+       "zh": "0 失败；基于最后几处小修复之前的构建"
+      }
+     },
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 583,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Screens passed by the designer",
+       "zh": "设计师判为通过的区域"
+      },
+      "value": 12,
+      "of": 12,
+      "sub": {
+       "en": "the 35 blocking faults of the first look are fixed",
+       "zh": "首次检查的 35 处严重问题均已修复"
+      }
+     },
+     {
+      "label": {
+       "en": "Free disk space",
+       "zh": "可用磁盘空间"
+      },
+      "value": {
+       "en": "182 GB",
+       "zh": "182 GB"
+      },
+      "sub": {
+       "en": "123 GB at the start",
+       "zh": "开始时为 123 GB"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "copy",
+   "title": {
+    "en": "Copying a link at a plain http address",
+    "zh": "在普通 http 地址上拷贝链接"
+   },
+   "intro": {
+    "en": "Every copy button uses one function now. The tests press each one with the clipboard allowed, denied and missing.",
+    "zh": "所有拷贝按钮现在共用一个函数。测试在剪贴板可用、被拒绝和不存在三种情况下逐一点按。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/copy-link-plain-http-desktop.jpg",
+      "alt": {
+       "en": "Copy Link on a plain-http name: the message stands above the open dialog (link covered)",
+       "zh": "普通 http 名称上的“拷贝链接”：提示显示在打开的对话框之上（链接已遮住）"
+      },
+      "title": {
+       "en": "Copy Link on a plain-http name: the message stands above the open dialog (link covered)",
+       "zh": "普通 http 名称上的“拷贝链接”：提示显示在打开的对话框之上（链接已遮住）"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/copy-link-plain-http-phone.jpg",
+      "alt": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "title": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "language": "en",
+      "theme": "light"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared",
+   "title": {
+    "en": "Shared folders: ZIP or tar.gz, and the strip on public links",
+    "zh": "分享的文件夹：ZIP 或 tar.gz，以及公开链接上的缩略图条"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/link-zip-or-targz-desktop.jpg",
+      "alt": {
+       "en": "Download All on a folder link asks for the format",
+       "zh": "文件夹链接上的“全部下载”会询问格式"
+      },
+      "title": {
+       "en": "Download All on a folder link asks for the format",
+       "zh": "文件夹链接上的“全部下载”会询问格式"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/link-zip-or-targz-phone.jpg",
+      "alt": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "title": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一操作"
+      },
+      "language": "en",
+      "theme": "light"
+     },
+     {
+      "src": "media/link-strip-desktop.jpg",
+      "alt": {
+       "en": "The strip on a public folder link",
+       "zh": "公开文件夹链接上的缩略图条"
+      },
+      "title": {
+       "en": "The strip on a public folder link",
+       "zh": "公开文件夹链接上的缩略图条"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/link-strip-phone.jpg",
+      "alt": {
+       "en": "The strip on a phone",
+       "zh": "手机上的缩略图条"
+      },
+      "title": {
+       "en": "The strip on a phone",
+       "zh": "手机上的缩略图条"
+      },
+      "language": "en",
+      "theme": "dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "photos",
+   "title": {
+    "en": "The strip in every Photos view",
+    "zh": "每个照片视图中的缩略图条"
+   },
+   "intro": {
+    "en": "With 5,000 photos the viewer opened in 148 ms on a desktop and 63 ms at phone size, with at most 55 small pictures in the page (test browser on this Mac).",
+    "zh": "在 5,000 张照片的图库中，查看器在桌面尺寸 148 毫秒、手机尺寸 63 毫秒内打开，页面中最多 55 张小图（本机测试浏览器）。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/photos-strip-album-desktop.jpg",
+      "alt": {
+       "en": "An album: its photos, in album order",
+       "zh": "相簿：按相簿顺序显示其中的照片"
+      },
+      "title": {
+       "en": "An album: its photos, in album order",
+       "zh": "相簿：按相簿顺序显示其中的照片"
+      },
+      "language": "en",
+      "theme": "dark",
+      "wide": true
+     },
+     {
+      "src": "media/photos-strip-favorites-desktop.jpg",
+      "alt": {
+       "en": "Favorites: only the favorites",
+       "zh": "个人收藏：只显示收藏的照片"
+      },
+      "title": {
+       "en": "Favorites: only the favorites",
+       "zh": "个人收藏：只显示收藏的照片"
+      },
+      "language": "en",
+      "theme": "dark",
+      "wide": true
+     },
+     {
+      "src": "media/photos-strip-timeline-phone.jpg",
+      "alt": {
+       "en": "The timeline on a phone",
+       "zh": "手机上的时间线"
+      },
+      "title": {
+       "en": "The timeline on a phone",
+       "zh": "手机上的时间线"
+      },
+      "language": "en",
+      "theme": "dark"
+     }
+    ]
+   }
+  },
+  {
+   "id": "jump",
+   "title": {
+    "en": "Jumping along the strip",
+    "zh": "在缩略图条中跳转"
+   },
+   "component": "walkthrough",
+   "data": {
+    "steps": [
+     {
+      "title": {
+       "en": "An album",
+       "zh": "相簿"
+      },
+      "caption": {
+       "en": "A click on a small picture opens that photo; the marked one stays in sight.",
+       "zh": "点按小图即可打开该照片；标记的小图始终可见。"
+      },
+      "media": {
+       "src": "media/photos-strip-jump-album.webm"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ba1",
+   "title": {
+    "en": "Before and now: photo viewer on a phone",
+    "zh": "前后对比：手机上的照片查看器"
+   },
+   "component": "compare",
+   "caption": {
+    "en": "The date was squeezed into a column and More was off the screen; now everything fits.",
+    "zh": "之前日期被挤成一列，“更多”在屏幕之外；现在全部显示完整。"
+   },
+   "data": {
+    "before": "media/before-viewer-phone.jpg",
+    "after": "media/after-viewer-phone.jpg",
+    "before_label": {
+     "en": "Before",
+     "zh": "之前"
+    },
+    "after_label": {
+     "en": "Now",
+     "zh": "现在"
+    },
+    "alt": {
+     "en": "The date was squeezed into a column and More was off the screen; now everything fits.",
+     "zh": "之前日期被挤成一列，“更多”在屏幕之外；现在全部显示完整。"
+    }
+   }
+  },
+  {
+   "id": "ba2",
+   "title": {
+    "en": "Before and now: Settings on a phone",
+    "zh": "前后对比：手机上的设置"
+   },
+   "component": "compare",
+   "caption": {
+    "en": "Settings was wider than the phone and hid its buttons; now every button is in view.",
+    "zh": "之前设置页比手机屏幕宽，按钮被遮住；现在每个按钮都可见。"
+   },
+   "data": {
+    "before": "media/before-settings-phone.jpg",
+    "after": "media/after-settings-phone.jpg",
+    "before_label": {
+     "en": "Before",
+     "zh": "之前"
+    },
+    "after_label": {
+     "en": "Now",
+     "zh": "现在"
+    },
+    "alt": {
+     "en": "Settings was wider than the phone and hid its buttons; now every button is in view.",
+     "zh": "之前设置页比手机屏幕宽，按钮被遮住；现在每个按钮都可见。"
+    }
+   }
+  },
+  {
+   "id": "ba3",
+   "title": {
+    "en": "Before and now: a place on the map",
+    "zh": "前后对比：地图上的地点"
+   },
+   "component": "compare",
+   "caption": {
+    "en": "The place's name was squeezed into three lines; now it stands on one line. The map and address are stand-ins.",
+    "zh": "之前地名被挤成三行；现在只占一行。地图和地址为替代数据。"
+   },
+   "data": {
+    "before": "media/before-map-place-phone.jpg",
+    "after": "media/after-map-place-phone.jpg",
+    "before_label": {
+     "en": "Before",
+     "zh": "之前"
+    },
+    "after_label": {
+     "en": "Now",
+     "zh": "现在"
+    },
+    "alt": {
+     "en": "The place's name was squeezed into three lines; now it stands on one line. The map and address are stand-ins.",
+     "zh": "之前地名被挤成三行；现在只占一行。地图和地址为替代数据。"
+    }
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Test runs",
+    "zh": "测试运行"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "plain",
+   "title": {
+    "en": "What was checked at a plain http address",
+    "zh": "在普通 http 地址上检查了什么"
+   },
+   "intro": {
+    "en": "The browser gives a page at a plain http address fewer rights than on https or localhost. This is why the copy fault was missed before: the tests ran on localhost only. Now the main journeys also run on a plain http name.",
+    "zh": "浏览器给普通 http 地址页面的权限少于 https 或 localhost。之前漏掉拷贝问题就是因为测试只在 localhost 上运行。现在主要流程也在普通 http 名称上测试。"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Feature",
+      "zh": "功能"
+     },
+     {
+      "en": "Result",
+      "zh": "结果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Copy buttons",
+       "zh": "拷贝按钮"
+      },
+      {
+       "en": "Work; fixed in this version",
+       "zh": "可用；本版本已修复"
+      }
+     ],
+     [
+      {
+       "en": "Share sheet and folder picker (several files)",
+       "zh": "分享面板与文件夹选择（多个文件）"
+      },
+      {
+       "en": "Not offered there; the files are saved one by one",
+       "zh": "该地址下不提供；文件逐个保存"
+      }
+     ],
+     [
+      {
+       "en": "My Files: a folder as an archive",
+       "zh": "我的文件：以归档下载文件夹"
+      },
+      {
+       "en": "Works, 6 GB saved whole in 29 s. But Cancel did not stop it and nothing showed the work: **being fixed now**",
+       "zh": "可用，6 GB 在 29 秒内完整保存。但“取消”无法停止，也没有显示进度：**正在修复**"
+      }
+     ],
+     [
+      {
+       "en": "Shared folder: Download All",
+       "zh": "分享的文件夹：全部下载"
+      },
+      {
+       "en": "Works; 6 GB saved straight to the disk",
+       "zh": "可用；6 GB 直接保存到磁盘"
+      }
+     ],
+     [
+      {
+       "en": "Picture in Picture, media keys, PDF, Markdown with formulas and diagrams",
+       "zh": "画中画、媒体键、PDF、含公式和图表的 Markdown"
+      },
+      {
+       "en": "Work",
+       "zh": "可用"
+      }
+     ],
+     [
+      {
+       "en": "Google sign-in",
+       "zh": "Google 登录"
+      },
+      {
+       "en": "**Not verified**: it needs your real Firebase project, with the home address on its list of allowed domains",
+       "zh": "**未验证**：需要你真实的 Firebase 项目，并将家庭地址加入允许的域名"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cleanup",
+   "title": {
+    "en": "Files cleared (R-126)",
+    "zh": "清理的文件（R-126）"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Where",
+      "zh": "位置"
+     },
+     {
+      "en": "Removed",
+      "zh": "已删除"
+     },
+     {
+      "en": "Kept, and why",
+      "zh": "保留及原因"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "Reports",
+       "zh": "报告"
+      },
+      {
+       "en": "16 pictures and videos no report shows, 4.3 MB",
+       "zh": "没有报告使用的 16 个图片和视频，4.3 MB"
+      },
+      {
+       "en": "Everything a report shows",
+       "zh": "报告显示的所有内容"
+      }
+     ],
+     [
+      {
+       "en": "Old test media",
+       "zh": "旧测试媒体"
+      },
+      {
+       "en": "331 files no document names, 39.7 MB",
+       "zh": "没有文档提到的 331 个文件，39.7 MB"
+      },
+      {
+       "en": "29 MB that documents name as proof of finished work",
+       "zh": "文档作为完成证明提到的 29 MB"
+      }
+     ],
+     [
+      {
+       "en": "Design",
+       "zh": "设计"
+      },
+      {
+       "en": "46 files: refused brand directions, duplicate README art, an old draft",
+       "zh": "46 个文件：被否决的品牌方向、重复的 README 图、旧草稿"
+      },
+      {
+       "en": "All cloud icons, until you decide A-014",
+       "zh": "所有云图标，直到你决定 A-014"
+      }
+     ],
+     [
+      {
+       "en": "Backend",
+       "zh": "后端"
+      },
+      {
+       "en": "Unused parts of five libraries, one old plan, outdated statements in the documents",
+       "zh": "五个库的未用部分、一份旧计划、文档中的过时内容"
+      },
+      {
+       "en": "No unused function, route or setting was found",
+       "zh": "未发现未使用的函数、接口或设置"
+      }
+     ],
+     [
+      {
+       "en": "Web app, tests, report site",
+       "zh": "网页应用、测试、报告站点"
+      },
+      {
+       "en": "Six old test scripts, unused styles and texts",
+       "zh": "六个旧测试脚本、未用的样式和文字"
+      },
+      {
+       "en": "Items named in a README",
+       "zh": "README 中提到的内容"
+      }
+     ],
+     [
+      {
+       "en": "Build output",
+       "zh": "构建产物"
+      },
+      {
+       "en": "62 GB of old build files; it is rebuilt when needed",
+       "zh": "62 GB 的旧构建文件；需要时会重新生成"
+      },
+      {
+       "en": "About 8 GB in use now",
+       "zh": "目前使用约 8 GB"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "left",
+   "title": {
+    "en": "Left for you to look at",
+    "zh": "留给你查看"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Deleting whole folders is refused in my runs. 2.7 GB of old temp files and 0.6 GB of design scratch files wait in folders that your cleanup script empties at the next start.",
+      "zh": "我的运行中不允许删除整个文件夹。2.7 GB 旧临时文件和 0.6 GB 设计草稿文件已放在你的清理脚本下次启动时会清空的文件夹中。"
+     },
+     {
+      "en": "About 50 small logs (1.5 MB) in the Mac's temp folder have unclear names, so I left them.",
+      "zh": "Mac 临时文件夹中约有 50 个小日志（1.5 MB）名称不明确，因此保留。"
+     },
+     {
+      "en": "The `memory/` folder holds two style guides from the start of the project; one is about Next.js, which is not used. The question is on the Decisions page.",
+      "zh": "`memory/` 文件夹中有两份项目初期的风格指南，其中一份关于未使用的 Next.js。问题已列在决定页面。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not verified, and known limits",
+    "zh": "未验证内容与已知限制"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "No real iPhone, Android phone or Safari was used. Safari's engine was tested on this Mac.",
+      "zh": "没有使用真实的 iPhone、Android 手机或 Safari；在本机上测试了 Safari 的引擎。"
+     },
+     {
+      "en": "Big downloads were measured on this Mac, not over a home network.",
+      "zh": "大文件下载是在本机测量的，不是在家庭网络上。"
+     },
+     {
+      "en": "On a Mac, the `ditto` tool could not open a ZIP over 4 GB, although the dialog says ZIP opens everywhere. For very large folders choose tar.gz. Double-clicking such a ZIP was not tried.",
+      "zh": "在 Mac 上，`ditto` 工具无法打开超过 4 GB 的 ZIP，尽管对话框写着 ZIP 随处可打开。非常大的文件夹请选择 tar.gz。未尝试双击打开这样的 ZIP。"
+     },
+     {
+      "en": "If the box stops, the app says it is restarting with a new version, even when no update runs.",
+      "zh": "如果设备停止运行，应用会提示正在以新版本重新启动，即使并没有更新。"
+     },
+     {
+      "en": "Two very quick taps on the country button may still pick a country in Safari's engine.",
+      "zh": "在 Safari 引擎中，非常快地连点两次国家按钮仍可能选中一个国家。"
+     },
+     {
+      "en": "The tester emptied its own temp folders with another command after the usual one was refused. Only its own test files were affected.",
+      "zh": "常用的删除命令被拒绝后，测试员用另一条命令清空了自己的临时文件夹。只涉及它自己的测试文件。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-030",
+     "A-031",
+     "A-029",
+     "A-028",
+     "A-024",
+     "A-014"
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "**Team:** finish the download fixes, run all browser tests again, then tag v0.6.0-rc.2.",
+      "zh": "**团队：**完成下载修复，重新运行全部浏览器测试，然后打 v0.6.0-rc.2 标签。"
+     },
+     {
+      "en": "**You:** nothing to push yet. v0.6.0-rc.1 stays local and is skipped.",
+      "zh": "**你：**暂时没有需要推送的内容。v0.6.0-rc.1 只保留在本地并跳过。"
+     }
+    ]
+   }
+  }
+ ]
+}

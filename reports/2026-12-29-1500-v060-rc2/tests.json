@@ -1,0 +1,52 @@
+{
+ "suites": [
+  {
+   "name": "cargo test",
+   "passed": 583,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "ui unit tests",
+   "passed": 700,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "browser e2e",
+   "passed": 862,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e_update",
+   "passed": 100,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e_install",
+   "passed": 460,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e_drive_setup",
+   "passed": 126,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "relay",
+   "passed": 28,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "manager-site",
+   "passed": 36,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}

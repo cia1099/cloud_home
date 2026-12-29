@@ -1,6 +1,6 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T12:12:43Z (UTC)._
+_Last updated: 2026-12-29T14:16:59Z (UTC)._
 
 ## Overall
 2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
@@ -116,21 +116,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-29T02:15:00Z",
+  "updated": "2026-12-29T14:16:59Z",
   "chip": {
     "tone": "accent",
     "text": {
-      "en": "Fixing layout faults · nothing to push",
-      "zh": "正在修复布局问题 · 无需推送"
+      "en": "Fixes verified · nothing to push yet",
+      "zh": "修复已验证 · 暂无需推送"
     }
   },
   "headline": {
-    "en": "A Trash bug that could erase a restored file is fixed for the next version; the published v0.5.0 is affected (see A-031). The first half of the layout faults is fixed; three engineers are working on the rest. The next candidate, rc.2, follows once everything is checked. Please do not push v0.6.0-rc.1.",
-    "zh": "可能抹掉已还原文件的回收站问题已在下一版本中修复；已发布的 v0.5.0 受影响（见 A-031）。布局问题的前一半已修复；三位工程师正在处理其余部分。全部检查后会出下一个候选版 rc.2。请不要推送 v0.6.0-rc.1。"
+    "en": "The bugs you found in v0.6.0-rc.1 are fixed and every screen passed the layout review. Two faults with whole-folder downloads at a plain http address are being fixed now; then the next candidate, rc.2, is tagged. The published v0.5.0 still has the Trash bug (see A-031). Please do not push v0.6.0-rc.1.",
+    "zh": "你在 v0.6.0-rc.1 中发现的问题已修复，所有界面通过布局检查。普通 http 地址上下载整个文件夹的两处问题正在修复；之后打下一个候选版 rc.2 标签。已发布的 v0.5.0 仍有回收站问题（见 A-031）。请不要推送 v0.6.0-rc.1。"
   },
   "lede": {
-    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 88 requirements, 76 done, 1 in review (R-119), 6 doing (R-123, R-124, R-125, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-031 (Trash fix for v0.5.0), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
-    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，不会推送）。最新发布：v0.5.0。按 SPEC.md 统计：88 项需求，76 项完成，1 项待验收（R-119），6 项进行中（R-123、R-124、R-125、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-031（v0.5.0 的回收站修复）、Q-R125-manager-1..2（设置顺序、首页）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。A-030 等待 rc.2。"
+    "en": "Last tag: v0.6.0-rc.1 (2026-12-28, local only, will not be pushed). Last release: v0.5.0. Counted from SPEC.md: 89 requirements, 76 done, 1 in review (R-119), 7 doing (R-123, R-124, R-125, R-126, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-031 (Trash fix for v0.5.0), Q-R126-manager-1 (old guides), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014. A-030 waits for rc.2.",
+    "zh": "最新标签：v0.6.0-rc.1（2026-12-28，仅本地，不会推送）。最新发布：v0.5.0。按 SPEC.md 统计：89 项需求，76 项完成，1 项待验收（R-119），7 项进行中（R-123、R-124、R-125、R-126、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-031（v0.5.0 的回收站修复）、Q-R126-manager-1（旧指南）、Q-R125-manager-1..2（设置顺序、首页）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。A-030 等待 rc.2。"
   },
   "built_before_plan": {
     "backend": 10
@@ -139,42 +139,42 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "Checking and merging the layout fixes",
-        "zh": "检查并合并布局修复"
+        "en": "Checking the fixes, preparing v0.6.0-rc.2",
+        "zh": "检查修复，准备 v0.6.0-rc.2"
       },
-      "at": "2026-12-29T02:15:00Z"
+      "at": "2026-12-29T14:16:59Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Done: Trash data-loss fix (B-016)",
-        "zh": "已完成：回收站数据丢失修复（B-016）"
+        "en": "Done: unused parts cleared (R-126)",
+        "zh": "已完成：清理未用部分（R-126）"
       },
-      "at": "2026-12-29T02:15:00Z"
+      "at": "2026-12-29T14:16:59Z"
     },
     "frontend": {
       "working": true,
       "task": {
-        "en": "R-125: three engineers fix the remaining layout faults",
-        "zh": "R-125：三位工程师修复其余布局问题"
+        "en": "Cancel and progress for whole-folder downloads",
+        "zh": "整个文件夹下载的取消与进度"
       },
-      "at": "2026-12-29T02:15:00Z"
+      "at": "2026-12-29T14:16:59Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Review of every screen done; second look after the fixes",
-        "zh": "所有界面已检查；修复后复查"
+        "en": "Every screen passed the layout review (R-125)",
+        "zh": "所有界面通过布局检查（R-125）"
       },
-      "at": "2026-12-29T02:15:00Z"
+      "at": "2026-12-29T14:16:59Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Waiting for the fixes, then tests on a plain-http address",
-        "zh": "等待修复，然后在普通 http 地址上测试"
+        "en": "Full test run passed; one more run before rc.2",
+        "zh": "完整测试已通过；rc.2 之前再运行一次"
       },
-      "at": "2026-12-29T02:15:00Z"
+      "at": "2026-12-29T14:16:59Z"
     }
   },
   "checks": [
@@ -185,8 +185,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "warn",
       "detail": {
-        "en": "v0.6.0-rc.1 stays local and is skipped (bugs found); rc.2 follows; v0.5.0 is the latest release",
-        "zh": "v0.6.0-rc.1 只留在本地并跳过（发现问题）；接下来是 rc.2；最新发布为 v0.5.0"
+        "en": "v0.6.0-rc.1 stays local and is skipped; rc.2 follows; v0.5.0 is the latest release",
+        "zh": "v0.6.0-rc.1 只留在本地并跳过；接下来是 rc.2；最新发布为 v0.5.0"
       }
     },
     {
@@ -207,8 +207,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "691 passed after the first round of layout fixes, 2026-12-29",
-        "zh": "第一轮布局修复后 691 项通过，2026-12-29"
+        "en": "700 passed, 0 failed, 2026-12-29",
+        "zh": "700 项通过，0 失败，2026-12-29"
       }
     },
     {
@@ -218,8 +218,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126 on the rc, 2026-12-28",
-        "zh": "候选版上 e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-28"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-29",
+        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-29"
       }
     },
     {
@@ -227,10 +227,10 @@ The report site renders the Overview from this block. Every field is optional; w
         "en": "Browser e2e",
         "zh": "浏览器 e2e"
       },
-      "state": "warn",
+      "state": "ok",
       "detail": {
-        "en": "431 of 431 on rc.1; the new menu test still has open cases and is being finished, 2026-12-29",
-        "zh": "rc.1 上 431/431；新的菜单测试仍有未通过项，正在完善，2026-12-29"
+        "en": "862 passed, 0 failed, now also at a plain http address, 2026-12-29",
+        "zh": "862 项通过，0 失败，现在也在普通 http 地址上运行，2026-12-29"
       }
     },
     {
@@ -240,8 +240,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 2026-12-28 (3e2a7f0)",
-        "zh": "2026-12-28 已发布（3e2a7f0）"
+        "en": "Published 2026-12-28 (3e2a7f0); 4 updated pages wait for rc.2",
+        "zh": "2026-12-28 已发布（3e2a7f0）；4 个更新页面等待 rc.2"
       }
     }
   ]
