@@ -50,16 +50,17 @@ export function metersPerPixel(lat: number, zoom: number): number {
   return (2 * Math.PI * EARTH_RADIUS_M * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** zoom)
 }
 
-/** The view that shows all `points` inside `padding` px at the highest whole zoom (at most `maxZoom`); a single place gets `maxZoom`. */
-export function fitView(points: readonly LatLng[], size: Size, padding: number, maxZoom: number): MapView {
+/** The view that shows all `points` inside `padding` px (`bottom` px at the bottom edge) at the highest whole zoom (at most `maxZoom`); a single place gets `maxZoom`. */
+export function fitView(points: readonly LatLng[], size: Size, padding: number, maxZoom: number, bottom = padding): MapView {
   if (points.length === 0) return { lat: 20, lng: 0, zoom: MIN_ZOOM }
   const world = points.map((p) => toWorld(p, 0))
   const [minX, maxX] = [Math.min(...world.map((p) => p.x)), Math.max(...world.map((p) => p.x))]
   const [minY, maxY] = [Math.min(...world.map((p) => p.y)), Math.max(...world.map((p) => p.y))]
-  const room = { w: Math.max(1, size.w - 2 * padding), h: Math.max(1, size.h - 2 * padding) }
+  const room = { w: Math.max(1, size.w - 2 * padding), h: Math.max(1, size.h - padding - bottom) }
   const fit = Math.min(room.w / Math.max(maxX - minX, 1e-9), room.h / Math.max(maxY - minY, 1e-9))
   const zoom = Math.max(MIN_ZOOM, Math.min(maxZoom, Math.floor(Math.log2(fit))))
-  return { ...fromWorld((minX + maxX) / 2, (minY + maxY) / 2, 0), zoom }
+  // The camera sits below the middle of the points by half of the extra bottom room, so they show that much higher.
+  return { ...fromWorld((minX + maxX) / 2, (minY + maxY) / 2 + (bottom - padding) / 2 / 2 ** zoom, 0), zoom }
 }
 
 const EARTH_RADIUS_M = 6_371_000

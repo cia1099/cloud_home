@@ -427,6 +427,10 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
   /* the open field leaves less room than the name's 140 px: it ends with an ellipsis, inside the breadcrumb */
   .bar:has(.search:focus-within, .search .x) .crumbs .cur { min-width: 0; }
 }
+/* below 800 px the open field leaves the name only a sliver of its folder glyph: hide both while searching */
+@media (min-width: 700px) and (max-width: 799px) {
+  .bar:has(.search:focus-within, .search .x) .crumbs .cur { visibility: hidden; }
+}
 /* a narrow tablet: New Folder is its icon too */
 @media (min-width: 700px) and (max-width: 899px) {
   .btn-new-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

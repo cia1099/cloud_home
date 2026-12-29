@@ -54,6 +54,8 @@ beforeAll(async () => {
   expect((await post(`/photos/albums/${wideAlbum}/items`, { file_ids: [wide] })).ok).toBe(true)
   const audio = await upload(server.url, alice, 'song.mp3', readFileSync(tone), 'audio/mpeg')
   rmSync(scratch, { recursive: true, force: true })
+  // A day of an earlier year, at the end of the timeline: its day header carries the year.
+  for (let i = 0; i < 3; i++) await upload(server.url, alice, `old-${i}.jpg`, withExifDate(bases[i], `2024:12:14 1${i}:00:00`), 'image/jpeg')
   const share = async (id: string) => ((await (await post('/shares', { file_id: id, type: 'public' })).json()) as { data: { token: string } }).data.token
   shareToken = await share(video)
   song = { id: audio, token: await share(audio) }
@@ -67,8 +69,8 @@ afterAll(async () => {
   server?.stop()
 })
 
-async function open(engine: Engine, width: number, path: string): Promise<Page> {
-  const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width, height: 800 } })
+async function open(engine: Engine, width: number, path: string, locale = 'en-US'): Promise<Page> {
+  const ctx = await browsers.get(engine)!.newContext({ locale, viewport: { width, height: 800 } })
   ctx.setDefaultTimeout(10_000)
   opened.push(ctx)
   expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
@@ -159,6 +161,26 @@ describe.each(ENGINES)('%s', (engine) => {
       expect({ width, cut: count.needed - count.shown, readable: count.shown > 60 }).toEqual({ width, cut: 0, readable: true })
       expect({ width, out: insideWidth(await boxes(page.locator('.photos .selbar button, .photos .selbar .count')), width) }).toEqual({ width, out: [] })
       await shot(page, `selbar-${width}-${engine}`, SUB)
+    }
+  })
+
+  // The count then names the day too, the longest it gets.
+  test('PH-21: with a day of an earlier year ticked, Done stays inside the window', async () => {
+    for (const [browserLocale, locale] of [['en-US', 'en'], ['zh-TW', 'zh-Hant']] as const) {
+      const page = await open(engine, 1100, '/photos', browserLocale)
+      await page.locator('.ph img.in').first().waitFor()
+      await press(engine, button(page, translate(locale, 'photos.select')))
+      await page.locator('.pscroll').evaluate((e) => (e.scrollTop = e.scrollHeight))
+      await press(engine, page.locator('.phdrs [role=checkbox][aria-label*="2024"]'))
+      await page.locator('.photos .selbar .count', { hasText: '2024' }).waitFor()
+      for (const width of [1100, 700]) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.waitForTimeout(300)
+        const [done] = await boxes(page.locator('.photos .selbar').getByRole('button', { name: translate(locale, 'photos.done'), exact: true }))
+        const count = (await boxes(page.locator('.photos .selbar .count')))[0].w
+        expect({ locale, width, past: Math.max(0, Math.round(done.x + done.w - width)), readable: count > 60 }).toEqual({ locale, width, past: 0, readable: true })
+        await shot(page, `selbar-day-${locale}-${width}-${engine}`, SUB)
+      }
     }
   })
 

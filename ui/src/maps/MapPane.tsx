@@ -102,6 +102,7 @@ export function MapPane({ ref, provider, points, focusId, noLocation, phone, mar
   }, [provider, cell, focusId])
 
   useEffect(() => controller?.setPoints(points), [controller, points])
+  useEffect(() => controller?.setBottomChip(phone && noLocation > 0), [controller, phone, noLocation])
   useEffect(() => controller?.setLook({ theme: resolved, lang: locale }), [controller, resolved, locale])
 
   const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscribe, () => controller?.getSnapshot() ?? EMPTY)

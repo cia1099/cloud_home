@@ -1,0 +1,99 @@
+// R-125(c) MP-12 (design/reviews/R-125-map-layout.md): on a phone the chip about photos without a location covers no pin
+// when the map opens and after Show All Photos. The map provider is a tiny fake SDK; the pins are the app's own.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { Browser, Locator, Page } from 'playwright-core'
+import { translate } from '../../ui/src/i18n/locale'
+import type { MessageKey } from '../../ui/src/i18n/messages/en'
+import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
+import { shot } from './media'
+import { api, baseJpegs, register, upload, withExifDate, withExifGps, type Account } from './photos_data'
+
+const t = (key: MessageKey) => translate('en', key)
+
+const FAKE_SDK = `(() => {
+  class Map {
+    constructor(el, o) { this.c = o.center; this.z = o.zoom; this.l = {}; el.style.background = '#cde' }
+    getCenter() { return { lat: () => this.c.lat, lng: () => this.c.lng } }
+    getZoom() { return this.z }
+    moveCamera(c) { this.c = c.center; this.z = c.zoom; setTimeout(() => this.l.idle && this.l.idle(), 0) }
+    addListener(e, f) { this.l[e] = f }
+  }
+  class Geocoder { async geocode() { return { results: [] } } }
+  window.google = { maps: { importLibrary: async (name) => (name === 'geocoding' ? { Geocoder } : { Map }) } }
+  window[new URL(document.currentScript.src).searchParams.get('callback')]()
+})()`
+
+// Two places, the southern one at the start side, so far apart from north to south that fitting them fills the height.
+const NORTH = { lat: 48.9, lng: 2.6 }
+const SOUTH = { lat: 48.77, lng: 2.33 }
+
+let server: Server
+let alice: Account
+const browsers = new Map<Engine, Browser>()
+
+beforeAll(async () => {
+  server = await startServer({ MAPS_GOOGLE_API_KEY: 'FAKE_BROWSER_KEY' })
+  for (const engine of ENGINES) browsers.set(engine, await launch(engine))
+  const bases = await baseJpegs(browsers.get('chromium')!)
+  alice = await register(server.url, 'alice', USER_PASSWORD)
+  await upload(server.url, alice, 'north.jpg', withExifGps(bases[0], '2024:05:01 10:00:00', NORTH.lat, NORTH.lng), 'image/jpeg')
+  await upload(server.url, alice, 'south.jpg', withExifGps(bases[1], '2024:05:02 10:00:00', SOUTH.lat, SOUTH.lng), 'image/jpeg')
+  await upload(server.url, alice, 'nowhere.jpg', withExifDate(bases[2], '2024:05:03 10:00:00'), 'image/jpeg')
+  // GPS is read in the background after the upload.
+  for (let tries = 0; ; tries++) {
+    const r = await api(server.url, '/photos/map', { token: alice.token })
+    if (((await r.json()) as { data: { points: unknown[] } }).data.points.length === 2) break
+    if (tries > 100) throw new Error('GPS not read')
+    await Bun.sleep(100)
+  }
+}, 120_000)
+
+afterAll(async () => {
+  for (const browser of browsers.values()) await browser.close()
+  server?.stop()
+})
+
+/** WebKit on a locked screen delivers the mouse to the wrong place, so there the event is dispatched. */
+const press = (engine: Engine, target: Locator) => (engine === 'webkit' ? target.dispatchEvent('click') : target.click())
+
+/** The pins the chip lies over, once both pins are drawn. */
+async function covered(page: Page): Promise<string[]> {
+  await page.locator('.mp-pins .mp-pin').nth(1).waitFor()
+  await page.locator('.mp-chip.noloc').waitFor()
+  await page.waitForTimeout(800)
+  return page.locator('.mp-wrap').evaluate((map) => {
+    const chip = map.querySelector('.mp-chip.noloc')!.getBoundingClientRect()
+    return [...map.querySelectorAll('.mp-pin')].flatMap((pin) => {
+      const r = pin.getBoundingClientRect()
+      const box = map.getBoundingClientRect()
+      return r.left < chip.right && chip.left < r.right && r.top < chip.bottom && chip.top < r.bottom ? [`pin ${Math.round(r.top)}-${Math.round(r.bottom)}, chip ${Math.round(chip.top)}-${Math.round(chip.bottom)}, map ${Math.round(box.width)}x${Math.round(box.height)}`] : []
+    })
+  })
+}
+
+describe.each(ENGINES)('%s', (engine) => {
+  test('MP-12: on a phone the chip covers no pin, on opening and after Show All Photos', async () => {
+    const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+    ctx.setDefaultTimeout(10_000)
+    try {
+      await ctx.route(
+        (url) => !url.href.startsWith(server.url),
+        (route) => (route.request().url().startsWith('https://maps.googleapis.com/') ? route.fulfill({ contentType: 'application/javascript', body: FAKE_SDK }) : route.abort()),
+      )
+      expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
+      const page = await ctx.newPage()
+      await page.goto(server.url + '/photos')
+      await page.locator('.ph img.in').first().waitFor()
+      await press(engine, page.getByRole('radio', { name: t('view.map'), exact: true }))
+      await press(engine, page.getByRole('button', { name: t('map.turn_on'), exact: true }))
+      const opened = await covered(page)
+      await shot(page, `noloc-chip-${engine}`, 'r125_layout')
+      expect(opened).toEqual([])
+      await press(engine, page.getByRole('button', { name: t('map.zoom_out'), exact: true }))
+      await press(engine, page.locator('.mp-ctl').getByRole('button', { name: t('map.fit'), exact: true }))
+      expect(await covered(page)).toEqual([])
+    } finally {
+      await ctx.close()
+    }
+  })
+})

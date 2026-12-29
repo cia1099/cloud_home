@@ -134,6 +134,8 @@ describe.each([...ENGINES])('Drive and Shared layout in %s', (engine) => {
       const nav = await box(page.locator('.crumbs'))
       const name = await box(page.locator('.crumbs .cur'))
       expect({ width, over: Math.max(0, Math.round(name.x + name.width - nav.x - nav.width)) }).toEqual({ width, over: 0 })
+      // DR-22: at 700 px there is room for a piece of the folder glyph only, so the name and glyph are hidden.
+      expect({ width, shown: await page.locator('.crumbs .cur').isVisible() }).toEqual({ width, shown: width >= 800 })
     }
     const focused = () => search.evaluate((e) => e === document.activeElement)
     await search.press('Escape')
