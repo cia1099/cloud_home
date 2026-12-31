@@ -14,7 +14,7 @@
 
 ![](media/R-125/signin-start-page.jpg) After *Sign Out*, no notice; the folder that is gone, 390 and 1280 px.
 
-**Photos, then *Sign Out* in Settings on the phone: starts at *Files*. Right as designed**, not a finding. The five tabs of Photos have neither Settings nor *Sign Out*: the person first taps *Drive* (or *Photo Settings* in the Library), and the bar changes to Drive. The mode is the one on the screen when *Sign Out* is pressed, the same rule as at 1280, where *Sign Out* inside Photos leads back to Photos. Photos is one tap away. Now said in `app-spec.md` 8.
+**Photos, then *Sign Out* in Settings on the phone: starts at *Files*. Right as designed**, not a finding. The five tabs of Photos have neither Settings nor *Sign Out*: the person first taps *Drive* (or *Photos Settings* in the Library), and the bar changes to Drive. The mode is the one on the screen when *Sign Out* is pressed, the same rule as at 1280, where *Sign Out* inside Photos leads back to Photos. Photos is one tap away. Now said in `app-spec.md` 8.
 
 ### New polish
 
