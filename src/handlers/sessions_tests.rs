@@ -320,19 +320,17 @@ async fn only_the_linked_chat_can_answer_an_alert() {
     wait_alert(&h, 1).await;
 
     let (msg, no) = latest_with_button(&h, CHAT, "No, sign it out").unwrap();
-    // 别的私聊发送者拿到令牌也没用：不消费、不撤销，只得到「已失效」。
+    // 别的私聊发送者拿到令牌也没用：不消费、不撤销，什么都不回（只应答点击）。
+    // 更新按顺序处理：第二次点击被应答时，第一次一定已经处理完了。
     press_as(&h, "999", msg.clone(), &no);
-    wait_for(|| async {
-        h.fake
-            .sent()
-            .iter()
-            .any(|(c, m, _)| c == "999" && m.text.contains("no longer valid"))
-    })
-    .await;
+    press_as(&h, "999", msg.clone(), &no);
+    wait_for(|| async { h.fake.acks().len() == 2 }).await;
     assert_eq!(sessions(&h, &alice).await.len(), 2);
+    assert!(h.fake.sent().iter().all(|(c, _, _)| c != "999"));
     // 真正的主人此时仍然可以用同一个令牌。
     press_as(&h, CHAT, msg, &no);
     wait_for(|| async { sessions_len(&h, &alice).await == 1 }).await;
+    assert!(h.fake.sent().iter().all(|(c, _, _)| c != "999"));
     h.shutdown.cancel();
 }
 
