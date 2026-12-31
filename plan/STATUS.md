@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-31T06:44:39Z (UTC)._
+_Last updated: 2026-12-31T13:45:59Z (UTC)._
 
 ## Overall
+2026-12-31 (session 71): resumed after the usage limit. B-018, B-019, B-020 fixed and merged; R-120, R-121, R-127, R-128, R-129 → review (designer pass, browser suite 973/973, cargo 615, ui 799). Last tag v0.6.0 (published). Wiki held for the next version. Report 2026-12-31-2205-uploads-stay-with-their-account.
 2026-12-31 (session 70): resumed after an interruption. Owner issues #170-#175: R-119, R-123..R-126 accepted, A-028 approved. v0.6.0 is published (release run success). Recovered and merged R-120/R-128 UI (8a8968e). The Xcode license is accepted again, no DEVELOPER_DIR needed.
 2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. **v0.6.0 tagged LOCALLY on 9c3cd2b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0`)**; cargo 583, clippy 0, ui 715, update 100, install 460, drive 126 on that commit; browser suite not re-run (873 on rc.2, same product code). Report 2026-12-31-1130-v060-stable. Release v0.5.0 fine; wiki current.
 2026-12-30 (session 68): resumed after the usage limit; no open owner issues. Merged R-125-round6 and R-123-dialog-esc; designer pass; R-123..R-126 to review. **v0.6.0-rc.2 tagged LOCALLY on 133abcd (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.2`; rc.1 stays local, skipped)**; product code = 08c8d2a. cargo 583, clippy 0, ui 715, e2e_ui 873, update 100, install 460, drive 126, relay 28. A-030 rewritten. Wiki published dd7e793. main = agent/manager. Report 2026-12-30-0200-v060-rc2.
@@ -42,9 +43,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - Report site: up to date since 2026-12-31 19:25 (owner deployed; both waiting reports are live). The deploys failed because the owner's Mac was away from the home network, not because of a fault. If `scripts/deploy_report.sh` says `NOT DEPLOYED` again: same reason, do not look for a cause and do not retry in that session (new rule in `.claude/agents/manager.md`, Cadence: re-read it)
-- R-120, R-121, R-127, R-128, R-129 · merged 805dc28 · designer: ALL FIVE PASS (1b9a7c6), 8 polish points · tester: real situations tested (3b74661), full browser suite to be run after the two branches below are merged · next: then review
 - Session 71 resumed after the usage limit: both worktrees of the workers below were empty and were removed; the tester's bugs B-018..B-021 are committed (3b74661), the result of its full browser run was lost
-- B-018, B-019, B-020 and the polish (PW-1..5, UP-6..7, GP-10, Pixel dates, window titles, LINE page) · MERGED and checked by the manager (cargo 615 before the web merge, clippy 0, ui 799, builds pass); worktrees removed · designer: short look at the polish and the sign-in notice · tester: full browser suite, one real-situation pass, screenshots · both in the main checkout, NO rebuild meanwhile · keep: design/.scratch/r129-rec · next: verdicts, then R-120/121/127/128/129 to review, report, rc check
 - Designer's look: PASS on the polish, the sign-in notice and the window titles (013a8cc) · five new polish points SI-17..19, UP-8..9 · frontend-engineer · branch agent/R-125-signin-polish · worktree .claude/worktrees/agent-aeb9333c6e70870f9 · state: built (0223fa0, ui 811), diff read and accepted; two leftovers added (map provider choice carried to the next account; Google sign-in data kept in the browser after Sign Out) · next: verify, merge ONLY after the tester has finished on the current build, short look by the designer
 - B-021 (P4) stays open, recorded in plan/BUGS.md
 - Queue: R-068 look with the owner keys (tester, after the build is free: run_dev.sh rebuilds); then v0.7.0-rc.1 if the conditions hold
@@ -111,21 +110,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-31T06:44:39Z",
+  "updated": "2026-12-31T13:45:59Z",
   "chip": {
     "tone": "ok",
     "text": {
-      "en": "v0.6.0 is published",
-      "zh": "v0.6.0 已发布"
+      "en": "5 features ready for your review",
+      "zh": "5 项功能等你验收"
     }
   },
   "headline": {
-    "en": "v0.6.0 is published: all release jobs passed. The folder upload that can be continued and the first page of a new box are merged; the designer passed the second and wants changes to the first; the Google Photos import is being built.",
-    "zh": "v0.6.0 已发布，所有发布任务都已通过。可以接着传的文件夹上传和新设备的首页已合并；设计师通过了后者，要求修改前者；Google 相册导入正在开发。"
+    "en": "Five features are ready for your review: moving from Google Drive and Google Photos, the new Settings order, the first page of a new box and a first password. A serious fault, uploads reaching another person's account on a shared browser, is fixed for the next version.",
+    "zh": "五项功能等你验收：从 Google 云端硬盘和 Google 相册迁移、设置的新顺序、新设备的首页，以及首个密码。一个严重问题（在共用的浏览器上，上传会进入别人的账户）已修复，随下一版本提供。"
   },
   "lede": {
-    "en": "Last tag and release: v0.6.0 (2026-12-31); about 50 commits since, no requirement accepted for the next version yet. 94 requirements: 81 done, 0 in review, 8 doing (R-068, R-120, R-121, R-127, R-128, R-129 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
-    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后约 50 次提交，下一版本还没有完成的需求。共 94 项需求：81 项完成，0 项待验收，8 项进行中（R-068、R-120、R-121、R-127、R-128、R-129，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
+    "en": "Last tag and release: v0.6.0 (2026-12-31); 103 commits and 5 requirements since. 94 requirements: 81 done, 5 in review (R-120, R-121, R-127, R-128, R-129), 3 doing (R-068 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
+    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后 103 次提交、5 项需求。共 94 项需求：81 项完成，5 项待验收（R-120、R-121、R-127、R-128、R-129），3 项进行中（R-068，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -134,42 +133,42 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "Merged R-120 and R-128, processed six owner issues",
-        "zh": "合并 R-120 和 R-128，处理六个负责人 issue"
+        "en": "Merged the fix for uploads reaching another account; report",
+        "zh": "合并“上传进入别的账户”的修复；撰写报告"
       },
-      "at": "2026-12-31T06:44:39Z"
+      "at": "2026-12-31T13:45:59Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Server parts of R-120, R-121, R-128 and R-129 are merged",
-        "zh": "R-120、R-121、R-128、R-129 的服务器部分已合并"
+        "en": "Account check and clean-up of half-written uploads are merged",
+        "zh": "账户检查和半截上传文件的清理已合并"
       },
-      "at": "2026-12-31T06:44:39Z"
+      "at": "2026-12-31T13:45:59Z"
     },
     "frontend": {
       "working": true,
       "task": {
-        "en": "Google Photos import (R-121)",
-        "zh": "Google 相册导入（R-121）"
+        "en": "Fixes for browsers shared by several people",
+        "zh": "针对多人共用浏览器的修复"
       },
-      "at": "2026-12-31T06:44:39Z"
+      "at": "2026-12-31T13:45:59Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Reviews done: first account passes, folder upload needs changes (R-128, R-120)",
-        "zh": "审查完成：首个账户通过，文件夹上传需要修改（R-128、R-120）"
+        "en": "All five features pass; looks at the last small fixes next",
+        "zh": "五项功能全部通过；接下来查看最后的小修复"
       },
-      "at": "2026-12-31T06:44:39Z"
+      "at": "2026-12-31T13:45:59Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Waits for the photos import and the password dialog",
-        "zh": "等待照片导入和密码对话框"
+        "en": "Full browser suite 973/973; LINE and Telegram in real situations next",
+        "zh": "完整浏览器测试 973/973；接下来检查 LINE 和 Telegram 的真实使用情况"
       },
-      "at": "2026-12-31T06:44:39Z"
+      "at": "2026-12-31T13:45:59Z"
     }
   },
   "checks": [
@@ -191,8 +190,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "604 passed, 0 failed, 2026-12-31",
-        "zh": "604 项通过，0 失败，2026-12-31"
+        "en": "615 passed, 0 failed, 2026-12-31",
+        "zh": "615 项通过，0 失败，2026-12-31"
       }
     },
     {
@@ -202,8 +201,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "754 passed, 0 failed, 2026-12-31",
-        "zh": "754 项通过，0 失败，2026-12-31"
+        "en": "799 passed, 0 failed, 2026-12-31",
+        "zh": "799 项通过，0 失败，2026-12-31"
       }
     },
     {
@@ -224,8 +223,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "300 passed, 0 failed in the 8 suites the new work touches, 2026-12-31; full run 873/873 on rc.2",
-        "zh": "与新工作相关的 8 个套件 300 项通过，0 失败，2026-12-31；完整运行 873/873 基于 rc.2"
+        "en": "Full suite: 973 passed, 0 failed, 2026-12-31",
+        "zh": "完整套件：973 项通过，0 失败，2026-12-31"
       }
     },
     {

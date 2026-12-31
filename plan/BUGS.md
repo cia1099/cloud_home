@@ -186,7 +186,7 @@ Observed, not verified as the cause: the parent `.bar` has `backdrop-filter`, an
 
 ## B-012 (P3, UI) Photos: Escape does not clear the selection while the day tick has the focus
 
-**Status: open.** Found by the browser run of session 14; `e2e/ui/photos.test.ts` test "Escape clears the selection after the day tick was clicked (B-012)" fails on purpose until fixed.
+**Status: fixed**, confirmed 2026-12-31: its test in `e2e/ui/photos.test.ts` passes in the full run.
 **Repro:** register, upload a JPEG with an EXIF date, open `/photos` in a 1280x800 browser, hover the day header, click its round tick ("Select all photos from ..."); the selection bar appears with "1 selected". Press Escape.
 **Expected:** the selection is cleared (Escape does this when a tile has the focus). **Actual:** the selection bar stays. `document.activeElement` is the `button.dtick`; in `ui/src/photos/Gallery.tsx` the Escape handler is `onKeyDown` on the `.ptiles` listbox, and the day tick lives in the sibling `.phdrs`, so it never sees the key (read from the source, not otherwise verified).
 

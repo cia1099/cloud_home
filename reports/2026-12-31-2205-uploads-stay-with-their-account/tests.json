@@ -1,0 +1,22 @@
+{
+ "suites": [
+  {
+   "name": "cargo test",
+   "passed": 615,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "web app (vitest)",
+   "passed": 799,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "browser e2e (36 files)",
+   "passed": 973,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}

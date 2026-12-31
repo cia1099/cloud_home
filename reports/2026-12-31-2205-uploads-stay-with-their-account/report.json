@@ -1,0 +1,463 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "Five features are ready for you to try, and uploads stay with their account",
+  "zh": "五项功能可以请你试用；上传只会进入自己的账户"
+ },
+ "summary": {
+  "en": "Moving from Google Drive and Google Photos, the new order of Settings, the first page of a new box and setting a first password are finished: the designer passed all five and all 973 browser tests pass. On the way the tester found a serious fault: when somebody else signed in on the same browser, uploads still waiting in the first tab went into the new person's account. That is fixed. Five smaller fixes for browsers shared by several people are built and wait to be merged.",
+  "zh": "从 Google 云端硬盘和 Google 相册迁移、设置的新顺序、新设备的首页，以及设置首个密码都已完成：设计师五项全部通过，973 项浏览器测试全部通过。测试员在过程中发现了一个严重问题：如果另一个人在同一个浏览器里登录，第一个标签页里还在等待的上传会进入新登录者的账户。这个问题已修复。另有五个针对多人共用浏览器的小修复已做好，等待合并。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "5 requirements ready for your review",
+   "zh": "5 项需求等你验收"
+  }
+ },
+ "sections": [
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-032",
+     "A-029"
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked on the merged code",
+    "zh": "在合并后的代码上检查"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 615,
+      "of": 615,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 799,
+      "of": 799,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 973,
+      "of": 973,
+      "sub": {
+       "en": "the full suite, 36 files",
+       "zh": "完整套件，36 个文件"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "status",
+   "title": {
+    "en": "Ready for your review",
+    "zh": "等你验收"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Requirement",
+      "zh": "需求"
+     },
+     {
+      "en": "Designer",
+      "zh": "设计师"
+     },
+     {
+      "en": "Tester",
+      "zh": "测试员"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "R-120 Folder upload that can be continued",
+       "zh": "R-120 可以接着传的文件夹上传"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      }
+     ],
+     [
+      {
+       "en": "R-121 Google Photos import",
+       "zh": "R-121 Google 相册导入"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      }
+     ],
+     [
+      {
+       "en": "R-127 New order of Settings",
+       "zh": "R-127 设置的新顺序"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      }
+     ],
+     [
+      {
+       "en": "R-128 First account on a new box",
+       "zh": "R-128 新设备的首个账户"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      }
+     ],
+     [
+      {
+       "en": "R-129 First password for an account without one",
+       "zh": "R-129 为没有密码的账户设置首个密码"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "recording",
+   "title": {
+    "en": "Stop an upload and continue it",
+    "zh": "停止上传，然后接着传"
+   },
+   "component": "walkthrough",
+   "data": {
+    "duration_ms": 14000,
+    "steps": [
+     {
+      "title": {
+       "en": "Upload, cancel, continue",
+       "zh": "上传、取消、继续"
+      },
+      "caption": {
+       "en": "A 14 second recording of the real app on a test box with an invented folder: upload, cancel after a few files, press Continue, and all 12 files arrive.",
+       "zh": "在测试设备上录制的真实应用（文件夹为虚构），14 秒：上传、传了几个文件后取消、点“继续”，12 个文件全部到达。"
+      },
+      "media": {
+       "src": "media/stop-continue.mp4",
+       "alt": {
+        "en": "Recording of a folder upload that is stopped and continued",
+        "zh": "文件夹上传停止后接着传的录屏"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "screens",
+   "title": {
+    "en": "What it looks like",
+    "zh": "界面"
+   },
+   "caption": {
+    "en": "The real app with invented data. The warning in the import appears because one of the invented photos has no Google data.",
+    "zh": "真实应用，数据均为虚构。导入时出现警告，是因为其中一张虚构照片没有 Google 数据。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/import-sheet.jpg",
+      "alt": {
+       "en": "Before a Google Photos import: what will happen",
+       "zh": "导入 Google 相册之前：说明将会做什么"
+      },
+      "title": {
+       "en": "Before a Google Photos import: what will happen",
+       "zh": "导入 Google 相册之前：说明将会做什么"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/import-summary.jpg",
+      "alt": {
+       "en": "After it: what came along and what did not",
+       "zh": "导入之后：哪些已导入，哪些没有"
+      },
+      "title": {
+       "en": "After it: what came along and what did not",
+       "zh": "导入之后：哪些已导入，哪些没有"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/uploading.jpg",
+      "alt": {
+       "en": "A folder upload with its progress",
+       "zh": "文件夹上传及其进度"
+      },
+      "title": {
+       "en": "A folder upload with its progress",
+       "zh": "文件夹上传及其进度"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/settings.jpg",
+      "alt": {
+       "en": "Settings in the new order",
+       "zh": "新顺序的设置"
+      },
+      "title": {
+       "en": "Settings in the new order",
+       "zh": "新顺序的设置"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/set-password.jpg",
+      "alt": {
+       "en": "Setting a first password asks for a fresh proof",
+       "zh": "设置首个密码时需要重新确认身份"
+      },
+      "title": {
+       "en": "Setting a first password asks for a fresh proof",
+       "zh": "设置首个密码时需要重新确认身份"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/first-account.jpg",
+      "alt": {
+       "en": "A new box asks for the first account",
+       "zh": "新设备请你创建第一个账户"
+      },
+      "title": {
+       "en": "A new box asks for the first account",
+       "zh": "新设备请你创建第一个账户"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "fault",
+   "title": {
+    "en": "The serious fault, and what you see now",
+    "zh": "严重问题，以及现在的表现"
+   },
+   "caption": {
+    "en": "The fault: sign in as A, add files, sign in as B in a second tab, and A's waiting files landed in B's drive. Now the first tab stops at its next request, sends nothing more and shows this page.",
+    "zh": "问题：以 A 登录并添加文件，再在第二个标签页以 B 登录，A 还在等待的文件会进入 B 的硬盘。现在第一个标签页会在下一次请求时停止，不再发送任何内容，并显示此页面。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/other-account.jpg",
+      "alt": {
+       "en": "The first tab after another person signed in",
+       "zh": "另一个人登录后，第一个标签页的画面"
+      },
+      "title": {
+       "en": "The first tab after another person signed in",
+       "zh": "另一个人登录后，第一个标签页的画面"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/other-account-phone.jpg",
+      "alt": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一画面"
+      },
+      "title": {
+       "en": "The same on a phone",
+       "zh": "手机上的同一画面"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "fixed",
+   "title": {
+    "en": "Also fixed",
+    "zh": "同时修复"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "A power cut or crash during an upload no longer leaves a half-written file on the drive for good: the box removes it at the next start. Half-written files left by older versions stay, because the box cannot be certain what they are.",
+      "zh": "上传过程中断电或崩溃，不会再在硬盘上永久留下半截文件：设备下次启动时会删除。旧版本留下的半截文件会保留，因为设备无法确定它们是什么。"
+     },
+     {
+      "en": "A file such as `a(1).txt` could be counted as already there and never be sent. The app now compares the content when name and size are not enough.",
+      "zh": "像 `a(1).txt` 这样的文件可能被误认为已存在而一直没有上传。现在当名称和大小不足以判断时，应用会比较内容。"
+     },
+     {
+      "en": "The LINE setup page now says that it works, after your own checks.",
+      "zh": "根据你亲自做的检查，LINE 设置页面现在写明可以使用。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各部分进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Tests",
+    "zh": "测试"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not checked, and known limits",
+    "zh": "未检查的内容和已知限制"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The Google Photos import was only tested with an invented export. The first real one will be yours.",
+      "zh": "Google 相册导入只用虚构的导出数据测试过。第一次真实导入将由你来做。"
+     },
+     {
+      "en": "Not tried: Safari itself, a real phone, a screen reader, and a real Google window when setting a password.",
+      "zh": "尚未尝试：Safari 本身、真实手机、屏幕阅读器，以及设置密码时真实的 Google 窗口。"
+     },
+     {
+      "en": "A tab that is doing nothing notices the change of account only at its next request. An unsaved Markdown text in that tab is lost.",
+      "zh": "没有任何操作的标签页要到下一次请求时才会发现账户已更换。该标签页里未保存的 Markdown 文本会丢失。"
+     },
+     {
+      "en": "Open and minor (B-021): two tabs that drop the same new folder at the same moment make two folders. Nothing is lost.",
+      "zh": "尚未解决的小问题（B-021）：两个标签页同时拖入同一个新文件夹，会产生两个文件夹。不会丢失任何内容。"
+     },
+     {
+      "en": "The update and installation tests have not run on the new code yet. They run before the release candidate.",
+      "zh": "更新和安装测试还没有在新代码上运行，会在候选版之前运行。"
+     },
+     {
+      "en": "The GitHub wiki was not published: the changed pages describe the next version.",
+      "zh": "GitHub wiki 没有发布：改动的页面描述的是下一版本。"
+     },
+     {
+      "en": "The previous session was cut off by the usage limit. Nothing was lost except one test run, which was repeated.",
+      "zh": "上一次工作因用量限制中断。除一次测试运行外没有任何损失，该测试已重新运行。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Merge the fixes for shared browsers: a new person starts at their own start page, not in the last folder of the person before.",
+      "zh": "合并针对共用浏览器的修复：新登录的人会从自己的首页开始，而不是停在前一个人的最后一个文件夹。"
+     },
+     {
+      "en": "The team's own look at LINE and Telegram in real situations (R-068), which you asked for.",
+      "zh": "按你的要求，由团队自己检查 LINE 和 Telegram 的真实使用情况（R-068）。"
+     },
+     {
+      "en": "Then v0.7.0-rc.1, if every check passes.",
+      "zh": "如果所有检查都通过，接着是 v0.7.0-rc.1。"
+     }
+    ]
+   }
+  }
+ ]
+}
