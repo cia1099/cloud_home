@@ -204,6 +204,19 @@ impl utoipa::PartialSchema for UploadForm {
                     "原文件的修改时间（RFC 3339）。解析不了、早于 1970 年或在未来的值被忽略，不使上传失败",
                 )),
             )
+            .property(
+                "taken_at",
+                text().description(Some(
+                    "图片的拍摄时间（RFC 3339，1800 年至今），优先于 EXIF；无效值忽略；非图片忽略",
+                )),
+            )
+            .property(
+                "latitude",
+                text().description(Some(
+                    "图片的纬度（十进制度），须与 longitude 同给；(0,0) 与越界值忽略",
+                )),
+            )
+            .property("longitude", text().description(Some("图片的经度，见 latitude")))
             .into()
     }
 }
@@ -222,6 +235,8 @@ mod tests {
         assert_eq!(json["required"][0], "file");
         assert!(json["properties"]["name"].is_object());
         assert!(json["properties"]["parent_id"].is_object());
-        assert!(json["properties"]["modified_at"].is_object());
+        for name in ["modified_at", "taken_at", "latitude", "longitude"] {
+            assert!(json["properties"][name].is_object(), "{name}");
+        }
     }
 }

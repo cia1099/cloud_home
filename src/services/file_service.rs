@@ -12,7 +12,7 @@ use crate::models::file::{FILE_TYPE_FOLDER, FileEntry};
 use crate::util::now_rfc3339;
 
 /// 浏览器时钟可以比盒子快多少，客户端给的时间仍算数。
-const CLOCK_SKEW: TimeDelta = TimeDelta::minutes(5);
+pub const CLOCK_SKEW: TimeDelta = TimeDelta::minutes(5);
 
 /// 资料夹允许的颜色（`files.color` 只会是其中之一或 NULL）。
 pub const FOLDER_COLORS: [&str; 7] = ["red", "orange", "yellow", "green", "blue", "purple", "gray"];

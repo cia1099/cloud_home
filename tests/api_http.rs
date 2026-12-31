@@ -8278,3 +8278,162 @@ fn listing_returns_every_child_with_name_size_and_type() {
             .all(|i| i["file_type"] == "file" && i["size_bytes"] == 3)
     );
 }
+
+// =====================================================================
+// R-121：照片导入带来的拍摄时间与地点
+// =====================================================================
+
+/// 等后台扩展元数据（地点由它推出）读完。
+fn wait_photo(srv: &Server, who: &Acct, name: &str, ok: impl Fn(&Value) -> bool) -> Value {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let r = srv.get(who, "/photos");
+        if let Some(p) = r.items().iter().find(|i| i["name"] == name && ok(i)) {
+            return p.clone();
+        }
+        assert!(Instant::now() < deadline, "{name} 没有等到：{}", r.body);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// 给出的值优先于 EXIF，地点照常命名、进地图，清掉扫描标记后的回填得出同样的结果；别人看不到。
+#[test]
+fn imported_date_and_place_beat_exif_and_survive_a_rescan() {
+    let (srv, alice, bob) = two();
+    let r = srv.upload_with(
+        &alice,
+        None,
+        "p.jpg",
+        &jpeg_with_exif("2020:01:01 10:00:00"),
+        &[
+            ("taken_at", "2011-02-03T04:05:06Z"),
+            ("latitude", "48.8566"),
+        ],
+        &[("longitude", "2.3522")],
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    let id = r.data()["id"].clone();
+    let check = |srv: &Server| {
+        let p = wait_photo(srv, &alice, "p.jpg", |p| !p["place"].is_null());
+        assert_eq!(p["taken_at"], "2011-02-03T04:05:06Z", "{p}");
+        assert_eq!(p["taken_source"], "import");
+        assert_eq!(p["gps"]["latitude"], 48.8566);
+        assert_eq!(p["gps"]["longitude"], 2.3522);
+        let place = p["place"].as_str().unwrap();
+        assert!(place.starts_with("Paris") && place.ends_with(", FR"), "{p}");
+        let places = srv.get(&alice, "/photos/places");
+        assert!(places.body.to_string().contains("Paris"), "{}", places.body);
+        let map = srv.get(&alice, "/photos/map?zoom=3&bbox=-10,40,10,60");
+        assert_eq!(map.status, 200, "{}", map.body);
+        assert!(
+            map.body.to_string().contains(id.as_str().unwrap()),
+            "{}",
+            map.body
+        );
+    };
+    check(&srv);
+    assert!(srv.get(&bob, "/photos").items().is_empty());
+    assert!(
+        !srv.get(&bob, "/photos/places")
+            .body
+            .to_string()
+            .contains("Paris")
+    );
+
+    // 像以后的重扫迁移那样清掉扫描标记与结果，重启让回填重读。
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let pool = srv.db().await;
+        sqlx::query(
+            "UPDATE files SET width = NULL, photo_at = NULL, photo_source = NULL, gps_lat = NULL, \
+             gps_lon = NULL, place = NULL, extra_scanned = 0",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    });
+    let srv = Server::start_in(srv.stop(), &[]);
+    check(&srv);
+}
+
+/// 无效值、`(0,0)`、只给一半经纬度：上传照常成功，按 EXIF / 修改时间处理；视频等非图片不受影响。
+#[test]
+fn senseless_import_values_are_ignored() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let jpg = jpeg_with_exif("2020:01:01 10:00:00");
+    for (name, fields) in [
+        ("null.jpg", [("latitude", "0"), ("longitude", "0.0")]),
+        ("range.jpg", [("latitude", "91"), ("longitude", "2")]),
+        ("half.jpg", [("latitude", "48"), ("taken_at", "1300000000")]),
+        (
+            "future.jpg",
+            [("taken_at", "2999-01-01T00:00:00Z"), ("longitude", "2")],
+        ),
+    ] {
+        let r = srv.upload_with(&alice, None, name, &jpg, &fields, &[]);
+        assert_eq!(r.status, 201, "{name}: {}", r.body);
+        let p = wait_photo(&srv, &alice, name, |_| true);
+        assert_eq!(p["taken_source"], "exif", "{name}: {p}");
+        assert!(p["gps"].is_null(), "{name}: {p}");
+    }
+    let r = srv.upload_with(
+        &alice,
+        None,
+        "clip.mp4",
+        b"not really",
+        &[("taken_at", "2011-01-01T00:00:00Z")],
+        &[],
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    assert_eq!(srv.get(&alice, "/photos").items().len(), 4);
+}
+
+/// 再导入一次不会重复：加入相册与收藏都是幂等的；相册按名字在列表里找（创建本身不去重）。
+#[test]
+fn adding_to_albums_and_favourites_twice_adds_nothing() {
+    let (srv, alice, bob) = two();
+    let id = srv.upload(&alice, None, "a.png", &png_bytes());
+    let create = || {
+        let r = srv.call(
+            Some(&alice),
+            "POST",
+            "/photos/albums",
+            Some(&json!({"name": "  Trip  "})),
+        );
+        assert_eq!(r.status, 201, "{}", r.body);
+        r.data().clone()
+    };
+    let album = create();
+    assert_eq!(album["name"], "Trip");
+    let items = format!("/photos/albums/{}/items", album["id"].as_str().unwrap());
+    let ids = json!({"file_ids": [id, id]});
+    for (path, first) in [(items.as_str(), 1), ("/photos/favorites", 1)] {
+        for changed in [first, 0] {
+            let r = srv.call(Some(&alice), "POST", path, Some(&ids));
+            assert_eq!(r.status, 200, "{path}: {}", r.body);
+            assert_eq!(r.data()["changed"], changed, "{path}");
+        }
+        let r = srv.call(Some(&bob), "POST", path, Some(&ids));
+        assert_eq!(r.status, 404, "{path}: {}", r.body);
+    }
+    let albums = srv.get(&alice, "/photos/albums");
+    assert_eq!(albums.data().as_array().unwrap().len(), 1);
+    assert_eq!(albums.data()[0]["name"], "Trip");
+    assert_eq!(albums.data()[0]["item_count"], 1);
+    assert!(
+        srv.get(&bob, "/photos/albums")
+            .data()
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    create();
+    assert_eq!(
+        srv.get(&alice, "/photos/albums")
+            .data()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}

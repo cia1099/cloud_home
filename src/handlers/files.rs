@@ -117,6 +117,9 @@ pub async fn upload(
     let mut parent_id: Option<String> = None;
     let mut name: Option<String> = None;
     let mut modified_at = None;
+    let mut taken_at = None;
+    let mut latitude = None;
+    let mut longitude = None;
     let mut wrote_file = false;
     let mut size_bytes: i64 = 0;
     let max_bytes = state.config.max_upload_size_bytes() as i64;
@@ -152,6 +155,10 @@ pub async fn upload(
                 let v = field.text().await.unwrap_or_default();
                 modified_at = file_service::client_modified_time(&v);
             }
+            // 拍摄时间与地点（照片导入）：同样可选，读不出当作没给。
+            Some("taken_at") => taken_at = field.text().await.ok(),
+            Some("latitude") => latitude = field.text().await.ok(),
+            Some("longitude") => longitude = field.text().await.ok(),
             Some("file") => {
                 if name.is_none() {
                     name = field.file_name().map(|s| s.to_string());
@@ -201,9 +208,18 @@ pub async fn upload(
     )
     .await;
 
+    let given = photo_service::GivenMeta::parse(
+        taken_at.as_deref(),
+        latitude.as_deref(),
+        longitude.as_deref(),
+    );
     match result {
         Ok(entry) => {
             guard.0 = None;
+            // 必须先于下面的两次扫描：扫描以它为准。
+            if entry.is_image() && given != photo_service::GivenMeta::default() {
+                photo_service::store_given(&state.db, &user.user_id, &entry.id, &given).await?;
+            }
             // 图片：上传时读一次尺寸与拍摄时间供照片流使用。读不出来不影响上传本身，
             // 启动回填会补上漏掉的行。
             if entry.is_image()

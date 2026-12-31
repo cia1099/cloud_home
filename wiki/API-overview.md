@@ -16,7 +16,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 |---|---|
 | Accounts | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/providers` |
 | Profile | `PATCH /me`, `POST /me/password`, email and phone changes under `/me/identifier/...` |
-| Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload` (multipart; optional `modified_at` in RFC 3339 keeps the original date), `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
+| Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload` (multipart; optional `modified_at` in RFC 3339 keeps the original date; `taken_at`, `latitude`, `longitude` set an image's date and place), `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
 | Search | `GET /search?q=` |
 | Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |
 | Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in). The pictures inside a public folder link have small versions at `GET /public/shares/{token}/files/{file_id}/thumbnail?size=` with `64`, `128` or `256`. A shared folder is listed with `GET /public/shares/{token}/files` or `GET /shares/received/{id}/files` (`?parent_id=` for a subfolder), its files are under `…/files/{file_id}/…`, and downloading a folder gives one ZIP or, with `?format=tar.gz`, one tar.gz |

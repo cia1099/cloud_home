@@ -8,7 +8,7 @@ use std::io::{BufReader, Read};
 use std::path::Path;
 
 use base64::Engine;
-use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, SecondsFormat, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, NaiveTime, SecondsFormat, Utc};
 use image::ImageReader;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -39,6 +39,64 @@ const TIME_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 const SOURCE_EXIF: &str = "exif";
 const SOURCE_MTIME: &str = "mtime";
 const SOURCE_UPLOAD: &str = "upload";
+const SOURCE_IMPORT: &str = "import";
+
+/// 上传时给出的拍摄时间最早可以是哪一年（相机发明之前的值一定是错的）。
+const EARLIEST_GIVEN_YEAR: i32 = 1800;
+
+/// 上传时给出的拍摄时间与地点（R-121）：优先于 EXIF，存在 `files.given_*`。
+#[derive(Debug, Default, PartialEq)]
+pub struct GivenMeta {
+    /// 固定格式 UTC 字符串。
+    pub taken_at: Option<String>,
+    /// (纬度, 经度)。
+    pub gps: Option<(f64, f64)>,
+}
+
+impl GivenMeta {
+    /// 解析上传字段；不合理的值当作没给。时间为 RFC 3339，须在 1800 年与现在之间；
+    /// 经纬度须两个都给且在范围内，`(0, 0)` 是 Google 对「没有地点」的写法。
+    pub fn parse(taken_at: Option<&str>, latitude: Option<&str>, longitude: Option<&str>) -> Self {
+        let taken_at = taken_at
+            .and_then(|v| DateTime::parse_from_rfc3339(v.trim()).ok())
+            .map(|t| t.to_utc())
+            .filter(|t| {
+                t.year() >= EARLIEST_GIVEN_YEAR && *t <= Utc::now() + file_service::CLOCK_SKEW
+            })
+            .map(format_utc);
+        let number = |v: Option<&str>, limit: f64| {
+            v?.trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|n| (-limit..=limit).contains(n))
+        };
+        let gps = number(latitude, 90.0)
+            .zip(number(longitude, 180.0))
+            .filter(|&p| p != (0.0, 0.0));
+        Self { taken_at, gps }
+    }
+}
+
+/// 记下上传时给出的值；之后的扫描（上传时、后台、回填）都以它为准。
+pub async fn store_given(
+    db: &Db,
+    owner_id: &str,
+    file_id: &str,
+    given: &GivenMeta,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE files SET given_taken_at = ?, given_lat = ?, given_lon = ? \
+         WHERE id = ? AND owner_id = ?",
+    )
+    .bind(&given.taken_at)
+    .bind(given.gps.map(|g| g.0))
+    .bind(given.gps.map(|g| g.1))
+    .bind(file_id)
+    .bind(owner_id)
+    .execute(db)
+    .await?;
+    Ok(())
+}
 
 /// 一张图片读到的元数据。
 #[derive(Debug, PartialEq)]
@@ -47,7 +105,7 @@ pub struct PhotoMeta {
     pub height: Option<i64>,
     /// 排序时间，固定格式 UTC 字符串。
     pub photo_at: String,
-    /// 排序时间的来源：`exif` / `mtime` / `upload`。
+    /// 排序时间的来源：`exif` / `mtime` / `upload`（上传时给出的值在写库时覆盖它）。
     pub source: &'static str,
 }
 
@@ -65,10 +123,10 @@ pub struct PhotoItem {
     /// 像素宽高；无法解码的文件（损坏、格式不支持）为 null，前端应显示占位。
     pub width: Option<i64>,
     pub height: Option<i64>,
-    /// 拍摄时间（EXIF DateTimeOriginal，其次文件修改时间，最后上传时间），UTC。
+    /// 拍摄时间（上传时给出的值，其次 EXIF DateTimeOriginal、文件修改时间、上传时间），UTC。
     /// EXIF 不带时区，按 UTC 原样解读。
     pub taken_at: String,
-    /// `taken_at` 的来源：`exif`（EXIF DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间）。
+    /// `taken_at` 的来源：`exif`（EXIF DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间）、`import`（上传时随文件给出，如 Google 导入）。
     pub taken_source: String,
     /// 是否已收藏。
     pub favorite: bool,
@@ -353,13 +411,15 @@ pub async fn scan_and_store(
         .await
         .map_err(|e| AppError::Other(anyhow::anyhow!("照片元数据任务失败: {e}")))?;
     sqlx::query(
-        "UPDATE files SET width = ?, height = ?, photo_at = ?, photo_source = ? \
+        "UPDATE files SET width = ?, height = ?, photo_at = COALESCE(given_taken_at, ?), \
+         photo_source = CASE WHEN given_taken_at IS NULL THEN ? ELSE ? END \
          WHERE id = ? AND owner_id = ?",
     )
     .bind(meta.width)
     .bind(meta.height)
     .bind(&meta.photo_at)
     .bind(meta.source)
+    .bind(SOURCE_IMPORT)
     .bind(file_id)
     .bind(owner_id)
     .execute(db)
@@ -488,10 +548,10 @@ fn hash_file(path: &Path) -> Option<String> {
     }
 }
 
-/// 阻塞式读取扩展元数据。读不出来的部分留空，不是错误。
-pub fn read_extra(path: &Path, mime: Option<&str>) -> ExtraMeta {
+/// 阻塞式读取扩展元数据。读不出来的部分留空，不是错误。`given_gps` 优先于 EXIF。
+pub fn read_extra(path: &Path, mime: Option<&str>, given_gps: Option<(f64, f64)>) -> ExtraMeta {
     let exif = read_exif(path);
-    let gps = exif.as_ref().and_then(exif_gps);
+    let gps = given_gps.or_else(|| exif.as_ref().and_then(exif_gps));
     ExtraMeta {
         camera_make: exif.as_ref().and_then(|e| exif_text(e, exif::Tag::Make)),
         camera_model: exif.as_ref().and_then(|e| exif_text(e, exif::Tag::Model)),
@@ -517,7 +577,14 @@ pub async fn scan_extra_and_store(
         .await
         .map_err(|e| AppError::Other(anyhow::anyhow!("扩展元数据信号量关闭: {e}")))?;
     let path = path_resolver::file_path(data_root, owner_id, file_id);
-    let meta = tokio::task::spawn_blocking(move || read_extra(&path, mime.as_deref()))
+    let given: Option<(Option<f64>, Option<f64>)> =
+        sqlx::query_as("SELECT given_lat, given_lon FROM files WHERE id = ? AND owner_id = ?")
+            .bind(file_id)
+            .bind(owner_id)
+            .fetch_optional(db)
+            .await?;
+    let given = given.and_then(|(lat, lon)| lat.zip(lon));
+    let meta = tokio::task::spawn_blocking(move || read_extra(&path, mime.as_deref(), given))
         .await
         .map_err(|e| AppError::Other(anyhow::anyhow!("照片扩展元数据任务失败: {e}")))?;
     sqlx::query(
@@ -1143,6 +1210,45 @@ mod tests {
             m.photo_at.as_str() > "2020-01-01T00:00:00Z",
             "零日期回退到 mtime"
         );
+    }
+
+    #[test]
+    fn given_values_are_checked_and_null_island_means_no_place() {
+        let m = GivenMeta::parse(
+            Some("1965-05-05T10:00:00+02:00"),
+            Some(" 48.85 "),
+            Some("2.35"),
+        );
+        assert_eq!(m.taken_at.as_deref(), Some("1965-05-05T08:00:00Z"));
+        assert_eq!(m.gps, Some((48.85, 2.35)));
+        assert_eq!(
+            GivenMeta::parse(None, Some("0"), Some("10")).gps,
+            Some((0.0, 10.0))
+        );
+        for t in [
+            "",
+            "1500000000",
+            "1799-12-31T23:59:59Z",
+            "2999-01-01T00:00:00Z",
+        ] {
+            assert_eq!(GivenMeta::parse(Some(t), None, None).taken_at, None, "{t}");
+        }
+        for (lat, lon) in [
+            ("0", "0"),
+            ("0.0", "-0.0"),
+            ("91", "0"),
+            ("0", "181"),
+            ("NaN", "1"),
+            ("inf", "1"),
+            ("x", "1"),
+        ] {
+            assert_eq!(
+                GivenMeta::parse(None, Some(lat), Some(lon)).gps,
+                None,
+                "{lat},{lon}"
+            );
+        }
+        assert_eq!(GivenMeta::parse(None, Some("1"), None).gps, None);
     }
 
     #[test]
