@@ -1,8 +1,24 @@
 # R-120 layout review: folder upload, panel and dialogs
 
-**Verdict: pass** (third look, 2026-12-31, merge b811ee6; UP-6 and UP-7 done as asked, 0 blocks, 2 new polish, both faults of my values).
+**Verdict: pass** (fourth look, 2027-01-01, merge ee61257; UP-8 and UP-9 fixed, 0 open here).
+
+## Fourth look: UP-8 and UP-9 (2027-01-01)
+
+**Covered:** *Upload Details* with 250 failed files and 2 too large, and the summary of the Google Photos import with 250 failed and 210 other files. By keyboard, 390 x 844 (English light, 繁體中文 dark) and 1280 x 800 (English light, 简体中文 dark), Chromium and WebKit: 16 cases. Failures made up in the browser. **Not covered:** 800 and 1680 px (the rule no longer depends on width or pointer), the short list under 200 lines, Safari itself, a screen reader.
+
+| Id | Result | Measured, the same in all 16 cases |
+|---|---|---|
+| UP-8 | Fixed | Between the ring and the first letter: 5 px. List 338 px wide in a card of 350 (390), 380 in 392 (1280); the ring lies whole inside the card |
+| UP-9 | Fixed | Header 44 px high with mouse and touch, as wide as the card. Inside the ring: 11 px beside the text and the arrow, 8.5 px above and below the text |
+| Nothing else moved | Right | Texts, arrows, lines, buttons and scroll height compared with the old rules put back: identical, first group open and all groups open |
+
+![](media/R-120/ring-fixed.jpg) The list, phone; a group header with a mouse, 1280 px; the import summary, dark, WebKit.
+
+Against Apple's guidelines (apple-design): the header reaches the 44 px of `accessibility.md`, and the ring now frames what it marks without covering it (`focus-and-selection.md`). The line cut at the lower edge is meant: it shows that the list goes on.
 
 ## Third look: UP-6 and UP-7 (2026-12-31)
+
+**Verdict then: pass** (merge b811ee6; 0 blocks, 2 new polish, both faults of my values).
 
 **Covered:** *Upload Details* by keyboard in Chromium and WebKit: 250 failed files at 390 x 844 (繁體中文, dark) and 1280 x 800 (English, light), 12 failed files at 800 x 900 (English, light). Failures made up in the browser. **Not covered:** Safari itself, a screen reader, the import summary (same component, not opened).
 

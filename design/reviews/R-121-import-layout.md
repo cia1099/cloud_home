@@ -1,8 +1,14 @@
 # R-121 layout review: Google Photos import
 
-**Verdict: pass** (third look, 2026-12-31, merge b811ee6; GP-10 fixed, 0 open here).
+**Verdict: pass** (fourth look, 2027-01-01, merge ee61257; UP-8 and UP-9 fixed here too, 0 open).
+
+## Fourth look: the list in the summary (2027-01-01)
+
+The summary with 250 failed and 210 other files, by keyboard, 390 and 1280 px, light and dark, three languages, Chromium and WebKit: 5 px between the ring of the list and the text, group header 44 px high with every pointer, nothing else moved. Numbers and picture: `R-120-upload-layout.md`, fourth look. **Not covered:** 800 and 1680 px, a real export.
 
 ## Third look: GP-10 (2026-12-31)
+
+**Verdict then: pass** (merge b811ee6; 0 open).
 
 **Covered:** the start sheet from counting to ready, 60 photos with Google's data, at 390 x 844, 800 x 900 and 1280 x 800, light, all three languages, Chromium and WebKit; the height was read in every frame. **Not covered:** the summary, dark, a real export.
 

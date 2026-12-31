@@ -1,8 +1,33 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (2026-12-31, merge b811ee6; 0 blocks, 3 new polish: SI-17 to SI-19; SI-16 not looked at again).
+**Verdict: pass** (2027-01-01, merge ee61257; SI-17 to SI-19 fixed, 0 blocks, 3 new polish: SI-20 to SI-22; SI-16 not looked at again).
+
+## Another person on the same browser: SI-17 to SI-19 (2027-01-01, merge ee61257)
+
+**Covered:** 390 x 844 and 1280 x 800, Chromium and WebKit; the notice and the folder that is gone in English (light), 简体中文 and 繁體中文 (dark). Two invented accounts, A and B. Session lost by *Sign Out*, by reloading without a session, while working, and by the other account in a second tab.
+**Not covered:** 800 and 1680 px (nothing of this depends on the width), Safari itself, a real finger, a screen reader. In WebKit the clicks were sent as events, and only the attributes of SI-19 were read, not the resulting description. One WebKit run at 390 stopped waiting for the app after a sign-in (12 s); a complete second run went through, so not counted as a finding.
+
+| Id | Result | Measured, both engines and widths |
+|---|---|---|
+| SI-17 | Fixed | A leaves from a folder of A. B lands on `/files`, "Files – Cloud Home", after *Sign Out*, after a reload without a session and after the notice of the second tab; on `/photos` if Photos was used last. A after a lost session: back in the same folder. After B was there, A starts at `/files` too |
+| SI-18 | Fixed | "This folder no longer exists – Cloud Home", "此文件夹已不存在 – Cloud Home", "這個資料夾已不存在 – Cloud Home". The button leads to *Files*, with the title of *Files* |
+| SI-19 | Fixed | `aria-describedby="signin-notice"` on the first field, one element with this id, for both notices. Chromium's accessibility tree: name "Email or phone number", description = the whole notice, in all three languages. Without a notice there is no notice in the page. Place unchanged: 342 wide at x 24, 400 at x 440, 22 px above and below, nothing scrolls sideways |
+
+![](media/R-125/signin-other-person.jpg) B after signing in; a folder that is gone (with SI-22 in the header); the notice in 繁體中文.
+
+### New polish
+
+| Id | Finding | Measured | Fix |
+|---|---|---|---|
+| SI-20 | A link opened on a shared computer is lost if somebody else was there last. **Partly a gap in my spec**, which did not say which pages belong to a person | A was last (session lost: both engines and widths; ordinary *Sign Out*: Chromium 1280). B opens `/shared`, `/settings`, `/admin` or `/photos/albums` and signs in: `/files`. The same link again: right. On a new browser: right at once | Drop the page asked for only when it names something of an account: a folder, an album, a share, an Explore filter, a search. Keep it for everybody when the address is a fixed page. Now in `app-spec.md` 8 |
+| SI-21 | On the phone everybody who signs out finds *Settings* on signing in again, because *Sign Out* is there. Not new; **gap in my spec** | 390, A signs out and in: `/settings`, both engines | Pressing *Sign Out* forgets the last screen: the next start is *Files* or *Photos*. A session that ends by itself keeps it. Now in `app-spec.md` 8 |
+| SI-22 | The header of a folder that is gone goes on showing "…", the sign for a name still loading. Not new | "Files > …" at 1280, "…" as the page title at 390, three languages | No crumb for the folder: "Files" alone, as in the top folder (`FilesPage`, `barTrail` empty when the folder is gone) |
+
+Against Apple's guidelines (apple-design): the new title and the notice as description serve `accessibility.md` and `writing.md` (say what happened where the person is). SI-21 and SI-22 come from the same review: start where the person expects, and never show progress that will not end (`loading.md`, `progress-indicators.md`).
 
 ## Another account in a second tab (B-018), and window titles (2026-12-31, merge b811ee6)
+
+**Verdict then: pass** (0 blocks, 3 new polish: SI-17 to SI-19).
 
 **The notice, covered:** 390 x 844 and 1280 x 800, light and dark, English, 简体中文 and 繁體中文, Chromium and WebKit (all 24). The other account signed in on the page of a second tab in the first case of each engine, otherwise by request in the same browser; the first tab then opened a folder or another page. The box's refusal is real. Also: a wrong password under the notice, and signing in again.
 **Not covered:** 800 and 1680 px, an upload running at that moment (B-018 has its own test), a real finger, Safari itself, a screen reader.
