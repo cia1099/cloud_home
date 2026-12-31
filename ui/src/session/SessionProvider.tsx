@@ -11,6 +11,7 @@ import {
 } from '../api/auth'
 import { firebaseLinkConfirm, firebaseLogin } from '../api/firebase'
 import { accountLost, ApiError, onAccountChanged, setApiAccount, setUnauthorizedHandler } from '../api/client'
+import { forgetMapsConfig } from '../maps/useMaps'
 import { forgetPositions } from '../player/storage'
 import { claimDevice } from '../shell/mode'
 import { isDriveMissing, SessionContext, type Session, type SignInOutcome } from './useSession'
@@ -48,7 +49,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Forgotten only after the app and its queues are gone: what they still send carries the old account and is refused.
   useEffect(() => {
-    if (session.phase === 'anon') setApiAccount(null)
+    if (session.phase !== 'anon') return
+    setApiAccount(null)
+    forgetMapsConfig()
   }, [session.phase])
 
   // A full reload is the one way to be sure that nothing of the old account stays on screen or goes on running.

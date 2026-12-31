@@ -19,6 +19,24 @@ const notify = () => listeners.forEach((listener) => listener())
 
 /** The server's answer depends on the language (`effective_provider`), so it is kept for the current one only. */
 let loaded: { locale: Locale; config: MapsConfig } | null = null
+/** Counts the sign-outs: an answer asked for before the last one is the old account's and is not kept. */
+let signOuts = 0
+
+/** The provider choice is the account's: forgotten when the session ends. */
+export function forgetMapsConfig(): void {
+  signOuts++
+  loaded = null
+}
+
+/** Asks the box, and keeps the answer if the session is still the one that asked. */
+function load(locale: Locale): Promise<void> {
+  const asked = signOuts
+  return fetchMapsConfig().then((config) => {
+    if (asked !== signOuts) return
+    loaded = { locale, config }
+    notify()
+  })
+}
 
 export interface Maps {
   /** The providers are known (false while `GET /maps/config` is on its way). */
@@ -43,13 +61,7 @@ export function useMaps(): Maps {
   useEffect(() => subscribe(() => rerender((n) => n + 1)), [])
   useEffect(() => {
     if (loaded?.locale === locale) return
-    fetchMapsConfig().then(
-      (config) => {
-        loaded = { locale, config }
-        notify()
-      },
-      () => undefined, // not reachable now: no Map view until the next visit
-    )
+    load(locale).catch(() => undefined) // not reachable now: no Map view until the next visit
   }, [locale])
 
   const config = loaded?.locale === locale ? loaded.config : null
@@ -69,13 +81,9 @@ export function useMaps(): Maps {
   const choose = useCallback(
     (id: ProviderId) =>
       setMapsProvider(id)
-        .then(() => fetchMapsConfig())
+        .then(() => load(locale))
         .then(
-          (next) => {
-            loaded = { locale, config: next }
-            notify()
-            return true
-          },
+          () => true,
           () => false,
         ),
     [locale],
