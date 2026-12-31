@@ -334,6 +334,7 @@ Numbers that change or align use `font-variant-numeric: tabular-nums` (`.num`). 
 ## 16. Spacing, layout, elevation
 
 - Base unit 4 px (8, 12, 16, 20, 24, 32, 40, 56). Page padding 24 px (16 phone). Reading pages (`.page`) are 760 px wide (980 `.wide`), centred, 28 px between groups, 20 px card padding, 20 px radius (`--r-l`), 12 px (`--r-m`) for rows and tiles, 10 px for thumbnails, 28 px for state icons tiles, pill for buttons and chips.
+- **State position** (empty, drive missing, offline, load error). Under a toolbar the state stands in the middle of the space that is left, below the search or segment row and any notice, on every page the same way; so its height differs with the rows above it. On a reading page (`.page`, with a large title) it follows the title. Its text is balanced (`text-wrap: balance`), so no line is a single character.
 - Shell: sidebar 248 px (desktop) / 76 px icon rail with 10.5 px labels (tablet) / bottom tab bar 56 px + safe area (phone); toolbar 56 px (52 phone). Grid tile min 168 px (104 px phone, 2 columns under 380 px); list row 52 px (60 px phone); settings cell 56 px; share/trash row 68 px.
 - Elevation: `--sh-1` ring for cards at rest; `--sh-2` for menus, banners, hover; `--sh-3` for dialogs and the upload panel. Dark theme keeps the 1 px ring and deepens shadows.
 - Breakpoints (viewport, same numbers as the mockup's container queries): **phone < 700**, **tablet 700 to 1099**, **desktop >= 1100**. Layout follows available width, not device.
