@@ -167,6 +167,8 @@ pub(super) async fn harness() -> Harness {
                     // 在 5 分钟内，但早于随后开始的会话。
                     .token("g-alice-before", signed_in_at("g-alice", -60))
                     .token("g-alice-old", signed_in_at("g-alice", -3600))
+                    .token("g-mallory-recent", signed_in_at("g-mallory", -30))
+                    .token("g-mallory-old", signed_in_at("g-mallory", -3600))
                     .token("g-other-fresh", signed_in_at("g-mallory", 60))
                     .token(
                         "g-mallory",

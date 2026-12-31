@@ -189,7 +189,7 @@ catalog! {
     IdentifierRemoved, "user.identifier.removed", "Sign-in identifier removed", "删除登录标识";
     IdentifierVerified, "user.identifier.verified", "Identifier verified", "标识验证通过";
     ReauthBadPassword, "user.reauth.bad_password", "Profile change: current password wrong", "个人资料变更：当前密码错误";
-    FirstPasswordProofRefused, "user.first_password.proof_refused", "First password: Google sign-in not accepted", "设置第一个密码：Google 登录证明未通过";
+    GoogleProofRefused, "user.reauth.google_refused", "Google sign-in not accepted as proof", "Google 登录证明未通过";
 
     // 第三方登录
     OauthExchangeFailed, "auth.oauth.exchange_failed", "Third-party sign-in failed: the ID token could not be verified", "第三方登录失败：ID token 校验未通过";

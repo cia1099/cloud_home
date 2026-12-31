@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
 
 ### Fixed
+- `POST /me/reauth` with `id_token` now needs a new Google sign-in (within 5 minutes, after this session began). Before, a token refreshed from an old sign-in was accepted, so an open browser could confirm its own unlinking. A stale sign-in answers `403 REAUTH_REQUIRED`; another Google account now answers `403 GOOGLE_ACCOUNT_MISMATCH` instead of `401` (R-103).
 - One-time codes: parallel requests can no longer try a code more than 5 times or use it twice.
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
 - On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).

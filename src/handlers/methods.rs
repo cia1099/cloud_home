@@ -131,6 +131,7 @@ pub async fn unlink_status(
 /// POST /me/reauth — 用一种现有登录方式（密码，或已绑定的 Google）重新验证身份。
 ///
 /// 成功后本会话在 10 分钟内可以做「没有聊天可批准」的敏感操作（解除登录方式）。
+/// `id_token` 必须来自一次新的 Google 登录（规则见 `check_fresh_google`）：刷新出来的旧登录不算。
 #[utoipa::path(
     post,
     path = "/me/reauth",
@@ -139,8 +140,10 @@ pub async fn unlink_status(
     responses(
         (status = 200, description = "已重新验证", body = ApiResponse<OkResponse>),
         (status = 400, description = "`password` 与 `id_token` 必须恰好给一个", body = ErrorResponse),
-        (status = 401, description = "认证失败，或密码 / ID token 不对，或该 Google 身份不属于本账户", body = ErrorResponse),
-        (status = 403, description = "账户没有密码（只能用 `id_token`）", body = ErrorResponse),
+        (status = 401, description = "认证失败，或密码 / ID token 不对", body = ErrorResponse),
+        (status = 403, description = "账户没有密码（只能用 `id_token`）；REAUTH_REQUIRED：Google 登录不够新（须在本次会话开始之后且 5 分钟内重新登录）；GOOGLE_ACCOUNT_MISMATCH：不是本账户绑定的 Google 账号", body = ErrorResponse),
+        (status = 404, description = "给了 `id_token` 但未配置 Firebase", body = ErrorResponse),
+        (status = 503, description = "SIGNIN_UNAVAILABLE：Google 公钥暂时不可用", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
@@ -155,10 +158,7 @@ pub async fn reauth(
             "password"
         }
         (None, Some(id_token)) => {
-            let profile = state.firebase.verify(id_token).await?;
-            if !owns_google(&state, &user.user_id, &profile.subject).await? {
-                return Err(AppError::Unauthorized);
-            }
+            check_fresh_google(&state, &user, id_token).await?;
             GOOGLE
         }
         _ => {
@@ -289,19 +289,6 @@ async fn ensure_no_password(state: &AppState, user_id: &str) -> AppResult<()> {
     }
 }
 
-/// 这个 Google 身份是不是本账户自己绑定的那个。
-async fn owns_google(state: &AppState, user_id: &str, subject: &str) -> AppResult<bool> {
-    let mine: Option<(i64,)> = sqlx::query_as(
-        "SELECT 1 FROM user_identities WHERE user_id = ? AND provider = ? AND identifier = ?",
-    )
-    .bind(user_id)
-    .bind(GOOGLE)
-    .bind(subject.trim())
-    .fetch_optional(&state.db)
-    .await?;
-    Ok(mine.is_some())
-}
-
 /// Google 证明：本账户的身份，且是本会话开始之后、5 分钟内真正登录过一次。
 /// 「开始之后」使登录这条会话用的 token（以及更早的缓存登录）不能当证明。
 async fn check_fresh_google(state: &AppState, user: &AuthUser, id_token: &str) -> AppResult<()> {
@@ -313,11 +300,19 @@ async fn check_fresh_google(state: &AppState, user: &AuthUser, id_token: &str) -
             "failure",
             reason = code,
             user_id = %user.user_id,
-            "{}", crate::log_text!(FirstPasswordProofRefused)
+            "{}", crate::log_text!(GoogleProofRefused)
         );
         Err(AppError::Coded(StatusCode::FORBIDDEN, code, message.into()))
     };
-    if !owns_google(state, &user.user_id, &profile.subject).await? {
+    let mine: Option<(i64,)> = sqlx::query_as(
+        "SELECT 1 FROM user_identities WHERE user_id = ? AND provider = ? AND identifier = ?",
+    )
+    .bind(&user.user_id)
+    .bind(GOOGLE)
+    .bind(profile.subject.trim())
+    .fetch_optional(&state.db)
+    .await?;
+    if mine.is_none() {
         return refuse("GOOGLE_ACCOUNT_MISMATCH", "这不是本账户绑定的 Google 账号");
     }
     let started = session_service::started_at(&state.db, &user.user_id, &user.session_id).await?;

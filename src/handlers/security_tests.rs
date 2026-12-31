@@ -597,8 +597,22 @@ async fn without_a_chat_unlinking_needs_a_fresh_sign_in_or_reauth() {
     assert!(!has_google(&providers(&h, &alice).await));
     assert_eq!(link_google(&h, &alice, "g-mallory").await.status, 200);
 
+    // 早于本会话的 Google 登录（比如登录用的那个 token）不能拿来续期。
+    let r = authed(
+        &h,
+        Method::POST,
+        "/me/reauth",
+        &alice,
+        Some(json!({ "id_token": "g-mallory-recent" })),
+    )
+    .await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (403, Some("REAUTH_REQUIRED"))
+    );
+
     // 会话变旧了：403 REAUTH_REQUIRED，什么也没变。
-    let aged = (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
+    let aged = (chrono::Utc::now() - chrono::Duration::hours(2)).to_rfc3339();
     sqlx::query("UPDATE sessions SET created_at = ?")
         .bind(&aged)
         .execute(&h.db)
@@ -642,8 +656,33 @@ async fn without_a_chat_unlinking_needs_a_fresh_sign_in_or_reauth() {
         .execute(&h.db)
         .await
         .unwrap();
-    assert_eq!(reauth(json!({ "id_token": "g-alice" })).await.status, 401);
-    assert_eq!(reauth(json!({ "id_token": "g-mallory" })).await.status, 200);
+    // 刷新出来的 token（登录是一小时前的，虽然晚于本会话开始）与不带登录时刻的都不算。
+    for id_token in ["g-mallory-old", "g-mallory"] {
+        let r = reauth(json!({ "id_token": id_token })).await;
+        assert_eq!(
+            (r.status, r.body["error"]["code"].as_str()),
+            (403, Some("REAUTH_REQUIRED")),
+            "{id_token}"
+        );
+    }
+    let r = reauth(json!({ "id_token": "g-alice-fresh" })).await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (403, Some("GOOGLE_ACCOUNT_MISMATCH"))
+    );
+    assert_eq!(reauth(json!({ "id_token": "forged" })).await.status, 401);
+    assert_eq!(
+        authed(&h, Method::DELETE, "/me/identities/google", &alice, None)
+            .await
+            .status,
+        403
+    );
+    assert_eq!(
+        reauth(json!({ "id_token": "g-mallory-recent" }))
+            .await
+            .status,
+        200
+    );
     assert_eq!(
         authed(&h, Method::DELETE, "/me/identities/google", &alice, None)
             .await

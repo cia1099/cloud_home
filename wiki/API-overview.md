@@ -23,7 +23,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Forgot password | `POST /auth/forgot`, `GET /auth/reset/{token}/check`, `POST /auth/reset` (no sign-in needed) |
 | Chat link | `POST /me/chat/link`, `GET /me/chat`, `DELETE /me/chat` (connect your own Telegram chat) |
 | Devices | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/sign-out-others`, `PUT /me/settings` (`approve_new_devices`); a new device waiting for approval polls `GET /auth/approval/{request_id}` (also `/resend`, `/cancel`), and after *Approve* in the chat submits the 4-digit code shown there to `POST /auth/approval/{request_id}/code`; `POST /me/sessions/seen` |
-| Sign-in methods | `DELETE /me/identities/{provider}` (approved in the linked chat, or a recent sign-in / `POST /me/reauth` without a chat; the last method is never removed), `GET /me/identities/unlink-requests/{id}`; `DELETE /admin/users/{id}/chat` (admin) |
+| Sign-in methods | `DELETE /me/identities/{provider}` (approved in the linked chat, or a recent sign-in / `POST /me/reauth` with the password or a new Google sign-in without a chat; the last method is never removed), `GET /me/identities/unlink-requests/{id}`; `DELETE /admin/users/{id}/chat` (admin) |
 | Space | `GET /usage` (also `max_upload_bytes`, the largest file that can be uploaded), `GET /usage/breakdown` |
 | Drive | `GET /drives`, `GET /health` (no sign-in; `needs_first_account` is `true` only while the box has no account) |
 | This box's address | `GET /system/address` (signed-in approved member): `{hostname, port, lan_ips, mdns_name}`, the home-network addresses of the box only, never the public domain |
