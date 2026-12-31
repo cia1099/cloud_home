@@ -6,7 +6,8 @@
 //! （含旧版本留下的）一概不碰。
 //!
 //! 上传期间持有标记的独占文件锁：同一块盘上的另一个进程（例如误开的第二个服务）做清理时
-//! 拿不到锁就跳过，不会删掉正在写的文件。
+//! 拿不到锁就跳过，不会删掉正在写的文件。有些文件系统（部分 FUSE、网络挂载等）不支持文件锁：
+//! 上传照常进行，只是不加锁；清理在这种盘上拿不到锁，半截文件就和以前一样留着。
 
 use std::fs::File;
 use std::io::{self, ErrorKind};
@@ -20,8 +21,8 @@ use crate::drive::path_resolver;
 pub struct PendingUpload {
     data: PathBuf,
     marker: PathBuf,
-    /// `Some` 即标记已建立且锁着。
-    lock: Option<File>,
+    /// `Some` 即标记已建立。锁（文件系统支持时）加在这个句柄上，随它释放。
+    marker_file: Option<File>,
 }
 
 impl PendingUpload {
@@ -29,7 +30,7 @@ impl PendingUpload {
         Self {
             data: path_resolver::file_path(data_root, user_id, file_id),
             marker: path_resolver::upload_marker_path(data_root, user_id, file_id),
-            lock: None,
+            marker_file: None,
         }
     }
 
@@ -40,7 +41,12 @@ impl PendingUpload {
 
     /// 建立并锁住标记，须在写入内容之前调用；重复调用无事发生。
     pub fn begin(&mut self) -> io::Result<()> {
-        if self.lock.is_some() {
+        self.begin_with(File::lock)
+    }
+
+    /// `lock` 失败不算上传失败（见模块说明）。
+    fn begin_with(&mut self, lock: fn(&File) -> io::Result<()>) -> io::Result<()> {
+        if self.marker_file.is_some() {
             return Ok(());
         }
         if let Some(dir) = self.marker.parent() {
@@ -48,10 +54,10 @@ impl PendingUpload {
         }
         loop {
             let file = File::create(&self.marker)?;
-            file.lock()?;
+            let _ = lock(&file);
             // 建立与加锁之间可能被另一个进程的清理删掉，删掉了就重建。
             if self.marker.try_exists()? {
-                self.lock = Some(file);
+                self.marker_file = Some(file);
                 return Ok(());
             }
         }
@@ -59,7 +65,7 @@ impl PendingUpload {
 
     /// 条目已提交：文件从此归它所有，只删标记。
     pub fn commit(mut self) {
-        if self.lock.take().is_some() {
+        if self.marker_file.take().is_some() {
             let _ = std::fs::remove_file(&self.marker);
         }
     }
@@ -68,7 +74,7 @@ impl PendingUpload {
 impl Drop for PendingUpload {
     fn drop(&mut self) {
         // 删不掉（例如盘刚被拔出）就保留标记，下次启动再清。
-        if self.lock.is_some() && remove_if_present(&self.data).is_ok() {
+        if self.marker_file.is_some() && remove_if_present(&self.data).is_ok() {
             let _ = std::fs::remove_file(&self.marker);
         }
     }
@@ -182,7 +188,7 @@ mod tests {
 
     /// 进程被杀：锁随进程释放，但没有任何析构执行，标记与文件都还在。
     fn kill(mut upload: PendingUpload) {
-        upload.lock = None;
+        upload.marker_file = None;
     }
 
     #[tokio::test]
@@ -238,6 +244,31 @@ mod tests {
         db.close().await;
         sweep_leftovers(&db, &root).await;
         assert!(data.exists() && marker.exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_drive_without_file_locks_still_takes_uploads() {
+        let root = root();
+        let no_locks = |_: &File| Err(io::Error::from(ErrorKind::Unsupported));
+        let begin = || {
+            let mut upload = PendingUpload::new(&root, "alice", &id());
+            upload.begin_with(no_locks).unwrap();
+            std::fs::create_dir_all(upload.path().parent().unwrap()).unwrap();
+            std::fs::write(upload.path(), b"half").unwrap();
+            assert!(upload.marker.exists());
+            upload
+        };
+
+        let failed = begin();
+        let (data, marker) = (failed.data.clone(), failed.marker.clone());
+        drop(failed);
+        assert!(!data.exists() && !marker.exists());
+
+        let done = begin();
+        let (data, marker) = (done.data.clone(), done.marker.clone());
+        done.commit();
+        assert!(data.exists() && !marker.exists());
         std::fs::remove_dir_all(&root).unwrap();
     }
 

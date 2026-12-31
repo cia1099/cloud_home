@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - The API takes an optional `X-Account-Id` request header: if it is not the signed-in account, the request is answered `409 ACCOUNT_CHANGED` and does nothing. This is the box's half of keeping a tab that was loaded as one account from sending into another one after a second tab changed the sign-in (B-018).
-- A server that is killed, or loses power, in the middle of an upload no longer leaves the half-written file on the drive: it is removed at the next start. Half-written files left by earlier versions cannot be told apart for certain and stay (B-020).
+- A server that is killed, or loses power, in the middle of an upload no longer leaves the half-written file on the drive: it is removed at the next start. Half-written files left by earlier versions cannot be told apart for certain and stay, as do those on a drive whose filesystem has no file locks (B-020).
 - `POST /me/reauth` with `id_token` now needs a new Google sign-in (within 5 minutes, after this session began). Before, a token refreshed from an old sign-in was accepted, so an open browser could confirm its own unlinking. A stale sign-in answers `403 REAUTH_REQUIRED`; another Google account now answers `403 GOOGLE_ACCOUNT_MISMATCH` instead of `401` (R-103).
 - One-time codes: parallel requests can no longer try a code more than 5 times or use it twice.
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
