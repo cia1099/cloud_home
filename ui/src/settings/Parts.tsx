@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type Ref } from 'react'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { cleanCode, secondsLeft } from './model'
@@ -29,7 +29,8 @@ function useResendSeconds(sentAt: number): number {
 }
 
 interface CodeStepProps {
-  to: string
+  /** The line above the field: where the code went. */
+  sent: string
   code: string
   onCode: (code: string) => void
   sentAt: number
@@ -37,22 +38,27 @@ interface CodeStepProps {
   busy: boolean
   invalid: boolean
   errorId: string
+  /** No more tries on this code: only a new one helps. */
+  locked?: boolean
+  ref?: Ref<HTMLInputElement>
 }
 
-/** The six-digit field with the "sent to" line and the resend button with its countdown. */
-export function CodeStep({ to, code, onCode, sentAt, onResend, busy, invalid, errorId }: CodeStepProps) {
+/** The six-digit field with the "sent" line and the resend button with its countdown. */
+export function CodeStep({ sent, code, onCode, sentAt, onResend, busy, invalid, errorId, locked = false, ref }: CodeStepProps) {
   const { t } = useI18n()
   const id = useId()
   const left = useResendSeconds(sentAt)
   return (
     <>
       <p id={`${id}-sent`} className="hint" role="status">
-        {t('account.code.sent_to', { to })}
+        {sent}
       </p>
       <div className="field">
         <label htmlFor={`${id}-code`}>{t('account.code.label')}</label>
         <input
           id={`${id}-code`}
+          ref={ref}
+          disabled={locked}
           className="input otp"
           // The user just chose to send a code: the field that takes it is the next thing they need.
           autoFocus

@@ -78,7 +78,8 @@ describe('Settings, order of the page (R-127)', () => {
     cleanup()
     mount(user({ has_password: false }))
     const bare = screen.getByText('Ways to sign in').parentElement!.querySelector('.cell-list')!
-    expect(bare.lastElementChild!.textContent).toBe('PasswordYou sign in without a password.')
+    expect(bare.lastElementChild!.textContent).toBe('PasswordYou sign in without a password.Set')
+    expect(screen.getByRole('button', { name: 'Set Password' })).toBeTruthy()
   })
 
   it('Video and Audio and Storage share one card, Storage on the phone only', () => {

@@ -381,6 +381,8 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 @keyframes dlg { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 .dialog h2 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .dialog-form { display: grid; gap: 16px; }
+.dialog-form > .btn.start { justify-self: start; }
+.plain-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* there before it speaks, so that it is heard; empty, it takes no room */
 .dialog-form > .work:empty { position: absolute; }
 .dialog:has(> .alert-actions) { width: min(340px, calc(100% - 32px)); text-align: center; padding: 22px 18px 16px; }
