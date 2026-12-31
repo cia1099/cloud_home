@@ -1,0 +1,432 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "v0.7.0-rc.1 is ready for you to test, and pulling the drive no longer stops the box",
+  "zh": "v0.7.0-rc.1 可以测试了；拔下硬盘不再让设备停止运行"
+ },
+ "summary": {
+  "en": "The first candidate for v0.7.0 is tagged on the Mac and waits for you to push or test it. It brings the move from Google Drive and Google Photos, the new Settings order, the first page of a new box and a first password. The check of the chat apps that you asked for is finished with stand-in chat apps: ten situations passed, and three faults were found and fixed. The worst one was not about chat at all: pulling the data drive stopped the whole server. Every test passes. A real USB drive, a real Google export and a real phone are still untested.",
+  "zh": "v0.7.0 的第一个候选版已在 Mac 上打好标签，等你推送或测试。它包含从 Google 云端硬盘和 Google 相册迁移、设置的新顺序、新设备的首页，以及首个密码。你要求的聊天应用检查已用模拟聊天应用完成：十种情况通过，发现并修复了三个问题。最严重的一个其实与聊天无关：拔下数据硬盘会让整个服务器停止运行。所有测试均通过。真实 USB 硬盘、真实 Google 导出数据和真实手机仍未测试。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "Release candidate ready for your test",
+   "zh": "候选版等你测试"
+  }
+ },
+ "sections": [
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-033",
+     "A-024",
+     "A-032"
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked for this candidate",
+    "zh": "为此候选版所做的检查"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 630,
+      "of": 630,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 862,
+      "of": 862,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 980,
+      "of": 980,
+      "sub": {
+       "en": "the full suite, 38 files",
+       "zh": "完整套件，38 个文件"
+      }
+     },
+     {
+      "label": {
+       "en": "Update, install, drive setup",
+       "zh": "更新、安装、硬盘设置"
+      },
+      "value": 686,
+      "of": 686,
+      "sub": {
+       "en": "100 + 460 + 126 checks",
+       "zh": "100 + 460 + 126 项检查"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "drive",
+   "title": {
+    "en": "When the drive is pulled",
+    "zh": "拔下硬盘时"
+   },
+   "caption": {
+    "en": "The real app with invented data. The drive was a disk image that was ejected by force, not a real USB drive.",
+    "zh": "真实应用，数据均为虚构。硬盘是被强制弹出的磁盘映像，不是真实的 USB 硬盘。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/en-1280-gone-upload-paused.jpg",
+      "alt": {
+       "en": "The drive is gone during an upload: it pauses and says why",
+       "zh": "上传时硬盘断开：上传暂停并说明原因"
+      },
+      "title": {
+       "en": "The drive is gone during an upload: it pauses and says why",
+       "zh": "上传时硬盘断开：上传暂停并说明原因"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/en-1280-back-upload-done.jpg",
+      "alt": {
+       "en": "The drive is back: the upload finished by itself",
+       "zh": "硬盘恢复：上传自动完成"
+      },
+      "title": {
+       "en": "The drive is back: the upload finished by itself",
+       "zh": "硬盘恢复：上传自动完成"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/en-1280-gone-opened.jpg",
+      "alt": {
+       "en": "A page opened while the drive is gone",
+       "zh": "硬盘断开时打开的页面"
+      },
+      "title": {
+       "en": "A page opened while the drive is gone",
+       "zh": "硬盘断开时打开的页面"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/zh-Hans-390-gone-opened.jpg",
+      "alt": {
+       "en": "The same on a phone, in Chinese",
+       "zh": "手机上的同一页面（简体中文）"
+      },
+      "title": {
+       "en": "The same on a phone, in Chinese",
+       "zh": "手机上的同一页面（简体中文）"
+      },
+      "language": "zh-Hans",
+      "theme": "light",
+      "wide": false
+     },
+     {
+      "src": "media/zh-Hans-390-gone-upload-paused.jpg",
+      "alt": {
+       "en": "A paused upload on a phone, in Chinese",
+       "zh": "手机上暂停的上传（简体中文）"
+      },
+      "title": {
+       "en": "A paused upload on a phone, in Chinese",
+       "zh": "手机上暂停的上传（简体中文）"
+      },
+      "language": "zh-Hans",
+      "theme": "light",
+      "wide": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "drivetable",
+   "title": {
+    "en": "What people see, before and now",
+    "zh": "之前与现在的表现"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Situation",
+      "zh": "情况"
+     },
+     {
+      "en": "v0.6.0",
+      "zh": "v0.6.0"
+     },
+     {
+      "en": "v0.7.0-rc.1",
+      "zh": "v0.7.0-rc.1"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "The drive is pulled",
+       "zh": "拔下硬盘"
+      },
+      {
+       "en": "The server stops",
+       "zh": "服务器停止运行"
+      },
+      {
+       "en": "The server stays up and says the drive is not connected",
+       "zh": "服务器继续运行，并提示硬盘未连接"
+      }
+     ],
+     [
+      {
+       "en": "An upload is running",
+       "zh": "正在上传"
+      },
+      {
+       "en": "Not measured",
+       "zh": "未测量"
+      },
+      {
+       "en": "Pauses, then finishes by itself; the content was compared and is right",
+       "zh": "暂停，随后自动完成；已核对内容，正确无误"
+      }
+     ],
+     [
+      {
+       "en": "The drive is plugged back in",
+       "zh": "硬盘重新插回"
+      },
+      {
+       "en": "Works again after the server has been started again",
+       "zh": "服务器重新启动后才能使用"
+      },
+      {
+       "en": "Works without a restart, nobody is signed out",
+       "zh": "无需重启，没有人被登出"
+      }
+     ],
+     [
+      {
+       "en": "A folder opened while the drive was gone",
+       "zh": "硬盘断开期间打开的文件夹"
+      },
+      {
+       "en": "Not measured",
+       "zh": "未测量"
+      },
+      {
+       "en": "**Still a fault (B-025):** the message stays until you press *Try Again*",
+       "zh": "**仍有问题（B-025）：**提示一直停留，需要点“重试”"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "chat",
+   "title": {
+    "en": "The chat apps in real situations",
+    "zh": "聊天应用的真实情况检查"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Checked with stand-ins for Telegram and LINE: restarts, outages, both apps at once, a blocked bot, the LINE reserve. No real message was sent.",
+      "zh": "用模拟的 Telegram 和 LINE 检查了：重启、服务中断、两个应用同时使用、机器人被屏蔽、LINE 保留额度。没有发送真实消息。"
+     },
+     {
+      "en": "Fixed: pressing an old or expired sign-in button gave no answer. Now the chat says that the button is no longer valid.",
+      "zh": "已修复：点旧的或过期的登录按钮没有任何回应。现在聊天会说明按钮已失效。"
+     },
+     {
+      "en": "Fixed: a chat that had just been disconnected still received the 4-digit sign-in code of a request made before.",
+      "zh": "已修复：刚解除绑定的聊天仍会收到之前请求的 4 位登录数字码。"
+     },
+     {
+      "en": "Still open: a look with your real bots. Another program answers the same Telegram bot, so I first need your answer to the question about the shared bot.",
+      "zh": "仍未完成：用你真实的机器人检查。另一个程序在使用同一个 Telegram 机器人，所以我需要先得到你对“共用机器人”问题的回答。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared",
+   "title": {
+    "en": "A deleted folder that is still open",
+    "zh": "仍然打开着的已删除文件夹"
+   },
+   "caption": {
+    "en": "New Folder did nothing on this page and uploads failed. Now both go to Files.",
+    "zh": "之前在这个页面上“新建文件夹”没有反应，上传会失败。现在两者都会存入“文件”。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/gone-folder-drop.jpg",
+      "alt": {
+       "en": "A file dropped on a deleted folder is stored in Files",
+       "zh": "拖到已删除文件夹的文件存入“文件”"
+      },
+      "title": {
+       "en": "A file dropped on a deleted folder is stored in Files",
+       "zh": "拖到已删除文件夹的文件存入“文件”"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "sharedtext",
+   "title": {
+    "en": "Several people on one browser",
+    "zh": "多人共用一个浏览器"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The next person starts at their own start page, not in the last folder of the person before.",
+      "zh": "下一个人从自己的首页开始，而不是停在前一个人的最后一个文件夹。"
+     },
+     {
+      "en": "A link to Settings or Administration still opens after signing in, also when somebody else was there last.",
+      "zh": "即使之前是别人在用，登录后仍会打开指向“设置”或“管理”的链接。"
+     },
+     {
+      "en": "After Sign Out the next start is Files or Photos, not Settings.",
+      "zh": "退出登录后，下次从“文件”或“照片”开始，而不是“设置”。"
+     },
+     {
+      "en": "The designer looked at every one of these fixes and passed them.",
+      "zh": "设计师逐一查看了这些修复，全部给予通过。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各部分进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Tests",
+    "zh": "测试"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not checked, and known limits",
+    "zh": "未检查的内容和已知限制"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The pulled drive was tested with disk images on a Mac. A real USB drive, Linux and a real power cut were not.",
+      "zh": "拔盘只在 Mac 上用磁盘映像测试过。真实 USB 硬盘、Linux 和真实断电均未测试。"
+     },
+     {
+      "en": "The price of that fix: the database now writes in another way, and saving is about 10 to 20 % slower when many people write at once, measured on a fast internal disk. A slow USB disk may show more. Browsing was not slower on average.",
+      "zh": "此修复的代价：数据库改用另一种写入方式，多人同时写入时保存大约慢 10% 到 20%（在快速内置硬盘上测得），较慢的 USB 硬盘可能差距更大。浏览平均没有变慢。"
+     },
+     {
+      "en": "Open and small (B-026): an upload cut off by a pulled drive leaves its unfinished copy on the drive until the next restart.",
+      "zh": "尚未解决的小问题（B-026）：因拔盘中断的上传会在硬盘上留下未完成的副本，直到下次重启。"
+     },
+     {
+      "en": "Open, cause not confirmed (B-027): with six or more tabs open on a plain-http address, the next page may not load.",
+      "zh": "尚未解决，原因未确认（B-027）：在普通 http 地址上打开六个或更多标签页时，下一个页面可能无法加载。"
+     },
+     {
+      "en": "The Google Photos import has still only seen an invented export.",
+      "zh": "Google 相册导入仍只用虚构的导出数据测试过。"
+     },
+     {
+      "en": "The update, install, drive and browser tests ran just before the version number was raised; the backend and web app tests ran again after it.",
+      "zh": "更新、安装、硬盘和浏览器测试是在修改版本号之前运行的；后端和网页应用测试在修改之后重新运行过。"
+     },
+     {
+      "en": "The previous session was cut off by the usage limit. Its finished work was recovered; one test run and one design verdict had to be done again.",
+      "zh": "上一次工作因用量限制中断。已完成的工作全部恢复；一次测试和一次设计结论需要重做。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "You: push or test the candidate (A-033), accept what you like, and answer the question about the shared Telegram bot.",
+      "zh": "你：推送或测试候选版（A-033），验收满意的功能，并回答关于共用 Telegram 机器人的问题。"
+     },
+     {
+      "en": "The team: fix the page that stays on the drive message (B-025) and the unfinished copy (B-026), and look into the many-tabs fault (B-027). They go into the next candidate.",
+      "zh": "团队：修复停留在硬盘提示的页面（B-025）和未完成的副本（B-026），并查明多标签页问题（B-027）。它们会进入下一个候选版。"
+     }
+    ]
+   }
+  }
+ ]
+}

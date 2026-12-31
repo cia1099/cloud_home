@@ -1,9 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-31T14:00:25Z (UTC)._
+_Last updated: 2026-12-31T18:35:43Z (UTC)._
 
 ## Overall
-2027-01-01 (session 72): resumed after the usage limit; no open owner issues; release v0.6.0 fine; wiki waits for the next version. Finishing the chat faults B-022..B-024 and the designer's last short look.
+2027-01-01 (session 72): resumed after the usage limit; no open owner issues; release v0.6.0 fine. B-022..B-024 and SI-17..SI-23 fixed and merged; R-068 → review. **v0.7.0-rc.1 tagged LOCALLY on b7fe6c8 (not pushed; owner: `git push origin main`, then `git push origin v0.7.0-rc.1`)**: 143 commits, 6 requirements since v0.6.0; cargo 630, clippy 0, ui 862, browser 980, update 100, install 460, drive 126. A-033 (stable v0.7.0) added. Report 2026-12-31-1835-v070-rc1.
 2026-12-31 (session 71): resumed after the usage limit. B-018, B-019, B-020 fixed and merged; R-120, R-121, R-127, R-128, R-129 → review (designer pass, browser suite 973/973, cargo 615, ui 799). Last tag v0.6.0 (published). Wiki held for the next version. Report 2026-12-31-2205-uploads-stay-with-their-account.
 2026-12-31 (session 70): resumed after an interruption. Owner issues #170-#175: R-119, R-123..R-126 accepted, A-028 approved. v0.6.0 is published (release run success). Recovered and merged R-120/R-128 UI (8a8968e). The Xcode license is accepted again, no DEVELOPER_DIR needed.
 2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. **v0.6.0 tagged LOCALLY on 9c3cd2b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0`)**; cargo 583, clippy 0, ui 715, update 100, install 460, drive 126 on that commit; browser suite not re-run (873 on rc.2, same product code). Report 2026-12-31-1130-v060-stable. Release v0.5.0 fine; wiki current.
@@ -43,13 +43,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Report site: up to date since 2026-12-31 19:25 (owner deployed; both waiting reports are live). The deploys failed because the owner's Mac was away from the home network, not because of a fault. If `scripts/deploy_report.sh` says `NOT DEPLOYED` again: same reason, do not look for a cause and do not retry in that session (new rule in `.claude/agents/manager.md`, Cadence: re-read it)
-- Session 72 resumed after the usage limit: B-022/B-023 found committed on agent/R-068-chat-faults (nothing uncommitted); the full test run was missing and shows one failing test that holds the old rule
-- Shared-browser fixes: SI-17..SI-23 MERGED (ui 862), designer PASS for all (a95f89e) · keep: design/.scratch/s72 (pictures for the next report)
+- Report 2026-12-31-1835-v070-rc1: written · next: build, deploy (one try), wiki publish
+- Queue: B-025 (web app), B-026 (backend), B-027 (look into it): recorded in plan/BUGS.md, not delegated yet
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
-- R-068 look at real situations · B-022..B-024 MERGED (cargo 630, e2e_update passed on the merged backend) · tester: main checkout, full browser suite, e2e_install, e2e_drive_setup, UI while the drive is gone, pictures · state: delegated, NO rebuild meanwhile · next: R-068 to review, rc.1; live part waits for Q-R068-manager-2
-- Queue: v0.7.0-rc.1 if the conditions hold
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
 - Known: a fresh checkout resolves newer crates than the main checkout (A-024). A late tap on an old LINE button is answered with a push. e2e_install avahi branches were never run (needs Linux). The questions parser of the site accepts only numeric R ids; "Update" bullets in APPROVALS are not shown on the site, so put changes in What
@@ -113,21 +110,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-31T14:00:25Z",
+  "updated": "2026-12-31T18:35:43Z",
   "chip": {
     "tone": "ok",
     "text": {
-      "en": "5 features ready for your review",
-      "zh": "5 项功能等你验收"
+      "en": "v0.7.0-rc.1 is ready for your test",
+      "zh": "v0.7.0-rc.1 等你测试"
     }
   },
   "headline": {
-    "en": "Five features are ready for your review: moving from Google Drive and Google Photos, the new Settings order, the first page of a new box and a first password. A serious fault, uploads reaching another person's account on a shared browser, is fixed for the next version.",
-    "zh": "五项功能等你验收：从 Google 云端硬盘和 Google 相册迁移、设置的新顺序、新设备的首页，以及首个密码。一个严重问题（在共用的浏览器上，上传会进入别人的账户）已修复，随下一版本提供。"
+    "en": "The first candidate for v0.7.0 is ready: moving from Google Drive and Google Photos, a new Settings order, and two serious faults fixed. Uploads stay with their account, and pulling the drive no longer stops the box.",
+    "zh": "v0.7.0 的第一个候选版已就绪：从 Google 云端硬盘和 Google 相册迁移、设置的新顺序，并修复了两个严重问题。上传只会进入自己的账户，拔下硬盘也不再让设备停止运行。"
   },
   "lede": {
-    "en": "Last tag and release: v0.6.0 (2026-12-31); 103 commits and 5 requirements since. 94 requirements: 81 done, 5 in review (R-120, R-121, R-127, R-128, R-129), 3 doing (R-068 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: Q-R068-manager-2 (do your box and your Mac share one Telegram bot?), A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
-    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后 103 次提交、5 项需求。共 94 项需求：81 项完成，5 项待验收（R-120、R-121、R-127、R-128、R-129），3 项进行中（R-068，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：Q-R068-manager-2（你的设备和 Mac 是否共用一个 Telegram 机器人？）、A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
+    "en": "Last tag: v0.7.0-rc.1 (2027-01-01, on the Mac only, not pushed); last release: v0.6.0 (2026-12-31). The candidate holds 143 commits and 6 requirements. 94 requirements: 81 done, 6 in review (R-068, R-120, R-121, R-127, R-128, R-129), 2 standing (R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-033 (test the candidate), Q-R068-manager-2 (do your box and your Mac share one Telegram bot?), A-024 (fixed library versions for releases), A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (your Google data), Q-R121-designer-1..2 (edited and archived photos), A-014.",
+    "zh": "最新标签：v0.7.0-rc.1（2027-01-01，仅在 Mac 上，未推送）；最新发布：v0.6.0（2026-12-31）。候选版包含 143 次提交、6 项需求。共 94 项需求：81 项完成，6 项待验收（R-068、R-120、R-121、R-127、R-128、R-129），2 项长期进行（R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-033（测试候选版）、Q-R068-manager-2（你的设备和 Mac 是否共用一个 Telegram 机器人？）、A-024（发布使用固定的依赖版本）、A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（你的 Google 数据）、Q-R121-designer-1..2（编辑过和归档的照片）、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -136,42 +133,42 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "Merged the fix for uploads reaching another account; report",
-        "zh": "合并“上传进入别的账户”的修复；撰写报告"
+        "en": "Tagged v0.7.0-rc.1; report",
+        "zh": "已打标签 v0.7.0-rc.1；撰写报告"
       },
-      "at": "2026-12-31T13:45:59Z"
+      "at": "2026-12-31T18:35:43Z"
     },
     "backend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Fixing three faults from the chat check, one of them a crash when the drive is pulled",
-        "zh": "修复聊天检查中发现的三个问题，其中一个是拔出硬盘时程序崩溃"
+        "en": "Pulling the drive no longer stops the server; two chat faults fixed",
+        "zh": "拔下硬盘不再让服务器停止；修复两个聊天问题"
       },
-      "at": "2026-12-31T14:00:25Z"
+      "at": "2026-12-31T18:35:43Z"
     },
     "frontend": {
       "working": false,
       "task": {
-        "en": "Fixes for browsers shared by several people are built, being checked",
-        "zh": "针对多人共用浏览器的修复已完成，正在检查"
+        "en": "Small fixes for shared browsers and deleted folders are merged",
+        "zh": "针对共用浏览器和已删除文件夹的小修复已合并"
       },
-      "at": "2026-12-31T14:00:25Z"
+      "at": "2026-12-31T18:35:43Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "All five features pass; looks at the last small fixes next",
-        "zh": "五项功能全部通过；接下来查看最后的小修复"
+        "en": "Passed all fixes for shared browsers",
+        "zh": "共用浏览器的修复全部通过"
       },
-      "at": "2026-12-31T13:45:59Z"
+      "at": "2026-12-31T18:35:43Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Chat apps in real situations: 10 passed, 3 faults found; no real message was sent",
-        "zh": "聊天应用的真实情况检查：10 项通过，发现 3 个问题；没有发送真实消息"
+        "en": "All suites pass; pulled the drive during use and filed two small faults",
+        "zh": "所有测试通过；使用中拔盘检查，记录两个小问题"
       },
-      "at": "2026-12-31T14:00:25Z"
+      "at": "2026-12-31T18:35:43Z"
     }
   },
   "checks": [
@@ -182,8 +179,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.6.0 published 2026-12-31 (run 52906807245, all jobs passed)",
-        "zh": "v0.6.0 于 2026-12-31 发布（运行 52906807245，全部任务通过）"
+        "en": "v0.6.0 published 2026-12-31, all jobs passed; v0.7.0-rc.1 not pushed yet",
+        "zh": "v0.6.0 于 2026-12-31 发布，全部任务通过；v0.7.0-rc.1 尚未推送"
       }
     },
     {
@@ -193,8 +190,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "615 passed, 0 failed, 2026-12-31",
-        "zh": "615 项通过，0 失败，2026-12-31"
+        "en": "630 passed, 0 failed, 2027-01-01",
+        "zh": "630 项通过，0 失败，2027-01-01"
       }
     },
     {
@@ -204,8 +201,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "799 passed, 0 failed, 2026-12-31",
-        "zh": "799 项通过，0 失败，2026-12-31"
+        "en": "862 passed, 0 failed, 2027-01-01",
+        "zh": "862 项通过，0 失败，2027-01-01"
       }
     },
     {
@@ -215,8 +212,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, on v0.6.0; not run on newer code",
-        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，基于 v0.6.0；新代码尚未运行"
+        "en": "100/100, 460/460, 126/126 on the code of v0.7.0-rc.1",
+        "zh": "100/100、460/460、126/126，基于 v0.7.0-rc.1 的代码"
       }
     },
     {
@@ -226,8 +223,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Full suite: 973 passed, 0 failed, 2026-12-31",
-        "zh": "完整套件：973 项通过，0 失败，2026-12-31"
+        "en": "Full suite: 980 passed, 0 failed, 2027-01-01",
+        "zh": "完整套件：980 项通过，0 失败，2027-01-01"
       }
     },
     {

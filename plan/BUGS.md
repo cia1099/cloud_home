@@ -286,3 +286,7 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 **Status: open, low.** Seen on 9fa2fa2. Since B-024 the box stays up, and the clean-up of B-020 (`sweep_leftovers`) runs at start only.
 **Repro:** upload 6 MB at about 700 KB/s, force-detach the data drive after 3 s, attach it again and let the upload finish (it does, by itself). `find <mountpoint>/cloud_home_data/users -type f`.
 **Expected:** only the stored file. **Actual:** also the cut-off copy (2,129,536 bytes) and its marker in `.uploading/`; no page counts it. After a restart of the box both are gone. One such copy per upload that was running when the drive went.
+
+## B-027 (P3, web app/backend) With 6 or more Cloud Home tabs in one browser on a plain-http address, the next page does not load
+
+**Status: open, cause not confirmed.** Noticed by the tester on 9fa2fa2, not repeated on purpose: with 6 tabs open over plain HTTP a 7th page did not load within 8 s, and in one 390 px run with 7 tabs a paused upload never went on (with 5 tabs all arrived). Likely cause: each tab holds one connection for live events and browsers allow 6 per host over HTTP/1.1. Older versions should have it too (not checked).
