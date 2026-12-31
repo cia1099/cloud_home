@@ -45,7 +45,7 @@ pub mod users;
 use axum::Router;
 use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
-use axum::http::{HeaderValue, Method};
+use axum::http::{HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use tower::ServiceBuilder;
@@ -290,7 +290,7 @@ async fn payload_too_large_envelope(res: Response) -> Response {
         .headers()
         .get(CONTENT_TYPE)
         .is_some_and(|v| v.as_bytes().starts_with(b"application/json"));
-    if res.status() == axum::http::StatusCode::PAYLOAD_TOO_LARGE && !is_json {
+    if res.status() == StatusCode::PAYLOAD_TOO_LARGE && !is_json {
         return AppError::PayloadTooLarge.into_response();
     }
     res
@@ -299,8 +299,18 @@ async fn payload_too_large_envelope(res: Response) -> Response {
 /// 数据库在数据盘上：盘不在时除健康检查外的接口一律答 `503 DRIVE_UNAVAILABLE`。
 /// 带有效签名令牌的请求先把请求体读完（此时查不了会话）：否则大上传的连接被断，客户端读不到这个 503。
 async fn require_drive(State(state): State<AppState>, req: Request, next: Next) -> Response {
-    if req.uri().path() == "/api/v1/health" || state.drive_manager.is_available().await {
+    if req.uri().path() == "/api/v1/health" {
         return next.run(req).await;
+    }
+    if let Ok(data_root) = state.drive_manager.require_data_root().await {
+        let res = next.run(req).await;
+        // 盘刚拔掉、监控还没发现（每 5 秒一次）的请求在数据库或文件上出 500：盘确实不在就照实回 503。
+        if res.status() == StatusCode::INTERNAL_SERVER_ERROR
+            && matches!(tokio::fs::try_exists(&data_root).await, Ok(false) | Err(_))
+        {
+            return AppError::DriveUnavailable.into_response();
+        }
+        return res;
     }
     let (parts, body) = req.into_parts();
     if extract_token(&parts).is_some_and(|t| jwt::verify(&state.config.jwt_secret, &t).is_ok()) {

@@ -1234,7 +1234,9 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 ### 共同行为
 
 - `DriveManager` 持有 `Arc<RwLock<Option<PathBuf>>>`，卸载时设为 None
-- 硬盘不可用时所有写操作返回 `503 DRIVE_UNAVAILABLE`
+- 运行中硬盘不可用时，`/api/v1` 下除 `GET /health` 以外的接口一律返回 `503 DRIVE_UNAVAILABLE`（数据库在盘上，读也做不了）；`/health` 照常 200，页面照常提供。监控发现之前（最多 5 秒）出错的请求，只要数据目录确实不在，也答 503 而不是 500。带有效签名令牌的请求先读完请求体再答，上传方能读到这个 503。
+- **数据库日志模式（B-024）：** `journal_mode=PERSIST` + `synchronous=FULL`，不用 WAL：WAL 的 `-shm` 要内存映射，拔盘会让进程收到 SIGBUS 退出。旧版本留下的 WAL 库在打开时就地转换（此时不能有别的进程开着它，否则启动报 `database is locked` 退出）；回滚到旧版本时它再转回 WAL。盘上多一个常驻的 `cloud_home.db-journal`，写满的盘上也有地方写日志，仍能删文件腾空间。
+- **插回同一块盘不用重启：** 连接池取用空闲连接前先读一次库文件，读不了的（拔盘前打开的旧句柄）丢掉重开。要求插回后挂载路径不变（macOS 上变成「名字 1」的不会认）。
 - 多个外接硬盘同时挂载时，优先使用含 `.cloud_home_marker` 的硬盘
 - **启动选盘**（`src/drive/select.rs`）：
   - 开发（`UPDATE_ROOT/current` 不是符号链接）：侦测不到时用 `DEV_DRIVE_PATH`，再不行用 `./dev_drive`（仅开发）。
@@ -1246,6 +1248,7 @@ SSE（`GET /events/stream`）新增 `share.received` 与 `share.revoked` 事件�
 {mount_path}/
 └── cloud_home_data/
     ├── cloud_home.db          # SQLite 数据库（随盘携带）
+    ├── cloud_home.db-journal  # SQLite 回滚日志
     ├── users/
     │   └── {user_id}/
     │       └── {uuid[0..2]}/  # 按 UUID 前两位分区
