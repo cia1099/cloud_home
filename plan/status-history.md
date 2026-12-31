@@ -100,3 +100,23 @@
 
 - 2026-11-27 (later session): R-060 no-cooldown VERIFIED on its branch (cargo test 84 pass; clippy only the known R-070 idle-code warnings). NOT yet merged into agent/manager: the session's shell was moved into the worktree and cannot run git in the main checkout. Next: from the main checkout run `git merge agent/R-060-no-cooldown`, re-run cargo test (expect 131+), then R-072 render/publish and report deploy. No open GitHub issues.
 
+## Active-task notes moved on 2026-12-31 (sessions 52-69)
+- DEPLOY PENDING: report 2026-12-31-1130-v060-stable is built and committed, NOT live: `scripts/deploy_report.sh` failed on 2026-12-31, ssh to the report server timed out (the old site is still up) · next: run the script again, then check the live page
+- Merged and verified 2026-12-31 (71b147c): R-120/R-121/R-128 backend, R-126 `memory/`, R-127 Settings; design 111e515. cargo 593, clippy 0, ui 727, site 36, browser r127 + r125_layout 92/92
+- Merged 516443c R-127 polish (ui 734, browser r127/r125_layout/r125_menus/r093 307/307); ec013d9 R-129 server part + stricter `/me/reauth` (cargo 604, clippy 0)
+- R-127: designer pass on the second look (e50871c), left: SE-8..10
+- R-129 dialog + SE-8..10 · frontend-engineer · state: NOT started (new worktrees fail until the Xcode license is accepted) · next: give it to the R-120 engineer in its existing worktree when R-120 is merged
+- TOOLS: Xcode was updated on the owner's Mac 2026-12-31 and its license is not accepted (only the owner may: `sudo xcodebuild -license`). Until then prefix commands with `export DEVELOPER_DIR=/Library/Developer/CommandLineTools;`; do not change xcode-select
+- Merged 0d9efde: R-121 camera date within 24 h, R-120 507 on a full drive (cargo 597, clippy 0)
+- R-128 first page, then R-120 folder upload · frontend-engineer · branch agent/R-120-folder-upload · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
+- Wiki: 4 changed pages describe unreleased behaviour (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats): publish with the next version, after v0.6.0 is out
+- Queue: R-121 UI (after R-120 is merged), Setup/wiki how-tos + LINE page "tested" text, tester (incl. R-068 real look)
+- Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
+- Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
+- Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
+
+- Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
+
+- Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
+- Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
+- Known: manager-site questions parser only accepts numeric R ids (R025a → filed as Q-R025-manager-1 with "(R-025a)" in the title). APPROVALS "Update" bullets are not rendered on the site; put changes in What.

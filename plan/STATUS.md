@@ -3,6 +3,7 @@
 _Last updated: 2026-12-31T02:55:34Z (UTC)._
 
 ## Overall
+2026-12-31 (session 70): resumed after an interruption. Owner issues #170-#175: R-119, R-123..R-126 accepted, A-028 approved. v0.6.0 is published (release run success). Recovered and merged R-120/R-128 UI (8a8968e). The Xcode license is accepted again, no DEVELOPER_DIR needed.
 2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. **v0.6.0 tagged LOCALLY on 9c3cd2b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0`)**; cargo 583, clippy 0, ui 715, update 100, install 460, drive 126 on that commit; browser suite not re-run (873 on rc.2, same product code). Report 2026-12-31-1130-v060-stable. Release v0.5.0 fine; wiki current.
 2026-12-30 (session 68): resumed after the usage limit; no open owner issues. Merged R-125-round6 and R-123-dialog-esc; designer pass; R-123..R-126 to review. **v0.6.0-rc.2 tagged LOCALLY on 133abcd (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.2`; rc.1 stays local, skipped)**; product code = 08c8d2a. cargo 583, clippy 0, ui 715, e2e_ui 873, update 100, install 460, drive 126, relay 28. A-030 rewritten. Wiki published dd7e793. main = agent/manager. Report 2026-12-30-0200-v060-rc2.
 2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
@@ -40,25 +41,12 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- DEPLOY PENDING: report 2026-12-31-1130-v060-stable is built and committed, NOT live: `scripts/deploy_report.sh` failed on 2026-12-31, ssh to the report server timed out (the old site is still up) · next: run the script again, then check the live page
-- Merged and verified 2026-12-31 (71b147c): R-120/R-121/R-128 backend, R-126 `memory/`, R-127 Settings; design 111e515. cargo 593, clippy 0, ui 727, site 36, browser r127 + r125_layout 92/92
-- Merged 516443c R-127 polish (ui 734, browser r127/r125_layout/r125_menus/r093 307/307); ec013d9 R-129 server part + stricter `/me/reauth` (cargo 604, clippy 0)
-- R-127: designer pass on the second look (e50871c), left: SE-8..10
-- R-129 dialog + SE-8..10 · frontend-engineer · state: NOT started (new worktrees fail until the Xcode license is accepted) · next: give it to the R-120 engineer in its existing worktree when R-120 is merged
-- TOOLS: Xcode was updated on the owner's Mac 2026-12-31 and its license is not accepted (only the owner may: `sudo xcodebuild -license`). Until then prefix commands with `export DEVELOPER_DIR=/Library/Developer/CommandLineTools;`; do not change xcode-select
-- Merged 0d9efde: R-121 camera date within 24 h, R-120 507 on a full drive (cargo 597, clippy 0)
-- R-128 first page, then R-120 folder upload · frontend-engineer · branch agent/R-120-folder-upload · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
-- Wiki: 4 changed pages describe unreleased behaviour (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats): publish with the next version, after v0.6.0 is out
-- Queue: R-121 UI (after R-120 is merged), Setup/wiki how-tos + LINE page "tested" text, tester (incl. R-068 real look)
-- Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
-- Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
-- Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
-
-- Session 53 results: cargo 476 on v0.4.0 (one known flake on the first loaded run), clippy clean, ui 523/61, e2e_ui 266/266 (after the tester fixed the Google stub to call its URL callback, 4a0ca93/0d3e7fe/c8e3f16). e2e_update/install/drive_setup not re-run (no backend or packaging change since rc.4).
-
-- Session 52 results: cargo 476 (362+89+18+7; two different timing flakes seen once each under full parallel load: handlers::security_tests::google_sign_in_that_joins_an_existing_account_also_gets_the_not_me_notice and api_http batch_delete_is_atomic_isolated_and_undoable; both pass alone and on reruns), clippy clean, ui 521/61, e2e_ui 263/263, e2e_install 460/460, e2e_drive_setup 126/126, e2e_update 100/100.
-- Not run anywhere: e2e_install avahi branches (this Mac has apt-get/avahi stubs in PATH → SKIP); needs a Linux box without them.
-- Known: manager-site questions parser only accepts numeric R ids (R025a → filed as Q-R025-manager-1 with "(R-025a)" in the title). APPROVALS "Update" bullets are not rendered on the site; put changes in What.
+- DEPLOY PENDING: `scripts/deploy_report.sh` fails (ssh to the report server times out, 2026-12-31 11:30 and 14:20; the old site is still up) · next: run it again at the end of each task, then check the live page
+- R-120/R-128 UI · merged 8a8968e (cargo 604, clippy 0, ui 754, browser 300/300 in 8 files) · designer · main checkout · state: layout review delegated · next: verdict, fixes to the frontend engineer
+- R-121 UI (Takeout import) · frontend-engineer · branch agent/R-121-photos-import · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
+- Queue: R-129 dialog + SE-8..10 (`design/reviews/R-127-settings-layout.md`) + fixes from the review above, frontend-engineer; LINE page "tested" text; then the tester (R-120, R-121, R-127, R-128, R-129, and the R-068 look at real situations)
+- Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
+- Known: a fresh checkout resolves newer crates than the main checkout (A-024). A late tap on an old LINE button is answered with a push. e2e_install avahi branches were never run (needs Linux). The questions parser of the site accepts only numeric R ids; "Update" bullets in APPROVALS are not shown on the site, so put changes in What
 
 ## Waiting on the owner
 See SPEC.md section 6 and the site's approvals queue.
