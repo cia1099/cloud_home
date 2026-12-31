@@ -116,7 +116,7 @@ function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | n
   const running = isRunning(row)
   const failed = counts.failed + row.albumsFailed
   const there = counts.there > 0 && t('upload.there', { n: counts.there })
-  const imported = tn('gp.imported', counts.uploaded)
+  const imported = counts.uploaded > 0 && tn('gp.imported', counts.uploaded)
   const name = t('gp.name')
 
   return (
@@ -129,7 +129,7 @@ function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | n
             <Bar name={name} fraction={row.total > 0 ? row.loaded / row.total : 1} />
             {pause && <div className={pause === 'full' ? 'st warn' : 'st'}>{t(`upload.paused.${pause}`)}</div>}
             {row.status === 'finishing' ? (
-              <div className="st">{imported}</div>
+              imported && <div className="st">{imported}</div>
             ) : (
               <>
                 {row.toSend > 0 && <div className="st">{join(t('gp.progress', { done: counts.uploaded, n: row.toSend }), t('upload.progress', { loaded: bytes(row.loaded), total: bytes(row.total) }))}</div>}
@@ -138,8 +138,8 @@ function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | n
             )}
           </>
         )}
-        {row.status === 'stopped' && <div className="st">{join(imported, there)}</div>}
-        {row.status === 'finished' && <div className={failed === 0 ? 'st ok' : 'st'}>{join(imported, there)}</div>}
+        {row.status === 'stopped' && (imported || there) && <div className="st">{join(imported, there)}</div>}
+        {row.status === 'finished' && (imported || there) && <div className={imported && failed === 0 ? 'st ok' : 'st'}>{join(imported, there)}</div>}
         {failed > 0 && <div className="st err">{t('upload.sum.failed', { n: failed })}</div>}
         <div className="up-act">
           {pause === 'full' && running && (

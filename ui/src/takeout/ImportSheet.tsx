@@ -71,7 +71,10 @@ function StartSheet({ offer, onClose }: { offer: Offer; onClose: () => void }) {
     <Dialog title={t('gp.title')} onClose={onClose}>
       <div className="body" aria-busy={state.status === 'loading'}>
         {state.status === 'loading' && <p className="num">{t('gp.reading', { done: progress.done, n: progress.total })}</p>}
-        {state.status === 'ready' && <p role="status">{t('gp.intro')}</p>}
+        {/* In the page from the start, so that screen readers hear the sentence once the counts are in. */}
+        <p role="status" className={ready ? undefined : 'sr-only'}>
+          {ready && t('gp.intro')}
+        </p>
         {state.status === 'error' && (
           <Notice>
             <p role="alert">{t(errorKey(state.error))}</p>

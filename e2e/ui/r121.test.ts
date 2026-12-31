@@ -9,7 +9,7 @@ import { translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { dropFiles, slowUploads } from './drop'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
-import { shot } from './media'
+import { shot, shotElement } from './media'
 import { api, baseJpegs, register, upload, folder, type Account } from './photos_data'
 
 const t = (key: MessageKey, params?: Record<string, string | number>, locale: Locale = 'en') => translate(locale, key, params)
@@ -350,7 +350,7 @@ describe.each([...ENGINES])('R-121 in %s', (engine) => {
       }
       await page.goto(server.url + '/settings')
       await page.getByText(t('gp.set.hint')).waitFor()
-      await shot(page, `${engine}-settings`, 'R-121')
+      await shotElement(page.locator('#photos'), `${engine}-settings`, 'R-121')
       await page.locator('input[webkitdirectory]').setInputFiles(join(dir, 'Takeout'))
       await confirm(page)
       await titled(page, t('gp.done'))
