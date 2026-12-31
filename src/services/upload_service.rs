@@ -1,4 +1,4 @@
-//! 上传中的物理文件：进程被杀或断电也不在盘上留下半截文件（B-020）。
+//! 上传中的物理文件：进程被杀、断电或拔盘也不在盘上留下半截文件（B-020、B-026）。
 //!
 //! 文件直接写在它最终的位置，写第一个字节之前先在账户目录放一个空标记
 //! `users/{user_id}/.uploading/{file_id}`，数据库条目提交后才删掉标记。启动时
@@ -8,17 +8,38 @@
 //! 上传期间持有标记的独占文件锁：同一块盘上的另一个进程（例如误开的第二个服务）做清理时
 //! 拿不到锁就跳过，不会删掉正在写的文件。有些文件系统（部分 FUSE、网络挂载等）不支持文件锁：
 //! 上传照常进行，只是不加锁；清理在这种盘上拿不到锁，半截文件就和以前一样留着。
+//!
+//! 数据盘被拔走时，中断的上传删不掉自己写的内容。进程记下这几次上传，盘回来后由
+//! [`remove_abandoned`] 删掉，不用重启。它只碰本进程自己放弃的上传（正在传的、别的进程的
+//! 都不在其中），所以不需要锁。
 
 use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::db::Db;
 use crate::drive::path_resolver;
 
+/// 一次上传属于哪块盘上的哪个账户。
+#[derive(Clone, PartialEq)]
+struct UploadId {
+    data_root: PathBuf,
+    user_id: String,
+    file_id: String,
+}
+
+/// 本进程放弃了、但当时没能删干净的上传。
+static ABANDONED: Mutex<Vec<UploadId>> = Mutex::new(Vec::new());
+
+fn abandoned() -> MutexGuard<'static, Vec<UploadId>> {
+    ABANDONED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// 一次上传的物理文件。[`commit`](Self::commit) 之前被丢弃（解析 / 写盘 / 校验失败，或客户端
 /// 中途断线让 handler future 被丢弃）就删掉已写入的内容；用同步 IO，取消时也会执行。
 pub struct PendingUpload {
+    id: UploadId,
     data: PathBuf,
     marker: PathBuf,
     /// `Some` 即标记已建立。锁（文件系统支持时）加在这个句柄上，随它释放。
@@ -28,6 +49,11 @@ pub struct PendingUpload {
 impl PendingUpload {
     pub fn new(data_root: &Path, user_id: &str, file_id: &str) -> Self {
         Self {
+            id: UploadId {
+                data_root: data_root.to_path_buf(),
+                user_id: user_id.to_string(),
+                file_id: file_id.to_string(),
+            },
             data: path_resolver::file_path(data_root, user_id, file_id),
             marker: path_resolver::upload_marker_path(data_root, user_id, file_id),
             marker_file: None,
@@ -73,9 +99,14 @@ impl PendingUpload {
 
 impl Drop for PendingUpload {
     fn drop(&mut self) {
-        // 删不掉（例如盘刚被拔出）就保留标记，下次启动再清。
-        if self.marker_file.is_some() && remove_if_present(&self.data).is_ok() {
-            let _ = std::fs::remove_file(&self.marker);
+        if self.marker_file.is_none() {
+            return;
+        }
+        // 标记也删掉了才算清干净：盘被拔走时删文件只是报“不存在”，并没有删掉。
+        let removed =
+            remove_if_present(&self.data).is_ok() && std::fs::remove_file(&self.marker).is_ok();
+        if !removed {
+            abandoned().push(self.id.clone());
         }
     }
 }
@@ -117,33 +148,58 @@ pub async fn sweep_leftovers(db: &Db, data_root: &Path) {
             if lock.try_lock().is_err() {
                 continue;
             }
-            let Ok(row) = sqlx::query_scalar::<_, i64>(
-                "SELECT COUNT(*) FROM files WHERE id = ? AND owner_id = ?",
-            )
-            .bind(&file_id)
-            .bind(&user_id)
-            .fetch_one(db)
-            .await
-            else {
-                continue;
-            };
-            if row == 0 {
-                match remove_if_present(&path_resolver::file_path(data_root, &user_id, &file_id)) {
-                    Ok(true) => crate::audit!(
-                        info,
-                        "file.upload_leftover_removed",
-                        "success",
-                        user_id = %user_id,
-                        file_id = %file_id,
-                        "{}", crate::log_text!(UploadLeftoverRemoved)
-                    ),
-                    Ok(false) => {}
-                    Err(_) => continue,
-                }
-            }
-            let _ = std::fs::remove_file(marker.path());
+            settle(db, data_root, &user_id, &file_id).await;
         }
     }
+}
+
+/// 删掉 `data_root` 这块盘上本进程放弃的上传。盘还没回来、查库或删除失败的留到下一次。
+pub async fn remove_abandoned(db: &Db, data_root: &Path) {
+    let waiting: Vec<UploadId> = abandoned()
+        .iter()
+        .filter(|u| u.data_root == data_root)
+        .cloned()
+        .collect();
+    for upload in waiting {
+        // 看不到标记就什么都不做：盘没回来时“文件不存在”说明不了什么。
+        let marker = path_resolver::upload_marker_path(data_root, &upload.user_id, &upload.file_id);
+        if matches!(marker.try_exists(), Ok(true))
+            && settle(db, data_root, &upload.user_id, &upload.file_id).await
+        {
+            abandoned().retain(|u| *u != upload);
+        }
+    }
+}
+
+/// 了结一个没人在写的标记：没有对应条目就删文件，再删标记。返回标记是否删掉了。
+async fn settle(db: &Db, data_root: &Path, user_id: &str, file_id: &str) -> bool {
+    let Ok(row) =
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM files WHERE id = ? AND owner_id = ?")
+            .bind(file_id)
+            .bind(user_id)
+            .fetch_one(db)
+            .await
+    else {
+        return false;
+    };
+    if row == 0 {
+        match remove_if_present(&path_resolver::file_path(data_root, user_id, file_id)) {
+            Ok(true) => crate::audit!(
+                info,
+                "file.upload_leftover_removed",
+                "success",
+                user_id = %user_id,
+                file_id = %file_id,
+                "{}", crate::log_text!(UploadLeftoverRemoved)
+            ),
+            Ok(false) => {}
+            Err(_) => return false,
+        }
+    }
+    std::fs::remove_file(path_resolver::upload_marker_path(
+        data_root, user_id, file_id,
+    ))
+    .is_ok()
 }
 
 #[cfg(test)]
@@ -269,6 +325,45 @@ mod tests {
         let (data, marker) = (done.data.clone(), done.marker.clone());
         done.commit();
         assert!(data.exists() && !marker.exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// 拔盘用改名模拟：放弃的上传删不掉，盘回来后删掉；别的账户、正在传的、已提交的不动。
+    #[tokio::test]
+    async fn an_upload_abandoned_while_the_drive_was_away_is_removed_once_it_is_back() {
+        let root = root();
+        let away = root.with_extension("away");
+        let mut cut = PendingUpload::new(&root, "alice", &id());
+        write_half(&mut cut);
+        let (data, marker) = (cut.data.clone(), cut.marker.clone());
+        let mut running = PendingUpload::new(&root, "alice", &id());
+        write_half(&mut running);
+        // 条目其实已经提交（提交途中请求被取消）：文件要留下。
+        let done = id();
+        let mut committed = PendingUpload::new(&root, "bob", &done);
+        write_half(&mut committed);
+        let (done_data, done_marker) = (committed.data.clone(), committed.marker.clone());
+
+        std::fs::rename(&root, &away).unwrap();
+        drop(cut);
+        drop(committed);
+        let db = db_with(&[(&done, "bob")]).await;
+        remove_abandoned(&db, &root).await;
+        std::fs::rename(&away, &root).unwrap();
+        assert!(data.exists() && marker.exists());
+
+        // 查不了库时什么都不删，下一次再来。
+        let closed = db_with(&[]).await;
+        closed.close().await;
+        remove_abandoned(&closed, &root).await;
+        assert!(data.exists() && marker.exists() && done_data.exists());
+
+        remove_abandoned(&db, &root).await;
+        assert!(!data.exists() && !marker.exists());
+        assert!(done_data.exists() && !done_marker.exists());
+        assert!(running.path().exists() && running.marker.exists());
+        assert!(abandoned().iter().all(|u| u.data_root != root));
+        running.commit();
         std::fs::remove_dir_all(&root).unwrap();
     }
 

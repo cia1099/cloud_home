@@ -112,7 +112,8 @@ pub async fn upload(
     let data_root = state.drive_manager.require_data_root().await?;
 
     let file_id = uuid::Uuid::new_v4().to_string();
-    // 提交之前任何提前返回或 future 被丢弃都会删掉已写入的内容；被杀 / 断电留下的由启动时清理。
+    // 提交之前任何提前返回或 future 被丢弃都会删掉已写入的内容；盘被拔走删不掉的，盘回来后清理，
+    // 被杀 / 断电留下的由启动时清理。
     let mut pending = PendingUpload::new(&data_root, &user.user_id, &file_id);
 
     let mut parent_id: Option<String> = None;

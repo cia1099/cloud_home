@@ -674,6 +674,8 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 
 **传到一半进程被杀 / 断电（B-020）：** 文件直接写在最终位置 `users/{user_id}/{id[0..2]}/{id}`；写第一个字节之前先建空标记 `users/{user_id}/.uploading/{id}` 并持有其独占文件锁，数据库条目提交后删掉标记（`services/upload_service.rs`，无迁移）。硬盘的文件系统不支持文件锁（部分 FUSE、网络挂载等）或加锁失败时，上传照常进行、只是不加锁；清理拿不到锁就跳过，半截文件留在盘上。启动时（迁移之后、接受请求之前）扫描各账户的 `.uploading/`：拿不到锁（同一块盘上另一个进程正在传）就跳过；该账户下没有这个 id 的条目则删文件与标记，有条目（提交后、删标记前被杀）只删标记；查库或删除失败则原样保留。没有标记的文件一概不碰，所以旧版本留下的半截文件不会被删。成功删掉半截文件记审计事件 `file.upload_leftover_removed`。
 
+**传到一半拔盘（B-026）：** 盘不在时，中断的上传删不掉自己写的文件（删除只报“不存在”），进程把这次上传记在内存里（以标记有没有删掉为准）。`tasks/upload_cleaner.rs` 每 5 秒处理一次这些记录，不依赖 `drive.attached`（插回得比监控发现得快时没有事件）：硬盘可用且看得到标记时，按上面同样的规则查库、删文件与标记（同一审计事件）；看不到标记、查库或删除失败（含清理途中又拔盘）就留到下一次。运行中只处理本进程自己放弃的上传，从不扫描 `.uploading/`，所以不会碰正在传的文件或另一个进程的文件，也不需要文件锁。记录随进程结束而丢失，之后由启动清理处理。
+
 **覆盖保存（`PUT /files/:id/content`，R-083，网页 Markdown 编辑器用）：** 请求体即新内容（原样 UTF-8 字节，`Content-Type` 随意）；必须带 `If-Match: "<updated_at>"`（取自最近一次 `FileResponse`，引号可省）。成功 200 返回新的 `FileResponse`，其 `updated_at` 是下一次保存的 `If-Match`，同时按其他文件变更一样推送 SSE `Updated` 事件。只对本人未删除的文本文件有效（`text/*`、`application/json` 或无可识别扩展名）。错误：缺 `If-Match` 428 `PRECONDITION_REQUIRED`；版本不一致 412 `PRECONDITION_FAILED`（两个标签页互相覆盖的保护，内容不动）；超过 5 MiB（常量 `MAX_CONTENT_BYTES`）413 `PAYLOAD_TOO_LARGE`；资料夹/非文本/非 UTF-8 400；别人的文件、不存在、回收站里 404；硬盘剩余空间小于增量 507 `INSUFFICIENT_STORAGE`（没有按账户配额，这里的「配额」就是硬盘剩余空间）；硬盘不在 503。实现：同目录临时文件 + fsync，在持写锁事务里 `UPDATE ... WHERE updated_at = ?` 后 rename，失败回滚，故并发保存只有一个成功且不留半截文件。文本文件没有缩略图/媒体缓存，搜索只按名称，故无索引需要失效。
 
 ### 资料夹
@@ -1503,7 +1505,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `auth.token_rejected` | `auth/extractor.rs`（`token_missing`）、`auth/jwt.rs`（`token_invalid`） | warn, `reason` |
 | `auth.account_mismatch` | `auth/extractor.rs`（`X-Account-Id` 不符） | warn, `reason="account_changed"`, `user_id`（认证出的账户） |
 | `file.upload` | `handlers/files.rs` | `file_id`, `file_name`, `file_path`, `size_bytes` |
-| `file.upload_leftover_removed` | `services/upload_service.rs`（启动清理） | `user_id`, `file_id` |
+| `file.upload_leftover_removed` | `services/upload_service.rs`（启动清理、拔盘后清理） | `user_id`, `file_id` |
 | `file.download` | 同上 | `file_id`, `file_name`, `file_path`, `size_bytes` |
 | `file.raw` | 同上 | `file_id`, `file_name`, `size_bytes`——**刻意不解析路径**（媒体拖动每次 seek 都是新请求，避免每次都触发一次路径回溯查询） |
 | `file.rename` | 同上 | `file_id`, `change`, `old_path`, `new_path` |
