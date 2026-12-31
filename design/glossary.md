@@ -1824,7 +1824,7 @@ Terms: **Google Photos** is Google 相册 (Simplified) and Google 相簿 (Taiwan
 | upload.scan.stop | Stop reading | 停止读取 | 停止讀取 |
 | upload.check.title | Checking what is already there… | 正在检查哪些文件已存在… | 正在檢查哪些檔案已存在… |
 | upload.merge | New files go into the existing folder. | 新文件会放入现有文件夹。 | 新檔案會放入現有的資料夾。 |
-| upload.keep_open | Keep this tab open | 请保持此标签页打开 | 請保持這個分頁開啟 |
+| upload.keep_open | Keep this tab open | 请保持标签页打开 | 請保持分頁開啟 |
 | upload.there | {n} already there | {n} 个已存在 | {n} 個已存在 |
 | upload.sum.done | {n} uploaded | {n} 个已上传 | {n} 個已上傳 |
 | upload.sum.failed | {n} failed | {n} 个失败 | {n} 個失敗 |
