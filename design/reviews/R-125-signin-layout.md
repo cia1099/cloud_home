@@ -1,8 +1,34 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (2027-01-01, merge ee61257; SI-17 to SI-19 fixed, 0 blocks, 3 new polish: SI-20 to SI-22; SI-16 not looked at again).
+**Verdict: pass** (second look 2027-01-01, merge ea44b0d; SI-20 to SI-22 fixed, 0 blocks, 1 new polish: SI-23; SI-16 not looked at again).
+
+## Second look: SI-20 to SI-22 (2027-01-01, merge ea44b0d)
+
+**Covered:** 390 x 844 and 1280 x 800, Chromium and WebKit, two invented accounts; English light, 简体中文 and 繁體中文 dark for SI-22. **Not covered:** 800 and 1680 px, Safari itself, a real finger, a screen reader. In WebKit the clicks were sent as events. The album was an address with a made-up number, not a real album of A; shares and Explore filters were not opened.
+
+| Id | Result | Found, both engines and widths |
+|---|---|---|
+| SI-20 | Fixed | B after A, once with A's session lost and once after *Sign Out*: `/settings`, `/admin`, `/shared` and `/photos/albums` open, with their own window titles. A's folder, an album and a search lead B to `/files` |
+| SI-21 | Fixed | A presses *Sign Out* in Settings, or from a folder, and signs in again: `/files`. No notice after *Sign Out*, and the first field points to none. At 1280 *Sign Out* in Photos or in its library: `/photos`. A session that ends by itself keeps the page (A's folder after a reload; `/shared` when that was asked for, with "Please sign in again") |
+| SI-22 | Fixed | The header says "Files", "文件", "檔案" alone, no "…". On the phone it has no back button. Every button stands where it stands in *Files*, to the pixel (compared in English); header 57 and 56 px high; nothing scrolls sideways. The same when A deletes the folder and loads the page again |
+
+![](media/R-125/signin-start-page.jpg) After *Sign Out*, no notice; the folder that is gone, 390 and 1280 px.
+
+**Photos, then *Sign Out* in Settings on the phone: starts at *Files*. Right as designed**, not a finding. The five tabs of Photos have neither Settings nor *Sign Out*: the person first taps *Drive* (or *Photo Settings* in the Library), and the bar changes to Drive. The mode is the one on the screen when *Sign Out* is pressed, the same rule as at 1280, where *Sign Out* inside Photos leads back to Photos. Photos is one tap away. Now said in `app-spec.md` 8.
+
+### New polish
+
+| Id | Finding | Measured | Fix |
+|---|---|---|---|
+| SI-23 | On the page of a folder that is gone, *New Folder* does nothing and says nothing, and an upload fails. Not new, but the header now says "Files", and the panel says "To Files" | 1280, Chromium: *New Folder* clicked, nothing appears, no request. A file dropped at 390 and 1280: `404`, "Upload failed, To Files, That item no longer exists." ![](media/R-125/gone-folder-upload.jpg) | On this page both belong to the top folder, as the header says: *New Folder* opens `/files` with the new folder ready to be named; *Upload* and a drop go to the top folder and open `/files`. Not hidden and not dimmed (interaction rule 2). Now in `app-spec.md` 3 |
+
+**Seen, no finding:** in two WebKit runs at 390 px the script stood still at a sign-in. In the one with a picture the email field was empty, the password filled in and no request sent. Tried again 98 times with the same two fields, among them with `/auth/me`, `/health` and the providers answering 1.5 s late, in both engines: the text always stayed. Probably the test tool; worth remembering if somebody reports a field that empties itself.
+
+Against Apple's guidelines (apple-design): the page now starts where a person expects and no sign of loading stays behind (`loading.md`). SI-23 is a button without any answer (`feedback.md`).
 
 ## Another person on the same browser: SI-17 to SI-19 (2027-01-01, merge ee61257)
+
+**Verdict then: pass** (0 blocks, 3 new polish: SI-20 to SI-22).
 
 **Covered:** 390 x 844 and 1280 x 800, Chromium and WebKit; the notice and the folder that is gone in English (light), 简体中文 and 繁體中文 (dark). Two invented accounts, A and B. Session lost by *Sign Out*, by reloading without a session, while working, and by the other account in a second tab.
 **Not covered:** 800 and 1680 px (nothing of this depends on the width), Safari itself, a real finger, a screen reader. In WebKit the clicks were sent as events, and only the attributes of SI-19 were read, not the resulting description. One WebKit run at 390 stopped waiting for the app after a sign-in (12 s); a complete second run went through, so not counted as a finding.
