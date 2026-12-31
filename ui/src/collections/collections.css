@@ -19,6 +19,8 @@
 .cpage { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); scrollbar-width: thin; }
 .cwrap { padding: 0 20px 56px; max-width: 1400px; margin: 0 auto; }
 @media (max-width: 699px) { .cwrap { padding: 0 16px calc(var(--tab-h) + 22px + 32px); } }
+.cwrap.center-state:has(> .state) { display: flex; flex-direction: column; min-height: 100%; padding-bottom: 0; }
+.center-state > .state { margin-block: auto; }
 .dhead { padding: 24px 0 8px; display: grid; gap: 4px; }
 .dhead h1 { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1.12; overflow-wrap: anywhere; }
 @media (max-width: 699px) { .dhead h1 { font-size: 28px; } }

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - The half-written file of an upload that was cut off by pulling the data drive is removed a few seconds after the drive is back, without a restart (B-026).
-- **Web app: a page that says the drive is not connected picks up by itself (B-025).** Folders, Photos, Albums, Devices and the other pages that were already open load again soon after the drive is back; *Try Again* stays. A hidden tab does not ask.
+- **Web app: a page that says the drive is not connected picks up by itself (B-025).** Folders, Photos, Albums, Devices and the other pages that were already open load again soon after the drive is back; *Try Again* stays. A hidden tab does not ask. Devices no longer claims that no chat app is connected while the drive is gone, Chat Apps shows the same state as the other pages, the state is centred on Files and Albums too, and the keyboard focus stays on the page when it goes away.
 - **Web app: any number of tabs load over plain HTTP (B-027).** A browser opens at most 6 connections to the box, and every tab held one for live updates, so a seventh tab stayed blank. A tab in the background now holds none and loads again when it is shown. Seven or more windows that are all visible at once still reach the limit.
 
 ## [0.7.0-rc.1] - 2027-01-01

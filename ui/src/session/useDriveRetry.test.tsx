@@ -100,3 +100,23 @@ it.each([new ApiError(0, 'NETWORK', 'x'), new ApiError(500, 'INTERNAL', 'x')])('
   await pass(60_000)
   expect(fetch).not.toHaveBeenCalled()
 })
+
+it('moves a focus that was inside the state to the content when the state goes away', () => {
+  const content = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'content', tabIndex: -1 }))
+  const { view } = state(gone)
+  screen.getByRole('button', { name: 'Try Again' }).focus()
+  view.unmount()
+  expect(document.activeElement).toBe(content)
+  content.remove()
+})
+
+it('leaves a focus that was elsewhere where it is', () => {
+  const content = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'content', tabIndex: -1 }))
+  const elsewhere = document.body.appendChild(document.createElement('button'))
+  const { view } = state(gone)
+  elsewhere.focus()
+  view.unmount()
+  expect(document.activeElement).toBe(elsewhere)
+  content.remove()
+  elsewhere.remove()
+})
