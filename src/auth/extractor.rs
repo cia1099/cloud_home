@@ -3,10 +3,13 @@
 //! 请求可带 [`ACCOUNT_ID_HEADER`] 说明「我以为自己是哪个账户」：同一浏览器的标签页共用 Cookie，
 //! 别的标签页换了账户后，旧页面发出的请求靠它拦下（`409 ACCOUNT_CHANGED`）。
 
-use axum::extract::FromRequestParts;
+use axum::body::Body;
+use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::header::{AUTHORIZATION, COOKIE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderName};
+use axum::response::{IntoResponse, Response};
+use futures_lite::StreamExt;
 
 use crate::auth::jwt;
 use crate::error::AppError;
@@ -17,7 +20,7 @@ use crate::state::AppState;
 pub const ACCOUNT_ID_HEADER: HeaderName = HeaderName::from_static("x-account-id");
 
 /// 上面的请求头与当前会话的账户不一致时的错误码。
-pub const ACCOUNT_CHANGED: &str = "ACCOUNT_CHANGED";
+const ACCOUNT_CHANGED: &str = "ACCOUNT_CHANGED";
 
 /// 已认证用户，携带用户 id 与所属会话 id。
 ///
@@ -101,6 +104,43 @@ impl FromRequestParts<AppState> for AuthUser {
             session_id: claims.sid,
         })
     }
+}
+
+/// 请求体可能很大的端点用（上传、覆盖保存）：先认证，通过后才按 `B` 提取请求体。
+///
+/// 账户不符（[`ACCOUNT_CHANGED`]）时调用方是已登录的：把请求体读完丢掉再答复，否则连接被断，
+/// 客户端读不到这个 409。其他认证失败照旧立即答复（不替匿名调用方读请求体）。
+pub struct AuthBody<B>(pub AuthUser, pub B);
+
+impl<B> FromRequest<AppState> for AuthBody<B>
+where
+    B: FromRequest<AppState>,
+{
+    type Rejection = Response;
+
+    async fn from_request(req: Request, state: &AppState) -> Result<Self, Self::Rejection> {
+        let (mut parts, body) = req.into_parts();
+        match AuthUser::from_request_parts(&mut parts, state).await {
+            Ok(user) => {
+                let body = B::from_request(Request::from_parts(parts, body), state)
+                    .await
+                    .map_err(IntoResponse::into_response)?;
+                Ok(Self(user, body))
+            }
+            Err(e) => {
+                if matches!(e, AppError::CodedConflict(ACCOUNT_CHANGED, _)) {
+                    discard(body).await;
+                }
+                Err(e.into_response())
+            }
+        }
+    }
+}
+
+/// 读完并丢弃请求体（仍受请求体大小上限约束）。
+async fn discard(body: Body) {
+    let mut chunks = body.into_data_stream();
+    while let Some(Ok(_)) = chunks.next().await {}
 }
 
 /// 从请求中取出 JWT：先找 Cookie `auth_token`，再找 `Authorization: Bearer`。

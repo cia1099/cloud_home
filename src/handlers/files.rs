@@ -17,8 +17,7 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use utoipa::ToSchema;
 
-use crate::auth::AuthUser;
-use crate::auth::extractor::ACCOUNT_CHANGED;
+use crate::auth::{AuthBody, AuthUser};
 use crate::drive::path_resolver;
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::common::OkResponse;
@@ -30,6 +29,7 @@ use crate::models::file::{
 use crate::openapi::ApiResponse;
 use crate::services::file_service::{self, DownloadEntry};
 use crate::services::thumbnail_service::{self, PublicGate};
+use crate::services::upload_service::PendingUpload;
 use crate::services::{archive_service, photo_service, trash_service};
 use crate::state::AppState;
 
@@ -105,29 +105,15 @@ pub async fn get_metadata(
 )]
 pub async fn upload(
     State(state): State<AppState>,
-    user: Result<AuthUser, AppError>,
-    mut multipart: Multipart,
+    AuthBody(user, mut multipart): AuthBody<Multipart>,
 ) -> AppResult<(StatusCode, ApiResponse<FileResponse>)> {
-    let user = match user {
-        Ok(user) => user,
-        Err(e) => {
-            // 账户不符时调用方是已登录的：读完请求体再答复，否则连接被断，客户端读不到 409。
-            // 其他认证失败照旧立即答复（不替匿名调用方读请求体）。
-            if is_account_changed(&e) {
-                while let Ok(Some(_)) = multipart.next_field().await {}
-            }
-            return Err(e);
-        }
-    };
     // 上传期间计为在途传输，handler 返回时自动注销。
     let _activity = state.activity.begin();
     let data_root = state.drive_manager.require_data_root().await?;
 
     let file_id = uuid::Uuid::new_v4().to_string();
-    let physical_path = path_resolver::file_path(&data_root, &user.user_id, &file_id);
-    // 任何提前返回（解析/写盘/校验失败）或 handler future 被丢弃（客户端中途断线）
-    // 都会删除已写入的部分文件；仅在落库成功后解除。
-    let mut guard = PartialFileGuard(Some(physical_path.clone()));
+    // 提交之前任何提前返回或 future 被丢弃都会删掉已写入的内容；被杀 / 断电留下的由启动时清理。
+    let mut pending = PendingUpload::new(&data_root, &user.user_id, &file_id);
 
     let mut parent_id: Option<String> = None;
     let mut name: Option<String> = None;
@@ -178,12 +164,15 @@ pub async fn upload(
                 if name.is_none() {
                     name = field.file_name().map(|s| s.to_string());
                 }
-                let written =
-                    write_part(&mut field, &physical_path, &mut size_bytes, max_bytes).await;
+                let written = async {
+                    pending.begin()?;
+                    write_part(&mut field, pending.path(), &mut size_bytes, max_bytes).await
+                }
+                .await;
                 if let Err(e @ AppError::InsufficientStorage) = written {
                     // 先删掉半截文件腾出空间，再把请求体读完：没读完就答复会断开连接，
                     // 客户端只看到网络错误，看不到 507。
-                    drop(guard);
+                    drop(pending);
                     drop(field);
                     while let Ok(Some(_)) = multipart.next_field().await {}
                     return Err(e);
@@ -200,7 +189,7 @@ pub async fn upload(
     if wrote_file && let Some(t) = modified_at {
         let file = tokio::fs::File::options()
             .write(true)
-            .open(&physical_path)
+            .open(pending.path())
             .await?;
         let _ = file.into_std().await.set_modified(t.into());
     }
@@ -210,7 +199,7 @@ pub async fn upload(
         latitude.as_deref(),
         longitude.as_deref(),
     );
-    // 校验与落库；失败时由 guard 清理已写入的物理文件，避免孤儿。
+    // 校验与落库；失败时丢弃 `pending` 会删掉已写入的物理文件，避免孤儿。
     let result = finalize_upload(
         &state,
         &user.user_id,
@@ -219,7 +208,7 @@ pub async fn upload(
         name,
         wrote_file,
         size_bytes,
-        &physical_path,
+        pending.path(),
         modified_at,
         given,
     )
@@ -227,7 +216,7 @@ pub async fn upload(
 
     match result {
         Ok(entry) => {
-            guard.0 = None;
+            pending.commit();
             // 图片：上传时读一次尺寸与拍摄时间供照片流使用。读不出来不影响上传本身，
             // 启动回填会补上漏掉的行。
             if entry.is_image()
@@ -285,10 +274,6 @@ pub async fn upload(
     }
 }
 
-fn is_account_changed(e: &AppError) -> bool {
-    matches!(e, AppError::CodedConflict(ACCOUNT_CHANGED, _))
-}
-
 /// 把上传的文件部分写到 `path`，写入的字节数累加到 `size`。
 async fn write_part(
     field: &mut Field<'_>,
@@ -322,18 +307,6 @@ fn multipart_error(e: axum::extract::multipart::MultipartError, msg: &str) -> Ap
         AppError::PayloadTooLarge
     } else {
         AppError::BadRequest(msg.into())
-    }
-}
-
-/// 上传中的物理文件守卫：drop 时删除文件（同步删除，保证 future 被取消时也会执行）。
-/// 落库成功后将内部路径置为 `None` 解除。
-struct PartialFileGuard(Option<std::path::PathBuf>);
-
-impl Drop for PartialFileGuard {
-    fn drop(&mut self) {
-        if let Some(path) = self.0.take() {
-            let _ = std::fs::remove_file(path);
-        }
     }
 }
 
@@ -537,21 +510,10 @@ pub async fn raw(
 )]
 pub async fn save_content(
     State(state): State<AppState>,
-    user: Result<AuthUser, AppError>,
     AxumPath(id): AxumPath<String>,
     headers: HeaderMap,
-    body: Body,
+    AuthBody(user, body): AuthBody<Body>,
 ) -> AppResult<ApiResponse<FileResponse>> {
-    let user = match user {
-        Ok(user) => user,
-        Err(e) => {
-            // 同上传：账户不符时先读完请求体（上限即可保存的大小），客户端才读得到 409。
-            if is_account_changed(&e) {
-                let _ = axum::body::to_bytes(body, file_service::MAX_CONTENT_BYTES).await;
-            }
-            return Err(e);
-        }
-    };
     let _activity = state.activity.begin();
     let version = headers
         .get(IF_MATCH)

@@ -8767,3 +8767,92 @@ fn cors_preflight_allows_the_account_header() {
     let allowed = r.header("access-control-allow-headers").unwrap_or("");
     assert!(allowed.contains("x-account-id"), "{allowed}");
 }
+
+// =====================================================================
+// B-020：上传中途进程被杀，重启后既没有条目也没有文件
+// =====================================================================
+
+/// 发出上传请求头与文件的前 `sent` 字节，停在半路；返回还开着的连接。
+fn upload_halfway(srv: &Server, who: &Acct, sent: usize) -> TcpStream {
+    let mut s = srv.connect();
+    let head = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"half.bin\"\r\n\r\n"
+    );
+    s.write_all(
+        format!(
+            "POST /api/v1/files/upload HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer {}\r\nContent-Type: multipart/form-data; boundary={BOUNDARY}\r\nContent-Length: {}\r\n\r\n{head}",
+            who.token,
+            head.len() + 2 * sent + format!("\r\n--{BOUNDARY}--\r\n").len()
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    s.write_all(&vec![9u8; sent]).unwrap();
+    s
+}
+
+/// 账户目录里的半截文件（内容全是 9）。
+fn half_written(srv: &Server) -> Vec<PathBuf> {
+    srv.disk_files()
+        .into_iter()
+        .filter(|p| std::fs::read(p).unwrap_or_default().first() == Some(&9))
+        .collect()
+}
+
+fn wait_for_half_written(srv: &Server) -> PathBuf {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(p) = half_written(srv).pop() {
+            return p;
+        }
+        assert!(Instant::now() < deadline, "上传没有写到盘上");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn an_upload_cut_off_by_a_killed_server_leaves_nothing_after_restart() {
+    let (srv, alice, _bob) = two();
+    let kept = srv.upload(&alice, None, "kept.txt", b"finished");
+    let _upload = upload_halfway(&srv, &alice, 1 << 20);
+    let half = wait_for_half_written(&srv);
+    let dir = srv.stop(); // SIGKILL
+    assert!(half.exists(), "前提：被杀后半截文件还在盘上");
+
+    let srv = Server::start_in(dir, &[]);
+    assert!(!half.exists(), "重启后半截文件还在");
+    assert_eq!(srv.list(&alice, None).names(), ["kept.txt"]);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{kept}/download")).raw,
+        b"finished"
+    );
+    // 只剩那一个完成的文件，连标记也不留。
+    assert_eq!(srv.disk_files().len(), 1, "{:?}", srv.disk_files());
+}
+
+#[test]
+fn a_second_server_on_the_same_drive_leaves_a_running_upload_alone() {
+    let (srv, alice, _bob) = two();
+    let sent = 1 << 20;
+    let mut upload = upload_halfway(&srv, &alice, sent);
+    let half = wait_for_half_written(&srv);
+
+    // 第二个进程打开同一块盘，会做一遍启动清理。
+    let second = Server::start_in(srv.dir.clone(), &[]);
+    second.stop();
+    assert!(half.exists(), "正在写的文件被另一个进程删掉了");
+
+    upload.write_all(&vec![9u8; sent]).unwrap();
+    upload
+        .write_all(format!("\r\n--{BOUNDARY}--\r\n").as_bytes())
+        .unwrap();
+    let mut raw = Vec::new();
+    upload.read_to_end(&mut raw).unwrap();
+    let r = parse_response(&raw);
+    assert_eq!(r.status, 201, "{}", r.body);
+    let id = r.data()["id"].as_str().unwrap();
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{id}/download")).raw.len(),
+        2 * sent
+    );
+}
