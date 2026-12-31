@@ -1929,3 +1929,26 @@ Terms: **Google Photos** is Google 相册 (Simplified) and Google 相簿 (Taiwan
 | auth.first.title | Welcome to Cloud Home | 欢迎使用 Cloud Home | 歡迎使用 Cloud Home |
 | auth.first.sub | Create the first account. | 创建第一个账户。 | 建立第一個帳號。 |
 | auth.first.none | There is no account on this Cloud Home yet. Create the first one. | 这台 Cloud Home 上还没有账户，请先创建第一个账户。 | 這台 Cloud Home 上還沒有帳號，請先建立第一個帳號。 |
+
+## P. First password (R-129)
+
+Reused as they are: `account.password.new`, `auth.password.hint`, `account.password.short`, `account.code.*`, `oauth.continue_google`, `oauth.err.popup_blocked`, `methods.reauth.title`, `files.cancel`, `share.done`, `error.CHAT_UNAVAILABLE`. The keys `error.*` and `methods.reauth.*` are general: the unlink dialog shows them too.
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| pwset.set | Set | 设置 | 設定 |
+| pwset.title | Set Password | 设置密码 | 設定密碼 |
+| pwset.text | You can then also sign in with {to} and this password. To set it, confirm that it’s you. | 设置后，你也可以用 {to} 和此密码登录。设置前需要确认是你本人。 | 設定後，你也可以用 {to} 和這組密碼登入。設定前需要確認是你本人。 |
+| pwset.use_chat | Get a Code in Your Chat Instead | 改用聊天中的验证码 | 改用聊天中的驗證碼 |
+| pwset.use_google | Use Google Instead | 改用 Google 确认 | 改用 Google 確認 |
+| pwset.code_sent | We sent a 6-digit code to your chat. It works for 5 minutes. | 我们已将 6 位验证码发送到你的聊天，5 分钟内有效。 | 我們已將 6 位數驗證碼傳送到你的聊天，5 分鐘內有效。 |
+| pwset.code_used_up | Too many wrong codes. Send a new one. | 验证码输错次数过多，请重新发送。 | 驗證碼輸入錯誤次數過多，請重新傳送。 |
+| pwset.chat_gone | No chat is connected to this account any more. | 此账户已没有连接的聊天。 | 此帳號已沒有連接的聊天。 |
+| pwset.no_way | A password can’t be set right now: Google sign-in is not available on this Cloud Home and no chat can be reached. Ask the owner of this Cloud Home for help. | 现在无法设置密码：这台 Cloud Home 无法使用 Google 登录，也没有可用的聊天。请联系这台 Cloud Home 的所有者。 | 目前無法設定密碼：這台 Cloud Home 無法使用 Google 登入，也沒有可用的聊天。請聯絡這台 Cloud Home 的擁有者。 |
+| pwset.done | Password set | 密码已设置 | 密碼已設定 |
+| error.GOOGLE_ACCOUNT_MISMATCH | This is not the Google account linked to your Cloud Home account. Try again and choose the linked one. | 这不是你的 Cloud Home 账户所关联的 Google 账号。请重试并选择已关联的账号。 | 這不是你的 Cloud Home 帳號所連結的 Google 帳號。請再試一次，並選擇已連結的帳號。 |
+| error.CHAT_LINK_TOO_NEW | This chat was connected after you signed in, so it can’t confirm it’s you yet. Sign out, sign in again and try once more. | 此聊天是在你登录之后才连接的，暂时不能用来确认身份。请退出登录，重新登录后再试。 | 這個聊天是在你登入之後才連接的，暫時不能用來確認身分。請登出並重新登入後再試一次。 |
+| error.PASSWORD_ALREADY_SET | This account already has a password. | 此账户已有密码。 | 此帳號已有密碼。 |
+| methods.reauth.google_old | That Google sign-in is too old. Continue with Google again. | 这次 Google 登录已过期，请重新通过 Google 继续。 | 這次 Google 登入已過期，請再次使用 Google 繼續。 |
+| methods.reauth.google_failed | Google couldn’t confirm that it’s you. Try again. | Google 无法确认是你本人，请重试。 | Google 無法確認是你本人，請再試一次。 |
+| methods.reauth.google_off | Google sign-in is not available right now. Try again later. | Google 登录暂时无法使用，请稍后再试。 | Google 登入暫時無法使用，請稍後再試。 |

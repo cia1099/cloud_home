@@ -1,6 +1,37 @@
 # R-127 layout review: Settings in a new order, Video and Audio page, Add to Album cancelled
 
-**Verdict: pass** (2026-12-31, build of 71b147c, invented data; 0 blocks, 7 polish).
+**Verdict: pass** (second look, 2026-12-31, f8c1ecb; 0 blocks, 3 new polish points).
+
+## Second look (2026-12-31)
+
+Merged build at f8c1ecb (not rebuilt), invented data. SE-1, SE-2, SE-3, SE-5, SE-6 and SE-7 are fixed.
+
+**Covered:** Settings, Video and Audio, Chat Apps (not set up) and Devices at 390 and 1280 px, light and dark, Chromium and WebKit. 72 ways back (back link and browser, every row that opens a page). Window titles of the pages inside the app, the sign-in pages and public links to a file and to a folder, mostly in English and 繁體中文. The note with one, two and no identifiers. A failed ffmpeg installation (stubbed answer).
+**Not covered:** the first-run page (R-128, not built), the titles of the drive-missing page, *Connect Telegram / LINE* and a folder received from another member, connected chat apps, 800 and 1680 px, a real finger, real mouse clicks in WebKit, Safari itself.
+
+| Id | Result |
+|---|---|
+| SE-1 | Fixed: 72 of 72 ways back return to the same scroll position with the focus on the row. From the menu Settings starts at 0. After a mouse click no focus ring shows (Chromium). |
+| SE-2 | Fixed: one card with *Video and Audio* and *Storage* on the phone; one row at 1280 px. |
+| SE-3 | Fixed: new text; it shows with exactly one identifier and is absent with two or none. **The engineer's choice is right**, it is the rule of SE-3. |
+| SE-4 | Open, now R-129. Designed in `app-spec.md` 8, *First password*. |
+| SE-5 | Fixed: every page looked at names the window, folders, albums and shared files by their own name; going back from *Video and Audio* changes the title back. See SE-9 and SE-10. |
+| SE-6 | Fixed: every chip ends 16 px from the card edge, the label wraps. |
+| SE-7 | Fixed: centre of field and button equal (0 px apart, was 12); on the phone they now share a row (218 and 94 px). The failure is in `--err` with the icon, in both appearances. |
+
+### New polish
+
+| Id | Finding | Measured | Wanted |
+|---|---|---|---|
+| SE-8 | Keyboard: the focus ring of a row in a card is cut off; only a line below the row is left. Older fault of these rows, but SE-1 now puts the focus there. ![](media/R-127/ring-cut.jpg) | Ring 2 px outside the row, the card clips (`overflow: hidden`) | Ring inside the row: `a.cell:focus-visible { outline-offset: -3px }`, corners following the card (20 px) in the first and last row |
+| SE-9 | Sign-in names the app twice | "Sign in to Cloud Home – Cloud Home", 登入 Cloud Home – Cloud Home | "Sign in to Cloud Home": no suffix when the title already contains the name |
+| SE-10 | Two titles contradict the page | Dead reset link: "Set a new password" over the page "This link doesn’t work"; `/pending`: "Your account is pending" over "Request submitted" | The heading that is on the page |
+
+SE-8 first: without it a keyboard user cannot tell which row has the focus.
+
+## First look (2026-12-31)
+
+**Verdict then: pass** (build of 71b147c, invented data; 0 blocks, 7 polish).
 
 The order is the one of `app-spec.md` 8 at every width, the technical part has left the page, and cancelling *Add to Album* keeps the selection. ST-12 and ST-15 of `R-125-settings-layout.md` are fixed.
 
@@ -42,7 +73,7 @@ The order is the one of `app-spec.md` 8 at every width, the technical part has l
 | SE-1 | Going back from *Video and Audio* lands at the top of Settings and the focus is lost; the row is far down, so one has to scroll the whole page again. Back link and browser Back, both engines. Older fault of all sub-pages, but it now hits a row near the end | Scroll position 1329 before, 0 after (390 px); 892 before, 0 after (1280 px); focus on the page body | The position from before, focus on the row that was opened. Also for *Storage*, *System Update* and *Administration* on the phone. A fresh visit from the menu starts at the top |
 | SE-2 | Phone: two cards with one row each and no heading stand under each other | *Video and Audio* and *Storage*, 56 px each, 22 px apart | One card with both rows; *Storage* stays phone-only in it. The order does not change |
 | SE-3 | The note under *Ways to sign in* is wrong about the rule (point 3) | "Keep at least one way to sign in." with three ways listed ![](media/R-127/ways-no-password.jpg) | "Keep at least one email address or phone number." / 至少保留一个邮箱或手机号。 / 至少要保留一個電子郵件或手機號碼。 Only when exactly one of the two is set |
-| SE-4 | Account without a password: the Google row says "Set a password or link another method first", but nothing on the page sets one, and the server has no way either (`POST /me/password` needs the current one) | No button in the *Password* row | *Set* in the *Password* row, once the server can do it (`app-spec.md` 11, gap 16). Older gap; the two rows now stand under each other, so it shows |
+| SE-4 | Account without a password: the Google row says "Set a password or link another method first", but nothing on the page sets one, and the server has no way either (`POST /me/password` needs the current one) | No button in the *Password* row | *Set* in the *Password* row. Older gap; the two rows now stand under each other, so it shows |
 | SE-5 | Window titles (point 5) | "Cloud Home" on `/settings/devices` and `/settings` | "{page title} – Cloud Home" on every page |
 | SE-6 | New page, phone, English: a long label pushes its chip to a second line, at the left | *Able to convert videos to H.264*: chip ends 107 px from the card edge, row 80 px high; its neighbours 16 and 56 ![](media/R-127/media-chip.jpg) | Chip at the end of the row (16 px), the label wraps: `flex-wrap: nowrap` and a label with `flex: 1; min-width: 0`. The Chinese pages are right |
 | SE-7 | New page from 800 px: *Install ffmpeg* sits higher than its field; the failed installation is told in the same grey as the text around it | Centre of the button 12 px above the centre of the field (718.9 and 730.9 at 1280) | Same centre, as ST-9 for *Save*; the failure in `--err` with the alert icon, in a line of its own |
