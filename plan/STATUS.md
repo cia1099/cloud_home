@@ -45,9 +45,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - Report site: up to date since 2026-12-31 19:25 (owner deployed; both waiting reports are live). The deploys failed because the owner's Mac was away from the home network, not because of a fault. If `scripts/deploy_report.sh` says `NOT DEPLOYED` again: same reason, do not look for a cause and do not retry in that session (new rule in `.claude/agents/manager.md`, Cadence: re-read it)
 - Session 72 resumed after the usage limit: B-022/B-023 found committed on agent/R-068-chat-faults (nothing uncommitted); the full test run was missing and shows one failing test that holds the old rule
-- Shared-browser fixes (SI-17..19, UP-8..9) designer PASS; SI-20..SI-22 MERGED (ui 854, browser 135 in 12 files), worktree removed · designer: short look, main checkout · state: delegated, NO rebuild meanwhile · next: verdict
+- Shared-browser fixes: SI-17..SI-22 MERGED, designer PASS (8b37f4c, a9becee) · new SI-23 (New Folder and upload on the page of a folder that is gone) · frontend-engineer · branch agent/R-125-gone-folder · worktree (Agent isolation) · state: delegated · next: verify, merge, short look
 - B-021 (P4) stays open, recorded in plan/BUGS.md
-- R-068 look at real situations · tester DONE (3714152, c5f7ea7); live part stopped: another program polls the same Telegram bot (Q-R068-manager-2) · fixes: backend-engineer (Agent isolation) · B-022/B-023 on branch agent/R-068-chat-faults: reviewed, one old test + one line in spec/backend.md to correct · B-024 (crash when the drive is pulled) on branch agent/B-024-drive-pulled: not started before · state: delegated · next: verify, merge each, then R-068 to review
+- R-068 look at real situations · B-022, B-023, B-024 MERGED (cargo 630) · next: tester on the merged tree (full browser suite, e2e_update/install/drive, UI while the drive is gone), then R-068 to review; live part waits for Q-R068-manager-2
 - Queue: v0.7.0-rc.1 if the conditions hold
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
