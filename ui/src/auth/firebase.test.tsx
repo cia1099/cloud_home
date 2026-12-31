@@ -9,18 +9,26 @@ import { en } from '../i18n/messages/en'
 import { zhHans } from '../i18n/messages/zh-Hans'
 import { zhHant } from '../i18n/messages/zh-Hant'
 import { LinkConfirmDialog } from './LinkConfirmDialog'
-import { firebaseFailure, googleIdToken, linkConfirmFailure, PopupClosed } from './googleSignIn'
+import { firebaseFailure, forgetStoredGoogleUser, googleIdToken, linkConfirmFailure, PopupClosed } from './googleSignIn'
 
 const sdk = vi.hoisted(() => ({
   initializeApp: vi.fn(() => ({ name: 'app' })),
   getApps: vi.fn(() => [] as unknown[]),
   getApp: vi.fn(() => ({ name: 'app' })),
-  getAuth: vi.fn(() => ({ auth: true })),
+  initializeAuth: vi.fn(() => ({ auth: true })),
   signInWithPopup: vi.fn(),
+  signOut: vi.fn(),
 }))
 
 vi.mock('firebase/app', () => ({ initializeApp: sdk.initializeApp, getApps: sdk.getApps, getApp: sdk.getApp }))
-vi.mock('firebase/auth', () => ({ getAuth: sdk.getAuth, GoogleAuthProvider: class {}, signInWithPopup: sdk.signInWithPopup }))
+vi.mock('firebase/auth', () => ({
+  initializeAuth: sdk.initializeAuth,
+  inMemoryPersistence: 'memory',
+  browserPopupRedirectResolver: 'popup',
+  GoogleAuthProvider: class {},
+  signInWithPopup: sdk.signInWithPopup,
+  signOut: sdk.signOut,
+}))
 
 function respond(status: number, body: unknown): void {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
@@ -71,11 +79,41 @@ describe('config and login', () => {
   })
 })
 
+describe('what earlier versions left in the browser', () => {
+  const storage = (...keys: string[]) => {
+    const kept: Record<string, unknown> = Object.fromEntries(keys.map((key) => [key, '{}']))
+    Object.defineProperty(kept, 'removeItem', { value: (key: string) => void delete kept[key] })
+    return kept
+  }
+
+  it('is deleted: the database and the Firebase keys, nothing else', () => {
+    const local = storage('firebase:authUser:k:[DEFAULT]', 'ch.mode')
+    const tab = storage('firebase:pendingRedirect:k:[DEFAULT]', 'cloud_home.updated_to')
+    const deleteDatabase = vi.fn()
+    vi.stubGlobal('indexedDB', { deleteDatabase })
+    vi.stubGlobal('localStorage', local)
+    vi.stubGlobal('sessionStorage', tab)
+    forgetStoredGoogleUser()
+    expect(deleteDatabase).toHaveBeenCalledWith('firebaseLocalStorageDb')
+    expect(Object.keys(local)).toEqual(['ch.mode'])
+    expect(Object.keys(tab)).toEqual(['cloud_home.updated_to'])
+  })
+})
+
 describe('googleIdToken', () => {
   it('initializes the app from the server config and returns the ID token', async () => {
     sdk.signInWithPopup.mockResolvedValue({ user: { getIdToken: async () => 'id-token' } })
     await expect(googleIdToken(config)).resolves.toBe('id-token')
     expect(sdk.initializeApp).toHaveBeenCalledWith({ projectId: 'p', apiKey: 'k', authDomain: 'p.firebaseapp.com', appId: 'a' })
+  })
+
+  it('keeps the Google user in memory only, and drops it once the token is read', async () => {
+    const order: string[] = []
+    sdk.signInWithPopup.mockResolvedValue({ user: { getIdToken: async () => (order.push('token'), 't') } })
+    sdk.signOut.mockImplementation(async () => void order.push('sign out'))
+    await googleIdToken(config)
+    expect(sdk.initializeAuth).toHaveBeenCalledWith({ name: 'app' }, { persistence: 'memory', popupRedirectResolver: 'popup' })
+    expect(order).toEqual(['token', 'sign out'])
   })
 
   it('reuses an existing app', async () => {

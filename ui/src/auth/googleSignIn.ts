@@ -32,23 +32,38 @@ export function firebaseFailure(cause: unknown, host: string): { key: MessageKey
  * browsers ask for. `choose` lets the person pick the account even when only one is signed in to Google.
  */
 export async function loadGoogle(config: FirebaseConfig, { choose = false } = {}): Promise<() => Promise<string>> {
-  const [{ initializeApp, getApps, getApp }, { getAuth, GoogleAuthProvider, signInWithPopup }] = await Promise.all([
+  const [{ initializeApp, getApps, getApp }, { initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signOut }] = await Promise.all([
     import('firebase/app'),
     import('firebase/auth'),
   ])
   const app = getApps().length > 0 ? getApp() : initializeApp({ projectId: config.project_id, apiKey: config.api_key, authDomain: config.auth_domain, appId: config.app_id })
-  const auth = getAuth(app)
+  // The box keeps the session: the Google user and its tokens are needed for one ID token and never stored in the browser.
+  const auth = initializeAuth(app, { persistence: inMemoryPersistence, popupRedirectResolver: browserPopupRedirectResolver })
   const provider = new GoogleAuthProvider()
   if (choose) provider.setCustomParameters({ prompt: 'select_account' })
   return async () => {
     try {
       const credential = await signInWithPopup(auth, provider)
-      return await credential.user.getIdToken()
+      const token = await credential.user.getIdToken()
+      await signOut(auth)
+      return token
     } catch (cause) {
       const code = (cause as { code?: unknown } | null)?.code
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') throw new PopupClosed()
       throw cause
     }
+  }
+}
+
+/** Deletes the Google user and tokens that the Firebase SDK stored in this browser before it was told to keep nothing. */
+export function forgetStoredGoogleUser(): void {
+  try {
+    indexedDB.deleteDatabase('firebaseLocalStorageDb')
+    for (const storage of [localStorage, sessionStorage]) {
+      for (const key of Object.keys(storage)) if (key.startsWith('firebase:')) storage.removeItem(key)
+    }
+  } catch {
+    // Storage blocked: then nothing was stored either.
   }
 }
 

@@ -6,7 +6,7 @@ import type { Browser, BrowserContext, Page, Route } from 'playwright-core'
 import { LOCALES, translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { fakePopup } from './google_stub'
-import { launch, startServer, USER_PASSWORD, type Server } from './harness'
+import { ENGINES, launch, startServer, USER_PASSWORD, type Server } from './harness'
 import { shot } from './media'
 import { register } from './photos_data'
 
@@ -26,8 +26,8 @@ afterAll(async () => {
 const t = (locale: Locale, key: MessageKey, params?: Record<string, string>) => translate(locale, key, params)
 const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 
-async function open(locale: Locale): Promise<{ ctx: BrowserContext; page: Page; confirms: string[] }> {
-  const ctx = await browser.newContext({ locale, viewport: { width: 1280, height: 800 } })
+async function open(locale: Locale, on: Browser = browser): Promise<{ ctx: BrowserContext; page: Page; confirms: string[] }> {
+  const ctx = await on.newContext({ locale, viewport: { width: 1280, height: 800 } })
   ctx.setDefaultTimeout(15_000)
   await fakePopup(ctx)
   const confirms: string[] = []
@@ -70,4 +70,41 @@ describe.each(LOCALES)('Google link dialog (%s)', (locale) => {
     expect(confirms).toEqual(['proof-1:not-the-password', `proof-1:${USER_PASSWORD}`])
     await ctx.close()
   })
+})
+
+/** What the browser holds of the Firebase SDK's user storage: its database and its keys. */
+const stored = (page: Page) =>
+  page.evaluate(async () => [
+    ...(await indexedDB.databases()).map((db) => db.name!).filter((name) => name === 'firebaseLocalStorageDb'),
+    ...[...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => key.startsWith('firebase:')),
+  ])
+
+test.each([...ENGINES])('no Google user is kept in the browser, and an old one is deleted (%s)', async (engine) => {
+  const own = await launch(engine)
+  const { ctx, page } = await open('en', own)
+  // What an earlier version left behind, written on a page of the same origin that does not run the app.
+  await page.goto(server.url + '/api/v1/health')
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        localStorage.setItem('firebase:authUser:k:[DEFAULT]', '{}')
+        const request = indexedDB.open('firebaseLocalStorageDb', 1)
+        request.onupgradeneeded = () => request.result.createObjectStore('firebaseLocalStorage', { keyPath: 'fbase_key' })
+        request.onsuccess = () => (request.result.close(), done())
+      }),
+  )
+  expect(await stored(page)).toHaveLength(2)
+
+  await page.goto(server.url + '/signin')
+  const google = page.getByRole('button', { name: t('en', 'oauth.continue_google') })
+  await google.waitFor()
+  expect(await stored(page)).toEqual([])
+
+  // With the real SDK set up for the sign-in (only its popup is replaced), nothing is written either.
+  await google.dispatchEvent('click')
+  await page.getByRole('dialog').waitFor()
+  await page.waitForTimeout(1000)
+  expect(await stored(page)).toEqual([])
+  await ctx.close()
+  await own.close()
 })
