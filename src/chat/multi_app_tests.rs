@@ -647,3 +647,247 @@ async fn turning_an_app_off_keeps_its_links_and_sends_nothing_to_them() {
         "Telegram 的绑定还在"
     );
 }
+
+// ---- 真实场景（R-068 最后一看）：重启、长时间离线、两处同时点、屏蔽后回来、额度与换月 ----
+
+/// 盒子重启：同一个库、全新的服务（内存里的状态全部丢失）。
+async fn restarted(h: &H2) -> ChatService {
+    let (env, _) = admin_env(&h.db, false).await;
+    service(&h.db, env, true, true, &h.tg, &h.line)
+}
+
+/// 把排队消息的退避时间拨到现在，等于「时间过去了」。
+async fn make_due(db: &Db) {
+    sqlx::query("UPDATE chat_outbox SET next_attempt_at = '2000-01-01T00:00:00+00:00'")
+        .execute(db)
+        .await
+        .unwrap();
+}
+
+fn registration_messages(h: &H2, app: ChatApp, chat: &str, name: &str) -> usize {
+    texts_to(h, app, chat)
+        .iter()
+        .filter(|t| t.contains(name))
+        .count()
+}
+
+#[tokio::test]
+async fn a_waiting_device_approval_survives_a_restart() {
+    let h = harness2().await;
+    let alice = linked_everywhere(&h).await;
+    let dev = device();
+    let pending = h
+        .svc
+        .request_approval(&alice, &new_session(&alice, &dev))
+        .await
+        .unwrap()
+        .unwrap();
+    let tokens = tokens_in(&h, LN, "L1");
+
+    let after = restarted(&h).await;
+    after.handle_update(LN, press("L1", &tokens[0])).await;
+    let shown = h.tg.edits().pop().expect("两处的副本都能在重启后改写").1;
+    assert_eq!(h.line.edits().pop().unwrap().1.text, shown.text);
+    let code: String = shown
+        .text
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|w| w.len() == 4)
+        .unwrap()
+        .into();
+    let accepted = after
+        .submit_approval_code(&pending.request_id, &code)
+        .await
+        .unwrap();
+    assert_eq!(accepted.user_id, alice.id);
+}
+
+#[tokio::test]
+async fn messages_waiting_through_an_outage_and_a_restart_arrive_once_each() {
+    let h = harness2().await;
+    pair(&h, TG, "A1").await;
+    pair(&h, LN, "A2").await;
+    h.tg.set_down(true);
+    h.line.set_down(true);
+    let names = ["Yan", "Zed", "Wes"];
+    for name in names {
+        let u = pending_user(&h.db, name, &format!("{name}@gmail.com")).await;
+        h.svc.notify_registration(&u).await;
+        h.svc.deliver_due().await;
+    }
+
+    let after = restarted(&h).await;
+    h.tg.set_down(false);
+    h.line.set_down(false);
+    make_due(&h.db).await;
+    after.deliver_due().await;
+    after.deliver_due().await;
+    restarted(&h).await.deliver_due().await;
+
+    for name in names {
+        assert_eq!(registration_messages(&h, TG, "A1", name), 1, "{name}");
+        assert_eq!(registration_messages(&h, LN, "A2", name), 1, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn an_admin_who_blocked_the_bot_gets_the_waiting_request_once_after_coming_back() {
+    let h = harness2().await;
+    pair(&h, LN, "A2").await;
+    let friend = |following| Update::Friend {
+        from: from("A2"),
+        following,
+    };
+    h.svc.handle_update(LN, friend(false)).await;
+    let u = pending_user(&h.db, "Zed", "zed@gmail.com").await;
+    h.svc.notify_registration(&u).await;
+    h.svc.deliver_due().await;
+    assert_eq!(registration_messages(&h, LN, "A2", "Zed"), 0);
+
+    h.svc.handle_update(LN, friend(true)).await;
+    h.svc.deliver_due().await;
+    h.svc.deliver_due().await;
+    assert_eq!(registration_messages(&h, LN, "A2", "Zed"), 1);
+}
+
+#[tokio::test]
+async fn the_same_button_tapped_in_both_apps_at_once_acts_once() {
+    for round in 0..20 {
+        let h = harness2().await;
+        let alice = linked_everywhere(&h).await;
+        let dev = device();
+        h.svc
+            .request_approval(&alice, &new_session(&alice, &dev))
+            .await
+            .unwrap()
+            .unwrap();
+        let tokens = tokens_in(&h, TG, "T1");
+        tokio::join!(
+            h.svc.handle_update(TG, press("T1", &tokens[0])),
+            h.svc.handle_update(LN, press("L1", &tokens[0])),
+        );
+        assert_eq!(h.tg.edits().len(), 1, "round {round}: 只生效一次");
+        assert_eq!(h.line.edits().len(), 1, "round {round}");
+        let refused = [(TG, "T1"), (LN, "L1")]
+            .into_iter()
+            .flat_map(|(app, chat)| texts_to(&h, app, chat))
+            .filter(|t| t.contains("no longer valid"))
+            .count();
+        assert_eq!(refused, 1, "round {round}: 另一处得到「已失效」");
+    }
+}
+
+#[tokio::test]
+async fn approve_in_one_app_and_decline_in_the_other_at_once_never_lets_the_device_in() {
+    for round in 0..50 {
+        let h = harness2().await;
+        let alice = linked_everywhere(&h).await;
+        let dev = device();
+        let pending = h
+            .svc
+            .request_approval(&alice, &new_session(&alice, &dev))
+            .await
+            .unwrap()
+            .unwrap();
+        let tokens = tokens_in(&h, TG, "T1");
+        tokio::join!(
+            h.svc.handle_update(TG, press("T1", &tokens[0])),
+            h.svc.handle_update(LN, press("L1", &tokens[1])),
+        );
+        let state = h.svc.approval_state(&pending.request_id).await.unwrap();
+        let (status,): (String,) = sqlx::query_as("SELECT status FROM sessions WHERE user_id = ?")
+            .bind(&alice.id)
+            .fetch_one(&h.db)
+            .await
+            .unwrap();
+        assert_ne!(status, "active", "round {round}");
+        // 要么拒绝生效（请求结束），要么批准先到、点「拒绝」的那一处被告知按钮已失效（还在等数字码）。
+        let decline_refused = texts_to(&h, LN, "L1")
+            .iter()
+            .any(|t| t.contains("no longer valid"));
+        match state {
+            super::ApprovalState::Declined => {}
+            super::ApprovalState::CodeRequired { .. } => {
+                assert!(decline_refused, "round {round}: 「拒绝」被悄悄忽略")
+            }
+            _ => panic!("round {round}: 意外的状态"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_device_approval_still_works_in_the_other_app_while_one_token_is_rejected() {
+    let h = harness2().await;
+    let alice = linked_everywhere(&h).await;
+    h.line.fail_all(Some(ErrorKind::CredentialsRejected));
+    let dev = device();
+    let pending = h
+        .svc
+        .request_approval(&alice, &new_session(&alice, &dev))
+        .await
+        .unwrap()
+        .expect("Telegram 还能发");
+    h.svc
+        .handle_update(TG, press("T1", &tokens_in(&h, TG, "T1")[0]))
+        .await;
+    assert!(matches!(
+        h.svc.approval_state(&pending.request_id).await.unwrap(),
+        super::ApprovalState::CodeRequired { .. }
+    ));
+    assert_eq!(
+        app_status(&h.svc, LN).await.state,
+        ChatState::CredentialsRejected
+    );
+    assert_eq!(app_status(&h.svc, TG).await.state, ChatState::Ok);
+}
+
+#[tokio::test]
+async fn at_the_line_reserve_approvals_still_go_and_the_reminder_returns_next_month() {
+    let h = harness2().await;
+    pair(&h, TG, "A1").await;
+    pair(&h, LN, "A2").await;
+    let alice = linked_everywhere(&h).await;
+    let used = |used| super::provider::QuotaReading {
+        limit: Some(200),
+        used,
+    };
+    let read = |n| {
+        h.svc
+            .rt(LN)
+            .unwrap()
+            .quota
+            .lock()
+            .unwrap()
+            .record_reading(used(n), chrono::Utc::now())
+    };
+    read(198);
+    let stale = pending_user(&h.db, "Zed", "zed@gmail.com").await;
+    sqlx::query("UPDATE users SET created_at = '2000-01-01T00:00:00+00:00' WHERE id = ?")
+        .bind(&stale.id)
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let reminders = |app, chat| {
+        texts_to(&h, app, chat)
+            .iter()
+            .filter(|t| t.contains("waiting"))
+            .count()
+    };
+
+    h.svc.remind_if_due().await;
+    h.svc.deliver_due().await;
+    assert_eq!((reminders(TG, "A1"), reminders(LN, "A2")), (1, 0));
+    let dev = device();
+    h.svc
+        .request_approval(&alice, &new_session(&alice, &dev))
+        .await
+        .unwrap()
+        .expect("批准请求用得到预留额度");
+    assert_eq!(tokens_in(&h, LN, "L1").len(), 2);
+
+    // 换月：新读数归零，LINE 的提醒补发一次；Telegram 24 小时内不重复。
+    read(0);
+    h.svc.remind_if_due().await;
+    h.svc.remind_if_due().await;
+    h.svc.deliver_due().await;
+    assert_eq!((reminders(TG, "A1"), reminders(LN, "A2")), (1, 1));
+}
