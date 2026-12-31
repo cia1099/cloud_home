@@ -536,6 +536,31 @@ pub async fn change_password(db: &Db, user_id: &str, new_password: &str) -> AppR
     Ok(())
 }
 
+/// 给没有密码的账户写入第一个密码。账户已有密码则什么都不写、返回 `false`
+/// （判断与写入是同一条语句，并发也只有一个能成功）。`identifier` 只是留痕，这里用账户 id，
+/// 不会和别人的邮箱撞唯一约束。
+pub async fn add_password(db: &Db, user_id: &str, new_password: &str) -> AppResult<bool> {
+    let hash = password::hash(new_password)?;
+    let now = now_rfc3339();
+    let added = sqlx::query(
+        "INSERT INTO user_identities (id, user_id, provider, identifier, secret, created_at, updated_at) \
+         SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS \
+         (SELECT 1 FROM user_identities WHERE user_id = ? AND provider = ?)",
+    )
+    .bind(uuid::Uuid::new_v4().to_string())
+    .bind(user_id)
+    .bind(PROVIDER_PASSWORD)
+    .bind(user_id)
+    .bind(&hash)
+    .bind(&now)
+    .bind(&now)
+    .bind(user_id)
+    .bind(PROVIDER_PASSWORD)
+    .execute(db)
+    .await?;
+    Ok(added.rows_affected() == 1)
+}
+
 /// 新增或改写一条用户自有标识；始终以未验证状态落库，验证是独立的后续动作。
 pub async fn set_identifier(db: &Db, user_id: &str, provider: &str, value: &str) -> AppResult<()> {
     let now = now_rfc3339();

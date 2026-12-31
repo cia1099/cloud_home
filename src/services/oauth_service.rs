@@ -407,6 +407,31 @@ pub async fn unlink(db: &Db, user_id: &str, provider: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// 移除刚设的第一个密码（只给聊天里的「不是我，移除」用；`DELETE /me/identities/*` 解除不了密码）。
+/// 同样至少保留一种登录方式。
+pub async fn remove_password(db: &Db, user_id: &str) -> AppResult<()> {
+    let removed = sqlx::query(
+        "DELETE FROM user_identities WHERE user_id = ? AND provider = 'password' \
+         AND (SELECT COUNT(*) FROM user_identities \
+              WHERE user_id = ? AND (provider = 'password' OR provider = managed_by)) > 1",
+    )
+    .bind(user_id)
+    .bind(user_id)
+    .execute(db)
+    .await?;
+    if removed.rows_affected() == 0
+        && user_service::password_credential(db, user_id)
+            .await?
+            .is_some()
+    {
+        return Err(AppError::CodedConflict(
+            CODE_LAST_METHOD,
+            "这是你仅剩的登录方式，不能解除；请先绑定另一种方式".into(),
+        ));
+    }
+    Ok(())
+}
+
 async fn find_identity(db: &Db, provider: &str, subject: &str) -> AppResult<Option<UserIdentity>> {
     let row = sqlx::query_as::<_, UserIdentity>(
         "SELECT * FROM user_identities WHERE provider = ? AND identifier = ?",
@@ -533,6 +558,7 @@ mod tests {
             email: Some(email.into()),
             email_verified: true,
             name: Some("Dad".into()),
+            auth_time: 0,
         }
     }
 

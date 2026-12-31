@@ -24,6 +24,7 @@ fn profile(subject: &str, email: &str) -> ExternalProfile {
         email: Some(email.into()),
         email_verified: true,
         name: Some("Dad".into()),
+        auth_time: 0,
     }
 }
 

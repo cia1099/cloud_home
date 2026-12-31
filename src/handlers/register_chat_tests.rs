@@ -39,6 +39,16 @@ fn google_profile(subject: &str, email: &str) -> crate::auth::firebase::External
         email: Some(email.into()),
         email_verified: true,
         name: Some("Google Name".into()),
+        auth_time: 0,
+    }
+}
+
+/// 同一个 Google 身份、登录时刻相对夹具启动偏移 `offset` 秒的 token。
+/// 偏移为正：晚于测试里随后开始的会话（模拟「刚重新登录过」）。
+fn signed_in_at(subject: &str, offset: i64) -> crate::auth::firebase::ExternalProfile {
+    crate::auth::firebase::ExternalProfile {
+        auth_time: (chrono::Utc::now().timestamp() + offset) as u64,
+        ..google_profile(subject, "alice@home.test")
     }
 }
 
@@ -153,6 +163,13 @@ pub(super) async fn harness() -> Harness {
             Arc::new(
                 crate::auth::firebase::FakeVerifier::new(true)
                     .token("g-alice", google_profile("g-alice", "alice@home.test"))
+                    .token("g-alice-fresh", signed_in_at("g-alice", 60))
+                    // 在 5 分钟内，但早于随后开始的会话。
+                    .token("g-alice-before", signed_in_at("g-alice", -60))
+                    .token("g-alice-old", signed_in_at("g-alice", -3600))
+                    .token("g-mallory-recent", signed_in_at("g-mallory", -30))
+                    .token("g-mallory-old", signed_in_at("g-mallory", -3600))
+                    .token("g-other-fresh", signed_in_at("g-mallory", 60))
                     .token(
                         "g-mallory",
                         google_profile("g-mallory", "mallory@evil.test"),

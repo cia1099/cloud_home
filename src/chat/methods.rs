@@ -5,6 +5,9 @@
 //! - **解除要批准**：已绑定聊天的账户解除登录方式，先在聊天里收到 **批准 / 拒绝**，批准才真正解除
 //!   （5 分钟内有效）；没有聊天的账户走「最近重新验证」（见 `handlers::methods`）；
 //! - 最后一种登录方式永远不能解除（`oauth_service::unlink` 在同一条 DELETE 里保证）；
+//! - **第一个密码**（R-129）：没有密码的账户设第一个密码时，验证码只发到「比当前会话更早绑定」的聊天
+//!   （拿着一个打开的会话的人换绑自己的聊天，收不到）；设好后同样发「不是我，移除」通知，
+//!   点了移除密码、登出设置它的会话和所有用密码登录的会话；
 //! - 按钮令牌是不透明随机串（只存哈希、单次、过期），且只有该账户已绑定的那个聊天发送者能用；
 //! - 所有查询都按 `user_id` / 令牌限定，没有跨账户读写；全部写审计。
 
@@ -16,8 +19,9 @@ use super::recipients::MemberLink;
 use super::{ChatService, digest};
 use crate::error::{AppError, AppResult};
 use crate::models::chat::ChatApp;
+use crate::models::user::PROVIDER_PASSWORD;
 use crate::services::oauth_service::{self, CODE_LAST_METHOD};
-use crate::services::session_service;
+use crate::services::{otp_service, session_service};
 use crate::util::now_rfc3339;
 
 /// 解除请求在聊天里等批准的有效期（分钟）。
@@ -81,7 +85,7 @@ impl ChatService {
             .await?;
         let texts = self.inner.texts;
         let text = texts.method_added(
-            &super::text::provider_label(provider),
+            &texts.provider_label(provider),
             &device,
             &ip,
             &super::text::fmt_time(&now_rfc3339()),
@@ -104,6 +108,65 @@ impl ChatService {
             session_id = %session_id,
             "{}", crate::log_text!(MethodNotice)
         );
+        Ok(())
+    }
+
+    /// 把设置第一个密码的验证码发到本人聊天。只发给在本会话开始（`session_started`）之前就已绑定的聊天：
+    /// 只凭一个打开的会话换绑聊天，拿不到验证码。
+    pub async fn send_first_password_code(
+        &self,
+        user_id: &str,
+        session_started: &str,
+    ) -> AppResult<()> {
+        if self.member_links(user_id).await?.is_empty() {
+            return Err(AppError::CodedConflict(
+                "CHAT_NOT_LINKED",
+                "账户没有绑定聊天".into(),
+            ));
+        }
+        let older: Vec<(ChatApp,)> =
+            sqlx::query_as("SELECT app FROM member_app_links WHERE user_id = ? AND linked_at < ?")
+                .bind(user_id)
+                .bind(session_started)
+                .fetch_all(&self.inner.db)
+                .await?;
+        let older_than_session = |l: &MemberLink| older.iter().any(|(app,)| *app == l.app);
+        if !self
+            .member_links(user_id)
+            .await?
+            .iter()
+            .any(older_than_session)
+        {
+            return Err(AppError::CodedConflict(
+                "CHAT_LINK_TOO_NEW",
+                "聊天是在本次登录之后绑定的：请退出后重新登录，或改用 Google 验证".into(),
+            ));
+        }
+        let mut to = self.member_recipients(user_id).await?;
+        to.retain(older_than_session);
+        let unavailable = || {
+            AppError::CodedConflict(
+                "CHAT_UNAVAILABLE",
+                "暂时无法把验证码发到你的聊天，请稍后再试".into(),
+            )
+        };
+        if to.is_empty() {
+            return Err(unavailable());
+        }
+        let code = otp_service::create(
+            &self.inner.db,
+            Some(user_id),
+            otp_service::PURPOSE_FIRST_PASSWORD,
+            user_id,
+        )
+        .await?;
+        let text = self
+            .inner
+            .texts
+            .first_password_code(&code, otp_service::TTL_MINUTES);
+        if self.send_all(&to, &Message::text(text)).await.is_empty() {
+            return Err(unavailable());
+        }
         Ok(())
     }
 
@@ -145,7 +208,7 @@ impl ChatService {
         let (device, ip) = self.session_device(session_id).await?;
         let texts = self.inner.texts;
         let text = texts.unlink_request(
-            &super::text::provider_label(provider),
+            &texts.provider_label(provider),
             &device,
             &ip,
             &super::text::fmt_time(&now_rfc3339()),
@@ -324,8 +387,13 @@ impl ChatService {
         if !set_status(db, &change.id, "open", "removed").await? {
             return Ok(("stale", texts.approval_expired()));
         }
-        let label = super::text::provider_label(&change.provider);
-        let outcome = oauth_service::unlink(db, &change.user_id, &change.provider).await;
+        let label = texts.provider_label(&change.provider);
+        let password = change.provider == PROVIDER_PASSWORD;
+        let outcome = if password {
+            oauth_service::remove_password(db, &change.user_id).await
+        } else {
+            oauth_service::unlink(db, &change.user_id, &change.provider).await
+        };
         // 无论能不能移除，做这件事的会话都不再可信：登出，并忘掉这台设备。
         let device: Option<(String,)> =
             sqlx::query_as("SELECT device_hash FROM sessions WHERE id = ? AND user_id = ?")
@@ -345,6 +413,36 @@ impl ChatService {
         if let Some((hash,)) = device {
             session_service::forget_device(db, &change.user_id, &hash).await?;
         }
+        // 账户原本没有密码，所以凡是用密码登录的会话都来自这个被否认的密码。
+        if password && outcome.is_ok() {
+            let others: Vec<(String, String)> = sqlx::query_as(
+                "SELECT id, device_hash FROM sessions WHERE user_id = ? AND auth_method = ? \
+                 AND status IN ('active', 'pending')",
+            )
+            .bind(&change.user_id)
+            .bind(PROVIDER_PASSWORD)
+            .fetch_all(db)
+            .await?;
+            for (id, hash) in others {
+                session_service::end(
+                    db,
+                    &self.inner.env.events,
+                    &change.user_id,
+                    Some(&id),
+                    None,
+                    "revoked",
+                )
+                .await?;
+                session_service::forget_device(db, &change.user_id, &hash).await?;
+            }
+        }
+        let removed_text = || {
+            if password {
+                texts.password_removed()
+            } else {
+                texts.method_removed(&label)
+            }
+        };
         match outcome {
             Ok(()) => {
                 crate::audit!(
@@ -355,10 +453,10 @@ impl ChatService {
                     provider = %change.provider,
                     "{}", crate::log_text!(MethodUnlinked)
                 );
-                Ok(("removed", texts.method_removed(&label)))
+                Ok(("removed", removed_text()))
             }
             // 已经不在了：同样的结果。
-            Err(AppError::NotFound) => Ok(("removed", texts.method_removed(&label))),
+            Err(AppError::NotFound) => Ok(("removed", removed_text())),
             Err(AppError::CodedConflict(CODE_LAST_METHOD, _)) => {
                 Ok(("kept_last", texts.method_kept_last(&label)))
             }
@@ -381,7 +479,7 @@ impl ChatService {
         if claimed.rows_affected() == 0 {
             return Ok(("stale", texts.approval_expired()));
         }
-        let label = super::text::provider_label(&change.provider);
+        let label = texts.provider_label(&change.provider);
         match oauth_service::unlink(db, &change.user_id, &change.provider).await {
             Ok(()) => {
                 crate::audit!(
