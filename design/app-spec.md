@@ -119,7 +119,11 @@ State machine for the content area: `loading` (skeleton, same footprint as real 
     | `409 CHAT_UNAVAILABLE` | `error.CHAT_UNAVAILABLE` (exists) | same button |
     | `400` from `/first/code` | `account.code.limit` (exists) | step 1, or step 2 on *Send Again* |
     | `409 PASSWORD_ALREADY_SET` | toast `error.PASSWORD_ALREADY_SET` | dialog closes, account is loaded again, the row shows *Change* |
+    | Google's SDK or configuration cannot be loaded | `methods.reauth.google_off` | the blue button loads it again; the chat stays possible |
     | no connection | the general network text | same button |
+
+  - **Focus.** After a refusal or a closed Google window: the button that was used, as soon as it is active again. After *Send Again*: the code field. After five wrong codes: *Cancel*.
+  - **Spacing.** 16 px between all parts; an empty error line takes no room. The text of the text button is in line with the other text (`margin-inline-start: -8px`).
 
   - **Phone.** The usual sheet; footer buttons side by side and 50 px high, below each other when the longest text does not fit. The text buttons are 44 px high.
   - **The *Confirm it’s you* step of unlinking** uses the same texts for a refused Google proof: mismatch, `google_old`, `google_failed`, `google_off`. Today a `401` there says that the password is wrong, even when Google was used; "wrong password" is only for the password.

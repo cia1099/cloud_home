@@ -70,7 +70,7 @@ X while uploading opens the existing dialog `upload.cancel_all.*` with one more 
 
 ### 2.5 Details dialog
 
-`Dialog`, 440 px, title `upload.details.title`. One `.facts` list with a disclosure row per group, first group open, empty groups left out: **Failed** (path, reason), **Over 4.3 GB** (path, size), **Saved under a new name** (path, `upload.saved_as`; explanation `upload.details.renamed_why`). Paths are relative to the dropped folder and wrap. Each list scrolls inside 176 px and is virtual from 200 lines. **Virtual rows (R-120 review)** have a fixed height of 70 px and three lines of one line each: file name in `--text`, folder path in `--text-2`, note in `--text-2`; padding 7 px above, 8 px below; each line ends in an ellipsis when too long, the full path is the `title` of the row. The file name is never the part that is cut off by a long folder path. Buttons: *Retry Failed* (only with failures), *Done*. *Done* has the focus, so Return closes the dialog. The focus ring of a group header lies inside it (offset -3 px), because the body clips.
+`Dialog`, 440 px, title `upload.details.title`. One `.facts` list with a disclosure row per group, first group open, empty groups left out: **Failed** (path, reason), **Over 4.3 GB** (path, size), **Saved under a new name** (path, `upload.saved_as`; explanation `upload.details.renamed_why`). Paths are relative to the dropped folder and wrap. Each list scrolls inside 176 px and is virtual from 200 lines. **Virtual rows (R-120 review)** have a fixed height of 70 px and three lines of one line each: file name in `--text`, folder path in `--text-2`, note in `--text-2`; padding 7 px above, 8 px below; each line ends in an ellipsis when too long, the full path is the `title` of the row. The file name is never the part that is cut off by a long folder path. Buttons: *Retry Failed* (only with failures), *Done*. *Done* has the focus, so Return closes the dialog. The focus ring of a group header lies inside it (offset -3 px), because the body clips; the header reaches over the whole width of the card (`margin-inline: -14px; padding-inline: 14px`), so the ring does not touch the text. The scroll area of a virtual list can be reached with Tab (`tabindex="0"`).
 
 ### 2.6 Many files
 
@@ -123,7 +123,7 @@ Rows other than *Photos* and *To upload* are left out at 0. Notes, 13 px: `gp.no
 
 | State | Difference |
 |---|---|
-| **Counting** | `gp.reading` in place of the sentence; grey bars for the values; rows keep their place: the second lines of *Videos* and *To upload* and the height of the sentence are there from the start; *Import* disabled. Cancel works at once |
+| **Counting** | `gp.reading` in place of the sentence; grey bars for the values; rows keep their place: the second lines of *Videos* and *To upload* and the height of the sentence (two lines, in Chinese 24 px each) are there from the start. Rows that turn out to be 0 go, and *Already there* comes, when the numbers arrive; this one change of height is accepted; *Import* disabled. Cancel works at once |
 | **Second run** | row *Already there*. This is also how a stopped import continues; no other wording needed |
 | **Parts missing** | amber notice above the list: `gp.missing.title`, the facts that apply (`gp.missing.zips`, `.nojson`, `.nomedia`), `gp.missing.fix`. Shown when a zip lies in the drop, a data file has no picture, or more than 5 % of the pictures have no data. *Import* stays possible |
 | **No data** | notice `gp.nodata` + `gp.missing.fix`; no album and favorite rows; without `gp.note.data` |

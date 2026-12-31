@@ -1,6 +1,31 @@
 # R-120 layout review: folder upload, panel and dialogs
 
-**Verdict: changes needed** (first look, 2026-12-31, web app of commit 8a8968e; 1 blocks, 4 polish). The panel itself is right: calm, readable, the same as the mockup to the pixel. The one block is in *Upload Details*: with 200 or more failed files in deep folders, the file names are not visible.
+**Verdict: pass** (second look, 2026-12-31, merge 805dc28; 0 blocks, 2 new polish).
+
+## Second look (2026-12-31)
+
+UP-1 to UP-5 are fixed. Chromium and WebKit at 390 x 844, 390 x 420, 800 and 1280 px; light and dark at 390 and 1280; English, 简体中文 (800), 繁體中文 (390, dark). Failures and the full drive were made up in the browser. The panel's other states were not looked at again; only their fill, focus and buttons changed.
+
+| Id | Result | Measured, both engines |
+|---|---|---|
+| UP-1 | Fixed | 210 lines: every row 70 px with name, folder and reason, one line each; the name is whole, only the folder ends in "…". 8 px above (1 of it the line) and 8 below. Full path in the `title`. A name of 100 characters is cut at its end; the `title` has it. At 390 x 420 the sheet runs from 35 to 420, buttons 350 to 400 |
+| UP-2 | Fixed | After *Try Again*, *Continue* and *Retry Failed* the focus is on the panel's title |
+| UP-3 | Fixed | Fill `rgba(255,255,255,.95)`, dark `rgba(44,44,46,.96)`, for panel and dialogs |
+| UP-4 | Fixed | *Done* has the focus, Return closes, the focus goes back to *Details*. The ring is complete, but see UP-6 |
+| UP-5 | Fixed | No *Try Again* on a loose file over the limit; no *Retry Failed* when nothing else failed |
+
+![](media/R-120/details-long-fixed.jpg) The long list, fixed.
+
+### New polish
+
+| Id | Finding | Wanted |
+|---|---|---|
+| UP-6 | **Design fault** (my offset of -3 px). The focus ring of a group header runs through the first letter and touches the arrow: text and ring both start at x 34 (390 px). Also in the import summary. ![](media/R-120/ring-touches-text.jpg) | Ring over the whole width of the card, 14 px beside the text: `.facts summary { margin-inline: -14px; padding-inline: 14px }`. Spec 2.5 changed |
+| UP-7 | WebKit: Tab goes from the group header straight to *Retry Failed*; the long list cannot be reached or scrolled with the keyboard. Chromium makes a scroll area focusable by itself | `tabindex="0"` on the scroll area of the long list, ring inside it |
+
+## First look (2026-12-31)
+
+**Verdict then: changes needed** (web app of commit 8a8968e; 1 blocks, 4 polish). The panel itself is right: calm, readable, the same as the mockup to the pixel. The one block is in *Upload Details*: with 200 or more failed files in deep folders, the file names are not visible.
 
 **Covered:** reading, reading stopped, checking, uploading, minimized, *Cancel all uploads?* and Esc, pauses (offline, box away, drive away, full), going on after each, stopped, *Continue*, finished, finished with failures, too large, saved under a new name, already there, only empty folders, six rows and scrolled, Details with a short list, all groups open, 420 px high, and 210 and 250 lines. Each at 390, 800 and 1280 px in Chromium and WebKit, light and dark; English at all widths, 繁體中文 at 390 and 1280, 简体中文 at 800; a folder name of 91 characters. All states but the long list also at 1680 px, English, light: measured only. Keyboard order in both engines; clicking outside the cancel dialog in Chromium.
 **Not covered:** a real drag from the desktop and the browser's folder picker (made-up drops with real files), a real finger, Safari itself, real mouse clicks in WebKit (sent as events), a run of more than 10 minutes (*Keep this tab open* next to the time), an upload in *Shared with you*, 200 % text zoom, reduced motion, reduced transparency, a phone in landscape, screen reader output.

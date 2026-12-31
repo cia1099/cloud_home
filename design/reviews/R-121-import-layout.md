@@ -1,6 +1,38 @@
 # R-121 layout review: Google Photos import
 
-**Verdict: changes needed** (first look, 2026-12-31, build of 15:20; 1 blocks, 8 polish). The import looks and behaves like the mockup: sheet, panel, stop dialog and summary are clear, fit every window tried, and move nothing behind them. The one block: in Settings, choosing a folder that is not an export uploads its pictures at once, without asking.
+**Verdict: pass** (second look, 2026-12-31, merge 805dc28; 0 blocks, 1 new polish).
+
+## Second look (2026-12-31)
+
+GP-1 to GP-9 are fixed; GP-4 leaves 6 px in Chinese (GP-10).
+
+**Covered:** Settings row with an ordinary folder, a folder without pictures, and in Chromium the real folder picker; start sheet counting, ready, second run, parts missing; summary with failures and with only a file over the limit; *Retry Failed*; Return and Esc. 390 x 844, 390 x 560, 800 and 1280 px, Chromium and WebKit, light and dark, all three languages (not every combination). **Not covered again:** running, paused, stopped. Server errors were made up.
+
+| Id | Result | Measured, both engines |
+|---|---|---|
+| GP-1 | Fixed | A folder of ordinary pictures opens the sheet with *No data* and "Photos 2"; Esc: nothing sent, no panel. Without pictures: 0 and *Import* off. After Esc the focus is on *Choose Folder…* |
+| GP-2 | Fixed | 6 photos without Google's data, 3 of them failed: *Without Google's data* 3 |
+| GP-3 | Fixed | Grabber centred in the start sheet, the summary and *Upload Details* |
+| GP-4 | Fixed in English | 1280: 547.5 px before and after; phone 577 and 577. Chinese: GP-10 |
+| GP-5 | Fixed | Dark bars `#48484a`, clearly visible |
+| GP-6 | Fixed | *Done* has the focus; Return closes and stays in Photos |
+| GP-7 | Fixed | Only a file over the limit: no *Retry Failed*, neither in the row nor in the summary |
+| GP-8 | Fixed | Fills as in the spec, `--well` in dark `rgba(120,120,128,.12)` |
+| GP-9 | Fixed | "請保持分頁開啟" 87 px, "请保持标签页打开" 99 px, was 203 with the time; the whole line was not produced by a real long run |
+
+**The rest of the height change: accepted.** Rows at 0 disappear and *Already there* appears when the numbers arrive: 547 to 441 px, or to 628 px, at 1280. The buttons move by up to 53 px, once. On the phone the sheet stands on the bottom edge and they do not move at all. A click aimed at *Cancel* cannot hit *Import*: they only move up or down, and *Import* is off until then. Showing rows with 0, or an empty place for *Already there*, would cost more calm than it saves. Written into the spec (3.3).
+
+### New polish
+
+| Id | Finding | Wanted |
+|---|---|---|
+| GP-10 | Chinese: the sheet still grows by 6 px when the sentence replaces the counting line (537 to 543 at 1280), *Cancel* moves 3 px. The two lines are 24 px high each, the reserved ones 21 | Same height: `.import-lead { min-height: 48px }` for `:lang(zh)` |
+
+UP-6 and UP-7 of R-120 apply to the summary too; it uses the same list.
+
+## First look (2026-12-31)
+
+**Verdict then: changes needed** (build of 15:20; 1 blocks, 8 polish). The import looks and behaves like the mockup: sheet, panel, stop dialog and summary are clear, fit every window tried, and move nothing behind them. The one block: in Settings, choosing a folder that is not an export uploads its pictures at once, without asking.
 
 **Covered:** Settings row; reading, counting, start sheet normal, second run (everything there), parts missing, no data, not enough space, zip files; importing, paused (offline), albums, stopped, *Continue*, finished, finished with failures (server error, too large, album), next to other uploads; *Stop the import?*; summary short, all groups open, with failures, with 230 failures. 390 x 844, 390 x 560, 800 x 900 and 1280 x 800, Chromium and WebKit. Light: English at 390 and 1280, 简体中文 at 800. Dark: 繁體中文 at 390 and 1280, English at 800 (sheets) and 1280 (panel, summary). Return, Esc and tab order in both engines; clicking outside the start sheet in Chromium; the sheet while the window shrinks to 700 x 500.
 **Not covered:** 1680 px; a real Takeout export; a real drag from the desktop (made-up drops with real files; the folder picker of Settings was real); a real finger, Safari itself, real mouse clicks in WebKit (sent as events); the pauses for box, drive and full disk (checked for the shared panel in R-120); By Place as the drop target; 200 % text, reduced motion, reduced transparency, landscape phone, screen reader output.

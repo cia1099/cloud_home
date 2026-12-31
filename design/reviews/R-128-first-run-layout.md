@@ -1,6 +1,20 @@
 # R-128 layout review: first account on a new box
 
-**Verdict: pass** (first look, 2026-12-31, web app of commit 8a8968e; 0 blocks, 3 polish). A new box welcomes its first person with one clear task, in the same page they will know later. SI-11 of the R-125 review is closed.
+**Verdict: pass** (second look, 2026-12-31, merge 805dc28; 0 blocks, 0 polish).
+
+## Second look (2026-12-31)
+
+390, 800 and 1280 px, Chromium and WebKit, light and dark, all three languages (not every combination).
+
+| Id | Result |
+|---|---|
+| FR-1 | Fixed: "Welcome to Cloud Home", "Sign in to Cloud Home", also in Chinese; titles without the name keep the suffix ("Create your account – Cloud Home") |
+| FR-2 | Fixed: the example needs 271 px (繁體中文) and 260 (简体中文) of 314; English 278 of 286 |
+| FR-3 | Fixed: 8 px between title and sentence. The rule reaches every page with this pair and is right on all that were opened: first account, sign-in, register, forgot password, request submitted, link not available |
+
+## First look (2026-12-31)
+
+**Verdict then: pass** (web app of commit 8a8968e; 0 blocks, 3 polish). A new box welcomes its first person with one clear task, in the same page they will know later. SI-11 of the R-125 review is closed.
 
 **Covered:** the loading moment; *Welcome to Cloud Home* with email and with phone number; sign-in reached from it; a password on a box without accounts; back to the welcome page; creating the first account from `/photos`; the next visitor; on a box with an account: sign-in, wrong password, *Create your account*. 390 x 844, 390 x 560 (about the room a phone's keyboard leaves), 800, 1280 and 1680 px in Chromium and WebKit; light and dark; English at every width, 繁體中文 at 390 and 1280, 简体中文 at 390 x 560 and 800. Real boxes, real answers; only the answer about the first account was delayed for the loading moment. Tab order in both engines.
 **Not covered:** *Sign in with Google*, a visitor who gets "Request submitted", registration closed, a box without its drive or without an answer about the first account, a real finger, a real phone's keyboard, Safari itself, real mouse clicks in WebKit (sent as events), 200 % text zoom, a screen reader.

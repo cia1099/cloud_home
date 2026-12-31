@@ -1,6 +1,16 @@
 # R-127 layout review: Settings in a new order, Video and Audio page, Add to Album cancelled
 
-**Verdict: pass** (second look, 2026-12-31, f8c1ecb; 0 blocks, 3 new polish points).
+**Verdict: pass** (third look, 2026-12-31, merge 805dc28; 0 blocks, 0 polish).
+
+## Third look: SE-8 to SE-10 (2026-12-31)
+
+390, 800 and 1280 px, Chromium and WebKit, light and dark.
+
+| Id | Result |
+|---|---|
+| SE-8 | Fixed: the ring is complete, 3 px inside the row, with 20 px corners where the row meets the end of its card; all rows that open a page |
+| SE-9 | Fixed: "Sign in to Cloud Home", 登入 Cloud Home |
+| SE-10 | Fixed: a dead reset link is titled "This link doesn’t work – Cloud Home", `/pending` "Request submitted – Cloud Home", as the headings |
 
 ## Second look (2026-12-31)
 
