@@ -202,6 +202,7 @@ export const zhHant: Messages = {
   'error.DOWNLOAD_INCOMPLETE': '下載沒有完成。可能是網路連線中斷，或這台裝置的可用空間不足。',
   'error.UNKNOWN': '發生問題，請再試一次。',
   'error.UNAUTHORIZED': '請重新登入',
+  'error.ACCOUNT_CHANGED': '此瀏覽器已登入另一個帳號，因此這個分頁已停止。尚未傳送的內容並未上傳。',
   'error.FORBIDDEN': '你沒有權限執行這個動作。',
   'error.BAD_REQUEST': '部分資料無效，請檢查後再試一次。',
   'error.NOT_FOUND': '這個項目已不存在。',

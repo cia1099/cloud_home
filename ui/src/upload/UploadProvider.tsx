@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { accountLost, onAccountChanged } from '../api/client'
 import { useOnline } from '../shell/useOnline'
 import { boxBackend } from './backend'
 import { UploadStore } from './store'
@@ -14,10 +15,14 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Closing the tab would drop the transfers that are still running.
     const warn = (event: BeforeUnloadEvent) => {
-      if (store.getSnapshot().active) event.preventDefault()
+      // A tab whose account is gone reloads: nothing is left to wait for.
+      if (store.getSnapshot().active && !accountLost()) event.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
+    // Another account signed in: every upload and import stops here and now.
+    const unsubscribe = onAccountChanged(() => store.dispose())
     return () => {
+      unsubscribe()
       window.removeEventListener('beforeunload', warn)
       store.dispose()
     }

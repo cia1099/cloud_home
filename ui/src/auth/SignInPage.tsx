@@ -76,10 +76,10 @@ export function SignInPage() {
     <AuthLayout>
       <h1>{t('auth.sign_in.title')}</h1>
       <p className="sub">{t('auth.sign_in.sub')}</p>
-      {session.phase === 'anon' && session.expired && (
+      {session.phase === 'anon' && session.ended && (
         <p className="notice" role="status">
           <Icon name="alert" size={18} />
-          {t('session.expired')}
+          {t(session.ended === 'account' ? 'error.ACCOUNT_CHANGED' : 'session.expired')}
         </p>
       )}
       <form onSubmit={submit}>

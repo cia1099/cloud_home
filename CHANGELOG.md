@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - One-time codes: parallel requests can no longer try a code more than 5 times or use it twice.
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
 - On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).
+- **Web app:** after another account signed in to the same browser (in a second tab), a tab no longer goes on sending its waiting uploads and imports into that account: it stops everything, sends nothing more and shows sign-in with the reason (B-018).
 - **Web app:** going back to Settings or Chat Apps returns to the same place, with the focus on the row that was opened; every page names the window after itself (R-127).
 - **Web app:** the note under *Ways to sign in* now says what the box enforces: keep at least one email address or phone number (R-127).
 - **Web app:** on *Video and Audio* the chips stay at the end of their rows, *Install ffmpeg* is level with its field and a failed installation is shown as an error; on a phone *Video and Audio* and *Storage* share one card (R-127).

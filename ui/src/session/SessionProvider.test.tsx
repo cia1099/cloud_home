@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { api } from '../api/client'
 import { SessionProvider } from './SessionProvider'
 import { useSession } from './useSession'
 
@@ -42,4 +43,31 @@ it.each([
 ])('never guesses a welcome: %s', async (_, health) => {
   start(health)
   expect(await screen.findByText('anon false')).toBeTruthy()
+})
+
+it('after another account signed in, reloads to sign-in and does not take that account over', async () => {
+  const replace = vi.spyOn(window.location, 'replace').mockImplementation(() => undefined)
+  const changed = vi.fn(async () => new Response(JSON.stringify({ error: { code: 'ACCOUNT_CHANGED', message: 'x' } }), { status: 409 }))
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { id: 'a' } }))))
+  render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  )
+  await screen.findByText('authed')
+  vi.stubGlobal('fetch', changed)
+  await expect(api('/files')).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' })
+  expect(replace).toHaveBeenCalledWith('/signin')
+
+  // The page after the reload.
+  cleanup()
+  changed.mockClear()
+  render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  )
+  expect(await screen.findByText('anon false')).toBeTruthy()
+  expect(changed).not.toHaveBeenCalled()
+  replace.mockRestore()
 })

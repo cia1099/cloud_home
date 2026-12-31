@@ -547,7 +547,7 @@ export class UploadStore {
       if (f.given!.favorite) favorites.push(f.box.id)
     }
     // Stopped, or taken over by a later drop of the export.
-    const over = () => job.stopped || job.gp !== gp
+    const over = () => job.stopped || job.gp !== gp || !this.jobs.includes(job)
     const inBatches = async (ids: string[], add: (batch: string[]) => Promise<unknown>) => {
       for (let at = 0; at < ids.length && !over(); at += IDS_AT_ONCE) await add(ids.slice(at, at + IDS_AT_ONCE))
     }
@@ -604,7 +604,11 @@ export class UploadStore {
     if (!id) {
       const name = path[path.length - 1]
       id = this.folderId(job, path.slice(0, -1))
-        .then((parent) => this.backend.createFolder(name, parent))
+        .then((parent) => {
+          // Dropped meanwhile (the session ended): a folder under the root would land in whoever's drive is open now.
+          if (!this.jobs.includes(job)) throw new DOMException('aborted', 'AbortError')
+          return this.backend.createFolder(name, parent)
+        })
         .then((folder) => {
           const dir = job.dirs.find((d) => key(d.path) === at)
           if (dir) dir.state = 'made'
