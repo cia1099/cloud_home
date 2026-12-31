@@ -15,6 +15,9 @@ export interface Server {
   url: string
   dir: string
   stop(signal?: NodeJS.Signals): void
+  /** The box loses power (`kill`) and comes back on the same address with the same drive (`start`). */
+  kill(): Promise<void>
+  start(): Promise<void>
 }
 
 /** Starts the server on a free port. The port is confirmed by the server's own startup log line,
@@ -24,32 +27,7 @@ export async function startServer(env: Record<string, string> = {}): Promise<Ser
   mkdirSync(join(dir, 'drive'))
   for (let attempt = 0; attempt < 5; attempt++) {
     const port = await freePort()
-    const child: ChildProcess = spawn(join(REPO, 'target/debug/cloud_home'), [], {
-      cwd: dir,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: {
-        PATH: process.env.PATH ?? '',
-        SERVER_HOST: '127.0.0.1',
-        SERVER_PORT: String(port),
-        JWT_SECRET: 'e2e-throwaway-jwt-secret',
-        ADMIN_PASSWORD,
-        DEV_DRIVE_PATH: join(dir, 'drive'),
-        VOLUMES_WATCH_PATH: join(dir, 'no-volumes'),
-        LOG_DIR: join(dir, 'logs'),
-        UPDATE_ROOT: join(dir, 'update'),
-        // No CHAT_TELEGRAM_BOT_TOKEN and no CHAT_LINE_* keys: no chat app is on. A test that needs one passes the keys in `env`.
-        ...env,
-      },
-    })
-    let log = ''
-    child.stdout?.on('data', (d) => (log += d))
-    child.stderr?.on('data', (d) => (log += d))
-    const started = await new Promise<boolean>((done) => {
-      const timer = setInterval(() => {
-        if (log.includes(READY)) (clearInterval(timer), done(true))
-      }, 50)
-      child.on('exit', () => (clearInterval(timer), done(false)))
-    })
+    let { child, started } = await spawnBox(dir, port, env)
     if (started) {
       const url = `http://127.0.0.1:${port}`
       // The registration mode lives in the database (a fresh box is open only until its first
@@ -71,11 +49,51 @@ export async function startServer(env: Record<string, string> = {}): Promise<Ser
           child.kill(signal)
           rmSync(dir, { recursive: true, force: true })
         },
+        async kill() {
+          const gone = new Promise((done) => child.once('exit', done))
+          child.kill('SIGKILL')
+          await gone
+        },
+        async start() {
+          ;({ child, started } = await spawnBox(dir, port, env))
+          if (!started) throw new Error('cloud_home did not start again')
+        },
       }
     }
   }
   rmSync(dir, { recursive: true, force: true })
   throw new Error('cloud_home did not start after 5 attempts')
+}
+
+/** Runs the box in `dir` on `port` until it says it serves; `started` is false when it exited first. */
+async function spawnBox(dir: string, port: number, env: Record<string, string>): Promise<{ child: ChildProcess; started: boolean }> {
+  const child: ChildProcess = spawn(join(REPO, 'target/debug/cloud_home'), [], {
+    cwd: dir,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      PATH: process.env.PATH ?? '',
+      SERVER_HOST: '127.0.0.1',
+      SERVER_PORT: String(port),
+      JWT_SECRET: 'e2e-throwaway-jwt-secret',
+      ADMIN_PASSWORD,
+      DEV_DRIVE_PATH: join(dir, 'drive'),
+      VOLUMES_WATCH_PATH: join(dir, 'no-volumes'),
+      LOG_DIR: join(dir, 'logs'),
+      UPDATE_ROOT: join(dir, 'update'),
+      // No CHAT_TELEGRAM_BOT_TOKEN and no CHAT_LINE_* keys: no chat app is on. A test that needs one passes the keys in `env`.
+      ...env,
+    },
+  })
+  let log = ''
+  child.stdout?.on('data', (d) => (log += d))
+  child.stderr?.on('data', (d) => (log += d))
+  const started = await new Promise<boolean>((done) => {
+    const timer = setInterval(() => {
+      if (log.includes(READY)) (clearInterval(timer), done(true))
+    }, 50)
+    child.on('exit', () => (clearInterval(timer), done(false)))
+  })
+  return { child, started }
 }
 
 async function freePort(): Promise<number> {
