@@ -13,6 +13,8 @@ pub mod files;
 pub mod firebase;
 #[cfg(test)]
 mod firebase_tests;
+#[cfg(test)]
+mod first_password_tests;
 pub mod folders;
 mod lang;
 pub mod maps;
@@ -96,6 +98,8 @@ pub fn build_router(state: AppState) -> Router {
         // 个人资料
         .routes(routes!(me::update_profile))
         .routes(routes!(me::change_password))
+        .routes(routes!(methods::first_password))
+        .routes(routes!(methods::first_password_code))
         .routes(routes!(me::challenge))
         .routes(routes!(me::change_identifier, me::remove_identifier))
         .routes(routes!(me::verify_request))

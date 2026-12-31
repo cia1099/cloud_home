@@ -93,6 +93,17 @@ pub struct ChangePasswordDto {
     pub new_password: String,
 }
 
+/// 没有密码的账户设第一个密码：`id_token` 与 `code` 恰好给一个作为新鲜证明。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct FirstPasswordDto {
+    /// 至少 8 个字符。
+    pub new_password: String,
+    /// 刚用本账户绑定的 Google 账号重新登录得到的 Firebase ID token。
+    pub id_token: Option<String>,
+    /// `POST /me/password/first/code` 发到聊天的 6 位验证码。
+    pub code: Option<String>,
+}
+
 /// 找回密码申请：登录用的邮箱或手机号。
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ForgotPasswordDto {

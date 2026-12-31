@@ -51,6 +51,9 @@ pub struct ExternalProfile {
     /// token 是否声明该邮箱已验证。未验证的邮箱绝不用于账户关联。
     pub email_verified: bool,
     pub name: Option<String>,
+    /// 用户最近一次真正完成 Google 登录的时刻（Unix 秒，token 的 `auth_time`）；刷新 token 不会更新它。
+    /// token 没带时为 0（按「不新鲜」处理）。
+    pub auth_time: u64,
 }
 
 /// 校验器的当前状态。
@@ -326,6 +329,7 @@ async fn refresh_once(
 struct Claims {
     sub: String,
     iat: Option<u64>,
+    auth_time: Option<u64>,
     email: Option<String>,
     email_verified: Option<bool>,
     name: Option<String>,
@@ -379,6 +383,7 @@ impl FirebaseVerifier {
             email: claims.email,
             email_verified: claims.email_verified.unwrap_or(false),
             name: claims.name,
+            auth_time: claims.auth_time.unwrap_or(0),
         })
     }
 }

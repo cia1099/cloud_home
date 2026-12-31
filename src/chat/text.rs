@@ -51,15 +51,6 @@ pub fn clean_name(name: &str) -> String {
     name.chars().filter(|c| !c.is_control()).take(40).collect()
 }
 
-/// 登录方式的显示名：`google` → `Google`；没见过的 provider 原样显示。
-pub fn provider_label(provider: &str) -> String {
-    match provider {
-        "google" => "Google".into(),
-        "apple" => "Apple".into(),
-        other => other.into(),
-    }
-}
-
 /// 应用在文案里的名字。
 pub fn app_label(app: crate::models::chat::ChatApp) -> &'static str {
     match app {
@@ -401,6 +392,32 @@ impl Texts {
             "Not me, remove it".into(),
             "不是我，移除".into(),
             "不是我，移除".into(),
+        )
+    }
+
+    /// 登录方式在文案里的名字。
+    pub fn provider_label(self, provider: &str) -> String {
+        match provider {
+            "google" => "Google".into(),
+            "apple" => "Apple".into(),
+            "password" => self.pick("Password".into(), "密码".into(), "密碼".into()),
+            other => other.into(),
+        }
+    }
+
+    pub fn first_password_code(self, code: &str, minutes: i64) -> String {
+        self.pick(
+            format!("Your code to set a Cloud Home password is {code}. It works once, for {minutes} minutes. If you did not ask for it, do not share it: someone is signed in to your account, so sign that device out in Settings, Devices."),
+            format!("设置 Cloud Home 密码的验证码是 {code}，{minutes} 分钟内有效，只能用一次。如果不是你本人申请的，请勿告诉任何人：有人正登录着你的账户，请在「设置 · 设备」里把那台设备登出。"),
+            format!("設定 Cloud Home 密碼的驗證碼是 {code}，{minutes} 分鐘內有效，只能用一次。如果不是你本人申請的，請勿告訴任何人：有人正登入著你的帳戶，請在「設定 · 裝置」裡把那台裝置登出。"),
+        )
+    }
+
+    pub fn password_removed(self) -> String {
+        self.pick(
+            "The new password was removed and the session that set it was signed out. Check Settings, Devices for anything you do not recognise.".into(),
+            "新设的密码已移除，设置它的会话也已登出。请到「设置 · 设备」检查有没有不认识的设备。".into(),
+            "新設的密碼已移除，設定它的工作階段也已登出。請到「設定 · 裝置」檢查有沒有不認識的裝置。".into(),
         )
     }
 

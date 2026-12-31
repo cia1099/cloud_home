@@ -321,6 +321,17 @@ pub async fn recently_authenticated(db: &Db, user_id: &str, session_id: &str) ->
     Ok(row.is_some_and(|(created, reauth)| created > cutoff || reauth.is_some_and(|r| r > cutoff)))
 }
 
+/// 本会话开始的时刻（RFC 3339）。
+pub async fn started_at(db: &Db, user_id: &str, session_id: &str) -> AppResult<String> {
+    Ok(
+        sqlx::query_scalar("SELECT created_at FROM sessions WHERE id = ? AND user_id = ?")
+            .bind(session_id)
+            .bind(user_id)
+            .fetch_one(db)
+            .await?,
+    )
+}
+
 /// 记下本会话刚刚用现有登录方式重新验证过身份。
 pub async fn mark_reauthenticated(db: &Db, user_id: &str, session_id: &str) -> AppResult<()> {
     sqlx::query("UPDATE sessions SET reauth_at = ? WHERE id = ? AND user_id = ?")
