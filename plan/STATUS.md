@@ -45,7 +45,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - Report site: up to date since 2026-12-31 19:25 (owner deployed; both waiting reports are live). The deploys failed because the owner's Mac was away from the home network, not because of a fault. If `scripts/deploy_report.sh` says `NOT DEPLOYED` again: same reason, do not look for a cause and do not retry in that session (new rule in `.claude/agents/manager.md`, Cadence: re-read it)
 - Session 72 resumed after the usage limit: B-022/B-023 found committed on agent/R-068-chat-faults (nothing uncommitted); the full test run was missing and shows one failing test that holds the old rule
-- Shared-browser fixes: SI-17..SI-23 MERGED (ui 862); designer PASS up to SI-22 · designer: short look at SI-23 (after the rebuild) · keep: design/.scratch/s72 (pictures for the next report)
+- Shared-browser fixes: SI-17..SI-23 MERGED (ui 862), designer PASS for all (a95f89e) · keep: design/.scratch/s72 (pictures for the next report)
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
 - R-068 look at real situations · B-022..B-024 MERGED (cargo 630, e2e_update passed on the merged backend) · tester: main checkout, full browser suite, e2e_install, e2e_drive_setup, UI while the drive is gone, pictures · state: delegated, NO rebuild meanwhile · next: R-068 to review, rc.1; live part waits for Q-R068-manager-2
