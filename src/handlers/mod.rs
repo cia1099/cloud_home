@@ -43,9 +43,10 @@ pub mod usage;
 pub mod users;
 
 use axum::Router;
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderValue, Method};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use tower::ServiceBuilder;
 use tower_http::catch_panic::CatchPanicLayer;
@@ -58,7 +59,9 @@ use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::auth::extractor::ACCOUNT_ID_HEADER;
+use crate::auth::extractor::{ACCOUNT_ID_HEADER, discard, extract_token};
+use crate::auth::jwt;
+use crate::error::AppError;
 use crate::logging;
 use crate::openapi::{ApiDoc, docs_router};
 use crate::services::user_service;
@@ -241,6 +244,10 @@ pub fn build_router(state: AppState) -> Router {
     let (api_router, openapi) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .nest("/api/v1", api)
         .split_for_parts();
+    let api_router = api_router.route_layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        require_drive,
+    ));
 
     // 中间件栈（自外向内）：
     //   请求 id 生成 → 传播到响应 → 捕获 panic（转 500，服务不中断）
@@ -284,9 +291,22 @@ async fn payload_too_large_envelope(res: Response) -> Response {
         .get(CONTENT_TYPE)
         .is_some_and(|v| v.as_bytes().starts_with(b"application/json"));
     if res.status() == axum::http::StatusCode::PAYLOAD_TOO_LARGE && !is_json {
-        return crate::error::AppError::PayloadTooLarge.into_response();
+        return AppError::PayloadTooLarge.into_response();
     }
     res
+}
+
+/// 数据库在数据盘上：盘不在时除健康检查外的接口一律答 `503 DRIVE_UNAVAILABLE`。
+/// 带有效签名令牌的请求先把请求体读完（此时查不了会话）：否则大上传的连接被断，客户端读不到这个 503。
+async fn require_drive(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    if req.uri().path() == "/api/v1/health" || state.drive_manager.is_available().await {
+        return next.run(req).await;
+    }
+    let (parts, body) = req.into_parts();
+    if extract_token(&parts).is_some_and(|t| jwt::verify(&state.config.jwt_secret, &t).is_ok()) {
+        discard(body).await;
+    }
+    AppError::DriveUnavailable.into_response()
 }
 
 /// GET /health 响应体。

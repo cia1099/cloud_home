@@ -4,20 +4,37 @@ use std::path::Path;
 use std::str::FromStr;
 
 use sqlx::SqlitePool;
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 
 pub type Db = SqlitePool;
 
 /// 根据数据库文件路径建立连接池，自动创建文件并开启外键约束。
+///
+/// 日志模式是回滚日志（`PERSIST`），不是 WAL：WAL 的 `-shm` 文件要内存映射，运行中拔掉数据盘时
+/// 读到映射页会让进程收到 SIGBUS 直接退出（B-024）。回滚日志只用普通读写，拔盘只是一个 I/O 错误。
+/// 选 `PERSIST` 是因为日志文件一直留着：盘写满时仍有地方写日志，删文件腾空间不受影响；提交时也不删
+/// 文件，`synchronous=FULL` 下已提交的事务断电后不丢。以前的版本把库设成了 WAL，打开时就地转换；
+/// 回滚到旧版本时它再转回去。
 pub async fn init_pool(db_path: &Path) -> anyhow::Result<Db> {
     let url = format!("sqlite://{}", db_path.display());
     let options = SqliteConnectOptions::from_str(&url)?
         .create_if_missing(true)
         .foreign_keys(true)
-        .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal);
+        .journal_mode(SqliteJournalMode::Persist)
+        .synchronous(SqliteSynchronous::Full);
 
     let pool = SqlitePoolOptions::new()
         .max_connections(8)
+        // 拔盘再插上之后，旧连接手里的文件句柄已经失效（每条查询都报库损坏或 I/O 错误）。
+        // 取用前读一次库文件，读不了的连接丢掉、另开新的，不用重启；
+        // 这取代了默认的 ping（ping 不碰文件）。
+        .test_before_acquire(false)
+        .before_acquire(|conn, _| {
+            Box::pin(async move {
+                sqlx::query("PRAGMA schema_version").execute(conn).await?;
+                Ok(true)
+            })
+        })
         .connect_with(options)
         .await?;
 
@@ -50,6 +67,65 @@ mod tests {
     use std::borrow::Cow;
 
     use super::*;
+
+    async fn pragma(pool: &Db, sql: &'static str) -> String {
+        sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
+    }
+
+    /// 旧版本留下的 WAL 库打开后转成回滚日志、数据都在，运行中没有可映射的 `-shm`（B-024）；
+    /// 旧版本（更新回滚）还能按 WAL 打开它。
+    #[tokio::test]
+    async fn wal_database_converts_keeps_its_rows_and_stays_openable_in_wal() {
+        let dir = std::env::temp_dir().join(format!("ch-db-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("cloud_home.db");
+        let old = SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true)
+            .journal_mode(SqliteJournalMode::Wal);
+        // 旧进程被杀时的样子：数据还只在 -wal 里，没有正常关闭过。
+        let writer = SqlitePoolOptions::new()
+            .connect_with(old.clone())
+            .await
+            .unwrap();
+        sqlx::raw_sql("CREATE TABLE t (v TEXT); INSERT INTO t VALUES ('kept')")
+            .execute(&writer)
+            .await
+            .unwrap();
+        let killed = dir.join("killed");
+        std::fs::create_dir_all(&killed).unwrap();
+        for name in ["cloud_home.db", "cloud_home.db-wal"] {
+            std::fs::copy(dir.join(name), killed.join(name)).unwrap();
+        }
+        writer.close().await;
+        let path = killed.join("cloud_home.db");
+
+        let pool = init_pool(&path).await.unwrap();
+        assert_eq!(pragma(&pool, "PRAGMA journal_mode").await, "persist");
+        assert_eq!(pragma(&pool, "SELECT v FROM t").await, "kept");
+        let mut tx = pool.begin().await.unwrap();
+        sqlx::query("INSERT INTO t VALUES ('new')")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        for suffix in ["-shm", "-wal"] {
+            assert!(!killed.join(format!("cloud_home.db{suffix}")).exists());
+        }
+        pool.close().await;
+
+        let again = SqlitePoolOptions::new()
+            .connect_with(old.filename(&path))
+            .await
+            .unwrap();
+        assert_eq!(pragma(&again, "PRAGMA journal_mode").await, "wal");
+        assert_eq!(
+            pragma(&again, "SELECT group_concat(v) FROM t").await,
+            "kept,new"
+        );
+        again.close().await;
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     /// 迁移 `..028`（多应用聊天）：旧表里的绑定带着它的应用搬进新表，发给聊天的消息位置搬进副本表，旧表与旧列消失。
     #[tokio::test]

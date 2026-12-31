@@ -8584,7 +8584,7 @@ fn a_full_drive_answers_507_and_leaves_nothing_behind() {
     full(srv.upload_raw(&alice, None, "one-more.bin", &vec![3u8; 1 << 16]));
     assert_eq!(srv.disk_files().len(), 1);
 
-    // 数据库还有些空页与可重用的 WAL，建到写不下为止。
+    // 数据库还有些空页与可重用的日志文件，建到写不下为止。
     let mut made = 0;
     let r = loop {
         let name = format!("{made:0>250}");
@@ -8855,4 +8855,41 @@ fn a_second_server_on_the_same_drive_leaves_a_running_upload_alone() {
         srv.get(&alice, &format!("/files/{id}/download")).raw.len(),
         2 * sent
     );
+}
+
+/// B-024：数据库没有可被内存映射的 `-shm`；数据目录运行中消失时进程不退出，接口干净地答 503，
+/// 回来后不用重启。（真的强制拔盘需要磁盘映像，见 `plan/BUGS.md`。）
+#[test]
+fn data_drive_that_goes_away_answers_503_and_comes_back_without_a_restart() {
+    let srv = Server::start();
+    let me = srv.signup("alice");
+    srv.upload(&me, None, "before.txt", b"hello");
+    let root = srv.dir.join("drive/cloud_home_data");
+    for name in ["cloud_home.db-shm", "cloud_home.db-wal"] {
+        assert!(!root.join(name).exists(), "{name}");
+    }
+
+    let wait_for = |status: u16| {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while srv.get(&me, "/files").status != status {
+            assert!(
+                Instant::now() < deadline,
+                "no {status}:\n{}",
+                srv.log_text()
+            );
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    };
+    let away = srv.dir.join("drive/pulled");
+    std::fs::rename(&root, &away).unwrap();
+    wait_for(503);
+    assert_eq!(srv.get(&me, "/files").code(), "DRIVE_UNAVAILABLE");
+    let upload = srv.upload_raw(&me, None, "while-away.bin", &vec![0u8; 8 << 20]);
+    assert_eq!((upload.status, upload.code()), (503, "DRIVE_UNAVAILABLE"));
+    assert_eq!(srv.call(None, "GET", "/health", None).status, 200);
+
+    std::fs::rename(&away, &root).unwrap();
+    wait_for(200);
+    srv.upload(&me, None, "after.txt", b"again");
+    assert_eq!(srv.list(&me, None).names(), ["after.txt", "before.txt"]);
 }

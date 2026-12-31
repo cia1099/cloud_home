@@ -126,8 +126,8 @@ pub fn rollback(root: &Path, db_path: &Path, state: &mut UpdateState) -> anyhow:
         let tmp = db_path.with_extension("restore.tmp");
         std::fs::copy(backup, &tmp).context("复制数据库备份失败")?;
         std::fs::rename(&tmp, db_path).context("还原数据库失败")?;
-        // WAL/SHM 属于被替换前的库，留着会让 SQLite 把旧日志重放到备份上。
-        for suffix in ["-wal", "-shm"] {
+        // 日志文件属于被替换前的库，留着会让 SQLite 把它重放到备份上（`-wal` / `-shm` 是旧版本的 WAL 模式）。
+        for suffix in ["-journal", "-wal", "-shm"] {
             let mut side = db_path.as_os_str().to_owned();
             side.push(suffix);
             let _ = std::fs::remove_file(PathBuf::from(side));
@@ -284,7 +284,9 @@ mod tests {
 
         let db = root.join("cloud_home.sqlite");
         std::fs::write(&db, b"NEW-SCHEMA").unwrap();
-        std::fs::write(root.join("cloud_home.sqlite-wal"), b"wal").unwrap();
+        for suffix in ["-journal", "-wal"] {
+            std::fs::write(root.join(format!("cloud_home.sqlite{suffix}")), b"old").unwrap();
+        }
         let backup = root.join("backup.sqlite");
         std::fs::write(&backup, b"OLD-SCHEMA").unwrap();
 
@@ -309,7 +311,9 @@ mod tests {
             "versions/0.3.0"
         );
         assert_eq!(std::fs::read(&db).unwrap(), b"OLD-SCHEMA");
-        assert!(!root.join("cloud_home.sqlite-wal").exists());
+        for suffix in ["-journal", "-wal"] {
+            assert!(!root.join(format!("cloud_home.sqlite{suffix}")).exists());
+        }
         assert_eq!(s.last_failed.as_deref(), Some("0.4.0"));
         assert_eq!(s.pending, None);
         // 回滚的安装不算「最近一次安装」。

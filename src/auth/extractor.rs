@@ -138,13 +138,13 @@ where
 }
 
 /// 读完并丢弃请求体（仍受请求体大小上限约束）。
-async fn discard(body: Body) {
+pub(crate) async fn discard(body: Body) {
     let mut chunks = body.into_data_stream();
     while let Some(Ok(_)) = chunks.next().await {}
 }
 
 /// 从请求中取出 JWT：先找 Cookie `auth_token`，再找 `Authorization: Bearer`。
-fn extract_token(parts: &Parts) -> Option<String> {
+pub(crate) fn extract_token(parts: &Parts) -> Option<String> {
     if let Some(token) = cookie_value(&parts.headers, "auth_token") {
         return Some(token);
     }
