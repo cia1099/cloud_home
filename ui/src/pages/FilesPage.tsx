@@ -26,7 +26,7 @@ import { useBreakpoint } from '../photos/useBreakpoint'
 import { useCoarse } from '../files/useCoarse'
 import { useCrumbs } from '../files/useCrumbs'
 import { useFolderColor } from '../files/useFolderColor'
-import { useFolderListing, useSearchListing } from '../files/useListing'
+import { useFolderListing, useSearchListing, type Listing } from '../files/useListing'
 import { useMoveItems } from '../files/useMoveItems'
 import { INTL_TAGS } from '../i18n/locale'
 import type { MessageKey } from '../i18n/messages/en'
@@ -66,6 +66,8 @@ function Skeleton({ list }: { list: boolean }) {
     </div>
   )
 }
+
+const errorCodeOf = (listing: Listing<unknown>) => (listing.status === 'error' && listing.error instanceof ApiError ? listing.error.code : '')
 
 /** The Files screen: browse a folder (or search results), select, rename, move, trash, create folders. */
 export function FilesPage() {
@@ -109,8 +111,10 @@ export function FilesPage() {
   const reloadSearch = search.reload
   const trail = useCrumbs(folderId)
   const listing = searching ? search.listing : folderListing
-  const errorCode = listing.status === 'error' && listing.error instanceof ApiError ? listing.error.code : ''
-  const folderGone = !searching && (errorCode === 'NOT_FOUND' || errorCode === 'BAD_REQUEST')
+  const errorCode = errorCodeOf(listing)
+  // A folder that is gone holds nothing: what is added here or while searching from here goes to the top folder (SI-23).
+  const folderMissing = ['NOT_FOUND', 'BAD_REQUEST'].includes(errorCodeOf(folderListing))
+  const folderGone = !searching && folderMissing
   usePageTitle(folderGone ? t('files.gone.title') : folderId ? (trail.at(-1)?.name ?? null) : t('files.title'))
 
   // Selection belongs to one folder or query; changing either empties it without an effect.
@@ -225,14 +229,21 @@ export function FilesPage() {
   )
   const moveItems = useMoveItems({ hide, refresh, reveal })
 
+  const leaveMissing = useCallback(() => {
+    if (!folderMissing) return
+    setDraft('')
+    void navigate('/files')
+  }, [folderMissing, navigate])
+
   const canCreate = !searching && online
   const startCreate = useCallback(() => {
     if (!canCreate) return
+    leaveMissing()
     setRenaming(null)
     updateSelection(NO_SELECTION)
     setFocusId(null)
     setCreating((prev) => prev ?? { name: t('files.untitled_folder'), busy: false })
-  }, [canCreate, updateSelection, t])
+  }, [canCreate, leaveMissing, updateSelection, t])
 
   const createHere = useCallback(
     async (typed: string) => {
@@ -330,8 +341,12 @@ export function FilesPage() {
 
   const targetsFor = (item: FileItem) => (selection.has(item.id) ? selectedItems : [item])
 
-  const destination = { id: folderId, name: trail.length > 0 ? trail[trail.length - 1].name : t('nav.files') }
-  const pickers = useUploadPickers((picked) => uploads.add(picked, destination))
+  const destination =
+    !folderMissing && trail.length > 0 ? { id: folderId, name: trail[trail.length - 1].name } : { id: folderMissing ? null : folderId, name: t('nav.files') }
+  const pickers = useUploadPickers((picked) => {
+    uploads.add(picked, destination)
+    leaveMissing()
+  })
 
   /** Right-click or long-press on blank space: what the folder itself can do. Clears the selection first, so the menu never describes it. */
   const openAreaMenu = (at: Anchor) => {
@@ -411,6 +426,7 @@ export function FilesPage() {
   const { dragging, handlers: dropHandlers } = useFileDrop(online, (items) => {
     const dropped = takeDropped(items)
     uploads.read(droppedName(dropped), (signal, onFound) => readDropped(dropped, signal, onFound), (collected) => uploads.add(collected, destination)).catch(fail)
+    leaveMissing()
   })
 
   const onSort = (key: SortKey) => setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' })
