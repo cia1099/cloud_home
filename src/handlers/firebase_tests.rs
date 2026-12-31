@@ -101,6 +101,9 @@ async fn app(fb: Fb, mode: RegistrationMode) -> Router {
         .await
         .unwrap();
     let drive_manager = crate::drive::DriveManager::new("d");
+    drive_manager
+        .set_active(Some(config.update_root.clone()))
+        .await;
     let activity = crate::lifecycle::ActivityTracker::new();
     let shutdown = CancellationToken::new();
     let events = crate::events::ChangeNotifier::new();

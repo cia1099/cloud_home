@@ -264,7 +264,7 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 ## B-024 (P2, backend) Pulling the data drive kills the process with SIGBUS
 
-**Status: open.** Not a chat fault: it happens with no chat app configured. Seen on macOS with a force-detached disk image, 3 of 3 runs; **not** tried with a real USB drive or on Linux.
+**Status: fixed** on `agent/B-024-drive-pulled`: the database uses the rollback journal (`PERSIST`, `synchronous=FULL`), so no file on the drive is memory-mapped; connections with dead handles are replaced; the API answers 503 while the drive is gone. The repro below passes 3 of 3 runs, and 3 of 3 with a replug faster than the monitor. Not a chat fault: it happens with no chat app configured. Seen on macOS with a force-detached disk image; **not** tried with a real USB drive or on Linux (before or after the fix).
 
 **Repro:**
 1. `hdiutil create -size 60m -fs APFS -volname x <tmp>/d.dmg; hdiutil attach <tmp>/d.dmg -mountpoint <tmp>/drive -nobrowse`

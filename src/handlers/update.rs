@@ -294,6 +294,9 @@ mod tests {
         });
         let db = crate::db::test_pool().await;
         let drive_manager = crate::drive::DriveManager::new("d");
+        drive_manager
+            .set_active(Some(config.update_root.clone()))
+            .await;
         let activity = crate::lifecycle::ActivityTracker::new();
         let shutdown = CancellationToken::new();
         let events = crate::events::ChangeNotifier::new();
