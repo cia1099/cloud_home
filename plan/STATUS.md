@@ -44,7 +44,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - Report 2026-12-31-1835-v070-rc1: live (deployed 2027-01-01, all media 200); GitHub wiki published c955d51
-- B-025 + B-027 - MERGED (9f59113; cargo 632, clippy 0, ui 872), worktree removed - full browser suite running; designer (layout look, design/.scratch/b025) and tester (real detach, hidden tabs) delegated in the main checkout - next: verdicts, then report
+- B-025 + B-027 - MERGED (9f59113; cargo 632, clippy 0, ui 872), worktree removed - full browser suite and tester (real detach, hidden tabs) running in the main checkout
+- B-025 layout fixes DR-1..DR-5 (design/reviews/B-025-drive-back-layout.md, 3425f83) - frontend-engineer - branch agent/B-025-layout-fixes - worktree (Agent isolation) - state: delegated, round 1 - next: verify, merge after the running suites end, designer looks again
 - B-026 MERGED (cargo 632), worktree removed; ships with the next candidate
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
