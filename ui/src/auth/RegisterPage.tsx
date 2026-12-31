@@ -49,7 +49,7 @@ export function RegisterPage() {
   // The waiting and status screens name the window themselves.
   usePageTitle(session.phase === 'loading' || approval || status ? null : t(first ? 'auth.first.title' : 'auth.register.title'))
 
-  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
+  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state, session.user.id)} replace />
 
   async function submit(event: FormEvent) {
     event.preventDefault()

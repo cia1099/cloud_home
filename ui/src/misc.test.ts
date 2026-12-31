@@ -21,9 +21,9 @@ describe('backoffDelay', () => {
 describe('redirectTarget', () => {
   it('returns the remembered local route and refuses anything else', () => {
     globalThis.localStorage = { getItem: () => null } as unknown as Storage // nothing remembered: land on Files
-    expect(redirectTarget({ from: '/files/abc?q=1' })).toBe('/files/abc?q=1')
-    expect(redirectTarget({ from: '//evil.example' })).toBe('/files')
-    expect(redirectTarget({ from: 'https://evil.example' })).toBe('/files')
-    expect(redirectTarget(null)).toBe('/files')
+    expect(redirectTarget({ from: '/files/abc?q=1' }, 'u1')).toBe('/files/abc?q=1')
+    expect(redirectTarget({ from: '//evil.example' }, 'u1')).toBe('/files')
+    expect(redirectTarget({ from: 'https://evil.example' }, 'u1')).toBe('/files')
+    expect(redirectTarget(null, 'u1')).toBe('/files')
   })
 })

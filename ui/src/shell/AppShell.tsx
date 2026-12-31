@@ -154,7 +154,11 @@ export function AppShell() {
   const { pathname } = useLocation()
   const mode = modeOf(pathname)
   const [offlineNote, setOfflineNote] = useState<string | null>(null)
-  useEffect(() => rememberRoute(pathname), [pathname])
+  const { session } = useSession()
+  const account = session.phase === 'authed' ? session.user.id : null
+  useEffect(() => {
+    if (account) rememberRoute(pathname, account)
+  }, [pathname, account])
   const content = useRef<HTMLDivElement>(null)
   const followLink = useReturnToRow(content)
   return (

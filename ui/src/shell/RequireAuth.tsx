@@ -1,16 +1,22 @@
+import { useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { errorKey } from '../api/errors'
+import type { AskedFor } from '../auth/redirect'
 import { Icon } from '../components/Icon'
 import { Loading } from '../components/Loading'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
 import { EventStreamProvider } from '../sse/EventStreamProvider'
+import { deviceAccount } from './mode'
 
 /** Guards the signed-in app: loading, failed start, redirect to sign-in (remembering the route), or the app. */
 export function RequireAuth() {
   const { t } = useI18n()
   const { session, retry } = useSession()
   const location = useLocation()
+  // The account this tab showed: a session that ends here leaves its page to that account only.
+  const [shown, setShown] = useState<string | null>(null)
+  if (session.phase === 'authed' && shown !== session.user.id) setShown(session.user.id)
 
   if (session.phase === 'loading') {
     return <Loading />
@@ -31,7 +37,9 @@ export function RequireAuth() {
     )
   }
   if (session.phase === 'anon') {
-    return <Navigate to={session.firstAccount ? '/register' : '/signin'} replace state={{ from: location.pathname + location.search }} />
+    // After another account signed in to the browser, the page on screen is the old account's and is not carried over.
+    const asked: AskedFor | null = session.ended === 'account' ? null : { from: location.pathname + location.search, account: shown ?? deviceAccount() }
+    return <Navigate to={session.firstAccount ? '/register' : '/signin'} replace state={asked} />
   }
   return (
     <EventStreamProvider>
