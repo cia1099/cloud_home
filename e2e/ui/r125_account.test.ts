@@ -70,18 +70,26 @@ describe.each([...ENGINES])('R-125 last screen in %s', (engine) => {
     expect(await kept(page)).not.toContain(own)
 
     // A session that expires: the same person returns to the page that was open ...
-    const expire = async (link: string) => {
+    /** Opens `link` without a session and answers the page sign-in has to lead back to: the one the refusal came on. */
+    const expire = async (link: string): Promise<string> => {
       await context.clearCookies()
       await press(page, page.locator(`nav.side a[href="${link}"]`))
       await page.getByText(t('session.expired')).waitFor()
       // ... and the notice is read with the field that has the cursor (SI-19).
       const described = await page.locator('#identifier').getAttribute('aria-describedby')
       expect(await page.locator(`#${described}`).textContent()).toBe(t('session.expired'))
+      return page.evaluate(() => (history.state as { usr: { from: string } }).usr.from)
     }
-    await expire('/trash')
+    // Away from Files first, so that "back to that page" and "to the start page" cannot be mistaken for each other.
+    await press(page, page.locator('nav.side a[href="/trash"]'))
+    await shows(t('nav.trash'))
+    const left = await expire('/shared')
+    expect(left).not.toBe('/files')
     await signIn(page, b)
-    expect(at(page)).toBe('/trash')
+    expect(at(page)).toBe(left)
     // ... and somebody else does not.
+    await press(page, page.locator('nav.side a[href="/trash"]'))
+    await shows(t('nav.trash'))
     await expire('/shared')
     await signIn(page, a)
     expect(at(page)).toBe('/files')
