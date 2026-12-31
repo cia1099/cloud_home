@@ -261,19 +261,31 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
 test('a long list in Details renders only what is in view; Retry Failed sends those files', async () => {
   const { page, who } = await open('chromium')
   await page.route('**/api/v1/files/upload', (route) => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR', message: 'x' } } }))
-  await dropFolder(page, Array.from({ length: 250 }, (_, i) => `Many/f${String(i).padStart(3, '0')}`))
+  // Folder names that alone fill more than a line: the file name stands on its own.
+  const deep = 'Many/A day at the sea with the whole family and all the neighbours from our street/Sorted by day and by person, second attempt'
+  await dropFolder(page, Array.from({ length: 250 }, (_, i) => `${deep}/f${String(i).padStart(3, '0')}`))
   await titled(page, translate('en', 'upload.title.partial.other', { n: 250 }))
   await press(page, button(page, 'upload.details'))
   const details = page.getByRole('dialog', { name: t('upload.details.title') })
   await details.getByText('f000', { exact: true }).waitFor()
   expect(await details.locator('.rrow').count()).toBeLessThan(30)
+  expect(await button(page, 'share.done').evaluate((e) => e === document.activeElement)).toBe(true)
+  const first = details.locator('.rrow > [title]').first()
+  expect(await first.getAttribute('title')).toBe(`${deep.slice('Many/'.length)}/f000`)
+  expect(await first.locator('.one').evaluateAll((lines) => lines.map((line) => [(line as HTMLElement).offsetHeight, line.scrollWidth > line.clientWidth]))).toEqual([[18, false], [18, true], [18, false]])
+  // Layout heights: the dialog may still be scaling in.
+  expect(await details.locator('.rrow').first().evaluate((row) => (row as HTMLElement).offsetHeight)).toBe(70)
+  await shot(page, 'chromium-details-250-deep', 'R-120')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot(page, 'chromium-details-250-deep-phone', 'R-120')
+  await page.setViewportSize({ width: 1280, height: 800 })
   await details.locator('.scroller').evaluate((list) => (list.scrollTop = list.scrollHeight))
   await details.getByText('f249', { exact: true }).waitFor()
   await shot(page, 'chromium-details-250', 'R-120')
   await page.unrouteAll({ behavior: 'wait' })
   await press(page, details.getByRole('button', { name: t('upload.retry_failed') }))
   await titled(page, t('upload.title.done'))
-  expect((await whole(who)).length).toBe(251)
+  expect((await whole(who)).length).toBe(253)
   await page.context().close()
 })
 

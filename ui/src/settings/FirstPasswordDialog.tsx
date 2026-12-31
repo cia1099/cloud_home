@@ -150,8 +150,8 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
       if (cause instanceof ApiError && cause.status === 400) {
         setWrong(wrong + 1)
         setFailure({ key: wrong + 1 >= CODE_TRIES ? 'pwset.code_used_up' : 'account.code.wrong' })
-        // Selected, so that typing replaces it; after the render, which may lock the field.
-        window.setTimeout(() => codeField.current?.select())
+        // Selected, so that typing replaces it (a locked field takes none).
+        if (wrong + 1 < CODE_TRIES) window.setTimeout(() => codeField.current?.select())
       } else if (!refused(cause)) setFailure({ key: errorKey(cause) })
     }
     setBusy(null)
