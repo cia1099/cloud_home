@@ -48,7 +48,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - Shared-browser fixes: SI-17..SI-23 MERGED (ui 862); designer PASS up to SI-22 · designer: short look at SI-23 (after the rebuild) · keep: design/.scratch/s72 (pictures for the next report)
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
-- R-068 look at real situations · B-022, B-023, B-024 MERGED (cargo 630) · next: tester on the merged tree (full browser suite, e2e_update/install/drive, UI while the drive is gone), then R-068 to review; live part waits for Q-R068-manager-2
+- R-068 look at real situations · B-022..B-024 MERGED (cargo 630, e2e_update passed on the merged backend) · tester: main checkout, full browser suite, e2e_install, e2e_drive_setup, UI while the drive is gone, pictures · state: delegated, NO rebuild meanwhile · next: R-068 to review, rc.1; live part waits for Q-R068-manager-2
 - Queue: v0.7.0-rc.1 if the conditions hold
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
