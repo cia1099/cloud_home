@@ -13,7 +13,7 @@ _Last updated: 2026-12-31T06:44:39Z (UTC)._
 2026-12-28 (session 63): no open owner issues; release v0.5.0 fine; wiki current. Owner tested v0.6.0-rc.1 on a dev build, found bugs: **do not push rc.1**; R-123 reopened, R-124 added, three workers running, A-030 rewritten to wait for rc.2.
 2026-12-28 (session 62): no open owner issues; release v0.5.0 fine; wiki was current. Owner task **R-123 built, verified, in review**: backend (1ae1590, 8f05399), web app (b738fc2, df9ae84), design (699e973), tests and media (eb5e8c5, e90b295, 2ac6205). My own probe: 138 requests outside the folder all 404; tester found no way out; upgrade stops downloads-off shares. **v0.6.0-rc.1 tagged LOCALLY on f75d77b (not pushed; superseded in session 63: will NOT be pushed)**, cut on the Breaking entry. All suites ran on that commit: cargo 566, clippy 0, ui 639, e2e_ui 431, update 100, install 460, drive 126. Wiki published 3e2a7f0. A-030 (stable v0.6.0) added. Report 2026-12-28-1130-shared-folders. Known limits: simultaneous Download All race when nearly full; >4 GiB ZIPs not readable by `ditto`; empty subfolders not in the ZIP; a stalled visitor's connection still counts as an active transfer for auto-update (older behaviour, also for single files). Not tested: real iPhone/Safari.
 **RELEASE: stable v0.5.0 is out: the owner pushed the tag, release run 51816594297 succeeded (2026-12-25T16:44Z; asset list not checked, `gh release view` refused).** v0.5.0-rc.1 skipped by the owner (A-027 denied); its failed run 51091149756 will not be re-run.
-2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) fixed and merged (5c8483c; 79 pages fit at 390 and 320 px, EN + zh). Last tag v0.5.0; 0 requirements changed → no rc.
+2026-12-25 (session 61, local date 2026-12-26): no open owner issues; wiki already up to date. Owner task: **WeChat research and plan published** (report 2026-12-25-1840-wechat-plan; notes with source URLs in plan/proposals/wechat.md). Recommendation: one-week trial of Tencent's personal bot (iLink) with a throwaway script, then decide. A-032 (temp folder), A-029 and Q-R122-manager-1..4 filed; R-122 is a reserved proposed number, NOT in SPEC.md. No WeChat code, config key, Setup or wiki page. WebSearch was not permitted; nothing tested on a real WeChat account. cargo 559, clippy 0, ui 604 + build ok, relay 28, manager-site 36. Report site phone overflow (every report page with a table) fixed and merged (5c8483c; 79 pages fit at 390 and 320 px, EN + zh). Last tag v0.5.0; 0 requirements changed → no rc.
 2026-12-25 (session 60, later): R-068 quota CHG merged (88f3ec4 backend, 1ff06e5 UI/docs; cargo 559, clippy 0, ui 604, site 36), wiki published 026d01d, tester shots 12ba0ec + read-only live check on the owner's dev box (LINE ok, 9/200, reserve 5; Telegram temporary_failure, 0 admins; told the owner). A-028 added (hands-on checks). Report 2026-12-25-1730-line-reserve-built. main = agent/manager.
 2026-12-25 (session 60): owner issues #152-#160 processed and closed: R-113, R-114 done; A-026 approved → v0.5.0 tagged (code = rc.1 + Setup guides; cargo 553, clippy 0, ui 594, self-test ok 0.5.0); A-027 denied; A-025 approved (live checks with the owner's keys via run_dev.sh only) → R-068 doing; Q-R068-designer-1/2 change the LINE reserve (2/member, 5..10 %) and the 80 % notice (to members); Q-4/Q-5 as built. New Q-R068-manager-1 (which checks the owner did). Stray local tag `origin` (f8dad74, not ours) reported to the owner. Backend + frontend quota work delegated in parallel. main = f5eb8aa.
 2026-12-25 (session 59): no open owner issues; release run 51091149756 still failed (A-027); wiki already up to date. Owner task: **Google Drive + Google Photos migration proposal published** (report 2026-12-25-0050-google-migration-proposal). Cloud Home facts in plan/proposals/google-migration.md re-checked against agent/manager (no upload-code commits since 5510c84): 9 of 11 hold, 2 corrected (no-EXIF photos land on the upload day, not the export day; a drop onto Photos keeps subfolders). 6 owner questions filed as Q-R120-manager-1..3 and Q-R121-manager-1..3; R-120 (migration-safe folder upload) and R-121 (Google Photos Takeout import) are reserved proposed numbers, NOT in SPEC.md. cargo 553 (0 failed), clippy 0, manager-site 36. Last tag v0.5.0-rc.1; 0 requirements changed → no rc.
@@ -42,7 +42,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - DEPLOY PENDING: `scripts/deploy_report.sh` fails (ssh to the report server times out, 2026-12-31 11:30 and 14:20; the old site is still up) · next: run it again at the end of each task, then check the live page
-- R-120/R-128 UI · merged 8a8968e (cargo 604, clippy 0, ui 754, browser 300/300 in 8 files) · designer · main checkout · state: first review attempt stopped by refused temp-folder access (A-032), NO verdict; resumed with scripts on stdin and pictures in design/.scratch · keep: design/.scratch/r120 · next: verdict, fixes to the frontend engineer (also: focus is lost after Try Again)
+- R-120/R-128 UI · merged 8a8968e · designer verdicts: R-128 pass (928cc8b), R-120 CHANGES NEEDED (0ab75f0: UP-1 blocks) · next: after R-121 is merged, frontend-engineer fixes UP-1..5, FR-1..3, then the designer looks at R-120 again
 - R-121 UI (Takeout import) · frontend-engineer · branch agent/R-121-photos-import · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
 - Queue: R-129 dialog + SE-8..10 (`design/reviews/R-127-settings-layout.md`) + fixes from the review above, frontend-engineer; LINE page "tested" text; then the tester (R-120, R-121, R-127, R-128, R-129, and the R-068 look at real situations)
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
@@ -116,12 +116,12 @@ The report site renders the Overview from this block. Every field is optional; w
     }
   },
   "headline": {
-    "en": "v0.6.0 is published: all release jobs passed. The folder upload that can be continued and the first page of a new box are merged and in layout review; the Google Photos import is being built.",
-    "zh": "v0.6.0 已发布，所有发布任务都已通过。可以接着传的文件夹上传和新设备的首页已合并，正在做布局审查；Google 相册导入正在开发。"
+    "en": "v0.6.0 is published: all release jobs passed. The folder upload that can be continued and the first page of a new box are merged; the designer passed the second and wants changes to the first; the Google Photos import is being built.",
+    "zh": "v0.6.0 已发布，所有发布任务都已通过。可以接着传的文件夹上传和新设备的首页已合并；设计师通过了后者，要求修改前者；Google 相册导入正在开发。"
   },
   "lede": {
-    "en": "Last tag and release: v0.6.0 (2026-12-31); about 50 commits since, no requirement accepted for the next version yet. 94 requirements: 81 done, 0 in review, 8 doing (R-068, R-120, R-121, R-127, R-128, R-129 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
-    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后约 50 次提交，下一版本还没有完成的需求。共 94 项需求：81 项完成，0 项待验收，8 项进行中（R-068、R-120、R-121、R-127、R-128、R-129，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
+    "en": "Last tag and release: v0.6.0 (2026-12-31); about 50 commits since, no requirement accepted for the next version yet. 94 requirements: 81 done, 0 in review, 8 doing (R-068, R-120, R-121, R-127, R-128, R-129 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
+    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后约 50 次提交，下一版本还没有完成的需求。共 94 项需求：81 项完成，0 项待验收，8 项进行中（R-068、R-120、R-121、R-127、R-128、R-129，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -152,10 +152,10 @@ The report site renders the Overview from this block. Every field is optional; w
       "at": "2026-12-31T06:44:39Z"
     },
     "designer": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Layout review of folder upload and first run (R-120, R-128)",
-        "zh": "文件夹上传和首次使用的布局审查（R-120、R-128）"
+        "en": "Reviews done: first account passes, folder upload needs changes (R-128, R-120)",
+        "zh": "审查完成：首个账户通过，文件夹上传需要修改（R-128、R-120）"
       },
       "at": "2026-12-31T06:44:39Z"
     },

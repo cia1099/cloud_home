@@ -1,0 +1,365 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c1",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "v0.6.0 is out; folder upload can now be continued",
+  "zh": "v0.6.0 已发布；文件夹上传现在可以接着传"
+ },
+ "summary": {
+  "en": "v0.6.0 is published: all release jobs passed. A folder upload now merges into the folder that is already there, skips files it already has and waits when the box, the drive or the network goes away. A new box opens on a page for the first account. Both are merged for the next version. The designer passed the first-account page and wants changes to the upload: with 200 or more failed files, the list of details does not show the file names. The Google Photos import is being built.",
+  "zh": "v0.6.0 已发布，所有发布任务都已通过。上传文件夹时，现在会合并到已有的同名文件夹，跳过已存在的文件，并在设备、硬盘或网络断开时等待。新设备会直接打开创建第一个账户的页面。两项都已合并，随下一版本提供。设计师通过了首个账户页面，但要求修改上传功能：失败文件达到 200 个以上时，详细列表里看不到文件名。Google 相册导入正在开发。"
+ },
+ "chip": {
+  "tone": "accent",
+  "icon": "check",
+  "text": {
+   "en": "v0.6.0 published, next version under way",
+   "zh": "v0.6.0 已发布，下一版本开发中"
+  }
+ },
+ "sections": [
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-032",
+     "A-029"
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked on the merged code",
+    "zh": "在合并后的代码上检查"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 604,
+      "of": 604,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 754,
+      "of": 754,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 300,
+      "of": 300,
+      "sub": {
+       "en": "8 files the new work touches, not the full suite",
+       "zh": "新工作涉及的 8 个文件，不是完整套件"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "screens",
+   "title": {
+    "en": "What it looks like",
+    "zh": "界面"
+   },
+   "caption": {
+    "en": "Invented data. The size limit was set to 1 MB for these pictures; it is 4 GB on a normal box.",
+    "zh": "数据均为虚构。拍摄时上传上限设为 1 MB；正常设备为 4 GB。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/uploading.jpg",
+      "alt": {
+       "en": "A folder upload names what is already there and what is too large",
+       "zh": "上传文件夹时说明哪些已存在、哪些过大"
+      },
+      "title": {
+       "en": "A folder upload names what is already there and what is too large",
+       "zh": "上传文件夹时说明哪些已存在、哪些过大"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/paused-phone.jpg",
+      "alt": {
+       "en": "Without a network the upload waits",
+       "zh": "没有网络时上传会等待"
+      },
+      "title": {
+       "en": "Without a network the upload waits",
+       "zh": "没有网络时上传会等待"
+      },
+      "language": "zh-Hant",
+      "theme": "dark",
+      "wide": false
+     },
+     {
+      "src": "media/finished.jpg",
+      "alt": {
+       "en": "Finished, with the files that were left out",
+       "zh": "上传结束，并列出未上传的文件"
+      },
+      "title": {
+       "en": "Finished, with the files that were left out",
+       "zh": "上传结束，并列出未上传的文件"
+      },
+      "language": "zh-Hant",
+      "theme": "dark",
+      "wide": true
+     },
+     {
+      "src": "media/first-account.jpg",
+      "alt": {
+       "en": "A new box asks for the first account",
+       "zh": "新设备请你创建第一个账户"
+      },
+      "title": {
+       "en": "A new box asks for the first account",
+       "zh": "新设备请你创建第一个账户"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/first-account-phone.jpg",
+      "alt": {
+       "en": "The same page on a phone",
+       "zh": "手机上的同一页面"
+      },
+      "title": {
+       "en": "The same page on a phone",
+       "zh": "手机上的同一页面"
+      },
+      "language": "en",
+      "theme": "dark",
+      "wide": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "reviews",
+   "title": {
+    "en": "Layout reviews by the designer",
+    "zh": "设计师的布局审查"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Requirement",
+      "zh": "需求"
+     },
+     {
+      "en": "Verdict",
+      "zh": "结论"
+     },
+     {
+      "en": "What is left",
+      "zh": "剩余工作"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "R-120 Folder upload",
+       "zh": "R-120 文件夹上传"
+      },
+      {
+       "en": "**Changes needed**",
+       "zh": "**需要修改**"
+      },
+      {
+       "en": "File names missing in long lists (blocks); lost focus after three buttons, faint grey text over dark photos, two smaller points",
+       "zh": "长列表缺少文件名（阻塞）；三个按钮之后焦点丢失、深色照片上的灰色文字太淡，以及两个小问题"
+      }
+     ],
+     [
+      {
+       "en": "R-128 First account",
+       "zh": "R-128 首个账户"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "Window title names the app twice; a cut-off example on phones; spacing. Then the tester's check",
+       "zh": "窗口标题重复应用名称；手机上示例文字被截断；间距。之后由测试员检查"
+      }
+     ],
+     [
+      {
+       "en": "R-127 Settings order",
+       "zh": "R-127 设置顺序"
+      },
+      {
+       "en": "**Pass**",
+       "zh": "**通过**"
+      },
+      {
+       "en": "Three small points, then the tester's check",
+       "zh": "三个小问题，之后由测试员检查"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "fault",
+   "title": {
+    "en": "The fault that blocks R-120",
+    "zh": "阻塞 R-120 的问题"
+   },
+   "caption": {
+    "en": "Every line looks the same because the file name is cut off. The fix shows the file name on its own line.",
+    "zh": "文件名被截断，因此每一行看起来都一样。修复后文件名会单独占一行。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/long-list.jpg",
+      "alt": {
+       "en": "210 failed files, and no file name to be seen",
+       "zh": "210 个失败文件，却看不到文件名"
+      },
+      "title": {
+       "en": "210 failed files, and no file name to be seen",
+       "zh": "210 个失败文件，却看不到文件名"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "answers",
+   "title": {
+    "en": "Your six issues",
+    "zh": "你的六个 issue"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Accepted and marked done: R-119 (quiet chat errors), R-123 (shared folders), R-124 (photo strip), R-125 (layout reviews, Upload menu), R-126 (redundant files).",
+      "zh": "已验收并标为完成：R-119（安静的聊天错误）、R-123（分享的文件夹）、R-124（照片缩略图条）、R-125（布局审查、上传菜单）、R-126（多余文件）。"
+     },
+     {
+      "en": "A-028 approved: “all ok, I had setup LINE successfully”. R-068 stays open only for the team's own look at real situations, which you asked for.",
+      "zh": "A-028 已批准：“all ok, I had setup LINE successfully”。R-068 仅为你要求的、由团队自己检查真实情况而保持进行中。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各部分进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Tests",
+    "zh": "测试"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not checked, and problems",
+    "zh": "未检查的内容和问题"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The report server did not answer several times today, so earlier reports reached this site late.",
+      "zh": "报告服务器今天多次没有响应，因此之前的报告较晚才出现在本站。"
+     },
+     {
+      "en": "I saw the release run succeed, but did not open the release page: that command is blocked for the team.",
+      "zh": "我确认了发布任务成功，但没有打开发布页面：团队不能使用该命令。"
+     },
+     {
+      "en": "The upload was not tried with a real drag from the desktop, Safari, a real phone, or a run longer than 10 minutes. The full browser suite has not run on the new code.",
+      "zh": "上传没有用桌面上的真实拖动、Safari、真实手机测试，也没有运行超过 10 分钟。新代码还没有跑完整的浏览器测试。"
+     },
+     {
+      "en": "The first layout review stopped halfway because the team's tools may not use their own temp folder. It was finished another allowed way; A-032 asks you to fix the cause.",
+      "zh": "第一次布局审查中途停止，因为团队的工具不能使用自己的临时文件夹。之后用另一种允许的方式完成；A-032 请你解决根本原因。"
+     },
+     {
+      "en": "The GitHub wiki was not published: the changed pages describe the next version.",
+      "zh": "GitHub wiki 没有发布：改动的页面描述的是下一版本。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Google Photos import (R-121): finish, check, layout review.",
+      "zh": "Google 相册导入（R-121）：完成、检查、布局审查。"
+     },
+     {
+      "en": "Fix the review points, then a dialog to set a first password (R-129).",
+      "zh": "修复审查中的问题，然后做设置首个密码的对话框（R-129）。"
+     },
+     {
+      "en": "Then the tester checks all of it together, and I look at whether a release candidate is due.",
+      "zh": "之后由测试员一起检查全部内容，我再判断是否该出候选版。"
+     }
+    ]
+   }
+  }
+ ]
+}
