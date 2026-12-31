@@ -75,7 +75,7 @@ function FolderRow({ row, pause, onDetails }: { row: Row; pause: PauseReason | n
         {row.status === 'finished' && (
           <>
             {(counts.uploaded > 0 || there) && <div className={counts.uploaded > 0 && !problems ? 'st ok' : 'st'}>{join(counts.uploaded > 0 && t('upload.sum.done', { n: counts.uploaded }), there)}</div>}
-            {counts.uploaded === 0 && row.foldersMade > 0 && <div className="st">{tn('upload.sum.folders', row.foldersMade)}</div>}
+            {counts.uploaded === 0 && !problems && row.foldersMade > 0 && <div className="st">{tn('upload.sum.folders', row.foldersMade)}</div>}
             {bad && <div className="st err">{bad}</div>}
             {renamed}
           </>

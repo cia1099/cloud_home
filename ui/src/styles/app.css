@@ -696,6 +696,9 @@ a.cell { color: var(--text); }
 .facts .sub-line { display: block; color: var(--text-2); }
 .facts .virtual-names { height: 176px; display: flex; flex-direction: column; }
 .facts .virtual-names .scroller { padding: 0; }
+/* The lines of the short list, not the rows of a file list. */
+.facts .virtual-names .rrow { display: block; padding: 7px 0; border-radius: 0; border-top: 1px solid var(--line); overflow: hidden; }
+.facts .virtual-names .rrow::before { content: none; }
 .facts .virtual-names .path { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .facts .virtual-names .sub-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (pointer: coarse) { .facts summary { min-height: 44px; margin-block: -11px; } }
