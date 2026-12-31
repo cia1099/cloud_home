@@ -1,0 +1,382 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "swap"
+ },
+ "title": {
+  "en": "Plug the drive back in and every open page continues by itself",
+  "zh": "重新接上硬盘后，每个打开的页面都会自动继续"
+ },
+ "summary": {
+  "en": "The three small faults that were still open in v0.7.0-rc.1 are fixed. Pages that say the drive is not connected load again by themselves, an upload cut off by pulling the drive leaves no unfinished copy, and more than six tabs load on a plain-http address. The designer first said no, because Devices claimed that no chat app was connected after the drive came back. That and four smaller points are fixed, and the second look passed. These fixes came after the candidate was tagged, so v0.7.0-rc.1 does not contain them.",
+  "zh": "v0.7.0-rc.1 中尚未解决的三个小问题已修复：显示“硬盘未连接”的页面会自动重新加载；因拔盘中断的上传不再留下未完成的副本；在普通 http 地址上可以打开六个以上的标签页。设计师第一次没有通过，因为硬盘恢复后“设备”页面仍说没有绑定聊天应用。这一点和另外四个较小的问题都已修复，第二次查看已通过。这些修复在候选版打标签之后完成，因此 v0.7.0-rc.1 不包含它们。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "Three faults fixed",
+   "zh": "修复三个问题"
+  }
+ },
+ "sections": [
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-033",
+     "A-024",
+     "A-032"
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked",
+    "zh": "检查结果"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 632,
+      "of": 632,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 876,
+      "of": 876,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser tests",
+       "zh": "浏览器测试"
+      },
+      "value": 982,
+      "of": 982,
+      "sub": {
+       "en": "full suite, before the layout fixes",
+       "zh": "完整套件，在布局修复之前运行"
+      }
+     },
+     {
+      "label": {
+       "en": "Browser tests, again",
+       "zh": "浏览器测试（重跑）"
+      },
+      "value": 228,
+      "of": 228,
+      "sub": {
+       "en": "the pages the layout fixes touch",
+       "zh": "布局修复涉及的页面"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "return",
+   "title": {
+    "en": "The drive comes back",
+    "zh": "硬盘恢复"
+   },
+   "caption": {
+    "en": "The real app with invented data. Nobody pressed anything between the two pictures. Here the drive was taken away by renaming its folder.",
+    "zh": "真实应用，数据均为虚构。两张图之间没有人点过任何按钮。这里通过重命名文件夹来模拟硬盘断开。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/return-1280-en-1-gone.jpg",
+      "alt": {
+       "en": "A folder while the drive is gone",
+       "zh": "硬盘断开时的文件夹页面"
+      },
+      "title": {
+       "en": "A folder while the drive is gone",
+       "zh": "硬盘断开时的文件夹页面"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/return-1280-en-2-back.jpg",
+      "alt": {
+       "en": "The same page after the drive is back",
+       "zh": "硬盘恢复后的同一页面"
+      },
+      "title": {
+       "en": "The same page after the drive is back",
+       "zh": "硬盘恢复后的同一页面"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/return-390-zh-Hans-1-gone.jpg",
+      "alt": {
+       "en": "On a phone, in Chinese: the drive is gone",
+       "zh": "手机上：硬盘断开"
+      },
+      "title": {
+       "en": "On a phone, in Chinese: the drive is gone",
+       "zh": "手机上：硬盘断开"
+      },
+      "language": "zh-Hans",
+      "theme": "light",
+      "wide": false
+     },
+     {
+      "src": "media/return-390-zh-Hans-2-back.jpg",
+      "alt": {
+       "en": "On a phone, in Chinese: it is back",
+       "zh": "手机上：硬盘恢复"
+      },
+      "title": {
+       "en": "On a phone, in Chinese: it is back",
+       "zh": "手机上：硬盘恢复"
+      },
+      "language": "zh-Hans",
+      "theme": "light",
+      "wide": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "devices",
+   "title": {
+    "en": "What the designer rejected first",
+    "zh": "设计师最初没有通过的地方"
+   },
+   "caption": {
+    "en": "Settings, Devices, with a connected chat, after the drive came back. Before: it said no chat was connected and the switch was locked. After: the text is right and the switch works.",
+    "zh": "“设置”中的“设备”，已绑定聊天应用，硬盘恢复之后。之前：页面说没有绑定聊天，开关被锁定。之后：文字正确，开关可用。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "media/devices-1280-en-before.jpg",
+      "alt": {
+       "en": "Before: wrong text, locked switch",
+       "zh": "之前：文字错误，开关锁定"
+      },
+      "title": {
+       "en": "Before: wrong text, locked switch",
+       "zh": "之前：文字错误，开关锁定"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "media/devices-1280-en-after.jpg",
+      "alt": {
+       "en": "After: right text, working switch",
+       "zh": "之后：文字正确，开关可用"
+      },
+      "title": {
+       "en": "After: right text, working switch",
+       "zh": "之后：文字正确，开关可用"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "table",
+   "title": {
+    "en": "v0.7.0-rc.1 and now",
+    "zh": "v0.7.0-rc.1 与现在"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "Situation",
+      "zh": "情况"
+     },
+     {
+      "en": "v0.7.0-rc.1",
+      "zh": "v0.7.0-rc.1"
+     },
+     {
+      "en": "Now",
+      "zh": "现在"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "An open page after the drive is back (B-025)",
+       "zh": "硬盘恢复后已打开的页面（B-025）"
+      },
+      {
+       "en": "Stays on the message until *Try Again*",
+       "zh": "一直停留在提示，需要点“重试”"
+      },
+      {
+       "en": "Loads by itself, measured at just under 10 seconds",
+       "zh": "自动加载，实测不到 10 秒"
+      }
+     ],
+     [
+      {
+       "en": "An upload cut off by pulling the drive (B-026)",
+       "zh": "因拔盘中断的上传（B-026）"
+      },
+      {
+       "en": "Finishes, but its unfinished copy stays until a restart",
+       "zh": "能完成，但未完成的副本会保留到重启"
+      },
+      {
+       "en": "Finishes, and only the finished file is left",
+       "zh": "能完成，只留下完整的文件"
+      }
+     ],
+     [
+      {
+       "en": "Eight tabs on a plain-http address (B-027)",
+       "zh": "普通 http 地址上打开八个标签页（B-027）"
+      },
+      {
+       "en": "The seventh does not load",
+       "zh": "第七个无法加载"
+      },
+      {
+       "en": "All eight load in under 0.2 seconds each",
+       "zh": "八个都能加载，每个不到 0.2 秒"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "how",
+   "title": {
+    "en": "How it was checked",
+    "zh": "检查方法"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The tester ejected a disk image by force, twice, while pages were open and an upload was running. The content of the uploaded file was compared and is right.",
+      "zh": "测试员两次强制弹出磁盘映像，当时页面开着、上传正在进行。已核对上传文件的内容，正确无误。"
+     },
+     {
+      "en": "Eight real tabs in one Chromium window. A tab in the background now holds no live connection and catches up in about one second when you return to it.",
+      "zh": "在一个 Chromium 窗口里打开八个真实标签页。后台标签页不再占用实时连接，切回时约一秒内更新。"
+     },
+     {
+      "en": "Leaving a tab does not disturb a running upload, a selection, a search, an open dialog or the place in the photo library.",
+      "zh": "离开标签页不会影响正在进行的上传、选择、搜索、打开的对话框或照片库中的位置。"
+     },
+     {
+      "en": "Good to know: if you leave the tab while typing a new file or folder name, what you typed so far is saved. The design says that leaving the field saves the name, so I kept it.",
+      "zh": "提示：正在输入文件或文件夹名称时离开标签页，已输入的内容会被保存。设计规定离开输入框即保存，所以我保留了这个行为。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各部分进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Tests",
+    "zh": "测试"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not checked, and known limits",
+    "zh": "未检查的内容和已知限制"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "A real USB drive, Linux, Safari itself and a real phone were not tried.",
+      "zh": "未测试：真实 USB 硬盘、Linux、Safari 本身和真实手机。"
+     },
+     {
+      "en": "Seven or more windows that are all visible at the same time still reach the browser's limit on a plain-http address.",
+      "zh": "在普通 http 地址上，同时可见的窗口达到七个或更多时，仍会达到浏览器的连接上限。"
+     },
+     {
+      "en": "The full browser suite ran before the five layout fixes. After them only the tests of the pages they touch ran again. The update, install and drive setup tests were not repeated.",
+      "zh": "完整浏览器测试在五处布局修复之前运行；之后只重跑了相关页面的测试。更新、安装和硬盘设置测试没有重跑。"
+     },
+     {
+      "en": "The sign-in page and the public share page can keep their red line about the drive until the button is pressed again.",
+      "zh": "登录页和公开分享页上关于硬盘的红色提示可能会保留，直到再次点击按钮。"
+     },
+     {
+      "en": "The previous session was cut off by the usage limit. Its finished work was found on its branch, checked and merged; nothing was lost.",
+      "zh": "上一次工作因用量上限中断。已完成的部分在其分支上找到，经检查后合并，没有丢失。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "You: test or push v0.7.0-rc.1 (A-033). To have these fixes in v0.7.0, write \"with fixes\" in the note; I then cut rc.2 first.",
+      "zh": "你：测试或推送 v0.7.0-rc.1（A-033）。如果希望 v0.7.0 包含这些修复，请在备注中写“with fixes”，我会先出 rc.2。"
+     },
+     {
+      "en": "The team has no open work that it can start without your answers.",
+      "zh": "在得到你的回答之前，团队没有可以开始的工作。"
+     }
+    ]
+   }
+  }
+ ]
+}

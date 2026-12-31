@@ -1,8 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-31T18:35:43Z (UTC)._
+_Last updated: 2026-12-31T22:25:00Z (UTC)._
 
 ## Overall
+2027-01-01 (session 73): resumed after the usage limit; no open owner issues; release v0.6.0 fine; wiki current. B-025, B-026, B-027 fixed, tester pass; layout findings DR-1..DR-5 fixed, designer pass (de06b94). cargo 632, clippy 0, ui 876, browser 982/982 (before the layout fixes) and 228/228 on the affected files after them. Last tag v0.7.0-rc.1 (local, not pushed); no rc.2: the owner has not tested rc.1 and no requirement moved since (A-033 offers "with fixes"). Report 2026-12-31-2215-drive-comes-back.
 2027-01-01 (session 72): resumed after the usage limit; no open owner issues; release v0.6.0 fine. B-022..B-024 and SI-17..SI-23 fixed and merged; R-068 → review. **v0.7.0-rc.1 tagged LOCALLY on b7fe6c8 (not pushed; owner: `git push origin main`, then `git push origin v0.7.0-rc.1`)**: 143 commits, 6 requirements since v0.6.0; cargo 630, clippy 0, ui 862, browser 980, update 100, install 460, drive 126. A-033 (stable v0.7.0) added. Report 2026-12-31-1835-v070-rc1.
 2026-12-31 (session 71): resumed after the usage limit. B-018, B-019, B-020 fixed and merged; R-120, R-121, R-127, R-128, R-129 → review (designer pass, browser suite 973/973, cargo 615, ui 799). Last tag v0.6.0 (published). Wiki held for the next version. Report 2026-12-31-2205-uploads-stay-with-their-account.
 2026-12-31 (session 70): resumed after an interruption. Owner issues #170-#175: R-119, R-123..R-126 accepted, A-028 approved. v0.6.0 is published (release run success). Recovered and merged R-120/R-128 UI (8a8968e). The Xcode license is accepted again, no DEVELOPER_DIR needed.
@@ -43,10 +44,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Report 2026-12-31-1835-v070-rc1: live (deployed 2027-01-01, all media 200); GitHub wiki published c955d51
-- B-025 + B-026 + B-027 - MERGED (9f59113; cargo 632, clippy 0, ui 872); tester PASS (real force-detached disk image twice, pages back within 10 s, cut-off upload complete with no leftover; 8 real tabs in headed Chromium load in under 0.2 s) - full browser suite 982/982 (39 files). A half-typed name is saved when the tab is left: kept, app-spec says leaving the field saves
-- B-025 layout fixes DR-1..DR-5 - MERGED 2b30ed6 (ui 876), worktree removed - affected browser tests and the designer's second look running in the main checkout - next: verdict, look at the pictures, report, main forward
-- B-026 MERGED (cargo 632), worktree removed; ships with the next candidate
+- Report 2026-12-31-2215-drive-comes-back: written, deploy next
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
@@ -111,7 +109,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-31T18:35:43Z",
+  "updated": "2026-12-31T22:25:00Z",
   "chip": {
     "tone": "ok",
     "text": {
@@ -120,56 +118,56 @@ The report site renders the Overview from this block. Every field is optional; w
     }
   },
   "headline": {
-    "en": "The first candidate for v0.7.0 is ready: moving from Google Drive and Google Photos, a new Settings order, and two serious faults fixed. Uploads stay with their account, and pulling the drive no longer stops the box.",
-    "zh": "v0.7.0 的第一个候选版已就绪：从 Google 云端硬盘和 Google 相册迁移、设置的新顺序，并修复了两个严重问题。上传只会进入自己的账户，拔下硬盘也不再让设备停止运行。"
+    "en": "v0.7.0-rc.1 waits for your test. Since then three small faults were fixed: open pages continue by themselves when the drive is back, a cut-off upload leaves nothing behind, and more than six tabs load.",
+    "zh": "v0.7.0-rc.1 等你测试。此后又修复了三个小问题：硬盘恢复后打开的页面会自动继续，中断的上传不再留下残余文件，可以打开六个以上的标签页。"
   },
   "lede": {
-    "en": "Last tag: v0.7.0-rc.1 (2027-01-01, on the Mac only, not pushed); last release: v0.6.0 (2026-12-31). The candidate holds 143 commits and 6 requirements. 94 requirements: 81 done, 6 in review (R-068, R-120, R-121, R-127, R-128, R-129), 2 standing (R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-033 (test the candidate), Q-R068-manager-2 (do your box and your Mac share one Telegram bot?), A-024 (fixed library versions for releases), A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (your Google data), Q-R121-designer-1..2 (edited and archived photos), A-014.",
-    "zh": "最新标签：v0.7.0-rc.1（2027-01-01，仅在 Mac 上，未推送）；最新发布：v0.6.0（2026-12-31）。候选版包含 143 次提交、6 项需求。共 94 项需求：81 项完成，6 项待验收（R-068、R-120、R-121、R-127、R-128、R-129），2 项长期进行（R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-033（测试候选版）、Q-R068-manager-2（你的设备和 Mac 是否共用一个 Telegram 机器人？）、A-024（发布使用固定的依赖版本）、A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（你的 Google 数据）、Q-R121-designer-1..2（编辑过和归档的照片）、A-014。"
+    "en": "Last tag: v0.7.0-rc.1 (2027-01-01, on the Mac only, not pushed); last release: v0.6.0 (2026-12-31). Since the tag: about 20 commits, 0 requirements, three fixes that are not in the candidate (A-033 lets you choose them). 94 requirements: 81 done, 6 in review (R-068, R-120, R-121, R-127, R-128, R-129), 2 standing (R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-033 (test the candidate), Q-R068-manager-2 (do your box and your Mac share one Telegram bot?), A-024 (fixed library versions for releases), A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (your Google data), Q-R121-designer-1..2 (edited and archived photos), A-014.",
+    "zh": "最新标签：v0.7.0-rc.1（2027-01-01，仅在 Mac 上，未推送）；最新发布：v0.6.0（2026-12-31）。打标签以来：约 20 次提交、0 项需求，三个修复不在候选版中（可在 A-033 中选择包含）。共 94 项需求：81 项完成，6 项待验收（R-068、R-120、R-121、R-127、R-128、R-129），2 项长期进行（R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-033（测试候选版）、Q-R068-manager-2（你的设备和 Mac 是否共用一个 Telegram 机器人？）、A-024（发布使用固定的依赖版本）、A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（你的 Google 数据）、Q-R121-designer-1..2（编辑过和归档的照片）、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Tagged v0.7.0-rc.1; report",
-        "zh": "已打标签 v0.7.0-rc.1；撰写报告"
+        "en": "Three fixes merged; report",
+        "zh": "三个修复已合并；撰写报告"
       },
-      "at": "2026-12-31T18:35:43Z"
+      "at": "2026-12-31T22:25:00Z"
     },
     "backend": {
       "working": false,
       "task": {
-        "en": "Pulling the drive no longer stops the server; two chat faults fixed",
-        "zh": "拔下硬盘不再让服务器停止；修复两个聊天问题"
+        "en": "A cut-off upload leaves no unfinished copy (B-026)",
+        "zh": "中断的上传不再留下未完成的副本（B-026）"
       },
-      "at": "2026-12-31T18:35:43Z"
+      "at": "2026-12-31T22:25:00Z"
     },
     "frontend": {
       "working": false,
       "task": {
-        "en": "Small fixes for shared browsers and deleted folders are merged",
-        "zh": "针对共用浏览器和已删除文件夹的小修复已合并"
+        "en": "Pages continue when the drive is back; many tabs load",
+        "zh": "硬盘恢复后页面自动继续；可打开多个标签页"
       },
-      "at": "2026-12-31T18:35:43Z"
+      "at": "2026-12-31T22:25:00Z"
     },
     "designer": {
       "working": false,
       "task": {
-        "en": "Passed all fixes for shared browsers",
-        "zh": "共用浏览器的修复全部通过"
+        "en": "Rejected first, passed the fixed pages",
+        "zh": "最初未通过，修复后通过"
       },
-      "at": "2026-12-31T18:35:43Z"
+      "at": "2026-12-31T22:25:00Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "All suites pass; pulled the drive during use and filed two small faults",
-        "zh": "所有测试通过；使用中拔盘检查，记录两个小问题"
+        "en": "Forced a drive out twice and opened eight real tabs: all pass",
+        "zh": "两次强制弹出硬盘、打开八个真实标签页：全部通过"
       },
-      "at": "2026-12-31T18:35:43Z"
+      "at": "2026-12-31T22:25:00Z"
     }
   },
   "checks": [
@@ -191,8 +189,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "630 passed, 0 failed, 2027-01-01",
-        "zh": "630 项通过，0 失败，2027-01-01"
+        "en": "632 passed, 0 failed, 2027-01-01",
+        "zh": "632 项通过，0 失败，2027-01-01"
       }
     },
     {
@@ -202,8 +200,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "862 passed, 0 failed, 2027-01-01",
-        "zh": "862 项通过，0 失败，2027-01-01"
+        "en": "876 passed, 0 failed, 2027-01-01",
+        "zh": "876 项通过，0 失败，2027-01-01"
       }
     },
     {
@@ -224,8 +222,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Full suite: 980 passed, 0 failed, 2027-01-01",
-        "zh": "完整套件：980 项通过，0 失败，2027-01-01"
+        "en": "Full suite 982 passed; after the last layout fixes 228 on the affected pages, 0 failed, 2027-01-01",
+        "zh": "完整套件 982 项通过；最后的布局修复后相关页面 228 项通过，0 失败，2027-01-01"
       }
     },
     {
