@@ -8,6 +8,7 @@ import { Loading } from '../components/Loading'
 import { useCoarse } from '../files/useCoarse'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
+import { usePageTitle } from '../shell/usePageTitle'
 import { useSession } from '../session/useSession'
 import { byRegion, checkPhone, regionName, SUGGESTED, type Country } from '../settings/countries'
 import { ErrorLine } from '../settings/Parts'
@@ -43,6 +44,10 @@ export function RegisterPage() {
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const leaveApproval = useCallback(() => setApproval(null), [])
 
+  // Whether this is the first account decides the words: nothing is named or shown before that is known.
+  const first = session.phase === 'anon' && session.firstAccount
+  usePageTitle(session.phase === 'loading' ? null : t(first ? 'auth.first.title' : 'auth.register.title'))
+
   if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
 
   async function submit(event: FormEvent) {
@@ -72,9 +77,7 @@ export function RegisterPage() {
     }
   }
 
-  // Whether this is the first account decides the words: no page shows before that is known.
   if (session.phase === 'loading') return <Loading />
-  const first = session.phase === 'anon' && session.firstAccount
 
   if (approval) {
     return (

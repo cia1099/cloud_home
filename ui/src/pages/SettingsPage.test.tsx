@@ -80,4 +80,25 @@ describe('Settings, order of the page (R-127)', () => {
     const bare = screen.getByText('Ways to sign in').parentElement!.querySelector('.cell-list')!
     expect(bare.lastElementChild!.textContent).toBe('PasswordYou sign in without a password.')
   })
+
+  it('Video and Audio and Storage share one card, Storage on the phone only', () => {
+    mount(user())
+    const media = screen.getByRole('link', { name: 'Video and Audio' })
+    const storage = screen.getByRole('link', { name: 'Storage' })
+    expect(storage.parentElement).toBe(media.parentElement)
+    expect(storage.className).toContain('phone-only')
+  })
+
+  it('says to keep an email or phone only while exactly one is set', () => {
+    const note = 'Keep at least one email address or phone number.'
+    mount(user())
+    expect(screen.getByText(note)).toBeTruthy()
+    cleanup()
+    const identities = ['email', 'phone'].map((provider) => ({ provider, identifier: provider, verified: true, managed_by: null }))
+    mount(user({ identities: identities as User['identities'] }))
+    expect(screen.queryByText(note)).toBeNull()
+    cleanup()
+    mount(user({ identities: [] }))
+    expect(screen.queryByText(note)).toBeNull()
+  })
 })

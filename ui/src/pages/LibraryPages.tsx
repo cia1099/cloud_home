@@ -9,6 +9,7 @@ import type { MessageKey } from '../i18n/messages/en'
 import { usePhotoStream } from '../photos/usePhotoStream'
 import { useBreakpoint } from '../photos/useBreakpoint'
 import { Wall } from '../photos/Wall'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const LIBRARY = '/photos/library'
 
@@ -18,6 +19,7 @@ function MarkedWall({ scope }: { scope: 'favorites' | 'hidden' }) {
   const favorites = scope === 'favorites'
   const stream = usePhotoStream(favorites ? { favorite: true } : { hidden: 'only' })
   const title = t(favorites ? 'nav.favorites' : 'nav.hidden')
+  usePageTitle(title)
   return (
     <Wall
       stream={stream}
@@ -63,6 +65,7 @@ function LibraryRow({ to, icon, label, count }: { to: string; icon: IconName; la
 
 function LibraryList() {
   const { t } = useI18n()
+  usePageTitle(t('nav.library'))
   const favorites = useLoad((signal) => fetchPhotoCount({ favorite: true }, signal), true)
   const hidden = useLoad((signal) => fetchPhotoCount({ hidden: 'only' }, signal), true)
   const count = (state: typeof favorites.state) => (state.status === 'ready' ? state.data : undefined)

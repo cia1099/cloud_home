@@ -516,7 +516,7 @@ export const en = {
   'account.add': 'Add',
   'account.change': 'Change',
   'account.remove': 'Remove',
-  'account.keep_one': 'Keep at least one way to sign in.',
+  'account.keep_one': 'Keep at least one email address or phone number.',
   'account.managed_by': 'Managed by {provider}',
   'account.password.title': 'Change Password',
   'account.password.current': 'Current password',

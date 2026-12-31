@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
 import { usePhotoStream } from '../photos/usePhotoStream'
 import { Wall } from '../photos/Wall'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const EXPLORE = '/photos/explore'
 
@@ -37,6 +38,7 @@ function FilterWall({ kind, name, filter }: { kind: ExploreKind; name: string; f
   const { category } = filter
   const title = category ? t(`cat.${category}`) : kind === 'folder' ? parts[parts.length - 1] : name
   const hint = category ? t(`cat.hint.${category}`) : kind === 'folder' ? name : ''
+  usePageTitle(title)
   const countText = count.state.status === 'ready' ? tn('photos.count', count.state.data) : ''
   return (
     <>

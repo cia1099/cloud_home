@@ -45,6 +45,7 @@ describe.each([...ENGINES])('R-128 in %s', (engine) => {
       await heading(page).getByText(t('auth.first.title', locale)).waitFor()
       expect(at(page)).toBe('/register')
       await page.getByText(t('auth.first.sub', locale)).waitFor()
+      expect(await page.title()).toBe(`${t('auth.first.title', locale)} – Cloud Home`)
       for (const [width, height, scheme] of [[390, 844, 'light'], [390, 844, 'dark'], [800, 800, 'light'], [1280, 800, 'dark']] as const) {
         await page.setViewportSize({ width, height })
         await page.emulateMedia({ colorScheme: scheme })
@@ -112,6 +113,7 @@ describe.each([...ENGINES])('R-128 in %s', (engine) => {
     await next.getByRole('alert').getByText(t('auth.wrong_credentials', 'en')).waitFor()
     await press(engine, next.getByRole('link', { name: t('auth.register', 'en') }))
     await heading(next).getByText(t('auth.register.title', 'en')).waitFor()
+    expect(await next.title()).toBe(`${t('auth.register.title', 'en')} – Cloud Home`)
     await next.context().close()
   })
 })

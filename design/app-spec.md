@@ -83,10 +83,46 @@ State machine for the content area: `loading` (skeleton, same footprint as real 
 - **Drive missing at start (R-125 review).** The server serves the web app also while it waits for a drive; the page shows the drive-missing state without the shell, tries again every 5 s (`aria-live=polite`, no flicker) and continues to where the person wanted to go.
 - **App icon on auth pages:** 64 px on form pages, 40 px (radius 11) above a state tile or the approval ring, so each page has one main picture.
 - **Language switch** is visible on every auth screen (top-end) and remembered; first visit follows the browser (R-005).
-- **Settings, order of the page (R-125 review):** Profile; Security (one card: Chat Apps, Devices); Ways to Sign In (email, phone, linked accounts, *Password* as the last row, all in one card); Language; Appearance; Downloads; Photos; on the phone Storage and System; Account with Sign Out. *Video and Audio* (ffmpeg, formats) is one row that opens its own page `/settings/media`, like Devices. All cards have the full width of `.page`; one heading per card; notes under a card use 8 px above and the 16 px text indent; a control stands at the end of its row, never under it.
-- **Settings**: Display name (inline field + Save), Ways to sign in (email, phone: verified chip or amber "Not verified" + Verify; Change / Remove; keep at least one), Change Password, Language, Appearance, Storage cell, a **Downloads** group with the select "Download as archive above" (250 MB / 500 MB / 1 GB default / 2 GB / 5 GB, per device in `localStorage`; the phone share-sheet and desktop folder flows are in `admin-update-spec.md` section 12, R-113), a System section with System Update and Administration cells (`admin-update-spec.md` section 1), Sign Out. Identifier changes go through the one-time-code dialog: `POST /me/identifier/challenge` -> six-digit field (`autocomplete=one-time-code`, `inputmode=numeric`) -> `PUT /me/identifier` / verify; resend with a countdown. Identifiers with `managed_by` are read-only with the "Managed by the administrator" caption (key in table E).
+- **Settings, order of the page (R-125 review):** Profile; Security (one card: Chat Apps, Devices); Ways to Sign In (email, phone, linked accounts, *Password* as the last row, all in one card); Language; Appearance; Downloads; Photos; on the phone Storage and System; Account with Sign Out. *Video and Audio* (ffmpeg, formats) is one row that opens its own page `/settings/media`, like Devices. It has no heading; on the phone *Storage* is the second row of its card, and System is a card of its own (R-127 review). All cards have the full width of `.page`; one heading per card; notes under a card use 8 px above and the 16 px text indent; a control stands at the end of its row, never under it.
+- **Settings**: Display name (inline field + Save), Ways to sign in (email, phone: verified chip or amber "Not verified" + Verify; Change / Remove; one of the two always stays, and while exactly one is set the note `keep_one` says so), Change Password, Language, Appearance, Storage cell, a **Downloads** group with the select "Download as archive above" (250 MB / 500 MB / 1 GB default / 2 GB / 5 GB, per device in `localStorage`; the phone share-sheet and desktop folder flows are in `admin-update-spec.md` section 12, R-113), a System section with System Update and Administration cells (`admin-update-spec.md` section 1), Sign Out. Identifier changes go through the one-time-code dialog: `POST /me/identifier/challenge` -> six-digit field (`autocomplete=one-time-code`, `inputmode=numeric`) -> `PUT /me/identifier` / verify; resend with a countdown. Identifiers with `managed_by` are read-only with the "Managed by the administrator" caption (key in table E).
 - Session: `GET /auth/me` on load; `401` anywhere -> sign-in screen with a toast "Please sign in again" (add string), keep the intended route.
 
+- **Pages behind a row of Settings (R-127 review).** Going back (link or browser) returns to the scroll position from before, with the focus on the row that was opened; a visit from the menu starts at the top. Every page of the app sets the window title "{page title} – Cloud Home", after the heading that is on the page; without the suffix when the title already contains the name (sign-in). The focus ring of a row in a card lies inside the row (offset -3 px), because the card clips.
+- **Password row.** With a password: *Change*. Without: "You sign in without a password." and the button *Set* (`pwset.set`, same style as *Add*, accessible name `pwset.title`).
+- **First password (R-129, SE-4).** API: `spec/backend.md`, "第一个密码". Strings: glossary P. No own mockup: everything is a part that exists (`Dialog`, `PasswordField`, `CodeStep`, `ErrorLine`).
+  - **What is possible.** *Google*: the account has a Google identity and the box has a Firebase configuration. *Chat*: `GET /me/chat` has an app with `linked` and not `unreachable`. *Set* opens the dialog when both answers are there (spinner in the button until then), so nothing appears later. The Google SDK loads when the dialog opens; the Google button works once it is loaded, because the popup must open straight from the click or the browser blocks it.
+  - **Which first: Google.** Everybody who meets this row signed in with it, it needs one click and has no hourly limit. The chat is the second way. The password is typed **before** the proof: a proof is short-lived, and it is sent together with the password.
+  - **Step 1, title `pwset.title`.** Sentence `pwset.text` ({to} = the email, else the phone number); field *New password* with show/hide and "At least 8 characters", focus in it, `autocomplete=new-password`, and a hidden `username` field with {to} for password managers; then the error line; footer *Cancel* and one primary button. The length is checked first (`account.password.short`): no popup and no code for a password that is too short.
+
+    | Possible | Primary button | Below the field |
+    |---|---|---|
+    | Google and chat | *Continue with Google* | text button `pwset.use_chat` |
+    | Google only | *Continue with Google* | nothing |
+    | Chat only | *Send Code* (`account.code.send`) | nothing |
+    | Neither | none; no field either, only `pwset.no_way` and *Done* | |
+
+  - **Google.** The popup opens with `prompt=select_account`, so that another account can be chosen after a mismatch. While it is open: spinner in the button, field and text button locked, *Cancel* and Esc still work and a late answer is ignored. Closed by the person: back to step 1, no message, password kept. Blocked: `oauth.err.popup_blocked`, password kept, the same button tries again. Success: `POST /me/password/first` with `id_token` at once, no further step.
+  - **Chat code, step 2, title `methods.reauth.title`.** Sending the code opens it; if sending fails, step 1 stays and shows why. It is the code step of email verification with the sentence `pwset.code_sent` in place of "sent to {to}" (the server does not say which chat got it), the six-digit field with the focus, *Send Again* after 60 s, and, if Google is possible, the text button `pwset.use_google` back to step 1. Footer *Cancel* and *Set Password* (primary, active with six digits). The password from step 1 is kept.
+  - **Wrong, old, used up.** The server answers `400` to a wrong and to an expired code: `account.code.wrong`, digits selected for typing over. After the fifth wrong answer to one code: `pwset.code_used_up`, field locked until *Send Again*. A new code empties the field and starts the count again. Three codes an hour: the fourth request gives `account.code.limit`.
+  - **Done.** The dialog closes, toast `pwset.done`, the row shows *Change* and has the focus, the Google row loses its hint and *Unlink* becomes active (take the user from the answer). Other devices stay signed in. The notice in the chat is the server's.
+  - **Errors.** All in the error line; what was typed stays.
+
+    | Answer | Text | Then |
+    |---|---|---|
+    | `403 GOOGLE_ACCOUNT_MISMATCH` | `error.GOOGLE_ACCOUNT_MISMATCH` | step 1, same button |
+    | `403 REAUTH_REQUIRED` | `methods.reauth.google_old` | step 1, same button |
+    | `401`, unknown `auth/` error | `methods.reauth.google_failed` | step 1; not `oauth.err.other`, which advises to use the password |
+    | `404`, `503 SIGNIN_UNAVAILABLE` | `methods.reauth.google_off` | the chat stays possible |
+    | other `auth/` errors | `oauth.err.*` as at sign-in | |
+    | `409 CHAT_NOT_LINKED` | `pwset.chat_gone` | the chat way disappears |
+    | `409 CHAT_LINK_TOO_NEW` | `error.CHAT_LINK_TOO_NEW` | step 1 |
+    | `409 CHAT_UNAVAILABLE` | `error.CHAT_UNAVAILABLE` (exists) | same button |
+    | `400` from `/first/code` | `account.code.limit` (exists) | step 1, or step 2 on *Send Again* |
+    | `409 PASSWORD_ALREADY_SET` | toast `error.PASSWORD_ALREADY_SET` | dialog closes, account is loaded again, the row shows *Change* |
+    | no connection | the general network text | same button |
+
+  - **Phone.** The usual sheet; footer buttons side by side and 50 px high, below each other when the longest text does not fit. The text buttons are 44 px high.
+  - **The *Confirm it’s you* step of unlinking** uses the same texts for a refused Google proof: mismatch, `google_old`, `google_failed`, `google_off`. Today a `401` there says that the password is wrong, even when Google was used; "wrong password" is only for the password.
 - **Switches in Settings (R-125 review).** Saving shows a toast; the page does not move. The only exception is the explanation under the switch itself (example path of *Sort into Year and Month Folders*): it may change its text and grow by at most one line.
 
 ## 9. Admin and update (R-013, R-020, R-027)

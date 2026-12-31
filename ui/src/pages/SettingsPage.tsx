@@ -14,6 +14,7 @@ import { ProfileSection } from '../settings/ProfileSection'
 import { MapSettings } from '../settings/MapSettings'
 import { PhotosSettings } from '../settings/PhotosSettings'
 import { SignInMethods } from '../settings/SignInMethods'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const APPEARANCE_LABELS: Record<Appearance, MessageKey> = {
   auto: 'settings.appearance.auto',
@@ -24,6 +25,7 @@ const APPEARANCE_LABELS: Record<Appearance, MessageKey> = {
 /** Account things first, technical ones last (R-127): profile, security, ways to sign in (R-012), preferences, then the account. */
 export function SettingsPage() {
   const { t } = useI18n()
+  usePageTitle(t('settings.title'))
   const { session, signOut } = useSession()
   const { appearance, setAppearance } = useTheme()
   const [signingOut, setSigningOut] = useState(false)
@@ -94,11 +96,7 @@ export function SettingsPage() {
             <span className="lbl">{t('md.title')}</span>
             <Icon name="chevR" size={16} />
           </Link>
-        </div>
-      </section>
-      <section className="phone-only">
-        <div className="cell-list">
-          <Link className="cell" to="/storage">
+          <Link className="cell phone-only" to="/storage">
             <span className="lbl">{t('nav.storage')}</span>
             <Icon name="chevR" size={16} />
           </Link>

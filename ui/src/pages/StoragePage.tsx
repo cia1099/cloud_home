@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { getUsage, type Usage } from '../api/usage'
 import { Icon } from '../components/Icon'
-import { SettingsBack } from '../components/SettingsBack'
+import { BackLink } from '../components/BackLink'
 import { ListSkeleton, LoadError, StateView } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
 import type { MessageKey } from '../i18n/messages/en'
@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/useI18n'
 import { isLow, percentOf, segments, type SegmentId } from '../storage/model'
 import { useTween } from '../storage/useTween'
 import { useStreamEvent } from '../sse/useEventStream'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const LABELS: Record<SegmentId, MessageKey> = {
   mine: 'storage.yours',
@@ -68,6 +69,7 @@ function Meter({ usage }: { usage: Usage }) {
 /** Storage usage: drive totals and how much is yours, in the Trash, other accounts' or free. Updates live. */
 export function StoragePage() {
   const { t } = useI18n()
+  usePageTitle(t('storage.title'))
   const { state, reload, replace } = useRemote(getUsage)
   useStreamEvent('usage', (data) => {
     if (isUsage(data)) replace(data)
@@ -94,7 +96,7 @@ export function StoragePage() {
 
   return (
     <div className="page">
-      <SettingsBack />
+      <BackLink phoneOnly />
       <h1 className="h1">{t('storage.title')}</h1>
       {body}
     </div>

@@ -4,7 +4,7 @@ import { errorKey } from '../api/errors'
 import { checkForUpdate, fetchUpdateStatus, installUpdate } from '../api/update'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
-import { SettingsBack } from '../components/SettingsBack'
+import { BackLink } from '../components/BackLink'
 import { LoadError } from '../components/StateView'
 import { joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
@@ -17,6 +17,7 @@ import { useAdmin } from '../update/useAdmin'
 import { useUpdateStatus } from '../update/useUpdateStatus'
 import { isStale, safeNotesUrl } from '../update/version'
 import '../update/update.css'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const POLL_MS = 2000
 const WORKING: ReadonlySet<string> = new Set(['downloading', 'installing', 'restarting'])
@@ -67,6 +68,7 @@ function Skeleton() {
 /** System Update (R-111): version, what is available, Check and Install for every member; the settings are read-only until the administrator password is entered. */
 export function SystemUpdatePage() {
   const { t, date, locale } = useI18n()
+  usePageTitle(t('up.title'))
   const toast = useToast()
   const online = useOnline()
   const { status, error, refresh, setStatus } = useUpdateStatus()
@@ -145,7 +147,7 @@ export function SystemUpdatePage() {
   if (status === null) {
     return (
       <div className="page">
-        <SettingsBack />
+        <BackLink phoneOnly />
         <h1 className="h1">{t('up.title')}</h1>
         {error ? <LoadError error={error} onRetry={refresh} /> : <Skeleton />}
       </div>
@@ -274,7 +276,7 @@ export function SystemUpdatePage() {
   const idle = status.enabled && !working && !isStale(__APP_VERSION__, current)
   return (
     <div className="page">
-      <SettingsBack />
+      <BackLink phoneOnly />
       <h1 className="h1">{t('up.title')}</h1>
       {hero}
       {idle && available && busyTransfers > 0 && status.phase !== 'failed' && (

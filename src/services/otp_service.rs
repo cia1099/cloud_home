@@ -1,8 +1,10 @@
 //! 一次性验证码：签发、投递、校验。
 //!
-//! 两种用途：
+//! 三种用途：
 //! - `identifier_old`：证明持有「现有标识」，用于放行标识的增 / 改 / 删；
-//! - `identifier_verify`：证明控制「本人已登记的标识」，用于置 `verified_at`。
+//! - `identifier_verify`：证明控制「本人已登记的标识」，用于置 `verified_at`；
+//! - `first_password`：证明控制「本人已绑定的聊天」，用于给没有密码的账户设第一个密码
+//!   （目标是账户 id，验证码经聊天发出，不走下面的投递占位，也不进日志）。
 //!
 //! 用途是隔离的——`identifier_old` 的码不能拿去当 `identifier_verify` 用。
 
@@ -15,9 +17,10 @@ use crate::util::now_rfc3339;
 
 pub const PURPOSE_IDENTIFIER_OLD: &str = "identifier_old";
 pub const PURPOSE_IDENTIFIER_VERIFY: &str = "identifier_verify";
+pub const PURPOSE_FIRST_PASSWORD: &str = "first_password";
 
 /// 验证码有效期。
-const TTL_MINUTES: i64 = 5;
+pub const TTL_MINUTES: i64 = 5;
 /// 单个码允许的最大尝试次数。
 const MAX_ATTEMPTS: i64 = 5;
 /// 同一目标每小时最多签发次数。
@@ -30,6 +33,18 @@ pub async fn issue(
     purpose: &str,
     destination: &str,
 ) -> AppResult<()> {
+    let code = create(db, user_id, purpose, destination).await?;
+    deliver(destination, &code);
+    Ok(())
+}
+
+/// 生成并落库一个验证码（限流、旧码作废），返回明文；由调用方负责送到用户手里。
+pub async fn create(
+    db: &Db,
+    user_id: Option<&str>,
+    purpose: &str,
+    destination: &str,
+) -> AppResult<String> {
     let now = Utc::now();
     let now_str = now.to_rfc3339();
     let one_hour_ago = (now - Duration::hours(1)).to_rfc3339();
@@ -83,39 +98,50 @@ pub async fn issue(
     .execute(db)
     .await?;
 
-    deliver(destination, &code);
-    Ok(())
+    Ok(code)
 }
 
 /// 校验验证码。成功后标记为已消费，同一个码不能再用第二次。
 pub async fn verify(db: &Db, purpose: &str, destination: &str, code: &str) -> AppResult<()> {
     let now = now_rfc3339();
 
-    let row: Option<(String, String, i64)> = sqlx::query_as(
-        "SELECT id, code_hash, attempts FROM otp_codes \
-         WHERE destination = ? AND purpose = ? AND consumed_at IS NULL AND expires_at > ? \
-         ORDER BY created_at DESC LIMIT 1",
+    // 先原子地占掉一次尝试再比对：并发请求也突破不了尝试上限。
+    let claimed: Option<(String, String)> = sqlx::query_as(
+        "UPDATE otp_codes SET attempts = attempts + 1 WHERE id = \
+         (SELECT id FROM otp_codes \
+          WHERE destination = ? AND purpose = ? AND consumed_at IS NULL AND expires_at > ? \
+          ORDER BY created_at DESC LIMIT 1) \
+         AND attempts < ? RETURNING id, code_hash",
     )
     .bind(destination)
     .bind(purpose)
     .bind(&now)
+    .bind(MAX_ATTEMPTS)
     .fetch_optional(db)
     .await?;
 
-    let Some((id, hash, attempts)) = row else {
-        crate::audit!(
-            warn,
-            "otp.verify_failed",
-            "failure",
-            reason = "no_active_code",
-            purpose = %purpose,
-            destination = %mask(destination),
-            "{}", crate::log_text!(OtpNoActiveCode)
-        );
-        return Err(AppError::BadRequest("验证码无效或已过期".into()));
-    };
-
-    if attempts >= MAX_ATTEMPTS {
+    let Some((id, hash)) = claimed else {
+        let (active,): (bool,) = sqlx::query_as(
+            "SELECT EXISTS(SELECT 1 FROM otp_codes \
+             WHERE destination = ? AND purpose = ? AND consumed_at IS NULL AND expires_at > ?)",
+        )
+        .bind(destination)
+        .bind(purpose)
+        .bind(&now)
+        .fetch_one(db)
+        .await?;
+        if !active {
+            crate::audit!(
+                warn,
+                "otp.verify_failed",
+                "failure",
+                reason = "no_active_code",
+                purpose = %purpose,
+                destination = %mask(destination),
+                "{}", crate::log_text!(OtpNoActiveCode)
+            );
+            return Err(invalid_code());
+        }
         crate::audit!(
             warn,
             "otp.verify_failed",
@@ -128,13 +154,9 @@ pub async fn verify(db: &Db, purpose: &str, destination: &str, code: &str) -> Ap
         return Err(AppError::BadRequest(
             "尝试次数过多，请重新获取验证码".into(),
         ));
-    }
+    };
 
     if !password::verify(code, &hash) {
-        sqlx::query("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?")
-            .bind(&id)
-            .execute(db)
-            .await?;
         crate::audit!(
             warn,
             "otp.verify_failed",
@@ -147,12 +169,21 @@ pub async fn verify(db: &Db, purpose: &str, destination: &str, code: &str) -> Ap
         return Err(AppError::BadRequest("验证码错误".into()));
     }
 
-    sqlx::query("UPDATE otp_codes SET consumed_at = ? WHERE id = ?")
-        .bind(&now)
-        .bind(&id)
-        .execute(db)
-        .await?;
+    // 单次：同一个码的并发请求只有一个能把它标记为已消费。
+    let used =
+        sqlx::query("UPDATE otp_codes SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL")
+            .bind(&now)
+            .bind(&id)
+            .execute(db)
+            .await?;
+    if used.rows_affected() == 0 {
+        return Err(invalid_code());
+    }
     Ok(())
+}
+
+fn invalid_code() -> AppError {
+    AppError::BadRequest("验证码无效或已过期".into())
 }
 
 /// 生成 6 位数字验证码。

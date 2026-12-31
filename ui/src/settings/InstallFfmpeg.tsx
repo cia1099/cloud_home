@@ -48,6 +48,12 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
   }
 
   const mayInstall = access.state === 'locked' || access.state === 'unlocked'
+  const button = (
+    <button type="submit" className="btn primary" disabled={busy || (access.state === 'locked' && password === '')}>
+      {busy && <Icon name="spinner" size={16} className="spin" />}
+      {install.phase === 'failed' ? t('md.install.retry') : t('md.install.button')}
+    </button>
+  )
   return (
     <div>
       <h3 className="group-label">{t('md.install.title')}</h3>
@@ -63,9 +69,12 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
             {install.publisher && <p className="cap">{t('md.install.publisher', { p: install.publisher })}</p>}
             {install.license && <p className="cap">{t('md.license', { l: install.license })}</p>}
             {install.phase === 'failed' && (
-              <p className="cap" role="alert">
-                {t('md.install.failed')}
-                {install.last_error && ` ${t('md.install.reason', { r: install.last_error })}`}
+              <p className="hint err" role="alert">
+                <Icon name="alert" size={14} />
+                <span>
+                  {t('md.install.failed')}
+                  {install.last_error && ` ${t('md.install.reason', { r: install.last_error })}`}
+                </span>
               </p>
             )}
             {error && (
@@ -87,15 +96,17 @@ export function InstallFfmpeg({ capabilities, reload }: { capabilities: Capabili
             {access.state === 'locked' ? (
               <div className="field grow-text">
                 <label htmlFor={field}>{t('admin.password')}</label>
-                <input id={field} className="input" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <div className="name-row">
+                  <input id={field} className="input" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  {button}
+                </div>
               </div>
             ) : (
-              <span />
+              <>
+                <span />
+                {button}
+              </>
             )}
-            <button type="submit" className="btn primary" disabled={busy || (access.state === 'locked' && password === '')}>
-              {busy && <Icon name="spinner" size={16} className="spin" />}
-              {install.phase === 'failed' ? t('md.install.retry') : t('md.install.button')}
-            </button>
           </div>
         )}
       </form>

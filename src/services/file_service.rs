@@ -9,6 +9,7 @@ use crate::db::Db;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FOLDER, FileEntry};
+use crate::services::photo_service::GivenMeta;
 use crate::util::now_rfc3339;
 
 /// 浏览器时钟可以比盒子快多少，客户端给的时间仍算数。
@@ -191,6 +192,7 @@ pub fn client_modified_time(value: &str) -> Option<DateTime<Utc>> {
 
 /// 插入一条文件/资料夹行。同名已存在时不拒绝，实际名称见返回值（[`dedupe_name`]）。
 /// `updated_at` 是内容的修改时间：`modified_at` 给了就用它，否则同 `created_at`（现在）。
+/// `given`（随上传给出的拍摄时间与地点）同一条语句写入：之后的每次扫描都看得到它。
 #[allow(clippy::too_many_arguments)]
 pub async fn insert_entry(
     db: &Db,
@@ -204,14 +206,16 @@ pub async fn insert_entry(
     mime_type: Option<&str>,
     physical_path: Option<&str>,
     modified_at: Option<DateTime<Utc>>,
+    given: &GivenMeta,
 ) -> AppResult<FileEntry> {
     let _names = NAME_LOCK.lock().await;
     let name = dedupe_name(db, owner_id, parent_id, name, file_type == FILE_TYPE_FOLDER).await?;
     let now = now_rfc3339();
     sqlx::query(
         "INSERT INTO files \
-         (id, owner_id, parent_id, drive_id, name, file_type, size_bytes, mime_type, physical_path, created_at, updated_at, is_deleted) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+         (id, owner_id, parent_id, drive_id, name, file_type, size_bytes, mime_type, physical_path, created_at, updated_at, is_deleted, \
+          given_taken_at, given_lat, given_lon) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
     )
     .bind(id)
     .bind(owner_id)
@@ -224,6 +228,9 @@ pub async fn insert_entry(
     .bind(physical_path)
     .bind(&now)
     .bind(modified_at.map_or_else(|| now.clone(), |t| t.to_rfc3339()))
+    .bind(&given.taken_at)
+    .bind(given.gps.map(|g| g.0))
+    .bind(given.gps.map(|g| g.1))
     .execute(db)
     .await?;
 

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use axum::body::Body;
+use axum::extract::multipart::Field;
 use axum::extract::{Multipart, Path as AxumPath, Query, State};
 use axum::http::header::{
     ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE,
@@ -22,8 +23,8 @@ use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::common::OkResponse;
 use crate::models::event::{ChangeKind, FileChangeEvent};
 use crate::models::file::{
-    DownloadFormat, FILE_TYPE_FILE, FileEntry, FileListResponse, FileResponse, ListQuery, MoveDto,
-    RenameDto, ThumbnailQuery,
+    DownloadFormat, FILE_TYPE_FILE, FileEntry, FileListResponse, FileResponse, IMAGE_MIME_PREFIX,
+    ListQuery, MoveDto, RenameDto, ThumbnailQuery,
 };
 use crate::openapi::ApiResponse;
 use crate::services::file_service::{self, DownloadEntry};
@@ -96,6 +97,7 @@ pub async fn get_metadata(
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 413, description = "请求体超过 MAX_UPLOAD_SIZE_MB（code=PAYLOAD_TOO_LARGE）", body = ErrorResponse),
         (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
+        (status = 507, description = "硬盘剩余空间不足（code=INSUFFICIENT_STORAGE），不留文件与条目", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
@@ -163,21 +165,17 @@ pub async fn upload(
                 if name.is_none() {
                     name = field.file_name().map(|s| s.to_string());
                 }
-                let dir = path_resolver::file_dir(&data_root, &user.user_id, &file_id);
-                tokio::fs::create_dir_all(&dir).await?;
-                let mut out = tokio::fs::File::create(&physical_path).await?;
-                while let Some(chunk) = field
-                    .chunk()
-                    .await
-                    .map_err(|e| multipart_error(e, "文件流读取失败"))?
-                {
-                    size_bytes += chunk.len() as i64;
-                    if size_bytes > max_bytes {
-                        return Err(AppError::PayloadTooLarge);
-                    }
-                    out.write_all(&chunk).await?;
+                let written =
+                    write_part(&mut field, &physical_path, &mut size_bytes, max_bytes).await;
+                if let Err(e @ AppError::InsufficientStorage) = written {
+                    // 先删掉半截文件腾出空间，再把请求体读完：没读完就答复会断开连接，
+                    // 客户端只看到网络错误，看不到 507。
+                    drop(guard);
+                    drop(field);
+                    while let Ok(Some(_)) = multipart.next_field().await {}
+                    return Err(e);
                 }
-                out.flush().await?;
+                written?;
                 wrote_file = true;
             }
             _ => {}
@@ -194,6 +192,11 @@ pub async fn upload(
         let _ = file.into_std().await.set_modified(t.into());
     }
 
+    let given = photo_service::GivenMeta::parse(
+        taken_at.as_deref(),
+        latitude.as_deref(),
+        longitude.as_deref(),
+    );
     // 校验与落库；失败时由 guard 清理已写入的物理文件，避免孤儿。
     let result = finalize_upload(
         &state,
@@ -205,21 +208,13 @@ pub async fn upload(
         size_bytes,
         &physical_path,
         modified_at,
+        given,
     )
     .await;
 
-    let given = photo_service::GivenMeta::parse(
-        taken_at.as_deref(),
-        latitude.as_deref(),
-        longitude.as_deref(),
-    );
     match result {
         Ok(entry) => {
             guard.0 = None;
-            // 必须先于下面的两次扫描：扫描以它为准。
-            if entry.is_image() && given != photo_service::GivenMeta::default() {
-                photo_service::store_given(&state.db, &user.user_id, &entry.id, &given).await?;
-            }
             // 图片：上传时读一次尺寸与拍摄时间供照片流使用。读不出来不影响上传本身，
             // 启动回填会补上漏掉的行。
             if entry.is_image()
@@ -277,6 +272,32 @@ pub async fn upload(
     }
 }
 
+/// 把上传的文件部分写到 `path`，写入的字节数累加到 `size`。
+async fn write_part(
+    field: &mut Field<'_>,
+    path: &std::path::Path,
+    size: &mut i64,
+    max_bytes: i64,
+) -> AppResult<()> {
+    if let Some(dir) = path.parent() {
+        tokio::fs::create_dir_all(dir).await?;
+    }
+    let mut out = tokio::fs::File::create(path).await?;
+    while let Some(chunk) = field
+        .chunk()
+        .await
+        .map_err(|e| multipart_error(e, "文件流读取失败"))?
+    {
+        *size += chunk.len() as i64;
+        if *size > max_bytes {
+            return Err(AppError::PayloadTooLarge);
+        }
+        out.write_all(&chunk).await?;
+    }
+    out.flush().await?;
+    Ok(())
+}
+
 /// multipart 读取失败的错误映射：请求体超过大小限制（分块上传无 Content-Length 时
 /// 在流中途触发）返回 413，其余为 400。
 fn multipart_error(e: axum::extract::multipart::MultipartError, msg: &str) -> AppError {
@@ -310,6 +331,7 @@ async fn finalize_upload(
     size_bytes: i64,
     physical_path: &std::path::Path,
     modified_at: Option<DateTime<Utc>>,
+    given: photo_service::GivenMeta,
 ) -> AppResult<FileEntry> {
     if !wrote_file {
         return Err(AppError::BadRequest("缺少 file 字段".into()));
@@ -319,6 +341,15 @@ async fn finalize_upload(
     file_service::validate_parent(&state.db, owner_id, parent_id).await?;
     let mime = file_service::guess_mime(&name);
     let path_str = physical_path.to_string_lossy().to_string();
+    // 拍摄时间与地点只对图片有意义。
+    let is_image = mime
+        .as_deref()
+        .is_some_and(|m| m.starts_with(IMAGE_MIME_PREFIX));
+    let given = if is_image {
+        given
+    } else {
+        photo_service::GivenMeta::default()
+    };
 
     file_service::insert_entry(
         &state.db,
@@ -332,6 +363,7 @@ async fn finalize_upload(
         mime.as_deref(),
         Some(&path_str),
         modified_at,
+        &given,
     )
     .await
 }

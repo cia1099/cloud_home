@@ -16,6 +16,7 @@ import { LoadError, StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
+import { usePageTitle } from '../shell/usePageTitle'
 
 function AlbumCard({ album, online, onMenu }: { album: Album; online: boolean; onMenu: (album: Album, at: Anchor) => void }) {
   const { t, tn } = useI18n()
@@ -76,6 +77,7 @@ export function AlbumsPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const { state, reload } = useLoad(listAlbums, true)
+  usePageTitle(t('nav.albums'))
   const [dialog, setDialog] = useState<Dialogs | null>(null)
   const [menu, setMenu] = useState<{ anchor: Anchor; items: MenuItem[]; label: string } | null>(null)
 

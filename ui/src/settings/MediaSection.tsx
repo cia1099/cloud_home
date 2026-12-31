@@ -32,8 +32,8 @@ export function MediaSection() {
           {features.map((feature) => {
             const label = featureLabel(feature.id)
             return (
-              <div key={feature.id} className="cell">
-                <span className="lbl">{label ? t(label) : feature.id}</span>
+              <div key={feature.id} className="cell one-row">
+                <span className="lbl grow-text">{label ? t(label) : feature.id}</span>
                 <span className={feature.available ? 'chip ok' : 'chip'}>{t(feature.available ? 'md.on' : 'md.off')}</span>
               </div>
             )
@@ -48,8 +48,8 @@ export function MediaSection() {
           {formats.map((format) => {
             const label = formatLabel(format.id)
             return (
-              <div key={format.id} className="cell">
-                <span className="lbl">{label ? t(label) : format.name}</span>
+              <div key={format.id} className="cell one-row">
+                <span className="lbl grow-text">{label ? t(label) : format.name}</span>
                 <span className={format.can_read || format.can_write ? 'chip ok' : 'chip'}>{t(ACCESS_LABEL[accessOf(format)])}</span>
               </div>
             )

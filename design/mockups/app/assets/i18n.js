@@ -249,7 +249,7 @@ window.S = {
   'send_code': ['Send Code', '发送验证码', '傳送驗證碼'],
   'code_sent_to': ['We sent a 6-digit code to {to}.', '我们已向 {to} 发送 6 位验证码。', '我們已將 6 位數驗證碼傳送到 {to}。'],
   'code_resend_in': ['Send again in {s} s', '{s} 秒后可重新发送', '{s} 秒後可重新傳送'],
-  'keep_one': ['Keep at least one way to sign in.', '至少保留一种登录方式。', '至少要保留一種登入方式。'],
+  'keep_one': ['Keep at least one email address or phone number.', '至少保留一个邮箱或手机号。', '至少要保留一個電子郵件或手機號碼。'],
   'saved': ['Saved', '已保存', '已儲存'],
   'danger_zone': ['Sessions', '登录会话', '登入工作階段'],
   'managed_by_admin': ['Managed by the administrator', '由管理员管理', '由管理員管理'],

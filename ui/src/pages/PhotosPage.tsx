@@ -6,6 +6,7 @@ import { useMaps } from '../maps/useMaps'
 import { usePhotoStream } from '../photos/usePhotoStream'
 import { ViewControl, type PhotosView } from '../photos/ViewControl'
 import { Wall } from '../photos/Wall'
+import { usePageTitle } from '../shell/usePageTitle'
 
 /** One layout of the library: its stream is read when it mounts, so By Place is a mount of its own. */
 function Library({ view, onView, mapAvailable, focusId, onOpenMap }: { view: PhotosView; onView: (view: PhotosView) => void; mapAvailable: boolean; focusId: string | null; onOpenMap: (id: string) => void }) {
@@ -34,6 +35,8 @@ function Library({ view, onView, mapAvailable, focusId, onOpenMap }: { view: Pho
 /** Photos mode: every image of the account on one justified, virtualized wall (R-077), by date, by place (R-099), or on a map. */
 export function PhotosPage() {
   const maps = useMaps()
+  const { t } = useI18n()
+  usePageTitle(t('photos.title'))
   // The layout is remembered on this device, the Map included (it still asks before it contacts a provider the first time).
   // A remembered Map on a box without a map provider opens By Date.
   const [chosen, setChosen] = usePreference<PhotosView>('photos.view', 'date', (raw) => (raw === 'date' || raw === 'place' || raw === 'map' ? raw : undefined))

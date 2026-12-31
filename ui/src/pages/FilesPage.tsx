@@ -41,6 +41,7 @@ import { readDropped, takeDropped } from '../upload/collect'
 import { UploadButton } from '../upload/UploadButton'
 import { useFileDrop } from '../upload/useFileDrop'
 import { useUploadPickers } from '../upload/useUploadPickers'
+import { usePageTitle } from '../shell/usePageTitle'
 import { useUploads, useUploadStore } from '../upload/useUpload'
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -108,6 +109,7 @@ export function FilesPage() {
   const reloadSearch = search.reload
   const trail = useCrumbs(folderId)
   const listing = searching ? search.listing : folderListing
+  usePageTitle(folderId ? (trail.at(-1)?.name ?? null) : t('files.title'))
 
   // Selection belongs to one folder or query; changing either empties it without an effect.
   const scope = `${folderId ?? ''}|${query}`

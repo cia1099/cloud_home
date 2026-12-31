@@ -603,6 +603,7 @@ a.cell { color: var(--text); }
 .share-note .ic { flex: none; color: var(--accent); }
 @media (max-width: 699px) {
   .phone-only { display: block; }
+  .cell.phone-only { display: flex; }
   .chat-back.settings-back { display: inline-flex; }
   .phead { padding: 20px 16px 12px; }
   .lpage .rows { width: 100%; }
