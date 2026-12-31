@@ -43,12 +43,12 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- Report 2026-12-31-1835-v070-rc1: written · next: build, deploy (one try), wiki publish
-- Queue: B-025 (web app), B-026 (backend), B-027 (look into it): recorded in plan/BUGS.md, not delegated yet
+- Report 2026-12-31-1835-v070-rc1: live (deployed 2027-01-01, all media 200); GitHub wiki published c955d51
+- B-025 + B-027 - frontend-engineer - branch agent/B-025-drive-back - worktree (Agent isolation) - state: delegated - next: verify, merge, designer look, tester
+- B-026 - backend-engineer - branch agent/B-026-cut-off-upload - worktree (Agent isolation) - state: delegated - next: verify, merge
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
-- Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
 - Known: a fresh checkout resolves newer crates than the main checkout (A-024). A late tap on an old LINE button is answered with a push. e2e_install avahi branches were never run (needs Linux). The questions parser of the site accepts only numeric R ids; "Update" bullets in APPROVALS are not shown on the site, so put changes in What
 
 ## Waiting on the owner
@@ -234,8 +234,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published for v0.6.0 (dd7e793); newer pages wait for the next version",
-        "zh": "v0.6.0 的内容已发布（dd7e793）；较新的页面等下一版本"
+        "en": "Published for v0.7.0-rc.1 (c955d51)",
+        "zh": "v0.7.0-rc.1 的内容已发布（c955d51）"
       }
     }
   ]
