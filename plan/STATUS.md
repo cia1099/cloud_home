@@ -1,6 +1,6 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-31T13:45:59Z (UTC)._
+_Last updated: 2026-12-31T14:00:25Z (UTC)._
 
 ## Overall
 2026-12-31 (session 71): resumed after the usage limit. B-018, B-019, B-020 fixed and merged; R-120, R-121, R-127, R-128, R-129 → review (designer pass, browser suite 973/973, cargo 615, ui 799). Last tag v0.6.0 (published). Wiki held for the next version. Report 2026-12-31-2205-uploads-stay-with-their-account.
@@ -111,7 +111,7 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-31T13:45:59Z",
+  "updated": "2026-12-31T14:00:25Z",
   "chip": {
     "tone": "ok",
     "text": {
@@ -124,8 +124,8 @@ The report site renders the Overview from this block. Every field is optional; w
     "zh": "五项功能等你验收：从 Google 云端硬盘和 Google 相册迁移、设置的新顺序、新设备的首页，以及首个密码。一个严重问题（在共用的浏览器上，上传会进入别人的账户）已修复，随下一版本提供。"
   },
   "lede": {
-    "en": "Last tag and release: v0.6.0 (2026-12-31); 103 commits and 5 requirements since. 94 requirements: 81 done, 5 in review (R-120, R-121, R-127, R-128, R-129), 3 doing (R-068 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
-    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后 103 次提交、5 项需求。共 94 项需求：81 项完成，5 项待验收（R-120、R-121、R-127、R-128、R-129），3 项进行中（R-068，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
+    "en": "Last tag and release: v0.6.0 (2026-12-31); 103 commits and 5 requirements since. 94 requirements: 81 done, 5 in review (R-120, R-121, R-127, R-128, R-129), 3 doing (R-068 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: Q-R068-manager-2 (do your box and your Mac share one Telegram bot?), A-032 (temp folder), A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
+    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后 103 次提交、5 项需求。共 94 项需求：81 项完成，5 项待验收（R-120、R-121、R-127、R-128、R-129），3 项进行中（R-068，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：Q-R068-manager-2（你的设备和 Mac 是否共用一个 Telegram 机器人？）、A-032（临时文件夹）、A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -140,20 +140,20 @@ The report site renders the Overview from this block. Every field is optional; w
       "at": "2026-12-31T13:45:59Z"
     },
     "backend": {
-      "working": false,
-      "task": {
-        "en": "Account check and clean-up of half-written uploads are merged",
-        "zh": "账户检查和半截上传文件的清理已合并"
-      },
-      "at": "2026-12-31T13:45:59Z"
-    },
-    "frontend": {
       "working": true,
       "task": {
-        "en": "Fixes for browsers shared by several people",
-        "zh": "针对多人共用浏览器的修复"
+        "en": "Fixing three faults from the chat check, one of them a crash when the drive is pulled",
+        "zh": "修复聊天检查中发现的三个问题，其中一个是拔出硬盘时程序崩溃"
       },
-      "at": "2026-12-31T13:45:59Z"
+      "at": "2026-12-31T14:00:25Z"
+    },
+    "frontend": {
+      "working": false,
+      "task": {
+        "en": "Fixes for browsers shared by several people are built, being checked",
+        "zh": "针对多人共用浏览器的修复已完成，正在检查"
+      },
+      "at": "2026-12-31T14:00:25Z"
     },
     "designer": {
       "working": false,
@@ -166,10 +166,10 @@ The report site renders the Overview from this block. Every field is optional; w
     "tester": {
       "working": false,
       "task": {
-        "en": "Full browser suite 973/973; LINE and Telegram in real situations next",
-        "zh": "完整浏览器测试 973/973；接下来检查 LINE 和 Telegram 的真实使用情况"
+        "en": "Chat apps in real situations: 10 passed, 3 faults found; no real message was sent",
+        "zh": "聊天应用的真实情况检查：10 项通过，发现 3 个问题；没有发送真实消息"
       },
-      "at": "2026-12-31T13:45:59Z"
+      "at": "2026-12-31T14:00:25Z"
     }
   },
   "checks": [
