@@ -328,7 +328,18 @@ export function UploadPanel() {
           </div>
         </Dialog>
       )}
-      {detailsOf && <UploadDetails id={detailsOf} onClose={() => setDetailsOf(null)} />}
+      {detailsOf && (
+        <UploadDetails
+          id={detailsOf}
+          onClose={() => {
+            setDetailsOf(null)
+            // Retry Failed takes the button that opened the dialog away.
+            window.setTimeout(() => {
+              if (document.activeElement === document.body) title.current?.focus({ preventScroll: true })
+            })
+          }}
+        />
+      )}
     </section>
   )
 }

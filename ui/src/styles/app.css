@@ -678,6 +678,9 @@ a.cell { color: var(--text); }
 .ring.turn { animation: spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ring.turn { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; } }
 
+/* A dialog taller than the window scrolls between its title and its buttons. */
+.dialog[open]:has(> .body) { display: flex; flex-direction: column; }
+.dialog > .body { overflow-y: auto; min-height: 0; }
 /* Facts and lists inside a dialog (upload details) */
 .facts { border-radius: 14px; background: var(--well); padding: 0 14px; min-width: 0; }
 .facts details { padding: 11px 0; }

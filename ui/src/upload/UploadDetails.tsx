@@ -61,10 +61,12 @@ export function UploadDetails({ id, onClose }: { id: string; onClose: () => void
   ].filter((group) => group.lines.length > 0)
   return (
     <Dialog title={t('upload.details.title')} onClose={onClose}>
-      <div className="facts">
-        {groups.map((group, i) => (
-          <Group key={group.title} {...group} open={i === 0} />
-        ))}
+      <div className="body">
+        <div className="facts">
+          {groups.map((group, i) => (
+            <Group key={group.title} {...group} open={i === 0} />
+          ))}
+        </div>
       </div>
       <div className="row-end">
         {details.failed.length > 0 && (

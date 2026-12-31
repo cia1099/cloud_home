@@ -8,7 +8,7 @@ export const MAX_CONCURRENT = 2
  * `check`: to be compared with the box before anything is sent (also a file whose transfer was interrupted). `there` and
  * `large` are never sent. Every file ends as exactly one of `done`, `there`, `failed`, `cancelled` or `large`.
  */
-export type FileState = 'check' | 'wait' | 'send' | 'done' | 'there' | 'failed' | 'cancelled' | 'large'
+type FileState = 'check' | 'wait' | 'send' | 'done' | 'there' | 'failed' | 'cancelled' | 'large'
 
 export interface UploadFile {
   /** Only a reference: the browser streams the bytes from disk while sending. */

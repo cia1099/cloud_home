@@ -147,7 +147,8 @@ describe.each(ENGINES)('%s', (engine) => {
       await page.getByRole('heading', { name: t('files.error_drive.title') }).waitFor()
       box.plugIn()
       // Nothing is pressed: the box finds the drive within 5 s, the page asks within another 5.
-      await page.getByRole('heading', { name: t('auth.register.title') }).waitFor({ timeout: 20_000 })
+      // The box is new, so it asks for the first account (R-128): the question is put again once the drive is there.
+      await page.getByRole('heading', { name: t('auth.first.title') }).waitFor({ timeout: 20_000 })
       expect(new URL(page.url()).pathname).toBe('/register')
     } finally {
       await ctx.close()

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Browser, BrowserContextOptions, Page } from 'playwright-core'
+import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core'
 import { translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
@@ -108,6 +108,8 @@ const panel = (page: Page) => page.locator('section.up')
 const title = (page: Page) => panel(page).locator('.up-h b')
 const titled = (page: Page, text: string) => panel(page).locator('.up-h b', { hasText: text }).waitFor()
 const row = (page: Page) => panel(page).locator('.up-row')
+/** WebKit on a locked screen delivers the mouse to the wrong place, so there the event is dispatched. */
+const press = (page: Page, target: Locator) => (page.context().browser()!.browserType().name() === 'webkit' ? target.dispatchEvent('click') : target.click())
 const button = (page: Page, key: MessageKey) => page.getByRole('button', { name: t(key), exact: true })
 
 /**
@@ -159,13 +161,22 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
     expect((await tree(who)).get('Trip/Day 1/c.txt')!.updated_at).toStartWith('2019-03-05')
     await shot(page, `${engine}-problems`, 'R-120')
 
-    await button(page, 'upload.details').click()
+    await press(page, button(page, 'upload.details'))
     const details = page.getByRole('dialog', { name: t('upload.details.title') })
     expect(await details.innerText()).toContain('video.mov')
-    await details.locator('summary', { hasText: t('upload.details.renamed') }).click()
+    await press(page, details.locator('summary', { hasText: t('upload.details.renamed') }))
     expect(await details.innerText()).toContain('Day 1/b.txt')
     await shot(page, `${engine}-details`, 'R-120')
-    await button(page, 'share.done').click()
+    // On a short phone the list scrolls and the buttons stay in view.
+    await page.setViewportSize({ width: 390, height: 420 })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.waitForTimeout(600) // the dialog comes up as a sheet at this width
+    const done = (await button(page, 'share.done').boundingBox())!
+    expect(done.y + done.height).toBeLessThanOrEqual(420)
+    await shot(page, `${engine}-details-390-dark`, 'R-120')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await press(page, button(page, 'share.done'))
     await details.waitFor({ state: 'detached' })
 
     // The same again: nothing is sent, no second numbered copy.
@@ -176,7 +187,7 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
 
     // The date in the list.
     await page.goto(`${server.url}/files/${(await tree(who)).get('Trip/Day 1/')!.id}`)
-    await page.getByRole('button', { name: t('files.view.list') }).click()
+    await press(page, page.getByRole('button', { name: t('files.view.list') }))
     await page.locator('.lrow', { hasText: 'c.txt' }).locator('.col-date', { hasText: 'Mar 5, 2019' }).waitFor()
     await shot(page, `${engine}-date`, 'R-120')
     await page.context().close()
@@ -188,7 +199,7 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
     await slowUploads(page, 3000)
     await dropFolder(page, drop)
     await panel(page).getByText('2 of 6 files').waitFor()
-    await panel(page).getByRole('button', { name: t('upload.close') }).click()
+    await press(page, panel(page).getByRole('button', { name: t('upload.close') }))
     const ask = page.getByRole('dialog', { name: t('upload.cancel_all.title') })
     await ask.getByText(t('upload.cancel_all.resume')).waitFor()
     // Return keeps it going.
@@ -196,15 +207,15 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
     await shot(page, `${engine}-stopask`, 'R-120')
     await page.keyboard.press('Enter')
     await ask.waitFor({ state: 'detached' })
-    await panel(page).getByRole('button', { name: t('upload.close') }).click()
-    await button(page, 'upload.cancel_all.confirm').click()
+    await press(page, panel(page).getByRole('button', { name: t('upload.close') }))
+    await press(page, button(page, 'upload.cancel_all.confirm'))
     await titled(page, t('upload.title.cancelled'))
     const stopped = await row(page).innerText()
     const [, uploaded] = /(\d+) uploaded/.exec(stopped)!
     const [, cancelled] = /(\d+) cancelled/.exec(stopped)!
     expect(Number(uploaded) + Number(cancelled)).toBe(6)
     await shot(page, `${engine}-stopped`, 'R-120')
-    await button(page, 'upload.continue').click()
+    await press(page, button(page, 'upload.continue'))
     await titled(page, t('upload.title.done'))
     const all = ['Work/', ...drop].sort()
     expect(await whole(who)).toEqual(all)
@@ -257,7 +268,7 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
     await panel(page).locator('.st', { hasText: t('upload.paused.full') }).waitFor()
     await shot(page, `${engine}-full`, 'R-120')
     code = [503, 'DRIVE_UNAVAILABLE']
-    await panel(page).getByRole('button', { name: t('retry'), exact: true }).click()
+    await press(page, panel(page).getByRole('button', { name: t('retry'), exact: true }))
     await panel(page).locator('.st', { hasText: t('upload.paused.drive') }).waitFor()
     await shot(page, `${engine}-drive`, 'R-120')
     await page.unrouteAll({ behavior: 'wait' })
@@ -309,6 +320,25 @@ describe.each([...ENGINES])('R-120 in %s', (engine) => {
   }, 180_000)
 })
 
+test('a long list in Details renders only what is in view; Retry Failed sends those files', async () => {
+  const { page, who } = await open('chromium')
+  await page.route('**/api/v1/files/upload', (route) => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR', message: 'x' } } }))
+  await dropFolder(page, Array.from({ length: 250 }, (_, i) => `Many/f${String(i).padStart(3, '0')}`))
+  await titled(page, translate('en', 'upload.title.partial.other', { n: 250 }))
+  await press(page, button(page, 'upload.details'))
+  const details = page.getByRole('dialog', { name: t('upload.details.title') })
+  await details.getByText('f000', { exact: true }).waitFor()
+  expect(await details.locator('.rrow').count()).toBeLessThan(30)
+  await details.locator('.scroller').evaluate((list) => (list.scrollTop = list.scrollHeight))
+  await details.getByText('f249', { exact: true }).waitFor()
+  await shot(page, 'chromium-details-250', 'R-120')
+  await page.unrouteAll({ behavior: 'wait' })
+  await press(page, details.getByRole('button', { name: t('upload.retry_failed') }))
+  await titled(page, t('upload.title.done'))
+  expect((await whole(who)).length).toBe(251)
+  await page.context().close()
+})
+
 test('10,000 files in 1,000 folders: one row, and a click is answered within 100 ms in every state', async () => {
   const { page, who } = await open('chromium')
   const drop = Array.from({ length: 10_000 }, (_, i) => `Library/dir${Math.floor(i / 10)}/f${i}`)
@@ -341,11 +371,11 @@ test('10,000 files in 1,000 folders: one row, and a click is answered within 100
   await click()
   await page.context().setOffline(false)
   started = Date.now()
-  await panel(page).getByRole('button', { name: t('upload.close') }).click()
+  await press(page, panel(page).getByRole('button', { name: t('upload.close') }))
   await page.getByRole('dialog').waitFor()
   report['X to the question, ms'] = Date.now() - started
   started = Date.now()
-  await button(page, 'upload.cancel_all.confirm').click()
+  await press(page, button(page, 'upload.cancel_all.confirm'))
   await titled(page, t('upload.title.cancelled'))
   report['stop to Stopped, ms'] = Date.now() - started
   report['click when stopped, ms'] = await click()
