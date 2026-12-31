@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon'
 import { modalOpen } from '../components/modal'
 import type { Anchor } from '../components/floating'
 import { Menu, type MenuCustom, type MenuItem } from '../components/Menu'
-import { StateView } from '../components/StateView'
+import { StateView, LoadError } from '../components/StateView'
 import { ColorRow, ColorSheet } from '../files/ColorPicker'
 import { Collection, type CollectionActions, type SelectMode } from '../files/Collection'
 import { DownloadDialog, MoveDialog } from '../files/Dialogs'
@@ -109,7 +109,8 @@ export function FilesPage() {
   const { listing: folderListing, reload: reloadFolder } = useFolderListing(folderId)
   const search = useSearchListing(searching ? query : null)
   const reloadSearch = search.reload
-  const trail = useCrumbs(folderId)
+  // Asked for again after the drive was gone: the path could not be read then either.
+  const trail = useCrumbs(folderId, errorCodeOf(folderListing) === 'DRIVE_UNAVAILABLE')
   const listing = searching ? search.listing : folderListing
   const errorCode = errorCodeOf(listing)
   // A folder that is gone holds nothing: what is added here or while searching from here goes to the top folder (SI-23).
@@ -465,8 +466,7 @@ export function FilesPage() {
         {t('retry')}
       </button>
     )
-    if (errorCode === 'DRIVE_UNAVAILABLE') instead = <StateView icon="drive" tone="warn" title={t('files.error_drive.title')} text={t('files.error_drive.text')}>{retry}</StateView>
-    else if (errorCode === 'NETWORK') instead = <StateView icon="wifioff" tone="gray" title={t('files.offline.title')} text={t('files.offline.text')}>{retry}</StateView>
+    if (errorCode === 'DRIVE_UNAVAILABLE' || errorCode === 'NETWORK') instead = <LoadError error={listing.error} onRetry={refresh} />
     else if (folderGone) {
       instead = (
         <StateView icon="folder" tone="gray" title={t('files.gone.title')} text={t(errorKey(listing.error))}>

@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon, type IconName } from '../components/Icon'
 import { StateView } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
+import { useDriveReturn } from '../session/useDriveRetry'
 import type { MessageKey } from '../i18n/messages/en'
 import { formatDateOnly, formatDay, joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
@@ -29,6 +30,7 @@ export function ChatAppsPage() {
   const online = useOnline()
   const { session, setUser } = useSession()
   const { state, reload } = useRemote(load)
+  useDriveReturn(state.status === 'error' ? state.error : null, reload)
   const [unlinking, setUnlinking] = useState<ChatApp | null>(null)
 
   const unlinked = useCallback(

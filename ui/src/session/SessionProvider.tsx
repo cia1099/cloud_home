@@ -14,9 +14,9 @@ import { accountLost, ApiError, onAccountChanged, setApiAccount, setUnauthorized
 import { forgetMapsConfig } from '../maps/useMaps'
 import { forgetPositions } from '../player/storage'
 import { claimDevice, forgetLastScreen } from '../shell/mode'
+import { useDriveTimer } from './useDriveRetry'
 import { isDriveMissing, SessionContext, type Session, type SignInOutcome } from './useSession'
 
-const DRIVE_RETRY_MS = 5000
 /** Carries "another account signed in" across the reload that clears the page. */
 const ACCOUNT_CHANGED_KEY = 'session.account_changed'
 
@@ -95,12 +95,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [attempt, startsSignedOut, enter])
 
-  // Without the drive, ask again every 5 s, so that the page continues by itself.
-  useEffect(() => {
-    if (!isDriveMissing(session)) return
-    const timer = window.setTimeout(() => setAttempt((n) => n + 1), DRIVE_RETRY_MS)
-    return () => window.clearTimeout(timer)
-  }, [session])
+  // Without the drive, ask again, so that the page continues by itself.
+  useDriveTimer(isDriveMissing(session) ? session : null, () => setAttempt((n) => n + 1))
 
   // A 401 while signed in means the session ended: back to sign-in, keeping the route (see RequireAuth).
   useEffect(() => {

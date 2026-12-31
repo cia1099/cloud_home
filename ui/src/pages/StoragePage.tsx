@@ -73,6 +73,7 @@ export function StoragePage() {
   const { state, reload, replace } = useRemote(getUsage)
   useStreamEvent('usage', (data) => {
     if (isUsage(data)) replace(data)
+    else reload()
   })
 
   let body

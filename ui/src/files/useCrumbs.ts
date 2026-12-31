@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import { getFile } from '../api/files'
 import { ancestorsOf, type Crumb } from './model'
 
-/** The folders from the top down to `folderId`, resolved through `parent_id`. Empty for the root or while loading. */
-export function useCrumbs(folderId: string | null): Crumb[] {
+/**
+ * The folders from the top down to `folderId`, resolved through `parent_id`. Empty for the root or while loading.
+ * A change of `driveMissing` resolves them again.
+ */
+export function useCrumbs(folderId: string | null, driveMissing: boolean): Crumb[] {
   const [resolved, setResolved] = useState<{ id: string; crumbs: Crumb[] } | null>(null)
 
   useEffect(() => {
@@ -18,7 +21,7 @@ export function useCrumbs(folderId: string | null): Crumb[] {
     return () => {
       cancelled = true
     }
-  }, [folderId])
+  }, [folderId, driveMissing])
 
   return folderId && resolved?.id === folderId ? resolved.crumbs : []
 }

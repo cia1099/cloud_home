@@ -25,7 +25,10 @@ export function useStreamStatus(): StreamStatus {
   return useStream().status
 }
 
-/** Calls `listener` with the parsed JSON payload of every `event` while the component is mounted. */
+/**
+ * Calls `listener` with the parsed JSON payload of every `event` while the component is mounted, and with `undefined` when
+ * events may have been missed (the tab was hidden): load again.
+ */
 export function useStreamEvent(event: StreamEvent, listener: Listener): void {
   const { subscribe } = useStream()
   const latest = useRef(listener)
