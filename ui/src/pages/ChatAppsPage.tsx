@@ -2,14 +2,14 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 import { fetchMe } from '../api/auth'
 import { getChat, unlinkChat, visibleApps, type ChatApp, type ChatAppStatus } from '../api/chat'
+import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { appName } from '../chat/model'
 import '../chat/chat.css'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon, type IconName } from '../components/Icon'
-import { StateView } from '../components/StateView'
+import { LoadError, StateView } from '../components/StateView'
 import { useRemote } from '../data/useRemote'
-import { useDriveReturn } from '../session/useDriveRetry'
 import type { MessageKey } from '../i18n/messages/en'
 import { formatDateOnly, formatDay, joinSentences } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
@@ -30,7 +30,6 @@ export function ChatAppsPage() {
   const online = useOnline()
   const { session, setUser } = useSession()
   const { state, reload } = useRemote(load)
-  useDriveReturn(state.status === 'error' ? state.error : null, reload)
   const [unlinking, setUnlinking] = useState<ChatApp | null>(null)
 
   const unlinked = useCallback(
@@ -46,6 +45,8 @@ export function ChatAppsPage() {
   const apps = state.status === 'ready' ? visibleApps(state.data) : []
   const others = (app: ChatApp) => apps.filter((other) => other.linked && other.app !== app).map((other) => appName(other.app))
   const approvalOn = session.phase === 'authed' && session.user.approve_new_devices
+  // A missing drive and offline look and read the same on every page; other failures name what did not load.
+  const cutOff = state.status === 'error' && state.error instanceof ApiError && (state.error.code === 'DRIVE_UNAVAILABLE' || state.error.code === 'NETWORK')
 
   return (
     <div className="page chat-page">
@@ -60,7 +61,8 @@ export function ChatAppsPage() {
           <div className="sk" />
         </div>
       )}
-      {state.status === 'error' && (
+      {state.status === 'error' && cutOff && <LoadError error={state.error} onRetry={reload} />}
+      {state.status === 'error' && !cutOff && (
         <StateView icon="alert" tone="err" title={t('ap.err')} text={t(errorKey(state.error))}>
           <button type="button" className="btn primary" onClick={reload}>
             {t('retry')}

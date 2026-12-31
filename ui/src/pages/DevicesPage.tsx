@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getChat } from '../api/chat'
+import { ApiError } from '../api/client'
 import { listSessions, markSessionsSeen, signOutOthers, signOutSession, type DeviceSession } from '../api/devices'
 import { errorKey } from '../api/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -19,12 +20,27 @@ import { usePageTitle } from '../shell/usePageTitle'
 
 const METHODS: Record<string, MessageKey> = { password: 'devices.method.password', google: 'devices.method.google', apple: 'devices.method.apple' }
 
+/**
+ * The sessions and, for Approve New Devices, the chat apps, so that both arrive (and come back) together. `chat` is null when it
+ * cannot be read, and the group is then absent; a missing drive fails the whole load, so the page asks again.
+ */
+async function load(signal: AbortSignal) {
+  const [sessions, chat] = await Promise.all([
+    listSessions(signal),
+    getChat(signal).catch((error: unknown) => {
+      if (signal.aborted || (error instanceof ApiError && error.code === 'DRIVE_UNAVAILABLE')) throw error
+      return null
+    }),
+  ])
+  return { sessions, chat }
+}
+
 /** Settings → Devices (R-094): where this account is signed in, and who must approve a new device. */
 export function DevicesPage() {
   const { t } = useI18n()
   usePageTitle(t('devices.title'))
   const online = useOnline()
-  const { state, reload } = useRemote(listSessions)
+  const { state, reload } = useRemote(load)
   const [removed, setRemoved] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
   const toast = useToast()
@@ -35,7 +51,7 @@ export function DevicesPage() {
     if (ready) markSessionsSeen().catch(() => undefined)
   }, [ready])
 
-  const sessions = useMemo(() => (state.status === 'ready' ? currentFirst(state.data).filter((s) => !removed.includes(s.id)) : []), [state, removed])
+  const sessions = useMemo(() => (state.status === 'ready' ? currentFirst(state.data.sessions).filter((s) => !removed.includes(s.id)) : []), [state, removed])
   const others = sessions.filter((s) => !s.is_current)
 
   const signOut = (session: DeviceSession) =>
@@ -79,9 +95,9 @@ export function DevicesPage() {
               </button>
             </div>
           )}
+          {state.data.chat && <ApproveSection linked={state.data.chat.apps.some((app) => app.linked)} disabled={!online} />}
         </>
       )}
-      <ApproveSection disabled={!online} />
       {confirming && (
         <ConfirmDialog
           title={t(others.length === 1 ? 'devices.so_t.one' : 'devices.so_t.other', { n: others.length })}
@@ -144,12 +160,9 @@ function SessionRow({ session, disabled, onSignOut }: { session: DeviceSession; 
   )
 }
 
-/** The switch row of Approve New Devices, once the chat apps are known. */
-function ApproveSection({ disabled }: { disabled: boolean }) {
+/** The Approve New Devices group: what new sign-ins do, and the switch. */
+function ApproveSection({ linked, disabled }: { linked: boolean; disabled: boolean }) {
   const { t } = useI18n()
-  const load = useCallback((signal: AbortSignal) => getChat(signal), [])
-  const { state } = useRemote(load)
-  const linked = state.status === 'ready' && state.data.apps.some((app) => app.linked)
   return (
     <section>
       <p className="hint dev-alerts">{t(linked ? 'devices.alerts_on' : 'devices.alerts_off')}</p>

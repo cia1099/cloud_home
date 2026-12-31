@@ -148,7 +148,7 @@ select.input { appearance: none; -webkit-appearance: none; padding-inline-end: 4
 .state .big { width: 96px; height: 96px; border-radius: 28px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-fill); margin-bottom: 8px; }
 .state h1, .state h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
 h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for screen readers, not a control */
-.state p { color: var(--text-2); font-size: 15px; }
+.state p { color: var(--text-2); font-size: 15px; text-wrap: balance; }
 .state .btn, .state .progress { margin-top: 10px; }
 .state .progress { width: 100%; }
 .centered { position: fixed; inset: 0; display: grid; place-items: center; }
@@ -284,6 +284,8 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .window { position: absolute; inset-inline: 0; top: 0; will-change: transform; }
 .vrow { display: block; }
 .vrow:has(.tile) { display: grid; gap: 0 16px; padding-inline: 24px; }
+.scroller:has(> .state) { display: flex; flex-direction: column; padding-bottom: 0; } /* a state stands in the middle of the space under the toolbar */
+.scroller > .state { margin-block: auto; }
 .more-row { display: grid; place-items: center; padding: 8px 0 40px; }
 
 .tile { position: relative; display: block; height: var(--tile-h); overflow: hidden; border-radius: var(--r-m); padding: 8px; text-align: center; transition: background var(--d1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

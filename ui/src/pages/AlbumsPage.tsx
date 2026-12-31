@@ -144,7 +144,7 @@ export function AlbumsPage() {
     )
 
   return (
-    <CollectionFrame lead={<h1>{t('nav.albums')}</h1>} actions={newButton}>
+    <CollectionFrame lead={<h1>{t('nav.albums')}</h1>} actions={newButton} centerState>
       {!online && (
         <p className="hint-bar warn" role="status">
           <Icon name="wifioff" size={16} />

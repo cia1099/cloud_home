@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 
 /** The toolbar and scrolling body shared by the collection screens that are not a photo wall (Albums, Explore, Library, Cleanup). */
-export function CollectionFrame({ lead, actions, children }: { lead: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function CollectionFrame({ lead, actions, centerState = false, children }: { lead: ReactNode; actions?: ReactNode; /** A state stands in the middle of the space under the toolbar. */ centerState?: boolean; children: ReactNode }) {
   return (
     <div className="fpage photos">
       <div className="bar">
@@ -13,7 +13,7 @@ export function CollectionFrame({ lead, actions, children }: { lead: ReactNode; 
       </div>
       <div className="pbody">
         <div className="cpage">
-          <div className="cwrap">{children}</div>
+          <div className={centerState ? 'cwrap center-state' : 'cwrap'}>{children}</div>
         </div>
       </div>
     </div>
