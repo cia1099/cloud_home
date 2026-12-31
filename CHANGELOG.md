@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
+- On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).
 
 ## [0.6.0] - 2026-12-31
 

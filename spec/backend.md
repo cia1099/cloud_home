@@ -648,6 +648,8 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 - **大小上限**：单个文件最多 `MAX_UPLOAD_SIZE_MB`，超过回 `413 PAYLOAD_TOO_LARGE`；`GET /usage` 的 `max_upload_bytes` 给出这个字节数（请求体另有 64 KiB 余量给 multipart 边界与文本字段）。
 - **搬家（网页端合并与跳过）**：服务端不做合并；网页逐层 `GET /files?parent_id=` 比较。该接口一次返回全部子项（没有分页上限），含 `name`、`size_bytes`、`file_type`（`folder` / `file`）。
 
+**硬盘写满（R-120）：** 写文件或写数据库时系统报空间不足（`ENOSPC`、磁盘配额 `EDQUOT`、SQLite 的 `SQLITE_FULL`）一律答 `507 INSUFFICIENT_STORAGE`，与下面覆盖保存同一个错误；映射只在 `src/error.rs` 的 `From<std::io::Error>` / `From<sqlx::Error>` 一处，所以 `POST /folders` 等其他写入同样适用。上传失败不留半截文件也不留条目（`taken_at` 等随同一条 `INSERT` 写入）。应答前先删掉半截文件，再把剩余请求体读完，客户端才读得到 507 而不是连接被断。
+
 **覆盖保存（`PUT /files/:id/content`，R-083，网页 Markdown 编辑器用）：** 请求体即新内容（原样 UTF-8 字节，`Content-Type` 随意）；必须带 `If-Match: "<updated_at>"`（取自最近一次 `FileResponse`，引号可省）。成功 200 返回新的 `FileResponse`，其 `updated_at` 是下一次保存的 `If-Match`，同时按其他文件变更一样推送 SSE `Updated` 事件。只对本人未删除的文本文件有效（`text/*`、`application/json` 或无可识别扩展名）。错误：缺 `If-Match` 428 `PRECONDITION_REQUIRED`；版本不一致 412 `PRECONDITION_FAILED`（两个标签页互相覆盖的保护，内容不动）；超过 5 MiB（常量 `MAX_CONTENT_BYTES`）413 `PAYLOAD_TOO_LARGE`；资料夹/非文本/非 UTF-8 400；别人的文件、不存在、回收站里 404；硬盘剩余空间小于增量 507 `INSUFFICIENT_STORAGE`（没有按账户配额，这里的「配额」就是硬盘剩余空间）；硬盘不在 503。实现：同目录临时文件 + fsync，在持写锁事务里 `UPDATE ... WHERE updated_at = ?` 后 rename，失败回滚，故并发保存只有一个成功且不留半截文件。文本文件没有缩略图/媒体缓存，搜索只按名称，故无索引需要失效。
 
 ### 资料夹

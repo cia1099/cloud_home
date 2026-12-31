@@ -50,7 +50,7 @@ const CAMERA_DATE_TOLERANCE_SECS: i64 = 24 * 60 * 60;
 
 /// 上传时给出的拍摄时间与地点（R-121），存在 `files.given_*`。地点优先于 EXIF；时间见
 /// [`CAMERA_DATE_TOLERANCE_SECS`]。
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub struct GivenMeta {
     /// 固定格式 UTC 字符串。
     pub taken_at: Option<String>,
@@ -80,27 +80,6 @@ impl GivenMeta {
             .filter(|&p| p != (0.0, 0.0));
         Self { taken_at, gps }
     }
-}
-
-/// 记下上传时给出的值；之后的扫描（上传时、后台、回填）都以它为准。
-pub async fn store_given(
-    db: &Db,
-    owner_id: &str,
-    file_id: &str,
-    given: &GivenMeta,
-) -> AppResult<()> {
-    sqlx::query(
-        "UPDATE files SET given_taken_at = ?, given_lat = ?, given_lon = ? \
-         WHERE id = ? AND owner_id = ?",
-    )
-    .bind(&given.taken_at)
-    .bind(given.gps.map(|g| g.0))
-    .bind(given.gps.map(|g| g.1))
-    .bind(file_id)
-    .bind(owner_id)
-    .execute(db)
-    .await?;
-    Ok(())
 }
 
 /// 一张图片读到的元数据。
