@@ -42,9 +42,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - DEPLOY PENDING: `scripts/deploy_report.sh` fails (ssh to the report server times out, 2026-12-31 11:30, 14:20 and 15:10; the old site is still up; waiting: reports 2026-12-31-1130-v060-stable and 2026-12-31-1510-folder-upload, A-032) · next: run it again at the end of each task, then check the live page
-- R-120/R-128 UI · merged 8a8968e · designer verdicts: R-128 pass (928cc8b), R-120 CHANGES NEEDED (0ab75f0: UP-1 blocks) · next: after R-121 is merged, frontend-engineer fixes UP-1..5, FR-1..3, then the designer looks at R-120 again
-- R-121 UI (Takeout import) · frontend-engineer · branch agent/R-121-photos-import · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
-- Queue: R-129 dialog + SE-8..10 (`design/reviews/R-127-settings-layout.md`) + fixes from the review above, frontend-engineer; LINE page "tested" text; then the tester (R-120, R-121, R-127, R-128, R-129, and the R-068 look at real situations)
+- R-120 UP-1..5, R-128 FR-1..3, R-127 SE-8..10, then the R-129 dialog · frontend-engineer · branch agent/R-129-password-and-review-fixes · worktree (Agent isolation) · state: delegated · next: verify, merge, second look by the designer (R-120, R-129)
+- R-121 UI · merged (ui 775, browser 206/206 in 8 files) · designer · main checkout · state: layout review delegated · keep: design/.scratch/r121 · next: verdict, fixes
+- Queue: LINE page "tested" text; then the tester (R-120, R-121, R-127, R-128, R-129, and the R-068 look at real situations)
+- Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
 - Known: a fresh checkout resolves newer crates than the main checkout (A-024). A late tap on an old LINE button is answered with a push. e2e_install avahi branches were never run (needs Linux). The questions parser of the site accepts only numeric R ids; "Update" bullets in APPROVALS are not shown on the site, so put changes in What
 
