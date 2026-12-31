@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+Stable release of the 0.6.0 line, approved by the owner (A-030) after testing a source build of this tree. `0.6.0-rc.1` and `0.6.0-rc.2` were never published; the product code is the same as `0.6.0-rc.2`, and everything new since 0.5.0 is listed in those two sections below. In short: shared folders can be opened and downloaded as ZIP or tar.gz, a strip of small pictures in Photos and on folder links, copy buttons that work at a plain `http://` home address, layout fixes on every screen, and a fix for a fault in 0.5.0 that could erase a restored file (B-016).
+
+**Breaking:** the *Allow downloads* switch and the `can_download` field are gone. Shares that had downloads off are stopped by this update; share the item again if people should still get it. Nothing in `.env` changes.
+
 ## [0.6.0-rc.2] - 2026-12-30
 
 Second release candidate for 0.6.0; 0.6.0-rc.1 was never published, so its section below belongs to this one too. **Breaking (from rc.1):** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
