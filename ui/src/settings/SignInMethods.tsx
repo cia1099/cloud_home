@@ -10,6 +10,7 @@ import { useSession } from '../session/useSession'
 import { useToast } from '../toast/useToast'
 import { formatPhone } from './countries'
 import { IdentifierDialog, type IdentifierAction } from './IdentifierDialog'
+import { PasswordDialog } from './PasswordDialog'
 import { canRemove, canUnlinkThirdParty, identityOf, thirdPartyIdentities, type Provider } from './model'
 import { UnlinkDialog } from './UnlinkDialog'
 import { VerifyDialog } from './VerifyDialog'
@@ -20,10 +21,11 @@ type Open =
   | { kind: 'identifier'; provider: Provider; action: IdentifierAction }
   | { kind: 'verify'; provider: Provider; identifier: string; sentAt: number }
   | { kind: 'unlink'; provider: string }
+  | { kind: 'password' }
 
 const providerName = (provider: string) => provider.charAt(0).toUpperCase() + provider.slice(1)
 
-/** Email and phone: verified state, and add / change / remove / verify through the one-time-code dialogs; then Google and Apple, which can be unlinked (R-103). */
+/** Email and phone: verified state, and add / change / remove / verify through the one-time-code dialogs; then Google and Apple, which can be unlinked (R-103); the password is the last row. */
 export function SignInMethods({ user }: { user: User }) {
   const { t } = useI18n()
   const { setUser } = useSession()
@@ -142,6 +144,19 @@ export function SignInMethods({ user }: { user: User }) {
               </div>
             </div>
           ))}
+        <div className="cell method">
+          <Icon name="lock" size={20} />
+          <div className="method-text">
+            <span className="lbl">{t(user.has_password ? 'account.password.title' : 'account.password.none')}</span>
+          </div>
+          {user.has_password && (
+            <div className="method-actions">
+              <button type="button" className="btn plain" onClick={() => setOpen({ kind: 'password' })}>
+                {t('account.change')}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       {lastOne && <p className="hint group-note">{t('account.keep_one')}</p>}
 
@@ -152,6 +167,15 @@ export function SignInMethods({ user }: { user: User }) {
           action={open.action}
           onClose={() => setOpen(null)}
           onDone={(updated) => done(updated, open.action !== 'remove' && unverifiedAfterChange(updated, open.provider) ? 'account.saved_verify' : 'account.saved')}
+        />
+      )}
+      {open?.kind === 'password' && (
+        <PasswordDialog
+          onClose={() => setOpen(null)}
+          onDone={() => {
+            setOpen(null)
+            toast({ text: t('account.password.changed') })
+          }}
         />
       )}
       {open?.kind === 'unlink' && (

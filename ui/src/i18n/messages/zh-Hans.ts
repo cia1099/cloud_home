@@ -761,7 +761,7 @@ export const zhHans: Messages = {
   'md.install.size': '下载 {s}',
   'md.install.button': '安装 ffmpeg',
   'md.install.retry': '重试',
-  'md.install.ask_owner': '只有这台 Cloud Home 的所有者可以安装。请让他打开“设置”并选择“安装 ffmpeg”。',
+  'md.install.ask_owner': '只有这台 Cloud Home 的所有者可以安装。请让他打开“设置”中的“视频与音频”，然后选择“安装 ffmpeg”。',
   'md.install.downloading': '正在下载 ffmpeg…',
   'md.install.verifying': '正在校验下载内容…',
   'md.install.testing': '正在测试 ffmpeg…',

@@ -26,14 +26,12 @@ export function ChatCell() {
         ? t('chat.cell_on', { apps: new Intl.ListFormat(locale, { type: 'conjunction' }).format(connected) })
         : t('chat.cell')
   return (
-    <div className="cell-list">
-      <Link className="cell" to="/settings/chat">
-        <span className="chat-cell-text">
-          <span className="lbl">{t('ap.title')}</span>
-          {sub && <span className="hint">{sub}</span>}
-        </span>
-        <Icon name="chevR" size={16} />
-      </Link>
-    </div>
+    <Link className="cell" to="/settings/chat">
+      <span className="chat-cell-text">
+        <span className="lbl">{t('ap.title')}</span>
+        {sub && <span className="hint">{sub}</span>}
+      </span>
+      <Icon name="chevR" size={16} />
+    </Link>
   )
 }

@@ -8,11 +8,8 @@ import { useSession } from '../session/useSession'
 import { APPEARANCES, type Appearance } from '../theme/theme'
 import { useTheme } from '../theme/useTheme'
 import { UpdateDot } from '../update/UpdateDot'
-import { useToast } from '../toast/useToast'
 import { DownloadSection } from '../settings/DownloadSection'
 import { ChatCell } from '../settings/ChatCell'
-import { MediaSection } from '../settings/MediaSection'
-import { PasswordDialog } from '../settings/PasswordDialog'
 import { ProfileSection } from '../settings/ProfileSection'
 import { MapSettings } from '../settings/MapSettings'
 import { PhotosSettings } from '../settings/PhotosSettings'
@@ -24,14 +21,12 @@ const APPEARANCE_LABELS: Record<Appearance, MessageKey> = {
   dark: 'settings.appearance.dark',
 }
 
-/** Profile, ways to sign in and password (R-012), then language, appearance and sign out. */
+/** Account things first, technical ones last (R-127): profile, security, ways to sign in (R-012), preferences, then the account. */
 export function SettingsPage() {
   const { t } = useI18n()
   const { session, signOut } = useSession()
   const { appearance, setAppearance } = useTheme()
-  const toast = useToast()
   const [signingOut, setSigningOut] = useState(false)
-  const [changingPassword, setChangingPassword] = useState(false)
   const user = session.phase === 'authed' ? session.user : null
   const { hash } = useLocation()
 
@@ -51,10 +46,8 @@ export function SettingsPage() {
           </section>
           <section>
             <h2 className="group-label">{t('chat.security')}</h2>
-            <ChatCell />
-          </section>
-          <section>
             <div className="cell-list">
+              <ChatCell />
               <Link className="cell" to="/settings/devices">
                 <span className="lbl">{t('devices.title')}</span>
                 <Icon name="chevR" size={16} />
@@ -65,27 +58,6 @@ export function SettingsPage() {
             <h2 className="group-label">{t('account.methods')}</h2>
             <SignInMethods user={user} />
           </section>
-          <section>
-            <div className="cell-list">
-              <div className="cell">
-                <span className="lbl">{t(user.has_password ? 'account.password.title' : 'account.password.none')}</span>
-                {user.has_password && (
-                  <button type="button" className="btn plain" onClick={() => setChangingPassword(true)}>
-                    {t('account.change')}
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-          {changingPassword && (
-            <PasswordDialog
-              onClose={() => setChangingPassword(false)}
-              onDone={() => {
-                setChangingPassword(false)
-                toast({ text: t('account.password.changed') })
-              }}
-            />
-          )}
         </>
       )}
       <section>
@@ -116,9 +88,13 @@ export function SettingsPage() {
         <PhotosSettings />
         <MapSettings />
       </section>
-      <section id="media">
-        <h2 className="group-label">{t('md.title')}</h2>
-        <MediaSection />
+      <section>
+        <div className="cell-list">
+          <Link className="cell" to="/settings/media">
+            <span className="lbl">{t('md.title')}</span>
+            <Icon name="chevR" size={16} />
+          </Link>
+        </div>
       </section>
       <section className="phone-only">
         <div className="cell-list">

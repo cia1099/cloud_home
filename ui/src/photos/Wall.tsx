@@ -640,10 +640,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
       {albumTargets && (
         <AddToAlbumDialog
           ids={albumTargets}
-          onClose={() => {
-            setAlbumTargets(null)
-            clear()
-          }}
+          onAdded={clear}
+          onClose={() => setAlbumTargets(null)}
         />
       )}
       {saver.panel}
