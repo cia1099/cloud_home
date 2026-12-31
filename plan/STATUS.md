@@ -44,7 +44,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - Merged and verified 2026-12-31 (71b147c): R-120/R-121/R-128 backend, R-126 `memory/`, R-127 Settings; design 111e515. cargo 593, clippy 0, ui 727, site 36, browser r127 + r125_layout 92/92
 - Merged 516443c R-127 polish (ui 734, browser r127/r125_layout/r125_menus/r093 307/307); ec013d9 R-129 server part + stricter `/me/reauth` (cargo 604, clippy 0)
 - R-127: designer pass on the second look (e50871c), left: SE-8..10
-- R-129 dialog + SE-8..10 · frontend-engineer · branch agent/R-129-first-password-ui · worktree (Agent isolation) · state: delegated · next: verify, merge, layout look
+- R-129 dialog + SE-8..10 · frontend-engineer · state: NOT started (new worktrees fail until the Xcode license is accepted) · next: give it to the R-120 engineer in its existing worktree when R-120 is merged
 - TOOLS: Xcode was updated on the owner's Mac 2026-12-31 and its license is not accepted (only the owner may: `sudo xcodebuild -license`). Until then prefix commands with `export DEVELOPER_DIR=/Library/Developer/CommandLineTools;`; do not change xcode-select
 - Merged 0d9efde: R-121 camera date within 24 h, R-120 507 on a full drive (cargo 597, clippy 0)
 - R-128 first page, then R-120 folder upload · frontend-engineer · branch agent/R-120-folder-upload · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
