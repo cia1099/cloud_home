@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- An account without a password (made with Google sign-in) can set its first one: `POST /me/password/first` with `new_password` and a fresh proof, either `id_token` from a new sign-in with its own Google account (within 5 minutes, after this session began) or the `code` that `POST /me/password/first/code` sends to a chat linked before this session began. A signed-in session alone is not enough. The linked chat gets a notice with *Not me, remove it*; other devices stay signed in (R-129).
 - `POST /files/upload` takes an optional `modified_at` (RFC 3339): the file's original modified time. It becomes `updated_at` (lists and sorting by date show it) and the date of a photo without EXIF; a value that is unreadable, before 1970 or in the future is ignored and the upload still succeeds (R-120).
 - `POST /files/upload` takes optional `taken_at`, `latitude` and `longitude` for an image: they become the photo's date and place (new `taken_source` value `import`) and survive rescans. The place wins over EXIF; a camera date (EXIF `DateTimeOriginal`) within 24 hours of `taken_at` is kept, because the two then differ by the time zone only. Invalid values and the place `0,0` are ignored (R-121).
 - `GET /usage` (and the SSE `usage` event) has `max_upload_bytes`, the largest file the box accepts (R-120).
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
 
 ### Fixed
+- One-time codes: parallel requests can no longer try a code more than 5 times or use it twice.
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
 - On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).
 

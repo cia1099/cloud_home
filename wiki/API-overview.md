@@ -15,7 +15,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Group | Endpoints (under `/api/v1`) |
 |---|---|
 | Accounts | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/providers` |
-| Profile | `PATCH /me`, `POST /me/password`, email and phone changes under `/me/identifier/...` |
+| Profile | `PATCH /me`, `POST /me/password`; an account with no password sets its first one with `POST /me/password/first` (needs a new Google sign-in, or the code that `POST /me/password/first/code` sends to the linked chat); email and phone changes under `/me/identifier/...` |
 | Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload` (multipart; optional `modified_at` in RFC 3339 keeps the original date; `taken_at`, `latitude`, `longitude` set an image's date and place; a camera date within 24 hours of `taken_at` is kept; a full drive answers `507 INSUFFICIENT_STORAGE` and stores nothing), `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
 | Search | `GET /search?q=` |
 | Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |

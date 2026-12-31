@@ -479,6 +479,8 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 |------|------|------|------|
 | PATCH  | /me                            | JWT | 修改显示名（非登录标识，无需二次验证） |
 | POST   | /me/password                   | JWT | 修改密码（需当前密码） |
+| POST   | /me/password/first/code        | JWT | 没有密码的账户：把设第一个密码的验证码（6 位，5 分钟，单次，最多试 5 次，每小时 3 个）发到本人聊天；`204`。只发给**比当前会话更早绑定**的聊天。`409` `PASSWORD_ALREADY_SET` / `CHAT_NOT_LINKED` / `CHAT_LINK_TOO_NEW` / `CHAT_UNAVAILABLE`；超过频率 `400`（R-129） |
+| POST   | /me/password/first             | JWT | 设第一个密码：`{new_password, id_token}` 或 `{new_password, code}`，证明恰好一个（否则 `400`）；`200 UserResponse`；见下面「第一个密码」（R-129） |
 | POST   | /me/identifier/challenge       | JWT | 向「现有标识」发送验证码，用于随后的增改删 |
 | PUT    | /me/identifier                 | JWT | 新增或修改邮箱 / 手机号 |
 | DELETE | /me/identifier                 | JWT | 删除邮箱 / 手机号（至少须保留一个） |
@@ -496,6 +498,23 @@ JWT 的 Claims 里**不带用户名**——`AuthUser` 提取时本就要查库�
 | GET    | /me/identities/unlink-requests/{request_id} | JWT | 解除请求状态 `{status: pending/done/declined/expired/failed, expires_at}`，只能查自己的（别人的 `404`）；`failed` = 批准了但这时已解除不了 |
 | POST   | /me/reauth                     | JWT | 用现有登录方式再确认身份：body `{password}` 或 `{id_token}`（Google，须是本账户已绑定的身份），恰好一个（否则 `400`）；错 `401`；成功后本会话 10 分钟内算「刚验证过」 |
 | PUT    | /me/settings                   | JWT | body `{approve_new_devices: bool}`；返回最新的 `UserResponse`；开启要求已绑定聊天，否则 `409 CHAT_NOT_LINKED` |
+
+**第一个密码（R-129，`handlers/methods.rs`）**：只用 Google 的账户没有「当前密码」可验，而打开着的会话本身绝不够
+（否则捡到未锁屏电脑的人能给自己留一条永久入口），所以还要一个新鲜的证明，二选一：
+
+- **Google**：本账户已绑定的那个身份重新登录得到的 ID token。`auth_time`（用户真正完成登录的时刻，刷新 token 不变）
+  必须**晚于本会话开始**且在 5 分钟内，否则 `403 REAUTH_REQUIRED`（登录这条会话用的 token 因此不能复用）；
+  别的 Google 账号 `403 GOOGLE_ACCOUNT_MISMATCH`。
+- **聊天验证码**：复用 `otp_codes`（`purpose = first_password`，目标是账户 id，只经聊天发出、不进日志）。
+  只发给在本会话开始**之前**就已绑定的聊天：从打开的会话换绑成别人的聊天，收不到码（`409 CHAT_LINK_TOO_NEW`）。
+  刚绑定聊天的本人退出再登录即可。
+
+规则：账户已有密码一律 `409 PASSWORD_ALREADY_SET`（所以证明用不了第二次）；密码规则与注册相同（至少 8 个字符）；
+其他会话不受影响（与 `POST /me/password` 一致）；写入是单条 `INSERT ... WHERE NOT EXISTS`；所有查询按本账户限定。
+成功后聊天收到带 **Not me, remove it** 的通知（`method_changes` kind=`added`、provider=`password`）：点了移除密码
+（仍遵守「至少保留一种」）、登出设置它的会话以及所有用密码登录的会话。审计：`user.password_change first_set`、
+`user.reauth failure`（Google 证明被拒）。
+「找回密码」与管理员重置链接只改**已有**的密码，不会给没有密码的账户设第一个。
 
 **标识变更的两个因素，缺一不可**（这条规则不直观，容易在日后被「简化」掉，故记在此）：
 
@@ -576,7 +595,7 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
   并入既有账户不算注册，不过闸门，但账户本身未获批准时仍 403。
 
 - 第三方托管的标识（`managed_by` 非空）在本地**只读**：`/me/identifier` 一律返回 403，
-  提示去对应平台修改；纯第三方账户也不需要密码，`/me/password` 同样 403。
+  提示去对应平台修改；纯第三方账户没有当前密码，`/me/password` 同样 403（想要密码走「第一个密码」，见「个人资料」）。
 - **每次 OAuth 登录都按第三方响应同步资料**：`username` 每次覆盖，
   `managed_by = <该 provider>` 的标识行随之更新；`managed_by IS NULL` 的行绝不碰。
   （副作用：在个人资料里改的显示名，只能保留到该用户下次第三方登录为止。）
