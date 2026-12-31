@@ -1,0 +1,60 @@
+# R-120 layout review: folder upload, panel and dialogs
+
+**Verdict: changes needed** (first look, 2026-12-31, web app of commit 8a8968e; 1 blocks, 4 polish). The panel itself is right: calm, readable, the same as the mockup to the pixel. The one block is in *Upload Details*: with 200 or more failed files in deep folders, the file names are not visible.
+
+**Covered:** reading, reading stopped, checking, uploading, minimized, *Cancel all uploads?* and Esc, pauses (offline, box away, drive away, full), going on after each, stopped, *Continue*, finished, finished with failures, too large, saved under a new name, already there, only empty folders, six rows and scrolled, Details with a short list, all groups open, 420 px high, and 210 and 250 lines. Each at 390, 800 and 1280 px in Chromium and WebKit, light and dark; English at all widths, 繁體中文 at 390 and 1280, 简体中文 at 800; a folder name of 91 characters. All states but the long list also at 1680 px, English, light: measured only. Keyboard order in both engines; clicking outside the cancel dialog in Chromium.
+**Not covered:** a real drag from the desktop and the browser's folder picker (made-up drops with real files), a real finger, Safari itself, real mouse clicks in WebKit (sent as events), a run of more than 10 minutes (*Keep this tab open* next to the time), an upload in *Shared with you*, 200 % text zoom, reduced motion, reduced transparency, a phone in landscape, screen reader output.
+**The box's answers** for full, drive away, box away and failed were made up in the browser; uploads, comparison and folders are real.
+
+## Measured
+
+| What | Wanted | Found, both engines |
+|---|---|---|
+| Panel at 390 | 12 px left, right and above the tab bar | 12, 12, 12 |
+| Panel at 800, 1280, 1680 | 360 px wide, 20 px from the corner | 360, 20, 20 |
+| Header, 1280: title, name, bar | mockup: x 954, 950, 950; bar 302 x 4 | the same |
+| Height | grows with its lines, list scrolls from 264 px | 63 to 245 px; six rows 327 (264 + header); 68 minimum on the phone (buttons 44 px) |
+| Cancel dialog | 440 px centred; phone: sheet, full width | 440 at x 420 of 1280; 390 wide, bottom edge 844 |
+| Details | list 176 px, buttons in view, 24 px from the top at most | 176; at 390 x 420 sheet from 24 to 420, buttons 350 to 400 |
+| Scrolling sideways | none | none |
+| Behind the panel | nothing moves | nothing. Differences only where the list itself got a new folder or the "Offline" strip came (33 px, as everywhere in the app) |
+| Focus | after a drop: title; dialog: *Keep Uploading*; Esc: X; panel closed: page | as wanted |
+| Tab order | minimize, X, buttons of the rows | as wanted |
+
+## Blocks
+
+### UP-1 Upload Details with many lines: the file name is cut off
+- **Where:** all widths, both engines. **Steps:** drop a folder with 210 failing files three folders deep, *Details*.
+- **Expected** (`import-spec.md` 2.5): the path wraps, so a person can see which file failed. **Actual:** from 200 lines on, the path is cut after two lines (36 of 73 px shown), at its end. Every line reads "Sorted by day and by person, second attempt/A day at the sea with the whole family and all the neighbours from our…"; "IMG_1000_original_unedited.jpeg" is nowhere. A path fits up to about 90 characters. In a migration that is exactly the case this dialog is for.
+- Also: the note ends 1 px above the dividing line, 7 px are above the text.
+- **Fix:** virtual rows with three lines: file name, folder, note; 70 px high. The spec now says so (2.5); it did not say before how a virtual row keeps its height. Short lists stay as they are.
+
+![](media/R-120/up1-longpath.jpg)
+
+## Polish
+
+| Id | Finding | Wanted | Fix |
+|---|---|---|---|
+| UP-2 | After *Try Again* (full drive), *Continue* and *Retry Failed* in the row, the button disappears and the focus falls to the page (`body`). Every width, both engines, also with Enter. A screen reader loses its place | Focus on the panel's title, as after a drop | `title.current.focus({ preventScroll: true })` after the three |
+| UP-3 | **Design fault.** The panel stays open in Photos. Over nearly black photos its grey text has 4.0:1 in light (#6e6e73 on 228, 228, 229). Computed for dark over white photos: 3.95:1 | 4.5:1 everywhere (section 4) | Panel background `rgba(255,255,255,.95)`, dark `rgba(44,44,46,.96)`, text buttons in dark `#64b5ff`: computed 4.58 and 4.80. Spec, `system.md` and mockup changed |
+| UP-4 | Details opens with the focus on the first group: Return closes the group. On touch sizes the focus ring is cut off at the top | *Done* has the focus, as in the mockup; ring complete | `autofocus` on *Done*; `summary:focus-visible { outline-offset: -3px }` |
+| UP-5 | A loose file over the limit offers *Try Again*, which can only fail again | No button | Leave it out for `error.PAYLOAD_TOO_LARGE` |
+
+## Checked and dropped
+
+- **The page moves when the panel is minimized:** no. The pointer was left on a folder that appeared from under the panel, and that folder rose by its normal 2 px hover effect.
+- **3.95:1 in Details:** no. The measurement had hit a line scrolled out of its list. The text is #6e6e73 on white: 5.07:1.
+- **In WebKit pictures the page shows through sharply behind panel and dialogs:** the test browser. It does not draw `backdrop-filter: blur()` in the simplest test page either. This also explains the same open remark in the R-125 reviews (Download dialog, previews). A look in Safari is still worth it.
+
+## Against Apple's guidelines (apple-design)
+
+- **Good:** progress is determinate as soon as the total is known, and a stalled run says why and what to do (`progress-indicators.md`, Best practices). Stopping explains what stays, the safe button is blue, at the end and has the focus (`alerts.md`, Buttons). State is never color alone: tick, pause and warning glyph plus words (`accessibility.md`). Nothing decorative; the count *already there* is the one thing to remember, and it is always there.
+- **Found by it:** UP-1 (`lists-and-tables.md`: keep text recognizable that would be cut off) and UP-3 (`accessibility.md`: 4.5:1 up to 17 pt).
+
+## Pictures
+
+![](media/R-120/uploading-1280.jpg) Uploading, 1280 px.
+![](media/R-120/paused-phone-dark.jpg) Paused, phone, dark, 繁體中文.
+![](media/R-120/finished-1280-dark.jpg) Finished, some files too large, dark.
+![](media/R-120/details-800-zh.jpg) Details, 800 px, 简体中文.
+![](media/R-120/cancel-phone.jpg) Cancel all uploads?, phone.

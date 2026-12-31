@@ -28,7 +28,7 @@ One queue, one panel (`.up`, `UploadPanel`), one result dialog. No new page, no 
 - **Empty folders** are created (drop only; the browser's folder picker does not report them).
 - **Left out silently** from folders: `.DS_Store`, `Thumbs.db`, `desktop.ini`, the macOS file `Icon` + carriage return, and folders named `.tmp.drivedownload` / `.tmp.driveupload`. The computer rewrites them, so each run would add another numbered copy. The how-to mentions it.
 - **Too large.** The limit is `max_upload_bytes` from `GET /usage`. Shown with the normal size formatter: 4096 MB reads "4.3 GB", like the sizes next to it.
-- **Loose files** behave as today: always sent, numbered if the name is taken.
+- **Loose files** behave as today: always sent, numbered if the name is taken. A loose file over the limit has no *Try Again*: it would be refused again.
 - **The same folder dropped again while its row is active:** files already waiting or uploading for the same place are ignored; new ones join that row.
 
 ### 2.2 States of the panel
@@ -70,7 +70,7 @@ X while uploading opens the existing dialog `upload.cancel_all.*` with one more 
 
 ### 2.5 Details dialog
 
-`Dialog`, 440 px, title `upload.details.title`. One `.facts` list with a disclosure row per group, first group open, empty groups left out: **Failed** (path, reason), **Over 4.3 GB** (path, size), **Saved under a new name** (path, `upload.saved_as`; explanation `upload.details.renamed_why`). Paths are relative to the dropped folder and wrap. Each list scrolls inside 176 px and is virtual from 200 lines. Buttons: *Retry Failed* (only with failures), *Done*.
+`Dialog`, 440 px, title `upload.details.title`. One `.facts` list with a disclosure row per group, first group open, empty groups left out: **Failed** (path, reason), **Over 4.3 GB** (path, size), **Saved under a new name** (path, `upload.saved_as`; explanation `upload.details.renamed_why`). Paths are relative to the dropped folder and wrap. Each list scrolls inside 176 px and is virtual from 200 lines. **Virtual rows (R-120 review)** have a fixed height of 70 px and three lines of one line each: file name in `--text`, folder path in `--text-2`, note in `--text-2`; padding 7 px above, 8 px below; each line ends in an ellipsis when too long, the full path is the `title` of the row. The file name is never the part that is cut off by a long folder path. Buttons: *Retry Failed* (only with failures), *Done*. *Done* has the focus, so Return closes the dialog. The focus ring of a group header lies inside it (offset -3 px), because the body clips.
 
 ### 2.6 Many files
 
@@ -184,9 +184,9 @@ Check: photos + videos + already there + failed files = photos + videos on the s
 
 - Panel height grows with its lines (63 to 262 px measured); the row list scrolls from 264 px as today. The tallest sheet (*Parts missing*, English) is 762 px of 844 on the phone and fits without scrolling. At 390 x 560 the list scrolls and the buttons stay in view.
 - Nothing in the page moves when panel or dialog opens.
-- **Contrast**, computed over the blended layers in both appearances: at least 4.5:1 for all text. Links inside `.facts` in dark are `#64b5ff`, because `--accent` reaches only 4.0:1 there.
+- **Contrast**, computed over the blended layers in both appearances: at least 4.5:1 for all text. Links inside `.facts` in dark are `#64b5ff`, because `--accent` reaches only 4.0:1 there. The panel is denser than other glass, because it stays while the page behind it changes, also over photos: `rgba(255,255,255,.95)`, dark `rgba(44,44,46,.96)`, and its text buttons in dark are `#64b5ff`. Over nearly black photos (light) and over white ones (dark) all its text then keeps 4.5:1; with `--glass-pop` it was 4.0:1 (R-120 review).
 - **Color never alone:** the ring carries tick, warning or pause glyph; every red or amber line says it in words.
-- **Keyboard:** the panel is a labelled region at the end of the tab order; order: rows' buttons after minimize and X. Return in the start sheet = Import. After a dialog closes, focus returns to the button that opened it; after a drop or a stop, to the panel's title (`tabindex=-1`). When the panel disappears, to the page's main area.
+- **Keyboard:** the panel is a labelled region at the end of the tab order; order: rows' buttons after minimize and X. Return in the start sheet = Import. After a dialog closes, focus returns to the button that opened it; after a drop, a stop, *Try Again*, *Continue* or *Retry Failed* (their button goes away), to the panel's title (`tabindex=-1`). When the panel disappears, to the page's main area.
 - **Screen readers:** the visible title counts down with every file and must **not** be a live region (it is `role=status` today: change it). A hidden `role=status` announces only: each change of state (title, plus the reason when paused) and every tenth percent (`upload.announce`). Start sheet: `aria-busy` while counting, then the first sentence is announced once. Bars are `role=progressbar` with name and value; grey value bars are hidden.
 - **Motion:** panel and sheets as today. Reduced motion: no entrance, spinner at 2.4 s per turn, progress still updates.
 - **Interaction rules used** (`system.md` 24): 1 drop it where it belongs; 2 *Upload* stays available during a run; 3 click outside and Esc; 4 the merge is told, nothing is replaced; 5 no run without a visible stop; 7 Settings row and picker for people who don't drag, 44 px targets on touch. Not met: Undo for an upload (decision 1).

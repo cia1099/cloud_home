@@ -300,7 +300,7 @@ All Part 1 tokens apply unchanged (`--bg`, `--surface`, `--surface-2`, `--text`,
 | Token | Light | Dark | Use / contrast |
 |---|---|---|---|
 | `--surface-3` | #ececf0 | #3a3a3c | skeleton highlight |
-| `--glass-pop` | rgba(255,255,255,.88) | rgba(44,44,46,.90) | menus, dialogs, banners, upload panel (text >= 7:1 on the blended surface) |
+| `--glass-pop` | rgba(255,255,255,.88) | rgba(44,44,46,.90) | menus, dialogs, banners (text >= 7:1 on the blended surface); the upload panel is denser, `import-spec.md` 4 |
 | `--glass-side` | rgba(245,245,247,.78) | rgba(28,28,30,.78) | sidebar |
 | `--scrim` | rgba(0,0,0,.32) | rgba(0,0,0,.55) | behind dialogs |
 | `--accent-tint-2` | rgba(0,113,227,.16) | rgba(41,151,255,.24) | selected tile/row, current sidebar item (accent text on it 4.57:1 light) |

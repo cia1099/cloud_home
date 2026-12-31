@@ -9,6 +9,7 @@
 <!-- Spec: design/import-spec.md. Routes: #<state>[?lang=en|zh-Hans|zh-Hant&theme=light|dark&bare=1]. Throw-away renderer: port the numbers and the strings, not the code. -->
 <style>
 :root {
+  --up-bg:rgba(255,255,255,.95);
   --bg:#fbfbfd; --surface:#fff; --surface-2:#f5f5f7; --surface-3:#ececf0; --text:#1d1d1f; --text-2:#6e6e73; --line:rgba(0,0,0,.09);
   --glass:rgba(251,251,253,.78); --glass-pop:rgba(255,255,255,.92); --glass-side:rgba(245,245,247,.78); --track:#d1d1d6; --scrim:rgba(0,0,0,.32); --well:#fff;
   --accent:#0066cc; --accent-fill:#0071e3; --btn-fill:#0071e3; --accent-tint:rgba(0,113,227,.10); --accent-tint-2:rgba(0,113,227,.16); --focus:#0071e3;
@@ -18,6 +19,7 @@
   --ease:cubic-bezier(.22,.61,.36,1); --tab-h:56px;
 }
 [data-theme=dark] {
+  --up-bg:rgba(44,44,46,.96);
   --bg:#000; --surface:#1c1c1e; --surface-2:#2c2c2e; --surface-3:#3a3a3c; --text:#f5f5f7; --text-2:#a1a1a6; --line:rgba(255,255,255,.12);
   --glass:rgba(20,20,22,.78); --glass-pop:rgba(44,44,46,.94); --glass-side:rgba(28,28,30,.78); --track:#48484a; --scrim:rgba(0,0,0,.55); --well:rgba(120,120,128,.16);
   --accent:#2997ff; --accent-fill:#0a84ff; --accent-tint:rgba(41,151,255,.16); --accent-tint-2:rgba(41,151,255,.24); --focus:#64b5ff;
@@ -47,7 +49,7 @@ button,input,select{font:inherit;color:inherit} button{background:none;border:0;
 .tabs{display:none}
 
 /* upload panel: ui/src/styles/app.css .up, plus .st2, .up-act, .spin */
-.up{position:fixed;z-index:45;inset-inline-end:20px;bottom:20px;width:360px;max-width:calc(100% - 24px);border-radius:20px;background:var(--glass-pop);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:var(--sh-2);overflow:hidden;animation:pop .35s var(--ease)}
+.up{position:fixed;z-index:45;inset-inline-end:20px;bottom:20px;width:360px;max-width:calc(100% - 24px);border-radius:20px;background:var(--up-bg);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:var(--sh-2);overflow:hidden;animation:pop .35s var(--ease)}
 .up-h{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 16px} .up-h .t{flex:1;min-width:0} .up-h b{font-size:15px;font-weight:600;display:block} .up-h .sub{font-size:13px;color:var(--text-2);display:block}
 .up-list{max-height:264px;overflow-y:auto;border-top:1px solid var(--line)}
 .up-row{display:flex;align-items:flex-start;gap:12px;padding:10px 8px 10px 16px;position:relative} .up-row>.ic{color:var(--folder);margin-top:2px} .up-row .t{flex:1;min-width:0} .up-row .nm{font-size:14px;font-weight:500}
