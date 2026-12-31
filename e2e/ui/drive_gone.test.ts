@@ -37,6 +37,12 @@ async function context(): Promise<BrowserContext> {
 }
 
 const drive = (from: string, to: string) => renameSync(join(server.dir, 'drive', from), join(server.dir, 'drive', to))
+/** A move within the app: no page load, so no new session check. */
+const navigate = (page: Page, path: string) =>
+  page.evaluate((to) => {
+    history.pushState({}, '', to)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
 const gone = (page: Page) => page.getByRole('heading', { name: t('files.error_drive.title') })
 
 test('the app says the drive is gone, and picks up again when it is back, without signing anybody out', async () => {
@@ -57,6 +63,12 @@ test('the app says the drive is gone, and picks up again when it is back, withou
   await inApp.goto(`${server.url}/files`)
   await inApp.getByText('Holiday plans').first().waitFor()
   const visitor = await context()
+  // Two more that are open, to be moved within the app while the drive is gone.
+  const albums = await signedIn.newPage()
+  await albums.goto(`${server.url}/photos`)
+  const devices = await signedIn.newPage()
+  await devices.goto(`${server.url}/settings`)
+  await devices.getByText(EMAIL).first().waitFor()
   const signIn = await visitor.newPage()
   await signIn.goto(`${server.url}/signin`)
   await signIn.getByLabel(t('auth.identifier')).fill(EMAIL)
@@ -75,6 +87,11 @@ test('the app says the drive is gone, and picks up again when it is back, withou
   // So does a page that was open and is moved within the app.
   await inApp.getByText('Holiday plans').first().dblclick()
   await gone(inApp).waitFor()
+  await navigate(albums, '/photos/albums')
+  await gone(albums).waitFor()
+  await navigate(devices, '/settings/devices')
+  await gone(devices).waitFor()
+  await inApp.getByRole('button', { name: t('retry'), exact: true }).waitFor()
 
   // Signing in says so too.
   const submit = signIn.getByRole('button', { name: t('auth.sign_in'), exact: true })
@@ -90,6 +107,10 @@ test('the app says the drive is gone, and picks up again when it is back, withou
   await gone(link).waitFor()
   await shot(link, 'share-gone', 'B-024')
 
+  let probes = 0
+  inApp.on('request', (request) => {
+    if (request.url().endsWith('/api/v1/auth/me')) probes += 1
+  })
   drive('pulled', 'cloud_home_data')
 
   // By itself: the pages opened while it was gone, and the waiting upload.
@@ -105,10 +126,19 @@ test('the app says the drive is gone, and picks up again when it is back, withou
   const stored = await (await signedIn.request.get(`${server.url}/api/v1/files/${sent[0].id}/download`)).body()
   expect(createHash('sha256').update(stored).digest('hex')).toBe(createHash('sha256').update(content).digest('hex'))
 
-  // The page that was open comes back on Try Again.
-  await inApp.getByRole('button', { name: t('retry'), exact: true }).click()
-  await gone(inApp).waitFor({ state: 'detached' })
+  // So do the pages that were open and were moved within the app: nobody presses anything.
+  for (const page of [inApp, albums, devices]) await gone(page).waitFor({ state: 'detached', ...BACK })
   expect(new URL(inApp.url()).pathname).toBe(`/files/${folder.id}`)
+  // The folder's path, which could not be read without the drive either.
+  await inApp.getByRole('navigation').getByText('Holiday plans').first().waitFor()
+  await inApp.screenshot({ path: '../../design/.scratch/B-025-back.png' })
+  expect(new URL(albums.url()).pathname).toBe('/photos/albums')
+  await devices.getByText(t('devices.this')).first().waitFor()
+
+  // Once the drive is there nothing goes on asking.
+  const asked = probes
+  await Bun.sleep(12_000)
+  expect(probes).toBe(asked)
 
   // And signing in works with what was typed before.
   await submit.click()
