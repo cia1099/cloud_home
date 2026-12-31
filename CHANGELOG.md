@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).
 - **Web app:** after another account signed in to the same browser (in a second tab), a tab no longer goes on sending its waiting uploads and imports into that account: it stops everything, sends nothing more and shows sign-in with the reason (B-018).
 - **Web app:** folder upload no longer counts `a(1).txt` as already there when the box's file of that name is in fact the `a.txt` of a stopped upload (same size): the content is compared (B-019).
+- **Web app:** in *Set Password* the keyboard focus is no longer lost after a refusal, a closed Google window or *Send Again* (R-129); in the report of an upload or import the focus ring of a group no longer runs through its text and a long list can be scrolled with the keyboard in Safari (R-120, R-121).
 - **Web app:** going back to Settings or Chat Apps returns to the same place, with the focus on the row that was opened; every page names the window after itself (R-127).
 - **Web app:** the note under *Ways to sign in* now says what the box enforces: keep at least one email address or phone number (R-127).
 - **Web app:** on *Video and Audio* the chips stay at the end of their rows, *Install ffmpeg* is level with its field and a failed installation is shown as an error; on a phone *Video and Audio* and *Storage* share one card (R-127).

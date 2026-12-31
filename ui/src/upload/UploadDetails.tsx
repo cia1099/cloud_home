@@ -36,7 +36,7 @@ export function Group({ title, lines, why, open = false }: { title: string; line
       {why && <p className="why">{why}</p>}
       {lines.length >= VIRTUAL_FROM ? (
         <div className="names virtual-names">
-          <VirtualRows items={lines} rowHeight={LINE_HEIGHT} itemKey={(line) => String(lines.indexOf(line))} label={title} render={(line) => <FixedEntry line={line} />} />
+          <VirtualRows items={lines} rowHeight={LINE_HEIGHT} itemKey={(line) => String(lines.indexOf(line))} label={title} focusable render={(line) => <FixedEntry line={line} />} />
         </div>
       ) : (
         <ul className="names" tabIndex={0} aria-label={title}>
