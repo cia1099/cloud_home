@@ -641,6 +641,8 @@ a.cell { color: var(--text); }
 .up-h { display: flex; align-items: center; gap: 10px; padding: 12px 8px 12px 16px; }
 .up-h .t { flex: 1; min-width: 0; }
 .up-h b { font-size: 15px; font-weight: 600; display: block; }
+/* Focused by the app after a drop or a stop, for keyboard and screen readers to start from; it is not a control. */
+.up-h b:focus-visible { outline: none; }
 .up-h span.trunc { font-size: 13px; color: var(--text-2); display: block; }
 .up-list { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; border-top: 1px solid var(--line); }
 .up-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 8px 10px 16px; position: relative; }
@@ -688,11 +690,11 @@ a.cell { color: var(--text); }
 .facts .why { font-size: 13px; margin-top: 4px; }
 .facts .names { list-style: none; margin: 8px 0 0; padding: 0; max-height: 176px; overflow-y: auto; font-size: 13px; }
 .facts .names li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.facts .note { display: block; color: var(--text-2); }
+.facts .sub-line { display: block; color: var(--text-2); }
 .facts .virtual-names { height: 176px; display: flex; flex-direction: column; }
 .facts .virtual-names .scroller { padding: 0; }
 .facts .virtual-names .path { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.facts .virtual-names .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facts .virtual-names .sub-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (pointer: coarse) { .facts summary { min-height: 44px; margin-block: -11px; } }
 .ic.flip { transform: rotate(180deg); }
 @media (max-width: 699px) {

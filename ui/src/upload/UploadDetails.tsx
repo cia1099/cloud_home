@@ -18,7 +18,7 @@ interface Line {
 const Entry = ({ line }: { line: Line }) => (
   <>
     <span className="path">{line.path}</span>
-    <span className="note">{line.note}</span>
+    <span className="sub-line">{line.note}</span>
   </>
 )
 
