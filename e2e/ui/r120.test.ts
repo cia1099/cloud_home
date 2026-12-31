@@ -1,8 +1,6 @@
 // R-120 folder upload that is safe for a migration (design/import-spec.md sections 1, 2 and 4).
 //
-// What is not a real drop: Playwright cannot drag a folder in from the desktop, so `dropFolder` sends a `drop` event
-// whose items answer `webkitGetAsEntry` with made-up entries around real `File` objects. The app's reading of the
-// entries, the comparison with the box and the uploads are real. The folder picker test hands the browser a real folder.
+// The drop is made up (`drop.ts`); the folder picker test hands the browser a real folder.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,6 +8,7 @@ import { join } from 'node:path'
 import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core'
 import { translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
+import { dropFolder, slowUploads } from './drop'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
 import { shot } from './media'
 import { api, folder, register, upload, type Account } from './photos_data'
@@ -42,47 +41,6 @@ async function open(engine: Engine, options: BrowserContextOptions = {}): Promis
   return { page, who }
 }
 
-/** `path` or `path:bytes`; a folder ends in a slash. */
-async function dropFolder(page: Page, paths: string[], modified = Date.UTC(2019, 2, 5, 12)): Promise<void> {
-  await page.evaluate(
-    ({ paths, modified }) => {
-      interface Node {
-        name: string
-        file?: File
-        children: Node[]
-      }
-      const root: Node = { name: '', children: [] }
-      for (const path of paths) {
-        const [at, size = '4'] = path.split(':')
-        const parts = at.split('/')
-        const last = parts.pop()!
-        let here = root
-        for (const part of parts) {
-          let next = here.children.find((child) => child.name === part && !child.file)
-          if (!next) here.children.push((next = { name: part, children: [] }))
-          here = next
-        }
-        if (last) here.children.push({ name: last, file: new File([new Uint8Array(Number(size))], last, { lastModified: modified }), children: [] })
-      }
-      const entry = (node: Node): unknown => ({
-        name: node.name,
-        isFile: !!node.file,
-        isDirectory: !node.file,
-        file: (done: (file: File) => void) => done(node.file!),
-        createReader: () => {
-          let at = 0
-          return { readEntries: (done: (batch: unknown[]) => void) => done(node.children.slice(at, (at += 100)).map(entry)) }
-        },
-      })
-      const items = root.children.map((node) => ({ kind: 'file', webkitGetAsEntry: () => entry(node), getAsFile: () => node.file ?? null }))
-      const event = new Event('drop', { bubbles: true, cancelable: true })
-      Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], items } })
-      document.querySelector('.fpage h1')!.dispatchEvent(event)
-    },
-    { paths, modified },
-  )
-}
-
 interface Item {
   id: string
   name: string
@@ -111,26 +69,6 @@ const row = (page: Page) => panel(page).locator('.up-row')
 /** WebKit on a locked screen delivers the mouse to the wrong place, so there the event is dispatched. */
 const press = (page: Page, target: Locator) => (page.context().browser()!.browserType().name() === 'webkit' ? target.dispatchEvent('click') : target.click())
 const button = (page: Page, key: MessageKey) => page.getByRole('button', { name: t(key), exact: true })
-
-/**
- * Holds every upload for `ms` before it is sent. In the page, not with `page.route`: WebKit loses the file's bytes of a
- * request that is intercepted and passed on.
- */
-const slowUploads = (page: Page, ms: number) =>
-  page.evaluate((ms) => {
-    const { send, abort } = XMLHttpRequest.prototype
-    const held = new WeakMap<XMLHttpRequest, number>()
-    XMLHttpRequest.prototype.send = function (body) {
-      if (!(body instanceof FormData)) return send.call(this, body)
-      held.set(this, window.setTimeout(() => (held.delete(this), send.call(this, body)), ms))
-    }
-    XMLHttpRequest.prototype.abort = function () {
-      if (!held.has(this)) return abort.call(this)
-      window.clearTimeout(held.get(this))
-      held.delete(this)
-      this.dispatchEvent(new ProgressEvent('abort'))
-    }
-  }, ms)
 
 /** The names on the box, with every file checked to have arrived whole (4 bytes). */
 async function whole(who: Account): Promise<string[]> {

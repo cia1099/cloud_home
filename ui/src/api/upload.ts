@@ -1,12 +1,13 @@
+import type { Given } from '../upload/model'
 import { acceptLanguage, API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
 import type { FileItem } from './files'
 
 /**
  * Uploads one file with `XMLHttpRequest` (fetch has no upload progress). The `File` goes into the
  * form as a reference, so the browser streams it from disk instead of loading it into memory.
- * Aborting through `signal` rejects with an `AbortError`.
+ * Aborting through `signal` rejects with an `AbortError`. `given` is what a Google Photos export says about the file.
  */
-export function uploadFile(file: File, parentId: string | null, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<FileItem> {
+export function uploadFile(file: File, parentId: string | null, onProgress: (loaded: number) => void, signal: AbortSignal, given?: Given): Promise<FileItem> {
   return new Promise((resolve, reject) => {
     const aborted = () => new DOMException('aborted', 'AbortError')
     if (signal.aborted) {
@@ -18,8 +19,15 @@ export function uploadFile(file: File, parentId: string | null, onProgress: (loa
     if (parentId) form.append('parent_id', parentId)
     form.append('name', file.name)
     // The box keeps this as the file's date; it ignores one that makes no sense.
-    const modified = new Date(file.lastModified)
+    // For an export the date is Google's: the unzipped file's own date means nothing.
+    const modified = new Date(given?.taken ?? file.lastModified)
     if (!Number.isNaN(modified.getTime())) form.append('modified_at', modified.toISOString())
+    // The box takes these for images only.
+    if (given?.taken != null) form.append('taken_at', modified.toISOString())
+    if (given?.place) {
+      form.append('latitude', String(given.place.latitude))
+      form.append('longitude', String(given.place.longitude))
+    }
     form.append('file', file, file.name)
 
     xhr.open('POST', `${API_BASE}/files/upload`)

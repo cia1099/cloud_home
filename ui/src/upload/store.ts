@@ -1,15 +1,24 @@
 import { ApiError } from '../api/client'
+import type { Album } from '../api/collections'
 import { errorKey } from '../api/errors'
 import type { FileItem } from '../api/files'
+import { isImageMime } from '../files/model'
+import { PHOTOS_FOLDER } from '../photos/upload'
 import type { Collected } from './collect'
+import { each } from './each'
 import { matchFiles, matchFolder, sameName } from './match'
-import { isPending, MAX_CONCURRENT, relativePath, rowOf, wasRenamed, type Destination, type Job, type PauseReason, type Row, type UploadDir, type UploadFile } from './model'
+import { isPending, MAX_CONCURRENT, relativePath, rowOf, wasRenamed, type Destination, type Given, type Job, type PauseReason, type Report, type Row, type UploadDir, type UploadFile } from './model'
+import { scanPhotos } from './scanPhotos'
 
 /** What the queue needs from the box and the browser. */
 export interface Backend {
   list: (parentId: string | null) => Promise<FileItem[]>
   createFolder: (name: string, parentId: string | null) => Promise<FileItem>
-  upload: (file: File, parentId: string | null, onProgress: (loaded: number) => void, signal: AbortSignal) => Promise<FileItem>
+  upload: (file: File, parentId: string | null, onProgress: (loaded: number) => void, signal: AbortSignal, given?: Given) => Promise<FileItem>
+  albums: () => Promise<Album[]>
+  createAlbum: (name: string) => Promise<Album>
+  addToAlbum: (id: string, fileIds: string[]) => Promise<unknown>
+  addFavorites: (fileIds: string[]) => Promise<unknown>
   /** The largest file the box takes, in bytes. */
   limit: () => Promise<number>
   /** Whether the box answers, and has its drive. */
@@ -17,7 +26,35 @@ export interface Backend {
   online: () => boolean
 }
 
+/** A drop on Photos that is a Google export (or its zip files), waiting for the person's answer. */
+export interface Offer {
+  id: number
+  kind: 'import' | 'zips'
+  collected: Collected
+}
+
+/** What the person agreed to import: every file with the folders (from the root) it goes into. */
+export interface ImportPlan {
+  files: { file: File; dirs: string[]; given: Given }[]
+  report: Report
+}
+
+interface Summary extends Report {
+  failed: Details['failed']
+  albumsFailed: { name: string | null; error: UploadFile['error'] }[]
+  /** Newly imported. */
+  photos: number
+  videos: number
+  there: number
+  albums: number
+  albumsExisting: number
+  favorites: number
+  /** The `Photos` folder. */
+  folderId: string | null
+}
+
 export interface Snapshot {
+  offer: Offer | null
   rows: Row[]
   /** Folders being read from a drop (shown from 300 ms on). */
   reading: { name: string | null; found: number } | null
@@ -45,21 +82,16 @@ const PUBLISH_MS = 250
 const READING_AFTER_MS = 300
 const PROBE_MS = 5000
 const LISTINGS_AT_ONCE = 4
+/** The most ids one request adds to an album or the favorites. */
+const IDS_AT_ONCE = 1000
 
-const EMPTY: Snapshot = { rows: [], reading: null, checking: null, pause: null, active: false, destName: '', drops: 0, clock: { ms: 0, since: null } }
+const EMPTY: Snapshot = { offer: null, rows: [], reading: null, checking: null, pause: null, active: false, destName: '', drops: 0, clock: { ms: 0, since: null } }
 
 const key = (dirs: readonly string[]) => dirs.join('/')
 const fileKey = (dirs: readonly string[], name: string, size: number) => `${key(dirs)}/${name}:${size}`
-
-/** Runs `task` for every item, at most `limit` at once. */
-async function each<T>(items: readonly T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
-  let next = 0
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) await task(items[next++])
-    }),
-  )
-}
+const newFile = (file: File, dirs: string[], given?: Given): UploadFile => ({ file, dirs, state: 'check', loaded: 0, error: null, savedAs: null, box: null, given })
+/** One photo of an export, wherever the month setting puts it. */
+const photoKey = (file: File, given: Given) => `${sameName(file.name)}:${file.size}:${given.taken}`
 
 /**
  * The upload queue of the signed-in app. A dropped folder is compared with the box first: folders of the same name are
@@ -73,6 +105,8 @@ export class UploadStore {
   private runningDirs = 0
   /** Ids of folders found or made, per job and relative path; a promise while one is being made. */
   private folders = new Map<Job, Map<string, Promise<string | null>>>()
+  /** The `Photos` folder of an import, for "Show in Drive". */
+  private photosFolder = new WeakMap<Job, string>()
   private listeners = new Set<() => void>()
   private snapshot = EMPTY
   private published = 0
@@ -80,6 +114,7 @@ export class UploadStore {
   private probeTimer: ReturnType<typeof setTimeout> | undefined
   private sequence = 0
   private drops = 0
+  private offered: Offer | null = null
   private clock: { ms: number; since: number | null } = { ms: 0, since: null }
 
   private readonly backend: Backend
@@ -95,8 +130,8 @@ export class UploadStore {
 
   readonly getSnapshot = (): Snapshot => this.snapshot
 
-  /** Reads a drop, then queues what it holds. */
-  async read(name: string | null, dest: Destination, reader: (signal: AbortSignal, onFound: (count: number) => void) => Promise<Collected>): Promise<void> {
+  /** Reads a drop, then hands what it holds to `take`. */
+  async read(name: string | null, reader: (signal: AbortSignal, onFound: (count: number) => void) => Promise<Collected>, take: (collected: Collected, signal: AbortSignal) => void | Promise<void>): Promise<void> {
     this.drops += 1
     const controller = new AbortController()
     const reading = { name, found: 0, shown: false }
@@ -110,7 +145,7 @@ export class UploadStore {
         reading.found = found
         this.publishSoon()
       })
-      if (!controller.signal.aborted) this.add(collected, dest)
+      if (!controller.signal.aborted) await take(collected, controller.signal)
     } catch (cause) {
       if (!controller.signal.aborted) throw cause
     } finally {
@@ -145,13 +180,54 @@ export class UploadStore {
     this.pump()
   }
 
+  /** Asks the person about an export: the start sheet opens. */
+  offer(kind: Offer['kind'], collected: Collected): void {
+    this.offered = { id: ++this.sequence, kind, collected }
+    this.publish()
+  }
+
+  closeOffer(): void {
+    this.offered = null
+    this.publish()
+  }
+
+  /** Queues an import. While one is running, what it does not have yet joins it. */
+  importTakeout(plan: ImportPlan): void {
+    this.drops += 1
+    this.offered = null
+    const at = this.jobs.findIndex((job) => job.kind === 'import')
+    const old = at < 0 ? undefined : this.jobs[at]
+    const gp = { phase: 'files', report: plan.report, albums: { added: 0, existing: 0 }, favorites: 0, failed: [] } satisfies Job['gp']
+    if (old && this.busy(old)) {
+      const known = new Map(old.files.map((f) => [photoKey(f.file, f.given!), f]))
+      for (const { file, dirs, given } of plan.files) {
+        const f = known.get(photoKey(file, given))
+        if (!f) old.files.push(newFile(file, dirs, given))
+        else {
+          f.given = { ...given, albums: [...new Set([...f.given!.albums, ...given.albums])], favorite: f.given!.favorite || given.favorite }
+          if (f.state === 'failed' || f.state === 'cancelled') Object.assign(f, { file, state: 'check', error: null })
+        }
+      }
+      old.gp = gp
+      old.stopped = false
+    } else {
+      const job = { ...this.newJob('import', PHOTOS_FOLDER, { id: null, name: PHOTOS_FOLDER }, [], []), files: plan.files.map((f) => newFile(f.file, f.dirs, f.given)), gp }
+      if (old) {
+        this.folders.delete(old)
+        this.jobs[at] = job
+      } else this.jobs.push(job)
+    }
+    this.publish()
+    this.pump()
+  }
+
   private newJob(kind: Job['kind'], name: string, dest: Destination, files: Collected['files'], folders: string[][]): Job {
     return {
       id: `u${++this.sequence}`,
       kind,
       name,
       dest,
-      files: files.map(({ file, dirs }) => ({ file, dirs, state: 'check', loaded: 0, error: null, savedAs: null })),
+      files: files.map(({ file, dirs }) => newFile(file, dirs)),
       dirs: folders.map((path) => ({ path, state: 'check', error: null })),
       checking: false,
       checked: false,
@@ -168,7 +244,7 @@ export class UploadStore {
     const known = new Map(job.files.map((f) => [fileKey(f.dirs, f.file.name, f.file.size), f]))
     for (const { file, dirs } of content.files) {
       const old = known.get(fileKey(dirs, file.name, file.size))
-      if (!old) job.files.push({ file, dirs, state: 'check', loaded: 0, error: null, savedAs: null })
+      if (!old) job.files.push(newFile(file, dirs))
       else if (old.state === 'failed' || old.state === 'cancelled') Object.assign(old, { file, state: 'check', error: null })
     }
     const paths = new Set(job.dirs.map((dir) => key(dir.path)))
@@ -177,7 +253,8 @@ export class UploadStore {
   }
 
   private busy(job: Job): boolean {
-    return job.checking || job.files.some((f) => isPending(f.state)) || job.dirs.some((d) => isPending(d.state))
+    const finishing = job.gp !== undefined && job.gp.phase !== 'done' && !job.stopped
+    return job.checking || finishing || job.files.some((f) => isPending(f.state)) || job.dirs.some((d) => isPending(d.state))
   }
 
   /** Cancels what has not been uploaded in these jobs (without `ids`, in all); a folder not yet compared has sent nothing and disappears. */
@@ -211,6 +288,7 @@ export class UploadStore {
     if (!job) return
     job.stopped = false
     this.folders.delete(job)
+    if (job.gp) Object.assign(job.gp, { phase: 'files', failed: [] })
     for (const entry of [...job.files, ...job.dirs]) {
       if (entry.state === which) Object.assign(entry, { state: 'check', error: null })
     }
@@ -237,6 +315,24 @@ export class UploadStore {
     return out
   }
 
+  summary(id: string): Summary | null {
+    const job = this.jobs.find((item) => item.id === id)
+    if (!job?.gp) return null
+    const uploaded = job.files.filter((f) => f.state === 'done')
+    return {
+      ...job.gp.report,
+      failed: job.files.filter((f) => f.state === 'failed').map((f) => ({ path: f.given!.path, error: f.error })),
+      albumsFailed: job.gp.failed,
+      photos: uploaded.filter((f) => !f.given!.video).length,
+      videos: uploaded.filter((f) => f.given!.video).length,
+      there: job.files.filter((f) => f.state === 'there').length,
+      albums: job.gp.albums.added,
+      albumsExisting: job.gp.albums.existing,
+      favorites: job.gp.favorites,
+      folderId: this.photosFolder.get(job) ?? null,
+    }
+  }
+
   /** The browser went offline or came back. */
   setOnline(online: boolean): void {
     if (online) {
@@ -259,6 +355,7 @@ export class UploadStore {
   dispose(): void {
     for (const controller of [...this.readings.keys(), ...this.running.values()]) controller.abort()
     this.jobs = []
+    this.offered = null
     clearTimeout(this.publishTimer)
     this.publishTimer = undefined
     clearTimeout(this.probeTimer)
@@ -303,7 +400,10 @@ export class UploadStore {
     for (const job of this.jobs) {
       if (!job.checking && (job.files.some((f) => f.state === 'check') || job.dirs.some((d) => d.state === 'check'))) void this.check(job)
     }
-    const order = [...this.jobs.filter((job) => job.kind === 'file'), ...this.jobs.filter((job) => job.kind === 'folder')]
+    for (const job of this.jobs) {
+      if (job.gp?.phase === 'files' && job.checked && !job.checking && !job.stopped && !job.files.some((f) => isPending(f.state))) void this.finish(job, job.gp)
+    }
+    const order = [...this.jobs.filter((job) => job.kind === 'file'), ...this.jobs.filter((job) => job.kind !== 'file')]
     for (const job of order) {
       // Nothing of a job is sent while it is being compared: a folder whose making got no answer would be made twice.
       if (job.checking) continue
@@ -332,14 +432,21 @@ export class UploadStore {
       })
       job.limit = limit
       const fitting = files.filter((f) => f.file.size <= limit)
-      const there = job.kind === 'folder' ? await this.compare(job, fitting, dirs) : { files: new Map<UploadFile, FileItem>(), dirs: new Set<UploadDir>() }
+      const there =
+        job.kind === 'folder'
+          ? await this.compare(job, fitting, dirs)
+          : { files: job.kind === 'import' ? await this.compareImport(job, fitting) : new Map<UploadFile, FileItem>(), dirs: new Set<UploadDir>() }
       for (const f of files) {
         // Stopped meanwhile.
         if (f.state !== 'check') continue
         if (f.file.size > limit) {
           if (job.kind === 'folder') f.state = 'large'
           else Object.assign(f, { state: 'failed', error: 'error.PAYLOAD_TOO_LARGE' })
-        } else f.state = there.files.has(f) ? 'there' : 'wait'
+        } else {
+          const found = there.files.get(f)
+          f.state = found ? 'there' : 'wait'
+          if (found) f.box = { id: found.id, image: isImageMime(found.mime_type) }
+        }
       }
       for (const dir of dirs) if (dir.state === 'check') dir.state = there.dirs.has(dir) ? 'there' : 'wait'
       job.checked = true
@@ -407,6 +514,82 @@ export class UploadStore {
     return { files: found, dirs: new Set(dirs.filter((dir) => onBox.has(key(dir.path)))) }
   }
 
+  /** Which photos and videos of an export are anywhere below `Photos/`: the month setting may have changed. */
+  private async compareImport(job: Job, files: UploadFile[]) {
+    const onBox = await scanPhotos(this.backend.list)
+    // Added to what is known: another upload of this job may be making a month folder right now.
+    const ids = this.folders.get(job) ?? new Map<string, Promise<string | null>>()
+    for (const [path, id] of onBox.folders) ids.set(path, Promise.resolve(id))
+    this.folders.set(job, ids)
+    const matches = matchFiles(onBox.files, files.map((f) => ({ name: f.file.name, size: f.file.size })), new Set(job.files.map((f) => sameName(f.file.name))), job.claimed)
+    const root = onBox.folders.get(PHOTOS_FOLDER)
+    if (root) this.photosFolder.set(job, root)
+    return new Map(files.flatMap((f, i) => (matches[i] ? [[f, matches[i]] as const] : [])))
+  }
+
+  /**
+   * The albums and favorites of an import, written when its files are through. Both can be written again without harm,
+   * so a stop, a pause or a retry just does it all once more.
+   */
+  private async finish(job: Job, gp: NonNullable<Job['gp']>): Promise<void> {
+    gp.phase = 'albums'
+    Object.assign(gp, { albums: { added: 0, existing: 0 }, favorites: 0, failed: [] })
+    this.publish()
+    const albums = new Map<string, string[]>()
+    const favorites: string[] = []
+    for (const f of job.files) {
+      if (!f.box?.image || (f.state !== 'done' && f.state !== 'there')) continue
+      for (const name of new Set(f.given!.albums.map(sameName))) (albums.get(name) ?? albums.set(name, []).get(name)!).push(f.box.id)
+      if (f.given!.favorite) favorites.push(f.box.id)
+    }
+    // Stopped, or taken over by a later drop of the export.
+    const over = () => job.stopped || job.gp !== gp
+    const inBatches = async (ids: string[], add: (batch: string[]) => Promise<unknown>) => {
+      for (let at = 0; at < ids.length && !over(); at += IDS_AT_ONCE) await add(ids.slice(at, at + IDS_AT_ONCE))
+    }
+    const attempt = async (name: string | null, write: () => Promise<void>) => {
+      if (over()) return
+      try {
+        await write()
+      } catch (cause) {
+        if (await this.pausesFor(cause)) throw cause
+        gp.failed.push({ name, error: errorKey(cause) })
+      }
+    }
+    try {
+      let onBox: Album[] = []
+      let unlisted: unknown
+      if (albums.size > 0) {
+        try {
+          onBox = await this.backend.albums()
+        } catch (cause) {
+          if (await this.pausesFor(cause)) throw cause
+          unlisted = cause
+        }
+      }
+      for (const [name, ids] of albums) {
+        await attempt(name, async () => {
+          if (unlisted) throw unlisted
+          // The list is newest first: of several of this name, the oldest.
+          const existing = onBox.findLast((album) => album.kind === 'album' && sameName(album.name) === name)
+          const id = existing?.id ?? (await this.backend.createAlbum(name)).id
+          await inBatches(ids, (batch) => this.backend.addToAlbum(id, batch))
+          gp.albums.added += 1
+          if (existing) gp.albums.existing += 1
+        })
+      }
+      await attempt(null, async () => {
+        await inBatches(favorites, (batch) => this.backend.addFavorites(batch))
+        gp.favorites = favorites.length
+      })
+      gp.phase = over() ? 'files' : 'done'
+    } catch {
+      gp.phase = 'files' // paused: written once more when the box is back
+    }
+    this.publish()
+    this.pump()
+  }
+
   /** The id of a folder of the drop, made with those above it when the box does not have it. */
   private folderId(job: Job, path: readonly string[]): Promise<string | null> {
     if (path.length === 0) return Promise.resolve(job.dest.id)
@@ -422,6 +605,7 @@ export class UploadStore {
           const dir = job.dirs.find((d) => key(d.path) === at)
           if (dir) dir.state = 'made'
           if (path.length === 1 && sameName(folder.name) !== sameName(name)) job.savedAs = folder.name
+          if (job.kind === 'import' && path.length === 1) this.photosFolder.set(job, folder.id)
           return folder.id
         })
       ids.set(at, id)
@@ -466,14 +650,15 @@ export class UploadStore {
           this.publishSoon()
         },
         controller.signal,
+        f.given,
       )
       job.claimed.add(saved.id)
-      if (mine()) Object.assign(f, { state: 'done', savedAs: saved.name })
+      if (mine()) Object.assign(f, { state: 'done', savedAs: saved.name, box: { id: saved.id, image: isImageMime(saved.mime_type) } })
     } catch (cause) {
       const paused = controller.signal.aborted || (await this.pausesFor(cause))
       if (mine()) {
         // Cut off: the box may have stored it all the same, so it is compared with the box before it is sent again.
-        if (paused) Object.assign(f, { state: job.kind === 'folder' ? 'check' : 'wait', loaded: 0 })
+        if (paused) Object.assign(f, { state: job.kind === 'file' ? 'wait' : 'check', loaded: 0 })
         else {
           // The box answers, yet this request never got there: the browser cannot read the file.
           const unreadable = sending && cause instanceof ApiError && cause.code === 'NETWORK'
@@ -511,6 +696,7 @@ export class UploadStore {
     const first = this.jobs.filter((job) => job.kind === 'folder' && !job.checked)
     const readings = [...this.readings.values()].filter((reading) => reading.shown)
     this.snapshot = {
+      offer: this.offered,
       rows: this.jobs.filter((job) => job.kind === 'file' || job.checked).map(rowOf),
       reading: readings.length === 0 ? null : { name: readings.length === 1 ? readings[0].name : null, found: readings.reduce((sum, r) => sum + r.found, 0) },
       checking: first.length === 0 ? null : { found: first.reduce((sum, job) => sum + job.files.length, 0) },

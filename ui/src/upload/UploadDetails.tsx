@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
+import { Facts } from '../components/Facts'
 import { Icon } from '../components/Icon'
 import { VirtualRows } from '../components/VirtualRows'
 import { formatNumber } from '../i18n/locale'
@@ -12,17 +13,18 @@ const LINE_HEIGHT = 64
 
 interface Line {
   path: string
-  note: string
+  note?: string
 }
 
 const Entry = ({ line }: { line: Line }) => (
   <>
     <span className="path">{line.path}</span>
-    <span className="sub-line">{line.note}</span>
+    {line.note && <span className="sub-line">{line.note}</span>}
   </>
 )
 
-function Group({ title, lines, why, open }: { title: string; lines: Line[]; why?: string; open: boolean }) {
+/** A disclosure in a list of facts: a title, a count and the files. */
+export function Group({ title, lines, why, open = false }: { title: string; lines: Line[]; why?: string; open?: boolean }) {
   const { locale } = useI18n()
   return (
     <details open={open}>
@@ -34,12 +36,12 @@ function Group({ title, lines, why, open }: { title: string; lines: Line[]; why?
       {why && <p className="why">{why}</p>}
       {lines.length >= VIRTUAL_FROM ? (
         <div className="names virtual-names">
-          <VirtualRows items={lines} rowHeight={LINE_HEIGHT} itemKey={(line) => line.path} label={title} render={(line) => <div><Entry line={line} /></div>} />
+          <VirtualRows items={lines} rowHeight={LINE_HEIGHT} itemKey={(line) => String(lines.indexOf(line))} label={title} render={(line) => <div><Entry line={line} /></div>} />
         </div>
       ) : (
         <ul className="names" tabIndex={0} aria-label={title}>
-          {lines.map((line) => (
-            <li key={line.path}>
+          {lines.map((line, i) => (
+            <li key={i}>
               <Entry line={line} />
             </li>
           ))}
@@ -62,11 +64,11 @@ export function UploadDetails({ id, onClose }: { id: string; onClose: () => void
   return (
     <Dialog title={t('upload.details.title')} onClose={onClose}>
       <div className="body">
-        <div className="facts">
+        <Facts>
           {groups.map((group, i) => (
             <Group key={group.title} {...group} open={i === 0} />
           ))}
-        </div>
+        </Facts>
       </div>
       <div className="row-end">
         {details.failed.length > 0 && (

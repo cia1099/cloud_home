@@ -14,6 +14,7 @@ import { AdminProvider } from '../update/AdminProvider'
 import { UpdateDot } from '../update/UpdateDot'
 import { UpdateProvider } from '../update/UpdateProvider'
 import { UpdateWatcher } from '../update/UpdateWatcher'
+import { ImportSheet } from '../takeout/ImportSheet'
 import { UploadPanel } from '../upload/UploadPanel'
 import { UploadProvider } from '../upload/UploadProvider'
 import { ChatUnlinkedNotice } from './ChatUnlinkedNotice'
@@ -200,6 +201,7 @@ export function AppShell() {
         <NavItems className="" mode={mode} tabs />
       </nav>
       <UploadPanel />
+      <ImportSheet />
       <UpdateWatcher />
     </div>
     </UpdateProvider>

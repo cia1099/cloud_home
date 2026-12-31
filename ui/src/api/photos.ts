@@ -11,9 +11,9 @@ export interface Photo {
   folder_path: string
   width: number | null
   height: number | null
-  /** UTC, `YYYY-MM-DDTHH:MM:SSZ`: EXIF date taken, else modified time, else upload time. */
+  /** UTC, `YYYY-MM-DDTHH:MM:SSZ`: the date given with the upload or the EXIF date taken, else modified time, else upload time. */
   taken_at: string
-  taken_source: 'exif' | 'mtime' | 'upload'
+  taken_source: 'exif' | 'mtime' | 'upload' | 'import'
   favorite: boolean
   /** Hidden individually; only true in the Hidden view and inside manual albums. */
   hidden: boolean

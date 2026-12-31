@@ -1,4 +1,5 @@
 import { api, ApiError } from '../api/client'
+import { addFavorites, addToAlbum, createAlbum, listAlbums } from '../api/collections'
 import { createFolder, listFolder } from '../api/files'
 import { uploadFile } from '../api/upload'
 import { getUsage } from '../api/usage'
@@ -8,6 +9,10 @@ export const boxBackend: Backend = {
   list: (parentId) => listFolder(parentId),
   createFolder,
   upload: uploadFile,
+  albums: () => listAlbums(),
+  createAlbum: (name) => createAlbum(name),
+  addToAlbum,
+  addFavorites,
   limit: () => getUsage().then((usage) => usage.max_upload_bytes),
   async probe() {
     try {

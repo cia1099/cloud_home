@@ -3,54 +3,8 @@ import { ApiError } from '../api/client'
 import type { FileItem } from '../api/files'
 import type { Collected } from './collect'
 import { durationParts, headerOf, remainingSeconds, type Row } from './model'
-import { UploadStore, type Backend } from './store'
-
-interface Box extends Backend {
-  items: FileItem[]
-  /** Uploads under way, in the order they started. */
-  open: { name: string; finish: () => void; fail: (code: string) => void }[]
-  started: string[]
-  answers: 'ok' | 'drive' | 'gone'
-  isOnline: boolean
-  hold: boolean
-}
-
-/** A box in memory: it numbers a taken name like the real one. With `hold`, uploads wait to be finished by the test. */
-function box(limit = 100): Box {
-  let sequence = 0
-  const add = (name: string, parent_id: string | null, file_type: 'file' | 'folder', size: number) => {
-    const dot = file_type === 'folder' ? -1 : name.lastIndexOf('.')
-    const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
-    let stored = name
-    for (let n = 1; self.items.some((i) => i.parent_id === parent_id && i.name === stored); n++) stored = `${stem}(${n})${ext}`
-    const item: FileItem = { id: `f${++sequence}`, name: stored, parent_id, file_type, size_bytes: size, mime_type: null, color: null, created_at: '', updated_at: '' }
-    self.items.push(item)
-    return item
-  }
-  const self: Box = {
-    items: [],
-    open: [],
-    started: [],
-    answers: 'ok',
-    isOnline: true,
-    hold: false,
-    list: async (parent) => self.items.filter((i) => i.parent_id === parent),
-    createFolder: async (name, parent) => add(name, parent, 'folder', 0),
-    upload: (file, parent, _progress, signal) =>
-      new Promise((resolve, reject) => {
-        self.started.push(file.name)
-        const finish = () => resolve(add(file.name, parent, 'file', file.size))
-        const fail = (code: string) => reject(new ApiError(code === 'NETWORK' ? 0 : 500, code, code))
-        signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
-        if (self.hold) self.open.push({ name: file.name, finish, fail })
-        else finish()
-      }),
-    limit: async () => limit,
-    probe: async () => self.answers,
-    online: () => self.isOnline,
-  }
-  return self
-}
+import { UploadStore } from './store'
+import { box, type Box } from './testBox'
 
 const root = { id: null, name: 'Files' }
 /** `drop('D/a.txt', 'D/s/b.txt:5', 'loose', 'D/empty/')`: a size after the colon (default 1), a folder ends in a slash. */
@@ -324,10 +278,11 @@ describe('the queue', () => {
   it('shows the reading of a drop only after 300 ms', async () => {
     const store = new UploadStore(box())
     let done: (found: Collected) => void = () => undefined
-    void store.read('D', root, (_signal, onFound) => {
+    const reader = (_signal: AbortSignal, onFound: (count: number) => void) => {
       onFound(3)
-      return new Promise((resolve) => (done = resolve))
-    })
+      return new Promise<Collected>((resolve) => (done = resolve))
+    }
+    void store.read('D', reader, (collected) => store.add(collected, root))
     await vi.advanceTimersByTimeAsync(299)
     expect(header(store)).toBeNull()
     await vi.advanceTimersByTimeAsync(1)

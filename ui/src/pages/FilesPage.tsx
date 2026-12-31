@@ -37,7 +37,7 @@ import { Preview } from '../preview/Preview'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
 import { useOnline } from '../shell/useOnline'
-import { readDropped, takeDropped } from '../upload/collect'
+import { readDropped, takeDropped, droppedName } from '../upload/collect'
 import { UploadButton } from '../upload/UploadButton'
 import { useFileDrop } from '../upload/useFileDrop'
 import { useUploadPickers } from '../upload/useUploadPickers'
@@ -408,8 +408,7 @@ export function FilesPage() {
 
   const { dragging, handlers: dropHandlers } = useFileDrop(online, (items) => {
     const dropped = takeDropped(items)
-    const only = dropped.length === 1 ? (dropped[0].entry?.name ?? dropped[0].file?.name ?? null) : null
-    uploads.read(only, destination, (signal, onFound) => readDropped(dropped, signal, onFound)).catch(fail)
+    uploads.read(droppedName(dropped), (signal, onFound) => readDropped(dropped, signal, onFound), (collected) => uploads.add(collected, destination)).catch(fail)
   })
 
   const onSort = (key: SortKey) => setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' })

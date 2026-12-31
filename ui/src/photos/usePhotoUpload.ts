@@ -1,0 +1,48 @@
+import { useCallback } from 'react'
+import { errorKey } from '../api/errors'
+import { useI18n } from '../i18n/useI18n'
+import { recognise } from '../takeout/library'
+import { useToast } from '../toast/useToast'
+import { droppedName, readDropped, takeDropped, type Collected, type Picked } from '../upload/collect'
+import { useUploadStore } from '../upload/useUpload'
+import { onlyImages, photosDestinations } from './upload'
+
+/**
+ * What Photos does with files: images are uploaded into `Photos`; a dropped or picked Google Photos export is offered
+ * as an import instead (design/import-spec.md section 3).
+ */
+export function usePhotoUpload() {
+  const { t } = useI18n()
+  const toast = useToast()
+  const uploads = useUploadStore()
+  const fail = useCallback((cause: unknown) => toast({ text: t(errorKey(cause)) }), [toast, t])
+
+  const uploadImages = useCallback(
+    (picked: Picked[]) => {
+      const { images, skipped } = onlyImages(picked)
+      if (skipped > 0) toast({ text: t('photos.drop.reject') })
+      if (images.length === 0) return
+      photosDestinations(images).then((destinations) => destinations.forEach((d) => uploads.add({ files: d.images, folders: [] }, { id: d.id, name: d.name })), fail)
+    },
+    [uploads, fail, toast, t],
+  )
+
+  const take = async (collected: Collected, signal: AbortSignal) => {
+    const kind = await recognise(collected, signal)
+    signal.throwIfAborted()
+    if (kind) uploads.offer(kind, collected)
+    else uploadImages(collected.files)
+  }
+
+  return {
+    uploadImages,
+    /** Call inside the drop event. */
+    takeDrop(items: DataTransferItemList) {
+      const dropped = takeDropped(items)
+      uploads.read(droppedName(dropped), (signal, onFound) => readDropped(dropped, signal, onFound), take).catch(fail)
+    },
+    takeFolder(collected: Collected) {
+      uploads.read(collected.folders[0]?.[0] ?? null, async () => collected, take).catch(fail)
+    },
+  }
+}
