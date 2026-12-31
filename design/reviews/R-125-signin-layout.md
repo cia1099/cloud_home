@@ -1,6 +1,44 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (merged build, 2026-12-30, commit a6e2970; 0 blocks, 1 polish: SI-16, not looked at again). SI-11 waits for the owner (Q-R125-manager-2).
+**Verdict: pass** (2026-12-31, merge b811ee6; 0 blocks, 3 new polish: SI-17 to SI-19; SI-16 not looked at again).
+
+## Another account in a second tab (B-018), and window titles (2026-12-31, merge b811ee6)
+
+**The notice, covered:** 390 x 844 and 1280 x 800, light and dark, English, 简体中文 and 繁體中文, Chromium and WebKit (all 24). The other account signed in on the page of a second tab in the first case of each engine, otherwise by request in the same browser; the first tab then opened a folder or another page. The box's refusal is real. Also: a wrong password under the notice, and signing in again.
+**Not covered:** 800 and 1680 px, an upload running at that moment (B-018 has its own test), a real finger, Safari itself, a screen reader.
+
+| What | Wanted | Found, both engines |
+|---|---|---|
+| Text | glossary `error.ACCOUNT_CHANGED` | the same, three languages |
+| Place | between sentence and first field, as wide as the fields | 342 wide at x 24; 400 at x 440 |
+| Space above and below | the same | 22 and 22 px |
+| Height | whole text, nothing cut | English 3 lines, 79 px; Chinese 2 lines, 65 px |
+| Whole form in the window | yes | last line ends at 731 of 844 and 711 of 800; no scrolling |
+| Contrast | 4.5:1 | light 6.2:1, dark 9.7:1 |
+| Color not alone | sign and words | triangle, 18 px, and the sentence |
+| Focus | first field; on the phone none, so that no keyboard covers the page | the same |
+| Wrong password | notice and error can both be read | notice stays, error above *Sign In*, focus in the first field |
+| After signing in again | gone | gone |
+
+![](media/B-018/notice.jpg) English 390 px, 简体中文 390 px dark, 繁體中文 1280 px dark.
+
+Against Apple's guidelines (apple-design): the notice stands where the person has to act next and says what happened, why, and what was lost, without blame (`feedback.md`, `writing.md`: Best practices). Amber is right: nothing is broken, but something was not sent. Nothing to remove.
+
+**Window titles, covered:** English, 简体中文 and 繁體中文, both engines, 1280 px; the answers of approval, status and reset were made up in the browser, shares are real. The title is the heading on the page with "– Cloud Home" on all of these: approval wait, enter the code, too many wrong codes, declined, no answer in time; account pending, not approved; request submitted, registration closed, too many requests; *Forgot password?* and *Check your chat*; `/pending`; a link that is gone; a share that has ended. In English also a folder gone inside a shared folder and a share stopped by its owner. Going back to sign-in gives "Sign in to Cloud Home" again. The *Approved* screen was not looked at (it is there for a moment only).
+
+### Polish
+
+| Id | Finding | Measured | Wanted |
+|---|---|---|---|
+| SI-17 | Somebody else signs in on the same browser and gets the last folder of the person before: the first thing they see is "This folder no longer exists". After the notice, and just as well after an ordinary *Sign Out*. Not new: the last screen is kept per device, not per account. No name of the folder is shown | `/files/{A's folder}` after B signed in (1280, Chromium) | The last screen belongs to the account. Another account starts at *Files* or *Photos*. **Gap in my spec**, now in `app-spec.md` 8 and `photos-spec.md` 1 |
+| SI-18 | The one page that replaces another and still has no title of its own: a folder in *Files* that is gone | "Cloud Home" over "This folder no longer exists", three languages, both engines | `files.gone.title` + "– Cloud Home" |
+| SI-19 | The notice is on the page from the start, and the cursor goes to the field below it: a screen reader may read only the field. My judgment, not tried with one. The same for *Please sign in again* | `role=status`, no link to the field | `id` on the notice, and `aria-describedby` with it on the first field |
+
+SI-17 first: a family that shares a computer meets it at every change of person.
+
+## The merged build, verdict then: pass (2026-12-30, commit a6e2970)
+
+SI-11 waited for the owner (Q-R125-manager-2).
 
 ## The merged build (2026-12-30, commit a6e2970)
 

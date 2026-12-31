@@ -1,6 +1,24 @@
 # R-129 layout review: a first password
 
-**Verdict: pass** (first look, 2026-12-31, merge 805dc28; 0 blocks, 5 polish). One short dialog, one field and one blue button. It says what the password is good for and which address belongs to it, every refusal says what to do next, and the typed password is never lost. SE-4 of the R-127 review is closed.
+**Verdict: pass** (second look, 2026-12-31, merge b811ee6; PW-1 to PW-5 fixed, 0 open).
+
+## Second look: PW-1 to PW-5 (2026-12-31)
+
+**Covered:** Chromium and WebKit at 390 x 844 (繁體中文, dark), 800 x 900 (简体中文, light) and 1280 x 800 (English, light); every line below in all six. **Made up in the browser:** Google's window, the chat's answers, no connection, the failing Google part. **Not covered:** a real finger, Safari itself, real mouse clicks in WebKit (sent as events), a screen reader.
+
+| Id | Result | Measured, the same in all six |
+|---|---|---|
+| PW-1 | Fixed | Google's window closed, blocked, another account, no connection: focus on *Continue with Google*, and Return tries again. Chat too new: on the text button that was used. Chat gone: on the blue button. Wrong code: digits 0 to 6 selected. Fifth wrong code: *Cancel*. *Send Again*: the empty code field |
+| PW-2 | Fixed | 16 px between all parts, with and without a message, in both steps; the empty error line is `position: absolute`, 0 px high. *None* state 16 px; on the phone 12 px, the sheet's own spacing for all its parts |
+| PW-3 | Fixed | Text button and the text above it start at the same x: 20, 204 and 444 |
+| PW-4 | Fixed | A failing `/auth/firebase/config` gives `methods.reauth.google_off` in all three languages; the cursor stays in the field. The blue button loads again: failing, the message returns; working, it goes; the focus is on the button both times |
+| PW-5 | Fixed | Field .45 and eye .45 while Google's window is open |
+
+One difference, accepted: when the chat is gone after *Send Again* in step 2, the dialog returns to step 1 with the cursor in the password field, not on the blue button. The password is still there and Return goes on with Google.
+
+## First look (2026-12-31)
+
+**Verdict then: pass** (merge 805dc28; 0 blocks, 5 polish). One short dialog, one field and one blue button. It says what the password is good for and which address belongs to it, every refusal says what to do next, and the typed password is never lost. SE-4 of the R-127 review is closed.
 
 **Covered:** the row and its spinner while the answers are fetched; the dialog with both proofs, only Google, only the chat, none; too short; Google loading, not loaded and tried again; window open, closed, blocked, another account; the refusals too old, not confirmed, off, server error, chat too new, chat gone, no connection, password set elsewhere; code step, wrong code, five wrong codes, *Send Again*, three codes an hour; Esc, Esc while Google's window is open, click outside (empty field), done. 390 x 844, 390 x 560, 800 and 1280 px in Chromium and WebKit; light and dark; English, 简体中文, 繁體中文 (not every combination); an address of 58 characters. Tab, Return and Esc in both engines.
 **Made up in the browser:** Google's window, the chat's answers and the refusals. Another account and the password set by Google were judged by the real server.

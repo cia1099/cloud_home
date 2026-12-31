@@ -1,8 +1,31 @@
 # R-120 layout review: folder upload, panel and dialogs
 
-**Verdict: pass** (second look, 2026-12-31, merge 805dc28; 0 blocks, 2 new polish).
+**Verdict: pass** (third look, 2026-12-31, merge b811ee6; UP-6 and UP-7 done as asked, 0 blocks, 2 new polish, both faults of my values).
+
+## Third look: UP-6 and UP-7 (2026-12-31)
+
+**Covered:** *Upload Details* by keyboard in Chromium and WebKit: 250 failed files at 390 x 844 (繁體中文, dark) and 1280 x 800 (English, light), 12 failed files at 800 x 900 (English, light). Failures made up in the browser. **Not covered:** Safari itself, a screen reader, the import summary (same component, not opened).
+
+| Id | Result | Measured, both engines |
+|---|---|---|
+| UP-6 | Fixed | The header is as wide as the card (350 of 350, 392 of 392). Inner edge of the ring to the text: 11 px; to the arrow: 11 px |
+| UP-7 | Fixed | WebKit: Tab goes header, list, *Retry Failed*. In the list Down moves 40 px, Page Down a page, End to the last line (17,324 of 17,500), Home back. The short list works the same way |
+
+### New polish
+
+| Id | Finding | Measured | Wanted |
+|---|---|---|---|
+| UP-8 | **Design fault** ("ring inside it"). The ring of the long list runs through the first letter of every line | ring x 458 to 461, text from 458 (1280); 34 to 37 and 34 (390) | `.facts .virtual-names { margin-inline: -8px }` and `.facts .virtual-names .rrow { margin-inline: 8px }`: 5 px between ring and text |
+| UP-9 | With a mouse the ring of the group header is as low as the line: 16 px inside for 15 px text. On touch it is right | header 22 px high at 800 and 1280, 44 at 390 | The touch rule for every pointer: `.facts summary { min-height: 44px; margin-block: -11px }`, without the media query. The whole row can then be clicked as well |
+
+Both tried in the running app by adding the CSS, 390 and 1280, both engines: dialog, card, lines of text and buttons stay where they are, to the pixel. Spec 2.5 changed.
+
+![](media/R-120/ring-list.jpg) The list today; with UP-8; the header with UP-9.
+
 
 ## Second look (2026-12-31)
+
+**Verdict then: pass** (merge 805dc28; 0 blocks, 2 new polish).
 
 UP-1 to UP-5 are fixed. Chromium and WebKit at 390 x 844, 390 x 420, 800 and 1280 px; light and dark at 390 and 1280; English, 简体中文 (800), 繁體中文 (390, dark). Failures and the full drive were made up in the browser. The panel's other states were not looked at again; only their fill, focus and buttons changed.
 

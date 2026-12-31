@@ -1,8 +1,18 @@
 # R-121 layout review: Google Photos import
 
-**Verdict: pass** (second look, 2026-12-31, merge 805dc28; 0 blocks, 1 new polish).
+**Verdict: pass** (third look, 2026-12-31, merge b811ee6; GP-10 fixed, 0 open here).
+
+## Third look: GP-10 (2026-12-31)
+
+**Covered:** the start sheet from counting to ready, 60 photos with Google's data, at 390 x 844, 800 x 900 and 1280 x 800, light, all three languages, Chromium and WebKit; the height was read in every frame. **Not covered:** the summary, dark, a real export.
+
+- **GP-10: fixed.** The place of the sentence is 48 px in 简体中文 and 繁體中文 (one line of 24 while counting, two lines of 24 afterwards) and 42 px in English (21 and 42), the same before and after in all 18 cases.
+- The sheet itself still changes once, when rows at 0 go (here 543 to 393 px at 1280): accepted in the second look.
+- The list in the summary is the one of *Upload Details*: UP-8 and UP-9 of R-120 apply there too.
 
 ## Second look (2026-12-31)
+
+**Verdict then: pass** (merge 805dc28; 0 blocks, 1 new polish).
 
 GP-1 to GP-9 are fixed; GP-4 leaves 6 px in Chinese (GP-10).
 
