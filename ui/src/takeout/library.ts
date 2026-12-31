@@ -261,7 +261,7 @@ interface Found {
 
 /**
  * A video without Google's data (the motion file of a live photo) takes the date of the photo of its folder that has the
- * same name apart from the extension and has data. It stays an item without data. Of several such photos, the one lying
+ * same name apart from the extension and has data; a Pixel names the photo of `X.MP` `X.MP.jpg`. It stays an item without data. Of several such photos, the one lying
  * next to the video, then the first by name.
  */
 function dateVideos(entries: readonly Found[]) {
@@ -276,7 +276,7 @@ function dateVideos(entries: readonly Found[]) {
   for (const entry of entries) {
     if (!entry.item.video || entry.item.data) continue
     const apart = (photo: Found) => Number(photo.item.dirs.join('/') !== entry.item.dirs.join('/'))
-    const [best] = [...(photos.get(stem(entry)) ?? [])].sort((a, b) => apart(a) - apart(b) || a.item.file.name.localeCompare(b.item.file.name, 'en'))
+    const [best] = [...(photos.get(stem(entry)) ?? []), ...(photos.get(sameName(entry.item.file.name)) ?? [])].sort((a, b) => apart(a) - apart(b) || a.item.file.name.localeCompare(b.item.file.name, 'en'))
     if (best) entry.item.taken = best.item.taken
   }
 }
