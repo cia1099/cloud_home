@@ -1,9 +1,10 @@
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import type { ApprovalRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
+import { Loading } from '../components/Loading'
 import { useCoarse } from '../files/useCoarse'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
@@ -15,6 +16,7 @@ import { ApprovalWait } from './ApprovalWait'
 import { AuthLayout } from './AuthLayout'
 import { GoogleButton } from './GoogleButton'
 import { PasswordField } from './PasswordField'
+import { redirectTarget } from './redirect'
 import { StatusScreen, type StatusKind } from './StatusScreen'
 
 type Method = 'email' | 'phone'
@@ -24,6 +26,7 @@ export function RegisterPage() {
   const coarse = useCoarse()
   const { session, signUp, setUser } = useSession()
   const navigate = useNavigate()
+  const location = useLocation()
   const id = useId()
   const [username, setUsername] = useState('')
   const [method, setMethod] = useState<Method>('email')
@@ -40,7 +43,7 @@ export function RegisterPage() {
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const leaveApproval = useCallback(() => setApproval(null), [])
 
-  if (session.phase === 'authed') return <Navigate to="/files" replace />
+  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -69,6 +72,10 @@ export function RegisterPage() {
     }
   }
 
+  // Whether this is the first account decides the words: no page shows before that is known.
+  if (session.phase === 'loading') return <Loading />
+  const first = session.phase === 'anon' && session.firstAccount
+
   if (approval) {
     return (
       <AuthLayout>
@@ -87,8 +94,8 @@ export function RegisterPage() {
 
   return (
     <AuthLayout>
-      <h1>{t('auth.register.title')}</h1>
-      <p className="sub">{t('auth.register.sub')}</p>
+      <h1>{t(first ? 'auth.first.title' : 'auth.register.title')}</h1>
+      <p className="sub">{t(first ? 'auth.first.sub' : 'auth.register.sub')}</p>
       <form onSubmit={submit}>
         <div className="field">
           <label htmlFor={`${id}-name`}>{t('auth.display_name')}</label>

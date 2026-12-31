@@ -48,5 +48,6 @@ it('shows the missing drive alone, asks every 5 s, also across the restart, and 
   expect(waiting()).toBeTruthy()
   await pass(5000)
   expect(screen.getByText('the page')).toBeTruthy()
-  expect(fetch).toHaveBeenCalledTimes(4)
+  // The fifth: once signed out, the box is also asked whether it has an account.
+  expect(fetch).toHaveBeenCalledTimes(5)
 })

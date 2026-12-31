@@ -5,7 +5,8 @@ import { ApiError } from '../api/client'
 export type Session =
   | { phase: 'loading' }
   | { phase: 'error'; error: unknown }
-  | { phase: 'anon'; expired: boolean }
+  /** `firstAccount`: the box has no account yet, so the visitor is asked to create the first one. */
+  | { phase: 'anon'; expired: boolean; firstAccount: boolean }
   | { phase: 'authed'; user: User }
 
 /** The box answers but has no drive (it may have started without it); the session is asked for again until it has one. */

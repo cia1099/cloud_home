@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   fetchMe,
+  fetchNeedsFirstAccount,
   login as apiLogin,
   logout as apiLogout,
   register as apiRegister,
@@ -24,15 +25,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     authed.current = session.phase === 'authed'
   }, [session.phase])
 
-  // `GET /auth/me` on load (app-spec section 8). 401 simply means "not signed in".
+  // `GET /auth/me` on load (app-spec section 8). 401 simply means "not signed in"; only then is the box asked whether it
+  // has an account at all, and the page stays loading until both answers are there.
   useEffect(() => {
     const controller = new AbortController()
     fetchMe(controller.signal).then(
       (user) => setSession({ phase: 'authed', user }),
-      (error: unknown) => {
+      async (error: unknown) => {
         if (controller.signal.aborted) return
+        if (error instanceof ApiError && error.status === 401) {
+          const firstAccount = await fetchNeedsFirstAccount(controller.signal)
+          if (!controller.signal.aborted) setSession({ phase: 'anon', expired: false, firstAccount })
+          return
+        }
         setSession((was) => {
-          if (error instanceof ApiError && error.status === 401) return { phase: 'anon', expired: false }
           // The box restarts its listener when the drive appears: a request that falls into that gap keeps the waiting state.
           if (isDriveMissing(was) && error instanceof ApiError && error.code === 'NETWORK') return { ...was }
           return { phase: 'error', error }
@@ -52,7 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // A 401 while signed in means the session ended: back to sign-in, keeping the route (see RequireAuth).
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      if (authed.current) setSession({ phase: 'anon', expired: true })
+      if (authed.current) setSession({ phase: 'anon', expired: true, firstAccount: false })
     })
     return () => setUnauthorizedHandler(undefined)
   }, [])
@@ -66,6 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(async (registration: Registration) => {
     const result = await apiRegister(registration)
     if (result.status === 'signed_in') setSession({ phase: 'authed', user: result.user })
+    // Waiting for approval: somebody else was first, so the welcome is over.
+    else setSession((was) => (was.phase === 'anon' ? { ...was, firstAccount: false } : was))
     return result.status
   }, [])
 
@@ -85,7 +93,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // The cookie is cleared by the server; even if the request fails the user wants out.
     await apiLogout().catch(() => undefined)
     if (session.phase === 'authed') forgetPositions(session.user.id)
-    setSession({ phase: 'anon', expired: false })
+    setSession({ phase: 'anon', expired: false, firstAccount: false })
   }, [session])
 
   const setUser = useCallback((user: User) => setSession({ phase: 'authed', user }), [])

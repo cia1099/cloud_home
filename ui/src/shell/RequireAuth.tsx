@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { errorKey } from '../api/errors'
 import { Icon } from '../components/Icon'
+import { Loading } from '../components/Loading'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
 import { EventStreamProvider } from '../sse/EventStreamProvider'
@@ -12,11 +13,7 @@ export function RequireAuth() {
   const location = useLocation()
 
   if (session.phase === 'loading') {
-    return (
-      <div className="centered" role="status" aria-label={t('loading')}>
-        <Icon name="spinner" size={32} className="spin" />
-      </div>
-    )
+    return <Loading />
   }
   if (session.phase === 'error') {
     return (
@@ -34,7 +31,7 @@ export function RequireAuth() {
     )
   }
   if (session.phase === 'anon') {
-    return <Navigate to="/signin" replace state={{ from: location.pathname + location.search }} />
+    return <Navigate to={session.firstAccount ? '/register' : '/signin'} replace state={{ from: location.pathname + location.search }} />
   }
   return (
     <EventStreamProvider>

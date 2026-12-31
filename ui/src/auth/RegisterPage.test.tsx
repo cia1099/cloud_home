@@ -19,7 +19,7 @@ function enterNumber(number: string) {
   render(
     <I18nProvider>
       <MemoryRouter>
-        <SessionContext value={{ session: { phase: 'anon', expired: false }, signUp } as unknown as SessionApi}>
+        <SessionContext value={{ session: { phase: 'anon', expired: false, firstAccount: false }, signUp } as unknown as SessionApi}>
           <RegisterPage />
         </SessionContext>
       </MemoryRouter>
