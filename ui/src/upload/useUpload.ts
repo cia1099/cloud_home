@@ -1,20 +1,17 @@
-import { createContext, useContext } from 'react'
-import type { Picked, UploadState } from './model'
+import { createContext, useContext, useSyncExternalStore } from 'react'
+import type { Snapshot, UploadStore } from './store'
 
-export interface UploadApi {
-  state: UploadState
-  /** Queues files for a folder (`id` null = the root). */
-  enqueue: (picked: Picked[], destination: { id: string | null; name: string }) => void
-  cancel: (ids: readonly string[]) => void
-  retry: (ids: readonly string[]) => void
-  /** Removes finished, failed and cancelled rows from the panel. */
-  clear: () => void
+export const UploadContext = createContext<UploadStore | null>(null)
+
+/** The queue itself, for queuing and controlling uploads. Using it alone never re-renders. */
+export function useUploadStore(): UploadStore {
+  const store = useContext(UploadContext)
+  if (!store) throw new Error('useUploadStore outside UploadProvider')
+  return store
 }
 
-export const UploadContext = createContext<UploadApi | null>(null)
-
-export function useUpload(): UploadApi {
-  const value = useContext(UploadContext)
-  if (!value) throw new Error('useUpload outside UploadProvider')
-  return value
+/** One thing out of the queue's state; `select` must return the same value for the same state. */
+export function useUploads<T>(select: (snapshot: Snapshot) => T): T {
+  const store = useUploadStore()
+  return useSyncExternalStore(store.subscribe, () => select(store.getSnapshot()))
 }

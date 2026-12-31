@@ -20,10 +20,9 @@ import { ShareDialog } from '../shares/ShareDialog'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
-import { fromDrop, fromInput } from '../upload/collect'
-import type { Picked } from '../upload/model'
+import { fromInput, readDropped, takeDropped, type Picked } from '../upload/collect'
 import { useFileDrop } from '../upload/useFileDrop'
-import { useUpload } from '../upload/useUpload'
+import { useUploadStore } from '../upload/useUpload'
 import { photoChange } from './events'
 import { Gallery, type GalleryHandle, type PickMode } from './Gallery'
 import { keyBelongsToSplit } from '../maps/sheetHold'
@@ -137,7 +136,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const openId = params.get('p')
   const dayHint = params.get('d')
   const online = useOnline()
-  const { enqueue } = useUpload()
+  const uploads = useUploadStore()
   const flat = album?.kind === 'album'
   const byPlace = stream.sections !== null
   // Six actions, the count and Done fit in one row with the full words only from here (R-125).
@@ -416,12 +415,12 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
       const { images, skipped } = onlyImages(picked)
       if (skipped > 0) toast({ text: t('photos.drop.reject') })
       if (images.length === 0) return
-      photosDestinations(images).then((destinations) => destinations.forEach((d) => enqueue(d.images, { id: d.id, name: d.name })), fail)
+      photosDestinations(images).then((destinations) => destinations.forEach((d) => uploads.add({ files: d.images, folders: [] }, { id: d.id, name: d.name })), fail)
     },
-    [enqueue, fail, toast, t],
+    [uploads, fail, toast, t],
   )
   const { dragging, handlers: dropHandlers } = useFileDrop(online && upload, (items) => {
-    fromDrop(items).then(uploadImages, fail)
+    readDropped(takeDropped(items), new AbortController().signal).then(({ files }) => uploadImages(files), fail)
   })
 
   const single = selectedPhotos.length === 1 ? selectedPhotos[0] : null
@@ -465,7 +464,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         hidden
         tabIndex={-1}
         onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          uploadImages(fromInput(event.target.files))
+          uploadImages(fromInput(event.target.files).files)
           event.target.value = ''
         }}
       />
