@@ -1,8 +1,24 @@
 # R-125 layout review: sign-in, register, waiting, password reset, first run, missing drive (R-006, R-062, R-092, R-094)
 
-**Verdict: pass** (second look 2027-01-01, merge ea44b0d; SI-20 to SI-22 fixed, 0 blocks, 1 new polish: SI-23; SI-16 not looked at again).
+**Verdict: pass** (third look 2027-01-01, merge f238774; SI-23 fixed, 0 open; SI-16 not looked at again).
+
+## Third look: SI-23 (2027-01-01, merge f238774)
+
+**Covered:** a folder that was deleted, then its page loaded again; 390 x 844 and 1280 x 800, Chromium and WebKit, English, light; *Files* with 30 folders, and at 390 also empty. **Not covered:** other languages and dark (no text changed), 800 and 1680 px, a real finger and the phone's own keyboard, Safari itself, starting from a search inside a folder that is gone, the area menu on blank space, *Upload Folder* with the picker. In WebKit the clicks were sent as events.
+
+| Way | Found, both engines |
+|---|---|
+| *New Folder*: button (1280), phone menu (390), N key (both) | `/files`, header and window title "Files". The name field is the first item, whole in the window, focus in it, "Untitled Folder" selected; there within 0.3 s. Typing a name and Return makes the folder in *Files* |
+| The same with the list 1.2 s late | The field comes with the list, with the focus in it |
+| *Upload Files* with the picker, a dropped file, a dropped folder (390 and 1280) | `/files`, the panel says "To Files" and "Upload complete", every request `201`, the items are in *Files* |
+
+Nothing scrolls sideways. SI-23: **fixed**, no new finding.
+
+![](media/R-125/gone-folder-fixed.jpg) The phone menu on the page of the folder that is gone; the new folder from it; after an upload; the button at 1280 px.
 
 ## Second look: SI-20 to SI-22 (2027-01-01, merge ea44b0d)
+
+**Verdict then: pass** (0 blocks, 1 new polish: SI-23).
 
 **Covered:** 390 x 844 and 1280 x 800, Chromium and WebKit, two invented accounts; English light, 简体中文 and 繁體中文 dark for SI-22. **Not covered:** 800 and 1680 px, Safari itself, a real finger, a screen reader. In WebKit the clicks were sent as events. The album was an address with a made-up number, not a real album of A; shares and Explore filters were not opened.
 
