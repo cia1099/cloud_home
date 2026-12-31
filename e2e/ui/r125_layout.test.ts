@@ -261,7 +261,7 @@ async function sharedEdges(engine: Engine, width: number) {
 const PUBLISHER = 'the FFmpeg builds published by an independent maintainer at https://github.com/eugeneware/ffmpeg-static/releases'
 const LICENSE = 'GPL version 3 or later, with the source code offered at https://ffmpeg.org/download.html'
 
-async function openSettings(engine: Engine, width: number, path = '/settings'): Promise<Page> {
+async function openSettings(engine: Engine, width: number, path: '/settings' | '/settings/media' | '/storage' = '/settings'): Promise<Page> {
   const ctx = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width, height: 800 } })
   ctx.setDefaultTimeout(10_000)
   await ctx.route('**/api/v1/media/capabilities', async (route) => {
@@ -274,25 +274,36 @@ async function openSettings(engine: Engine, width: number, path = '/settings'): 
   expect((await ctx.request.post(server.url + '/api/v1/auth/login', { data: { identifier: alice.email, password: USER_PASSWORD } })).status()).toBe(200)
   const page = await ctx.newPage()
   await page.goto(server.url + path)
-  await page.locator(path === '/settings' ? '#media .cell' : '.scard').first().waitFor()
+  await page.locator({ '/settings': '#photos .cell', '/settings/media': '.groups .cell', '/storage': '.scard' }[path]).first().waitFor()
   return page
 }
 /** How far the screen can be pushed sideways, in px. */
 const overflow = (page: Page) => page.locator('.content').evaluate((element) => element.scrollWidth - element.clientWidth)
 const cardWidths = (page: Page) => page.locator('.page .cell-list').evaluateAll((cards) => [...new Set(cards.map((card) => Math.round(card.getBoundingClientRect().width)).filter((width) => width > 0))])
 
+async function fits(page: Page) {
+  expect(await overflow(page)).toBe(0)
+  expect(await cardWidths(page)).toHaveLength(1)
+  // No explanation is squeezed into a sliver by the control beside it.
+  const widths = await page.locator('.page .cell p.cap').evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().width))
+  expect(Math.min(...widths.filter((w) => w > 0))).toBeGreaterThanOrEqual(60)
+}
+
 describe.each([...ENGINES])('Settings and Storage layout in %s', (engine) => {
   for (const width of [390, 800, 1280]) {
     test(`${width} px: Settings is not wider than the window, and its cards share one width`, async () => {
       const page = await openSettings(engine, width)
-      await page.getByText(PUBLISHER, { exact: false }).waitFor()
-      expect(await overflow(page)).toBe(0)
-      expect(await cardWidths(page)).toHaveLength(1)
-      // No explanation is squeezed into a sliver by the control beside it.
-      const widths = await page.locator('.page .cell p.cap').evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().width))
-      expect(Math.min(...widths.filter((w) => w > 0))).toBeGreaterThanOrEqual(60)
+      await fits(page)
       expect((await box(page.locator('#photos .cell .grow-text').first())).width).toBeGreaterThanOrEqual(180)
       await shot(page, `${engine}-${width}-settings`, 'R-125')
+      await page.context().close()
+    }, 60_000)
+
+    test(`${width} px: Video and Audio is not wider than the window, and its cards share one width`, async () => {
+      const page = await openSettings(engine, width, '/settings/media')
+      await page.getByText(PUBLISHER, { exact: false }).waitFor()
+      await fits(page)
+      await shot(page, `${engine}-${width}-settings-media`, 'R-125')
       await page.context().close()
     }, 60_000)
   }

@@ -762,7 +762,7 @@ export const zhHant: Messages = {
   'md.install.size': '下載 {s}',
   'md.install.button': '安裝 ffmpeg',
   'md.install.retry': '重試',
-  'md.install.ask_owner': '只有這台 Cloud Home 的擁有者可以安裝。請對方開啟「設定」並選擇「安裝 ffmpeg」。',
+  'md.install.ask_owner': '只有這台 Cloud Home 的擁有者可以安裝。請對方開啟「設定」中的「影片與音訊」，然後選擇「安裝 ffmpeg」。',
   'md.install.downloading': '正在下載 ffmpeg…',
   'md.install.verifying': '正在驗證下載內容…',
   'md.install.testing': '正在測試 ffmpeg…',

@@ -19,6 +19,7 @@ import { PublicSharePage } from './pages/PublicSharePage'
 import { ChatAppsPage } from './pages/ChatAppsPage'
 import { ConnectChatPage } from './pages/ConnectChatPage'
 import { DevicesPage } from './pages/DevicesPage'
+import { MediaPage } from './pages/MediaPage'
 import { ReceivedFolderPage } from './pages/ReceivedFolderPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SharedPage } from './pages/SharedPage'
@@ -68,6 +69,7 @@ export function App() {
                   <Route path="/settings/chat" element={<ChatAppsPage />} />
                   <Route path="/settings/chat/:app" element={<ConnectChatPage />} />
                   <Route path="/settings/devices" element={<DevicesPage />} />
+                  <Route path="/settings/media" element={<MediaPage />} />
                   <Route path="/update" element={<SystemUpdatePage />} />
                   <Route path="/admin" element={<AdminPage />} />
                 </Route>

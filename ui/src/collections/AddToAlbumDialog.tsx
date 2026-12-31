@@ -11,8 +11,8 @@ import { AlbumNameDialog } from './AlbumNameDialog'
 import { albumPath } from './paths'
 import { useLoad } from './useLoad'
 
-/** "Add to Album": pick a manual album (or make a new one) for the given photos. The files never move. */
-export function AddToAlbumDialog({ ids, onClose }: { ids: readonly string[]; onClose: () => void }) {
+/** "Add to Album": pick a manual album (or make a new one) for the given photos. The files never move. `onAdded` runs only when the photos went in, not when the dialog is cancelled. */
+export function AddToAlbumDialog({ ids, onAdded, onClose }: { ids: readonly string[]; onAdded: () => void; onClose: () => void }) {
   const { t, tn } = useI18n()
   const toast = useToast()
   const navigate = useNavigate()
@@ -22,6 +22,7 @@ export function AddToAlbumDialog({ ids, onClose }: { ids: readonly string[]; onC
   const [busy, setBusy] = useState(false)
 
   const done = (album: Album, changed: number) => {
+    onAdded()
     onClose()
     toast(
       changed === 0
@@ -52,6 +53,7 @@ export function AddToAlbumDialog({ ids, onClose }: { ids: readonly string[]; onC
         onSubmit={async (name) => {
           const album = await createAlbum(name)
           await addToAlbum(album.id, ids)
+          onAdded()
           onClose()
           void navigate(albumPath(album.id))
         }}

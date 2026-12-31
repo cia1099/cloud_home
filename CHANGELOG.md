@@ -16,9 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - `updated_at` now means when the content was last changed: renaming, moving, moving to the Trash and restoring (also a whole account) no longer change it (R-120).
 - `MAX_UPLOAD_SIZE_MB` is now the largest file itself; the request may be up to 64 KiB larger for the multipart framing (R-120).
+- **Web app: Settings in a new order (R-127).** Profile, Security (Chat Apps and Devices in one card), Ways to sign in (with the password as its last row), Language, Appearance, Downloads, Photos, Video and Audio, Storage and System (phone) and Account. *Video and Audio* is now one row that opens its own page at `/settings/media`.
 
 ### Removed
 - The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
+
+### Fixed
+- **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
 
 ## [0.6.0] - 2026-12-31
 

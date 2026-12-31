@@ -467,10 +467,8 @@ export function MapSplit({ provider, points, api, focusId, noLocation, onBrowseP
       {albumTargets && (
         <AddToAlbumDialog
           ids={albumTargets}
-          onClose={() => {
-            setAlbumTargets(null)
-            clear()
-          }}
+          onAdded={clear}
+          onClose={() => setAlbumTargets(null)}
         />
       )}
       {saver.panel}
