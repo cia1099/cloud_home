@@ -590,7 +590,7 @@ Wording decisions (Traditional is native Taiwan usage, not converted):
 | phone_hint | We’ll send a code by text message to confirm it. | 我们会发送短信验证码来确认。 | 我們會傳送簡訊驗證碼來確認。 |
 | phone_bad | This number doesn’t look right for {country}. Check the digits. | 这个号码与{country}的格式不符，请检查数字。 | 這個號碼與{country}的格式不符，請檢查數字。 |
 | phone_exists | This number is already used by another account. | 这个号码已被其他账户使用。 | 這個號碼已被其他帳號使用。 |
-| id_placeholder | name@example.com or +1 555 0134 | name@example.com 或 +86 138 0013 8000 | name@example.com 或 +886 912 345 678 |
+| id_placeholder | name@example.com or +1 555 0134 | name@example.com 或 +86 138… | name@example.com 或 +886 912… |
 | c.US | United States | 美国 | 美國 |
 | c.CA | Canada | 加拿大 | 加拿大 |
 | c.GB | United Kingdom | 英国 | 英國 |
