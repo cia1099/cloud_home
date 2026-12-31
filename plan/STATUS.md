@@ -3,6 +3,7 @@
 _Last updated: 2026-12-29T19:42:31Z (UTC)._
 
 ## Overall
+2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. Release v0.5.0 fine; wiki current.
 2026-12-30 (session 68): resumed after the usage limit; no open owner issues. Merged R-125-round6 and R-123-dialog-esc; designer pass; R-123..R-126 to review. **v0.6.0-rc.2 tagged LOCALLY on 133abcd (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.2`; rc.1 stays local, skipped)**; product code = 08c8d2a. cargo 583, clippy 0, ui 715, e2e_ui 873, update 100, install 460, drive 126, relay 28. A-030 rewritten. Wiki published dd7e793. main = agent/manager. Report 2026-12-30-0200-v060-rc2.
 2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
 2026-12-29 (session 66): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki waits for rc.2. Recovered and merged: layout round 3 and the R-123/R-124 browser tests (ui 698 pass). Stopped 8 leftover review servers. Running: designer second look, tester, B-017.
@@ -39,10 +40,12 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- _none running_
-- Next candidate, not delegated: closing Add to Album (Esc, Cancel, outside) clears the photo selection (`onClose` calls `clear()` in ui/src/photos/Wall.tsx ~643 and ui/src/maps/MapSplit.tsx ~470); low, also in v0.5.0
+- R-040 v0.6.0 stable · manager · commit 9c3cd2b (bump), not tagged yet · next: suites green (logs /private/tmp/cloud_home_team/v060), then `git tag -a v0.6.0` on 9c3cd2b, answer and close issue #162 · keep: /private/tmp/cloud_home_team/v060
+- R-120 + R-121 design · designer · main checkout, design/ only · state: delegated · next: merge spec into the frontend brief
+- R-128 + R-120 + R-121 backend, R-126 `memory/` removal · backend-engineer · branch agent/R-120-backend · worktree (Agent isolation) · state: delegated · next: verify, merge
+- R-127 Settings order + Add to Album keeps the selection · frontend-engineer · branch agent/R-127-settings-order · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
+- Queue: R-128 UI, R-120 UI, R-121 UI, Setup/wiki how-tos + LINE page "tested" text, tester (incl. R-068 real look)
 - Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
-- Held for the owner's answer: SI-11 (first-run page), ST-15 (new order of Settings) → plan/questions/R125-manager.md
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
 
