@@ -9,21 +9,26 @@ function split(name: string, folder: boolean): [string, string] {
   return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
 }
 
-/** `n` when `candidate` is `name` numbered by the box (`stem(n)ext`), else null. */
-function numberOf(candidate: string, name: string, folder: boolean): number | null {
-  const [stem, ext] = split(name, folder)
-  if (!candidate.startsWith(`${stem}(`) || !candidate.endsWith(`)${ext}`)) return null
-  const digits = candidate.slice(stem.length + 1, candidate.length - ext.length - 1)
-  return /^[1-9]\d*$/.test(digits) ? Number(digits) : null
+/** The name `candidate` is a numbered copy of (`stem(n)ext` → `stem` + `ext`) and its number, else null. */
+function unnumbered(candidate: string, folder: boolean): { name: string; n: number } | null {
+  const [stem, ext] = split(candidate, folder)
+  const match = /^(.*)\(([1-9]\d*)\)$/s.exec(stem)
+  return match ? { name: match[1] + ext, n: Number(match[2]) } : null
 }
 
-/** The names of one folder of the box, and its numbered ones in order, for one name. */
-function siblings(items: readonly FileItem[], name: string, folder: boolean): FileItem[] {
-  return items
-    .map((item) => ({ item, n: numberOf(sameName(item.name), name, folder) }))
-    .filter((found): found is { item: FileItem; n: number } => found.n !== null)
-    .sort((a, b) => a.n - b.n)
-    .map((found) => found.item)
+/** The numbered copies among `items`, in order, by the name they are copies of. */
+function numbered(items: readonly FileItem[], folder: boolean): Map<string, FileItem[]> {
+  const copies = items
+    .map((item) => ({ item, of: unnumbered(sameName(item.name), folder) }))
+    .filter((found): found is { item: FileItem; of: { name: string; n: number } } => found.of !== null)
+    .sort((a, b) => a.of.n - b.of.n)
+  const out = new Map<string, FileItem[]>()
+  for (const { item, of } of copies) {
+    const list = out.get(of.name)
+    if (list) list.push(item)
+    else out.set(of.name, [item])
+  }
+  return out
 }
 
 /**
@@ -36,11 +41,11 @@ export function matchFolder(listing: readonly FileItem[], name: string, dropped:
   const exact = folders.find((item) => sameName(item.name) === wanted)
   if (exact) return exact
   if (!listing.some((item) => sameName(item.name) === wanted)) return null
-  return siblings(folders, wanted, true).find((item) => !dropped.has(sameName(item.name))) ?? null
+  return numbered(folders, true).get(wanted)?.find((item) => !dropped.has(sameName(item.name))) ?? null
 }
 
 /**
- * Which of `files` (name and size) are already in this folder of the box: the same name and size, or, when the name is
+ * Which of `files` (name and size) are already in this listing of the box (a folder, or all of `Photos/` for an import): the same name and size, or, when the name is
  * taken, a numbered sibling of the same size whose name the drop does not carry itself (`dropped`). Each file of the box
  * answers for one dropped file only (`claimed` collects their ids). Returns the box's file per dropped one, or null.
  */
@@ -52,7 +57,12 @@ export function matchFiles(
 ): (FileItem | null)[] {
   const onBox = listing.filter((item) => item.file_type === 'file')
   const byName = new Map<string, FileItem[]>()
-  for (const item of onBox) byName.set(sameName(item.name), [...(byName.get(sameName(item.name)) ?? []), item])
+  for (const item of onBox) {
+    const list = byName.get(sameName(item.name))
+    if (list) list.push(item)
+    else byName.set(sameName(item.name), [item])
+  }
+  const copies = numbered(onBox, false)
   const taken = new Set(listing.map((item) => sameName(item.name)))
   const found: (FileItem | null)[] = files.map(() => null)
   const claim = (index: number, item: FileItem | undefined) => {
@@ -66,7 +76,7 @@ export function matchFiles(
   files.forEach((file, i) => {
     const name = sameName(file.name)
     if (found[i] || !taken.has(name)) return
-    claim(i, siblings(onBox, name, false).filter((item) => !dropped.has(sameName(item.name))).find(free(file.size)))
+    claim(i, copies.get(name)?.find((item) => !dropped.has(sameName(item.name)) && free(file.size)(item)))
   })
   return found
 }

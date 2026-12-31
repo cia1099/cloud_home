@@ -684,8 +684,21 @@ a.cell { color: var(--text); }
 .dialog > .body { overflow-y: auto; min-height: 0; }
 /* Facts and lists inside a dialog (upload details) */
 .facts { border-radius: 14px; background: var(--well); padding: 0 14px; min-width: 0; }
+.facts > * + * { border-top: 1px solid var(--line); }
+.facts .fact { margin: 0; padding: 11px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: baseline; }
+.facts .fact dt { font-weight: 500; }
+.facts .fact dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; color: var(--text); }
+.facts .fact .d { grid-column: 1 / -1; font-size: 13px; color: var(--text-2); text-align: start; }
+.facts .fact .wait { width: 52px; height: 14px; border-radius: 7px; background: var(--track); align-self: center; }
+.facts a { color: var(--accent); }
+[data-theme=dark] .facts a { color: #64b5ff; }
+/* the Google Photos sheet and summary */
+.dialog > .body > * + * { margin-top: 16px; }
+.dialog .fine { font-size: 13px; color: var(--text-2); }
+.notice.import-note { align-items: flex-start; font-weight: 400; }
+.notice.import-note b { display: block; font-weight: 600; }
+.notice.import-note p { color: inherit; }
 .facts details { padding: 11px 0; }
-.facts details + details { border-top: 1px solid var(--line); }
 .facts summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; column-gap: 8px; align-items: center; min-height: 22px; font-weight: 500; }
 .facts summary::-webkit-details-marker { display: none; }
 .facts summary .num { font-weight: 400; font-variant-numeric: tabular-nums; }

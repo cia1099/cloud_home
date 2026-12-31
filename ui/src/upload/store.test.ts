@@ -48,6 +48,10 @@ function box(limit = 100): Box {
     limit: async () => limit,
     probe: async () => self.answers,
     online: () => self.isOnline,
+    albums: async () => [],
+    createAlbum: async (name) => ({ id: name, name, kind: 'album', item_count: 0, cover_file_id: null, filter: null }),
+    addToAlbum: async () => undefined,
+    addFavorites: async () => undefined,
   }
   return self
 }
@@ -324,10 +328,11 @@ describe('the queue', () => {
   it('shows the reading of a drop only after 300 ms', async () => {
     const store = new UploadStore(box())
     let done: (found: Collected) => void = () => undefined
-    void store.read('D', root, (_signal, onFound) => {
+    const reader = (_signal: AbortSignal, onFound: (count: number) => void) => {
       onFound(3)
-      return new Promise((resolve) => (done = resolve))
-    })
+      return new Promise<Collected>((resolve) => (done = resolve))
+    }
+    void store.read('D', reader, (collected) => store.add(collected, root))
     await vi.advanceTimersByTimeAsync(299)
     expect(header(store)).toBeNull()
     await vi.advanceTimersByTimeAsync(1)

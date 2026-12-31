@@ -10,6 +10,7 @@ import { AppShell } from './AppShell'
 
 vi.mock('../upload/UploadProvider', () => ({ UploadProvider: ({ children }: { children: React.ReactNode }) => children }))
 vi.mock('../upload/UploadPanel', () => ({ UploadPanel: () => null }))
+vi.mock('../takeout/ImportSheet', () => ({ ImportSheet: () => null }))
 vi.mock('../update/UpdateWatcher', () => ({ UpdateWatcher: () => null }))
 vi.mock('./ChatUnlinkedNotice', () => ({ ChatUnlinkedNotice: () => null }))
 vi.mock('../sse/useEventStream', () => ({ useStreamStatus: () => 'open', useStreamEvent: () => undefined }))

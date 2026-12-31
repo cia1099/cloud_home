@@ -19,6 +19,41 @@ export interface UploadFile {
   error: MessageKey | null
   /** The name the box stored the file under (it may differ from the file's own). */
   savedAs: string | null
+  /** The box's file that answers for it, once uploaded or found there. */
+  box: { id: string; image: boolean } | null
+  /** Set for the files of a Google Photos import. */
+  given?: Given
+}
+
+/** What a Google Photos export says about one of its files. */
+export interface Given {
+  /** Where the file lies in the export, for the lists of the summary. */
+  path: string
+  video: boolean
+  /** The wall clock the photo was taken at, written as UTC (ms). */
+  taken: number | null
+  place: { latitude: number; longitude: number } | null
+  albums: string[]
+  favorite: boolean
+}
+
+/** What the summary says about files the import does not send, from reading the export. */
+export interface Report {
+  withoutData: string[]
+  other: string[]
+  trashed: number
+  descriptions: number
+}
+
+/** The steps of an import after its files: albums and favorites are written at the end, then they are `done`. */
+export interface ImportState {
+  phase: 'files' | 'albums' | 'done'
+  report: Report
+  albums: { added: number; existing: number }
+  /** Photos of the export that are now marked. */
+  favorites: number
+  /** A null name is the favorites. */
+  failed: { name: string | null; error: MessageKey }[]
 }
 
 /** A folder of the drop. `there` = it was on the box already, `made` = created by this run. */
@@ -34,10 +69,10 @@ export interface Destination {
   name: string
 }
 
-/** One row of the panel: a dropped folder, or a loose file. */
+/** One row of the panel: a dropped folder, a loose file, or a Google Photos import. */
 export interface Job {
   id: string
-  kind: 'folder' | 'file'
+  kind: 'folder' | 'file' | 'import'
   /** The dropped folder's or the file's own name. */
   name: string
   dest: Destination
@@ -56,6 +91,7 @@ export interface Job {
   limit: number
   /** Ids of the box's files that answer for a file of this job. */
   claimed: Set<string>
+  gp?: ImportState
 }
 
 export type PauseReason = 'offline' | 'box' | 'drive' | 'full'
@@ -75,10 +111,11 @@ export interface Counts {
 /** What a row shows. */
 export interface Row {
   id: string
-  kind: 'file' | 'folder'
+  kind: Job['kind']
   name: string
   savedAs: string | null
-  status: 'waiting' | 'uploading' | 'stopped' | 'finished'
+  /** `finishing` = an import's files are through, its albums and favorites are being written. */
+  status: 'waiting' | 'uploading' | 'finishing' | 'stopped' | 'finished'
   merge: boolean
   counts: Counts
   /** Bytes of the files that are (or were) to be sent, and how many of them are sent. */
@@ -87,6 +124,8 @@ export interface Row {
   /** Files to send: without those already there and the too large ones. */
   toSend: number
   foldersMade: number
+  /** Albums and favorites of an import that could not be written. */
+  albumsFailed: number
   /** The first three too large files, by name. */
   largeNames: string[]
   limit: number
@@ -140,8 +179,10 @@ export function rowOf(job: Job): Row {
       error ??= dir.error
     }
   }
-  const busy = job.checking || counts.left > 0 || dirsLeft > 0
-  const status = busy ? (sending ? 'uploading' : 'waiting') : job.stopped ? 'stopped' : 'finished'
+  const finishing = job.gp !== undefined && job.gp.phase !== 'done' && !job.stopped
+  const busy = job.checking || counts.left > 0 || dirsLeft > 0 || finishing
+  const idle = finishing && !job.checking && counts.left === 0 ? 'finishing' : 'waiting'
+  const status = busy ? (sending ? 'uploading' : idle) : job.stopped ? 'stopped' : 'finished'
   return {
     id: job.id,
     kind: job.kind,
@@ -154,6 +195,7 @@ export function rowOf(job: Job): Row {
     total,
     toSend: counts.found - counts.there - counts.large,
     foldersMade,
+    albumsFailed: job.gp?.failed.length ?? 0,
     largeNames,
     limit: job.limit,
     error,
@@ -175,19 +217,20 @@ export function durationParts(seconds: number): { value: number; unit: 'second' 
 
 /** The header of the panel: which title it has, and the number in it. */
 export type Header =
-  | { state: 'reading' | 'checking' | 'paused' | 'stopped' | 'there' | 'done' | 'failed' | 'cancelled' }
+  | { state: 'reading' | 'checking' | 'paused' | 'finishing' | 'stopped' | 'there' | 'done' | 'failed' | 'cancelled' }
   | { state: 'active' | 'partial'; n: number }
 
 export function headerOf({ rows, pause, active, checking, reading }: { rows: readonly Row[]; pause: PauseReason | null; active: boolean; checking: unknown; reading: unknown }): Header | null {
   if (pause && active) return { state: 'paused' }
-  const running = rows.filter((row) => row.status === 'waiting' || row.status === 'uploading')
+  const running = rows.filter(isRunning)
+  if (running.length > 0 && running.every((row) => row.status === 'finishing')) return { state: 'finishing' }
   if (running.length > 0) return { state: 'active', n: running.reduce((sum, row) => sum + row.counts.left, 0) }
   if (checking) return { state: 'checking' }
   if (reading) return { state: 'reading' }
   if (rows.length === 0) return null
-  if (rows.some((row) => row.status === 'stopped' && row.kind === 'folder')) return { state: 'stopped' }
+  if (rows.some((row) => row.status === 'stopped' && row.kind !== 'file')) return { state: 'stopped' }
   const sum = (pick: (row: Row) => number) => rows.reduce((total, row) => total + pick(row), 0)
-  const missing = sum((row) => row.counts.failed + row.counts.large)
+  const missing = sum((row) => row.counts.failed + row.counts.large + row.albumsFailed)
   const uploaded = sum((row) => row.counts.uploaded)
   if (missing > 0) return uploaded === 0 && rows.every((row) => row.kind === 'file') ? { state: 'failed' } : { state: 'partial', n: missing }
   if (uploaded > 0) return { state: 'done' }
@@ -196,3 +239,5 @@ export function headerOf({ rows, pause, active, checking, reading }: { rows: rea
 }
 
 export const relativePath = (dirs: readonly string[], name: string) => [...dirs.slice(1), name].join('/')
+
+export const isRunning = (row: Row) => row.status === 'waiting' || row.status === 'uploading' || row.status === 'finishing'

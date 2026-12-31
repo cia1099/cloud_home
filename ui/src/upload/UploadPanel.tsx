@@ -3,7 +3,8 @@ import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
-import { durationParts, headerOf, remainingSeconds, type Header, type PauseReason, type Row } from './model'
+import { ImportSummary } from '../takeout/ImportSummary'
+import { durationParts, headerOf, isRunning, remainingSeconds, type Header, type PauseReason, type Row } from './model'
 import { UploadDetails } from './UploadDetails'
 import { useUploadStore, useUploads } from './useUpload'
 
@@ -107,6 +108,68 @@ function FolderRow({ row, pause, onDetails }: { row: Row; pause: PauseReason | n
   )
 }
 
+/** A Google Photos import: one row (design/import-spec.md section 3.5). */
+function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | null; onSummary: (id: string) => void }) {
+  const { t, tn, bytes } = useI18n()
+  const store = useUploadStore()
+  const { counts } = row
+  const running = isRunning(row)
+  const failed = counts.failed + row.albumsFailed
+  const there = counts.there > 0 && t('upload.there', { n: counts.there })
+  const imported = tn('gp.imported', counts.uploaded)
+  const name = t('gp.name')
+
+  return (
+    <li className="up-row">
+      <Icon name="image" size={22} />
+      <div className="t">
+        <div className="nm trunc">{name}</div>
+        {running && (
+          <>
+            <Bar name={name} fraction={row.total > 0 ? row.loaded / row.total : 1} />
+            {pause && <div className={pause === 'full' ? 'st warn' : 'st'}>{t(`upload.paused.${pause}`)}</div>}
+            {row.status === 'finishing' ? (
+              <div className="st">{imported}</div>
+            ) : (
+              <>
+                {row.toSend > 0 && <div className="st">{join(t('gp.progress', { done: counts.uploaded, n: row.toSend }), t('upload.progress', { loaded: bytes(row.loaded), total: bytes(row.total) }))}</div>}
+                {there && <div className="st">{there}</div>}
+              </>
+            )}
+          </>
+        )}
+        {row.status === 'stopped' && <div className="st">{join(imported, there)}</div>}
+        {row.status === 'finished' && <div className={failed === 0 ? 'st ok' : 'st'}>{join(imported, there)}</div>}
+        {failed > 0 && <div className="st err">{t('upload.sum.failed', { n: failed })}</div>}
+        <div className="up-act">
+          {pause === 'full' && running && (
+            <button type="button" className="btn text" onClick={() => store.resume()}>
+              {t('retry')}
+            </button>
+          )}
+          {row.status === 'stopped' && (
+            <button type="button" className="btn text" onClick={() => store.again(row.id, 'cancelled')}>
+              {t('upload.continue')}
+            </button>
+          )}
+          {row.status === 'finished' && (
+            <>
+              {failed > 0 && (
+                <button type="button" className="btn text" onClick={() => store.again(row.id, 'failed')}>
+                  {t('upload.retry_failed')}
+                </button>
+              )}
+              <button type="button" className="btn text" onClick={() => onSummary(row.id)}>
+                {t('gp.show_summary')}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </li>
+  )
+}
+
 /** A loose file: its own row, with its own cancel and retry. */
 function FileRow({ row, pause }: { row: Row; pause: PauseReason | null }) {
   const { t, bytes, locale } = useI18n()
@@ -168,6 +231,8 @@ export function UploadPanel() {
   const [minimized, setMinimized] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [detailsOf, setDetailsOf] = useState<string | null>(null)
+  const [summaryOf, setSummaryOf] = useState<string | null>(null)
+  const [imported, setImported] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [said, setSaid] = useState({ key: '', text: '' })
   const title = useRef<HTMLElement>(null)
@@ -196,6 +261,13 @@ export function UploadPanel() {
     }
   }, [shown, drops])
 
+  // An import that ends opens a minimized panel; the summary waits to be asked for.
+  const ended = rows.some((row) => row.kind === 'import' && row.status === 'finished')
+  if (ended !== imported) {
+    setImported(ended)
+    if (ended) setMinimized(false)
+  }
+
   if (!header) return null
 
   const loaded = rows.reduce((sum, row) => sum + row.loaded, 0)
@@ -204,8 +276,28 @@ export function UploadPanel() {
   const left = header.state === 'active' ? remainingSeconds(loaded, total, elapsed) : null
   const percent = (value: number) => new Intl.NumberFormat(INTL_TAGS[locale], { style: 'percent' }).format(value)
 
+  /** Only imports in the panel: it speaks of the import. */
+  const only = rows.length > 0 && rows.every((row) => row.kind === 'import')
+
   const titleText = (h: Header): string => {
+    if (only) {
+      switch (h.state) {
+        case 'paused':
+          return t('gp.paused')
+        case 'active':
+          return tn('gp.active', Math.max(1, h.n))
+        case 'stopped':
+          return t('gp.stopped')
+        case 'partial':
+          return tn('gp.partial', h.n)
+        case 'done':
+        case 'there':
+          return t('gp.done')
+      }
+    }
     switch (h.state) {
+      case 'finishing':
+        return t('gp.finishing')
       case 'reading':
         return reading?.name ? t('upload.scan.title', { name: reading.name }) : t('upload.scan.title_many')
       case 'checking':
@@ -232,7 +324,7 @@ export function UploadPanel() {
   let subtitle: string
   if (header.state === 'reading') subtitle = tn('upload.scan.found', reading?.found ?? 0)
   else if (header.state === 'checking') subtitle = tn('upload.scan.found', checking?.found ?? 0)
-  else if (header.state === 'paused') subtitle = t('upload.keep_open')
+  else if (header.state === 'paused' || header.state === 'finishing') subtitle = t('upload.keep_open')
   else if (left === null) subtitle = to
   else {
     const { unit, value } = durationParts(left)
@@ -240,7 +332,7 @@ export function UploadPanel() {
     subtitle = join(t('upload.left', { time }), left > LONG_SECONDS ? t('upload.keep_open') : to)
   }
 
-  const tones: Record<Header['state'], Tone> = { reading: 'spin', checking: 'spin', paused: pause === 'full' ? 'warn' : 'wait', active: 'busy', stopped: 'warn', cancelled: 'warn', partial: 'err', failed: 'err', there: 'ok', done: 'ok' }
+  const tones: Record<Header['state'], Tone> = { reading: 'spin', checking: 'spin', paused: pause === 'full' ? 'warn' : 'wait', active: 'busy', finishing: 'spin', stopped: 'warn', cancelled: 'warn', partial: 'err', failed: 'err', there: 'ok', done: 'ok' }
   const early = header.state === 'reading' || header.state === 'checking'
 
   // Screen readers hear each change of state and every tenth, not the title that counts down with every file.
@@ -251,8 +343,12 @@ export function UploadPanel() {
     setSaid({ key: announceKey, text })
   }
 
+  // Albums and favorites are still to come: stopping now asks too.
+  const importing = rows.some((row) => row.kind === 'import' && isRunning(row))
+  const importOnly = importing && rows.filter(isRunning).every((row) => row.kind === 'import')
+
   const closeAll = () => {
-    const folders = rows.some((row) => row.kind === 'folder')
+    const folders = rows.some((row) => row.kind !== 'file')
     store.stopReading()
     store.stop()
     // Folder rows stay, to say what arrived and to continue; loose files only: the panel closes.
@@ -264,7 +360,7 @@ export function UploadPanel() {
       store.stopReading()
       store.stop()
     } else if (!active) store.clear()
-    else if (rows.some((row) => row.kind === 'folder') || rows.reduce((sum, row) => sum + row.counts.left, 0) > 1) setConfirming(true)
+    else if (importing || rows.some((row) => row.kind === 'folder') || rows.reduce((sum, row) => sum + row.counts.left, 0) > 1) setConfirming(true)
     else closeAll()
   }
 
@@ -295,19 +391,29 @@ export function UploadPanel() {
             <Icon name="chevD" size={18} className={minimized ? 'flip' : undefined} />
           </button>
         )}
-        <button type="button" className="ibtn" aria-label={early ? t('upload.scan.stop') : t('upload.close')} onClick={close}>
+        <button type="button" className="ibtn" aria-label={early ? t('upload.scan.stop') : importOnly ? t('gp.stop') : t('upload.close')} onClick={close}>
           <Icon name="x" size={18} />
         </button>
       </div>
       {!minimized && !early && (
         <ul className="up-list">
-          {rows.map((row) => (row.kind === 'folder' ? <FolderRow key={row.id} row={row} pause={pause} onDetails={setDetailsOf} /> : <FileRow key={row.id} row={row} pause={pause} />))}
+          {rows.map((row) => {
+            if (row.kind === 'folder') return <FolderRow key={row.id} row={row} pause={pause} onDetails={setDetailsOf} />
+            if (row.kind === 'import') return <ImportRow key={row.id} row={row} pause={pause} onSummary={setSummaryOf} />
+            return <FileRow key={row.id} row={row} pause={pause} />
+          })}
         </ul>
       )}
       {confirming && (
-        <Dialog title={t('upload.cancel_all.title')} onClose={() => setConfirming(false)}>
-          <p>{t('upload.cancel_all.text', { n: remaining })}</p>
-          {rows.some((row) => row.kind === 'folder') && <p>{t('upload.cancel_all.resume')}</p>}
+        <Dialog title={t(importOnly ? 'gp.stop.title' : 'upload.cancel_all.title')} onClose={() => setConfirming(false)}>
+          {importOnly ? (
+            <p>{t('gp.stop.text')}</p>
+          ) : (
+            <>
+              <p>{t('upload.cancel_all.text', { n: remaining })}</p>
+              {rows.some((row) => row.kind !== 'file') && <p>{t('upload.cancel_all.resume')}</p>}
+            </>
+          )}
           <div className="row-end">
             <button
               type="button"
@@ -319,14 +425,25 @@ export function UploadPanel() {
                 window.setTimeout(() => title.current?.focus({ preventScroll: true }))
               }}
             >
-              {t('upload.cancel_all.confirm')}
+              {t(importOnly ? 'gp.stop.confirm' : 'upload.cancel_all.confirm')}
             </button>
             {/* `autofocus` is what the dialog looks for: Return must not end a long upload. */}
             <button ref={(el) => el?.setAttribute('autofocus', '')} type="button" className="btn primary" onClick={() => setConfirming(false)}>
-              {t('upload.cancel_all.keep')}
+              {t(importOnly ? 'gp.stop.keep' : 'upload.cancel_all.keep')}
             </button>
           </div>
         </Dialog>
+      )}
+      {summaryOf && (
+        <ImportSummary
+          id={summaryOf}
+          onClose={() => {
+            setSummaryOf(null)
+            window.setTimeout(() => {
+              if (document.activeElement === document.body) title.current?.focus({ preventScroll: true })
+            })
+          }}
+        />
       )}
       {detailsOf && (
         <UploadDetails

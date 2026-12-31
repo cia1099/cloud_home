@@ -34,6 +34,9 @@ export interface Dropped {
   file: File | null
 }
 
+/** The name shown while a drop is read; null when several things were dropped. */
+export const droppedName = (dropped: readonly Dropped[]): string | null => (dropped.length === 1 ? (dropped[0].entry?.name ?? dropped[0].file?.name ?? null) : null)
+
 /** The entries of a drop. They must be taken synchronously inside the drop event (the list is cleared afterwards). */
 export function takeDropped(items: DataTransferItemList): Dropped[] {
   return [...items].filter((item) => item.kind === 'file').map((item) => ({ entry: item.webkitGetAsEntry(), file: item.getAsFile() }))

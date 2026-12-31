@@ -32,7 +32,7 @@ const PANEL_W = 320
 /** Without a strip the photo sits in the middle, this far from the top and bottom. */
 const ALONE = { wide: 65, phone: 95 }
 
-const SOURCE_TEXT: Record<Photo['taken_source'], MessageKey> = { exif: 'photos.src.exif', mtime: 'photos.src.modified', upload: 'photos.src.uploaded' }
+const SOURCE_TEXT: Record<Photo['taken_source'], MessageKey> = { exif: 'photos.src.exif', mtime: 'photos.src.modified', upload: 'photos.src.uploaded', import: 'photos.src.import' }
 
 /** The photo next to the open one: loaded, still being fetched, or none. */
 export type Side = Photo | 'pending' | null

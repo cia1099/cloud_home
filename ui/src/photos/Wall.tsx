@@ -20,9 +20,8 @@ import { ShareDialog } from '../shares/ShareDialog'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
-import { fromInput, readDropped, takeDropped, type Picked } from '../upload/collect'
+import { fromInput } from '../upload/collect'
 import { useFileDrop } from '../upload/useFileDrop'
-import { useUploadStore } from '../upload/useUpload'
 import { photoChange } from './events'
 import { Gallery, type GalleryHandle, type PickMode } from './Gallery'
 import { keyBelongsToSplit } from '../maps/sheetHold'
@@ -31,7 +30,8 @@ import { PADDING, ZOOM_SPECS, ZOOMS, type Zoom } from './layout'
 import { extendTo, toggleGroup } from './selection'
 import { bucketSlots, listSlots } from './stripSlots'
 import { loadedPhotos, neighborOf, visibleRangeText, type Neighbor } from './timeline'
-import { onlyImages, photosDestinations, PHOTOS_FOLDER } from './upload'
+import { PHOTOS_FOLDER } from './upload'
+import { usePhotoUpload } from './usePhotoUpload'
 import { useBreakpoint, useNarrowerThan } from './useBreakpoint'
 import { hideLeaves, usePhotoActions, type Scope } from './usePhotoActions'
 import type { PhotoStream } from './usePhotoStream'
@@ -136,7 +136,6 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
   const openId = params.get('p')
   const dayHint = params.get('d')
   const online = useOnline()
-  const uploads = useUploadStore()
   const flat = album?.kind === 'album'
   const byPlace = stream.sections !== null
   // Six actions, the count and Done fit in one row with the full words only from here (R-125).
@@ -410,18 +409,8 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
     void finished.then(() => toast({ text: t('download.done') }), fail)
   }
 
-  const uploadImages = useCallback(
-    (picked: Picked[]) => {
-      const { images, skipped } = onlyImages(picked)
-      if (skipped > 0) toast({ text: t('photos.drop.reject') })
-      if (images.length === 0) return
-      photosDestinations(images).then((destinations) => destinations.forEach((d) => uploads.add({ files: d.images, folders: [] }, { id: d.id, name: d.name })), fail)
-    },
-    [uploads, fail, toast, t],
-  )
-  const { dragging, handlers: dropHandlers } = useFileDrop(online && upload, (items) => {
-    readDropped(takeDropped(items), new AbortController().signal).then(({ files }) => uploadImages(files), fail)
-  })
+  const photoUpload = usePhotoUpload()
+  const { dragging, handlers: dropHandlers } = useFileDrop(online && upload, photoUpload.takeDrop)
 
   const single = selectedPhotos.length === 1 ? selectedPhotos[0] : null
   const rangeText = visibleRangeText(rangeDate, flat || byPlace, INTL_TAGS[locale])
@@ -464,7 +453,7 @@ export function Wall({ stream, scope, album, lead, extra, header, empty, upload 
         hidden
         tabIndex={-1}
         onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          uploadImages(fromInput(event.target.files).files)
+          photoUpload.uploadImages(fromInput(event.target.files).files)
           event.target.value = ''
         }}
       />
