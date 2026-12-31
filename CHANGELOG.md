@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The half-written file of an upload that was cut off by pulling the data drive is removed a few seconds after the drive is back, without a restart (B-026).
+
 ## [0.7.0-rc.1] - 2027-01-01
 
 Release candidate for 0.7.0. Move from Google Drive and Google Photos: drop a folder or an unzipped Google Takeout, and a stopped upload goes on where it was. Settings have a new order, a new box opens on *Create the first account*, and an account made with Google can set a password. Uploads no longer end up in another person's account on a shared browser, and pulling the data drive no longer stops the server. Nothing in `.env` changes. The database is converted when the new version first opens it.

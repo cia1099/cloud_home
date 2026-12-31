@@ -283,7 +283,7 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 ## B-026 (P4, backend) The half-written file of an upload cut off by a pulled drive stays until the box restarts
 
-**Status: open, low.** Seen on 9fa2fa2. Since B-024 the box stays up, and the clean-up of B-020 (`sweep_leftovers`) runs at start only.
+**Status: fixed** on `agent/B-026-cut-off-upload`: the box remembers the uploads it could not delete while the drive was away and removes them a few seconds after it is back (checked every 5 s, so a replug faster than the drive monitor counts too). Seen with a force-detached disk image; **not** tried with a real USB drive or on Linux. Before the fix (9fa2fa2): since B-024 the box stays up, and the clean-up of B-020 (`sweep_leftovers`) ran at start only.
 **Repro:** upload 6 MB at about 700 KB/s, force-detach the data drive after 3 s, attach it again and let the upload finish (it does, by itself). `find <mountpoint>/cloud_home_data/users -type f`.
 **Expected:** only the stored file. **Actual:** also the cut-off copy (2,129,536 bytes) and its marker in `.uploading/`; no page counts it. After a restart of the box both are gone. One such copy per upload that was running when the drive went.
 
