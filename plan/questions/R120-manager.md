@@ -20,7 +20,8 @@ R-120 is a **proposed** requirement number ("migration-safe folder upload"); it 
 - No, the link files are enough or can be dropped
 - Not sure; tell me how to count them first
 **Default in use:** the how-to includes the Takeout step as optional.
-**Status:** open
+**Status:** answered 2026-12-31 (issue #164)
+Option 2: no, the link files are enough or can be dropped. (The how-to leaves the Takeout step for Docs out.)
 
 ## Q-R120-manager-3: Should I build the migration-safe folder upload (R-120), or only write a how-to for today's upload?
 **Context:** Today a second drop of the same folder is renamed to `My Drive(1)` and uploads everything again, empty folders are skipped, every file gets the upload time as its date, and files over 4 GB fail. Proposed R-120 changes the existing folder upload (no second upload path): merge into an existing folder of the same name, skip files that already exist with the same name and size (so a stopped import can be resumed), create empty folders, keep each file's modified time, and handle files over 4 GB (raise the limit or list them). It shares the skip-existing logic with the proposed Google Photos import (R-121).
@@ -28,4 +29,5 @@ R-120 is a **proposed** requirement number ("migration-safe folder upload"); it 
 - Build R-120 (recommended for a large Drive)
 - Only write the how-to for today's behaviour; I accept the risk of duplicates and lost dates
 **Default in use:** nothing is built; the how-to for today's product is in the report.
-**Status:** open
+**Status:** answered 2026-12-31 (issue #165)
+Option 1: build R-120. (Added to SPEC.md.)

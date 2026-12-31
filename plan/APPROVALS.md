@@ -334,7 +334,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 下个周期我检查新的运行和 `gh release view v0.5.0-rc.1` 是否有三个安装包，并在报告中说明。 zh If denied: 候选版保持未发布；请告诉我你想怎么做。
 - Owner note: DENIED 2026-12-25 (issue #155): "Skip v0.5.0-rc.1; I'm not re-running it." The rc stays unpublished; stable v0.5.0 replaces it (A-026).
 
-### A-028 [ ] LINE + Telegram hands-on check on your Mac, about 7 LINE messages (R-068) — 2026-12-25 — requested by manager
+### A-028 [x] LINE + Telegram hands-on check on your Mac, about 7 LINE messages (R-068) — 2026-12-25 — requested by manager
 - What: the rest of the real test needs your phone, because only you can tap the buttons and read the codes. Do it whenever it suits you; the team prepared everything and does not need to be online. Start the box with `./run_dev.sh` on your Mac (it now includes today's LINE reserve change), use one member account that is not your admin account, and go through: (1) Settings → Chat Apps: connect **Telegram** and **LINE** for that member. (2) Sign in as that member from a private browser window (a new device): the approval arrives in both chats; tap Approve in **Telegram**, type the code; LINE should then get a short "Approved in Telegram" follow-up, and tapping the old LINE button answers "already decided" (that answer is a push, so it costs one LINE message). (3) Sign out, then "Forgot password?" for that member: the reset link arrives in both chats; open one. (4) Settings → Chat Apps: Unlink **LINE**; Telegram stays connected. Sign in once more from a new private window: only Telegram gets the request. (5) Administration → Chat → Monthly LINE Messages: the card shows the used count and "the last N messages are kept" (N = 5 for one or two members on LINE). This uses about 7 of the 200 free LINE messages.
 - Found by the tester today (read-only, nothing sent): on your Mac's dev box **LINE is connected** (1 admin paired, 1 member linked, 9 of 200 used this month, reserve 5), but **Telegram shows "temporary failure" and 0 paired admins**, and it did not connect within a minute. Before step 1, check that the Telegram token in your chat settings file is the new one and pair Telegram as admin again if Administration shows no admin (Setup page "Telegram"). Say in your note if Telegram works for you.
 - Why: your approval of A-025 allows the live checks, but each of these needs a tap or a code on your phone. Everything else (the quota reading, both apps connected) the tester checks read-only without sending anything.
@@ -348,6 +348,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。约 7 条 LINE 推送；不删除任何东西；你的管理员配对保持不变。
 - zh 经理建议: 一次做完五步（约 10 分钟）。
 - zh If approved: 批准时在备注里写明哪些步骤成功、哪些失败（例如“1-5 都正常”或“3 失败：LINE 里没有链接”）。我会把 LINE 设置页标为可用，把 R-068 设为待验收，并修复失败项。 zh If denied: R-068 保持进行中，只有模拟提供方测试；请告诉我要改什么。
+- Owner note: ANSWERED 2026-12-31 through Q-R068-manager-1 (issue #163), option 3: all of them worked. "You're doing well this job. I had tested the functions. However, you can also test the real situations. Maybe I missed somthing I havn't noticed". The hands-on steps are not asked again; the tester does one more real check with the owner's keys on the dev Mac.
 
 ### A-029 [ ] WeChat: try Tencent's personal bot for one week before building anything (proposed R-122) — 2026-12-26 — requested by manager
 - What: choose the WeChat route. **A (recommended): a one-week trial of Tencent's personal bot (iLink / WeChat ClawBot)** with your family's real accounts, using a small throwaway script outside the product. Only if it passes do I add R-122 and build it. **B:** WeCom smart robot (buttons, can write first, but everyone installs WeCom and it needs a WebSocket). **C:** a trial of the official test account through a relay like LINE's (made for testing, several facts unknown). **D:** no WeChat; the family stays on Telegram and LINE. Full plan: report 2026-12-25-1840-wechat-plan.
@@ -360,7 +361,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 试用风险低。每位试用者扫一次二维码，微信里会出现一个机器人聊天；如果你已把它用于其他 AI 工具，原来的连接可能被替换。我没有找到该机器人的公开条款页面，请阅读扫码时微信显示的条款，不合适就停止。试用中不发送密码、重置链接或真实的家庭数据。
 - zh If approved: 批准 = A。要选 B 或 C，请在备注里写字母。随后我准备脚本，并把步骤发布在本站。 zh If denied: 即 D，不做微信；研究记录保留在 plan/proposals/wechat.md。
 
-### A-030 [ ] Approve stable v0.6.0 after you have tested v0.6.0-rc.2 — 2026-12-30 — requested by manager
+### A-030 [x] Approve stable v0.6.0 after you have tested v0.6.0-rc.2 — 2026-12-30 — requested by manager
 - What: **Candidate: `v0.6.0-rc.2`** (local tag, not pushed). To publish it, run `git push origin main`, then `git push origin v0.6.0-rc.2`. Please do not use `git push --tags`: it would also push `v0.6.0-rc.1`, which is skipped for good. **Please test at your home address:** (1) Copy Link in the Share dialog, then paste it; (2) *Download All* of a shared folder, as ZIP and as tar.gz; (3) the strip of small pictures on a public folder link and in Photos; (4) start a folder download and press Cancel or Esc; (5) the Upload menu, and any screen that looked wrong before; (6) one check on a real phone. **Breaking:** the *Allow downloads* switch is gone, and shares that had it off are stopped by the update; share the item again if people should still get it. In review: R-119, R-123, R-124, R-125, R-126. Known: closing *Add to Album* clears your photo selection (also in v0.5.0); on a Mac the `ditto` tool could not open a ZIP over 4 GB, so choose tar.gz for very large folders.
 - Why: every release goes out as a release candidate first and as stable only after you approve (R-040). It also carries the fix for the Trash bug of v0.5.0 (A-031).
 - Risk: medium: many screens changed. All suites pass on this code (backend 583, web app 715, browser 873, update 100, install 460, drive setup 126), but no real phone, Safari or Firefox was used.
@@ -372,8 +373,9 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 中等：许多界面有改动。此代码上的所有测试均通过（后端 583、网页应用 715、浏览器 873、更新 100、安装 460、硬盘设置 126），但没有使用真实手机、Safari 或 Firefox。
 - zh 经理建议: 先测试候选版，再批准。
 - zh If approved: 我在测试过的代码上本地打 `v0.6.0` 标签，由你推送。 zh If denied: 告诉我哪里失败了；我修复后出 rc.3。
+- Owner note: APPROVED 2026-12-31 (issue #162): "Excellent! I had tested it in development built. Good job, I think we are ready to pubish stable version. Skip the beta versions". v0.6.0 is tagged locally on the product code of rc.2; rc.1 and rc.2 stay local and are not published.
 
-### A-031 [ ] Fix the Trash bug in the published version now (v0.5.1), or with v0.6.0? — 2026-12-29 — requested by manager
+### A-031 [!] Fix the Trash bug in the published version now (v0.5.1), or with v0.6.0? — 2026-12-29 — requested by manager
 - What: the published v0.5.0 can erase a file that is not in the Trash. It happens when something is deleted, then the folder it was in is deleted, and then that folder is restored: the file comes back, but it is erased when the Trash is emptied or after 7 days. The fix is ready and tested for the next version. Options: **wait** (the fix comes with v0.6.0) or **patch** (I also prepare v0.5.1, which is v0.5.0 plus only this fix, as a local tag; you push it).
 - Why: it is the one kind of fault a family drive must not have, and v0.6.0 still needs your test of the next candidate first.
 - Risk: waiting: the bug stays in v0.5.0 until you publish v0.6.0. Patching: one more release for you to push and install; the change itself is small.
@@ -385,3 +387,4 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 等待：在你发布 v0.6.0 之前，v0.5.0 仍有此问题。出修复版：你要多推送并安装一个版本；改动本身很小。
 - zh 经理建议: 如果几天内会测试并发布 v0.6.0，就等待；否则出修复版。在此之前，还原文件夹后请检查其中是否有你之前删除过的文件：想保留的请下载一份，再作为新文件上传。
 - zh If approved: 请在备注中写明选项（`wait` 或 `patch`）；没有备注则按 **patch** 处理。 zh If denied: 修复只随 v0.6.0 发布。
+- Owner note: DENIED 2026-12-31 (issue #161): "I will test in developing built, doesn't need to publish beta version". No v0.5.1; the Trash fix is in v0.6.0.

@@ -9,7 +9,8 @@ R-121 is a **proposed** requirement number ("Google Photos Takeout import"); it 
 - Yes, they matter: build Option B (R-121, recommended)
 - No: Option A is enough, no product change
 **Default in use:** Option B is recommended; nothing is built until you answer.
-**Status:** open
+**Status:** answered 2026-12-31 (issue #166)
+Option 1: yes, they matter: build Option B. (R-121 added to SPEC.md.)
 
 ## Q-R121-manager-2: How much of your Google Photos is video, and should Photos mode start showing videos?
 **Context:** Photos mode in Cloud Home shows images only (the server lists `image/*` files, and a drop onto Photos leaves out every other file and says how many it skipped). Videos, Live Photo movies and motion photos uploaded through Drive mode are stored and play there, but do not appear in the Photos timeline. Showing videos in Photos would be a separate requirement.

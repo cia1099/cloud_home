@@ -6,4 +6,5 @@
 - Yes, remove the folder and that line
 - No, keep it
 **Default in use:** the folder stays.
-**Status:** open
+**Status:** answered 2026-12-31 (issue #169)
+Option 1: yes, remove the folder and that line. (Done under R-126.)

@@ -10,4 +10,5 @@ Source: your approval of A-025 (issue #156, 2026-12-25).
 3. All of them worked.
 **Default in use:** option 1. The team will prepare the remaining checks (member link on both apps, one new-device approval answered in one chat and updated in the other, one reset link, unlink one app, the quota card) and ask you on this site at a set time for the taps and codes.
 **Blocking:** no
-**Status: open**
+**Status:** answered 2026-12-31 (issue #163)
+Option 3: all of them worked. "You're doing well this job. I had tested the functions. However, you can also test the real situations. Maybe I missed somthing I havn't noticed"
