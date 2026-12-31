@@ -42,9 +42,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - Report site: up to date since 2026-12-31 19:25 (owner deployed; both waiting reports are live). The deploys failed because the owner's Mac was away from the home network, not because of a fault. If `scripts/deploy_report.sh` says `NOT DEPLOYED` again: same reason, do not look for a cause and do not retry in that session (new rule in `.claude/agents/manager.md`, Cadence: re-read it)
-- R-120, R-121, R-127, R-128, R-129 · merged 805dc28 · designer: ALL FIVE PASS (1b9a7c6), 8 polish points · tester: full browser suite and real situations, main checkout, state: running, NO rebuild meanwhile · keep: design/.scratch/r129-rec · next: tester result, then review
-- Polish PW-1..5, UP-6..7, GP-10, Pixel motion dates, window titles, LINE page text · frontend-engineer · branch agent/R-129-polish · worktree (Agent isolation) · added: B-018 web half (X-Account-Id header, 409 ACCOUNT_CHANGED) and B-019 · state: delegated · next: verify, merge after the server half, short look by the designer
-- B-018 (P1, uploads of one account land in another after an account switch in a second tab; BLOCKS the rc) server half and B-020 · backend-engineer · branch agent/B-018-account-check · worktree (Agent isolation) · state: delegated · next: verify, merge first
+- R-120, R-121, R-127, R-128, R-129 · merged 805dc28 · designer: ALL FIVE PASS (1b9a7c6), 8 polish points · tester: real situations tested (3b74661), full browser suite to be run after the two branches below are merged · next: then review
+- Session 71 resumed after the usage limit: both worktrees of the workers below were empty and were removed; the tester's bugs B-018..B-021 are committed (3b74661), the result of its full browser run was lost
+- B-018 server half (X-Account-Id header, 409 ACCOUNT_CHANGED) and B-020 · backend-engineer · branch agent/B-018-account-check · worktree (Agent isolation) · state: delegated again · next: verify, merge first
+- Polish PW-1..5, UP-6..7, GP-10, Pixel motion dates, window titles, LINE page text, B-018 web half, B-019 · frontend-engineer · branch agent/R-129-polish · worktree (Agent isolation) · state: delegated again · next: verify, merge after the server half, short look by the designer, then tester: full browser suite
 - B-021 (P4) stays open, recorded in plan/BUGS.md
 - Queue: R-068 look with the owner keys (tester, after the build is free: run_dev.sh rebuilds); then v0.7.0-rc.1 if the conditions hold
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
