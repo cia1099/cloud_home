@@ -239,3 +239,37 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 ## B-021 (P4, web app) Two tabs that drop the same new folder at the same moment make `Work` and `Work(1)`
 
 **Status: open, low.** Nothing is lost. **Repro:** two tabs of one account on `/files`, drop the same folder (10 files in two subfolders) into both at once. **Actual:** the box holds `Work/` and `Work(1)/` with its subfolders, not one merged folder. A second tab started after the first has made the folder merges correctly.
+
+## B-022 (P3, backend, chat) A tap on a superseded or expired sign-in request gets no answer at all
+
+**Status: open.** Found in the R-068 look at real situations (2026-12-31). `spec/admin_chat.md` says old buttons die when a new message is sent and that a used or expired token is answered "This button is no longer valid". The member gets nothing instead, and in Telegram the button is not even acknowledged, so it keeps spinning.
+
+**Repro (two-app harness of `src/chat/multi_app_tests.rs`; on a real box the same with the buttons):**
+1. Account linked on Telegram (T1) and LINE (L1), Approve New Devices on; `request_approval` for a new device. Keep the button tokens.
+2. Either (a) wait 30 s and `resend_approval`, or (b) let 5 minutes pass and poll `approval_state` once (the sign-in page does this).
+3. Press the first message's Approve: `handle_update(LN, press("L1", token))`; for (a) also from Telegram.
+
+**Expected:** the reply "This button is no longer valid (used, expired or not yours)."; the Telegram tap acknowledged.
+**Actual:** (a) and (b) send 0 messages; Telegram `acks=[]` (checked for (a)). `send_with_actions` and `end_pending` delete the token rows, so `on_session_button` no longer knows the token and the tap falls through to the stranger path. LINE keeps the old buttons on screen, so this is where a family member is likely to tap.
+
+## B-023 (P3, backend, chat/security) A chat that was just unlinked still receives the 4-digit sign-in code
+
+**Status: open. Repro:**
+1. Account linked on Telegram (T1) and LINE (L1), Approve New Devices on; `request_approval` for a new device.
+2. Before answering, unlink LINE (`disconnect_member(user, Line)`, the same as `DELETE /me/chat/line` or an admin's `/unlink`).
+3. Tap Approve in Telegram.
+
+**Expected:** nothing more goes to L1.
+**Actual:** L1 gets the follow-up "Approved. Type this code on the new device to finish signing in: 6075 ... Approved in Telegram" (on real LINE, a new push to the unlinked chat). The copy recorded for L1 is not removed on unlink and `edit_copies` only checks that the app is enabled. L1's own buttons are correctly refused.
+
+## B-024 (P2, backend) Pulling the data drive kills the process with SIGBUS
+
+**Status: open.** Not a chat fault: it happens with no chat app configured. Seen on macOS with a force-detached disk image, 3 of 3 runs; **not** tried with a real USB drive or on Linux.
+
+**Repro:**
+1. `hdiutil create -size 60m -fs APFS -volname x <tmp>/d.dmg; hdiutil attach <tmp>/d.dmg -mountpoint <tmp>/drive -nobrowse`
+2. Run `target/debug/cloud_home` with `DEV_DRIVE_PATH=<tmp>/drive`, a throwaway `JWT_SECRET`, temp `LOG_DIR` and `UPDATE_ROOT`; register one account.
+3. `hdiutil detach <tmp>/drive -force`, then `curl localhost:$PORT/api/v1/health`.
+
+**Expected:** the process stays up and answers `503 DRIVE_UNAVAILABLE`; the "drive unplugged" chat alert goes out.
+**Actual:** the connection is closed without a response and the process is gone within 2 s (exit by SIGBUS). macOS crash report: `EXC_BAD_ACCESS SIGBUS` in `_platform_memmove` <- `walIndexTryHdr` <- `sqlite3WalBeginReadTransaction` <- `sqlite3_step`. With a chat app on, the last log line is `drive.detached`. After reattaching and starting again, sign-in works (200). The installed services restart the process (systemd `Restart=always`, launchd `KeepAlive`), but a box waiting for its drive has no database and no chat, so the unplug alert can be lost.
