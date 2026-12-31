@@ -26,13 +26,13 @@ Both are made the first time someone looks, saved on your drive next to the acco
 
 Cloud Home looks for ffmpeg in this order: `FFMPEG_PATH`, your `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`. If you already have ffmpeg installed (for example with Homebrew or `apt`), that one is used.
 
-**Settings, Media** shows which ffmpeg is in use and, in plain words, which formats it can read and write.
+**Settings, Video and Audio** shows which ffmpeg is in use and, in plain words, which formats it can read and write.
 
 ### Install a full ffmpeg from Settings
 
-Many system packages of ffmpeg lack some codecs. The **owner** (the person who knows `ADMIN_PASSWORD`, signed in from the home network) can press **Install ffmpeg** in Settings. Cloud Home then:
+Many system packages of ffmpeg lack some codecs. The **owner** (the person who knows `ADMIN_PASSWORD`, signed in from the home network) can press **Install ffmpeg** in Settings, Video and Audio. Cloud Home then:
 
-1. downloads a fixed, known build of ffmpeg for your computer (its version, license and publisher are shown in Settings);
+1. downloads a fixed, known build of ffmpeg for your computer (its version, license and publisher are shown there);
 2. checks the download against a SHA-256 value that ships with Cloud Home, and refuses anything that does not match;
 3. runs a test (it starts the program, checks it can write H.264 and AAC, and converts one second of test video);
 4. keeps it only if the test passes, in `ffmpeg/` inside the install folder. No administrator rights are needed, and updates to Cloud Home do not remove it.
