@@ -81,7 +81,7 @@ X while uploading opens the existing dialog `upload.cancel_all.*` with one more 
 ### 3.1 Ways in
 
 1. **Drop** the unzipped folder(s) onto Photos (By Date, By Place): several at once, because macOS unzips into `Takeout`, `Takeout 2`, …
-2. **Keyboard, and no drag:** Settings › Photos, last row: `gp.title`, hint `gp.set.hint`, button `gp.set.choose` (folder picker). Not shown for touch-only devices, which have no unzipped Takeout. The *Upload Photos* button stays as it is.
+2. **Keyboard, and no drag:** Settings › Photos, last row of the card with the upload folder, above the map card: `gp.title`, hint `gp.set.hint`, button `gp.set.choose` (folder picker). Whatever folder is chosen here, the start sheet opens before anything is sent; one that is not an export shows the state *No data* (3.3). Only a drop of ordinary photos onto Photos is an ordinary upload. Not shown for touch-only devices, which have no unzipped Takeout. The *Upload Photos* button stays as it is.
 
 Dropped onto **Files**, a Takeout folder is an ordinary folder. The how-to says: photos go onto Photos.
 
@@ -93,7 +93,7 @@ While reading, the panel shows *Reading* (2.2). The drop is an import as soon as
 - a dropped folder is called `Takeout` or contains `Google Photos` directly inside `Takeout` (then without Google's data, state *No data*);
 - the drop has files `takeout-*.zip` or `.tgz` **and nothing else usable**: state *Zip files*.
 
-Otherwise the drop is today's Photos upload. At recognition the panel gives way to the start sheet, which fills in its numbers while reading goes on. The person is still looking; a sheet minutes later would interrupt.
+Otherwise a drop is today's Photos upload (a folder chosen in Settings: 3.1). At recognition the panel gives way to the start sheet, which fills in its numbers while reading goes on. The person is still looking; a sheet minutes later would interrupt.
 
 **Reading the tree** (names are never compared with "Photos from"):
 
@@ -123,12 +123,13 @@ Rows other than *Photos* and *To upload* are left out at 0. Notes, 13 px: `gp.no
 
 | State | Difference |
 |---|---|
-| **Counting** | `gp.reading` in place of the sentence; grey bars for the values; rows keep their place; *Import* disabled. Cancel works at once |
+| **Counting** | `gp.reading` in place of the sentence; grey bars for the values; rows keep their place: the second lines of *Videos* and *To upload* and the height of the sentence are there from the start; *Import* disabled. Cancel works at once |
 | **Second run** | row *Already there*. This is also how a stopped import continues; no other wording needed |
 | **Parts missing** | amber notice above the list: `gp.missing.title`, the facts that apply (`gp.missing.zips`, `.nojson`, `.nomedia`), `gp.missing.fix`. Shown when a zip lies in the drop, a data file has no picture, or more than 5 % of the pictures have no data. *Import* stays possible |
 | **No data** | notice `gp.nodata` + `gp.missing.fix`; no album and favorite rows; without `gp.note.data` |
 | **Not enough space** | notice `gp.space`; *Import* disabled |
 | **Zip files** | small dialog `gp.zip.title`, `gp.zip.text`, *OK*. Nothing is uploaded |
+| **Too large** | nothing on the sheet; *To upload* leaves these files out. They count as failed from the start of the run (red line in the row) and are listed under *Failed* with `error.PAYLOAD_TOO_LARGE`. *Retry Failed* only if something else failed too: a second try would be refused again |
 | **Everything there** | *To upload* 0 bytes; *Import* is active and completes albums and favorites |
 
 Cancel, Esc and a click outside close the sheet; nothing was sent and nothing is kept.
@@ -169,11 +170,11 @@ Same dialog as Details, title `gp.sum.title`. Rows at 0 are left out, except *Ph
 1. `gp.sum.failed`, open: path and reason; an album that could not be created as `gp.sum.album_failed`
 2. `gp.photos`, `gp.videos` (**newly imported**; the video row has the link *Show in Drive* to `/files/:photosFolderId`), `gp.albums` with `gp.albums.exist`, `gp.favorites` (in the export and now marked)
 3. `gp.there`
-4. `gp.sum.nojson`, closed: list of names, `gp.sum.nojson.sub`. Part of the photos and videos above, not in addition
+4. `gp.sum.nojson`, closed: list of names, `gp.sum.nojson.sub`. Part of the photos and videos above, not in addition: only what this run imported, not what was already there or failed
 5. `gp.sum.trash` and `gp.sum.other` (closed list), `gp.sum.left_out`
 6. under the list: `gp.sum.desc` with the number of descriptions
 
-Check: photos + videos + already there + failed files = photos + videos on the start sheet. Buttons: *Retry Failed* (only with failures), *Done*.
+Check: photos + videos + already there + failed files = photos + videos on the start sheet. Buttons: *Retry Failed* (only with failures that can succeed, 3.3), *Done*, which has the focus.
 
 ## 4. Layout, appearance, accessibility
 
@@ -184,7 +185,7 @@ Check: photos + videos + already there + failed files = photos + videos on the s
 
 - Panel height grows with its lines (63 to 262 px measured); the row list scrolls from 264 px as today. The tallest sheet (*Parts missing*, English) is 762 px of 844 on the phone and fits without scrolling. At 390 x 560 the list scrolls and the buttons stay in view.
 - Nothing in the page moves when panel or dialog opens.
-- **Contrast**, computed over the blended layers in both appearances: at least 4.5:1 for all text. Links inside `.facts` in dark are `#64b5ff`, because `--accent` reaches only 4.0:1 there. The panel is denser than other glass, because it stays while the page behind it changes, also over photos: `rgba(255,255,255,.95)`, dark `rgba(44,44,46,.96)`, and its text buttons in dark are `#64b5ff`. Over nearly black photos (light) and over white ones (dark) all its text then keeps 4.5:1; with `--glass-pop` it was 4.0:1 (R-120 review).
+- **Contrast**, computed over the blended layers in both appearances: at least 4.5:1 for all text. Links inside `.facts` in dark are `#64b5ff`, because `--accent` reaches only 4.0:1 there. The panel is denser than other glass, because it stays while the page behind it changes, also over photos: `rgba(255,255,255,.95)`, dark `rgba(44,44,46,.96)`, and its text buttons in dark are `#64b5ff`. Over nearly black photos (light) and over white ones (dark) all its text then keeps 4.5:1; with `--glass-pop` it was 4.0:1 (R-120 review). Dialogs use the same two fills, and `--well` in dark is `rgba(120,120,128,.12)` (R-121 review: 3.8:1 and 4.1:1 before).
 - **Color never alone:** the ring carries tick, warning or pause glyph; every red or amber line says it in words.
 - **Keyboard:** the panel is a labelled region at the end of the tab order; order: rows' buttons after minimize and X. Return in the start sheet = Import. After a dialog closes, focus returns to the button that opened it; after a drop, a stop, *Try Again*, *Continue* or *Retry Failed* (their button goes away), to the panel's title (`tabindex=-1`). When the panel disappears, to the page's main area.
 - **Screen readers:** the visible title counts down with every file and must **not** be a live region (it is `role=status` today: change it). A hidden `role=status` announces only: each change of state (title, plus the reason when paused) and every tenth percent (`upload.announce`). Start sheet: `aria-busy` while counting, then the first sentence is announced once. Bars are `role=progressbar` with name and value; grey value bars are hidden.

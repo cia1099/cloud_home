@@ -561,13 +561,17 @@ Spec: `import-spec.md`. No new color tokens except `--well`.
 
 | Component | Values | States |
 |---|---|---|
-| **Facts list** `.facts` (in a `Dialog`) | background `--well` = `#fff`, dark `rgba(120,120,128,.16)` (text stands on a calm solid, not on glass: `--text-2` 5.0:1); radius 14; side padding 14; row padding 11, hairline `--line` between rows; label 15/500 left, value 15 tabular right, second line 13 `--text-2` over the full width; links in dark `#64b5ff` | value unknown yet: bar 52 x 14, radius 7, `--meter-track` |
+| **Facts list** `.facts` (in a `Dialog`) | background `--well` = `#fff`, dark `rgba(120,120,128,.12)` (text stands on a calm solid, not on glass: `--text-2` 5.0:1, dark at least 4.5:1 with white photos behind the dialog; `.16` was 4.1:1, R-121 review); radius 14; side padding 14; row padding 11, hairline `--line` between rows; label 15/500 left, value 15 tabular right, second line 13 `--text-2` over the full width; links in dark `#64b5ff` | value unknown yet: bar 52 x 14, radius 7, `--meter-track` |
 | **Facts row with a list** (`<details>`) | same row plus `chevD` 16 px, turned 180° when open; list 13 px, max 176 px high, scrolls; row target 44 px on touch | closed, open |
 | **Notice in a dialog** `.notice` | `--warn` on `--warn-bg`, radius 12, padding 12 / 14, `alert` glyph 20, 14 px text, optional bold first line | |
 | **Panel ring, more tones** `.ring-wrap` | `spin`: arc of 28 %, 1 s per turn (reduced motion 2.4 s); `wait`: arc `--text-2` and pause glyph; `warn`: glyph `--warn` | |
 | **Buttons in a panel row** `.up-act` | `.btn.text`, gap 4, starting 8 px left of the text so that the label lines up with it | |
 
 **Tracks in the panel:** `.pbar` and `.ring .tr` inside `.up` use `--meter-track`. The dark `--track` (`#2c2c2e`) is the color of the panel itself, so the unfilled part cannot be seen there today.
+
+**Dialog fill:** every `.dialog` uses the fill of the upload panel, `rgba(255,255,255,.95)`, dark `rgba(44,44,46,.96)`, not `--glass-pop`: grey text on it keeps 4.5:1 also over black photos (R-121 review).
+
+**Grabber on the phone:** centred in every sheet, also in those with `.body` (they are flex columns: `align-self: center`; `justify-self` works only in a grid).
 
 **Dialogs with fixed ends:** a dialog whose content can be taller than the window scrolls between title and buttons (`.body`), so the buttons are always in view.
 
