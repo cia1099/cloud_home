@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon'
 import { LoadError, StateView } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useBreakpoint } from '../photos/useBreakpoint'
+import { usePageTitle } from '../shell/usePageTitle'
 
 /** How many tiles a section shows before "See All" on a desktop or tablet (a phone scrolls a rail instead). */
 const COLLAPSED = 6
@@ -124,6 +125,7 @@ function FolderRow({ to, cover, path, count }: { to: string; cover: string; path
 /** Explore: categories, places, cameras and folders worked out from the photos, each a shortcut into a filtered wall (R-078). */
 export function ExplorePage() {
   const { t } = useI18n()
+  usePageTitle(t('nav.explore'))
   const { state, reload } = useLoad(fetchExplore, true)
   let body: ReactNode
   if (state.status === 'loading') body = <ExploreSkeleton />

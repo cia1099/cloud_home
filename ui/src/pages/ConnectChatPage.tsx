@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { CHAT_APPS, type ChatApp } from '../api/chat'
 import { appName } from '../chat/model'
 import { LineConnect } from '../chat/LineConnect'
@@ -10,6 +10,8 @@ import { Icon } from '../components/Icon'
 import { LoadError } from '../components/StateView'
 import { useI18n } from '../i18n/useI18n'
 import { useToast } from '../toast/useToast'
+import { BackLink } from '../components/BackLink'
+import { usePageTitle } from '../shell/usePageTitle'
 
 /** `/settings/chat/:app`: connect one chat app (R-091 Telegram, R-068 LINE) with a QR code and a one-time code; returns to Chat Apps once the box sees the link. */
 export function ConnectChatPage() {
@@ -26,15 +28,13 @@ function Connect({ app }: { app: ChatApp }) {
     toast({ text: t('ap.toast_conn', { app: appName(app) }) })
     void navigate('/settings/chat', { replace: true })
   }, [toast, t, navigate, app])
+  usePageTitle(t('chat.title', { provider: appName(app) }))
   const { view, expired, expiresAt, reload } = useChatConnect(app, onLinked)
 
   if (view.kind === 'unavailable') return <Navigate to="/settings/chat" replace />
   return (
     <div className="page chat-page">
-      <Link className="chat-back" to="/settings/chat">
-        <Icon name="chevL" size={16} />
-        {t('ap.title')}
-      </Link>
+      <BackLink to="/settings/chat" label={t('ap.title')} />
       <header className="chat-head">
         <h1 className="h1">{t('chat.title', { provider: appName(app) })}</h1>
         <p className="hint">{t(app === 'line' ? 'chat.line_lead' : 'chat.lead')}</p>

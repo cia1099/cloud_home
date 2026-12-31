@@ -26,6 +26,7 @@ import { receivedSource } from '../shares/sources'
 import { isGone } from '../shares/useSharedFolder'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const ROW_HEIGHT = 76
 const NO_OWN: OwnShare[] = []
@@ -172,6 +173,7 @@ function ReceivedRow({ item, onOpen, onDownload }: { item: ReceivedShare; onOpen
 /** Shared by You (links and people you shared with) and Shared with You (`?tab=with`). */
 export function SharedPage() {
   const { t } = useI18n()
+  usePageTitle(t('shared.title'))
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'with' ? 'with' : 'by'

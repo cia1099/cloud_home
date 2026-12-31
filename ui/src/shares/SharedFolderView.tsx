@@ -20,6 +20,7 @@ import { BrandBar } from './PublicFrame'
 import type { SharedSource } from './sources'
 import { isGone, useSharedFolder } from './useSharedFolder'
 import './shared-folder.css'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const PHONE = '(max-width: 699px)'
 /** How long the main button says it is preparing: a second click must not ask for a second archive. */
@@ -112,15 +113,7 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
     onOpened?.()
   }, [status, onOpened])
 
-  const title = status === 'gone' ? null : name
-  useEffect(() => {
-    if (!title) return
-    const before = document.title
-    document.title = `${title} – ${t('app.name')}`
-    return () => {
-      document.title = before
-    }
-  }, [title, t])
+  usePageTitle(status === 'gone' ? null : (name ?? null))
 
   const revised = useRef(revision)
   useEffect(() => {

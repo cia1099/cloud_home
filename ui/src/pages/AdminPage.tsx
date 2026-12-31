@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon'
-import { SettingsBack } from '../components/SettingsBack'
+import { BackLink } from '../components/BackLink'
 import { useI18n } from '../i18n/useI18n'
 import { AdminContent } from '../update/AdminContent'
 import { PasswordForm } from '../update/PasswordGate'
@@ -7,16 +7,18 @@ import { RefusedState } from '../update/RefusedState'
 import { useAdmin } from '../update/useAdmin'
 import { useToast } from '../toast/useToast'
 import '../update/update.css'
+import { usePageTitle } from '../shell/usePageTitle'
 
 /** Administration (R-112): storage and members. Opens with the shared administrator password, or says why the box refuses this caller. */
 export function AdminPage() {
   const { t } = useI18n()
+  usePageTitle(t('admin.title'))
   const toast = useToast()
   const { access, unlock, lock, recheck } = useAdmin()
 
   return (
     <div className="page wide">
-      <SettingsBack />
+      <BackLink phoneOnly />
       <div className="au-top">
         <h1 className="h1">{t('admin.title')}</h1>
         {access.state === 'unlocked' && (

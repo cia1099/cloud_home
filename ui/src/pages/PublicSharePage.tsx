@@ -15,6 +15,7 @@ import { Player } from '../player/Player'
 import { LazyPdfViewer } from '../preview/LazyPdfViewer'
 import { LazyMarkdownDocument } from '../preview/markdown/LazyMarkdownDocument'
 import { mediaKind } from '../preview/model'
+import { usePageTitle } from '../shell/usePageTitle'
 
 /** `/s/:token/:folderId?`: the page anyone with the link sees. No session, no shell; the top bar has the language switch. */
 export function PublicSharePage() {
@@ -33,6 +34,10 @@ export function PublicSharePage() {
     </>
   )
 
+  // A shared folder names the window itself, after the folder in view.
+  const refused = state.status === 'error' && state.error instanceof ApiError && state.error.code !== 'NETWORK' && state.error.status < 500
+  usePageTitle(refused ? t('public.gone.title') : state.status === 'ready' && state.data.file_type !== 'folder' ? state.data.name : null)
+
   if (state.status === 'loading') {
     return (
       <PublicFrame>
@@ -43,7 +48,6 @@ export function PublicSharePage() {
     )
   }
   if (state.status === 'error') {
-    const refused = state.error instanceof ApiError && state.error.code !== 'NETWORK' && state.error.status < 500
     return <PublicFrame>{refused ? gone : <LoadError error={state.error} onRetry={reload} />}</PublicFrame>
   }
 

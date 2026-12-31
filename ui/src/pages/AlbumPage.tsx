@@ -21,6 +21,7 @@ import { usePhotoStream, type PhotoStream } from '../photos/usePhotoStream'
 import { Wall } from '../photos/Wall'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const ALBUMS = '/photos/albums'
 
@@ -37,6 +38,7 @@ function AlbumWall({ album, stream, reloadAlbum }: { album: Album; stream: Photo
   const online = useOnline()
   const toast = useToast()
   const navigate = useNavigate()
+  usePageTitle(album.name)
   const manual = album.kind === 'album'
   const [arranging, setArranging] = useState(false)
   const [dialog, setDialog] = useState<Dialogs>(null)
