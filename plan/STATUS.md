@@ -43,7 +43,9 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - DEPLOY PENDING: the Mac is not on the home network (it has a 172.20.x address, the report server a 192.168.66.x one), so ssh times out; the live site still shows the older content · waiting: reports 2026-12-31-1130-v060-stable and 2026-12-31-1510-folder-upload, A-032 · next: when `nc -z -w 5` to the server answers, run `scripts/deploy_report.sh` and check the live page
 - R-120, R-121, R-127, R-128, R-129 · merged 805dc28 · designer: ALL FIVE PASS (1b9a7c6), 8 polish points · tester: full browser suite and real situations, main checkout, state: running, NO rebuild meanwhile · keep: design/.scratch/r129-rec · next: tester result, then review
-- Polish PW-1..5, UP-6..7, GP-10, Pixel motion dates, window titles, LINE page text · frontend-engineer · branch agent/R-129-polish · worktree (Agent isolation) · state: delegated · next: verify, merge, short look by the designer
+- Polish PW-1..5, UP-6..7, GP-10, Pixel motion dates, window titles, LINE page text · frontend-engineer · branch agent/R-129-polish · worktree (Agent isolation) · added: B-018 web half (X-Account-Id header, 409 ACCOUNT_CHANGED) and B-019 · state: delegated · next: verify, merge after the server half, short look by the designer
+- B-018 (P1, uploads of one account land in another after an account switch in a second tab; BLOCKS the rc) server half and B-020 · backend-engineer · branch agent/B-018-account-check · worktree (Agent isolation) · state: delegated · next: verify, merge first
+- B-021 (P4) stays open, recorded in plan/BUGS.md
 - Queue: R-068 look with the owner keys (tester, after the build is free: run_dev.sh rebuilds); then v0.7.0-rc.1 if the conditions hold
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
