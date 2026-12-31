@@ -477,6 +477,176 @@ async fn unlinking_one_app_keeps_the_other_and_approval_until_the_last_link_goes
     assert!(!h.svc.has_member_chat(&alice.id).await.unwrap());
 }
 
+/// 解除绑定的三条路：本人、管理员端点、管理员在聊天里 `/unlink`。
+#[derive(Clone, Copy, Debug)]
+enum Unlink {
+    Member,
+    Admin,
+    Command,
+}
+
+async fn unlink_line(h: &H2, user: &User, how: Unlink) {
+    match how {
+        Unlink::Member => assert!(h.svc.disconnect_member(&user.id, LN).await.unwrap()),
+        Unlink::Admin => assert!(
+            h.svc
+                .admin_disconnect_member(&user.id, LN, "admin")
+                .await
+                .unwrap()
+        ),
+        Unlink::Command => {
+            pair(h, TG, "1").await;
+            h.svc
+                .handle_update(TG, cmd("1", "unlink", "alice@gmail.com line"))
+                .await;
+        }
+    }
+    assert!(!member_app(&h.svc, &user.id, LN).await.linked);
+}
+
+#[tokio::test]
+async fn an_unlinked_chat_never_gets_the_approval_code_or_any_follow_up() {
+    for how in [Unlink::Member, Unlink::Admin, Unlink::Command] {
+        let h = harness2().await;
+        let alice = linked_everywhere(&h).await;
+        let device = device();
+        let pending = h
+            .svc
+            .request_approval(&alice, &new_session(&alice, &device))
+            .await
+            .unwrap()
+            .unwrap();
+        let tokens = tokens_in(&h, TG, "T1");
+        unlink_line(&h, &alice, how).await;
+        let (sent, edits) = (texts_to(&h, LN, "L1").len(), h.line.edits().len());
+
+        h.svc.handle_update(TG, press("T1", &tokens[0])).await; // 批准
+        let shown = h.tg.edits().pop().unwrap().1.text;
+        let code: String = shown
+            .split(|c: char| !c.is_ascii_digit())
+            .find(|w| w.len() == 4)
+            .expect("Telegram 显示数字码")
+            .into();
+        h.svc
+            .submit_approval_code(&pending.request_id, &code)
+            .await
+            .unwrap();
+
+        assert_eq!(texts_to(&h, LN, "L1").len(), sent, "{how:?}");
+        assert_eq!(h.line.edits().len(), edits, "{how:?}");
+    }
+}
+
+#[tokio::test]
+async fn an_unlinked_chat_gets_nothing_from_notices_reset_links_or_expiry() {
+    let h = harness2().await;
+    let alice = linked_everywhere(&h).await;
+    let device = device();
+    let sid = session_service::start_pending(
+        &h.db,
+        &new_session(&alice, &device),
+        "hash-2",
+        "2999-01-01T00:00:00+00:00",
+    )
+    .await
+    .unwrap();
+    h.svc
+        .notify_method_added(alice.id.clone(), sid.clone(), "google".into());
+    super::flow_tests::wait_until(|| h.tg.sent().len() == 2 && h.line.sent().len() == 2).await;
+    let unlink = h
+        .svc
+        .request_unlink(&alice.id, &sid, "google")
+        .await
+        .unwrap()
+        .unwrap();
+    let unlink_tokens = tokens_in(&h, TG, "T1");
+    let pending = h
+        .svc
+        .request_approval(&alice, &new_session(&alice, &device))
+        .await
+        .unwrap()
+        .unwrap();
+
+    unlink_line(&h, &alice, Unlink::Member).await;
+    let (sent, edits) = (h.line.sent().len(), h.line.edits().len());
+
+    h.svc
+        .handle_update(TG, press("T1", &unlink_tokens[1]))
+        .await; // 拒绝解除
+    assert_eq!(
+        h.svc
+            .unlink_request_status(&alice.id, &unlink.id)
+            .await
+            .unwrap()
+            .0,
+        "declined"
+    );
+    h.svc.cancel_approval(&pending.request_id).await.unwrap();
+    h.svc
+        .complete_reset(&reset_token(&h).await, "new-password-1")
+        .await
+        .unwrap();
+
+    assert_eq!(h.line.sent().len(), sent);
+    assert_eq!(h.line.edits().len(), edits);
+}
+
+/// 经自助申请拿到发到 Telegram 的重置链接里的令牌。
+async fn reset_token(h: &H2) -> String {
+    h.svc
+        .request_reset("alice@gmail.com".into(), "198.51.100.1".into())
+        .unwrap();
+    super::flow_tests::wait_until(|| texts_to(h, TG, "T1").iter().any(|t| t.contains("/reset/")))
+        .await;
+    let text = texts_to(h, TG, "T1")
+        .into_iter()
+        .find(|t| t.contains("/reset/"))
+        .unwrap();
+    text.split("/reset/")
+        .nth(1)
+        .unwrap()
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect()
+}
+
+#[tokio::test]
+async fn unpairing_an_admin_stops_queued_messages_and_cached_alerts() {
+    let h = harness2().await;
+    pair(&h, TG, "1").await;
+    let admin = app_status(&h.svc, TG).await.admins[0].id.clone();
+    let welcome = texts_to(&h, TG, "1").len();
+
+    // 发到一半取消配对：已经取出、还没发的那条不再发。
+    for name in ["Bob", "Carol"] {
+        let user = pending_user(&h.db, name, &format!("{name}@gmail.com")).await;
+        h.svc.notify_registration(&user).await;
+    }
+    let gate = h.tg.hold_sends();
+    let calls = h.tg.calls();
+    let svc = h.svc.clone();
+    let delivery = tokio::spawn(async move { svc.deliver_due().await });
+    super::flow_tests::wait_until(|| h.tg.calls() > calls).await;
+    h.svc.unpair(&admin).await.unwrap();
+    gate.add_permits(10);
+    delivery.await.unwrap();
+    assert_eq!(
+        texts_to(&h, TG, "1").len(),
+        welcome + 1,
+        "只有取消时正在发的那条"
+    );
+
+    // 库读不到时（盘被拔掉）告警用缓存的名单：取消配对的人不在里面。
+    pair(&h, TG, "2").await;
+    let admin = app_status(&h.svc, TG).await.admins[0].id.clone();
+    h.svc.alert_drive(true).await;
+    h.svc.unpair(&admin).await.unwrap();
+    let before = texts_to(&h, TG, "2").len();
+    h.db.close().await;
+    h.svc.alert_drive(false).await;
+    assert_eq!(texts_to(&h, TG, "2").len(), before);
+}
+
 // ---- 每个应用各自的错误 ----
 
 #[tokio::test]

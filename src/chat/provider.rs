@@ -178,7 +178,9 @@ pub trait FaultInjector {
 #[cfg(test)]
 mod fake {
     use std::collections::{HashSet, VecDeque};
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
+
+    use tokio::sync::Semaphore;
 
     use super::*;
 
@@ -191,6 +193,8 @@ mod fake {
         fault: Option<ErrorKind>,
         blocked: HashSet<String>,
         calls: usize,
+        /// 有值时每条发送都要等它放行一张许可（用来在投递中途插入操作）。
+        gate: Option<Arc<Semaphore>>,
         next_id: u64,
         /// 机器人用户名；空串表示默认的 `fake_bot`（两个假提供方同时注册时用来区分）。
         name: String,
@@ -242,6 +246,13 @@ mod fake {
             self.0.lock().unwrap().updates.push_back(u);
         }
 
+        /// 之后的发送先停住，往返回的信号量里每加一张许可放行一条。
+        pub fn hold_sends(&self) -> Arc<Semaphore> {
+            let gate = Arc::new(Semaphore::new(0));
+            self.0.lock().unwrap().gate = Some(gate.clone());
+            gate
+        }
+
         /// 模拟聊天服务不可达：所有调用以暂时性故障失败。
         pub fn set_down(&self, down: bool) {
             self.fail_all(down.then_some(ErrorKind::Temporary { retry_after: None }));
@@ -283,8 +294,15 @@ mod fake {
     impl ChatProvider for FakeProvider {
         fn send<'a>(&'a self, chat: &'a str, msg: &'a Message) -> BoxFut<'a, MessageRef> {
             Box::pin(async move {
+                let gate = {
+                    let mut g = self.0.lock().unwrap();
+                    g.enter_chat(chat)?;
+                    g.gate.clone()
+                };
+                if let Some(gate) = gate {
+                    gate.acquire().await.expect("gate stays open").forget();
+                }
                 let mut g = self.0.lock().unwrap();
-                g.enter_chat(chat)?;
                 g.next_id += 1;
                 let r = MessageRef {
                     chat: chat.into(),

@@ -251,6 +251,16 @@ impl ChatService {
             if stalled.contains(&row.app) || self.credentials_rejected(row.app) {
                 continue;
             }
+            // 这一批取出之后管理员可能已被取消配对（他的待发消息随之级联删除）：发之前再看一眼。
+            let queued: bool = sqlx::query_scalar(
+                "SELECT EXISTS(SELECT 1 FROM chat_outbox WHERE id = ? AND state = 'queued')",
+            )
+            .bind(row.id)
+            .fetch_one(db)
+            .await?;
+            if !queued {
+                continue;
+            }
             // 排队期间已被决定的申请不再打扰管理员。
             if row.kind == "notify"
                 && let Some(uid) = &row.user_id

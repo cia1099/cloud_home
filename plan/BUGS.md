@@ -254,7 +254,7 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 ## B-023 (P3, backend, chat/security) A chat that was just unlinked still receives the 4-digit sign-in code
 
-**Status: open. Repro:**
+**Status: fixed** (R-068): an edit or follow-up only reaches copies whose chat is still linked to the account; unpairing also drops the in-flight queue rows and the cached alert recipient.
 1. Account linked on Telegram (T1) and LINE (L1), Approve New Devices on; `request_approval` for a new device.
 2. Before answering, unlink LINE (`disconnect_member(user, Line)`, the same as `DELETE /me/chat/line` or an admin's `/unlink`).
 3. Tap Approve in Telegram.
