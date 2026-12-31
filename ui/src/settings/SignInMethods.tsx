@@ -60,7 +60,7 @@ export function SignInMethods({ user }: { user: User }) {
 
   const thirdParty = thirdPartyIdentities(user)
   const unlinkable = canUnlinkThirdParty(user)
-  const lastOne = user.identities.filter((i) => i.provider === 'email' || i.provider === 'phone').length <= 1
+  const lastOne = user.identities.filter((i) => i.provider === 'email' || i.provider === 'phone').length === 1
 
   return (
     <>

@@ -474,7 +474,7 @@ export const zhHans: Messages = {
   'account.add': '添加',
   'account.change': '更改',
   'account.remove': '移除',
-  'account.keep_one': '至少保留一种登录方式。',
+  'account.keep_one': '至少保留一个邮箱或手机号。',
   'account.managed_by': '由 {provider} 管理',
   'account.password.title': '修改密码',
   'account.password.current': '当前密码',
