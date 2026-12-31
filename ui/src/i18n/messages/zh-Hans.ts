@@ -521,7 +521,7 @@ export const zhHans: Messages = {
   'upload.scan.stop': '停止读取',
   'upload.check.title': '正在检查哪些文件已存在…',
   'upload.merge': '新文件会放入现有文件夹。',
-  'upload.keep_open': '请保持此标签页打开',
+  'upload.keep_open': '请保持标签页打开',
   'upload.there': '{n} 个已存在',
   'upload.sum.done': '{n} 个已上传',
   'upload.sum.failed': '{n} 个失败',

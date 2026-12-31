@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { VirtualRows } from '../components/VirtualRows'
 import { formatNumber } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
-import { fileLine, type Line } from './model'
+import { canRetry, fileLine, type Line } from './model'
 import { useUploadStore } from './useUpload'
 
 /** From this many lines on, a list renders only what is in view. */
@@ -52,6 +52,31 @@ export function Group({ title, lines, why, open = false }: { title: string; line
   )
 }
 
+/** The buttons under an upload's or an import's report: another try where one can help, and Done with the focus. */
+export function ReportButtons({ onRetry, onClose }: { onRetry: (() => void) | null; onClose: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="row-end">
+      {onRetry && (
+        <button
+          type="button"
+          className="btn plain"
+          onClick={() => {
+            onRetry()
+            onClose()
+          }}
+        >
+          {t('upload.retry_failed')}
+        </button>
+      )}
+      {/* `autofocus` is what the dialog looks for: Return closes it, not the first group or link. */}
+      <button ref={(el) => el?.setAttribute('autofocus', '')} type="button" className="btn primary" onClick={onClose}>
+        {t('share.done')}
+      </button>
+    </div>
+  )
+}
+
 /** What did not go as dropped: failed, too large, and stored under a new name. */
 export function UploadDetails({ id, onClose }: { id: string; onClose: () => void }) {
   const { t, bytes } = useI18n()
@@ -71,24 +96,7 @@ export function UploadDetails({ id, onClose }: { id: string; onClose: () => void
           ))}
         </Facts>
       </div>
-      <div className="row-end">
-        {details.failed.length > 0 && (
-          <button
-            type="button"
-            className="btn plain"
-            onClick={() => {
-              store.again(id, 'failed')
-              onClose()
-            }}
-          >
-            {t('upload.retry_failed')}
-          </button>
-        )}
-        {/* `autofocus` is what the dialog looks for: Return closes it, not the first group. */}
-        <button ref={(el) => el?.setAttribute('autofocus', '')} type="button" className="btn primary" onClick={onClose}>
-          {t('share.done')}
-        </button>
-      </div>
+      <ReportButtons onRetry={details.failed.some((f) => canRetry(f.error)) ? () => store.again(id, 'failed') : null} onClose={onClose} />
     </Dialog>
   )
 }

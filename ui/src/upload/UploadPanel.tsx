@@ -99,7 +99,7 @@ function FolderRow({ row, pause, onAct, onDetails }: RowProps & { onDetails: (id
               {t('upload.continue')}
             </button>
           )}
-          {!running && counts.failed > 0 && (
+          {!running && row.retry && (
             <button type="button" className="btn text" onClick={() => onAct(() => store.again(row.id, 'failed'))}>
               {t('upload.retry_failed')}
             </button>
@@ -161,7 +161,7 @@ function ImportRow({ row, pause, onAct, onSummary }: RowProps & { onSummary: (id
           )}
           {row.status === 'finished' && (
             <>
-              {failed > 0 && (
+              {row.retry && (
                 <button type="button" className="btn text" onClick={() => onAct(() => store.again(row.id, 'failed'))}>
                   {t('upload.retry_failed')}
                 </button>
@@ -221,8 +221,7 @@ function FileRow({ row, pause, onAct }: RowProps) {
           <Icon name="x" size={16} />
         </button>
       )}
-      {/* A file over the limit can only fail again. */}
-      {!running && (failed > 0 || cancelled > 0) && row.error !== 'error.PAYLOAD_TOO_LARGE' && (
+      {!running && (row.retry || cancelled > 0) && (
         <button type="button" className="btn text" aria-label={t('upload.retry', { name: row.name })} onClick={() => onAct(() => store.again(row.id, failed > 0 ? 'failed' : 'cancelled'))}>
           {t('retry')}
         </button>

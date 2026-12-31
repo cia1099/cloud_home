@@ -40,6 +40,8 @@ export interface ImportPlan {
 }
 
 interface Summary extends Report {
+  /** Paths of what was imported in this run without Google's data. */
+  withoutData: string[]
   failed: Details['failed']
   albumsFailed: { name: string | null; error: UploadFile['error'] }[]
   /** Newly imported. */
@@ -322,6 +324,8 @@ export class UploadStore {
     return {
       ...job.gp.report,
       failed: job.files.filter((f) => f.state === 'failed').map((f) => ({ path: f.given!.path, error: f.error })),
+      // Of what this run brought in only: the others were not imported with any date.
+      withoutData: uploaded.filter((f) => !f.given!.data).map((f) => f.given!.path),
       albumsFailed: job.gp.failed,
       photos: uploaded.filter((f) => !f.given!.video).length,
       videos: uploaded.filter((f) => f.given!.video).length,

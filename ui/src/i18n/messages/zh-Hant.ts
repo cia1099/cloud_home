@@ -522,7 +522,7 @@ export const zhHant: Messages = {
   'upload.scan.stop': '停止讀取',
   'upload.check.title': '正在檢查哪些檔案已存在…',
   'upload.merge': '新檔案會放入現有的資料夾。',
-  'upload.keep_open': '請保持這個分頁開啟',
+  'upload.keep_open': '請保持分頁開啟',
   'upload.there': '{n} 個已存在',
   'upload.sum.done': '{n} 個已上傳',
   'upload.sum.failed': '{n} 個失敗',

@@ -25,12 +25,12 @@ export function planImport(library: Library, { monthly, onBox, albums, limit }: 
   const names = new Set(pictures.flatMap((item) => item.albums.map(sameName)))
   const manual = new Set(albums.filter((album) => album.kind === 'album').map((album) => sameName(album.name)))
   return {
-    files: items.map(({ file, dirs, video, taken, place, albums, favorite }) => ({
+    files: items.map(({ file, dirs, video, taken, place, albums, favorite, data }) => ({
       file,
       dirs: monthly ? [PHOTOS_FOLDER, ...monthPath(taken ?? file.lastModified).split('/')] : [PHOTOS_FOLDER],
-      given: { path: dirs.length > 0 ? `${dirs[dirs.length - 1]}/${file.name}` : file.name, video, taken, place, albums, favorite },
+      given: { path: dirs.length > 0 ? `${dirs[dirs.length - 1]}/${file.name}` : file.name, video, taken, place, albums, favorite, data },
     })),
-    report: { withoutData: library.withoutData, other: library.other, trashed: library.trashed, descriptions: library.descriptions },
+    report: { other: library.other, trashed: library.trashed, descriptions: library.descriptions },
     photos: pictures.length,
     videos: items.length - pictures.length,
     albums: names.size,

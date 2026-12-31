@@ -340,7 +340,7 @@ describe.each([...ENGINES])('R-121 in %s', (engine) => {
     await page.context().close()
   }, 120_000)
 
-  test('Settings › Photos takes the export through the folder picker', async () => {
+  test('Settings › Photos asks before anything is sent, also for a folder that is no export', async () => {
     const { page, who } = await open(engine)
     const dir = mkdtempSync(join(tmpdir(), 'ch-takeout-'))
     try {
@@ -351,10 +351,61 @@ describe.each([...ENGINES])('R-121 in %s', (engine) => {
       await page.goto(server.url + '/settings')
       await page.getByText(t('gp.set.hint')).waitFor()
       await shotElement(page.locator('#photos'), `${engine}-settings`, 'R-121')
+      const choose = async (folder: string, content: Record<string, Buffer | string>) => {
+        for (const [name, bytes] of Object.entries(content)) {
+          mkdirSync(join(dir, folder), { recursive: true })
+          writeFileSync(join(dir, folder, name), bytes)
+        }
+        await page.locator('input[webkitdirectory]').setInputFiles(join(dir, folder))
+        await sheet(page).waitFor()
+      }
+
+      // Nothing to import: the sheet says so, and Import stays off.
+      await choose('Documents', { 'notes.txt': 'x' })
+      await sheet(page).locator('dt', { hasText: t('gp.size') }).waitFor()
+      await sheet(page).getByRole('status').filter({ hasText: t('gp.intro') }).waitFor()
+      expect(await button(sheet(page), 'gp.import').isDisabled()).toBe(true)
+      await press(page, button(sheet(page), 'files.cancel'))
+      await sheet(page).waitFor({ state: 'detached' })
+
+      // Ordinary pictures: the state without Google's data, and nothing is sent until Import.
+      await choose('Holiday', { 'a.jpg': jpegs[7], 'b.jpg': jpegs[8] })
+      await sheet(page).getByText(t('gp.nodata')).waitFor()
+      await shot(page, `${engine}-settings-ordinary`, 'R-121')
+      await press(page, button(sheet(page), 'files.cancel'))
+      await sheet(page).waitFor({ state: 'detached' })
+      expect(await files(who)).toEqual([])
+      expect(await panel(page).count()).toBe(0)
+
+      // A complete export: the sheet is as tall while counting as with the numbers in it.
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      await page.route('**/api/v1/usage', async (route) => {
+        await held
+        await route.continue()
+      })
+      const whole = takeout()
+      // One of each row: a favorite photo, a video and an album.
+      await choose('Complete', { 'winter.jpg': whole[`${A}/winter.jpg`]!, 'winter.jpg.json': whole[`${A}/winter.jpg.json`]!, 'metadata.json': whole[`${A}/metadata.json`]!, 'clip.mp4': whole[`${Y}/clip.mp4`]! })
+      await sheet(page).locator('.fact .wait').first().waitFor()
+      await page.waitForTimeout(600)
+      const counting = (await sheet(page).boundingBox())!.height
+      release()
+      await sheet(page).locator('button.primary:enabled').waitFor()
+      const counted = (await sheet(page).boundingBox())!.height
+      expect(Math.abs(counted - counting)).toBeLessThanOrEqual(1)
+      await press(page, button(sheet(page), 'files.cancel'))
+      await sheet(page).waitFor({ state: 'detached' })
+
       await page.locator('input[webkitdirectory]').setInputFiles(join(dir, 'Takeout'))
       await confirm(page)
       await titled(page, t('gp.done'))
       expect((await files(who)).map((path) => path.split('/').pop()).sort()).toEqual(UPLOADED)
+      // Return in the summary closes it.
+      await press(page, button(panel(page), 'gp.show_summary'))
+      const done = button(page.locator('dialog'), 'share.done')
+      await done.waitFor()
+      expect(await done.evaluate((e) => e === document.activeElement)).toBe(true)
     } finally {
       rmSync(dir, { recursive: true, force: true })
       await page.context().close()

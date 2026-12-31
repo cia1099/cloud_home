@@ -8,8 +8,8 @@ import { useUploadStore } from '../upload/useUpload'
 import { onlyImages, photosDestinations } from './upload'
 
 /**
- * What Photos does with files: images are uploaded into `Photos`; a dropped or picked Google Photos export is offered
- * as an import instead (design/import-spec.md section 3).
+ * What Photos does with files: images are uploaded into `Photos`; a dropped Google Photos export, and any folder chosen
+ * for an import, is offered as an import instead (design/import-spec.md section 3).
  */
 export function usePhotoUpload() {
   const { t } = useI18n()
@@ -27,22 +27,37 @@ export function usePhotoUpload() {
     [uploads, fail, toast, t],
   )
 
-  const take = async (collected: Collected, signal: AbortSignal) => {
-    const kind = await recognise(collected, signal)
-    signal.throwIfAborted()
-    if (kind) uploads.offer(kind, collected)
-    else uploadImages(collected.files)
-  }
-
   return {
     uploadImages,
     /** Call inside the drop event. */
     takeDrop(items: DataTransferItemList) {
       const dropped = takeDropped(items)
-      uploads.read(droppedName(dropped), (signal, onFound) => readDropped(dropped, signal, onFound), take).catch(fail)
+      uploads
+        .read(
+          droppedName(dropped),
+          (signal, onFound) => readDropped(dropped, signal, onFound),
+          async (collected, signal) => {
+            const kind = await recognise(collected, signal)
+            signal.throwIfAborted()
+            if (kind) uploads.offer(kind, collected)
+            else uploadImages(collected.files)
+          },
+        )
+        .catch(fail)
     },
+    /** A folder chosen to be imported: whatever it holds, the person is asked before anything is sent. */
     takeFolder(collected: Collected) {
-      uploads.read(collected.folders[0]?.[0] ?? null, async () => collected, take).catch(fail)
+      uploads
+        .read(
+          collected.folders[0]?.[0] ?? null,
+          async () => collected,
+          async (chosen, signal) => {
+            const kind = (await recognise(chosen, signal)) ?? 'import'
+            signal.throwIfAborted()
+            uploads.offer(kind, chosen)
+          },
+        )
+        .catch(fail)
     },
   }
 }

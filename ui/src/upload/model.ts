@@ -35,11 +35,12 @@ export interface Given {
   place: { latitude: number; longitude: number } | null
   albums: string[]
   favorite: boolean
+  /** Google's data file was found for it. */
+  data: boolean
 }
 
 /** What the summary says about files the import does not send, from reading the export. */
 export interface Report {
-  withoutData: string[]
   other: string[]
   trashed: number
   descriptions: number
@@ -130,7 +131,12 @@ export interface Row {
   largeNames: string[]
   limit: number
   error: MessageKey | null
+  /** Something failed that another try can put right. */
+  retry: boolean
 }
+
+/** A file over the limit would only be refused again. */
+export const canRetry = (error: MessageKey | null) => error !== 'error.PAYLOAD_TOO_LARGE'
 
 export const isPending = (state: FileState | UploadDir['state']) => state === 'check' || state === 'wait' || state === 'send'
 
@@ -143,6 +149,7 @@ export function rowOf(job: Job): Row {
   let total = 0
   let sending = false
   let error: MessageKey | null = null
+  let retry = (job.gp?.failed.length ?? 0) > 0
   const largeNames: string[] = []
   for (const f of job.files) {
     if (f.state === 'there') counts.there += 1
@@ -158,6 +165,7 @@ export function rowOf(job: Job): Row {
       } else if (f.state === 'failed') {
         counts.failed += 1
         error ??= f.error
+        retry ||= canRetry(f.error)
       } else if (f.state === 'cancelled') counts.cancelled += 1
       else {
         counts.left += 1
@@ -177,6 +185,7 @@ export function rowOf(job: Job): Row {
     else if (dir.state === 'failed' && !job.files.some((f) => dir.path.every((name, i) => f.dirs[i] === name))) {
       counts.failed += 1
       error ??= dir.error
+      retry = true
     }
   }
   const finishing = job.gp !== undefined && job.gp.phase !== 'done' && !job.stopped
@@ -199,6 +208,7 @@ export function rowOf(job: Job): Row {
     largeNames,
     limit: job.limit,
     error,
+    retry,
   }
 }
 
