@@ -374,10 +374,18 @@ test('10,000 files in 1,000 folders: one row, and a click is answered within 100
   await press(page, panel(page).getByRole('button', { name: t('upload.close') }))
   await page.getByRole('dialog').waitFor()
   report['X to the question, ms'] = Date.now() - started
-  started = Date.now()
-  await press(page, button(page, 'upload.cancel_all.confirm'))
-  await titled(page, t('upload.title.cancelled'))
-  report['stop to Stopped, ms'] = Date.now() - started
+  // The stop itself, timed in the page: from the click on Cancel Uploads until the title says so.
+  report['click on Cancel Uploads to Stopped, ms'] = await page.evaluate(
+    async ({ confirm, stopped }) => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((element) => element.textContent === confirm)!
+      const start = performance.now()
+      button.click()
+      while (document.querySelector('.up-h b')!.textContent !== stopped) await new Promise((done) => setTimeout(done))
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+      return Math.round(performance.now() - start)
+    },
+    { confirm: t('upload.cancel_all.confirm'), stopped: t('upload.title.cancelled') },
+  )
   report['click when stopped, ms'] = await click()
   await click()
   // Adding it again: the check of what is there.
