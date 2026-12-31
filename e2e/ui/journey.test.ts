@@ -88,9 +88,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
       await page.getByText(t('auth.wrong_credentials')).waitFor()
       await page.getByLabel(t('auth.password'), { exact: true }).fill(USER_PASSWORD)
       await page.getByRole('button', { name: t('auth.sign_in'), exact: true }).click()
-      // signing in returns to the page the user was on (Settings)
-      await page.getByRole('heading', { name: t('settings.title') }).waitFor()
-      await page.getByRole('link', { name: t('nav.files') }).first().click()
+      // Sign Out forgot the screen it was pressed on (Settings): signing in starts at Files
       await page.getByText(t('files.empty.title')).waitFor()
 
       // --- new folder, open it

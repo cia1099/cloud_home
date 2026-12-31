@@ -98,7 +98,7 @@ describe.each([false, true])('plain http (phone %p)', (phone) => {
     await page.getByLabel(t('auth.identifier')).fill(`${who}@example.test`)
     await page.getByLabel(t('auth.password'), { exact: true }).fill(USER_PASSWORD)
     await page.getByRole('button', { name: t('auth.sign_in'), exact: true }).click()
-    await page.getByRole('heading', { name: t('settings.title') }).waitFor()
+    await page.getByText(t('files.empty.title')).waitFor()
     // the session cookie must not be marked Secure, or the browser would drop it here
     const cookies = await ctx.cookies()
     expect(cookies.length).toBeGreaterThan(0)
