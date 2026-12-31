@@ -46,7 +46,7 @@ export interface Report {
 }
 
 /** The steps of an import after its files: albums and favorites are written at the end, then they are `done`. */
-export interface ImportState {
+interface ImportState {
   phase: 'files' | 'albums' | 'done'
   report: Report
   albums: { added: number; existing: number }

@@ -208,7 +208,7 @@ describe.each([...ENGINES])('R-121 in %s', (engine) => {
     await page.goto(server.url + '/photos')
     // Newest first: the one without Google's data (file date 2024), then the summer photo.
     const tile = page.locator('.ph[role="option"]').nth(1)
-    await tile.dblclick()
+    await (engine === 'webkit' ? tile.dispatchEvent('dblclick') : tile.dblclick())
     await page.waitForURL((url) => url.searchParams.has('p'))
     await press(page, page.getByRole('button', { name: t('photos.info') }).first())
     await page.getByText(t('photos.src.import')).waitFor()

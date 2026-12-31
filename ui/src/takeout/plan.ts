@@ -6,7 +6,7 @@ import type { ImportPlan } from '../upload/store'
 import type { Library } from './library'
 
 /** The numbers of the start sheet, and what is queued on Import. */
-export interface Planned extends ImportPlan {
+interface Planned extends ImportPlan {
   photos: number
   videos: number
   albums: number

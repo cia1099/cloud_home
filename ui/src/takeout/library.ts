@@ -8,7 +8,7 @@ import { sameName } from '../upload/match'
  */
 
 /** One photo or video of the export, each once. */
-export interface Item {
+interface Item {
   file: File
   dirs: string[]
   video: boolean

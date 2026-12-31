@@ -39,7 +39,7 @@ export interface ImportPlan {
   report: Report
 }
 
-export interface Summary extends Report {
+interface Summary extends Report {
   failed: Details['failed']
   albumsFailed: { name: string | null; error: UploadFile['error'] }[]
   /** Newly imported. */
@@ -517,7 +517,10 @@ export class UploadStore {
   /** Which photos and videos of an export are anywhere below `Photos/`: the month setting may have changed. */
   private async compareImport(job: Job, files: UploadFile[]) {
     const onBox = await scanPhotos(this.backend.list)
-    this.folders.set(job, new Map([...onBox.folders].map(([path, id]) => [path, Promise.resolve(id)])))
+    // Added to what is known: another upload of this job may be making a month folder right now.
+    const ids = this.folders.get(job) ?? new Map<string, Promise<string | null>>()
+    for (const [path, id] of onBox.folders) ids.set(path, Promise.resolve(id))
+    this.folders.set(job, ids)
     const matches = matchFiles(onBox.files, files.map((f) => ({ name: f.file.name, size: f.file.size })), new Set(job.files.map((f) => sameName(f.file.name))), job.claimed)
     const root = onBox.folders.get(PHOTOS_FOLDER)
     if (root) this.photosFolder.set(job, root)

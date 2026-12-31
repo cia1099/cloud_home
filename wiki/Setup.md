@@ -8,6 +8,7 @@ Everything you set up yourself, kept after the decisions that asked for it are c
 |---|---|---|
 | [Install on a device](Setup-Install-on-a-device) | Works today | From a bare Ubuntu box to a working Cloud Home: the one-line install, the external drive, settings, first sign-in, checks and troubleshooting. Works today. |
 | [Moving from Google Drive](Setup-Move-from-Google-Drive) | Works today | Copy Drive to a computer, drop the folder, continue after a stop. |
+| [Moving from Google Photos](Setup-Move-from-Google-Photos) | Built, only partly tested with a real account | Takeout, unzip, drop onto Photos; continue after a stop. |
 | [Telegram: a bot for approvals, and pairing yourself as admin](Setup-Telegram) | Works today | A bot that messages you when someone signs up, and how to pair yourself as admin. Works today. |
 | [LINE: an Official Account for approvals, and pairing yourself as admin](Setup-LINE) | Built, only partly tested with a real account | The LINE version of the approval bot: a small relay on your own Cloudflare account. Built; admin pairing is tested with a real LINE Official Account, the rest is not yet tested for real. Needs v0.5.0. |
 | [Firebase: “Continue with Google” on the box](Setup-Firebase) | Works today | The four public values for the box, the Google switch and the allowed addresses. Works today. |
