@@ -29,6 +29,16 @@ pub fn file_path(data_root: &Path, user_id: &str, file_id: &str) -> PathBuf {
     file_dir(data_root, user_id, file_id).join(file_id)
 }
 
+/// 上传中标记的目录：`{data_root}/users/{user_id}/.uploading`（见 `upload_service`）。
+pub fn upload_marker_dir(data_root: &Path, user_id: &str) -> PathBuf {
+    data_root.join("users").join(user_id).join(".uploading")
+}
+
+/// 某次上传的标记文件路径。
+pub fn upload_marker_path(data_root: &Path, user_id: &str, file_id: &str) -> PathBuf {
+    upload_marker_dir(data_root, user_id).join(file_id)
+}
+
 /// 媒体信息缓存目录：`{data_root}/users/{user_id}/.media`，放 `{file_id}.json`（时长、标签）与
 /// `{file_id}.jpg`（视频封面帧 / 音频封面）。随账户目录存放，天然按账户隔离。
 pub fn media_cache_dir(data_root: &Path, user_id: &str) -> PathBuf {

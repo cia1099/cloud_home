@@ -58,6 +58,7 @@ use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use crate::auth::extractor::ACCOUNT_ID_HEADER;
 use crate::logging;
 use crate::openapi::{ApiDoc, docs_router};
 use crate::services::user_service;
@@ -334,5 +335,5 @@ fn build_cors(state: &AppState) -> CorsLayer {
             Method::DELETE,
             Method::OPTIONS,
         ])
-        .allow_headers([CONTENT_TYPE, AUTHORIZATION])
+        .allow_headers([CONTENT_TYPE, AUTHORIZATION, ACCOUNT_ID_HEADER])
 }

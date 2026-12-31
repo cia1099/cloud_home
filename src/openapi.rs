@@ -35,6 +35,8 @@ impl<T: Serialize> IntoResponse for ApiResponse<T> {
 /// 路由信息合并而来，此处只负责安全方案等全局元数据。
 #[derive(OpenApiDerive)]
 #[openapi(
+    info(description = "需要认证的端点都接受可选请求头 `X-Account-Id: <用户 id>`：与当前登录账户不一致时回 \
+        `409 ACCOUNT_CHANGED`，什么都不做。"),
     modifiers(&SecurityAddon),
     tags(
         (name = "me", description = "个人资料：显示名、密码、邮箱 / 手机号的增改删与验证"),

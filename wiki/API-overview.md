@@ -5,6 +5,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 ## Conventions
 
 - **Authentication.** After `POST /auth/login` the server sets an HttpOnly `auth_token` cookie (browsers) and also returns the token. Programs send `Authorization: Bearer <token>` instead. If both are present, the cookie wins.
+- **Account check.** A request may carry `X-Account-Id: <user id>`. If it is not the id of the signed-in account, the box answers `409 ACCOUNT_CHANGED` and does nothing. The web app sends it so that a tab left open while another tab signed in as somebody else cannot write into that account.
 - **Responses.** Success: `{ "data": ... }`. Errors: `{ "error": { "code": "SOME_CODE", "message": "..." } }`. Treat the `code` as the stable part and the message as human text.
 - **Bodies.** JSON, except uploads, which are `multipart/form-data` and streamed to the drive. Downloads stream and support `Range` requests.
 - **Live updates.** `GET /events/stream` is a server-sent events stream (cookie auth) with events such as usage, file changes, update status and shares.
