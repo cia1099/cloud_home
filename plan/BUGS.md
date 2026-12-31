@@ -273,3 +273,16 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 **Expected:** the process stays up and answers `503 DRIVE_UNAVAILABLE`; the "drive unplugged" chat alert goes out.
 **Actual:** the connection is closed without a response and the process is gone within 2 s (exit by SIGBUS). macOS crash report: `EXC_BAD_ACCESS SIGBUS` in `_platform_memmove` <- `walIndexTryHdr` <- `sqlite3WalBeginReadTransaction` <- `sqlite3_step`. With a chat app on, the last log line is `drive.detached`. After reattaching and starting again, sign-in works (200). The installed services restart the process (systemd `Restart=always`, launchd `KeepAlive`), but a box waiting for its drive has no database and no chat, so the unplug alert can be lost.
+
+## B-025 (P3, web app) A page that was open when the drive went stays on "The drive is not connected" after the drive is back
+
+**Status: open.** Seen on 9fa2fa2, Chromium 1280 and 390, en and zh-Hans, with a force-detached disk image.
+**Repro:** signed in, open `/files`. Detach the data drive (`hdiutil detach <mountpoint> -force`, or rename `cloud_home_data`), open a folder (or Albums, or Settings > Devices). Attach again at the same path and wait.
+**Expected:** as the page says, "Plug the drive back in and Cloud Home will pick up where it left off." **Actual:** the folder, Albums and Devices pages still show the message 90 s later (25 s for Albums and Devices); *Try Again* brings them back at once, without a new sign-in. Pages *opened* while the drive was gone do come back by themselves, and so did an open Trash page when a finished upload sent a live event. Nothing is lost.
+**Related, same repro:** `/signin` and the public share page keep their red "not connected" line until the button is pressed again, which then works.
+
+## B-026 (P4, backend) The half-written file of an upload cut off by a pulled drive stays until the box restarts
+
+**Status: open, low.** Seen on 9fa2fa2. Since B-024 the box stays up, and the clean-up of B-020 (`sweep_leftovers`) runs at start only.
+**Repro:** upload 6 MB at about 700 KB/s, force-detach the data drive after 3 s, attach it again and let the upload finish (it does, by itself). `find <mountpoint>/cloud_home_data/users -type f`.
+**Expected:** only the stored file. **Actual:** also the cut-off copy (2,129,536 bytes) and its marker in `.uploading/`; no page counts it. After a restart of the box both are gone. One such copy per upload that was running when the drive went.
