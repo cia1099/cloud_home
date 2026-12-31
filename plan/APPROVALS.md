@@ -388,3 +388,16 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh 经理建议: 如果几天内会测试并发布 v0.6.0，就等待；否则出修复版。在此之前，还原文件夹后请检查其中是否有你之前删除过的文件：想保留的请下载一份，再作为新文件上传。
 - zh If approved: 请在备注中写明选项（`wait` 或 `patch`）；没有备注则按 **patch** 处理。 zh If denied: 修复只随 v0.6.0 发布。
 - Owner note: DENIED 2026-12-31 (issue #161): "I will test in developing built, doesn't need to publish beta version". No v0.5.1; the Trash fix is in v0.6.0.
+
+### A-032 [ ] Let the team's file tools use its own temp folder — 2026-12-31 — requested by manager
+- What: add `Read(//private/tmp/cloud_home_team/**)` and `Edit(//private/tmp/cloud_home_team/**)` to the allow list in `.claude/manager.settings.json`. Your disk rule sends every temp file to that folder, but in unattended runs the tools that read and write files are refused there. On 2026-12-31 this stopped the layout review of the folder upload halfway.
+- Why: the two rules contradict each other. A worker that follows the disk rule cannot look at its own screenshots or correct its own script.
+- Risk: low. The folder holds only the team's throwaway files and is emptied at each manager start. Nothing else in `/tmp` or on the Mac is opened up.
+- Manager recommendation: approve. I do not change the team's own permissions myself, so please add the two lines, or say in the note that I may.
+- If approved: write in the note "added" or "you may add them". If denied: reviews keep running without script files and save their pictures in `design/.scratch/`, which is slower.
+- zh title: 允许团队的文件工具使用自己的临时文件夹
+- zh What: 在 `.claude/manager.settings.json` 的允许列表中加入 `Read(//private/tmp/cloud_home_team/**)` 和 `Edit(//private/tmp/cloud_home_team/**)`。你的磁盘规则要求所有临时文件放在该文件夹，但在无人值守运行时，读写文件的工具在那里会被拒绝。2026-12-31 文件夹上传的布局审查因此中途停止。
+- zh Why: 两条规则互相矛盾。遵守磁盘规则的成员无法查看自己的截图，也无法修改自己的脚本。
+- zh Risk: 低。该文件夹只存放团队的一次性文件，每次经理启动时清空。`/tmp` 的其他部分和 Mac 上的其他内容都不会开放。
+- zh 经理建议: 批准。我不会自行更改团队的权限，请你加入这两行，或在备注中写明我可以加。
+- zh If approved: 请在备注里写“已添加”或“你可以添加”。 zh If denied: 审查继续不使用脚本文件，图片保存在 `design/.scratch/`，速度较慢。

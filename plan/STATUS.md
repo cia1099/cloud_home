@@ -42,7 +42,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - DEPLOY PENDING: `scripts/deploy_report.sh` fails (ssh to the report server times out, 2026-12-31 11:30 and 14:20; the old site is still up) · next: run it again at the end of each task, then check the live page
-- R-120/R-128 UI · merged 8a8968e (cargo 604, clippy 0, ui 754, browser 300/300 in 8 files) · designer · main checkout · state: layout review delegated · next: verdict, fixes to the frontend engineer
+- R-120/R-128 UI · merged 8a8968e (cargo 604, clippy 0, ui 754, browser 300/300 in 8 files) · designer · main checkout · state: first review attempt stopped by refused temp-folder access (A-032), NO verdict; resumed with scripts on stdin and pictures in design/.scratch · keep: design/.scratch/r120 · next: verdict, fixes to the frontend engineer (also: focus is lost after Try Again)
 - R-121 UI (Takeout import) · frontend-engineer · branch agent/R-121-photos-import · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
 - Queue: R-129 dialog + SE-8..10 (`design/reviews/R-127-settings-layout.md`) + fixes from the review above, frontend-engineer; LINE page "tested" text; then the tester (R-120, R-121, R-127, R-128, R-129, and the R-068 look at real situations)
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
