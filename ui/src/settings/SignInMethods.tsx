@@ -147,7 +147,8 @@ export function SignInMethods({ user }: { user: User }) {
         <div className="cell method">
           <Icon name="lock" size={20} />
           <div className="method-text">
-            <span className="lbl">{t(user.has_password ? 'account.password.title' : 'account.password.none')}</span>
+            <span className="lbl">{t('auth.password')}</span>
+            {!user.has_password && <span className="hint">{t('account.password.none')}</span>}
           </div>
           {user.has_password && (
             <div className="method-actions">

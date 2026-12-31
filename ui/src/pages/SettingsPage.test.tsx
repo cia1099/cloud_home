@@ -74,10 +74,10 @@ describe('Settings, order of the page (R-127)', () => {
   it('the password is the last row of Ways to Sign In, with or without one', () => {
     mount(user())
     const card = screen.getByText('Ways to sign in').parentElement!.querySelector('.cell-list')!
-    expect(card.lastElementChild!.textContent).toBe('Change PasswordChange')
+    expect(card.lastElementChild!.textContent).toBe('PasswordChange')
     cleanup()
     mount(user({ has_password: false }))
     const bare = screen.getByText('Ways to sign in').parentElement!.querySelector('.cell-list')!
-    expect(bare.lastElementChild!.textContent).toBe('You sign in without a password.')
+    expect(bare.lastElementChild!.textContent).toBe('PasswordYou sign in without a password.')
   })
 })
