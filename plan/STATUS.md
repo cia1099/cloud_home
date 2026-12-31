@@ -1,9 +1,9 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-29T19:42:31Z (UTC)._
+_Last updated: 2026-12-31T02:55:34Z (UTC)._
 
 ## Overall
-2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. Release v0.5.0 fine; wiki current.
+2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. **v0.6.0 tagged LOCALLY on 9c3cd2b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0`)**; cargo 583, clippy 0, ui 715, update 100, install 460, drive 126 on that commit; browser suite not re-run (873 on rc.2, same product code). Report 2026-12-31-1130-v060-stable. Release v0.5.0 fine; wiki current.
 2026-12-30 (session 68): resumed after the usage limit; no open owner issues. Merged R-125-round6 and R-123-dialog-esc; designer pass; R-123..R-126 to review. **v0.6.0-rc.2 tagged LOCALLY on 133abcd (not pushed; owner: `git push origin main`, then `git push origin v0.6.0-rc.2`; rc.1 stays local, skipped)**; product code = 08c8d2a. cargo 583, clippy 0, ui 715, e2e_ui 873, update 100, install 460, drive 126, relay 28. A-030 rewritten. Wiki published dd7e793. main = agent/manager. Report 2026-12-30-0200-v060-rc2.
 2026-12-29 (session 67): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki has 4 pending pages (unreleased behaviour, publish with rc.2). Recovered and merged the tester's finished branch (812bcc7: full browser suite 844 pass, 2 fail = one product bug, the country list on a phone). Emptied target/ (62 GB) and rebuilt.
 2026-12-29 (session 66): resumed after the usage limit; no open owner issues; release v0.5.0 fine; wiki waits for rc.2. Recovered and merged: layout round 3 and the R-123/R-124 browser tests (ui 698 pass). Stopped 8 leftover review servers. Running: designer second look, tester, B-017.
@@ -40,7 +40,6 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-040 v0.6.0 stable · manager · commit 9c3cd2b (bump), not tagged yet · next: suites green (logs /private/tmp/cloud_home_team/v060), then `git tag -a v0.6.0` on 9c3cd2b, answer and close issue #162 · keep: /private/tmp/cloud_home_team/v060
 - R-120 + R-121 design · designer · main checkout, design/ only · state: delegated · next: merge spec into the frontend brief
 - R-128 + R-120 + R-121 backend, R-126 `memory/` removal · backend-engineer · branch agent/R-120-backend · worktree (Agent isolation) · state: delegated · next: verify, merge
 - R-127 Settings order + Add to Album keeps the selection · frontend-engineer · branch agent/R-127-settings-order · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
@@ -114,65 +113,65 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-29T19:42:31Z",
+  "updated": "2026-12-31T02:55:34Z",
   "chip": {
     "tone": "ok",
     "text": {
-      "en": "v0.6.0-rc.2 ready for your test",
-      "zh": "v0.6.0-rc.2 可以测试"
+      "en": "v0.6.0 ready for you to push",
+      "zh": "v0.6.0 等你推送"
     }
   },
   "headline": {
-    "en": "The bugs you found are fixed and v0.6.0-rc.2 is ready for your test. It is tagged on this Mac and not pushed: the commands and a test list are in A-030. The published v0.5.0 still has the Trash bug (A-031); rc.2 has the fix.",
-    "zh": "你发现的问题已修复，v0.6.0-rc.2 可以测试了。标签在本机，未推送：命令和测试清单见 A-030。已发布的 v0.5.0 仍有回收站问题（A-031）；rc.2 已包含修复。"
+    "en": "Stable v0.6.0 is tagged on this Mac, as you approved. Publish it with `git push origin main`, then `git push origin v0.6.0`. It fixes the Trash fault of v0.5.0. Work on the Google Drive and Google Photos move has started.",
+    "zh": "按你的批准，稳定版 v0.6.0 已在本机打标签。先运行 `git push origin main`，再运行 `git push origin v0.6.0` 即可发布。它修复了 v0.5.0 的回收站问题。Google 云端硬盘和 Google 相册的迁移工作已开始。"
   },
   "lede": {
-    "en": "Last tag: v0.6.0-rc.2 (2026-12-30, local only, not pushed), 177 commits and 4 requirements after rc.1, which is skipped. Since rc.2: no change to the product. Last release: v0.5.0. Counted from SPEC.md: 89 requirements, 76 done, 5 in review (R-119, R-123, R-124, R-125, R-126), 3 doing (R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-030 (test rc.2), A-031 (Trash fix for v0.5.0), Q-R126-manager-1 (old guides), Q-R125-manager-1..2 (Settings order, first page), A-029 and Q-R122-manager-1..4 (WeChat), A-028 and Q-R068-manager-1 (LINE + Telegram), Q-R120/R121-manager-1..3 (Google migration), A-024, A-014.",
-    "zh": "最新标签：v0.6.0-rc.2（2026-12-30，仅本地，未推送），比已跳过的 rc.1 多 177 个提交和 4 项需求。rc.2 之后产品没有改动。最新发布：v0.5.0。按 SPEC.md 统计：89 项需求，76 项完成，5 项待验收（R-119、R-123、R-124、R-125、R-126），3 项进行中（R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-030（测试 rc.2）、A-031（v0.5.0 的回收站修复）、Q-R126-manager-1（旧指南）、Q-R125-manager-1..2（设置顺序、首页）、A-029 和 Q-R122-manager-1..4（微信）、A-028 和 Q-R068-manager-1（LINE + Telegram）、Q-R120/R121-manager-1..3（Google 迁移）、A-024、A-014。"
+    "en": "Last tag: v0.6.0 (2026-12-31, local only, not pushed), no product change since. Last release: v0.5.0. Counted from SPEC.md: 93 requirements, 76 done, 5 in review (R-119, R-123, R-124, R-125, R-126), 7 doing (R-120, R-121, R-127, R-128, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: push v0.6.0; A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), A-024, A-014.",
+    "zh": "最新标签：v0.6.0（2026-12-31，仅本地，未推送），此后产品没有改动。最新发布：v0.5.0。按 SPEC.md 统计：93 项需求，76 项完成，5 项待验收（R-119、R-123、R-124、R-125、R-126），7 项进行中（R-120、R-121、R-127、R-128、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：推送 v0.6.0；A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
   },
   "roles": {
     "manager": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "v0.6.0-rc.2 tagged; waiting for your test",
-        "zh": "已打 v0.6.0-rc.2 标签；等待你的测试"
+        "en": "v0.6.0 tagged; running the next four requirements",
+        "zh": "v0.6.0 已打标签；推进接下来的四项需求"
       },
-      "at": "2026-12-29T19:42:31Z"
+      "at": "2026-12-31T02:55:34Z"
     },
     "backend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Done: unused parts cleared (R-126)",
-        "zh": "已完成：清理未用部分（R-126）"
+        "en": "Upload dates, photo dates and places, first-account flag (R-120, R-121, R-128)",
+        "zh": "上传日期、照片日期和地点、首个账户标志（R-120、R-121、R-128）"
       },
-      "at": "2026-12-29T14:16:59Z"
+      "at": "2026-12-31T02:55:34Z"
     },
     "frontend": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Done: Esc on Photos stops a download (R-123)",
-        "zh": "已完成：在“照片”中按 Esc 会停止下载（R-123）"
+        "en": "Settings in the new order (R-127)",
+        "zh": "设置的新顺序（R-127）"
       },
-      "at": "2026-12-29T19:42:31Z"
+      "at": "2026-12-31T02:55:34Z"
     },
     "designer": {
-      "working": false,
+      "working": true,
       "task": {
-        "en": "Every screen passed the layout review (R-125)",
-        "zh": "所有界面通过布局检查（R-125）"
+        "en": "Folder upload and Google Photos import (R-120, R-121)",
+        "zh": "文件夹上传和 Google 相册导入（R-120、R-121）"
       },
-      "at": "2026-12-29T19:42:31Z"
+      "at": "2026-12-31T02:55:34Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Final test of rc.2 passed",
-        "zh": "rc.2 最终测试通过"
+        "en": "Waits for the next merge",
+        "zh": "等待下一次合并"
       },
-      "at": "2026-12-29T19:42:31Z"
+      "at": "2026-12-31T02:55:34Z"
     }
   },
   "checks": [
@@ -183,8 +182,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.6.0-rc.2 is tagged locally, not pushed; rc.1 is skipped; v0.5.0 is the latest release",
-        "zh": "v0.6.0-rc.2 已在本地打标签，未推送；rc.1 已跳过；最新发布为 v0.5.0"
+        "en": "v0.6.0 is tagged locally, not pushed; v0.5.0 is the latest release",
+        "zh": "v0.6.0 已在本地打标签，未推送；最新发布为 v0.5.0"
       }
     },
     {
@@ -194,8 +193,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "583 passed, 0 failed, 2026-12-30",
-        "zh": "583 项通过，0 失败，2026-12-30"
+        "en": "583 passed, 0 failed, 2026-12-31",
+        "zh": "583 项通过，0 失败，2026-12-31"
       }
     },
     {
@@ -205,8 +204,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "715 passed, 0 failed, 2026-12-30",
-        "zh": "715 项通过，0 失败，2026-12-30"
+        "en": "715 passed, 0 failed, 2026-12-31",
+        "zh": "715 项通过，0 失败，2026-12-31"
       }
     },
     {
@@ -216,8 +215,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-30",
-        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-30"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-31",
+        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-31"
       }
     },
     {
@@ -227,8 +226,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "873 passed, 0 failed, also at a plain http address, 2026-12-30",
-        "zh": "873 项通过，0 失败，包括普通 http 地址，2026-12-30"
+        "en": "873 passed, 0 failed, on rc.2 (same product code), 2026-12-30",
+        "zh": "873 项通过，0 失败，基于 rc.2（产品代码相同），2026-12-30"
       }
     },
     {

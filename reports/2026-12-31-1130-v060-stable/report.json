@@ -1,0 +1,289 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Stable v0.6.0 is tagged and ready for you to publish",
+  "zh": "稳定版 v0.6.0 已打标签，等你发布"
+ },
+ "summary": {
+  "en": "You approved v0.6.0, so it is tagged on this Mac. It is not published until you push it: run `git push origin main`, then `git push origin v0.6.0`. The product code is the one you tested as rc.2; only the version number and the changelog changed. It carries the fix for the Trash fault in v0.5.0. Your nine answers are recorded, and four new pieces of work have started: a folder upload that can be continued, the Google Photos import, a new order for Settings, and a first page for a new box.",
+  "zh": "你已批准 v0.6.0，标签已打在本机。推送之后才会发布：先运行 `git push origin main`，再运行 `git push origin v0.6.0`。产品代码就是你测试过的 rc.2，只改了版本号和更新日志。它包含 v0.5.0 回收站问题的修复。你的九条答复已记录，四项新工作已开始：可以继续的文件夹上传、Google 相册导入、设置的新顺序，以及新设备的首页。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "v0.6.0 ready to push",
+   "zh": "v0.6.0 可以推送"
+  }
+ },
+ "sections": [
+  {
+   "id": "publish",
+   "title": {
+    "en": "Your step: publish v0.6.0",
+    "zh": "你的操作：发布 v0.6.0"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Run `git push origin main`, then `git push origin v0.6.0`. GitHub then builds the packages for all three platforms.",
+      "zh": "先运行 `git push origin main`，再运行 `git push origin v0.6.0`。随后 GitHub 会构建三个平台的安装包。"
+     },
+     {
+      "en": "Please do not use `git push --tags`: it would also publish the two candidates you want to skip.",
+      "zh": "请不要使用 `git push --tags`：它会同时发布你想跳过的两个候选版。"
+     },
+     {
+      "en": "**Breaking:** shares that had *Allow downloads* off are stopped by this update. Share the item again if people should still get it.",
+      "zh": "**破坏性变更：**此更新会停止之前关闭“允许下载”的分享。如仍需分享，请重新分享。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked on the tagged commit",
+    "zh": "在打标签的提交上检查"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 583,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      },
+      "of": 583
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 715,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      },
+      "of": 715
+     },
+     {
+      "label": {
+       "en": "Update, install and drive checks",
+       "zh": "更新、安装和硬盘检查"
+      },
+      "value": 686,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      },
+      "of": 686
+     }
+    ]
+   }
+  },
+  {
+   "id": "new",
+   "title": {
+    "en": "New since v0.5.0",
+    "zh": "v0.5.0 之后的新内容"
+   },
+   "intro": {
+    "en": "Pictures from the tests of 2026-12-29; these screens have not changed since.",
+    "zh": "图片来自 2026-12-29 的测试；这些界面此后没有改动。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/link-zip-or-targz-desktop.jpg",
+      "alt": {
+       "en": "A shared folder opens and downloads as ZIP or tar.gz",
+       "zh": "分享的文件夹可以打开，并以 ZIP 或 tar.gz 下载"
+      },
+      "title": {
+       "en": "A shared folder opens and downloads as ZIP or tar.gz",
+       "zh": "分享的文件夹可以打开，并以 ZIP 或 tar.gz 下载"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/photos-strip-album-desktop.jpg",
+      "alt": {
+       "en": "A strip of small pictures in every Photos view",
+       "zh": "每个照片视图都有缩略图条"
+      },
+      "title": {
+       "en": "A strip of small pictures in every Photos view",
+       "zh": "每个照片视图都有缩略图条"
+      },
+      "language": "en",
+      "theme": "dark",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-29-1500-v060-rc2/media/copy-link-plain-http-phone.jpg",
+      "alt": {
+       "en": "Copy Link works at a plain http home address (link covered)",
+       "zh": "“拷贝链接”在普通 http 家庭地址上可用（链接已遮住）"
+      },
+      "title": {
+       "en": "Copy Link works at a plain http home address (link covered)",
+       "zh": "“拷贝链接”在普通 http 家庭地址上可用（链接已遮住）"
+      },
+      "language": "en",
+      "theme": "light"
+     }
+    ]
+   }
+  },
+  {
+   "id": "answers",
+   "title": {
+    "en": "Your nine answers",
+    "zh": "你的九条答复"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "You said",
+      "zh": "你的答复"
+     },
+     {
+      "en": "What happens",
+      "zh": "处理结果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "A-030: publish stable, skip the betas",
+       "zh": "A-030：发布稳定版，跳过测试版"
+      },
+      {
+       "en": "v0.6.0 tagged; rc.1 and rc.2 stay on this Mac",
+       "zh": "v0.6.0 已打标签；rc.1 和 rc.2 只留在本机"
+      }
+     ],
+     [
+      {
+       "en": "A-031: no separate fix for v0.5.0",
+       "zh": "A-031：不为 v0.5.0 单独出修复版"
+      },
+      {
+       "en": "The Trash fix comes with v0.6.0. v0.5.0 keeps the fault until you update",
+       "zh": "回收站修复随 v0.6.0 提供。更新之前，v0.5.0 仍有该问题"
+      }
+     ],
+     [
+      {
+       "en": "All LINE and Telegram checks worked; look at real situations too",
+       "zh": "LINE 和 Telegram 检查全部成功；也请测试真实情况"
+      },
+      {
+       "en": "A-028 is closed. The tester takes one more look, then R-068 goes to review",
+       "zh": "A-028 已关闭。测试员再检查一次，然后 R-068 进入待验收"
+      }
+     ],
+     [
+      {
+       "en": "Build the folder upload; Google Docs link files can go",
+       "zh": "开发文件夹上传；Google 文档链接文件可以不要"
+      },
+      {
+       "en": "R-120 added and started",
+       "zh": "已加入 R-120 并开始"
+      }
+     ],
+     [
+      {
+       "en": "Google Photos albums and favourites matter",
+       "zh": "Google 相册的相簿和收藏很重要"
+      },
+      {
+       "en": "R-121 added; its design and server part have started",
+       "zh": "已加入 R-121；设计和服务器部分已开始"
+      }
+     ],
+     [
+      {
+       "en": "Settings in the new order",
+       "zh": "设置使用新顺序"
+      },
+      {
+       "en": "R-127 added and started",
+       "zh": "已加入 R-127 并开始"
+      }
+     ],
+     [
+      {
+       "en": "A new box opens on the first account",
+       "zh": "新设备打开时先创建第一个账户"
+      },
+      {
+       "en": "R-128 added; the server part has started",
+       "zh": "已加入 R-128；服务器部分已开始"
+      }
+     ],
+     [
+      {
+       "en": "The old guides in `memory/` may go",
+       "zh": "`memory/` 里的旧指南可以删除"
+      },
+      {
+       "en": "Being removed (R-126)",
+       "zh": "正在删除（R-126）"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Test runs",
+    "zh": "测试运行"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not verified",
+    "zh": "未验证内容"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The browser suite was not run again for this tag. It passed 873 of 873 on rc.2, whose product code is the same.",
+      "zh": "此标签没有重新运行浏览器测试。它在 rc.2 上 873 项全部通过，产品代码相同。"
+     },
+     {
+      "en": "The team used no real phone, Safari or Firefox. The published packages exist only after your push; I check them then.",
+      "zh": "团队没有使用真实手机、Safari 或 Firefox。安装包在你推送之后才会生成；届时我会检查。"
+     },
+     {
+      "en": "Known, small: closing *Add to Album* clears the photo selection. The fix is part of R-127, after v0.6.0.",
+      "zh": "已知小问题：关闭“添加到相簿”会清除照片选择。修复包含在 R-127 中，在 v0.6.0 之后。"
+     }
+    ]
+   }
+  }
+ ]
+}
