@@ -8857,6 +8857,57 @@ fn a_second_server_on_the_same_drive_leaves_a_running_upload_alone() {
     );
 }
 
+/// B-026：上传到一半数据目录没了、请求也断了，目录回来后半截文件和标记很快删掉，不用重启；
+/// 这时另一个正在传的上传不受影响。
+#[test]
+fn an_upload_cut_off_while_the_drive_was_away_is_cleaned_up_when_it_is_back() {
+    let (srv, alice, _bob) = two();
+    let root = srv.dir.join("drive/cloud_home_data");
+    let away = srv.dir.join("drive/pulled");
+    let sent = 1 << 20;
+    let mut cut = upload_halfway(&srv, &alice, sent);
+    wait_for_half_written(&srv);
+
+    std::fs::rename(&root, &away).unwrap();
+    // 只关发送方向：读到应答说明服务端已经放弃了这次上传。
+    cut.shutdown(std::net::Shutdown::Write).unwrap();
+    cut.read_to_end(&mut Vec::new()).unwrap();
+    std::fs::rename(&away, &root).unwrap();
+    let leftover = half_written(&srv).pop().expect("前提：半截文件还在盘上");
+
+    // 监控可能刚好看见盘不在过；等它认回来。
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while srv.get(&alice, "/files").status != 200 {
+        assert!(Instant::now() < deadline, "{}", srv.log_text());
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    let mut running = upload_halfway(&srv, &alice, sent);
+    while leftover.exists() || srv.disk_files().len() != 2 {
+        assert!(
+            Instant::now() < deadline,
+            "半截文件还在：{:?}",
+            srv.disk_files()
+        );
+        std::thread::sleep(Duration::from_millis(200));
+    }
+
+    running.write_all(&vec![9u8; sent]).unwrap();
+    running
+        .write_all(format!("\r\n--{BOUNDARY}--\r\n").as_bytes())
+        .unwrap();
+    let mut raw = Vec::new();
+    running.read_to_end(&mut raw).unwrap();
+    let r = parse_response(&raw);
+    assert_eq!(r.status, 201, "{}", r.body);
+    let id = r.data()["id"].as_str().unwrap();
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{id}/download")).raw.len(),
+        2 * sent
+    );
+    // 只剩那一个完成的文件，连标记也不留。
+    assert_eq!(srv.disk_files().len(), 1, "{:?}", srv.disk_files());
+}
+
 /// B-024：数据库没有可被内存映射的 `-shm`；数据目录运行中消失时进程不退出，接口干净地答 503，
 /// 回来后不用重启。（真的强制拔盘需要磁盘映像，见 `plan/BUGS.md`。）
 #[test]
