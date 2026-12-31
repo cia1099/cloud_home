@@ -3,4 +3,4 @@ pub mod firebase;
 pub mod jwt;
 pub mod password;
 
-pub use extractor::AuthUser;
+pub use extractor::{AuthBody, AuthUser};

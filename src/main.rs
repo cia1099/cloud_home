@@ -82,6 +82,8 @@ async fn main() -> anyhow::Result<()> {
     update::boot_guard::run(&config.update_root, managed, version::VERSION, &db_path)?;
     let pool = db::init_pool(&db_path).await.context("初始化数据库失败")?;
     db::run_migrations(&pool).await.context("运行迁移失败")?;
+    // 上次进程被杀 / 断电时传到一半的文件，在接受请求之前清掉。
+    services::upload_service::sweep_leftovers(&pool, &data_root).await;
 
     // 4. 登记数据盘到 drives 表，取得 drive_id。
     let drive_id = upsert_drive(&pool, &mount).await?;

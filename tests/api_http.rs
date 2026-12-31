@@ -8610,3 +8610,249 @@ fn a_full_drive_answers_507_and_leaves_nothing_behind() {
     drop(disk);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+// =====================================================================
+// B-018：请求头 X-Account-Id（同一浏览器换了账户后，旧页面的请求要被拦下）
+// =====================================================================
+
+/// 同一账户名下的一次请求：带 `X-Account-Id` 与否由 `claimed` 决定。
+fn call_as(
+    srv: &Server,
+    session: &Acct,
+    claimed: &str,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> Resp {
+    srv.call_h(
+        Some(session),
+        method,
+        path,
+        body,
+        &[("X-Account-Id", claimed)],
+    )
+}
+
+/// 带 `X-Account-Id` 的上传；`send` 先把请求体整个写完才读答复。
+fn upload_as(srv: &Server, session: &Acct, claimed: &str, content: &[u8]) -> Resp {
+    let mut body = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"private.bin\"\r\n\r\n"
+    )
+    .into_bytes();
+    body.extend(content);
+    body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
+    srv.send(
+        "POST",
+        "/files/upload",
+        &[
+            // 浏览器的实际情形：两个标签页共用 Cookie。
+            ("Cookie".into(), format!("auth_token={}", session.token)),
+            ("X-Account-Id".into(), claimed.to_string()),
+            (
+                "Content-Type".into(),
+                format!("multipart/form-data; boundary={BOUNDARY}"),
+            ),
+        ],
+        &body,
+    )
+}
+
+#[test]
+fn a_matching_account_header_changes_nothing() {
+    let (srv, alice, _bob) = two();
+    let r = call_as(&srv, &alice, &alice.id, "GET", "/files", None);
+    assert_eq!(r.status, 200, "{}", r.body);
+    let folder = json!({"name": "Docs", "parent_id": null});
+    let r = call_as(&srv, &alice, &alice.id, "POST", "/folders", Some(&folder));
+    assert_eq!(r.status, 201, "{}", r.body);
+    let r = upload_as(&srv, &alice, &alice.id, b"mine");
+    assert_eq!(r.status, 201, "{}", r.body);
+    assert_eq!(srv.list(&alice, None).items().len(), 2);
+}
+
+#[test]
+fn a_different_account_header_is_409_and_stores_nothing_for_either_account() {
+    let (srv, alice, bob) = two();
+    let note = srv.upload(&bob, None, "note.txt", b"bob's note");
+    let version = srv.get(&bob, &format!("/files/{note}")).data()["updated_at"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // 页面以为自己是 alice，Cookie 已经是 bob。
+    let r = call_as(&srv, &bob, &alice.id, "GET", "/files", None);
+    assert_eq!((r.status, r.code()), (409, "ACCOUNT_CHANGED"), "{}", r.body);
+    assert!(r.body.get("data").is_none());
+    let folder = json!({"name": "Docs", "parent_id": null});
+    let r = call_as(&srv, &bob, &alice.id, "POST", "/folders", Some(&folder));
+    assert_eq!((r.status, r.code()), (409, "ACCOUNT_CHANGED"), "{}", r.body);
+    // 大到发不进套接字缓冲区：服务端不读完请求体，客户端就读不到这个 409。
+    let r = upload_as(&srv, &bob, &alice.id, &vec![7u8; 16 << 20]);
+    assert_eq!((r.status, r.code()), (409, "ACCOUNT_CHANGED"), "{}", r.body);
+    let r = srv.send(
+        "PUT",
+        &format!("/files/{note}/content"),
+        &[
+            ("Authorization".into(), format!("Bearer {}", bob.token)),
+            ("X-Account-Id".into(), alice.id.clone()),
+            ("If-Match".into(), version),
+        ],
+        &vec![b'x'; 4 << 20],
+    );
+    assert_eq!((r.status, r.code()), (409, "ACCOUNT_CHANGED"), "{}", r.body);
+    // 旧页面点「登出」也不能结束 bob 的会话。
+    let r = call_as(&srv, &bob, &alice.id, "POST", "/auth/logout", None);
+    assert_eq!(r.status, 409, "{}", r.body);
+
+    assert!(srv.list(&alice, None).items().is_empty());
+    assert_eq!(srv.list(&bob, None).names(), ["note.txt"]);
+    assert_eq!(
+        srv.get(&bob, &format!("/files/{note}/download")).raw,
+        b"bob's note"
+    );
+    assert_eq!(srv.disk_files().len(), 1, "{:?}", srv.disk_files());
+
+    let log = srv.log_text();
+    let line = log
+        .lines()
+        .find(|l| l.contains("auth.account_mismatch"))
+        .expect("没有审计记录");
+    assert!(line.contains(&bob.id), "{line}");
+    assert!(!line.contains(&alice.id), "日志记了请求头里的 id：{line}");
+}
+
+#[test]
+fn a_malformed_account_header_counts_as_different() {
+    let (srv, alice, _bob) = two();
+    let doubled = format!("{0},{0}", alice.id);
+    let upper = alice.id.to_uppercase();
+    for claimed in ["", "null", "not-an-id", "é", &doubled, &upper] {
+        let r = call_as(&srv, &alice, claimed, "GET", "/files", None);
+        assert_eq!(
+            (r.status, r.code()),
+            (409, "ACCOUNT_CHANGED"),
+            "{claimed:?}"
+        );
+    }
+    // 两个同名请求头，只要有一个不对。
+    let r = srv.call_h(
+        Some(&alice),
+        "GET",
+        "/files",
+        None,
+        &[("X-Account-Id", &alice.id), ("X-Account-Id", "other")],
+    );
+    assert_eq!(r.status, 409, "{}", r.body);
+    // 没登录的请求仍是 401，与请求头无关。
+    let r = srv.call_h(None, "GET", "/files", None, &[("X-Account-Id", &alice.id)]);
+    assert_eq!(r.status, 401, "{}", r.body);
+}
+
+#[test]
+fn cors_preflight_allows_the_account_header() {
+    let srv = Server::start_with(&[("CORS_ALLOWED_ORIGINS", "http://dev.test")]);
+    let r = srv.send(
+        "OPTIONS",
+        "/files",
+        &[
+            ("Origin".into(), "http://dev.test".into()),
+            ("Access-Control-Request-Method".into(), "GET".into()),
+            (
+                "Access-Control-Request-Headers".into(),
+                "x-account-id".into(),
+            ),
+        ],
+        b"",
+    );
+    let allowed = r.header("access-control-allow-headers").unwrap_or("");
+    assert!(allowed.contains("x-account-id"), "{allowed}");
+}
+
+// =====================================================================
+// B-020：上传中途进程被杀，重启后既没有条目也没有文件
+// =====================================================================
+
+/// 发出上传请求头与文件的前 `sent` 字节，停在半路；返回还开着的连接。
+fn upload_halfway(srv: &Server, who: &Acct, sent: usize) -> TcpStream {
+    let mut s = srv.connect();
+    let head = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"half.bin\"\r\n\r\n"
+    );
+    s.write_all(
+        format!(
+            "POST /api/v1/files/upload HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer {}\r\nContent-Type: multipart/form-data; boundary={BOUNDARY}\r\nContent-Length: {}\r\n\r\n{head}",
+            who.token,
+            head.len() + 2 * sent + format!("\r\n--{BOUNDARY}--\r\n").len()
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    s.write_all(&vec![9u8; sent]).unwrap();
+    s
+}
+
+/// 账户目录里的半截文件（内容全是 9）。
+fn half_written(srv: &Server) -> Vec<PathBuf> {
+    srv.disk_files()
+        .into_iter()
+        .filter(|p| std::fs::read(p).unwrap_or_default().first() == Some(&9))
+        .collect()
+}
+
+fn wait_for_half_written(srv: &Server) -> PathBuf {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(p) = half_written(srv).pop() {
+            return p;
+        }
+        assert!(Instant::now() < deadline, "上传没有写到盘上");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn an_upload_cut_off_by_a_killed_server_leaves_nothing_after_restart() {
+    let (srv, alice, _bob) = two();
+    let kept = srv.upload(&alice, None, "kept.txt", b"finished");
+    let _upload = upload_halfway(&srv, &alice, 1 << 20);
+    let half = wait_for_half_written(&srv);
+    let dir = srv.stop(); // SIGKILL
+    assert!(half.exists(), "前提：被杀后半截文件还在盘上");
+
+    let srv = Server::start_in(dir, &[]);
+    assert!(!half.exists(), "重启后半截文件还在");
+    assert_eq!(srv.list(&alice, None).names(), ["kept.txt"]);
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{kept}/download")).raw,
+        b"finished"
+    );
+    // 只剩那一个完成的文件，连标记也不留。
+    assert_eq!(srv.disk_files().len(), 1, "{:?}", srv.disk_files());
+}
+
+#[test]
+fn a_second_server_on_the_same_drive_leaves_a_running_upload_alone() {
+    let (srv, alice, _bob) = two();
+    let sent = 1 << 20;
+    let mut upload = upload_halfway(&srv, &alice, sent);
+    let half = wait_for_half_written(&srv);
+
+    // 第二个进程打开同一块盘，会做一遍启动清理。
+    let second = Server::start_in(srv.dir.clone(), &[]);
+    second.stop();
+    assert!(half.exists(), "正在写的文件被另一个进程删掉了");
+
+    upload.write_all(&vec![9u8; sent]).unwrap();
+    upload
+        .write_all(format!("\r\n--{BOUNDARY}--\r\n").as_bytes())
+        .unwrap();
+    let mut raw = Vec::new();
+    upload.read_to_end(&mut raw).unwrap();
+    let r = parse_response(&raw);
+    assert_eq!(r.status, 201, "{}", r.body);
+    let id = r.data()["id"].as_str().unwrap();
+    assert_eq!(
+        srv.get(&alice, &format!("/files/{id}/download")).raw.len(),
+        2 * sent
+    );
+}
