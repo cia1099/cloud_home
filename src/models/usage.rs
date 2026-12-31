@@ -18,6 +18,8 @@ pub struct UsageResponse {
     pub volume_available_bytes: i64,
     /// 数据盘当前是否可用（未插入/未挂载时为 false，此时以上各字段均为 0）。
     pub drive_available: bool,
+    /// 单个上传文件的大小上限（字节，`MAX_UPLOAD_SIZE_MB`）；硬盘不在时也给出。
+    pub max_upload_bytes: i64,
 }
 
 /// 单个账户在整盘中的占比。

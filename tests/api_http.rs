@@ -276,12 +276,28 @@ impl Server {
     }
 
     fn upload_raw(&self, who: &Acct, parent: Option<&str>, name: &str, content: &[u8]) -> Resp {
+        self.upload_with(who, parent, name, content, &[], &[])
+    }
+
+    /// 上传并带上可选文本字段：`before` 放在文件部分之前，`after` 放在之后。
+    fn upload_with(
+        &self,
+        who: &Acct,
+        parent: Option<&str>,
+        name: &str,
+        content: &[u8],
+        before: &[(&str, &str)],
+        after: &[(&str, &str)],
+    ) -> Resp {
+        let field = |(n, v): &(&str, &str)| {
+            format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{n}\"\r\n\r\n{v}\r\n")
+        };
         let mut body = Vec::new();
         if let Some(p) = parent {
-            body.extend(
-                format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"parent_id\"\r\n\r\n{p}\r\n")
-                    .as_bytes(),
-            );
+            body.extend(field(&("parent_id", p)).into_bytes());
+        }
+        for f in before {
+            body.extend(field(f).into_bytes());
         }
         body.extend(
             format!(
@@ -290,7 +306,11 @@ impl Server {
             .as_bytes(),
         );
         body.extend(content);
-        body.extend(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
+        body.extend(b"\r\n");
+        for f in after {
+            body.extend(field(f).into_bytes());
+        }
+        body.extend(format!("--{BOUNDARY}--\r\n").as_bytes());
         self.send(
             "POST",
             "/files/upload",
@@ -7785,6 +7805,11 @@ fn waiting_for_the_drive_serves_the_web_app_and_503_for_the_api() {
     ] {
         let r = srv.send(method, path, &[], b"");
         assert_eq!((r.status, r.code()), (503, "DRIVE_UNAVAILABLE"), "{path}");
+        assert!(
+            r.body.get("needs_first_account").is_none(),
+            "没有硬盘时不能说还没有账户：{}",
+            r.body
+        );
     }
 
     // 插上硬盘：端口交给正式服务，页面应答与等待时一致。
@@ -7795,6 +7820,30 @@ fn waiting_for_the_drive_serves_the_web_app_and_503_for_the_api() {
     for (path, before) in pages.iter().zip(&waiting) {
         assert_eq!(&page(path), before, "{path}");
     }
+
+    // 空盒子说需要首个账户；运行中拔盘后不能再这么说。
+    let needs = || srv.send("GET", "/health", &[], b"").body["needs_first_account"].clone();
+    assert_eq!(needs(), true);
+    std::fs::remove_dir_all(volumes.join("usb")).unwrap();
+    wait_log("drive.detached");
+    assert_eq!(needs(), false);
+}
+
+/// R-128：`/health` 只在一个账户都没有时说需要首个账户；被软删除的账户仍然算有。
+#[test]
+fn health_asks_for_the_first_account_only_while_there_is_none() {
+    let srv = Server::start();
+    let needs = || {
+        let r = srv.send("GET", "/health", &[], b"");
+        assert_eq!(r.status, 200, "{}", r.body);
+        r.body["needs_first_account"].clone()
+    };
+    assert_eq!(needs(), true);
+    let alice = srv.signup("alice");
+    assert_eq!(needs(), false);
+    let r = srv.admin("/admin/users/delete", &json!({"identifier": alice.email}));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(needs(), false);
 }
 
 // =====================================================================
@@ -8014,4 +8063,377 @@ fn upgrading_a_drive_with_stale_trash_rows_erases_nothing_live() {
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(content(&srv, &alice, &inner), b"inner");
     assert!(srv.get(&alice, "/trash").items().is_empty());
+}
+
+// =====================================================================
+// R-120：文件夹搬家 —— 原修改时间与上传上限
+// =====================================================================
+
+/// 时间字符串 → 时刻，比较时不在意写法（`Z` 与 `+00:00`、小数位）。
+fn instant(v: &Value) -> chrono::DateTime<chrono::Utc> {
+    chrono::DateTime::parse_from_rfc3339(v.as_str().unwrap())
+        .unwrap()
+        .to_utc()
+}
+
+#[test]
+fn upload_keeps_the_original_modified_time_and_ignores_senseless_ones() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let up = |name: &str, before: &[(&str, &str)], after: &[(&str, &str)]| {
+        let r = srv.upload_with(&alice, None, name, b"x", before, after);
+        assert_eq!(r.status, 201, "{name}: {}", r.body);
+        r.data().clone()
+    };
+    let kept = up(
+        "old.txt",
+        &[("modified_at", "2015-03-04T05:06:07+02:00")],
+        &[],
+    );
+    assert_eq!(kept["updated_at"], "2015-03-04T03:06:07+00:00");
+    assert!(instant(&kept["created_at"]) > chrono::Utc::now() - chrono::TimeDelta::minutes(5));
+    // 字段放在文件之后一样有效。
+    let after = up("after.txt", &[], &[("modified_at", "2016-01-01T00:00:00Z")]);
+    assert_eq!(after["updated_at"], "2016-01-01T00:00:00+00:00");
+    // 时钟略快的浏览器仍算数。
+    let soon = (chrono::Utc::now() + chrono::TimeDelta::minutes(2)).to_rfc3339();
+    let r = up("soon.txt", &[("modified_at", &soon)], &[]);
+    assert_eq!(instant(&r["updated_at"]), instant(&json!(soon)));
+    let far = (chrono::Utc::now() + chrono::TimeDelta::hours(1)).to_rfc3339();
+    let mut bad = vec![up("none.txt", &[], &[])];
+    for (i, v) in [
+        "",
+        "yesterday",
+        "1425445567000",
+        "1969-12-31T23:59:59Z",
+        "2999-01-01T00:00:00Z",
+        "+275760-09-13T00:00:00.000Z",
+        &far,
+    ]
+    .iter()
+    .enumerate()
+    {
+        bad.push(up(&format!("bad{i}.txt"), &[("modified_at", v)], &[]));
+    }
+    for r in bad {
+        assert_eq!(r["updated_at"], r["created_at"], "{r}");
+    }
+    // 列表给出同样的时间。
+    let listed = srv.list(&alice, None);
+    let old = listed
+        .items()
+        .iter()
+        .find(|i| i["name"] == "old.txt")
+        .unwrap();
+    assert_eq!(old["updated_at"], kept["updated_at"]);
+}
+
+/// 改名、移动、进出回收站、删除又还原账户都不改内容的修改时间；覆盖保存才改。
+/// 别的账户即使带着时间字段也写不进我的资料夹。
+#[test]
+fn modified_time_survives_rename_move_trash_and_account_restore() {
+    let (srv, alice, bob) = two();
+    let folder = srv.folder(&alice, None, "Old");
+    let other = srv.folder(&alice, None, "Other");
+    let when = "2012-12-12T12:00:00+00:00";
+    let r = srv.upload_with(
+        &alice,
+        Some(&folder),
+        "a.txt",
+        b"a",
+        &[("modified_at", when)],
+        &[],
+    );
+    let id = r.data()["id"].as_str().unwrap().to_string();
+    let stamp = || srv.get(&alice, &format!("/files/{id}")).data()["updated_at"].clone();
+
+    let r = srv.upload_with(
+        &bob,
+        Some(&folder),
+        "intruder.txt",
+        b"b",
+        &[("modified_at", when)],
+        &[],
+    );
+    assert_eq!((r.status, r.code()), (404, "NOT_FOUND"));
+    assert_eq!(srv.list(&alice, Some(&folder)).names(), ["a.txt"]);
+
+    let call = |method: &str, path: String, body: Option<Value>| {
+        let r = srv.call(Some(&alice), method, &path, body.as_ref());
+        assert_eq!(r.status, 200, "{path}: {}", r.body);
+    };
+    call(
+        "PATCH",
+        format!("/files/{id}"),
+        Some(json!({"name": "b.txt"})),
+    );
+    call(
+        "POST",
+        format!("/files/{id}/move"),
+        Some(json!({"target_parent_id": other})),
+    );
+    assert_eq!(stamp(), when);
+    srv.delete_file(&alice, &other);
+    let trash = srv.trash_id(&alice, &other);
+    call("POST", format!("/trash/{trash}/restore"), None);
+    assert_eq!(stamp(), when);
+    for path in ["/admin/users/delete", "/admin/users/restore"] {
+        let r = srv.admin(path, &json!({"identifier": alice.email}));
+        assert_eq!(r.status, 200, "{path}: {}", r.body);
+    }
+    let alice = relogin(&srv, "alice");
+    let r = srv.get(&alice, &format!("/files/{id}"));
+    assert_eq!(r.data()["updated_at"], when, "{}", r.body);
+
+    let r = srv.call_h(
+        Some(&alice),
+        "PUT",
+        &format!("/files/{id}/content"),
+        Some(&json!("new")),
+        &[("If-Match", when)],
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(instant(&r.data()["updated_at"]) > instant(&json!("2026-01-01T00:00:00Z")));
+}
+
+/// 没有 EXIF 的照片按原修改时间排，重扫（清掉照片元数据后重启回填）也一样。
+#[test]
+fn a_photo_without_exif_is_dated_by_its_original_modified_time() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let r = srv.upload_with(
+        &alice,
+        None,
+        "m.png",
+        &png_bytes(),
+        &[("modified_at", "2014-05-06T07:08:09Z")],
+        &[],
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    let check = |srv: &Server| {
+        let r = srv.get(&alice, "/photos");
+        assert_eq!(
+            r.items()[0]["taken_at"],
+            "2014-05-06T07:08:09Z",
+            "{}",
+            r.body
+        );
+        assert_eq!(r.items()[0]["taken_source"], "mtime");
+    };
+    check(&srv);
+    srv.clear_photo_meta();
+    let srv = Server::start_in(srv.stop(), &[]);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while srv.get(&alice, "/photos").items().is_empty() {
+        assert!(
+            Instant::now() < deadline,
+            "回填没有完成：{}",
+            srv.log_text()
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    check(&srv);
+}
+
+/// `max_upload_bytes` 就是能传上去的最大文件；多一个字节是 413，且不留条目与文件。
+#[test]
+fn usage_names_the_largest_file_that_can_be_uploaded() {
+    let srv = Server::start_with(&[("MAX_UPLOAD_SIZE_MB", "3")]);
+    let alice = srv.signup("alice");
+    let max = srv.usage(&alice)["max_upload_bytes"].as_u64().unwrap() as usize;
+    assert_eq!(max, 3 * 1024 * 1024);
+    srv.upload(&alice, None, "max.bin", &vec![1u8; max]);
+    let r = srv.upload_raw(&alice, None, "over.bin", &vec![1u8; max + 1]);
+    assert_eq!(
+        (r.status, r.code()),
+        (413, "PAYLOAD_TOO_LARGE"),
+        "{}",
+        r.body
+    );
+    assert_eq!(srv.list(&alice, None).names(), ["max.bin"]);
+    assert_eq!(srv.disk_files().len(), 1);
+}
+
+/// 网页靠列目录判断「已经有了」：一次给出全部子项（没有分页上限），带名字、大小与类型。
+#[test]
+fn listing_returns_every_child_with_name_size_and_type() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let dir = srv.folder(&alice, None, "Big");
+    srv.folder(&alice, Some(&dir), "sub");
+    let responses = at_once(8, |t| {
+        for i in 0..75 {
+            let name = format!("f{t}-{i}.txt");
+            srv.upload(&alice, Some(&dir), &name, b"abc");
+        }
+        srv.get(&alice, "/usage")
+    });
+    assert!(responses.iter().all(|r| r.status == 200));
+    let r = srv.list(&alice, Some(&dir));
+    assert_eq!(r.items().len(), 601);
+    assert_eq!(r.items()[0]["file_type"], "folder");
+    assert!(
+        r.items()[1..]
+            .iter()
+            .all(|i| i["file_type"] == "file" && i["size_bytes"] == 3)
+    );
+}
+
+// =====================================================================
+// R-121：照片导入带来的拍摄时间与地点
+// =====================================================================
+
+/// 等后台扩展元数据（地点由它推出）读完。
+fn wait_photo(srv: &Server, who: &Acct, name: &str, ok: impl Fn(&Value) -> bool) -> Value {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let r = srv.get(who, "/photos");
+        if let Some(p) = r.items().iter().find(|i| i["name"] == name && ok(i)) {
+            return p.clone();
+        }
+        assert!(Instant::now() < deadline, "{name} 没有等到：{}", r.body);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// 给出的值优先于 EXIF，地点照常命名、进地图，清掉扫描标记后的回填得出同样的结果；别人看不到。
+#[test]
+fn imported_date_and_place_beat_exif_and_survive_a_rescan() {
+    let (srv, alice, bob) = two();
+    let r = srv.upload_with(
+        &alice,
+        None,
+        "p.jpg",
+        &jpeg_with_exif("2020:01:01 10:00:00"),
+        &[
+            ("taken_at", "2011-02-03T04:05:06Z"),
+            ("latitude", "48.8566"),
+        ],
+        &[("longitude", "2.3522")],
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    let id = r.data()["id"].clone();
+    let check = |srv: &Server| {
+        let p = wait_photo(srv, &alice, "p.jpg", |p| !p["place"].is_null());
+        assert_eq!(p["taken_at"], "2011-02-03T04:05:06Z", "{p}");
+        assert_eq!(p["taken_source"], "import");
+        assert_eq!(p["gps"]["latitude"], 48.8566);
+        assert_eq!(p["gps"]["longitude"], 2.3522);
+        let place = p["place"].as_str().unwrap();
+        assert!(place.starts_with("Paris") && place.ends_with(", FR"), "{p}");
+        let places = srv.get(&alice, "/photos/places");
+        assert!(places.body.to_string().contains("Paris"), "{}", places.body);
+        let map = srv.get(&alice, "/photos/map?zoom=3&bbox=-10,40,10,60");
+        assert_eq!(map.status, 200, "{}", map.body);
+        assert!(
+            map.body.to_string().contains(id.as_str().unwrap()),
+            "{}",
+            map.body
+        );
+    };
+    check(&srv);
+    assert!(srv.get(&bob, "/photos").items().is_empty());
+    assert!(
+        !srv.get(&bob, "/photos/places")
+            .body
+            .to_string()
+            .contains("Paris")
+    );
+
+    // 像以后的重扫迁移那样清掉扫描标记与结果，重启让回填重读。
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let pool = srv.db().await;
+        sqlx::query(
+            "UPDATE files SET width = NULL, photo_at = NULL, photo_source = NULL, gps_lat = NULL, \
+             gps_lon = NULL, place = NULL, extra_scanned = 0",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    });
+    let srv = Server::start_in(srv.stop(), &[]);
+    check(&srv);
+}
+
+/// 无效值、`(0,0)`、只给一半经纬度：上传照常成功，按 EXIF / 修改时间处理；视频等非图片不受影响。
+#[test]
+fn senseless_import_values_are_ignored() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let jpg = jpeg_with_exif("2020:01:01 10:00:00");
+    for (name, fields) in [
+        ("null.jpg", [("latitude", "0"), ("longitude", "0.0")]),
+        ("range.jpg", [("latitude", "91"), ("longitude", "2")]),
+        ("half.jpg", [("latitude", "48"), ("taken_at", "1300000000")]),
+        (
+            "future.jpg",
+            [("taken_at", "2999-01-01T00:00:00Z"), ("longitude", "2")],
+        ),
+    ] {
+        let r = srv.upload_with(&alice, None, name, &jpg, &fields, &[]);
+        assert_eq!(r.status, 201, "{name}: {}", r.body);
+        let p = wait_photo(&srv, &alice, name, |_| true);
+        assert_eq!(p["taken_source"], "exif", "{name}: {p}");
+        assert!(p["gps"].is_null(), "{name}: {p}");
+    }
+    let r = srv.upload_with(
+        &alice,
+        None,
+        "clip.mp4",
+        b"not really",
+        &[("taken_at", "2011-01-01T00:00:00Z")],
+        &[],
+    );
+    assert_eq!(r.status, 201, "{}", r.body);
+    assert_eq!(srv.get(&alice, "/photos").items().len(), 4);
+}
+
+/// 再导入一次不会重复：加入相册与收藏都是幂等的；相册按名字在列表里找（创建本身不去重）。
+#[test]
+fn adding_to_albums_and_favourites_twice_adds_nothing() {
+    let (srv, alice, bob) = two();
+    let id = srv.upload(&alice, None, "a.png", &png_bytes());
+    let create = || {
+        let r = srv.call(
+            Some(&alice),
+            "POST",
+            "/photos/albums",
+            Some(&json!({"name": "  Trip  "})),
+        );
+        assert_eq!(r.status, 201, "{}", r.body);
+        r.data().clone()
+    };
+    let album = create();
+    assert_eq!(album["name"], "Trip");
+    let items = format!("/photos/albums/{}/items", album["id"].as_str().unwrap());
+    let ids = json!({"file_ids": [id, id]});
+    for (path, first) in [(items.as_str(), 1), ("/photos/favorites", 1)] {
+        for changed in [first, 0] {
+            let r = srv.call(Some(&alice), "POST", path, Some(&ids));
+            assert_eq!(r.status, 200, "{path}: {}", r.body);
+            assert_eq!(r.data()["changed"], changed, "{path}");
+        }
+        let r = srv.call(Some(&bob), "POST", path, Some(&ids));
+        assert_eq!(r.status, 404, "{path}: {}", r.body);
+    }
+    let albums = srv.get(&alice, "/photos/albums");
+    assert_eq!(albums.data().as_array().unwrap().len(), 1);
+    assert_eq!(albums.data()[0]["name"], "Trip");
+    assert_eq!(albums.data()[0]["item_count"], 1);
+    assert!(
+        srv.get(&bob, "/photos/albums")
+            .data()
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    create();
+    assert_eq!(
+        srv.get(&alice, "/photos/albums")
+            .data()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
 }

@@ -589,6 +589,16 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 - **同步撞名**：第三方邮箱已属于另一个账户时，跳过该字段、记一条 `audit!` 警告、
   放行登录——不该因为一个资料字段把人挡在自己的文件之外。
 
+### 健康检查
+
+| 方法 | 路径 | 认证 | 说明 |
+|------|------|------|------|
+| GET  | /health | 无 | `{status, version, target, needs_first_account}`（不套 `data` 信封） |
+
+`needs_first_account`（R-128）：仅当盒子上**没有任何账户**（`users` 表为空，软删除、待批准的行也算有）时为 `true`，网页据此在 `/` 打开
+「创建第一个账户」。硬盘拔出（运行中）或数据库读不出时为 `false`：无法确认时绝不说「还没有账户」。一体机开机时还没有硬盘的，
+整个 `/api`（含本端点）回 `503 DRIVE_UNAVAILABLE`，响应里没有这个字段。它只回一个布尔值，不透露账户信息；**谁能创建第一个账户没有任何变化**（见注册模式）。
+
 ### 硬盘状态
 
 | 方法 | 路径 | 认证 | 说明 |
@@ -611,7 +621,7 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | GET    | /files                      | JWT | 列出目录内容（`?parent_id=`，省略为根目录） |
-| POST   | /files/upload               | JWT | 上传文件（multipart/form-data，支持 `parent_id` 和 `name`） |
+| POST   | /files/upload               | JWT | 上传文件（multipart/form-data，见下「上传字段」） |
 | GET    | /files/:id                  | JWT | 获取文件元数据 |
 | GET    | /files/:id/download         | JWT | 流式下载文件 |
 | PUT    | /files/:id/content          | JWT | 整体替换文本文件内容（见下「覆盖保存」） |
@@ -628,6 +638,15 @@ firebase 端点 404。公钥取不到且缓存过期 → `unavailable`，登录 
 | POST   | /files/:id/transcode        | JWT | 开始把视频转成 H.264/AAC（幂等，202） |
 | GET    | /files/:id/transcode/stream | JWT | 转好的 `video/mp4`，支持 Range |
 | POST   | /admin/media/ffmpeg/install | `AdminGuard` | 所有者安装固定版本的完整 ffmpeg（202，后台进行） |
+
+**上传字段（R-120）：** `file` 必填；其余是可选文本字段，与 `file` 部分的先后顺序任意（建议放在前面）：`parent_id`、`name`、`modified_at`、`taken_at`、`latitude`、`longitude`。
+
+- `modified_at`：原文件的修改时间，RFC 3339（网页端 `new Date(file.lastModified).toISOString()`）。解析不了、早于 1970 年、或比盒子时钟快 5 分钟以上的值**忽略**（回退到上传时间），上传照常成功。
+- `updated_at` 的含义是**内容的修改时间**：上传时为 `modified_at`（没有就是上传时间），只有覆盖保存内容才改；改名、移动、进出回收站、删除与还原账户都不改。`created_at` 始终是上传时间。列表与「按日期排序」用 `updated_at`。盘上文件的 mtime 同时设成 `modified_at`，没有 EXIF 的照片和 tar.gz 里的条目时间都来自它（ZIP 条目不带时间）。
+- `taken_at`、`latitude`、`longitude`（R-121，只对图片有效，非图片忽略）：随照片给出的拍摄时间与地点（Google Takeout 的 JSON 里含主人改过的值），**优先于 EXIF**，存于 `files.given_taken_at / given_lat / given_lon`（迁移 `…031_add_given_photo_meta.sql`），之后的任何扫描与回填都以它为准；`taken_source` 为 `import`，地点照常离线命名并进入「地点」与地图。`taken_at` 为 RFC 3339，须在 1800 年与现在（同样 5 分钟余量）之间；经纬度为十进制度文本，须两个都给且在 ±90 / ±180 内；`(0, 0)` 是 Google 表示「没有地点」的写法。无效值一律忽略，不使上传失败。只给时间时地点仍读 EXIF，反之亦然。
+- **重复导入**：`POST /photos/albums/{id}/items` 与 `POST /photos/favorites` 幂等（已有的不计入 `changed`，单次最多 1000 个 id；任何一个 id 不是本人未删除的图片则整批 404）。`POST /photos/albums` **不**按名字去重：先 `GET /photos/albums`，取 `kind = "album"` 且 `name` 等于去掉首尾空白后的名称的那一个。
+- **大小上限**：单个文件最多 `MAX_UPLOAD_SIZE_MB`，超过回 `413 PAYLOAD_TOO_LARGE`；`GET /usage` 的 `max_upload_bytes` 给出这个字节数（请求体另有 64 KiB 余量给 multipart 边界与文本字段）。
+- **搬家（网页端合并与跳过）**：服务端不做合并；网页逐层 `GET /files?parent_id=` 比较。该接口一次返回全部子项（没有分页上限），含 `name`、`size_bytes`、`file_type`（`folder` / `file`）。
 
 **覆盖保存（`PUT /files/:id/content`，R-083，网页 Markdown 编辑器用）：** 请求体即新内容（原样 UTF-8 字节，`Content-Type` 随意）；必须带 `If-Match: "<updated_at>"`（取自最近一次 `FileResponse`，引号可省）。成功 200 返回新的 `FileResponse`，其 `updated_at` 是下一次保存的 `If-Match`，同时按其他文件变更一样推送 SSE `Updated` 事件。只对本人未删除的文本文件有效（`text/*`、`application/json` 或无可识别扩展名）。错误：缺 `If-Match` 428 `PRECONDITION_REQUIRED`；版本不一致 412 `PRECONDITION_FAILED`（两个标签页互相覆盖的保护，内容不动）；超过 5 MiB（常量 `MAX_CONTENT_BYTES`）413 `PAYLOAD_TOO_LARGE`；资料夹/非文本/非 UTF-8 400；别人的文件、不存在、回收站里 404；硬盘剩余空间小于增量 507 `INSUFFICIENT_STORAGE`（没有按账户配额，这里的「配额」就是硬盘剩余空间）；硬盘不在 503。实现：同目录临时文件 + fsync，在持写锁事务里 `UPDATE ... WHERE updated_at = ?` 后 rename，失败回滚，故并发保存只有一个成功且不留半截文件。文本文件没有缩略图/媒体缓存，搜索只按名称，故无索引需要失效。
 
@@ -682,7 +701,7 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
   "next_cursor": "MjAyNS0wNy0wMVQxMjozMDo0NVp8…" } }
 ```
 
-- **排序与时间**：`taken_at` = EXIF `DateTimeOriginal`（无时区，按 UTC 原样解读）→ 文件修改时间 → 上传时间；
+- **排序与时间**：`taken_at` = 上传时给出的值（见「上传字段」）→ EXIF `DateTimeOriginal`（无时区，按 UTC 原样解读）→ 文件修改时间 → 上传时间；
   按 `(taken_at, id)` 倒序。游标是键集分页（不透明，勿解析）：翻页期间新增的照片只会出现在最前面，
   已翻过的页不会错位或重复。`next_cursor` 为 `null` 表示没有更多。
 - **只读一次**：尺寸与 `taken_at` 在上传时读取并存入 `files.width/height/photo_at`（迁移 `…012_add_photo_metadata.sql`，
@@ -690,7 +709,7 @@ HEIC 的拍摄时间同样读 EXIF（`kamadak-exif` 直接读 ISO BMFF 容器）
   功能上线前上传的旧图片由启动后的后台回填任务（`tasks/photo_backfill.rs`，串行、分批）补读一次。
   `width`/`height` 是**显示方向**的尺寸：EXIF Orientation 为 5–8（转 90°/270°）时已与文件头里的值互换；
   缩略图同样按 Orientation 转正（先缩小再旋转），竖拍的手机照片直接显示为竖图。原图（`/raw`、下载）不改动。
-  `taken_source` 是 `taken_at` 的来源：`exif`（DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间），
+  `taken_source` 是 `taken_at` 的来源：`exif`（DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间）、`import`（上传时给出），
   存于 `files.photo_source`（迁移 `…013_add_photo_source.sql`）。该列为 NULL 的旧行（含按旧规则读到的尺寸）
   由启动回填重新读取，并清掉它们的旧缩略图缓存；回填完成前这些行暂不出现在照片流里。
   `folder_id` 是所在资料夹 id（根目录为 `null`），供「在资料夹中显示」；它取代了原来的 `parent_id`（不并存）。
@@ -1065,7 +1084,7 @@ LIMIT ? OFFSET ?
 | DELETE | /trash              | JWT | 清空回收站，返回删除数量和释放空间 |
 
 **归属规则：** 有自己回收站记录的项目，连同其下的一切，只属于那条记录（记录可层层嵌套）。
-- 删除资料夹（含批量删除、删除账户）不碰里面早已在回收站的项目，它们的 `updated_at` 与到期时间不变。
+- 删除资料夹（含批量删除、删除账户）不碰里面早已在回收站的项目，它们的到期时间不变。进出回收站都不改 `updated_at`。
 - 还原资料夹（含还原账户）只带回随它一起删除的东西。
 - 永久删除、清空回收站、到期清理只抹掉属于该记录的部分；里面有自己记录的项目保留，原资料夹没了就还原到根目录。
 - 物理删除只针对 `is_deleted = 1` 的行，活着的文件绝不抹掉。

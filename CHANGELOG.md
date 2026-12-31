@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `POST /files/upload` takes an optional `modified_at` (RFC 3339): the file's original modified time. It becomes `updated_at` (lists and sorting by date show it) and the date of a photo without EXIF; a value that is unreadable, before 1970 or in the future is ignored and the upload still succeeds (R-120).
+- `POST /files/upload` takes optional `taken_at`, `latitude` and `longitude` for an image: they become the photo's date and place (new `taken_source` value `import`), win over EXIF and survive rescans. Invalid values and the place `0,0` are ignored (R-121).
+- `GET /usage` (and the SSE `usage` event) has `max_upload_bytes`, the largest file the box accepts (R-120).
+- `GET /health` has `needs_first_account`: `true` only while the box has no account at all, so the web app can open on *Create the first account* (R-128). It is `false` when the drive or database cannot be read; a box that started without its drive still answers `503`.
+
+### Changed
+- `updated_at` now means when the content was last changed: renaming, moving, moving to the Trash and restoring (also a whole account) no longer change it (R-120).
+- `MAX_UPLOAD_SIZE_MB` is now the largest file itself; the request may be up to 64 KiB larger for the multipart framing (R-120).
+
+### Removed
+- The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
+
 ## [0.6.0] - 2026-12-31
 
 Stable release of the 0.6.0 line, approved by the owner (A-030) after testing a source build of this tree. `0.6.0-rc.1` and `0.6.0-rc.2` were never published; the product code is the same as `0.6.0-rc.2`, and everything new since 0.5.0 is listed in those two sections below. In short: shared folders can be opened and downloaded as ZIP or tar.gz, a strip of small pictures in Photos and on folder links, copy buttons that work at a plain `http://` home address, layout fixes on every screen, and a fix for a fault in 0.5.0 that could erase a restored file (B-016).

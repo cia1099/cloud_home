@@ -35,6 +35,6 @@ The authoritative spec is [`spec/backend.md`](../spec/backend.md) — read it be
 - **Timestamps** are stored as TEXT (RFC3339) and booleans as INTEGER, per the SQLite schema.
 - **API base path**: `/api/v1`.
 
-## Language-specific guidance
+## Commit messages
 
-Persona/style guides live in `memory/backend/CLAUDE.md` (Rust: idiomatic async, tokio channels, `thiserror`/`anyhow`, module separation) and `memory/frontend/CLAUDE.md` (React/Next.js + TailwindCSS, no semicolons, `handle`-prefixed handlers, Conventional Commits). Follow the relevant one when writing code in each area. Commit messages follow Conventional Commits (`<type>[scope]: <description>`, imperative mood, no trailing period).
+Commit messages follow Conventional Commits (`<type>[scope]: <description>`, imperative mood, no trailing period).

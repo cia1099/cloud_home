@@ -16,7 +16,7 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 |---|---|
 | Accounts | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/providers` |
 | Profile | `PATCH /me`, `POST /me/password`, email and phone changes under `/me/identifier/...` |
-| Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload`, `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
+| Files | `GET /files` (list a folder, `?parent_id=`), `POST /files/upload` (multipart; optional `modified_at` in RFC 3339 keeps the original date; `taken_at`, `latitude`, `longitude` set an image's date and place), `GET /files/{id}`, `GET /files/{id}/download`, `PATCH /files/{id}` (rename), `POST /files/{id}/move`, `DELETE /files/{id}` (to the Trash), `POST /folders` |
 | Search | `GET /search?q=` |
 | Trash | `GET /trash`, `POST /trash/{id}/restore`, `DELETE /trash/{id}`, `DELETE /trash` |
 | Sharing | `POST /shares`, `GET /shares`, `PATCH /shares/{id}`, `DELETE /shares/{id}`, `GET /shares/received`, `GET /users/directory`, and the public pages `GET /public/shares/{token}` (no sign-in). The pictures inside a public folder link have small versions at `GET /public/shares/{token}/files/{file_id}/thumbnail?size=` with `64`, `128` or `256`. A shared folder is listed with `GET /public/shares/{token}/files` or `GET /shares/received/{id}/files` (`?parent_id=` for a subfolder), its files are under `…/files/{file_id}/…`, and downloading a folder gives one ZIP or, with `?format=tar.gz`, one tar.gz |
@@ -24,7 +24,8 @@ The web app uses the same HTTP API you can call yourself. Base path: `/api/v1`. 
 | Chat link | `POST /me/chat/link`, `GET /me/chat`, `DELETE /me/chat` (connect your own Telegram chat) |
 | Devices | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/sign-out-others`, `PUT /me/settings` (`approve_new_devices`); a new device waiting for approval polls `GET /auth/approval/{request_id}` (also `/resend`, `/cancel`), and after *Approve* in the chat submits the 4-digit code shown there to `POST /auth/approval/{request_id}/code`; `POST /me/sessions/seen` |
 | Sign-in methods | `DELETE /me/identities/{provider}` (approved in the linked chat, or a recent sign-in / `POST /me/reauth` without a chat; the last method is never removed), `GET /me/identities/unlink-requests/{id}`; `DELETE /admin/users/{id}/chat` (admin) |
-| Drive | `GET /drives`, `GET /health` |
+| Space | `GET /usage` (also `max_upload_bytes`, the largest file that can be uploaded), `GET /usage/breakdown` |
+| Drive | `GET /drives`, `GET /health` (no sign-in; `needs_first_account` is `true` only while the box has no account) |
 | This box's address | `GET /system/address` (signed-in approved member): `{hostname, port, lan_ips, mdns_name}`, the home-network addresses of the box only, never the public domain |
 | Administration | `/admin/users` (list, approve, reject, delete, restore, `/{id}/reset-link`), `/admin/trash/purge`, `/admin/registration` (get, set the registration mode), `/admin/chat` (all with `X-Admin-Password`) |
 | Software update | `GET /update`, `POST /update/check`, `POST /update/install` (signed-in approved member); `PUT /update/settings` and `force` on install also need `X-Admin-Password` |

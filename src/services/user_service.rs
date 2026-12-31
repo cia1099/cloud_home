@@ -20,6 +20,14 @@ use crate::util::now_rfc3339;
 
 // ---- 查询 ----
 
+/// 盒子上是否还没有任何账户（含已软删除 / 待批准的行都算「有」）。网页据此决定首屏。
+pub async fn none_exists(db: &Db) -> AppResult<bool> {
+    let (empty,): (bool,) = sqlx::query_as("SELECT NOT EXISTS(SELECT 1 FROM users)")
+        .fetch_one(db)
+        .await?;
+    Ok(empty)
+}
+
 pub async fn get(db: &Db, user_id: &str) -> AppResult<User> {
     sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = ?")
         .bind(user_id)
