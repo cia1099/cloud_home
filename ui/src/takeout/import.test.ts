@@ -222,7 +222,7 @@ describe('an import', () => {
   })
 })
 
-it('compares 10,000 photos on the box with an export of 10,000 in well under a second', () => {
+it('compares 10,000 photos on the box with an export of 10,000 in well under a second', async () => {
   vi.useRealTimers()
   // The worst case for names: the same numbers over and over, each time another photo.
   const items = Array.from({ length: 10_000 }, (_, i) => ({ file: new File([], `IMG_${i % 500}.jpg`), dirs: [], video: false, taken: null, place: null, albums: [], favorite: false, data: false }))
@@ -239,7 +239,7 @@ it('compares 10,000 photos on the box with an export of 10,000 in well under a s
   }))
   const library = { items, withoutData: [], other: [], trashed: 0, descriptions: 0, hasData: false, zips: 0, orphans: 0, pictures: 0, picturesWithoutData: 0 }
   const start = performance.now()
-  const planned = planImport(library, { monthly: true, onBox, albums: [], limit: 100 })
+  const planned = await planImport(library, { monthly: true, onBox, albums: [], limit: 100 })
   const took = performance.now() - start
   console.log(`10,000 against 10,000: ${Math.round(took)} ms`)
   expect(planned.there).toBe(10_000)

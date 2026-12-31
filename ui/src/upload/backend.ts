@@ -3,11 +3,13 @@ import { addFavorites, addToAlbum, createAlbum, listAlbums } from '../api/collec
 import { createFolder, listFolder } from '../api/files'
 import { uploadFile } from '../api/upload'
 import { getUsage } from '../api/usage'
+import { sameContent } from './content'
 import type { Backend } from './store'
 
 export const boxBackend: Backend = {
   list: (parentId) => listFolder(parentId),
   createFolder,
+  sameContent,
   upload: uploadFile,
   albums: () => listAlbums(),
   createAlbum: (name) => createAlbum(name),

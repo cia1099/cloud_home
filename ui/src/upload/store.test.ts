@@ -77,6 +77,21 @@ describe('a dropped folder', () => {
     expect(b.items).toHaveLength(3)
   })
 
+  it('sends a(1).txt beside a.txt when the box has only the new a.txt under that name (B-019)', async () => {
+    const b = box()
+    const keep = (name: string, content: string) => b.upload(new File([content], name), folder.id, () => undefined, new AbortController().signal)
+    const folder = await b.createFolder('D', null)
+    // An older a.txt, then the new one of a run that stopped before a(1).txt: the box numbered it a(1).txt.
+    await keep('a.txt', 'old')
+    await keep('a.txt', 'new a!')
+    const store = new UploadStore(b)
+    const files = [['a.txt', 'new a!'], ['a(1).txt', 'other!']].map(([name, content]) => ({ file: new File([content], name), dirs: ['D'] }))
+    store.add({ files, folders: [['D']] }, root)
+    await settle()
+    expect(rows(store)[0].counts).toMatchObject({ there: 1, uploaded: 1 })
+    expect(paths(b)).toEqual(['D', 'D/a(1)(1).txt', 'D/a(1).txt', 'D/a.txt'])
+  })
+
   it('lets a new drop join the row while it is active, ignoring what is queued', async () => {
     const b = box()
     b.hold = true
