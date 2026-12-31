@@ -4,7 +4,11 @@ import { accountLost, API_BASE, onAccountChanged } from '../api/client'
 import { backoffDelay } from './backoff'
 import { STREAM_EVENTS, StreamContext, type Listener, type StreamEvent, type StreamStatus } from './useEventStream'
 
-/** One SSE connection for the signed-in app. The cookie authenticates it; no token is handled in JS. */
+/**
+ * One SSE connection for the signed-in app while its tab is shown. The cookie authenticates it; no token is handled in JS.
+ * A hidden tab holds none: over plain HTTP a browser opens at most 6 connections to the box, for all tabs together, and a
+ * seventh tab would not load (B-027). Shown again, it connects and tells every listener to load again.
+ */
 export function EventStreamProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<StreamStatus>('connecting')
   const listeners = useRef(new Map<StreamEvent, Set<Listener>>())
@@ -13,6 +17,7 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
     let source: EventSource | undefined
     let timer: number | undefined
     let attempt = 0
+    let missed = false
 
     const later = () => {
       timer = window.setTimeout(connect, backoffDelay(attempt++))
@@ -36,6 +41,8 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
           if (ok) {
             attempt = 0
             setStatus('open')
+            if (missed) listeners.current.forEach((set) => set.forEach((listener) => listener(undefined)))
+            missed = false
           } else {
             stream.close()
             setStatus('reconnecting')
@@ -72,9 +79,22 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timer)
       source?.close()
     }
-    const unsubscribe = onAccountChanged(close)
-    connect()
+    const follow = () => {
+      close()
+      if (document.visibilityState !== 'hidden') return connect()
+      missed = true
+      // Not "reconnecting": nothing is wrong, and nobody is looking.
+      setStatus('connecting')
+    }
+    const unfollow = () => document.removeEventListener('visibilitychange', follow)
+    const unsubscribe = onAccountChanged(() => {
+      unfollow()
+      close()
+    })
+    document.addEventListener('visibilitychange', follow)
+    follow()
     return () => {
+      unfollow()
       unsubscribe()
       close()
     }

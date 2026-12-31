@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Web app: a page that says the drive is not connected picks up by itself (B-025).** Folders, Photos, Albums, Devices and the other pages that were already open load again soon after the drive is back; *Try Again* stays. A hidden tab does not ask.
+- **Web app: any number of tabs load over plain HTTP (B-027).** A browser opens at most 6 connections to the box, and every tab held one for live updates, so a seventh tab stayed blank. A tab in the background now holds none and loads again when it is shown. Seven or more windows that are all visible at once still reach the limit.
+
 ## [0.7.0-rc.1] - 2027-01-01
 
 Release candidate for 0.7.0. Move from Google Drive and Google Photos: drop a folder or an unzipped Google Takeout, and a stopped upload goes on where it was. Settings have a new order, a new box opens on *Create the first account*, and an account made with Google can set a password. Uploads no longer end up in another person's account on a shared browser, and pulling the data drive no longer stops the server. Nothing in `.env` changes. The database is converted when the new version first opens it.
