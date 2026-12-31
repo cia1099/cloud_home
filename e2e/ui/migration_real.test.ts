@@ -203,7 +203,7 @@ test('signing out during an upload stops it', async () => {
   expect(await page.locator('section.up').count()).toBe(0)
 }, 90_000)
 
-// B-018: fails until fixed. The first tab does not notice that the browser's cookie is now another account's.
+// B-018: the browser's cookie becomes another account's while the first tab is still sending.
 test('another account signs in from a second tab during an upload: none of the files reach that account (B-018)', async () => {
   const { page, context } = await open()
   const other = await register(server.url, `real${++users}`, USER_PASSWORD)
@@ -221,7 +221,6 @@ test('another account signs in from a second tab during an upload: none of the f
   expect(Object.keys(await box(other))).toEqual([])
 }, 90_000)
 
-// B-019: fails until fixed.
 test('a.txt and a(1).txt beside an older a.txt: a stop before the second never counts it as there (B-019)', async () => {
   const { page, who, context } = await open()
   const older: Tree = { 'Docs/a.txt': Buffer.from('old') }
@@ -369,7 +368,6 @@ test('two browsers on an empty box register at the same moment: one account is i
   }
 }, 90_000)
 
-// B-020: fails until fixed.
 test('an upload cut off by a power loss leaves neither an item nor its half-written file (B-020)', async () => {
   const { who } = await open()
   const socket = connect(Number(new URL(server.url).port), '127.0.0.1').on('error', () => {})

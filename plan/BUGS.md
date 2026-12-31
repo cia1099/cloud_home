@@ -219,20 +219,20 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 ## B-018 (P1, web app, account isolation) Signing in as somebody else in a second tab sends the first account's waiting uploads into the new account
 
-**Status: open.** Found by tester on the merged build 805dc28, 2026-12-31. Test `e2e/ui/migration_real.test.ts` "... none of the files reach that account (B-018)" fails on purpose until fixed. The upload queue of v0.5.0 also sends with the browser's cookie (read only, not run against v0.5.0).
+**Status: fixed (verified 2026-12-31 by tester on the build of 8d22df3).** The test below passes. Also checked by hand, each with a second account signing in: a drop of five folder trees of which most are not made yet (second tab signs out and in; cookie replaced with and without live events), and a Google Photos import while files are sent and while albums are written. The second account stayed empty (files, Trash, photos, albums); after signing in again as the first account in the stale tab and dropping the same again, every file, folder, album and favorite was there once. With the `X-Account-Id` header removed in the page, the same script shows a folder and albums arriving in the second account.
 **Repro:** two accounts A and B on one box. Tab 1: signed in as A, open `/files`, add several loose files into My Drive so that some are still waiting (large files, or a slow link). Tab 2 (same browser): Sign Out, sign in as B. Leave tab 1 alone until it ends.
 **Expected:** nothing of A reaches B; tab 1 stops and shows sign-in. **Actual:** tab 1 goes on; with 6 files of 6 s each, all 6 (`private0.txt` to `private5.txt`) are in B's My Drive.
 **Scope seen:** loose files into My Drive. A dropped folder and a Photos import, whose folders already existed in A, failed all 6 items instead (the box answers 404 for A's folder ids) and put nothing into B. Not tried: a drop of several folders of which some are not made yet.
 
 ## B-019 (P3, web app) `a(1).txt` next to `a.txt`: after a stop the second file is counted "already there" and never sent
 
-**Status: open.** Test `e2e/ui/migration_real.test.ts` "... (B-019)" fails on purpose until fixed.
+**Status: fixed (verified 2026-12-31 by tester on 8d22df3).** `e2e/ui/migration_real.test.ts` "... (B-019)" passes.
 **Repro:** upload folder `Docs` with `a.txt` (3 bytes). Then drop `Docs` with `a.txt` (6 bytes) and `a(1).txt` (6 bytes, other content). Close the tab after `a.txt` has arrived and before `a(1).txt` is sent. Drop the same folder again.
 **Expected:** `a(1).txt`'s content arrives, and no second copy of the new `a.txt`. **Actual:** the box's `a(1).txt` (which holds the new `a.txt`) has the same name and size, so the dropped `a(1).txt` counts as already there; the new `a.txt` is sent once more as `a(2).txt`. The content of `a(1).txt` is nowhere on the box, and the panel says the upload is complete. Needs two files of exactly the same size with these two names.
 
 ## B-020 (P3, backend) Power loss or a killed process during an upload leaves the half-written file on the drive for good
 
-**Status: open.** Test `e2e/ui/migration_real.test.ts` "... (B-020)" fails on purpose until fixed. Not new with R-120 (the upload handler removes partial files only while the process lives).
+**Status: fixed (verified 2026-12-31 by tester on 8d22df3).** `e2e/ui/migration_real.test.ts` "... (B-020)" passes (server killed during the upload and started again: no item, no half-written file).
 **Repro:** send `POST /api/v1/files/upload` with `Content-Length: 8000000`, write 3,000,000 bytes, `kill -9` the server, start it again.
 **Expected:** neither an item nor a file. **Actual:** no item, but the partial file stays under the user's folder on the drive. No start-up clean-up was found in `src/`; the space is never given back and no page counts it.
 
