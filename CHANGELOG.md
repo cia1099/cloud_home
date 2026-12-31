@@ -33,32 +33,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.6.0] - 2026-12-31
 
-Stable release of the 0.6.0 line, approved by the owner (A-030) after testing a source build of this tree. `0.6.0-rc.1` and `0.6.0-rc.2` were never published; the product code is the same as `0.6.0-rc.2`, and everything new since 0.5.0 is listed in those two sections below. In short: shared folders can be opened and downloaded as ZIP or tar.gz, a strip of small pictures in Photos and on folder links, copy buttons that work at a plain `http://` home address, layout fixes on every screen, and a fix for a fault in 0.5.0 that could erase a restored file (B-016).
+Everything new since 0.5.0.
 
-**Breaking:** the *Allow downloads* switch and the `can_download` field are gone. Shares that had downloads off are stopped by this update; share the item again if people should still get it. Nothing in `.env` changes.
+- **Update soon if you run 0.5.0:** it can erase a restored file. This version fixes that (*Trash: data loss* under Fixed).
+- **Shared folders** can be opened, previewed and downloaded as ZIP or tar.gz.
+- **Photos** and public folder links have a strip of small pictures under the open one.
+- **Copy buttons** work at a plain `http://` home address.
+- **Layout** faults are fixed on every screen, on phones and desktops.
 
-## [0.6.0-rc.2] - 2026-12-30
-
-Second release candidate for 0.6.0; 0.6.0-rc.1 was never published, so its section below belongs to this one too. **Breaking (from rc.1):** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
+**Breaking:** the *Allow downloads* switch and the `can_download` field are gone, and `parent_id` of a shared item is now `null` for recipients. Shares that had downloads off are stopped by this update; share the item again if people should still get it. Nothing in `.env` changes.
 
 ### Added
-- `GET /trash` items carry `original_folder`: the name of the folder the item was deleted from, or null for the top level and when that folder no longer exists (R-125).
+- **Shared folders can be opened and downloaded (R-123).** A public link or a received share of a folder can be browsed (`GET /public/shares/{token}/files`, `GET /shares/received/{id}/files`, both now returning `items`, `path`, `file_count` and `total_bytes`), files inside preview and download like a single shared file (`/public/shares/{token}/files/{file_id}/…`), and `download` on a folder returns it as one streamed archive, ZIP or tar.gz; `HEAD` runs the same checks without packing. Public archives are limited to 2 at a time for the whole box (`429 ARCHIVE_BUSY` with `Retry-After`) and aborted when the visitor stops reading for 60 seconds. `GET /public/shares/{token}` now includes `file_id`.
+- **ZIP or tar.gz for shared folders (R-123).** The web app asks for the format. The folder downloads of public links and Shared with You (`GET`/`HEAD /public/shares/{token}/download`, `/public/shares/{token}/files/{file_id}/download`, `/shares/received/{id}/files/{file_id}/download`) take `?format=zip|tar.gz` (default `zip`); any other value is `400 BAD_REQUEST`. Both formats use the same 2 public archive slots.
+- **Small pictures on public folder links (R-123).** The image preview there has the same strip. `GET /public/shares/{token}/files/{file_id}/thumbnail?size=64|128|256` (default 256) returns a JPEG for an image inside the shared folder, without signing in: `404` outside the folder or for a stopped link, `410` for an expired one, `400` for a non-image or another size. It does not count as a share access, and `Cache-Control` is `private, max-age=3600`. The box makes at most 2 such pictures at a time; when 200 requests are already being made or waiting, more are refused with `429 THUMBNAIL_BUSY` and `Retry-After: 5`.
 - **Web app: the strip of small pictures in every Photos view (R-124).** The full-screen viewer has a row of the view's photos under the open one; click or tap one to go to it.
-- **ZIP or tar.gz for shared folders (R-123).** The folder downloads of public links and Shared with You (`GET`/`HEAD /public/shares/{token}/download`, `/public/shares/{token}/files/{file_id}/download`, `/shares/received/{id}/files/{file_id}/download`) take `?format=zip|tar.gz` (default `zip`); any other value is `400 BAD_REQUEST`. Both formats use the same 2 public archive slots.
-- **Small pictures on public folder links (R-123).** `GET /public/shares/{token}/files/{file_id}/thumbnail?size=64|128|256` (default 256) returns a JPEG for an image inside the shared folder, without signing in: `404` outside the folder or for a stopped link, `410` for an expired one, `400` for a non-image or another size. It does not count as a share access, and `Cache-Control` is `private, max-age=3600`. The box makes at most 2 such pictures at a time; when 200 requests are already being made or waiting, more are refused with `429 THUMBNAIL_BUSY` and `Retry-After: 5`.
+- `GET /trash` items carry `original_folder`: the name of the folder the item was deleted from, or null for the top level and when that folder no longer exists (R-125).
 
 ### Changed
-- **Web app (R-123):** downloading a shared folder offers ZIP or tar.gz, on public links and in Shared with You, and public folder links have the thumbnail strip in the image preview.
+- **Breaking: *Allow downloads* is gone (R-123).** `can_download` is removed from every request and response: every active share allows downloads, and *Stop Sharing* is how access ends. **Shares that had downloads off are stopped by the update**, so nothing becomes downloadable because of it.
+- **Breaking:** `parent_id` of the shared item itself is now `null` for recipients, so the owner's folder above it is not revealed.
 - tar.gz downloads (shared folders and `POST /files/download`) use the fastest gzip level: photos and videos hardly shrink, so the box's CPU is not spent on them.
 - **Web app: Settings and Storage (R-125).** Storage says each figure once, calls what is not yours *Everything else on the drive*, and links to Trash when space is low. Counts are written with thousands separators. Phones get a way back to Settings from Storage, System Update and Administration.
+- ZIP downloads that fit the classic format (under 4 GiB and 65,535 files) are no longer compressed.
+- **LINE message reserve and the 80 percent notice (R-068, owner answers to Q-R068-designer-1 / 2).** The reserve is now sized by the family: 2 messages per member linked on LINE, at least 5, at most 10 percent of the monthly limit LINE reports (`min(max(2n, 5), limit / 10)`). Reminders and new-sign-in alerts on LINE pause when `used >= limit - reserve`; approval requests and reset links always get the last messages, and a bigger plan does not grow the reserve. The old 90 percent rule is gone. `GET /admin/chat` `quota.reserve_at` is now `limit - reserve` and `quota` gains `reserve` (the number kept). The 80 percent notice (once a month) now goes to every member linked on LINE instead of to the administrators, names the reset date and cannot be turned off; a paired administrator gets it only when their chat is not already a member's LINE chat. `GET /me/chat` gains `quota_warning` on the LINE entry (`null`, or `{level: low | reserve_only | used_up, resets_at}`). The `chat.quota warned` audit event now carries `members=` next to `admins=`.
 
 ### Fixed
+- **Trash: data loss (B-016).** An item deleted on its own before its folder now stays separate from that folder. *Delete Forever*, *Empty Trash* and expiry of the folder no longer erase it (it keeps its own date and, once the folder is gone, restores to the top level), and restoring the folder, or a removed account, no longer brings it back. Before, such a restored file kept its Trash row and was erased 7 days later. The update drops the rows that point at live files before the first cleanup runs, and moves any live item left inside a deleted folder to the top level. Nothing that is not in the Trash is erased.
 - **Web app: downloading several items or a folder as one archive (R-123).** Where the browser has no save dialog (Safari, Firefox, any browser at a plain-http address), *Cancel*, Esc and a click outside now stop the download instead of saving it anyway, and Esc keeps the selection (in Photos and on the map it used to clear it, and the file was saved later). The dialog shows *Preparing…*, then in its place the amount received, keeps the format fixed and the keyboard focus on a button while it works, and a download that breaks off says so instead of "Something went wrong".
 - **Web app: last layout faults (R-125).** With a mouse the Map's photo pane is at least 400 px wide, so the selection count no longer lies over *Select All*, and the first selection no longer moves the photos. On a phone the map and photos stay until the sheet has finished moving, the country list opens into view, a double click on the country button picks no country, the error under a phone number on Register has room, the *Download* dialog's rows are 44 px high, and a picture still loading in the preview's strip has its place marked.
 - **Web app: Settings was wider than a phone's screen**, which hid its buttons (R-125). Its cards now share one width, and Escape in the country list no longer closes the dialog around it.
 - **Trash layout (R-125).** On a phone the days left are read in full. Rows are quieter: a "..." button holds *Restore* and *Delete Forever*, a right-click opens the same menu, a pointer also shows both buttons on the row; wider screens name the folder an item came from. *Empty Trash* stays on the title's line.
 - **Photos map layout (R-125).** On a phone, selecting photos no longer moves the sheet (the actions float above the tab bar), the place card is compact with a readable name, and an empty area shows *Show All Photos* as a button. Pins no longer cover each other, offline is said once, and touch targets are 44 px.
-- **Trash: data loss (B-016).** An item deleted on its own before its folder now stays separate from that folder. *Delete Forever*, *Empty Trash* and expiry of the folder no longer erase it (it keeps its own date and, once the folder is gone, restores to the top level), and restoring the folder, or a removed account, no longer brings it back. Before, such a restored file kept its Trash row and was erased 7 days later. The update drops the rows that point at live files before the first cleanup runs, and moves any live item left inside a deleted folder to the top level. Nothing that is not in the Trash is erased.
 - Restoring an item into a folder that has a new item of the same name works (it gets the suffix) instead of failing with an internal error.
 - **Several files of the same name at once (B-017).** Uploading or creating folders with one name at the same moment no longer fails with an internal error inside a folder, or leaves items with the same name at the top level: each gets its own name. Renaming, moving and restoring at the same moment keep names apart too, and restoring several items of one name within a second works.
 - A Cloud Home that starts without its drive serves the web app instead of raw JSON for pages (R-125). Requests under `/api/` still answer `503 DRIVE_UNAVAILABLE` until the drive appears. The app shows that the drive is not connected, asks again every 5 seconds and goes on by itself.
@@ -72,35 +78,37 @@ Second release candidate for 0.6.0; 0.6.0-rc.1 was never published, so its secti
 - **Web app: the map view of Photos.** The phone's photo sheet glides between its heights again, and on wide touch screens the zoom buttons, *Select All* and the selection actions are 44 px.
 - **Web app (R-125), phones:** *Unfavorite* in the Photos selection bar is shown whole, and *Show All Photos* on the map leaves no pin under the chip about photos without a location while photos are selected.
 - Making a thumbnail refuses pictures over 200 million pixels (as HEIC and AVIF already did) instead of allocating memory for them, and a thumbnail being written can no longer be read half-finished.
-
-### Removed
-- Housekeeping (R-126), no change in behaviour: crate features the backend never used (`tower` `full`, now only `util`; the `chrono`/`uuid` bindings of `sqlx` and `serde` support of `chrono`/`uuid`, which also drops one crate from the build), the pre-implementation plan `spec/plan_batch_download_and_image_preview.md`, and statements in `spec/` and `.github/copilot-instructions.md` about things that no longer exist.
-
-## [0.6.0-rc.1] - 2026-12-28
-
-Release candidate for 0.6.0. **Breaking:** the *Allow downloads* switch is gone; every share that had downloads off is stopped by this update, so share the item again if people should still get it. Nothing in `.env` changes.
-
-### Added
-- **Shared folders can be opened and downloaded (R-123).** A public link or a received share of a folder can be browsed (`GET /public/shares/{token}/files`, `GET /shares/received/{id}/files`, both now returning `items`, `path`, `file_count` and `total_bytes`), files inside preview and download like a single shared file (`/public/shares/{token}/files/{file_id}/…`), and `download` on a folder returns it as a streamed `<name>.zip`; `HEAD` runs the same checks without packing. Public archives are limited to 2 at a time for the whole box (`429 ARCHIVE_BUSY` with `Retry-After`) and aborted when the visitor stops reading for 60 seconds. `GET /public/shares/{token}` now includes `file_id`.
-
-### Changed
-- **Breaking: *Allow downloads* is gone (R-123).** `can_download` is removed from every request and response: every active share allows downloads, and *Stop Sharing* is how access ends. **Shares that had downloads off are stopped by the update**, so nothing becomes downloadable because of it.
-- **Breaking:** `parent_id` of the shared item itself is now `null` for recipients, so the owner's folder above it is not revealed.
-- ZIP downloads that fit the classic format (under 4 GiB and 65,535 files) are no longer compressed.
-- **LINE message reserve and the 80 percent notice (R-068, owner answers to Q-R068-designer-1 / 2).** The reserve is now sized by the family: 2 messages per member linked on LINE, at least 5, at most 10 percent of the monthly limit LINE reports (`min(max(2n, 5), limit / 10)`). Reminders and new-sign-in alerts on LINE pause when `used >= limit - reserve`; approval requests and reset links always get the last messages, and a bigger plan does not grow the reserve. The old 90 percent rule is gone. `GET /admin/chat` `quota.reserve_at` is now `limit - reserve` and `quota` gains `reserve` (the number kept). The 80 percent notice (once a month) now goes to every member linked on LINE instead of to the administrators, names the reset date and cannot be turned off; a paired administrator gets it only when their chat is not already a member's LINE chat. `GET /me/chat` gains `quota_warning` on the LINE entry (`null`, or `{level: low | reserve_only | used_up, resets_at}`). The `chat.quota warned` audit event now carries `members=` next to `admins=`.
-
-### Fixed
 - A file or folder can no longer be named `.` or `..`, and an older one is written as `_` inside ZIP and tar.gz downloads.
 - ZIP downloads could not be extracted by macOS `ditto` (only the first files came out).
 - A ZIP or tar.gz download that failed midway (a file missing on disk, an I/O error) looked complete; the browser now reports a failed download.
 
+### Removed
+- Housekeeping (R-126), no change in behaviour: crate features the backend never used (`tower` `full`, now only `util`; the `chrono`/`uuid` bindings of `sqlx` and `serde` support of `chrono`/`uuid`, which also drops one crate from the build), the pre-implementation plan `spec/plan_batch_download_and_image_preview.md`, and statements in `spec/` and `.github/copilot-instructions.md` about things that no longer exist.
+
 ## [0.5.0] - 2026-12-25
 
-Stable release of the 0.5.0 line, approved by the owner (A-026) after testing LINE and Telegram admin pairing on a source build of this tree. `0.5.0-rc.1` was never published (its macOS build was not picked up by GitHub, and the owner chose not to re-run it, A-027), so this release replaces it. The application code is the same as `0.5.0-rc.1`; the changes since 0.4.0 are listed in the `0.5.0-rc.1` section below, including its **Breaking** entry (rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` and delete `CHAT_PROVIDER`). Since the rc only the LINE and Telegram Setup guides were corrected from the owner's real setup, and a new test (`tests/setup_guides_http.rs`) runs every API command of the wiki against the real binary.
+Everything new since 0.4.0.
 
-## [0.5.0-rc.1] - 2026-12-22
+- **LINE** works as a chat app next to Telegram, both at the same time. It needs a small relay on your own Cloudflare account and stays off until its keys are set.
+- **Chat errors** are quiet and heal by themselves.
+- **Google Maps** no longer stays blank on the first open.
 
-Release candidate for 0.5.0. **Breaking:** the chat keys are per app (`CHAT_PROVIDER` and `CHAT_BOT_TOKEN` are gone; rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` after updating, see the Telegram Setup page). LINE is built and tested with fake providers only and stays off unless its three keys are set; the real LINE test waits for the owner (A-025).
+**Before you update:** rename `CHAT_BOT_TOKEN` to `CHAT_TELEGRAM_BOT_TOKEN` in `.env` and delete `CHAT_PROVIDER`. Otherwise the box starts with no chat at all.
+
+### Breaking
+- **Breaking: chat endpoints and keys are per app (R-068).** The env keys are renamed: `CHAT_PROVIDER` is gone (an app
+  turns on when its keys are set) and `CHAT_BOT_TOKEN` is replaced by `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) and
+  `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE; it needs `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` too, and a partly set
+  LINE refuses to start naming the missing keys). Update your `.env` before upgrading: a box that still only has
+  `CHAT_BOT_TOKEN` starts with no chat at all. API: `GET /admin/chat` returns `{members_total, apps: [...]}` with one
+  entry per app (`telegram`, `line`; each with `enabled`, `state`, `connected`, `bot_username`, `agent_name`,
+  `last_checked_at`, `quota`, `members_connected`, `unreachable_members`, `admins`); `POST /admin/chat/pairing` takes
+  `{"app"}` and returns it; `POST /admin/chat/check` takes an optional `?app=`; `GET /me/chat` returns
+  `{apps: [...], all_unreachable}` with one entry per app; `POST /me/chat/link` takes `{"app"}`;
+  `DELETE /me/chat` becomes `DELETE /me/chat/{app}`; `DELETE /admin/users/{id}/chat` becomes
+  `DELETE /admin/users/{id}/chat/{app}`; `GET /admin/users` items replace `chat_linked` / `chat_unreachable` with
+  `chat_links: [{app, unreachable}]`; the `provider` fields are now `app`. The chat command `/unlink` takes an optional
+  app name. The full shapes are in `spec/admin_chat.md`.
 
 ### Added
 - **LINE on the Administration and Connect pages (R-068).** Administration, Chat group: status chip, agent name, last check with *Check Now*, members connected, the members the chat cannot reach, the *Monthly LINE Messages* card (meter, chip, what happens when they run out), *Pair an Administrator* (QR and `/pair CODE`, closes itself when the pairing arrives) and *Unpair*. Settings, Connect LINE: *Friend added* and the current step follow the box's stage, a red notice when the LINE account belongs to another account, a *Chat is paused* notice while the token is rejected, and "Chat with {name}".
@@ -156,34 +164,97 @@ Release candidate for 0.5.0. **Breaking:** the chat keys are per app (`CHAT_PROV
 
 ### Changed
 - **Chat texts name the outcome (R-068).** The line added to the other chats after a button was answered now says what happened, for example "Approved in LINE · 14:05" or "Declined in Telegram · 14:05" (neutral "Answered" only when the request had no clear outcome); the LINE follow-up message says the same. The admin `/help` lists `/unlink <account> [telegram|line]`, and the `/unlink` reply names the app that was disconnected and mentions "Approve new devices" turning off only when no chat link is left. English, Simplified and Traditional Chinese.
-- **Breaking: chat endpoints and keys are per app (R-068).** The env keys are renamed: `CHAT_PROVIDER` is gone (an app
-  turns on when its keys are set) and `CHAT_BOT_TOKEN` is replaced by `CHAT_TELEGRAM_BOT_TOKEN` (Telegram) and
-  `CHAT_LINE_CHANNEL_ACCESS_TOKEN` (LINE; it needs `CHAT_LINE_RELAY_URL` and `CHAT_LINE_RELAY_KEY` too, and a partly set
-  LINE refuses to start naming the missing keys). Update your `.env` before upgrading: a box that still only has
-  `CHAT_BOT_TOKEN` starts with no chat at all. API: `GET /admin/chat` returns `{members_total, apps: [...]}` with one
-  entry per app (`telegram`, `line`; each with `enabled`, `state`, `connected`, `bot_username`, `agent_name`,
-  `last_checked_at`, `quota`, `members_connected`, `unreachable_members`, `admins`); `POST /admin/chat/pairing` takes
-  `{"app"}` and returns it; `POST /admin/chat/check` takes an optional `?app=`; `GET /me/chat` returns
-  `{apps: [...], all_unreachable}` with one entry per app; `POST /me/chat/link` takes `{"app"}`;
-  `DELETE /me/chat` becomes `DELETE /me/chat/{app}`; `DELETE /admin/users/{id}/chat` becomes
-  `DELETE /admin/users/{id}/chat/{app}`; `GET /admin/users` items replace `chat_linked` / `chat_unreachable` with
-  `chat_links: [{app, unreachable}]`; the `provider` fields are now `app`. The chat command `/unlink` takes an optional
-  app name. The full shapes are in `spec/admin_chat.md`.
 - **Switching New Accounts to Open now asks first (R-117).** A short confirmation says that anyone who can reach the box can
   create an account without approval; Cancel changes nothing. Needs Approval and Closed still apply at once with Undo.
+- The LINE and Telegram Setup guides are corrected from a real setup, and a new test (`tests/setup_guides_http.rs`) runs every
+  API command of the wiki against the real binary.
 
 ### Fixed
 - **Google Maps blank on the very first open (R-114, reopened).** The real cause: Google's loader script (`loading=async`)
   fires its `onload` before `google.maps.importLibrary` exists, so the first map was built into a function that was not
   there yet and threw; every later map worked because the SDK had finished by then. The loader now waits for Google's own
-  `callback`. The resize observer and size guard added in rc.3 did not address this and are removed. Applies to the Map
+  `callback`. The resize observer and size guard added in 0.4.0 did not address this and are removed. Applies to the Map
   view, the lightbox mini map and the place card. Needs a check with a real Google key.
 
 ## [0.4.0] - 2026-12-21
 
-Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.4` on a box (A-019). The code is the same as `0.4.0-rc.4`; the changes since 0.3.1 are listed in the four release-candidate sections below. Upgrading from 0.3.1 includes every **Breaking** entry of those sections.
+Everything new since 0.3.1.
 
-## [0.4.0-rc.4] - 2026-12-20
+- **Photos:** a map with a split view, photos by place, place names in Chinese, and HEIC and AVIF pictures.
+- **Sign-in and security:** Google sign-in through Firebase, a list of your devices, approval of new devices in the chat, and password reset through the chat.
+- **Video and audio:** posters, subtitles on shared pages, and conversion for formats a browser cannot play.
+- **Installing:** one command installs or uninstalls Cloud Home, and a guide sets up the external drive on Linux.
+- **Files:** drag to move, one way to select in every view, and several files download one by one instead of as an archive.
+- **Administration:** a switch for new accounts, storage per account, and updates that members can start.
+
+Read **Breaking** before you update from 0.3.1: everybody signs in once more, and `REGISTRATION_MODE` and the old Google sign-in settings are gone.
+
+### Breaking
+- **Breaking: the registration mode is stored in the database only (R-117).** `REGISTRATION_MODE` is gone from the
+  environment, `.env.example` and the installers (`install.sh` no longer writes it and its printed hint now points at the
+  Administration page). With no stored mode, a new box with no account (and no paired chat admin) is `open`, and creating
+  the first account stores `approval` in the same transaction; a box that already has accounts is `approval`, so an
+  updated box is never opened by accident. A box that set `REGISTRATION_MODE` before is **not** migrated from the
+  environment: choose its mode on the Administration page (or `PUT /admin/registration`) after updating. The first-account
+  bootstrap rule still applies when the stored mode is `approval` and the table is empty.
+- **Breaking: the update endpoints move from the admin password to the member session (R-111).** `GET /admin/update`,
+  `POST /admin/update/check`, `POST /admin/update/install` and `PUT /admin/update/settings` are now `GET /update`,
+  `POST /update/check`, `POST /update/install` and `PUT /update/settings` (the old paths are gone). Status, check and
+  install need a signed-in, approved member (cookie or Bearer token; pending, rejected, deleted and signed-out callers get
+  401) instead of `X-Admin-Password`, and are audited with the member's user id (`update.manual_check`,
+  `update.install_requested`). Changing mode, window, channel or interval (`PUT /update/settings`) and `force: true` on
+  install (it interrupts other members' transfers) still need the admin password and a local or LAN caller; `force`
+  without it is refused with 403 `ADMIN_PASSWORD_REQUIRED` / `ADMIN_PASSWORD_INVALID` before anything starts.
+  The status gains `started_by`, `last_installed_by`, `last_installed_at` and `busy_transfers` (a count, never whose).
+  `scripts/e2e_update.sh` drives the API with a member token.
+- **Breaking: admin endpoint refusals carry stable codes (R-112).** A missing `ADMIN_PASSWORD` is `404 ADMIN_DISABLED`
+  (was a bare `NOT_FOUND`), a non-local caller is `403 ADMIN_NOT_LOCAL` with `error.details.client_ip` (the address Cloud
+  Home saw; was `FORBIDDEN`), a missing password is `401 ADMIN_PASSWORD_REQUIRED` and a wrong one `401
+  ADMIN_PASSWORD_INVALID` (both were `UNAUTHORIZED`). Error bodies may now carry an optional `error.details`.
+- **Google sign-in onto an unverified password account now asks for that account's password (R-093).**
+  `POST /auth/firebase/login` still answers `409 OAUTH_EMAIL_UNVERIFIED_LINK` in this case, but the
+  error body now also carries `link_token`, `expires_at` and `email`; nothing is linked yet. The new
+  `POST /auth/firebase/link-confirm {link_token, password}` links Google, marks the email verified and signs in
+  (approval and new-device rules unchanged; a pending account is linked but still gets `403 ACCOUNT_PENDING`).
+  A wrong password answers 401 and never links; the token lives 10 minutes, works once and allows 5 attempts
+  (`409 LINK_PROOF_INVALID` afterwards). New table `oauth_link_proofs` (migration 24). The UI must handle the new response.
+- **Login tokens now belong to a server-side session (R-094).** The JWT carries a
+  session id (`sid`) and every request checks that session, so tokens issued by an
+  earlier version stop working and everybody signs in once more after the update.
+  The temporary `users.tokens_valid_after` column from the forgot-password work is
+  dropped (a new migration) and replaced by sessions. Cookies: besides
+  `auth_token`, sign-in now also sets a long-lived HttpOnly `device_token`.
+  `POST /auth/login` and `POST /auth/firebase/login` can answer `202
+  {status:"pending_approval", request_id, ...}` for a new device when the account
+  turned on *Approve new devices*; clients must handle it (poll
+  `GET /auth/approval/{request_id}`). `GET /auth/me` and the other user payloads
+  gain `approve_new_devices`.
+- **Breaking: Google sign-in now goes through Firebase (R-073 backend).** The
+  web app signs in with the Firebase web SDK and sends the ID token; the box
+  verifies it offline (RS256 against Google's public signing keys, cached on
+  disk and refreshed in the background; checks `aud`, `iss`, `exp`, `sub` and
+  that the provider is Google) and holds no provider secret. A valid token
+  alone gives no access: the account lookup and registration rules are the
+  same as before. Removed: `OAUTH_ENABLED`, `GET /auth/oauth/{provider}/authorize`
+  and `POST /auth/oauth/{provider}/login|link` (the authorization-code flow).
+  New: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
+  `FIREBASE_APP_ID` (all four or none; optional `FIREBASE_KEYS_URL`),
+  `GET /auth/firebase/config` (public web config, 404 when not configured),
+  `POST /auth/firebase/login` and `POST /auth/firebase/link` with body
+  `{"id_token"}`, and `GET /auth/providers` now returns
+  `{"status": "off" | "available" | "unavailable", "providers": [...]}`
+  (`unavailable` = configured but Google's keys cannot be reached; login then
+  answers 503 `SIGNIN_UNAVAILABLE`). Password login, uploads and shares never
+  depend on Firebase, and the server starts without network.
+- **Breaking: the web app signs in with Google through Firebase.** "Continue with
+  Google" on sign-in and registration loads the Firebase web SDK on demand
+  (auth modules only, so password sign-in does not download it), opens the
+  Google popup with the config from `GET /auth/firebase/config`, and posts the
+  ID token to `POST /auth/firebase/login`. `GET /auth/providers` `status`
+  drives the button: `off` hides it, `unavailable` shows it disabled with a
+  note. Password sign-in works in every state. The redirect-based OAuth flow
+  (`/auth/callback/:provider` page, Apple button) is removed. New dependency:
+  `firebase` (Apache-2.0).
 
 ### Added
 - **New Accounts switch on the Administration page (R-117).** Open, Needs Approval and Closed, each explained in one line,
@@ -212,79 +283,13 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   home-network check like the other admin actions and are not part of the member-visible `/update/*` endpoints. Every
   change is audited (`admin.registration_mode`, with the old and new mode) and, when a chat provider is configured, sent
   to the paired admins as a chat message. Migration `0025` adds the `app_settings` table that holds the mode.
-
-### Changed
-- **Downloads follow the selection, not the file count (R-113).** Replaces the 10-file rule of 0.4.0-rc.3. Only a folder in
-  the selection, or a total above the limit chosen in **Settings → Downloads** (250 MB to 5 GB, default 1 GB, stored per
-  device in the browser), makes an archive. On a phone, photos and videos open the share sheet with the files (iOS offers
-  *Save Images*), other files download one by one, and files the browser blocked are listed with a button each. On desktop
-  Chrome and Edge save every file into a folder you pick; other browsers download one by one.
-- **Breaking: the registration mode is stored in the database only (R-117).** `REGISTRATION_MODE` is gone from the
-  environment, `.env.example` and the installers (`install.sh` no longer writes it and its printed hint now points at the
-  Administration page). With no stored mode, a new box with no account (and no paired chat admin) is `open`, and creating
-  the first account stores `approval` in the same transaction; a box that already has accounts is `approval`, so an
-  updated box is never opened by accident. A box that set `REGISTRATION_MODE` before is **not** migrated from the
-  environment: choose its mode on the Administration page (or `PUT /admin/registration`) after updating. The first-account
-  bootstrap rule still applies when the stored mode is `approval` and the table is empty.
-- **Behaviour change: the `Secure` cookie flag follows the request (R-118).** The sign-in cookie, the device cookie and the
-  sign-out cookie are marked `Secure` only when the request itself arrived over HTTPS: `X-Forwarded-Proto: https` from your
-  proxy with `TRUST_PROXY_HEADERS=true` (the header is ignored when trust is off, so a forged one changes nothing). The
-  flag no longer depends on whether `PUBLIC_BASE_URL` starts with `https`, so signing in at `http://<lan-address>:<port>`
-  works while the public address is HTTPS. The wiki and the Setup page no longer tell you to avoid the plain address.
-
-## [0.4.0-rc.3] - 2026-12-20
-
-### Changed
-- **Several files download one by one (R-113).** A selection of files only, fewer than 1 GB in total and at most 10 files
-  (My Files, Photos, the Photos map and Shared with you) now saves each file as it is instead of one ZIP or tar.gz, so a
-  phone can open the files straight away. A folder in the selection, 1 GB or more, or 11 or more files still become an
-  archive. The files start one after the other with a short pause; a list of them stays open with a Download button for
-  each, for any file the browser blocked without telling the page. Copy in English, Simplified and Traditional Chinese.
-- **First run works behind a proxy and out of the box (R-110).** A new `.env` written by `install.sh` (Linux and macOS) now
-  has `REGISTRATION_MODE=open`, so the first family members can register and sign in without an approval step; the
-  installer prints one line on switching to `approval` once everyone has registered. An existing `.env` is never touched,
-  and the program default stays `approval`. Behaviour change: with `TRUST_PROXY_HEADERS=true` the client address is now the
-  **last** `X-Forwarded-For` hop (the one your proxy appended), then `X-Real-IP`, instead of the first one, which a client
-  could forge to pass the local-caller check of the admin endpoints and of first-account approval. A proxy must therefore
-  write the real peer (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). The new `.env` also carries commented
-  `MAPS_*` placeholders.
-- **Breaking: map keys live in the main `.env` (R-115).** `MAPS_GOOGLE_API_KEY`, `MAPS_GOOGLE_MAP_ID`, `MAPS_AMAP_KEY` and
-  `MAPS_AMAP_SECURITY_CODE` are read from the environment like every other setting. `~/.config/cloud_home/maps.env` is no
-  longer read: move its lines into `.env` (installed service: `/opt/cloud_home/.env`) and restart. The AMap security code
-  still stays on the server and is never returned or logged.
-- **Release needs all three packages (R-116).** The release workflow now fails before uploading unless `manifest.json` lists
-  exactly `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` and `aarch64-apple-darwin`, each with its tarball. `packaging/check_manifest.py` (tested by `packaging/test_check_manifest.py`, which the workflow runs first) does the check; the macOS runner stays `macos-latest`.
-- **Breaking: the update endpoints move from the admin password to the member session (R-111).** `GET /admin/update`,
-  `POST /admin/update/check`, `POST /admin/update/install` and `PUT /admin/update/settings` are now `GET /update`,
-  `POST /update/check`, `POST /update/install` and `PUT /update/settings` (the old paths are gone). Status, check and
-  install need a signed-in, approved member (cookie or Bearer token; pending, rejected, deleted and signed-out callers get
-  401) instead of `X-Admin-Password`, and are audited with the member's user id (`update.manual_check`,
-  `update.install_requested`). Changing mode, window, channel or interval (`PUT /update/settings`) and `force: true` on
-  install (it interrupts other members' transfers) still need the admin password and a local or LAN caller; `force`
-  without it is refused with 403 `ADMIN_PASSWORD_REQUIRED` / `ADMIN_PASSWORD_INVALID` before anything starts.
-  The status gains `started_by`, `last_installed_by`, `last_installed_at` and `busy_transfers` (a count, never whose).
-  `scripts/e2e_update.sh` drives the API with a member token.
-- **Breaking: admin endpoint refusals carry stable codes (R-112).** A missing `ADMIN_PASSWORD` is `404 ADMIN_DISABLED`
-  (was a bare `NOT_FOUND`), a non-local caller is `403 ADMIN_NOT_LOCAL` with `error.details.client_ip` (the address Cloud
-  Home saw; was `FORBIDDEN`), a missing password is `401 ADMIN_PASSWORD_REQUIRED` and a wrong one `401
-  ADMIN_PASSWORD_INVALID` (both were `UNAUTHORIZED`). Error bodies may now carry an optional `error.details`.
-
-### Added
 - **`GET /admin/users` shows storage (R-112).** Each account has `bytes_files`, `bytes_trash`, `file_count`, `trash_file_count` (files in the trash, for the purge confirmation) and, for
   deleted accounts with files still in the trash, `trash_expires_at`; the list has `drive_total_bytes` and
   `drive_free_bytes` (same source as the Storage page). Computed by one grouped query, never per account.
-
-### Fixed
-- **Google Maps blank on first open (R-114).** The Google map is built after its maps library arrives, which on the first
-  open is a network fetch; a map view that was re-created in that window (a re-render, a changed look, a second reply of
-  `GET /maps/config` handing out a new provider object) left a stale map in the same box under the live one, and a map built
-  in a box that had no size yet was never told to lay out again. A destroyed handle now builds nothing, the map follows its
-  box with a resize observer, and the provider is rebuilt only when the provider settings really change. The lightbox
-  mini map uses the same code. Needs a check with a real Google key.
-
-## [0.4.0-rc.2] - 2026-12-17
-
-### Added
+- **Map keys live in the main `.env` (R-115).** `MAPS_GOOGLE_API_KEY`, `MAPS_GOOGLE_MAP_ID`, `MAPS_AMAP_KEY` and
+  `MAPS_AMAP_SECURITY_CODE` are read from the environment like every other setting. The first release candidates read
+  `~/.config/cloud_home/maps.env`: if you made that file, move its lines into `.env` (installed service:
+  `/opt/cloud_home/.env`) and restart. The AMap security code stays on the server and is never returned or logged.
 - **Uninstall (R-109).** Both installers take `--uninstall` (piped: `curl -fsSL .../install.sh | sudo bash -s -- --uninstall`);
   it is safe to run twice and on a half-installed box. Linux: stops and removes the service and the
   `cloud_home.service.d` drop-in, saves `.env` as `/root/cloud_home.env.bak-<time>` (mode 600, only the path is printed),
@@ -315,70 +320,10 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   unchanged and mandatory for every option. Test hook `CLOUD_HOME_BASE_URL` now stands for the releases root
   (`.../releases`), and `CLOUD_HOME_API_URL` replaces the Release list endpoint.
 - The release workflow attaches the installers to every GitHub Release as `install.sh` (Linux) and `install-macos.sh`.
-  `releases/latest/download/` skips pre-releases, so the stable one-liner works from the first stable release on;
-  until then use `--version` or `--channel beta`, see the wiki Installation page.
+  `releases/latest/download/` skips pre-releases, so the stable one-liner installs the newest
+  stable release; for a pre-release use `--version` or `--channel beta`, see the wiki Installation page.
 - `scripts/e2e_install.sh` covers the piped form, both channels, `--version`, bad options, truncated scripts and bad
   signatures under every option (212 checks).
-
-### Changed
-- **One install path in the docs (R-108).** The wiki Installation page and the report site's Setup page "Install on a
-  device" (English and 简体中文) now walk from a bare Ubuntu box to a working Cloud Home: what to install, the one-line
-  install, "Prepare the external drive" (guided, or manual with copy-paste commands for exFAT, NTFS, FAT32 and
-  ext4/xfs/btrfs, no editor), `.env` basics, first sign-in, checks with expected output, troubleshooting keyed on the
-  real log lines, moving test data off `dev_drive`, and the macOS Full Disk Access note (not yet verified on a real Mac
-  with a drive). The wiki page is generated from the same source as the site page.
-- **An installed appliance now waits for its drive instead of running on the system disk (R-108).**
-  When `UPDATE_ROOT/current` is a symlink and no usable drive is found, the server never falls back to
-  `DEV_DRIVE_PATH` or `./dev_drive`. It rescans every 5 s, logs one warning every 30 s, and answers every request
-  with `503 DRIVE_UNAVAILABLE` (the usual error envelope) until a drive appears, then starts normally.
-  Development runs (no `current` symlink) keep both fallbacks. Not marked Breaking: the 503 error code already
-  existed, and no endpoint answer changes once the server is up. The drive-missing chat alert is not sent while
-  waiting (no database yet).
-
-### Fixed
-- The macOS installer's final message wrote `$LABEL` directly in front of a full-width bracket, which macOS's bash 3.2 reads as part of the variable name (`unbound variable` under `set -u`); it is now `${LABEL}`.
-- **NTFS and FUSE exFAT drives are detected (R-108).** `ntfs3` is accepted; `fuseblk`, `fuse.exfat` and `exfat-fuse`
-  are accepted only after the device is confirmed NTFS or exFAT (boot-sector signature, or udev data when the
-  service user cannot read the device). Other FUSE mounts (sshfs, rclone, gvfs) are still refused.
-- **A visible drive the service user cannot use is reported, not skipped silently (R-108).** A mount or directory
-  under `/media` or `/run/media` that is unreadable or unwritable now logs an error with the path, the OS error and
-  a pointer to the wiki Installation page, section "Prepare the external drive".
-
-## [0.4.0-rc.1] - 2026-12-14
-
-### Breaking
-- **Google sign-in onto an unverified password account now asks for that account's password (R-093).**
-  `POST /auth/firebase/login` still answers `409 OAUTH_EMAIL_UNVERIFIED_LINK` in this case, but the
-  error body now also carries `link_token`, `expires_at` and `email`; nothing is linked yet. The new
-  `POST /auth/firebase/link-confirm {link_token, password}` links Google, marks the email verified and signs in
-  (approval and new-device rules unchanged; a pending account is linked but still gets `403 ACCOUNT_PENDING`).
-  A wrong password answers 401 and never links; the token lives 10 minutes, works once and allows 5 attempts
-  (`409 LINK_PROOF_INVALID` afterwards). New table `oauth_link_proofs` (migration 24). The UI must handle the new response.
-
-- **Login tokens now belong to a server-side session (R-094).** The JWT carries a
-  session id (`sid`) and every request checks that session, so tokens issued by an
-  earlier version stop working and everybody signs in once more after the update.
-  The temporary `users.tokens_valid_after` column from the forgot-password work is
-  dropped (a new migration) and replaced by sessions. Cookies: besides
-  `auth_token`, sign-in now also sets a long-lived HttpOnly `device_token`.
-  `POST /auth/login` and `POST /auth/firebase/login` can answer `202
-  {status:"pending_approval", request_id, ...}` for a new device when the account
-  turned on *Approve new devices*; clients must handle it (poll
-  `GET /auth/approval/{request_id}`). `GET /auth/me` and the other user payloads
-  gain `approve_new_devices`.
-
-- **New-device approval now needs a code (R-103).** After *Approve* in the chat the
-  bot shows a 4-digit code and the new device must send it to the new
-  `POST /auth/approval/{request_id}/code` before it is signed in. `GET
-  /auth/approval/{request_id}` no longer returns `approved`, a token or a user: it
-  answers `code_required` (with `attempts_left`) and the token comes only from the code
-  endpoint. Three wrong codes end the request. Applies to password and Google
-  sign-in alike.
-- **Admin reset links last 15 minutes (R-103),** the same as self-service links
-  (they were 1 hour). `GET /admin/users` items gain `chat_linked`; `GET /auth/me` and
-  the other user payloads gain `chat_unlinked_by_admin`.
-
-### Added
 - **Map view says when the key is rejected, and the selection bar names the group (R-099, R-105).** A refused Google or AMap key now shows a message with a link to the Maps setup guide instead of a grey map. After Select All the bar reads for example "24 selected · Thu, Dec 5" (the day or place in Photos, the folder in Drive, "in this area" in the Map).
 - **Photos map viewport filter (R-099).** `GET /photos` (and `/photos/timeline`,
   `/photos/count`) accept `bbox=west,south,east,north` in WGS-84 degrees and
@@ -386,7 +331,6 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   without GPS are excluded. `west > east` means the box crosses the
   antimeridian. Sort order and cursor paging are unchanged. An invalid box is
   400.
-
 - **Map split view (R-099, UI).** The *Map* choice of Photos is now a split view: the
   map and a grid of the photos in its visible area (newest first, under day headers),
   side by side on a wide window and as a draggable three-position sheet on a phone. The
@@ -400,9 +344,8 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   above the grid (a compact row on a phone). The grid's photo details come from
   `GET /photos?bbox=west,south,east,north` (WGS-84, `west > east` crosses the
   antimeridian); the provider adapter reports its visible area in WGS-84 (converted from
-  GCJ-02 for AMap and Google in mainland China). **Breaking (UI only):** the floating
-  place card and its *See All* grid on the map are gone; in the lightbox the card's strip
-  now ends with *Open in Map*.
+  GCJ-02 for AMap and Google in mainland China). In the lightbox the
+  place card's strip ends with *Open in Map*.
 - **Place names in Simplified and Traditional Chinese (R-104 d).** The offline city
   table gains a Simplified and a Traditional Chinese name per city (GeoNames
   alternate names, CC BY 4.0; missing Traditional names are converted from the
@@ -418,7 +361,7 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   that provider is set up, otherwise Google, except AMap when `Accept-Language` is
   Simplified Chinese and both are set up; one configured provider is always the
   effective one, none gives `null`.
-- **Security follow-ups (R-103).** *Approval code:* see Breaking. *Admin can remove a
+- **Security follow-ups (R-103).** *Approval code:* see *New-device approval needs a code*. *Admin can remove a
   member's chat link:* `DELETE /admin/users/{id}/chat` and the admin chat command
   `/unlink <user>` run the member's own disconnect (*Approve new devices* turns off),
   are audit-logged, and the member sees `chat_unlinked_by_admin` at the next sign-in
@@ -450,9 +393,9 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   iPad and Mac a second *Apple Maps* button, the only one when no provider is set up,
   with GCJ-02 in mainland China) with the place as
   the destination and no start, so the provider uses the person's location; it is
-  only requested when the person clicks it. **Changed:** a click on a cluster no
-  longer zooms in (the card has a *Zoom In* button, and double-click still zooms);
-  the Map privacy sentence now also says a clicked spot is sent to the provider.
+  only requested when the person clicks it. A click on a cluster does not
+  zoom in (the card has a *Zoom In* button, and double-click zooms);
+  the Map privacy sentence also says that a clicked spot is sent to the provider.
 - **Box selection in the file icon view (R-098).** Drag from empty space to draw a
   selection rectangle; Shift or Ctrl/Cmd toggles against the current selection, the
   view scrolls near the top and bottom edge, Esc cancels.
@@ -480,8 +423,7 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   {approve_new_devices:true}` (only with a linked chat, else `409
   CHAT_NOT_LINKED`; disconnecting the chat turns it off) makes a new device wait
   until **Approve** is tapped in the chat: 5-minute timeout, `GET
-  /auth/approval/{request_id}` polls (`pending`/`approved`/`declined`/`expired`/
-  `cancelled`), plus `/resend` (30 s apart, 3 times) and `/cancel`.
+  /auth/approval/{request_id}` polls (see *New-device approval needs a code*), plus `/resend` (30 s apart, 3 times) and `/cancel`.
 - **Forgot password through the linked chat (R-092 backend).** `POST /auth/forgot`
   takes an email or phone number and always answers the same (`200 {ok:true}`)
   whether the account exists, is pending/rejected or has no chat; the lookup and
@@ -496,67 +438,9 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   per-account session revocation, see R-094). Invalid,
   expired and used tokens give `409 RESET_LINK_INVALID`. Admin path: the admin
   chat command `/reset <user>` and `POST /admin/users/{id}/reset-link` create a
-  one-time link valid 1 hour (`409 ACCOUNT_NOT_ACTIVE` for pending, rejected or
+  one-time link valid 15 minutes (`409 ACCOUNT_NOT_ACTIVE` for pending, rejected or
   deleted accounts); the admin never chooses or sees a password. Everything is
-  audit-logged (`auth.reset`). The web app now sends `Referrer-Policy: no-referrer`.
-
-### Fixed
-- **A Picture-in-Picture video left the preview covering the folder (R-088).** Entering Picture-in-Picture now closes the preview layer; the window keeps playing until it is closed or another player starts.
-- **Registration bypassed approval once a chat admin was paired (R-090).** The
-  bootstrap rule (the first account on an empty `users` table from a
-  loopback/private caller is auto-approved) ignored that the owner signs in to
-  `/admin/*` with `ADMIN_PASSWORD` and so owns no `users` row: with a paired
-  Telegram admin and an empty table, the first local (or reverse-proxy
-  loopback) registration still got a token and no approval message was sent.
-  Bootstrap now applies only while no chat admin is paired. The effective
-  `REGISTRATION_MODE` and chat provider are logged at startup
-  (`config.registration_mode`).
-
-### Changed
-- **Approve New Devices is on by default (R-106).** Linking a chat now turns it on,
-  and a migration turns it on for every account that already has a linked chat.
-  A new device then needs Approve plus the chat code. Accounts without a chat are
-  unchanged; anyone can still turn it off in Settings, Devices.
-- **The web app sends `Referrer-Policy: strict-origin-when-cross-origin` (R-099).** It was
-  `no-referrer`; a Google Maps key restricted to websites needs a referrer. Cross-site
-  requests carry only the origin, so share and reset tokens in paths still never leave the box.
-- **Photos remembers the Map (R-099).** Like By Date and By Place, the Map is kept per
-  device and reopens at the same position and zoom (a box without a map provider opens
-  By Date). In the selection bar, the "selected photos are outside this area" note is a
-  button that zooms and moves the map to fit every selected photo; the map never moves
-  by itself while photos are being selected.
-- The password-reset chat messages (self-service and admin-issued link) now suggest opening the link in the phone's normal browser (Safari or Chrome) instead of the chat app's built-in browser. Tests confirm a reset never signs in or marks a device as known, so the first sign-in afterwards triggers the new-device alert or waits for approval.
-- Web app: the preview board has no padding and takes the shape of its content (a wide video fills it edge to edge, a portrait image or PDF page is hugged), over an Apple-style glass backdrop (R-087).
-- **Breaking: Google sign-in now goes through Firebase (R-073 backend).** The
-  web app signs in with the Firebase web SDK and sends the ID token; the box
-  verifies it offline (RS256 against Google's public signing keys, cached on
-  disk and refreshed in the background; checks `aud`, `iss`, `exp`, `sub` and
-  that the provider is Google) and holds no provider secret. A valid token
-  alone gives no access: the account lookup and registration rules are the
-  same as before. Removed: `OAUTH_ENABLED`, `GET /auth/oauth/{provider}/authorize`
-  and `POST /auth/oauth/{provider}/login|link` (the authorization-code flow).
-  New: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
-  `FIREBASE_APP_ID` (all four or none; optional `FIREBASE_KEYS_URL`),
-  `GET /auth/firebase/config` (public web config, 404 when not configured),
-  `POST /auth/firebase/login` and `POST /auth/firebase/link` with body
-  `{"id_token"}`, and `GET /auth/providers` now returns
-  `{"status": "off" | "available" | "unavailable", "providers": [...]}`
-  (`unavailable` = configured but Google's keys cannot be reached; login then
-  answers 503 `SIGNIN_UNAVAILABLE`). Password login, uploads and shares never
-  depend on Firebase, and the server starts without network.
-
-### Changed
-- **Breaking: the web app signs in with Google through Firebase.** "Continue with
-  Google" on sign-in and registration loads the Firebase web SDK on demand
-  (auth modules only, so password sign-in does not download it), opens the
-  Google popup with the config from `GET /auth/firebase/config`, and posts the
-  ID token to `POST /auth/firebase/login`. `GET /auth/providers` `status`
-  drives the button: `off` hides it, `unavailable` shows it disabled with a
-  note. Password sign-in works in every state. The redirect-based OAuth flow
-  (`/auth/callback/:provider` page, Apple button) is removed. New dependency:
-  `firebase` (Apache-2.0).
-
-### Added
+  audit-logged (`auth.reset`).
 - **File area: New Folder everywhere, drag to move, click to let go (R-084, R-085,
   R-086; web app only).** *New Folder* is in the toolbar of every folder (phone: the
   Upload menu), the right-click or long-press menu of blank space and the `N` key, and
@@ -578,7 +462,6 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   admin pairing rate limits. A link grants no admin rights. New migration
   `…0018_add_member_chat_link.sql`; the bot username comes from Telegram
   `getMe`.
-
 - **Photos by place and photo map (R-099 backend).** `GET /photos/places`
   groups the account's photos country, then city (offline place data), both
   sorted by number of photos, with a cover and the newest date per group and a
@@ -588,8 +471,7 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   first). Every `gps` object now also carries `gcj02_latitude` and
   `gcj02_longitude`, set only for points in mainland China, where the AMap and
   Google road maps are offset (GCJ-02) and WGS-84 pins would be misplaced.
-  Browser map keys are read from `~/.config/cloud_home/maps.env` (mode 600,
-  optional; the server starts without it): `GET /maps/config` lists the
+  Map keys are optional; the server starts without them: `GET /maps/config` lists the
   configured providers (Google, AMap) and their browser keys, and AMap's
   security code stays on the server behind the
   `GET /maps/amap/service/{path}` proxy. The server never sends photo
@@ -603,7 +485,6 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   with the database update in one transaction) and sends the usual SSE
   `Updated` event. Folders, non-text files and files in the trash are
   rejected.
-
 - **HEIC and AVIF photos (R-077, approved as A-008).** iPhone HEIC and AVIF
   images now get dimensions, an EXIF date taken (HEIC), and thumbnails (all
   sizes including the 2048 lightbox), so they show in Photos instead of a
@@ -613,7 +494,6 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   dimensions, thumbnail 400). Files over 200 megapixels are refused. An
   additive data migration (`20240101000016_rescan_undecoded_images.sql`) makes
   the startup backfill re-read images that could not be read before.
-
 - **Media posters, tags and ffmpeg detection (R-076 backend, slice 1).**
   `GET /files/{id}/media` returns duration, size, audio tags (title, artist,
   album) and `has_poster`; `GET /files/{id}/poster` returns a JPEG poster frame
@@ -643,8 +523,8 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   version, licence, minimum OS and sha256, each checked by downloading and
   hashing.
 - **Install ffmpeg from Settings (R-076d, A-007).** New owner-only
-  `POST /admin/media/ffmpeg/install` (same shared admin password and local
-  network rule as `/admin/update`; audit-logged) downloads the pinned build for
+  `POST /admin/media/ffmpeg/install` (admin password and local
+  network only; audit-logged) downloads the pinned build for
   this computer from `packaging/ffmpeg-pins.json` (main URL, then mirrors, two
   tries each), checks the SHA-256 of the download and of the extracted program,
   runs a self-test (`-version`, a one-second real conversion, capability probe)
@@ -675,17 +555,83 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
   and hashes.
 - Wiki page "Video and audio formats": which formats play in a browser, what
   ffmpeg adds and how to turn conversion on.
+- **New-device approval needs a code (R-103).** After *Approve* in the chat the
+  bot shows a 4-digit code and the new device must send it to the new
+  `POST /auth/approval/{request_id}/code` before it is signed in. `GET
+  /auth/approval/{request_id}` never returns `approved`, a token or a user: it
+  answers `code_required` (with `attempts_left`) and the token comes only from the code
+  endpoint. Three wrong codes end the request. Applies to password and Google
+  sign-in alike.
+- **Admin reset links last 15 minutes (R-103),** the same as self-service links. `GET /admin/users` items gain `chat_linked`; `GET /auth/me` and
+  the other user payloads gain `chat_unlinked_by_admin`.
+- In `GET /media/capabilities`, the `transcode_h264` feature is `available` only when `TRANSCODE_ENABLED=true` and either
+  ffmpeg (the one on the computer or the installed one) can write H.264, AAC and MP4.
 
 ### Changed
-- **Breaking (API):** in `GET /media/capabilities`, the `transcode_h264` feature
-  is now `available` only when `TRANSCODE_ENABLED=true` and either ffmpeg (the
-  one on the computer or the installed one) can write H.264, AAC and MP4. Before
-  it only described what ffmpeg could do. The response also gained `install` and
-  `transcode_enabled`.
+- **Downloads follow the selection, not the file count (R-113).** A selection of files is saved file by file instead of as one ZIP or tar.gz. Only a folder in
+  the selection, or a total above the limit chosen in **Settings → Downloads** (250 MB to 5 GB, default 1 GB, stored per
+  device in the browser), makes an archive. On a phone, photos and videos open the share sheet with the files (iOS offers
+  *Save Images*), other files download one by one, and files the browser blocked are listed with a button each. On desktop
+  Chrome and Edge save every file into a folder you pick; other browsers download one by one.
+- **Behaviour change: the `Secure` cookie flag follows the request (R-118).** The sign-in cookie, the device cookie and the
+  sign-out cookie are marked `Secure` only when the request itself arrived over HTTPS: `X-Forwarded-Proto: https` from your
+  proxy with `TRUST_PROXY_HEADERS=true` (the header is ignored when trust is off, so a forged one changes nothing). The
+  flag no longer depends on whether `PUBLIC_BASE_URL` starts with `https`, so signing in at `http://<lan-address>:<port>`
+  works while the public address is HTTPS. The wiki and the Setup page no longer tell you to avoid the plain address.
+- **The client address behind a proxy can no longer be forged (R-110).** Behaviour change: with `TRUST_PROXY_HEADERS=true`
+  the client address is now the **last** `X-Forwarded-For` hop (the one your proxy appended), then `X-Real-IP`, instead of
+  the first one, which a client could forge to pass the local-caller check of the admin endpoints and of first-account
+  approval. A proxy must therefore write the real peer (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). The new
+  `.env` also carries commented `MAPS_*` placeholders.
+- **Release needs all three packages (R-116).** The release workflow now fails before uploading unless `manifest.json` lists
+  exactly `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` and `aarch64-apple-darwin`, each with its tarball. `packaging/check_manifest.py` (tested by `packaging/test_check_manifest.py`, which the workflow runs first) does the check; the macOS runner stays `macos-latest`.
+- **One install path in the docs (R-108).** The wiki Installation page and the report site's Setup page "Install on a
+  device" (English and 简体中文) now walk from a bare Ubuntu box to a working Cloud Home: what to install, the one-line
+  install, "Prepare the external drive" (guided, or manual with copy-paste commands for exFAT, NTFS, FAT32 and
+  ext4/xfs/btrfs, no editor), `.env` basics, first sign-in, checks with expected output, troubleshooting keyed on the
+  real log lines, moving test data off `dev_drive`, and the macOS Full Disk Access note (not yet verified on a real Mac
+  with a drive). The wiki page is generated from the same source as the site page.
+- **An installed appliance now waits for its drive instead of running on the system disk (R-108).**
+  When `UPDATE_ROOT/current` is a symlink and no usable drive is found, the server never falls back to
+  `DEV_DRIVE_PATH` or `./dev_drive`. It rescans every 5 s, logs one warning every 30 s, and answers every request
+  with `503 DRIVE_UNAVAILABLE` (the usual error envelope) until a drive appears, then starts normally.
+  Development runs (no `current` symlink) keep both fallbacks. Not marked Breaking: the 503 error code already
+  existed, and no endpoint answer changes once the server is up. The drive-missing chat alert is not sent while
+  waiting (no database yet).
+- **Approve New Devices is on by default (R-106).** Linking a chat now turns it on,
+  and a migration turns it on for every account that already has a linked chat.
+  A new device then needs Approve plus the chat code. Accounts without a chat are
+  unchanged; anyone can still turn it off in Settings, Devices.
+- **The web app sends `Referrer-Policy: strict-origin-when-cross-origin` (R-099).** A Google Maps key restricted to websites needs a referrer. Cross-site
+  requests carry only the origin, so share and reset tokens in paths still never leave the box.
+- **Photos remembers the Map (R-099).** Like By Date and By Place, the Map is kept per
+  device and reopens at the same position and zoom (a box without a map provider opens
+  By Date). In the selection bar, the "selected photos are outside this area" note is a
+  button that zooms and moves the map to fit every selected photo; the map never moves
+  by itself while photos are being selected.
+- The password-reset chat messages (self-service and admin-issued link) now suggest opening the link in the phone's normal browser (Safari or Chrome) instead of the chat app's built-in browser. Tests confirm a reset never signs in or marks a device as known, so the first sign-in afterwards triggers the new-device alert or waits for approval.
+- Web app: the preview board has no padding and takes the shape of its content (a wide video fills it edge to edge, a portrait image or PDF page is hugged), over an Apple-style glass backdrop (R-087).
 - Web app: Sign Out is now at the foot of the sidebar and the tablet icon rail
   (R-006); on phones it stays in Settings.
 
 ### Fixed
+- The macOS installer's final message wrote `$LABEL` directly in front of a full-width bracket, which macOS's bash 3.2 reads as part of the variable name (`unbound variable` under `set -u`); it is now `${LABEL}`.
+- **NTFS and FUSE exFAT drives are detected (R-108).** `ntfs3` is accepted; `fuseblk`, `fuse.exfat` and `exfat-fuse`
+  are accepted only after the device is confirmed NTFS or exFAT (boot-sector signature, or udev data when the
+  service user cannot read the device). Other FUSE mounts (sshfs, rclone, gvfs) are still refused.
+- **A visible drive the service user cannot use is reported, not skipped silently (R-108).** A mount or directory
+  under `/media` or `/run/media` that is unreadable or unwritable now logs an error with the path, the OS error and
+  a pointer to the wiki Installation page, section "Prepare the external drive".
+- **A Picture-in-Picture video left the preview covering the folder (R-088).** Entering Picture-in-Picture now closes the preview layer; the window keeps playing until it is closed or another player starts.
+- **Registration bypassed approval once a chat admin was paired (R-090).** The
+  bootstrap rule (the first account on an empty `users` table from a
+  loopback/private caller is auto-approved) ignored that the owner signs in to
+  `/admin/*` with `ADMIN_PASSWORD` and so owns no `users` row: with a paired
+  Telegram admin and an empty table, the first local (or reverse-proxy
+  loopback) registration still got a token and no approval message was sent.
+  Bootstrap now applies only while no chat admin is paired. The effective
+  registration mode and chat provider are logged at startup
+  (`config.registration_mode`).
 - **Picture-in-Picture video kept playing after another file was opened
   (R-088).** Leaving a player now pauses it, closes its Picture-in-Picture
   window and frees the stream, and starting one player pauses any other.
@@ -1025,14 +971,10 @@ Stable release of the 0.4.0 line, approved by the owner after testing `0.4.0-rc.
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.6.0-rc.2...HEAD
-[0.6.0-rc.2]: https://github.com/cia1099/cloud_home/compare/v0.5.0...v0.6.0-rc.2
-[0.5.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.4.0...v0.5.0-rc.1
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/cia1099/cloud_home/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/cia1099/cloud_home/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0
-[0.4.0-rc.4]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.3...v0.4.0-rc.4
-[0.4.0-rc.3]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.2...v0.4.0-rc.3
-[0.4.0-rc.2]: https://github.com/cia1099/cloud_home/compare/v0.4.0-rc.1...v0.4.0-rc.2
-[0.4.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0-rc.1
 [0.3.1]: https://github.com/cia1099/cloud_home/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/cia1099/cloud_home/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cia1099/cloud_home/releases/tag/v0.2.0

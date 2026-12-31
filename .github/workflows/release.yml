@@ -34,6 +34,11 @@ jobs:
           fi
           echo "VERSION=$tag" >> "$GITHUB_ENV"
 
+      # Before any build: a tag with incomplete notes must not become a release.
+      - name: Release notes must be complete
+        shell: bash
+        run: python3 scripts/changelog_section.py "$VERSION" > /dev/null
+
       # UI 先构建：发布构建会把 ui/dist 嵌入二进制，且校验其版本等于 Cargo.toml 版本。
       - uses: oven-sh/setup-bun@v2
 
