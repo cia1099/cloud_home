@@ -132,5 +132,9 @@ for ((attempt = 0; attempt <= max_waits; attempt++)); do
   wait_seconds="$(seconds_until_reset "$limit_line" "$margin")"
   echo "[run_manager] $limit_line" >&2
   echo "[run_manager] waiting ${wait_seconds}s for the reset, then starting a fresh session (attempt $((attempt + 2)))" >&2
-  sleep "$wait_seconds"
+  # Wait by the wall clock in short steps: one long sleep stands still while the Mac sleeps (lid closed).
+  resume_at=$(($(date +%s) + wait_seconds))
+  while remaining=$((resume_at - $(date +%s))); [ "$remaining" -gt 0 ]; do
+    sleep "$((remaining < 60 ? remaining : 60))"
+  done
 done
