@@ -475,7 +475,7 @@ export const zhHant: Messages = {
   'account.add': '加入',
   'account.change': '變更',
   'account.remove': '移除',
-  'account.keep_one': '至少要保留一種登入方式。',
+  'account.keep_one': '至少要保留一個電子郵件或手機號碼。',
   'account.managed_by': '由 {provider} 管理',
   'account.password.title': '變更密碼',
   'account.password.current': '目前的密碼',

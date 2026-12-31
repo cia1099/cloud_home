@@ -18,6 +18,7 @@ import { INTL_TAGS } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const LIBRARY = '/photos/library'
 
@@ -105,6 +106,7 @@ function DuplicateCard({ group, keep, onKeep, onClean, disabled }: { group: Dupl
 /** Duplicates: exact copies found by content. Choosing and confirming come first; nothing moves before that (R-078). */
 export function DuplicatesPage() {
   const { t, tn, bytes } = useI18n()
+  usePageTitle(t('du.title'))
   const online = useOnline()
   const toast = useToast()
   const { state, reload } = useLoad(fetchDuplicates, true)
@@ -181,6 +183,7 @@ const LIMITS = [12, 24, 36, 50, 200]
 /** Largest Photos: the files that take the most space, each with a bar relative to the largest. */
 export function LargestPage() {
   const { t, tn, bytes, locale } = useI18n()
+  usePageTitle(t('lg.title'))
   const online = useOnline()
   const toast = useToast()
   const navigate = useNavigate()

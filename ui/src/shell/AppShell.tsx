@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Fragment } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import '../photos/photos.css'
@@ -20,6 +20,7 @@ import { ChatUnlinkedNotice } from './ChatUnlinkedNotice'
 import { lastPath, modeOf, rememberRoute, type Mode } from './mode'
 import { OfflineNoteContext } from './offlineNote'
 import { useOnline } from './useOnline'
+import { useReturnToRow } from './useReturnToRow'
 
 interface NavItem {
   to: string
@@ -153,6 +154,8 @@ export function AppShell() {
   const mode = modeOf(pathname)
   const [offlineNote, setOfflineNote] = useState<string | null>(null)
   useEffect(() => rememberRoute(pathname), [pathname])
+  const content = useRef<HTMLDivElement>(null)
+  const followLink = useReturnToRow(content)
   return (
     <UploadProvider>
     <AdminProvider>
@@ -186,7 +189,7 @@ export function AppShell() {
           </div>
         )}
         <ChatUnlinkedNotice />
-        <div id="content"className="content" tabIndex={-1}>
+        <div id="content" className="content" tabIndex={-1} ref={content} onClickCapture={followLink}>
           {/* Place names come from the server in the UI language: changing it loads the page again. */}
           <OfflineNoteContext value={setOfflineNote}>
             <Outlet key={locale} />

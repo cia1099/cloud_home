@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { getChat } from '../api/chat'
 import { listSessions, markSessionsSeen, signOutOthers, signOutSession, type DeviceSession } from '../api/devices'
 import { errorKey } from '../api/errors'
@@ -15,12 +14,15 @@ import '../settings/devices.css'
 import { ApproveSwitch } from '../settings/ApproveSwitch'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
+import { BackLink } from '../components/BackLink'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const METHODS: Record<string, MessageKey> = { password: 'devices.method.password', google: 'devices.method.google', apple: 'devices.method.apple' }
 
 /** Settings → Devices (R-094): where this account is signed in, and who must approve a new device. */
 export function DevicesPage() {
   const { t } = useI18n()
+  usePageTitle(t('devices.title'))
   const online = useOnline()
   const { state, reload } = useRemote(listSessions)
   const [removed, setRemoved] = useState<string[]>([])
@@ -50,10 +52,7 @@ export function DevicesPage() {
 
   return (
     <div className="page devices-page">
-      <Link className="chat-back" to="/settings">
-        <Icon name="chevL" size={16} />
-        {t('settings.title')}
-      </Link>
+      <BackLink />
       <header className="chat-head">
         <h1 className="h1">{t('devices.title')}</h1>
         <p className="hint">{t('devices.lead')}</p>

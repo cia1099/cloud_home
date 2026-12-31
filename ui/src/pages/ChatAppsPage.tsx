@@ -16,12 +16,15 @@ import { useSession } from '../session/useSession'
 import { ApproveSwitch } from '../settings/ApproveSwitch'
 import { useOnline } from '../shell/useOnline'
 import { useToast } from '../toast/useToast'
+import { BackLink } from '../components/BackLink'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const load = (signal: AbortSignal) => getChat(signal)
 
 /** Settings → Chat Apps (R-068, design/chat-apps-spec.md section 3): one card per app that is on, each with one verb, then Approve New Devices. */
 export function ChatAppsPage() {
   const { t, locale } = useI18n()
+  usePageTitle(t('ap.title'))
   const toast = useToast()
   const online = useOnline()
   const { session, setUser } = useSession()
@@ -44,10 +47,7 @@ export function ChatAppsPage() {
 
   return (
     <div className="page chat-page">
-      <Link className="chat-back" to="/settings">
-        <Icon name="chevL" size={16} />
-        {t('settings.title')}
-      </Link>
+      <BackLink />
       <header className="chat-head">
         <h1 className="h1">{t('ap.title')}</h1>
         {apps.length > 0 && <p className="hint">{t('ap.lead')}</p>}

@@ -19,6 +19,7 @@ import { useBreakpoint } from '../photos/useBreakpoint'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
 import { daysLeft, isUrgent } from '../trash/model'
+import { usePageTitle } from '../shell/usePageTitle'
 
 const ROW_HEIGHT = 76
 
@@ -42,6 +43,7 @@ function DaysChip({ expiresAt }: { expiresAt: string }) {
 /** The Trash: restore, delete forever and empty; entries show how many days are left before they go. */
 export function TrashPage() {
   const { t, tn, bytes, shortDate } = useI18n()
+  usePageTitle(t('trash.title'))
   // A phone has room for the days left and the size: the days left say what the date would.
   const phone = useBreakpoint() === 'phone'
   const toast = useToast()
