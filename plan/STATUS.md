@@ -43,7 +43,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 - DEPLOY PENDING: report 2026-12-31-1130-v060-stable is built and committed, NOT live: `scripts/deploy_report.sh` failed on 2026-12-31, ssh to the report server timed out (the old site is still up) · next: run the script again, then check the live page
 - Merged and verified 2026-12-31 (71b147c): R-120/R-121/R-128 backend, R-126 `memory/`, R-127 Settings; design 111e515. cargo 593, clippy 0, ui 727, site 36, browser r127 + r125_layout 92/92
 - R-127 polish SE-1..3, SE-5..7 (layout review passed, 11551f9) · frontend-engineer · branch agent/R-127-polish · worktree (Agent isolation) · state: delegated · next: verify, merge, designer looks again, tester
-- R-121 EXIF within 24 h + R-120 507 on a full drive · backend-engineer · branch agent/R-120-backend-fixes · worktree (Agent isolation) · state: delegated · next: verify, merge
+- Merged 0d9efde: R-121 camera date within 24 h, R-120 507 on a full drive (cargo 597, clippy 0)
+- R-129 server part (first password) · backend-engineer · branch agent/R-129-first-password · worktree (Agent isolation) · state: delegated · next: verify, merge, UI part
 - R-128 first page, then R-120 folder upload · frontend-engineer · branch agent/R-120-folder-upload · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
 - Wiki: 4 changed pages describe unreleased behaviour (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats): publish with the next version, after v0.6.0 is out
 - Queue: R-121 UI (after R-120 is merged), Setup/wiki how-tos + LINE page "tested" text, tester (incl. R-068 real look)
