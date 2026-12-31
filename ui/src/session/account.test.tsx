@@ -25,12 +25,15 @@ let refusal: { status: number; code: string } | null = null
 const fail = (status: number, code: string) => new Response(JSON.stringify({ error: { code, message: code } }), { status })
 const answer = (data: unknown) => new Response(JSON.stringify({ data }))
 const replace = vi.fn()
+/** What happens between the box ending the session and its answer to Sign Out. */
+let duringLogout: (() => Promise<unknown>) | null = null
 
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   cookie = null
   refusal = null
+  duringLogout = null
   vi.spyOn(window.location, 'replace').mockImplementation(replace)
   vi.stubGlobal(
     'fetch',
@@ -42,6 +45,7 @@ beforeEach(() => {
       }
       if (url.endsWith('/auth/logout')) {
         cookie = null
+        await duringLogout?.()
         return answer(null)
       }
       if (refusal) return fail(refusal.status, refusal.code)
@@ -114,10 +118,23 @@ it('after Sign Out, another account starts at Files and nothing of the one befor
   expect(JSON.stringify(Object.entries(localStorage))).not.toContain('folder-of-a')
 })
 
-it('after Sign Out, the same account goes back to where it was', async () => {
+it('Sign Out forgets the last screen: the same account starts at Files, without a notice', async () => {
   await inFolderOfA()
   await signOut()
-  expect(await signIn('a')).toBe('/files/folder-of-a')
+  expect(screen.queryByText('Please sign in again')).toBeNull()
+  expect(await signIn('a')).toBe('/files')
+})
+
+it('a request refused while Sign Out is under way does not keep the page', async () => {
+  await inFolderOfA()
+  duringLogout = async () => {
+    refusal = { status: 401, code: 'UNAUTHORIZED' }
+    await api('/files').catch(() => undefined)
+    // Time for a redirect to happen before the box answers Sign Out.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  await signOut()
+  expect(await signIn('a')).toBe('/files')
 })
 
 it('after an expired session, the same account returns to the page and another one does not', async () => {

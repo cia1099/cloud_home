@@ -18,8 +18,17 @@ afterEach(() => {
 
 const session = { session: { phase: 'authed', user: { id: 'u1', username: 'Mei' } } } as unknown as SessionApi
 
-it('names the window after the heading when the folder is gone (SI-18)', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'x' } }), { status: 404 })))
+it.each([
+  ['was never there', false],
+  ['went while its name was known', true],
+])('shows "Files" alone and names the window after the heading when the folder %s (SI-18, SI-22)', async (_, known) => {
+  const folder = { data: { id: 'gone', name: 'Old folder', file_type: 'folder', parent_id: null } }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      known && url.endsWith('/files/gone') ? new Response(JSON.stringify(folder)) : new Response(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'x' } }), { status: 404 }),
+    ),
+  )
   document.title = 'Cloud Home'
   render(
     <I18nContext value={i18n('en')}>
@@ -38,4 +47,5 @@ it('names the window after the heading when the folder is gone (SI-18)', async (
   )
   const heading = await screen.findByText('This folder no longer exists')
   await waitFor(() => expect(document.title).toBe(`${heading.textContent} – Cloud Home`))
+  await waitFor(() => expect(screen.getByRole('navigation', { name: 'Folder path' }).textContent).toBe('Files'))
 })

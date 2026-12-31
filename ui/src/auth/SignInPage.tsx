@@ -75,14 +75,16 @@ export function SignInPage() {
   // On a box without any account every password is refused: say that, and mark no field.
   const empty = session.phase === 'anon' && session.firstAccount
   const invalid = failure === 'credentials' && !empty
+  // A session that was taken away says why; after Sign Out there is nothing to explain.
+  const ended = session.phase === 'anon' && session.ended !== 'signed_out' ? session.ended : null
   return (
     <AuthLayout>
       <h1>{t('auth.sign_in.title')}</h1>
       <p className="sub">{t('auth.sign_in.sub')}</p>
-      {session.phase === 'anon' && session.ended && (
+      {ended && (
         <p id="signin-notice" className="notice" role="status">
           <Icon name="alert" size={18} />
-          {t(session.ended === 'account' ? 'error.ACCOUNT_CHANGED' : 'session.expired')}
+          {t(ended === 'account' ? 'error.ACCOUNT_CHANGED' : 'session.expired')}
         </p>
       )}
       <form onSubmit={submit}>
@@ -104,7 +106,7 @@ export function SignInPage() {
             onChange={(e) => setIdentifier(e.target.value)}
             aria-invalid={invalid || undefined}
             // The cursor starts here, past the notice: a screen reader hears it with the field.
-            aria-describedby={session.phase === 'anon' && session.ended ? 'signin-notice' : undefined}
+            aria-describedby={ended ? 'signin-notice' : undefined}
             required
           />
         </div>

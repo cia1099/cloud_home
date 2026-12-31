@@ -1,4 +1,4 @@
-// R-125 (SI-17 to SI-19): a family shares a computer. The last screen belongs to the account, not to the browser.
+// R-125 (SI-17 to SI-22): a family shares a computer. The last screen belongs to the account, not to the browser.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
@@ -34,7 +34,7 @@ async function signIn(page: Page, who: Account): Promise<void> {
 }
 
 async function signOut(page: Page): Promise<void> {
-  await press(page, page.getByRole('button', { name: t('auth.sign_out'), exact: true }))
+  await press(page, page.locator('nav.side').getByRole('button', { name: t('auth.sign_out'), exact: true }))
   await page.locator('#identifier').waitFor()
 }
 
@@ -42,7 +42,7 @@ async function signOut(page: Page): Promise<void> {
 const kept = (page: Page) => page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state]))
 
 describe.each([...ENGINES])('R-125 last screen in %s', (engine) => {
-  test('another account starts at Files, after Sign Out and after an expired session; the same one returns', async () => {
+  test('Sign Out forgets the screen; an expired session keeps it, for another account only a fixed address', async () => {
     const a = await register(server.url, `parent${++users}`, USER_PASSWORD)
     const b = await register(server.url, `child${++users}`, USER_PASSWORD)
     const own = await folder(server.url, a, 'Only mine')
@@ -51,53 +51,62 @@ describe.each([...ENGINES])('R-125 last screen in %s', (engine) => {
     const page = await context.newPage()
     /** The window is named after what is on screen. */
     const shows = (name: string) => page.waitForFunction((title) => document.title === title, `${name} – ${t('app.name')}`)
+    /** Opens `path` without a session, signs in as `who` and answers where that led. */
+    const opened = async (path: string, who: Account) => {
+      await context.clearCookies()
+      await page.goto(server.url + path)
+      await signIn(page, who)
+      return at(page)
+    }
 
     await page.goto(`${server.url}/signin`)
     await signIn(page, a)
+
+    // Sign Out in Settings, the same person again: Files, not Settings (SI-21).
+    await page.goto(`${server.url}/settings`)
+    await shows(t('settings.title'))
+    await signOut(page)
+    expect(await page.getByText(t('session.expired')).count()).toBe(0)
+    await signIn(page, a)
+    await shows(t('files.title'))
+    expect(at(page)).toBe('/files')
+
+    // Sign Out in a folder, somebody else: their own start page, and nothing of the folder is left.
     await page.goto(`${server.url}/files/${own}`)
     await shows('Only mine')
-
-    // Sign Out, the same person again: where they were.
-    await signOut(page)
-    await signIn(page, a)
-    await shows('Only mine')
-
-    // Sign Out, somebody else: their own start page, and nothing of the folder is left.
     await signOut(page)
     await signIn(page, b)
     await shows(t('files.title'))
     expect(at(page)).toBe('/files')
     expect(await kept(page)).not.toContain(own)
 
-    // A session that expires: the same person returns to the page that was open ...
-    /** Opens `link` without a session and answers the page sign-in has to lead back to: the one the refusal came on. */
-    const expire = async (link: string): Promise<string> => {
-      await context.clearCookies()
-      await press(page, page.locator(`nav.side a[href="${link}"]`))
-      await page.getByText(t('session.expired')).waitFor()
-      // ... and the notice is read with the field that has the cursor (SI-19).
-      const described = await page.locator('#identifier').getAttribute('aria-describedby')
-      expect(await page.locator(`#${described}`).textContent()).toBe(t('session.expired'))
-      return page.evaluate(() => (history.state as { usr: { from: string } }).usr.from)
-    }
-    // Away from Files first, so that "back to that page" and "to the start page" cannot be mistaken for each other.
+    // A session that expires: the same person returns to the page that was open, and the notice is read with the field
+    // that has the cursor (SI-19).
     await press(page, page.locator('nav.side a[href="/trash"]'))
     await shows(t('nav.trash'))
-    const left = await expire('/shared')
-    expect(left).not.toBe('/files')
+    await context.clearCookies()
+    await press(page, page.locator('nav.side a[href="/shared"]'))
+    await page.getByText(t('session.expired')).waitFor()
+    const described = await page.locator('#identifier').getAttribute('aria-describedby')
+    expect(await page.locator(`#${described}`).textContent()).toBe(t('session.expired'))
     await signIn(page, b)
-    expect(at(page)).toBe(left)
-    // ... and somebody else does not.
-    await press(page, page.locator('nav.side a[href="/trash"]'))
-    await shows(t('nav.trash'))
-    await expire('/shared')
-    await signIn(page, a)
-    expect(at(page)).toBe('/files')
+    expect(at(page)).toBe('/shared')
 
-    // A folder that is gone names the window (SI-18).
+    // Links opened without a session where `b` was last (SI-20): a fixed address is for whoever signs in ...
+    expect(await opened('/settings', a)).toBe('/settings')
+    expect(await opened('/admin', b)).toBe('/admin')
+    // ... and what names something of an account only for that account: `b` was last, so not for `a`.
+    expect(await opened(`/files/${own}`, a)).toBe('/files')
+    expect(await opened(`/files/${own}`, a)).toBe(`/files/${own}`)
+    expect(await opened(`/files/${own}?q=mine`, b)).toBe('/files')
+    expect(new URL(page.url()).search).toBe('')
+    expect(await kept(page)).not.toContain(own)
+
+    // A folder that is gone names the window (SI-18), and its header says Files alone (SI-22).
     await page.goto(`${server.url}/files/no-such-folder`)
     await page.getByText(t('files.gone.title')).waitFor()
     await shows(t('files.gone.title'))
+    expect(await page.locator('.crumbs').textContent()).toBe(t('files.title'))
     await context.close()
   })
 })

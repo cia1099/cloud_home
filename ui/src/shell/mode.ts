@@ -14,10 +14,13 @@ export const modeOf = (pathname: string): Mode => (pathname === '/photos' || pat
 /** The account signed in last on this device. */
 export const deviceAccount = (): string | null => localStorage.getItem(ACCOUNT_KEY)
 
+/** The next start is the home of the mode used last. */
+export const forgetLastScreen = (): void => localStorage.removeItem(LAST_DRIVE_KEY)
+
 /** Notes who is signed in. Where somebody else was (their folder, their spot on the map) is forgotten. */
 export function claimDevice(account: string): void {
   if (deviceAccount() === account) return
-  localStorage.removeItem(LAST_DRIVE_KEY)
+  forgetLastScreen()
   forgetCamera()
   localStorage.setItem(ACCOUNT_KEY, account)
 }

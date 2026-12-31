@@ -13,7 +13,7 @@ import { firebaseLinkConfirm, firebaseLogin } from '../api/firebase'
 import { accountLost, ApiError, onAccountChanged, setApiAccount, setUnauthorizedHandler } from '../api/client'
 import { forgetMapsConfig } from '../maps/useMaps'
 import { forgetPositions } from '../player/storage'
-import { claimDevice } from '../shell/mode'
+import { claimDevice, forgetLastScreen } from '../shell/mode'
 import { isDriveMissing, SessionContext, type Session, type SignInOutcome } from './useSession'
 
 const DRIVE_RETRY_MS = 5000
@@ -137,12 +137,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [enter])
 
   const signOut = useCallback(async () => {
+    // From here on a refused request is the sign-out itself, not a session that expired and keeps its page.
+    authed.current = false
     // The cookie is cleared by the server; even if the request fails the user wants out.
     await apiLogout().catch(() => undefined)
     // Another account's cookie: the box ended nobody's session, and the tab is already on its way to sign-in.
     if (accountLost()) return
     if (session.phase === 'authed') forgetPositions(session.user.id)
-    setSession({ phase: 'anon', ended: null, firstAccount: false })
+    forgetLastScreen()
+    setSession({ phase: 'anon', ended: 'signed_out', firstAccount: false })
   }, [session])
 
   const retry = useCallback(() => {

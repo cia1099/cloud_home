@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { redirectTarget } from '../auth/redirect'
-import { claimDevice, deviceAccount, landingPath, lastPath, modeOf, rememberRoute } from './mode'
+import { claimDevice, deviceAccount, forgetLastScreen, landingPath, lastPath, modeOf, rememberRoute } from './mode'
 
 const store = new Map<string, string>()
 beforeEach(() => {
@@ -23,6 +23,78 @@ describe('remembered routes', () => {
     rememberRoute('/photos/abc', 'a')
     expect(landingPath()).toBe('/photos')
     expect(lastPath('drive')).toBe('/trash')
+  })
+})
+
+describe('Sign Out (SI-21)', () => {
+  it('forgets the last screen and keeps the mode', () => {
+    claimDevice('a')
+    rememberRoute('/settings', 'a')
+    forgetLastScreen()
+    expect(landingPath()).toBe('/files')
+    rememberRoute('/photos', 'a')
+    forgetLastScreen()
+    expect(landingPath()).toBe('/photos')
+  })
+})
+
+describe('a link opened where another account was last (SI-20)', () => {
+  // Photos was used last, so a dropped link shows as `/photos` and a kept `/files` as itself.
+  beforeEach(() => {
+    claimDevice('a')
+    rememberRoute('/photos', 'a')
+    claimDevice('b')
+  })
+
+  const fixed = [
+    '/files',
+    '/shared',
+    '/shared?tab=with',
+    '/trash',
+    '/storage',
+    '/settings',
+    '/settings/',
+    '/settings/chat',
+    '/settings/chat/telegram',
+    '/settings/chat/line',
+    '/settings/devices',
+    '/settings/media',
+    '/update',
+    '/admin',
+    '/photos',
+    '/photos/albums',
+    '/photos/explore',
+    '/photos/library',
+    '/photos/library/favorites',
+    '/photos/library/hidden',
+    '/photos/library/duplicates',
+    '/photos/library/largest',
+  ]
+  const ofAnAccount = [
+    '/files/folder-of-a',
+    '/files?q=tax',
+    '/files?select=file-of-a',
+    '/files?preview=file-of-a',
+    '/files/folder-of-a?preview=file-of-a',
+    '/photos?p=photo-of-a',
+    '/photos/albums/album-of-a',
+    '/photos/explore/camera',
+    '/photos/explore/place/Home',
+    '/photos/library/favorites?p=photo-of-a',
+    '/shared/with/share-1',
+    '/shared/with/share-1/folder-2',
+    '/shared?tab=with&preview=file-of-a',
+    '/no-such-page',
+  ]
+
+  it.each(fixed)('%s is opened for whoever signs in', (from) => {
+    expect(redirectTarget({ from, account: 'a' }, 'b')).toBe(from)
+  })
+
+  it.each(ofAnAccount)('%s is opened only for the account that was there', (from) => {
+    expect(redirectTarget({ from, account: 'a' }, 'b')).toBe('/photos')
+    expect(redirectTarget({ from, account: 'a' }, 'a')).toBe(from)
+    expect(redirectTarget({ from, account: null }, 'b')).toBe(from)
   })
 })
 
