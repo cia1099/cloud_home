@@ -17,6 +17,9 @@ export function uploadFile(file: File, parentId: string | null, onProgress: (loa
     const form = new FormData()
     if (parentId) form.append('parent_id', parentId)
     form.append('name', file.name)
+    // The box keeps this as the file's date; it ignores one that makes no sense.
+    const modified = new Date(file.lastModified)
+    if (!Number.isNaN(modified.getTime())) form.append('modified_at', modified.toISOString())
     form.append('file', file, file.name)
 
     xhr.open('POST', `${API_BASE}/files/upload`)

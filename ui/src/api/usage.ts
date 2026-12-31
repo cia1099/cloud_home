@@ -8,6 +8,8 @@ export interface Usage {
   volume_total_bytes: number
   volume_available_bytes: number
   drive_available: boolean
+  /** The largest file an upload may have. */
+  max_upload_bytes: number
 }
 
 export const getUsage = (signal?: AbortSignal) => api<Usage>('/usage', { signal })

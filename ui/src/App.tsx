@@ -54,7 +54,7 @@ export function App() {
             <DriveGate>
             <Routes>
               <Route path="/signin" element={<Titled title="auth.sign_in.title"><SignInPage /></Titled>} />
-              <Route path="/register" element={<Titled title="auth.register.title"><RegisterPage /></Titled>} />
+              <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot" element={<Titled title="forgot.title"><ForgotPage /></Titled>} />
               <Route path="/reset/:token" element={<Titled title="reset.title"><ResetPage /></Titled>} />
               <Route path="/pending" element={<Titled title="approval.pending.title"><PendingPage /></Titled>} />

@@ -7,8 +7,7 @@ import { useOnline } from '../shell/useOnline'
 import { backoffDelay } from '../sse/backoff'
 import { useStreamStatus } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
-import { isActive } from '../upload/model'
-import { useUpload } from '../upload/useUpload'
+import { useUploads } from '../upload/useUpload'
 import { clearReloadGuard, reloadAlreadyTried, reloadForUpdate, takeUpdatedVersion } from './reload'
 import { isStale, reloadDecision } from './version'
 import './update.css'
@@ -67,9 +66,9 @@ export function UpdateWatcher() {
   const toast = useToast()
   const stream = useStreamStatus()
   const online = useOnline()
-  const { state: uploads } = useUpload()
+  const uploading = useUploads((s) => s.active)
   const downloads = useSyncExternalStore(subscribeDownloads, downloadsRunning)
-  const busy = isActive(uploads.transfers) || downloads > 0
+  const busy = uploading || downloads > 0
 
   const [serverVersion, setServerVersion] = useState<string | null>(null)
   const [assetMissing, setAssetMissing] = useState(false)

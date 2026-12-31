@@ -98,7 +98,7 @@ function Probe() {
   return null
 }
 
-const session: Session = { phase: 'anon', expired: false }
+const session: Session = { phase: 'anon', expired: false, firstAccount: false }
 const stream = {
   status: 'open' as const,
   subscribe: (_: string, listener: Listener) => {

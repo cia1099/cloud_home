@@ -69,7 +69,9 @@ export function SignInPage() {
     )
   }
 
-  const invalid = failure === 'credentials'
+  // On a box without any account every password is refused: say that, and mark no field.
+  const empty = session.phase === 'anon' && session.firstAccount
+  const invalid = failure === 'credentials' && !empty
   return (
     <AuthLayout>
       <h1>{t('auth.sign_in.title')}</h1>
@@ -111,7 +113,7 @@ export function SignInPage() {
           {failure && (
             <p className="hint err">
               <Icon name="alert" size={16} />
-              {t(invalid ? 'auth.wrong_credentials' : failure)}
+              {t(failure !== 'credentials' ? failure : empty ? 'auth.first.none' : 'auth.wrong_credentials')}
             </p>
           )}
         </div>

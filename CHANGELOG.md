@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Web app: folder upload that is safe for a migration (R-120).** A dropped or picked folder is merged into an existing folder of the same name at every level; files that are already there (same name and size) are not sent again, so a stopped upload goes on by adding the folder again; another size is stored under a numbered name, once. Empty folders are created (drop), files keep their modified time, files over the upload limit are named before sending, and system files such as `.DS_Store` are left out of folders. The upload pauses while the box, the drive or the network is away or the drive is full, instead of failing files. New how-to *Moving from Google Drive* on the Setup pages and in the wiki.
+- **Web app: a box without any account opens on *Create the first account* (R-128).**
 - An account without a password (made with Google sign-in) can set its first one: `POST /me/password/first` with `new_password` and a fresh proof, either `id_token` from a new sign-in with its own Google account (within 5 minutes, after this session began) or the `code` that `POST /me/password/first/code` sends to a chat linked before this session began. A signed-in session alone is not enough. The linked chat gets a notice with *Not me, remove it*; other devices stay signed in (R-129).
 - `POST /files/upload` takes an optional `modified_at` (RFC 3339): the file's original modified time. It becomes `updated_at` (lists and sorting by date show it) and the date of a photo without EXIF; a value that is unreadable, before 1970 or in the future is ignored and the upload still succeeds (R-120).
 - `POST /files/upload` takes optional `taken_at`, `latitude` and `longitude` for an image: they become the photo's date and place (new `taken_source` value `import`) and survive rescans. The place wins over EXIF; a camera date (EXIF `DateTimeOriginal`) within 24 hours of `taken_at` is kept, because the two then differ by the time zone only. Invalid values and the place `0,0` are ignored (R-121).
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - `updated_at` now means when the content was last changed: renaming, moving, moving to the Trash and restoring (also a whole account) no longer change it (R-120).
 - `MAX_UPLOAD_SIZE_MB` is now the largest file itself; the request may be up to 64 KiB larger for the multipart framing (R-120).
+- **Web app:** in the *Cancel all uploads?* dialog, *Keep Uploading* is now the blue button and has the focus (R-120).
 - **Web app: Settings in a new order (R-127).** Profile, Security (Chat Apps and Devices in one card), Ways to sign in (with the password as its last row), Language, Appearance, Downloads, Photos, Video and Audio, Storage and System (phone) and Account. *Video and Audio* is now one row that opens its own page at `/settings/media`.
 
 ### Removed

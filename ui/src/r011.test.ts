@@ -44,7 +44,7 @@ describe('share model', () => {
 })
 
 describe('storage model', () => {
-  const usage: Usage = { used_bytes: 100, trashed_bytes: 20, file_count: 3, volume_total_bytes: 1000, volume_available_bytes: 700, drive_available: true }
+  const usage: Usage = { used_bytes: 100, trashed_bytes: 20, file_count: 3, volume_total_bytes: 1000, volume_available_bytes: 700, drive_available: true, max_upload_bytes: 1 }
   it('puts the rest of the drive into "others"', () => {
     expect(segments(usage)).toEqual([
       { id: 'mine', bytes: 100 },

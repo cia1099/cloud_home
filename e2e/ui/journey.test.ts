@@ -64,7 +64,8 @@ describe.each(LOCALES)('journey in %s', (locale) => {
 
       // --- register: the page is in the detected language and the scheme follows the system
       await page.goto(server.url + '/register')
-      await page.getByRole('heading', { name: t('auth.register.title') }).waitFor()
+      // The very first journey finds a box without any account, which says so (R-128).
+      await page.getByRole('heading', { name: t('auth.register.title') }).or(page.getByRole('heading', { name: t('auth.first.title') })).waitFor()
       expect(await page.locator('html').getAttribute('lang')).toBe(locale)
       await page.getByLabel(t('auth.display_name')).fill(`Tester ${tag}`)
       await page.getByLabel(t('auth.email'), { exact: true }).fill(email)
@@ -109,7 +110,7 @@ describe.each(LOCALES)('journey in %s', (locale) => {
         { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from(NOTE_TEXT) },
         { name: photo, mimeType: 'image/png', buffer: gradientPng() },
       ])
-      await page.getByText(t('upload.title.done')).waitFor()
+      await page.locator('.up-h b', { hasText: t('upload.title.done') }).waitFor()
       await shot(page, `${tag}-04-uploaded`)
       await page.getByRole('button', { name: t('upload.close') }).click()
       await page.getByRole('option', { name: /notes\.txt/ }).waitFor()

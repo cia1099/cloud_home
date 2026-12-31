@@ -177,7 +177,7 @@ async function run(browser: Browser, scheme: 'light' | 'dark', media: Buffer[]):
     await take('upload')
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
     await page.evaluate(() => window.dispatchEvent(new DragEvent('dragend')))
-    await page.getByText('Upload complete', { exact: false }).waitFor({ timeout: 30_000 }).catch(() => undefined)
+    await page.locator('.up-h b', { hasText: 'Upload complete' }).waitFor({ timeout: 30_000 }).catch(() => undefined)
     await page.getByRole('button', { name: 'Close' }).first().click().catch(() => undefined)
 
     // 4. share: specific people

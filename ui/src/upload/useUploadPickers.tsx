@@ -1,9 +1,8 @@
 import { useRef, type ChangeEvent, type ReactNode } from 'react'
-import { fromInput } from './collect'
-import type { Picked } from './model'
+import { fromInput, type Collected } from './collect'
 
 /** The hidden file and folder pickers behind every Upload entry (toolbar menu, area menu). Render `inputs` once. */
-export function useUploadPickers(onPick: (picked: Picked[]) => void): { inputs: ReactNode; pickFiles: () => void; pickFolder: () => void } {
+export function useUploadPickers(onPick: (picked: Collected) => void): { inputs: ReactNode; pickFiles: () => void; pickFolder: () => void } {
   const files = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
   const picked = (event: ChangeEvent<HTMLInputElement>) => {

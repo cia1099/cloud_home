@@ -1,163 +1,163 @@
 import type { MessageKey } from '../i18n/messages/en'
-
-/** A file picked or dropped, with the folders above it relative to the dropped top-level folder (empty for a loose file). */
-export interface Picked {
-  file: File
-  dirs: string[]
-}
-
-type Status = 'waiting' | 'uploading' | 'done' | 'failed' | 'cancelled'
-
-export interface Transfer {
-  id: string
-  /** Id of the dropped top-level folder this file belongs to; null for loose files. */
-  group: string | null
-  /** Only a reference: the browser streams the bytes from disk while sending. */
-  file: File
-  name: string
-  dirs: string[]
-  size: number
-  /** Destination folder id (null = the root) and its display name. */
-  parentId: string | null
-  destName: string
-  status: Status
-  loaded: number
-  error: MessageKey | null
-  /** The name the server stored the file under (it may differ from `name`). */
-  savedAs: string | null
-}
-
-export interface UploadState {
-  transfers: Transfer[]
-  /** The names the server gave to dropped top-level folders, by group id. */
-  groupNames: Record<string, string>
-  /** When the current burst of work began (for the remaining-time estimate). */
-  startedAt: number | null
-}
-
-export const INITIAL_STATE: UploadState = { transfers: [], groupNames: {}, startedAt: null }
+import { sameName } from './match'
 
 /** Concurrent transfers: few enough that each large file gets the full link (design/app-spec.md section 4). */
 export const MAX_CONCURRENT = 2
 
-export type UploadAction =
-  | { type: 'add'; transfers: Transfer[]; now: number }
-  | { type: 'start'; id: string }
-  | { type: 'progress'; id: string; loaded: number }
-  | { type: 'done'; id: string; savedAs: string }
-  | { type: 'fail'; id: string; error: MessageKey }
-  | { type: 'pause'; id: string }
-  | { type: 'cancel'; ids: string[] }
-  | { type: 'retry'; ids: string[]; now: number }
-  | { type: 'group-named'; group: string; name: string }
-  | { type: 'clear' }
+/**
+ * `check`: to be compared with the box before anything is sent (also a file whose transfer was interrupted). `there` and
+ * `large` are never sent. Every file ends as exactly one of `done`, `there`, `failed`, `cancelled` or `large`.
+ */
+type FileState = 'check' | 'wait' | 'send' | 'done' | 'there' | 'failed' | 'cancelled' | 'large'
 
-export const isActive = (transfers: readonly Transfer[]): boolean => transfers.some((t) => t.status === 'waiting' || t.status === 'uploading')
-
-const patch = (state: UploadState, id: string, change: Partial<Transfer>): UploadState => ({
-  ...state,
-  transfers: state.transfers.map((t) => (t.id === id ? { ...t, ...change } : t)),
-})
-
-export function uploadReducer(state: UploadState, action: UploadAction): UploadState {
-  switch (action.type) {
-    case 'add':
-      return { ...state, transfers: [...state.transfers, ...action.transfers], startedAt: isActive(state.transfers) ? state.startedAt : action.now }
-    case 'start':
-      return patch(state, action.id, { status: 'uploading', loaded: 0, error: null })
-    case 'progress':
-      return patch(state, action.id, { loaded: action.loaded })
-    case 'done':
-      return { ...state, transfers: state.transfers.map((t): Transfer => (t.id === action.id ? { ...t, status: 'done', loaded: t.size, savedAs: action.savedAs } : t)) }
-    case 'fail':
-      return patch(state, action.id, { status: 'failed', error: action.error })
-    case 'pause':
-      return patch(state, action.id, { status: 'waiting', loaded: 0 })
-    case 'cancel': {
-      const ids = new Set(action.ids)
-      return { ...state, transfers: state.transfers.map((t) => (ids.has(t.id) && (t.status === 'waiting' || t.status === 'uploading') ? { ...t, status: 'cancelled', loaded: 0 } : t)) }
-    }
-    case 'retry': {
-      const ids = new Set(action.ids)
-      const transfers = state.transfers.map((t): Transfer => (ids.has(t.id) && (t.status === 'failed' || t.status === 'cancelled') ? { ...t, status: 'waiting', loaded: 0, error: null } : t))
-      return { ...state, transfers, startedAt: isActive(state.transfers) ? state.startedAt : action.now }
-    }
-    case 'group-named':
-      return { ...state, groupNames: { ...state.groupNames, [action.group]: action.name } }
-    case 'clear':
-      return { ...state, transfers: state.transfers.filter((t) => t.status === 'waiting' || t.status === 'uploading') }
-  }
+export interface UploadFile {
+  /** Only a reference: the browser streams the bytes from disk while sending. */
+  file: File
+  dirs: string[]
+  state: FileState
+  loaded: number
+  error: MessageKey | null
+  /** The name the box stored the file under (it may differ from the file's own). */
+  savedAs: string | null
 }
 
-/** Ids of the waiting transfers to start now so that at most `limit` run at once (queue order). */
-export function nextToStart(transfers: readonly Transfer[], limit: number = MAX_CONCURRENT): string[] {
-  const running = transfers.filter((t) => t.status === 'uploading').length
-  return transfers
-    .filter((t) => t.status === 'waiting')
-    .slice(0, Math.max(0, limit - running))
-    .map((t) => t.id)
+/** A folder of the drop. `there` = it was on the box already, `made` = created by this run. */
+export interface UploadDir {
+  path: string[]
+  state: 'check' | 'wait' | 'send' | 'made' | 'there' | 'failed' | 'cancelled'
+  error: MessageKey | null
 }
 
-/** Key of a folder inside a dropped tree. Names cannot contain "/", so joining is unambiguous. */
-export const dirKey = (dirs: readonly string[]): string => dirs.join('/')
+export interface Destination {
+  /** Null = the root. */
+  id: string | null
+  name: string
+}
 
+/** One row of the panel: a dropped folder, or a loose file. */
+export interface Job {
+  id: string
+  kind: 'folder' | 'file'
+  /** The dropped folder's or the file's own name. */
+  name: string
+  dest: Destination
+  files: UploadFile[]
+  dirs: UploadDir[]
+  /** A check of its `check` entries is running. */
+  checking: boolean
+  /** False until the first check is through: a folder has no row before that. */
+  checked: boolean
+  /** The top folder existed on the box: its content is merged. */
+  merge: boolean
+  /** The name of the top folder on the box, when it is not the dropped name. */
+  savedAs: string | null
+  stopped: boolean
+  /** The upload limit of the last check, in bytes. */
+  limit: number
+  /** Ids of the box's files that answer for a file of this job. */
+  claimed: Set<string>
+}
+
+export type PauseReason = 'offline' | 'box' | 'drive' | 'full'
+
+export interface Counts {
+  found: number
+  uploaded: number
+  there: number
+  failed: number
+  cancelled: number
+  large: number
+  renamed: number
+  /** Not yet decided: to check, waiting or being sent. */
+  left: number
+}
+
+/** What a row shows. */
 export interface Row {
   id: string
   kind: 'file' | 'folder'
   name: string
-  status: Status
-  loaded: number
-  size: number
-  /** Files in a folder row. */
-  count: number
-  done: number
-  /** The name the server stored it under, once known. */
   savedAs: string | null
+  status: 'waiting' | 'uploading' | 'stopped' | 'finished'
+  merge: boolean
+  counts: Counts
+  /** Bytes of the files that are (or were) to be sent, and how many of them are sent. */
+  loaded: number
+  total: number
+  /** Files to send: without those already there and the too large ones. */
+  toSend: number
+  foldersMade: number
+  /** The first three too large files, by name. */
+  largeNames: string[]
+  limit: number
   error: MessageKey | null
-  transferIds: string[]
 }
 
-const rank = (status: Status): number => ['uploading', 'waiting', 'failed', 'cancelled', 'done'].indexOf(status)
+export const isPending = (state: FileState | UploadDir['state']) => state === 'check' || state === 'wait' || state === 'send'
 
-/** One row per loose file and one per dropped folder (design/app-spec.md section 4). */
-export function toRows(state: UploadState): Row[] {
-  const rows: Row[] = []
-  const byGroup = new Map<string, Row>()
-  for (const t of state.transfers) {
-    if (t.group === null) {
-      rows.push({ id: t.id, kind: 'file', name: t.name, status: t.status, loaded: t.loaded, size: t.size, count: 1, done: t.status === 'done' ? 1 : 0, savedAs: t.savedAs, error: t.error, transferIds: [t.id] })
-      continue
-    }
-    const row = byGroup.get(t.group)
-    if (!row) {
-      const created: Row = { id: t.group, kind: 'folder', name: t.dirs[0], status: t.status, loaded: t.loaded, size: t.size, count: 1, done: t.status === 'done' ? 1 : 0, savedAs: state.groupNames[t.group] ?? null, error: t.error, transferIds: [t.id] }
-      byGroup.set(t.group, created)
-      rows.push(created)
-      continue
-    }
-    row.loaded += t.loaded
-    row.size += t.size
-    row.count += 1
-    if (t.status === 'done') row.done += 1
-    row.error = row.error ?? t.error
-    if (rank(t.status) < rank(row.status)) row.status = t.status
-    row.transferIds.push(t.id)
-  }
-  return rows
-}
+/** True when the box stored the file under another name than its own (`a.txt` → `a(1).txt`). */
+export const wasRenamed = (f: UploadFile) => f.savedAs !== null && sameName(f.savedAs) !== sameName(f.file.name)
 
-/** Bytes and counts over everything that still counts (cancelled files are ignored). */
-export function overall(transfers: readonly Transfer[]): { loaded: number; total: number; remaining: number } {
+export function rowOf(job: Job): Row {
+  const counts: Counts = { found: job.files.length, uploaded: 0, there: 0, failed: 0, cancelled: 0, large: 0, renamed: 0, left: 0 }
   let loaded = 0
   let total = 0
-  let remaining = 0
-  for (const t of transfers) {
-    if (t.status === 'cancelled') continue
-    loaded += t.loaded
-    total += t.size
-    if (t.status === 'waiting' || t.status === 'uploading') remaining += 1
+  let sending = false
+  let error: MessageKey | null = null
+  const largeNames: string[] = []
+  for (const f of job.files) {
+    if (f.state === 'there') counts.there += 1
+    else if (f.state === 'large') {
+      counts.large += 1
+      if (largeNames.length < 3) largeNames.push(f.file.name)
+    } else {
+      total += f.file.size
+      if (f.state === 'done') {
+        counts.uploaded += 1
+        loaded += f.file.size
+        if (wasRenamed(f)) counts.renamed += 1
+      } else if (f.state === 'failed') {
+        counts.failed += 1
+        error ??= f.error
+      } else if (f.state === 'cancelled') counts.cancelled += 1
+      else {
+        counts.left += 1
+        if (f.state === 'send') {
+          sending = true
+          loaded += f.loaded
+        }
+      }
+    }
   }
-  return { loaded, total, remaining }
+  let foldersMade = 0
+  let dirsLeft = 0
+  for (const dir of job.dirs) {
+    if (dir.state === 'made') foldersMade += 1
+    else if (isPending(dir.state)) dirsLeft += 1
+    // A folder that could not be made and holds no file has nothing else to report it.
+    else if (dir.state === 'failed' && !job.files.some((f) => dir.path.every((name, i) => f.dirs[i] === name))) {
+      counts.failed += 1
+      error ??= dir.error
+    }
+  }
+  const busy = job.checking || counts.left > 0 || dirsLeft > 0
+  const status = busy ? (sending ? 'uploading' : 'waiting') : job.stopped ? 'stopped' : 'finished'
+  return {
+    id: job.id,
+    kind: job.kind,
+    name: job.name,
+    savedAs: job.savedAs,
+    status,
+    merge: job.merge,
+    counts,
+    loaded,
+    total,
+    toSend: counts.found - counts.there - counts.large,
+    foldersMade,
+    largeNames,
+    limit: job.limit,
+    error,
+  }
 }
 
 /** Seconds left at the average speed so far; null until there is enough to estimate from. */
@@ -173,5 +173,26 @@ export function durationParts(seconds: number): { value: number; unit: 'second' 
   return { value: Math.ceil(seconds / 3600), unit: 'hour' }
 }
 
-/** True when the server stored the file under a different name than the local one (`a.txt` → `a(1).txt`). */
-export const wasRenamed = (name: string, savedAs: string | null): boolean => savedAs !== null && savedAs !== name
+/** The header of the panel: which title it has, and the number in it. */
+export type Header =
+  | { state: 'reading' | 'checking' | 'paused' | 'stopped' | 'there' | 'done' | 'failed' | 'cancelled' }
+  | { state: 'active' | 'partial'; n: number }
+
+export function headerOf({ rows, pause, active, checking, reading }: { rows: readonly Row[]; pause: PauseReason | null; active: boolean; checking: unknown; reading: unknown }): Header | null {
+  if (pause && active) return { state: 'paused' }
+  const running = rows.filter((row) => row.status === 'waiting' || row.status === 'uploading')
+  if (running.length > 0) return { state: 'active', n: running.reduce((sum, row) => sum + row.counts.left, 0) }
+  if (checking) return { state: 'checking' }
+  if (reading) return { state: 'reading' }
+  if (rows.length === 0) return null
+  if (rows.some((row) => row.status === 'stopped' && row.kind === 'folder')) return { state: 'stopped' }
+  const sum = (pick: (row: Row) => number) => rows.reduce((total, row) => total + pick(row), 0)
+  const missing = sum((row) => row.counts.failed + row.counts.large)
+  const uploaded = sum((row) => row.counts.uploaded)
+  if (missing > 0) return uploaded === 0 && rows.every((row) => row.kind === 'file') ? { state: 'failed' } : { state: 'partial', n: missing }
+  if (uploaded > 0) return { state: 'done' }
+  if (sum((row) => row.counts.cancelled) > 0) return { state: 'cancelled' }
+  return { state: sum((row) => row.counts.there) > 0 && sum((row) => row.foldersMade) === 0 ? 'there' : 'done' }
+}
+
+export const relativePath = (dirs: readonly string[], name: string) => [...dirs.slice(1), name].join('/')

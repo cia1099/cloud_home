@@ -20,6 +20,7 @@ import { useDragSession } from '../files/dragSession'
 import { sharedColor } from '../files/folderColor'
 import { affectsFolder, rangeIds, sortItems, toggleId, type Sort, type SortKey } from '../files/model'
 import { useSort, useView } from '../files/prefs'
+import { useThrottled } from '../files/useThrottled'
 import { Breadcrumbs, SearchField, SelectionAction, SelectionBar, ViewToggle } from '../files/Toolbar'
 import { useBreakpoint } from '../photos/useBreakpoint'
 import { useCoarse } from '../files/useCoarse'
@@ -36,12 +37,12 @@ import { Preview } from '../preview/Preview'
 import { useStreamEvent } from '../sse/useEventStream'
 import { useToast } from '../toast/useToast'
 import { useOnline } from '../shell/useOnline'
-import { fromDrop } from '../upload/collect'
+import { readDropped, takeDropped } from '../upload/collect'
 import { UploadButton } from '../upload/UploadButton'
 import { useFileDrop } from '../upload/useFileDrop'
 import { useUploadPickers } from '../upload/useUploadPickers'
-import { useUpload } from '../upload/useUpload'
 import { usePageTitle } from '../shell/usePageTitle'
+import { useUploads, useUploadStore } from '../upload/useUpload'
 
 const SEARCH_DEBOUNCE_MS = 250
 const NO_SELECTION: ReadonlySet<string> = new Set()
@@ -83,7 +84,8 @@ export function FilesPage() {
   const coarse = useCoarse()
   const phone = useBreakpoint() === 'phone'
   const online = useOnline()
-  const { enqueue } = useUpload()
+  const uploads = useUploadStore()
+  const uploading = useUploads((s) => s.active)
 
   const [view, setView] = useView()
   const [sort, setSort] = useSort()
@@ -152,8 +154,10 @@ export function FilesPage() {
     reloadSearch()
   }, [reloadFolder, reloadSearch])
 
+  // Thousands of uploads report one change each: while they run, the open folder is loaded at most every 2 s.
+  const reloadSoon = useThrottled(reloadFolder, uploading ? 2000 : 0)
   useStreamEvent('files', (event) => {
-    if (affectsFolder(event, folderId)) reloadFolder()
+    if (affectsFolder(event, folderId)) reloadSoon()
     if (searching) reloadSearch()
   })
 
@@ -325,8 +329,7 @@ export function FilesPage() {
   const targetsFor = (item: FileItem) => (selection.has(item.id) ? selectedItems : [item])
 
   const destination = { id: folderId, name: trail.length > 0 ? trail[trail.length - 1].name : t('nav.files') }
-  const uploadHere = (picked: Parameters<typeof enqueue>[0]) => enqueue(picked, destination)
-  const pickers = useUploadPickers(uploadHere)
+  const pickers = useUploadPickers((picked) => uploads.add(picked, destination))
 
   /** Right-click or long-press on blank space: what the folder itself can do. Clears the selection first, so the menu never describes it. */
   const openAreaMenu = (at: Anchor) => {
@@ -404,7 +407,9 @@ export function FilesPage() {
   }
 
   const { dragging, handlers: dropHandlers } = useFileDrop(online, (items) => {
-    fromDrop(items).then((picked) => enqueue(picked, destination), fail)
+    const dropped = takeDropped(items)
+    const only = dropped.length === 1 ? (dropped[0].entry?.name ?? dropped[0].file?.name ?? null) : null
+    uploads.read(only, destination, (signal, onFound) => readDropped(dropped, signal, onFound)).catch(fail)
   })
 
   const onSort = (key: SortKey) => setSort(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' })

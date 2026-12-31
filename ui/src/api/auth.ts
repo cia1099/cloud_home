@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, API_BASE } from './client'
 
 export interface Identity {
   provider: string
@@ -59,6 +59,17 @@ export interface Registration {
 
 /** `201` signs the user in; `202` means the account waits for the administrator. */
 export type RegisterResult = { status: 'signed_in'; user: User } | { status: 'pending_approval' }
+
+/** `GET /health`: true while the box has no account yet (R-128). No answer is false: a welcome is never guessed. */
+export async function fetchNeedsFirstAccount(signal?: AbortSignal): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE}/health`, { credentials: 'same-origin', cache: 'no-store', signal })
+    if (!response.ok) return false
+    return ((await response.json()) as { needs_first_account?: unknown }).needs_first_account === true
+  } catch {
+    return false
+  }
+}
 
 export const fetchMe = (signal?: AbortSignal) => api<User>('/auth/me', { signal })
 

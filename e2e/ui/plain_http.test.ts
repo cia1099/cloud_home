@@ -66,7 +66,7 @@ async function upload(page: Page, item: 'upload.files' | 'upload.folder', files:
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('menuitem', { name: t(item), exact: true }).click()
   await (await chooser).setFiles(files)
-  await page.getByText(t('upload.title.done')).waitFor()
+  await page.locator('.up-h b', { hasText: t('upload.title.done') }).waitFor()
   await page.getByRole('button', { name: t('upload.close') }).click()
 }
 

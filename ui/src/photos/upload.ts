@@ -1,7 +1,7 @@
 import { getPhotosSettings } from '../api/collections'
 import { createFolder, listFolder } from '../api/files'
 import { isImageMime } from '../files/model'
-import type { Picked } from '../upload/model'
+import type { Picked } from '../upload/collect'
 
 export const PHOTOS_FOLDER = 'Photos'
 
