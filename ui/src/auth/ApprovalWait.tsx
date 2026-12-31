@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon'
 import { formatRemaining } from '../chat/model'
 import '../chat/chat.css'
 import { useI18n } from '../i18n/useI18n'
+import { usePageTitle } from '../shell/usePageTitle'
 import type { MessageKey } from '../i18n/messages/en'
 import { APPROVAL_CODE_LENGTH, cleanApprovalCode, outcomeOf, POLL_MS, remainingShare, RESEND_AFTER_MS } from './approval'
 import './approval.css'
@@ -15,6 +16,16 @@ const RADIUS = 54
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 type Phase = 'wait' | 'code' | 'approved' | 'declined' | 'expired' | 'locked'
+
+/** The heading of each phase, which also names the window. */
+const HEADINGS: Record<Phase, MessageKey> = {
+  wait: 'approval_wait.title',
+  code: 'approval_wait.code_t',
+  approved: 'approval_wait.ok_t',
+  declined: 'approval_wait.no_t',
+  expired: 'approval_wait.to_t',
+  locked: 'approval_wait.lock_t',
+}
 
 /**
  * After the right password on a device the account has not used before, with Approve New Devices on:
@@ -34,6 +45,7 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null)
   const [wrongs, setWrongs] = useState(0)
   const waiting = useRef(true)
+  usePageTitle(t(HEADINGS[phase]))
 
   useEffect(() => {
     waiting.current = phase === 'wait' || phase === 'code'
@@ -135,7 +147,7 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
         <span className="statusmark ok" aria-hidden="true">
           <Icon name="check" size={34} />
         </span>
-        <h1 role="status">{t('approval_wait.ok_t')}</h1>
+        <h1 role="status">{t(HEADINGS[phase])}</h1>
         <p className="sub">{t('approval_wait.ok_x')}</p>
       </>
     )
@@ -148,7 +160,7 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
         <span className={`statusmark ${declined || locked ? 'err' : 'warn'}`} aria-hidden="true">
           <Icon name={declined || locked ? 'alert' : 'clock'} size={34} />
         </span>
-        <h1>{t(declined ? 'approval_wait.no_t' : locked ? 'approval_wait.lock_t' : 'approval_wait.to_t')}</h1>
+        <h1>{t(HEADINGS[phase])}</h1>
         <p className="sub">{t(declined ? 'approval_wait.no_x' : locked ? 'approval_wait.lock_x' : 'approval_wait.to_x')}</p>
         <div className="approval-actions">
           {(declined || locked) && (
@@ -188,7 +200,7 @@ export function ApprovalWait({ request, onApproved, onBack }: { request: Approva
           <Icon name="chat" size={phase === 'code' ? 32 : 44} />
         </div>
       </div>
-      <h1>{t(phase === 'code' ? 'approval_wait.code_t' : 'approval_wait.title')}</h1>
+      <h1>{t(HEADINGS[phase])}</h1>
       <p className="sub">
         {phase === 'code' ? t('approval_wait.code_x') : t(request.chat_name ? 'approval_wait.x' : 'approval_wait.x_unnamed', { name: request.chat_name ?? '' })}
       </p>

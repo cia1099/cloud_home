@@ -8,6 +8,7 @@ import { useCoarse } from '../files/useCoarse'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
+import { usePageTitle } from '../shell/usePageTitle'
 import { ApprovalWait } from './ApprovalWait'
 import { AuthLayout } from './AuthLayout'
 import { GoogleButton } from './GoogleButton'
@@ -28,6 +29,8 @@ export function SignInPage() {
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const identifierRef = useRef<HTMLInputElement>(null)
   const leaveApproval = useCallback(() => setApproval(null), [])
+  // The waiting and status screens name the window themselves.
+  usePageTitle(approval || status ? null : t('auth.sign_in.title'))
 
   if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
 

@@ -113,7 +113,8 @@ export function SharedFolderView({ source, folderId, pathTo, who, home, gone, re
     onOpened?.()
   }, [status, onOpened])
 
-  usePageTitle(status === 'gone' ? null : (name ?? null))
+  // The page that replaces a gone share names the window itself.
+  usePageTitle(status === 'gone' ? null : status === 'folder_gone' ? t('sf.folder_gone.title') : (name ?? null))
 
   const revised = useRef(revision)
   useEffect(() => {

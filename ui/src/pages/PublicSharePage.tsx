@@ -17,6 +17,19 @@ import { LazyMarkdownDocument } from '../preview/markdown/LazyMarkdownDocument'
 import { mediaKind } from '../preview/model'
 import { usePageTitle } from '../shell/usePageTitle'
 
+/** The link stopped working. */
+function Gone() {
+  const { t } = useI18n()
+  usePageTitle(t('public.gone.title'))
+  return (
+    <>
+      <span className="statusmark err" aria-hidden="true"><Icon name="link" size={34} /></span>
+      <h1 tabIndex={-1}>{t('public.gone.title')}</h1>
+      <p className="sub">{t('public.gone.text')}</p>
+    </>
+  )
+}
+
 /** `/s/:token/:folderId?`: the page anyone with the link sees. No session, no shell; the top bar has the language switch. */
 export function PublicSharePage() {
   const { t } = useI18n()
@@ -26,17 +39,9 @@ export function PublicSharePage() {
   const media = useMemo(() => publicMedia(token), [token])
   const source = useMemo(() => publicSource(token), [token])
   const pathTo = useCallback((id: string | null) => `/s/${encodeURIComponent(token)}${id ? `/${encodeURIComponent(id)}` : ''}`, [token])
-  const gone = (
-    <>
-      <span className="statusmark err" aria-hidden="true"><Icon name="link" size={34} /></span>
-      <h1 tabIndex={-1}>{t('public.gone.title')}</h1>
-      <p className="sub">{t('public.gone.text')}</p>
-    </>
-  )
-
-  // A shared folder names the window itself, after the folder in view.
   const refused = state.status === 'error' && state.error instanceof ApiError && state.error.code !== 'NETWORK' && state.error.status < 500
-  usePageTitle(refused ? t('public.gone.title') : state.status === 'ready' && state.data.file_type !== 'folder' ? state.data.name : null)
+  // A shared folder names the window itself, after the folder in view.
+  usePageTitle(state.status === 'ready' && state.data.file_type !== 'folder' ? state.data.name : null)
 
   if (state.status === 'loading') {
     return (
@@ -48,11 +53,11 @@ export function PublicSharePage() {
     )
   }
   if (state.status === 'error') {
-    return <PublicFrame>{refused ? gone : <LoadError error={state.error} onRetry={reload} />}</PublicFrame>
+    return <PublicFrame>{refused ? <Gone /> : <LoadError error={state.error} onRetry={reload} />}</PublicFrame>
   }
 
   if (state.data.file_type === 'folder') {
-    return <SharedFolderView source={source} folderId={folderId} pathTo={pathTo} who={t('sf.shared_by_folder', { name: state.data.shared_by })} gone={<PublicFrame>{gone}</PublicFrame>} />
+    return <SharedFolderView source={source} folderId={folderId} pathTo={pathTo} who={t('sf.shared_by_folder', { name: state.data.shared_by })} gone={<PublicFrame><Gone /></PublicFrame>} />
   }
   return <PublicShareView share={state.data} token={token} media={media} />
 }

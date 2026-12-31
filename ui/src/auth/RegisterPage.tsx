@@ -46,7 +46,8 @@ export function RegisterPage() {
 
   // Whether this is the first account decides the words: nothing is named or shown before that is known.
   const first = session.phase === 'anon' && session.firstAccount
-  usePageTitle(session.phase === 'loading' ? null : t(first ? 'auth.first.title' : 'auth.register.title'))
+  // The waiting and status screens name the window themselves.
+  usePageTitle(session.phase === 'loading' || approval || status ? null : t(first ? 'auth.first.title' : 'auth.register.title'))
 
   if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
 
