@@ -436,7 +436,8 @@ export function FilesPage() {
   // While items are being dragged the breadcrumb stays in the bar: it is a drop target the selection bar would hide.
   const itemsDragged = useDragSession() !== null
   const selecting = selectedItems.length > 0 && !itemsDragged
-  const barTrail = folderId && trail.length === 0 ? [{ id: folderId, name: '…' }] : trail
+  // A folder that is gone has no crumb: its name will not arrive, and the one it had is no longer true.
+  const barTrail = folderGone ? [] : folderId && trail.length === 0 ? [{ id: folderId, name: '…' }] : trail
 
   /** What stands where the items would be. */
   let instead: ReactNode

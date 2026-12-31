@@ -37,8 +37,9 @@ export function RequireAuth() {
     )
   }
   if (session.phase === 'anon') {
-    // After another account signed in to the browser, the page on screen is the old account's and is not carried over.
-    const asked: AskedFor | null = session.ended === 'account' ? null : { from: location.pathname + location.search, account: shown ?? deviceAccount() }
+    // The page on screen is not carried over after Sign Out, nor after another account signed in to the browser.
+    const left = session.ended === 'signed_out' || session.ended === 'account'
+    const asked: AskedFor | null = left ? null : { from: location.pathname + location.search, account: shown ?? deviceAccount() }
     return <Navigate to={session.firstAccount ? '/register' : '/signin'} replace state={asked} />
   }
   return (

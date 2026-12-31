@@ -6,10 +6,11 @@ export type Session =
   | { phase: 'loading' }
   | { phase: 'error'; error: unknown }
   /**
-   * `ended`: why a session that was there is gone (`account`: another account signed in to this browser).
+   * `ended`: why a session that was there is gone (`account`: another account signed in to this browser;
+   * `signed_out`: Sign Out was pressed). Null: there was none when the app opened.
    * `firstAccount`: the box has no account yet, so the visitor is asked to create the first one.
    */
-  | { phase: 'anon'; ended: 'expired' | 'account' | null; firstAccount: boolean }
+  | { phase: 'anon'; ended: 'expired' | 'account' | 'signed_out' | null; firstAccount: boolean }
   | { phase: 'authed'; user: User }
 
 /** The box answers but has no drive (it may have started without it); the session is asked for again until it has one. */
