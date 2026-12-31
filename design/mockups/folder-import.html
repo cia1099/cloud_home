@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Folder upload, Google Photos import, first run (R-120, R-121, R-128)</title>
+<!-- Spec: design/import-spec.md. Routes: #<state>[?lang=en|zh-Hans|zh-Hant&theme=light|dark&bare=1]. Throw-away renderer: port the numbers and the strings, not the code. -->
+<style>
+:root {
+  --bg:#fbfbfd; --surface:#fff; --surface-2:#f5f5f7; --surface-3:#ececf0; --text:#1d1d1f; --text-2:#6e6e73; --line:rgba(0,0,0,.09);
+  --glass:rgba(251,251,253,.78); --glass-pop:rgba(255,255,255,.92); --glass-side:rgba(245,245,247,.78); --track:#d1d1d6; --scrim:rgba(0,0,0,.32); --well:#fff;
+  --accent:#0066cc; --accent-fill:#0071e3; --btn-fill:#0071e3; --accent-tint:rgba(0,113,227,.10); --accent-tint-2:rgba(0,113,227,.16); --focus:#0071e3;
+  --ok:#1b7339; --warn:#8a4b00; --warn-bg:#fff3df; --err:#bf2f1a; --folder:#3d8ff0;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --sh-1:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04); --sh-2:0 0 0 1px var(--line),0 10px 40px rgba(0,0,0,.10); --sh-3:0 0 0 1px var(--line),0 24px 80px rgba(0,0,0,.20);
+  --ease:cubic-bezier(.22,.61,.36,1); --tab-h:56px;
+}
+[data-theme=dark] {
+  --bg:#000; --surface:#1c1c1e; --surface-2:#2c2c2e; --surface-3:#3a3a3c; --text:#f5f5f7; --text-2:#a1a1a6; --line:rgba(255,255,255,.12);
+  --glass:rgba(20,20,22,.78); --glass-pop:rgba(44,44,46,.94); --glass-side:rgba(28,28,30,.78); --track:#48484a; --scrim:rgba(0,0,0,.55); --well:rgba(120,120,128,.16);
+  --accent:#2997ff; --accent-fill:#0a84ff; --accent-tint:rgba(41,151,255,.16); --accent-tint-2:rgba(41,151,255,.24); --focus:#64b5ff;
+  --ok:#4cd77a; --warn:#ffc971; --warn-bg:#33260f; --err:#ff8a7a; --folder:#4a9bff;
+  --sh-1:0 0 0 1px var(--line); --sh-2:0 0 0 1px var(--line),0 10px 40px rgba(0,0,0,.5); --sh-3:0 0 0 1px var(--line),0 24px 80px rgba(0,0,0,.7); color-scheme:dark;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.4 var(--font);-webkit-font-smoothing:antialiased}
+:lang(zh-Hans){font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-break:strict}
+:lang(zh-Hant){font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-break:strict}
+button,input,select{font:inherit;color:inherit} button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit} a{color:var(--accent);text-decoration:none} h1,h2,h3,p,ul,dl,dd{margin:0} ul{padding:0;list-style:none}
+:focus{outline:none} :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .num{font-variant-numeric:tabular-nums} .ic{display:block;flex:none}
+.btn{height:36px;padding:0 16px;border-radius:980px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:14px;white-space:nowrap;flex:none;transition:transform .18s var(--ease),background .18s}
+.btn:active{transform:scale(.97)} .btn.primary{background:var(--btn-fill);color:#fff} .btn.primary:hover{background:#0077ed} .btn.plain{background:rgba(120,120,128,.14)} .btn.plain:hover{background:rgba(120,120,128,.22)}
+.btn.text{color:var(--accent);padding:0 8px;height:32px} .btn.text:hover{background:var(--accent-tint)} .btn.lg{height:48px;font-size:17px;width:100%} .btn[disabled]{opacity:.45;pointer-events:none}
+.ibtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;color:var(--text-2);flex:none} .ibtn:hover{background:rgba(120,120,128,.14);color:var(--text)}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(160deg,#5eb2ff,#0071e3 70%);display:grid;place-items:center;color:#fff;flex:none}
+
+/* page behind */
+.app{position:fixed;inset:0;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.side{background:var(--glass-side);border-right:1px solid var(--line);padding:14px 12px} .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;padding:4px 8px 16px}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;width:100%;font-weight:500;color:var(--text)} .nav .ic{color:var(--text-2)} .nav[aria-current]{background:var(--accent-tint);color:var(--accent)} .nav[aria-current] .ic{color:var(--accent)}
+.bar{height:56px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line)} .bar h1{font-size:17px;font-weight:600;flex:1;min-width:0}
+.list{padding:8px 20px} .lrow{display:flex;align-items:center;gap:12px;height:56px;border-bottom:1px solid var(--line)} .lrow .ic{color:var(--folder)} .lrow .nm{flex:1;font-weight:500} .lrow .m{font-size:13px;color:var(--text-2)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px;padding:3px 20px} .wall i{aspect-ratio:1;border-radius:3px} .wh{padding:14px 20px 8px;font-size:15px;font-weight:600}
+.tabs{display:none}
+
+/* upload panel: ui/src/styles/app.css .up, plus .st2, .up-act, .spin */
+.up{position:fixed;z-index:45;inset-inline-end:20px;bottom:20px;width:360px;max-width:calc(100% - 24px);border-radius:20px;background:var(--glass-pop);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:var(--sh-2);overflow:hidden;animation:pop .35s var(--ease)}
+.up-h{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 16px} .up-h .t{flex:1;min-width:0} .up-h b{font-size:15px;font-weight:600;display:block} .up-h .sub{font-size:13px;color:var(--text-2);display:block}
+.up-list{max-height:264px;overflow-y:auto;border-top:1px solid var(--line)}
+.up-row{display:flex;align-items:flex-start;gap:12px;padding:10px 8px 10px 16px;position:relative} .up-row>.ic{color:var(--folder);margin-top:2px} .up-row .t{flex:1;min-width:0} .up-row .nm{font-size:14px;font-weight:500}
+.up-row .st{font-size:12.5px;color:var(--text-2);overflow-wrap:anywhere} .up-row .st.err{color:var(--err)} .up-row .st.warn{color:var(--warn)} .up-row .st.ok{color:var(--ok)} .up-row .st+.st{margin-top:2px}
+.up-act{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 -8px}
+.pbar{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin:5px 0 3px} .pbar i{display:block;height:100%;background:var(--accent-fill);border-radius:2px}
+.ring-wrap{position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center} .ring-wrap .ic{position:absolute} .ring{width:28px;height:28px} .ring circle{fill:none;stroke-width:3} .ring .tr{stroke:var(--track)} .ring .fg{stroke:var(--accent-fill);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.ring-wrap.ok .ic{color:var(--ok)} .ring-wrap.err .ic{color:var(--err)} .ring-wrap.warn .ic{color:var(--warn)} .ring-wrap.wait .fg{stroke:var(--text-2)} .ring-wrap:is(.ok,.err,.warn) .fg{stroke:transparent}
+.spin{animation:spin 1s linear infinite;transform-origin:50% 50%} @keyframes spin{to{rotate:360deg}} @keyframes pop{from{opacity:0;transform:translateY(10px)}}
+
+/* sheet: Dialog; .facts is new */
+.scrim{position:fixed;inset:0;z-index:80;background:var(--scrim);display:grid;place-items:center;padding:16px}
+.dialog{width:min(440px,100%);max-height:calc(100dvh - 32px);border-radius:22px;background:var(--glass-pop);-webkit-backdrop-filter:saturate(180%) blur(40px);backdrop-filter:saturate(180%) blur(40px);box-shadow:var(--sh-3);padding:24px;display:flex;flex-direction:column;gap:16px;animation:dlg .35s var(--ease)}
+@keyframes dlg{from{opacity:0;transform:scale(.96)}} @keyframes sheet{from{transform:translateY(40px);opacity:0}}
+.dialog h2{font-size:21px;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere} .dialog p{color:var(--text-2);text-wrap:pretty}
+.dialog .body{overflow-y:auto;display:grid;gap:16px;min-height:0;margin-inline:-24px;padding-inline:24px} .row-end{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;flex:none}
+.facts{border-radius:14px;background:var(--well);padding:0 14px} .facts>div{padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:baseline} .facts>div+div{border-top:1px solid var(--line)}
+.facts dt{font-weight:500} .facts dd{font-variant-numeric:tabular-nums;text-align:end;color:var(--text)} .facts .d{grid-column:1/-1;font-size:13px;color:var(--text-2);text-align:start} [data-theme=dark] .facts a{color:#64b5ff}
+.facts dd.wait{width:52px;height:14px;border-radius:7px;background:var(--track);align-self:center}
+.facts details{grid-column:1/-1} .facts summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;column-gap:8px;align-items:center;min-height:22px} .facts summary::-webkit-details-marker{display:none} .facts summary .ic{color:var(--text-2);transition:rotate .18s} .facts details[open] summary .ic{rotate:180deg}
+.names{margin-top:8px;max-height:176px;overflow-y:auto;font-size:13px} .names li{padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere} .names span{display:block;color:var(--text-2)}
+.notice{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px} .notice b{display:block;font-weight:600} .notice p{color:inherit}
+.fine{font-size:13px}
+
+/* first run: AuthLayout, unchanged numbers */
+.auth{position:fixed;inset:0;display:grid;place-items:center;padding:64px 24px 24px;overflow-y:auto;background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(--accent-fill) 14%,transparent),transparent 70%),var(--bg)}
+.auth-card{width:min(400px,100%);display:grid;gap:22px;padding:8px 0} .auth-card .logo{width:64px;height:64px;border-radius:18px;margin:0 auto} .auth-card h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.025em;text-align:center;text-wrap:balance} .auth-card .sub{text-align:center;color:var(--text-2);font-size:16px;margin-top:-14px}
+.auth-card form{display:grid;gap:14px} .field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px} .input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px;font-size:16px} .hint{font-size:13px;color:var(--text-2);margin-top:6px} .hint.err{color:var(--err);display:flex;gap:6px;margin:0}
+.seg{display:flex;padding:2px;border-radius:980px;background:rgba(120,120,128,.14)} .seg button{flex:1;height:32px;padding:0 12px;border-radius:980px;font-size:13px;font-weight:500;text-align:center} .seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.14)} [data-theme=dark] .seg button[aria-pressed=true]{background:#636366}
+.langseg{position:absolute;top:14px;inset-inline-end:16px} .auth-foot{text-align:center;font-size:14px;color:var(--text-2)} .auth-foot a{display:inline-block;padding-block:14px;margin-block:-14px}
+
+/* review dock (not part of the design) */
+#dock{position:fixed;z-index:99;inset-inline-start:12px;bottom:12px;display:flex;gap:6px;padding:6px;border-radius:12px;background:#1d1d1f;color:#fff;font-size:12px} #dock select{background:#3a3a3c;color:#fff;border:0;border-radius:6px;height:28px;max-width:210px}
+.bare #dock{display:none}
+
+@media (max-width:1099px){.app{grid-template-columns:76px minmax(0,1fr)} .side span,.brand span{display:none} .side{padding:14px 10px} .brand{padding:4px 13px 16px} .nav{justify-content:center;padding:0}}
+@media (max-width:699px){
+  .app{grid-template-columns:minmax(0,1fr)} .side{display:none} .bar h1{font-size:22px;font-weight:700} .lrow{height:64px} .lrow .m{display:none} .wall{grid-template-columns:repeat(3,1fr)}
+  .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;inset:auto 0 0;height:calc(var(--tab-h) + env(safe-area-inset-bottom,0px));background:var(--glass);backdrop-filter:blur(20px);border-top:1px solid var(--line)} .tabs span{display:grid;justify-items:center;align-content:center;font-size:11px;font-weight:500;color:var(--text-2)} .tabs [aria-current]{color:var(--accent)}
+  .up{inset-inline:12px;width:auto;max-width:none;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 12px)}
+  .scrim{padding:0;align-items:end} .dialog{width:100%;max-height:calc(100dvh - 24px);border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));gap:12px;animation-name:sheet} .dialog::before{content:"";align-self:center;flex:none;width:36px;height:5px;margin-bottom:2px;border-radius:3px;background:var(--surface-3)} .dialog h2{font-size:17px} .dialog .body{margin-inline:-20px;padding-inline:20px;gap:12px}
+  .row-end .btn{flex:1 1 130px;height:50px} .auth-card h1{font-size:26px} #dock{bottom:auto;top:4px}
+}
+@media (pointer:coarse){.btn{min-height:44px} .ibtn{width:44px;height:44px} .facts summary{min-height:44px;margin-block:-11px} .auth .seg button{height:44px}}
+@media (prefers-reduced-motion:reduce){.up,.dialog{animation:none} .spin{animation-duration:2.4s}}
+@media (prefers-reduced-transparency:reduce){.up,.dialog,.side,.tabs{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}}
+@media (prefers-contrast:more){:root{--line:rgba(0,0,0,.35);--text-2:#48484a} [data-theme=dark]{--line:rgba(255,255,255,.4);--text-2:#d1d1d6}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="dock" lang="en"><select id="d-state" aria-label="State"></select><select id="d-lang" aria-label="Language"><option value="en">English</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select><select id="d-theme" aria-label="Appearance"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+<script id="strings">
+/* New strings. design/glossary.md table O is generated from this object: [English, 简体中文, 繁體中文]. */
+var NEW = {
+  'upload.scan.title': ['Reading “{name}”…', '正在读取“{name}”…', '正在讀取「{name}」…'],
+  'upload.scan.title_many': ['Reading the dropped items…', '正在读取拖入的项目…', '正在讀取拖入的項目…'],
+  'upload.scan.found.one': ['1 file found', '已找到 1 个文件', '已找到 1 個檔案'],
+  'upload.scan.found.other': ['{n} files found', '已找到 {n} 个文件', '已找到 {n} 個檔案'],
+  'upload.scan.stop': ['Stop reading', '停止读取', '停止讀取'],
+  'upload.check.title': ['Checking what is already there…', '正在检查哪些文件已存在…', '正在檢查哪些檔案已存在…'],
+  'upload.merge': ['New files go into the existing folder.', '新文件会放入现有文件夹。', '新檔案會放入現有的資料夾。'],
+  'upload.keep_open': ['Keep this tab open', '请保持此标签页打开', '請保持這個分頁開啟'],
+  'upload.there': ['{n} already there', '{n} 个已存在', '{n} 個已存在'],
+  'upload.sum.done': ['{n} uploaded', '{n} 个已上传', '{n} 個已上傳'],
+  'upload.sum.failed': ['{n} failed', '{n} 个失败', '{n} 個失敗'],
+  'upload.sum.large': ['{n} too large', '{n} 个过大', '{n} 個過大'],
+  'upload.sum.cancelled': ['{n} cancelled', '{n} 个已取消', '{n} 個已取消'],
+  'upload.sum.renamed': ['{n} saved under a new name', '{n} 个以新名称保存', '{n} 個以新名稱儲存'],
+  'upload.sum.folders.one': ['1 folder created', '已创建 1 个文件夹', '已建立 1 個資料夾'],
+  'upload.sum.folders.other': ['{n} folders created', '已创建 {n} 个文件夹', '已建立 {n} 個資料夾'],
+  'upload.large.one': ['1 file is over {limit} and is left out: {names}', '1 个文件超过 {limit}，不会上传：{names}', '1 個檔案超過 {limit}，不會上傳：{names}'],
+  'upload.large.other': ['{n} files are over {limit} and are left out: {names}', '{n} 个文件超过 {limit}，不会上传：{names}', '{n} 個檔案超過 {limit}，不會上傳：{names}'],
+  'upload.more': ['{n} more', '另外 {n} 个', '另外 {n} 個'],
+  'upload.title.there': ['Everything is already there', '所有文件都已存在', '所有檔案都已存在'],
+  'upload.title.partial.one': ['1 file was not uploaded', '1 个文件未上传', '1 個檔案未上傳'],
+  'upload.title.partial.other': ['{n} files were not uploaded', '{n} 个文件未上传', '{n} 個檔案未上傳'],
+  'upload.title.paused': ['Upload paused', '上传已暂停', '上傳已暫停'],
+  'upload.paused.drive': ['The drive is not connected. The upload continues when it is back.', '硬盘未连接，重新接好后会继续上传。', '硬碟未連接，重新接好後會繼續上傳。'],
+  'upload.paused.box': ['Cloud Home can’t be reached. The upload continues when it is back.', '无法连接到 Cloud Home，恢复后会继续上传。', '無法連線到 Cloud Home，恢復後會繼續上傳。'],
+  'upload.paused.offline': ['Waiting for the network connection.', '正在等待网络连接。', '正在等待網路連線。'],
+  'upload.paused.full': ['The drive is full. Make room, then try again.', '硬盘已满。请先腾出空间，再重试。', '硬碟已滿。請先騰出空間，再試一次。'],
+  'upload.continue': ['Continue', '继续', '繼續'],
+  'upload.details': ['Details', '详细信息', '詳細資訊'],
+  'upload.details.title': ['Upload Details', '上传详细信息', '上傳詳細資訊'],
+  'upload.details.failed': ['Failed', '失败', '失敗'],
+  'upload.details.large': ['Over {limit}', '超过 {limit}', '超過 {limit}'],
+  'upload.details.renamed': ['Saved under a new name', '以新名称保存', '以新名稱儲存'],
+  'upload.details.renamed_why': ['A file with this name but another size was already there. Both are kept.', '已有同名但大小不同的文件，两个文件都会保留。', '已有同名但大小不同的檔案，兩個檔案都會保留。'],
+  'upload.retry_failed': ['Retry Failed', '重试失败的项目', '重試失敗的項目'],
+  'upload.cancel_all.resume': ['Uploaded files stay. To continue later, add the same folder again.', '已上传的文件会保留。以后想继续时，再次添加同一个文件夹即可。', '已上傳的檔案會保留。之後想繼續時，再次加入同一個資料夾即可。'],
+  'upload.announce': ['{percent} done', '已完成 {percent}', '已完成 {percent}'],
+  'error.FILE_UNREADABLE': ['This file can’t be read. It may have been moved or changed.', '无法读取这个文件，它可能已被移动或修改。', '無法讀取這個檔案，它可能已被移動或修改。'],
+
+  'gp.title': ['Import from Google Photos', '从 Google 相册导入', '從 Google 相簿匯入'],
+  'gp.intro': ['Everything goes into Photos. Nothing already in Cloud Home is replaced.', '所有内容会添加到“照片”。Cloud Home 中已有的内容不会被替换。', '所有內容會加入「照片」。Cloud Home 中既有的內容不會被取代。'],
+  'gp.reading': ['Reading Google’s data… {done} of {n}', '正在读取 Google 的数据… {done} / {n}', '正在讀取 Google 的資料… {done} / {n}'],
+  'gp.photos': ['Photos', '照片', '照片'],
+  'gp.videos': ['Videos', '视频', '影片'],
+  'gp.videos.sub': ['Stored next to the photos. They show in Drive, not in Photos.', '与照片存放在一起，在云盘中显示，不在“照片”中显示。', '與照片存放在一起，在雲端硬碟中顯示，不在「照片」中顯示。'],
+  'gp.albums': ['Albums', '相簿', '相簿'],
+  'gp.albums.exist.one': ['1 added to an existing album', '其中 1 个并入已有的相簿', '其中 1 個併入既有的相簿'],
+  'gp.albums.exist.other': ['{n} added to existing albums', '其中 {n} 个并入已有的相簿', '其中 {n} 個併入既有的相簿'],
+  'gp.favorites': ['Favorites', '个人收藏', '個人收藏'],
+  'gp.there': ['Already there', '已存在', '已存在'],
+  'gp.there.sub': ['Photos and videos that are not uploaded again', '不会重复上传的照片和视频', '不會重複上傳的照片和影片'],
+  'gp.size': ['To upload', '需要上传', '需要上傳'],
+  'gp.size.sub': ['{free} free on the drive', '硬盘可用空间 {free}', '硬碟可用空間 {free}'],
+  'gp.note.data': ['Dates and places come from Google’s data. Descriptions are not imported.', '日期和地点取自 Google 的数据。说明文字不会导入。', '日期和地點取自 Google 的資料。說明文字不會匯入。'],
+  'gp.note.time': ['A large library takes hours. Keep this tab open and the computer awake. You can stop and continue later.', '照片较多时需要几个小时。请保持此标签页打开，并让电脑保持唤醒。你可以随时停止，以后再继续。', '照片較多時需要幾個小時。請保持這個分頁開啟，並讓電腦保持喚醒。你可以隨時停止，之後再繼續。'],
+  'gp.import': ['Import', '导入', '匯入'],
+  'gp.missing.title': ['Parts of the export seem to be missing', '导出内容似乎不完整', '匯出內容似乎不完整'],
+  'gp.missing.zips.one': ['1 Takeout zip file is not unzipped.', '1 个 Takeout zip 文件还没有解压。', '1 個 Takeout zip 檔案還沒有解壓縮。'],
+  'gp.missing.zips.other': ['{n} Takeout zip files are not unzipped.', '{n} 个 Takeout zip 文件还没有解压。', '{n} 個 Takeout zip 檔案還沒有解壓縮。'],
+  'gp.missing.nojson.one': ['1 photo or video has no Google data.', '1 个照片或视频没有 Google 的数据。', '1 個照片或影片沒有 Google 的資料。'],
+  'gp.missing.nojson.other': ['{n} photos and videos have no Google data.', '{n} 个照片和视频没有 Google 的数据。', '{n} 個照片和影片沒有 Google 的資料。'],
+  'gp.missing.nomedia.one': ['1 data file has no photo or video.', '1 个数据文件没有对应的照片或视频。', '1 個資料檔沒有對應的照片或影片。'],
+  'gp.missing.nomedia.other': ['{n} data files have no photo or video.', '{n} 个数据文件没有对应的照片或视频。', '{n} 個資料檔沒有對應的照片或影片。'],
+  'gp.missing.fix': ['Better: unzip every Takeout file and drop all the folders together. Photos imported without Google’s data keep their own date, even if you import again.', '建议先解压所有 Takeout 文件，再将所有文件夹一起拖入。没有 Google 数据的照片会保留自己的日期，再次导入也不会改变。', '建議先將所有 Takeout 檔案解壓縮，再把所有資料夾一起拖入。沒有 Google 資料的照片會保留自己的日期，再次匯入也不會改變。'],
+  'gp.nodata': ['There is no Google data in this folder. Albums, favorites, places and corrected dates can’t be imported.', '这个文件夹中没有 Google 的数据，无法导入相簿、个人收藏、地点和修正过的日期。', '這個資料夾中沒有 Google 的資料，無法匯入相簿、個人收藏、地點和修正過的日期。'],
+  'gp.space': ['There is not enough space. The import needs {need}, and the drive has {free} free.', '空间不足。导入需要 {need}，硬盘可用空间为 {free}。', '空間不足。匯入需要 {need}，硬碟可用空間為 {free}。'],
+  'gp.zip.title': ['Unzip the Takeout files first', '请先解压 Takeout 文件', '請先將 Takeout 檔案解壓縮'],
+  'gp.zip.text': ['These are the zip files from Google. Unzip all of them, then drop all the folders onto Photos together.', '这些是 Google 提供的 zip 文件。请全部解压，然后将所有文件夹一起拖到“照片”中。', '這些是 Google 提供的 zip 檔案。請全部解壓縮，然後把所有資料夾一起拖到「照片」中。'],
+  'gp.zip.ok': ['OK', '好', '好'],
+  'gp.name': ['Google Photos', 'Google 相册', 'Google 相簿'],
+  'gp.active.one': ['Importing 1 item', '正在导入 1 个项目', '正在匯入 1 個項目'],
+  'gp.active.other': ['Importing {n} items', '正在导入 {n} 个项目', '正在匯入 {n} 個項目'],
+  'gp.progress': ['{done} of {n} items', '{done} / {n} 个项目', '{done} / {n} 個項目'],
+  'gp.finishing': ['Adding albums…', '正在添加相簿…', '正在加入相簿…'],
+  'gp.paused': ['Import paused', '导入已暂停', '匯入已暫停'],
+  'gp.stopped': ['Import stopped', '导入已停止', '匯入已停止'],
+  'gp.done': ['Import finished', '导入完成', '匯入完成'],
+  'gp.partial.one': ['Finished, 1 item failed', '导入完成，1 个项目失败', '匯入完成，1 個項目失敗'],
+  'gp.partial.other': ['Finished, {n} items failed', '导入完成，{n} 个项目失败', '匯入完成，{n} 個項目失敗'],
+  'gp.imported.one': ['1 item imported', '已导入 1 个项目', '已匯入 1 個項目'],
+  'gp.imported.other': ['{n} items imported', '已导入 {n} 个项目', '已匯入 {n} 個項目'],
+  'gp.show_summary': ['Show Summary', '显示摘要', '顯示摘要'],
+  'gp.stop': ['Stop the import', '停止导入', '停止匯入'],
+  'gp.stop.title': ['Stop the import?', '要停止导入吗？', '要停止匯入嗎？'],
+  'gp.stop.text': ['What is already in Cloud Home stays there. Albums and favorites are added at the end, so they are still missing. To continue later, add the Takeout folder in Photos again.', '已进入 Cloud Home 的内容会保留。相簿和个人收藏在最后才添加，因此目前还没有。以后想继续时，请在“照片”中再次添加 Takeout 文件夹。', '已進入 Cloud Home 的內容會保留。相簿和個人收藏在最後才加入，因此目前還沒有。之後想繼續時，請在「照片」中再次加入 Takeout 資料夾。'],
+  'gp.stop.keep': ['Keep Importing', '继续导入', '繼續匯入'],
+  'gp.stop.confirm': ['Stop Import', '停止导入', '停止匯入'],
+  'gp.sum.title': ['Google Photos Import', 'Google 相册导入', 'Google 相簿匯入'],
+  'gp.sum.nojson': ['Without Google’s data', '没有 Google 数据', '沒有 Google 資料'],
+  'gp.sum.nojson.sub': ['Imported with the date in the photo or of the file', '已导入，使用照片或文件自身的日期', '已匯入，使用照片或檔案本身的日期'],
+  'gp.sum.failed': ['Failed', '失败', '失敗'],
+  'gp.sum.trash': ['In Google’s Trash', '在 Google 的回收站中', '在 Google 的垃圾桶中'],
+  'gp.sum.other': ['Other files', '其他文件', '其他檔案'],
+  'gp.sum.left_out': ['Not imported', '未导入', '未匯入'],
+  'gp.sum.desc.one': ['1 description was not imported. It is still in the Takeout folder.', '1 条说明文字未导入，仍保留在 Takeout 文件夹中。', '1 則說明文字未匯入，仍保留在 Takeout 資料夾中。'],
+  'gp.sum.desc.other': ['{n} descriptions were not imported. They are still in the Takeout folder.', '{n} 条说明文字未导入，仍保留在 Takeout 文件夹中。', '{n} 則說明文字未匯入，仍保留在 Takeout 資料夾中。'],
+  'gp.sum.album_failed': ['Album “{name}”', '相簿“{name}”', '相簿「{name}」'],
+  'gp.set.hint': ['Choose the unzipped Takeout folder, or drop it onto Photos.', '选择解压后的 Takeout 文件夹，或将它拖到“照片”中。', '選擇解壓縮後的 Takeout 資料夾，或把它拖到「照片」中。'],
+  'gp.set.choose': ['Choose Folder…', '选择文件夹…', '選擇資料夾…'],
+  'photos.src.import': ['From Google Photos', '来自 Google 相册', '來自 Google 相簿'],
+
+  'auth.first.title': ['Welcome to Cloud Home', '欢迎使用 Cloud Home', '歡迎使用 Cloud Home'],
+  'auth.first.sub': ['Create the first account.', '创建第一个账户。', '建立第一個帳號。'],
+  'auth.first.none': ['There is no account on this Cloud Home yet. Create the first one.', '这台 Cloud Home 上还没有账户，请先创建第一个账户。', '這台 Cloud Home 上還沒有帳號，請先建立第一個帳號。']
+};
+</script>
+<script>
+(function () {
+  var OLD = { // strings the app has today
+    'files': ['Files', '文件', '檔案'], 'photos': ['Photos', '照片', '照片'], 'shared': ['Shared', '已分享', '已分享'], 'trash': ['Trash', '回收站', '垃圾桶'], 'settings': ['Settings', '设置', '設定'],
+    'upload.title.active.other': ['Uploading {n} items', '正在上传 {n} 个项目', '正在上傳 {n} 個項目'], 'upload.title.done': ['Upload complete', '上传完成', '上傳完成'], 'upload.title.cancelled': ['Upload cancelled', '上传已取消', '已取消上傳'],
+    'upload.to': ['To {folder}', '到“{folder}”', '至「{folder}」'], 'upload.left': ['{time} left', '还剩 {time}', '剩餘 {time}'], 'upload.minimize': ['Minimize', '最小化', '最小化'], 'upload.panel': ['Uploads', '上传', '上傳'], 'close': ['Close', '关闭', '關閉'],
+    'upload.progress': ['{loaded} of {total}', '{loaded} / {total}', '{loaded} / {total}'], 'upload.files_done.other': ['{done} of {n} files', '已完成 {done} / {n} 个文件', '已完成 {done} / {n} 個檔案'], 'upload.saved_as': ['Saved as “{name}”', '已存为“{name}”', '已儲存為「{name}」'],
+    'upload.cancel_all.title': ['Cancel all uploads?', '要取消所有上传吗？', '要取消所有上傳嗎？'], 'upload.cancel_all.text': ['{n} items have not finished uploading. Closing stops them.', '还有 {n} 个项目未上传完成，关闭后将停止上传。', '還有 {n} 個項目尚未上傳完成，關閉後會停止上傳。'], 'upload.cancel_all.keep': ['Keep Uploading', '继续上传', '繼續上傳'], 'upload.cancel_all.confirm': ['Cancel Uploads', '取消上传', '取消上傳'],
+    'cancel': ['Cancel', '取消', '取消'], 'done': ['Done', '完成', '完成'], 'retry': ['Try Again', '重试', '重試'], 'show_in_drive': ['Show in Drive', '在云盘中显示', '在雲端硬碟中顯示'],
+    'auth.register': ['Create Account', '创建账户', '建立帳號'], 'auth.sign_in': ['Sign In', '登录', '登入'], 'auth.have': ['Already have an account?', '已有账户？', '已有帳號？'], 'auth.no': ['New here?', '还没有账户？', '還沒有帳號？'], 'auth.name': ['Display name', '显示名称', '顯示名稱'], 'auth.email': ['Email', '邮箱', '電子郵件'], 'auth.phone': ['Phone number', '手机号', '手機號碼'], 'auth.pw': ['Password', '密码', '密碼'], 'auth.pw.hint': ['At least 8 characters', '至少 8 个字符', '至少 8 個字元'], 'auth.si.title': ['Sign in to Cloud Home', '登录 Cloud Home', '登入 Cloud Home'], 'auth.si.sub': ['Your family’s files, on your own drive.', '家人的文件，存在自己的硬盘上。', '家人的檔案，存在自己的硬碟上。'], 'auth.id': ['Email or phone number', '邮箱或手机号', '電子郵件或手機號碼'], 'err.net': ['Cloud Home can’t be reached. Check your network and try again.', '无法连接到 Cloud Home，请检查网络后重试。', '無法連線到 Cloud Home，請檢查網路後再試一次。']
+  };
+  var STATES = [['up-idle', 'R-120: before the drop (click the folder)'], ['up-scan', 'R-120: reading 10,000 files'], ['up-check', 'R-120: checking'], ['up-active', 'R-120: uploading, merge, too large'], ['up-offline', 'R-120: paused, offline'], ['up-drive', 'R-120: paused, drive gone'], ['up-full', 'R-120: paused, drive full'], ['up-stopask', 'R-120: stop?'], ['up-stopped', 'R-120: stopped'], ['up-done', 'R-120: finished'], ['up-problems', 'R-120: finished with problems'], ['up-details', 'R-120: details'], ['up-there', 'R-120: everything there'],
+    ['gp-idle', 'R-121: before the drop (click a photo)'], ['gp-reading', 'R-121: sheet, still counting'], ['gp-sheet', 'R-121: start sheet'], ['gp-again', 'R-121: start sheet, second run'], ['gp-missing', 'R-121: parts missing'], ['gp-nodata', 'R-121: no Google data'], ['gp-space', 'R-121: not enough space'], ['gp-zip', 'R-121: zip files dropped'], ['gp-active', 'R-121: importing'], ['gp-drive', 'R-121: paused, drive gone'], ['gp-finishing', 'R-121: albums and favourites'], ['gp-stopask', 'R-121: stop?'], ['gp-stopped', 'R-121: stopped'], ['gp-done', 'R-121: finished'], ['gp-summary', 'R-121: summary'], ['gp-problems', 'R-121: summary with failures'],
+    ['first', 'R-128: first run'], ['first-signin', 'R-128: Sign In on an empty box']];
+  var lang = 'en', theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', st = 'up-idle', timer, root = document.getElementById('root'), opener = null;
+  var LONG = 'Annual family travel plan 2027, itinerary, bookings and insurance documents (final, reviewed by everyone)';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function loc() { return lang === 'en' ? 'en' : lang === 'zh-Hans' ? 'zh-Hans-CN' : 'zh-Hant-TW'; }
+  function N(n) { return new Intl.NumberFormat(loc()).format(n); }
+  function H(n) { return new Intl.NumberFormat(loc(), { style: 'unit', unit: 'hour', unitDisplay: 'narrow' }).format(n); }
+  function L(a) { return new Intl.ListFormat(loc(), { type: 'conjunction' }).format(a); }
+  function t(k, v) { var e = NEW[k] || OLD[k]; if (!e) throw Error('missing ' + k); return e[lang === 'en' ? 0 : lang === 'zh-Hans' ? 1 : 2].replace(/\{(\w+)\}/g, function (_, x) { return typeof v[x] === 'number' ? N(v[x]) : v[x]; }); }
+  function tn(k, n, v) { v = v || {}; v.n = n; return t(k + (n === 1 && (NEW[k + '.one'] || OLD[k + '.one']) ? '.one' : '.other'), v); }
+  function ic(n, s, c) { return icon(n, s || 20, c); }
+  function icon(n, s, c) { return '<svg class="ic ' + (c || '') + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + PATHS[n] + '"/></svg>'; }
+  /* a few line glyphs from ui/src/components/Icon.tsx */
+  var PATHS = { x: 'M6 6l12 12M18 6L6 18', chevD: 'M5.5 9.5L12 16l6.5-6.5', check: 'M5 12.5l4.5 4.5L19 7.5', alert: 'M12 4l9 15.5H3zM12 10v4.2M12 17v.01', folder: 'M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z', image: 'M6.5 4.5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM4 17l5-4.8 3.5 3.3 3-2.8 4.5 4.3M9 8.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z', cloud: 'M7.5 18.5a4.5 4.5 0 0 1-.6-8.96A5.6 5.6 0 0 1 17.7 9a4.8 4.8 0 0 1-.7 9.5z', pause: 'M9 7v10M15 7v10', users: 'M9.5 5.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6zM3.5 19.5c.5-3.3 3-5.2 6-5.2s5.5 1.9 6 5.2', trash: 'M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7', sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z' };
+
+  function page() {
+    var ph = st.indexOf('gp') === 0, nav = [['files', 'folder'], ['photos', 'image'], ['shared', 'users'], ['trash', 'trash'], ['settings', 'sliders']], on = ph ? 'photos' : 'files', body = '';
+    if (ph) { var P = [['#bde4ff', '#2e6fb7'], ['#d7f0c8', '#3f9a6a'], ['#ffe8f0', '#b45fa6'], ['#fff2c2', '#e08a3c'], ['#cfe3f7', '#5a6fa8'], ['#ffd9c2', '#c4534a'], ['#d9f3f0', '#2f8f9c'], ['#e8e0ff', '#6d58c4']]; body = '<div class="wh">' + new Intl.DateTimeFormat(loc(), { year: 'numeric', month: 'long' }).format(new Date(2026, 11, 12)) + '</div><div class="wall" data-act="go" data-to="gp-reading">'; for (var i = 0; i < 40; i++) { var c = P[(i * 5) % 8]; body += '<i style="background:radial-gradient(circle at ' + (20 + i * 17 % 60) + '% 28%,#fff 0 7%,transparent 8%),linear-gradient(' + c[0] + ' 45%,' + c[1] + ' 46%)"></i>'; } body += '</div>'; }
+    else body = '<div class="list">' + [['My Drive', '61.4 GB'], ['Family Photos', '18.2 GB'], ['Tax 2026', '84 MB'], [LONG, '1.2 GB']].map(function (r, i) { return '<div class="lrow"' + (i ? '' : ' data-act="go" data-to="up-scan" style="cursor:pointer"') + '>' + ic('folder', 28) + '<span class="nm trunc">' + r[0] + '</span><span class="m num">' + r[1] + '</span></div>'; }).join('') + '</div>';
+    return '<div class="app"><aside class="side"><div class="brand"><i class="logo">' + ic('cloud', 18) + '</i><span>Cloud Home</span></div>' + nav.map(function (n) { return '<div class="nav"' + (n[0] === on ? ' aria-current="page"' : '') + '>' + ic(n[1]) + '<span>' + t(n[0]) + '</span></div>'; }).join('') + '</aside><main><div class="bar"><h1>' + t(on) + '</h1></div>' + body + '</main><div class="tabs">' + nav.map(function (n) { return '<span' + (n[0] === on ? ' aria-current="page"' : '') + '>' + ic(n[1], 24) + t(n[0]) + '</span>'; }).join('') + '</div></div>';
+  }
+
+  /* o: tone busy|spin|wait|ok|warn|err, frac, title, sub, rows, closeTo */
+  function panel(o) {
+    var r = 11, len = 2 * Math.PI * r, tone = o.tone, glyph = { ok: 'check', warn: 'alert', err: 'alert', wait: 'pause' }[tone], f = tone === 'spin' ? .28 : o.frac || 0;
+    return '<section class="up" aria-label="' + t('upload.panel') + '"><div class="up-h"><span class="ring-wrap ' + tone + '" aria-hidden="true"><svg class="ring' + (tone === 'spin' ? ' spin' : '') + '" viewBox="0 0 28 28"><circle class="tr" cx="14" cy="14" r="11"/><circle class="fg" cx="14" cy="14" r="11" stroke-dasharray="' + len + '" stroke-dashoffset="' + len * (1 - f) + '"/></svg>' + (glyph ? ic(glyph, 14) : '') + '</span><div class="t"><b class="trunc">' + o.title + '</b><span class="sub trunc num">' + o.sub + '</span></div>' +
+      (o.rows ? '<button class="ibtn" aria-label="' + t('upload.minimize') + '" data-act="min" aria-expanded="true">' + ic('chevD', 18) + '</button>' : '') + '<button class="ibtn" aria-label="' + (o.closeLabel || t('close')) + '" data-act="go" data-to="' + o.closeTo + '">' + ic('x', 18) + '</button></div>' + (o.rows ? '<ul class="up-list">' + o.rows.join('') + '</ul>' : '') + '</section>';
+  }
+  function row(o) {
+    return '<li class="up-row">' + ic(o.icon || 'folder', 22) + '<div class="t"><div class="nm trunc">' + esc(o.name) + '</div>' + (o.bar != null ? '<div class="pbar" role="progressbar" aria-label="' + esc(o.name) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(o.bar * 100) + '"><i style="width:' + o.bar * 100 + '%"></i></div>' : '') + o.lines.map(function (l) { return '<div class="st num ' + (l[1] || '') + '">' + l[0] + '</div>'; }).join('') + (o.acts ? '<div class="up-act">' + o.acts.map(function (a) { return '<button class="btn text" data-act="go" data-to="' + a[1] + '">' + a[0] + '</button>'; }).join('') + '</div>' : '') + '</div></li>';
+  }
+  var dot = ' · ';
+  function large() { return [tn('upload.large', 5, { limit: '4.3 GB', names: esc(L(['Hochzeit 2016.mov', 'Backup-iPhone.zip', 'Ferien Sardinien Rohschnitt.mp4', t('upload.more', { n: 2 })])) }), 'warn']; }
+  function upRow(paused) { return row({ name: 'My Drive', bar: .31, lines: (paused ? [[paused]] : []).concat([[tn('upload.files_done', 6155, { done: 1904 }) + dot + t('upload.progress', { loaded: '19 GB', total: '61.4 GB' })], [t('upload.there', { n: 3840 }) + dot + t('upload.merge')], large()]) }); }
+  function gpRow(paused) { return row({ icon: 'image', name: t('gp.name'), bar: .22, lines: (paused ? [[paused]] : []).concat([[t('gp.progress', { done: 3583, n: 16288 }) + dot + t('upload.progress', { loaded: '41 GB', total: '186 GB' })], [t('upload.there', { n: 3120 })]]) }); }
+  function left(n) { return t('upload.left', { time: H(n) }) + dot + t('upload.keep_open'); }
+
+  function dlg(title, body, btns, back, alert) {
+    return '<div class="scrim" data-act="scrim" data-to="' + back + '"><div class="dialog" role="' + (alert ? 'alertdialog' : 'dialog') + '" aria-modal="true" aria-labelledby="dt"><h2 id="dt">' + title + '</h2><div class="body">' + body + '</div><div class="row-end">' + btns.map(function (b) { return '<button class="btn ' + b[1] + '" data-act="go" data-to="' + b[2] + '"' + (b[3] || '') + '>' + b[0] + '</button>'; }).join('') + '</div></div></div>';
+  }
+  function fact(l, v, sub, cls) { return '<div><dt>' + l + '</dt>' + (v === null ? '<dd class="wait" aria-hidden="true"></dd>' : '<dd class="' + (cls || '') + '">' + (typeof v === 'number' ? N(v) : v) + '</dd>') + (sub ? '<dd class="d">' + sub + '</dd>' : '') + '</div>'; }
+  function more(l, n, items, open, sub) { return '<div><details' + (open ? ' open' : '') + '><summary><span style="font-weight:500">' + l + '</span><span class="num">' + N(n) + '</span>' + ic('chevD', 16) + '</summary>' + (sub ? '<div class="d">' + sub + '</div>' : '') + '<ul class="names">' + items.map(function (i) { return '<li>' + esc(i[0]) + (i[1] ? '<span>' + i[1] + '</span>' : '') + '</li>'; }).join('') + '</ul></details></div>'; }
+  function notice(b, p) { return '<div class="notice" role="note">' + ic('alert', 20) + '<div>' + (b ? '<b>' + b + '</b>' : '') + p.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div></div>'; }
+  function sheet(k) {
+    var wait = k === 'reading', nod = k === 'nodata', v = function (n) { return wait ? null : n; }, f = '';
+    f += fact(t('gp.photos'), v(18204)) + fact(t('gp.videos'), v(1204), t('gp.videos.sub'));
+    if (!nod) f += fact(t('gp.albums'), v(42), k === 'again' ? tn('gp.albums.exist', 3) : '') + fact(t('gp.favorites'), v(611));
+    if (k === 'again') f += fact(t('gp.there'), 3120, t('gp.there.sub'));
+    f += fact(t('gp.size'), wait ? null : k === 'again' ? '186 GB' : '212 GB', t('gp.size.sub', { free: k === 'space' ? '120 GB' : '1.2 TB' }));
+    var n = '';
+    if (k === 'missing') n = notice(t('gp.missing.title'), [tn('gp.missing.zips', 2) + (lang === 'en' ? ' ' : '') + tn('gp.missing.nojson', 1204) + (lang === 'en' ? ' ' : '') + tn('gp.missing.nomedia', 312), t('gp.missing.fix')]);
+    if (nod) n = notice('', [t('gp.nodata'), t('gp.missing.fix')]);
+    if (k === 'space') n = notice('', [t('gp.space', { need: '212 GB', free: '120 GB' })]);
+    return dlg(t('gp.title'), '<p>' + (wait ? '<span class="num">' + t('gp.reading', { done: 8210, n: 19408 }) + '</span>' : t('gp.intro')) + '</p>' + n + '<dl class="facts">' + f + '</dl><p class="fine">' + (nod ? '' : t('gp.note.data') + (lang === 'en' ? ' ' : '')) + t('gp.note.time') + '</p>', [[t('cancel'), 'plain', 'gp-idle'], [t('gp.import'), 'primary', 'gp-active', wait || k === 'space' ? ' disabled' : '']], 'gp-idle');
+  }
+  function summary(bad) {
+    var f = fact(t('gp.photos'), bad ? 15121 : 15125) + fact(t('gp.videos'), 1163, t('gp.videos.sub') + ' <a href="#up-idle">' + t('show_in_drive') + '</a>') + fact(t('gp.albums'), 42, tn('gp.albums.exist', 3)) + fact(t('gp.favorites'), 611) + fact(t('gp.there'), 3120, t('gp.there.sub'));
+    if (bad) f = more(t('gp.sum.failed'), 4, [['Photos from 2016/IMG_4410.HEIC', t('error.FILE_UNREADABLE')], ['Photos from 2016/IMG_4411.HEIC', t('error.FILE_UNREADABLE')], ['Photos from 2019/' + LONG + '.jpg', t('error.FILE_UNREADABLE')], ['Photos from 2021/PXL_20210704.jpg', t('err.net')]], true) + f;
+    f += more(t('gp.sum.nojson'), 37, [['Photos from 2014/scan0001.jpg'], ['Photos from 2014/scan0002.jpg'], ['Photos from 2015/IMG-20150802-WA0003.jpg']], false, t('gp.sum.nojson.sub'));
+    f += fact(t('gp.sum.trash'), 18, t('gp.sum.left_out')) + more(t('gp.sum.other'), 2, [['archive_browser.html'], ['print-subscriptions.json']], false, t('gp.sum.left_out'));
+    return dlg(t('gp.sum.title'), '<dl class="facts">' + f + '</dl><p class="fine">' + tn('gp.sum.desc', 212) + '</p>', (bad ? [[t('upload.retry_failed'), 'plain', 'gp-active']] : []).concat([[t('done'), 'primary', bad ? 'gp-partial' : 'gp-done']]), bad ? 'gp-partial' : 'gp-done');
+  }
+  function details() {
+    return dlg(t('upload.details.title'), '<dl class="facts">' +
+      more(t('upload.details.failed'), 2, [['Work/Archive/' + LONG + '.pdf', t('error.FILE_UNREADABLE')], ['Work/notes.txt', t('error.FILE_UNREADABLE')]], true) +
+      more(t('upload.details.large', { limit: '4.3 GB' }), 5, [['Videos/Hochzeit 2016.mov', '11.2 GB'], ['Backup-iPhone.zip', '38 GB'], ['Videos/Ferien Sardinien Rohschnitt.mp4', '6.1 GB'], ['Videos/a.mov', '5 GB'], ['Videos/b.mov', '4.9 GB']], false) +
+      more(t('upload.details.renamed'), 2, [['Finance/budget.xlsx', t('upload.saved_as', { name: 'budget(1).xlsx' })], ['家庭/旅遊計畫.docx', t('upload.saved_as', { name: '旅遊計畫(1).docx' })]], false, t('upload.details.renamed_why')) + '</dl>',
+      [[t('upload.retry_failed'), 'plain', 'up-active'], [t('done'), 'primary', 'up-problems']], 'up-problems');
+  }
+  function auth(si) {
+    var seg = '<div class="seg langseg">' + [['en', 'EN'], ['zh-Hans', '简'], ['zh-Hant', '繁']].map(function (l) { return '<button aria-pressed="' + (lang === l[0]) + '" data-act="lang" data-to="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>';
+    var fld = function (l, type, h, ph) { return '<div class="field"><label>' + l + '</label><input class="input" type="' + type + '" aria-label="' + l + '" placeholder="' + (ph || '') + '">' + (h ? '<p class="hint">' + h + '</p>' : '') + '</div>'; };
+    return '<div class="auth">' + seg + '<main class="auth-card"><i class="logo">' + ic('cloud', 36) + '</i><h1 tabindex="-1">' + t(si ? 'auth.si.title' : 'auth.first.title') + '</h1><p class="sub">' + t(si ? 'auth.si.sub' : 'auth.first.sub') + '</p><form onsubmit="return false">' +
+      (si ? fld(t('auth.id'), 'text') + fld(t('auth.pw'), 'password') + '<p class="hint err" role="alert">' + ic('alert', 16) + '<span>' + t('auth.first.none') + '</span></p>' : fld(t('auth.name'), 'text') + '<div class="seg"><button type="button" aria-pressed="true">' + t('auth.email') + '</button><button type="button" aria-pressed="false">' + t('auth.phone') + '</button></div>' + fld(t('auth.email'), 'email', '', 'name@example.com') + fld(t('auth.pw'), 'password', t('auth.pw.hint'))) +
+      '<button class="btn primary lg" type="button">' + t(si ? 'auth.sign_in' : 'auth.register') + '</button></form><p class="auth-foot">' + t(si ? 'auth.no' : 'auth.have') + ' <a href="#' + (si ? 'first' : 'first-signin') + '">' + t(si ? 'auth.register' : 'auth.sign_in') + '</a></p></main></div>';
+  }
+  function layer() {
+    var U = function (o) { return panel(o); }, act = function () { return U({ tone: 'busy', frac: .31, title: tn('upload.title.active', 4251), sub: left(2), rows: [upRow()], closeTo: 'up-stopask' }); },
+      gact = function () { return U({ tone: 'busy', frac: .22, title: tn('gp.active', 12705), sub: left(6), rows: [gpRow()], closeTo: 'gp-stopask', closeLabel: t('gp.stop') }); };
+    switch (st) {
+      case 'up-scan': return U({ tone: 'spin', title: t('upload.scan.title', { name: 'My Drive' }), sub: tn('upload.scan.found', 4210), closeTo: 'up-idle', closeLabel: t('upload.scan.stop') });
+      case 'up-check': return U({ tone: 'spin', title: t('upload.check.title'), sub: tn('upload.scan.found', 10000), closeTo: 'up-idle', closeLabel: t('upload.scan.stop') });
+      case 'up-active': return act();
+      case 'up-offline': return U({ tone: 'wait', frac: .31, title: t('upload.title.paused'), sub: t('upload.keep_open'), rows: [upRow(t('upload.paused.offline'))], closeTo: 'up-stopask' });
+      case 'up-drive': return U({ tone: 'wait', frac: .31, title: t('upload.title.paused'), sub: t('upload.keep_open'), rows: [upRow(t('upload.paused.drive'))], closeTo: 'up-stopask' });
+      case 'up-full': return U({ tone: 'warn', title: t('upload.title.paused'), sub: t('upload.keep_open'), rows: [row({ name: 'My Drive', bar: .31, lines: [[t('upload.paused.full'), 'warn'], [tn('upload.files_done', 6155, { done: 1904 }) + dot + t('upload.progress', { loaded: '19 GB', total: '61.4 GB' })]], acts: [[t('retry'), 'up-active']] })], closeTo: 'up-stopask' });
+      case 'up-stopask': return act() + dlg(t('upload.cancel_all.title'), '<p>' + t('upload.cancel_all.text', { n: 4251 }) + '</p><p>' + t('upload.cancel_all.resume') + '</p>', [[t('upload.cancel_all.confirm'), 'plain', 'up-stopped'], [t('upload.cancel_all.keep'), 'primary', 'up-active']], 'up-active');
+      case 'up-stopped': return U({ tone: 'warn', title: t('upload.title.cancelled'), sub: t('upload.to', { folder: t('files') }), rows: [row({ name: 'My Drive', lines: [[[t('upload.sum.done', { n: 1904 }), t('upload.there', { n: 3840 }), t('upload.sum.cancelled', { n: 4251 })].join(dot)]], acts: [[t('upload.continue'), 'up-active']] })], closeTo: 'up-idle' });
+      case 'up-done': return U({ tone: 'ok', title: t('upload.title.done'), sub: t('upload.to', { folder: t('files') }), rows: [row({ name: 'My Drive', lines: [[[t('upload.sum.done', { n: 6160 }), t('upload.there', { n: 3840 })].join(dot), 'ok'], [t('upload.sum.renamed', { n: 2 })]], acts: [[t('upload.details'), 'up-details']] })], closeTo: 'up-idle' });
+      case 'up-problems': case 'up-details': return U({ tone: 'err', title: tn('upload.title.partial', 7), sub: t('upload.to', { folder: t('files') }), rows: [row({ name: 'My Drive', lines: [[[t('upload.sum.done', { n: 6153 }), t('upload.there', { n: 3840 })].join(dot)], [[t('upload.sum.failed', { n: 2 }), t('upload.sum.large', { n: 5 })].join(dot), 'err'], [t('upload.sum.renamed', { n: 2 })]], acts: [[t('upload.retry_failed'), 'up-active'], [t('upload.details'), 'up-details']] })], closeTo: 'up-idle' }) + (st === 'up-details' ? details() : '');
+      case 'up-there': return U({ tone: 'ok', title: t('upload.title.there'), sub: t('upload.to', { folder: t('files') }), rows: [row({ name: 'My Drive', lines: [[t('upload.there', { n: 10000 })]] })], closeTo: 'up-idle' });
+      case 'gp-reading': case 'gp-sheet': case 'gp-again': case 'gp-missing': case 'gp-nodata': case 'gp-space': return sheet(st.slice(3));
+      case 'gp-zip': return dlg(t('gp.zip.title'), '<p>' + t('gp.zip.text') + '</p>', [[t('gp.zip.ok'), 'primary', 'gp-idle']], 'gp-idle');
+      case 'gp-active': return gact();
+      case 'gp-drive': return U({ tone: 'wait', title: t('gp.paused'), sub: t('upload.keep_open'), rows: [gpRow(t('upload.paused.drive'))], closeTo: 'gp-stopask', closeLabel: t('gp.stop') });
+      case 'gp-finishing': return U({ tone: 'spin', title: t('gp.finishing'), sub: t('upload.keep_open'), rows: [row({ icon: 'image', name: t('gp.name'), lines: [[tn('gp.imported', 16288)]] })], closeTo: 'gp-stopask', closeLabel: t('gp.stop') });
+      case 'gp-stopask': return gact() + dlg(t('gp.stop.title'), '<p>' + t('gp.stop.text') + '</p>', [[t('gp.stop.confirm'), 'plain', 'gp-stopped'], [t('gp.stop.keep'), 'primary', 'gp-active']], 'gp-active');
+      case 'gp-stopped': return U({ tone: 'warn', title: t('gp.stopped'), sub: t('upload.to', { folder: t('photos') }), rows: [row({ icon: 'image', name: t('gp.name'), lines: [[tn('gp.imported', 3583) + dot + t('upload.there', { n: 3120 })]], acts: [[t('upload.continue'), 'gp-active']] })], closeTo: 'gp-idle' });
+      case 'gp-done': case 'gp-summary': return U({ tone: 'ok', title: t('gp.done'), sub: t('upload.to', { folder: t('photos') }), rows: [row({ icon: 'image', name: t('gp.name'), lines: [[tn('gp.imported', 16288) + dot + t('upload.there', { n: 3120 }), 'ok']], acts: [[t('gp.show_summary'), 'gp-summary']] })], closeTo: 'gp-idle' }) + (st === 'gp-summary' ? summary() : '');
+      case 'gp-partial': case 'gp-problems': return U({ tone: 'err', title: tn('gp.partial', 4), sub: t('upload.to', { folder: t('photos') }), rows: [row({ icon: 'image', name: t('gp.name'), lines: [[tn('gp.imported', 16284) + dot + t('upload.there', { n: 3120 })], [t('upload.sum.failed', { n: 4 }), 'err']], acts: [[t('upload.retry_failed'), 'gp-active'], [t('gp.show_summary'), 'gp-problems']] })], closeTo: 'gp-idle' }) + (st === 'gp-problems' ? summary(true) : '');
+    }
+    return '';
+  }
+  var NEXT = { 'up-scan': 'up-check', 'up-check': 'up-active', 'gp-reading': 'gp-sheet' };
+  function render(played) {
+    document.documentElement.lang = lang; document.documentElement.dataset.theme = theme;
+    root.innerHTML = st.indexOf('first') === 0 ? auth(st === 'first-signin') : page() + layer();
+    document.getElementById('d-state').value = st; document.getElementById('d-lang').value = lang; document.getElementById('d-theme').value = theme;
+    var app = root.querySelector('.app'), d = root.querySelector('.dialog'); if (app) app.inert = !!d; var u = root.querySelector('.up'); if (u) u.inert = !!d;
+    if (d) (d.querySelector('.row-end .btn.primary:not([disabled])') || d.querySelector('.btn')).focus({ preventScroll: true });
+    clearTimeout(timer); if (played && NEXT[st]) timer = setTimeout(function () { go(NEXT[st], true); }, 1600);
+  }
+  function go(s, played) { if (s !== st) { st = s; history.replaceState(null, '', '#' + st); } render(played); }
+  function parse() { var h = location.hash.slice(1).split('?'), q = new URLSearchParams(h[1] || ''); st = h[0] || 'up-idle'; lang = q.get('lang') || lang; theme = q.get('theme') || theme; document.body.classList.toggle('bare', q.get('bare') === '1'); render(); }
+  root.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el) return; var a = el.dataset.act;
+    if (a === 'scrim') { if (e.target === el) go(el.dataset.to); } else if (a === 'go') go(el.dataset.to, true); else if (a === 'lang') { lang = el.dataset.to; render(); }
+    else if (a === 'min') { var l = root.querySelector('.up-list'); l.hidden = !l.hidden; el.setAttribute('aria-expanded', !l.hidden); el.firstChild.style.rotate = l.hidden ? '180deg' : ''; }
+  });
+  addEventListener('keydown', function (e) { var s = root.querySelector('.scrim'); if (e.key === 'Escape' && s) go(s.dataset.to); });
+  addEventListener('hashchange', parse);
+  document.getElementById('d-state').innerHTML = STATES.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+  document.getElementById('d-state').onchange = function () { go(this.value); }; document.getElementById('d-lang').onchange = function () { lang = this.value; render(); }; document.getElementById('d-theme').onchange = function () { theme = this.value; render(); };
+  window.STATE_IDS = STATES.map(function (s) { return s[0]; }); parse();
+})();
+</script>
+</body>
+</html>

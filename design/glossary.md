@@ -9,6 +9,7 @@ One source for UI wording, shared with the frontend engineer. Add a term here be
 | A. Report site | `manager-site/` (public report site, R-001) | English, 简体中文 only |
 | B, C, D | the web app in `ui/` (R-005, R-006 to R-013, R-062): the first, shorter draft | English, 简体中文, 繁體中文 |
 | **E** | **the web app: the complete string table of the R-002 screens, same keys as `design/mockups/app/assets/i18n.js`. Where E and B/C/D differ, E wins** (it was written against the real screens) | English, 简体中文, 繁體中文 |
+| **O** | Folder upload, Google Photos import, first run (R-120, R-121, R-128): `design/mockups/folder-import.html` | English, 简体中文, 繁體中文 |
 | **M** | Shared folders (R-123): `design/mockups/shared-folder.html` | English, 简体中文, 繁體中文 |
 | **K** | System Update and Administration (R-111, R-112): `design/mockups/admin-update.html` | English, 简体中文, 繁體中文 |
 | **J** | Photos by place and map and the marquee selection (R-099, R-098): `design/mockups/media/assets/map-i18n.js` | English, 简体中文, 繁體中文 |
@@ -1805,3 +1806,126 @@ Rules: `design/system.md` section 28. *Link copied* is `link_copied` (链接已�
 | copy.press_touch | Press and hold to copy | 长按即可复制 | 長按即可複製 |
 | copy.field | Link to copy | 要复制的链接 | 要複製的連結 |
 | copy.field_text | Text to copy | 要复制的文本 | 要複製的文字 |
+
+## O. Folder upload, Google Photos import, first run (R-120, R-121, R-128)
+
+Spec: `design/import-spec.md` and `design/app-spec.md` section 8 (first run). Same keys and texts as the `NEW` object in `design/mockups/folder-import.html`; `.one` / `.other` are plural forms, Chinese has the same text for both apart from the number. Everything not listed is reused: `upload.*`, `nav.favorites`, `st.show_in_drive`, `cancel`, `done`, `retry`.
+
+Terms: **Google Photos** is Google 相册 (Simplified) and Google 相簿 (Taiwan), as Google names it. **Takeout** stays in Latin script. **Already there** means "same file, not sent again": 已存在 in both; never 已跳过 / 已略過, which sounds like a loss. **Google’s data** (Google 的数据 / Google 的資料) is the wording for the JSON files; "JSON" does not appear in the app. Videos are 视频 / 影片, *import* is 导入 / 匯入, *unzip* is 解压 / 解壓縮.
+
+### O1. Uploads
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| upload.scan.title | Reading “{name}”… | 正在读取“{name}”… | 正在讀取「{name}」… |
+| upload.scan.title_many | Reading the dropped items… | 正在读取拖入的项目… | 正在讀取拖入的項目… |
+| upload.scan.found.one | 1 file found | 已找到 1 个文件 | 已找到 1 個檔案 |
+| upload.scan.found.other | {n} files found | 已找到 {n} 个文件 | 已找到 {n} 個檔案 |
+| upload.scan.stop | Stop reading | 停止读取 | 停止讀取 |
+| upload.check.title | Checking what is already there… | 正在检查哪些文件已存在… | 正在檢查哪些檔案已存在… |
+| upload.merge | New files go into the existing folder. | 新文件会放入现有文件夹。 | 新檔案會放入現有的資料夾。 |
+| upload.keep_open | Keep this tab open | 请保持此标签页打开 | 請保持這個分頁開啟 |
+| upload.there | {n} already there | {n} 个已存在 | {n} 個已存在 |
+| upload.sum.done | {n} uploaded | {n} 个已上传 | {n} 個已上傳 |
+| upload.sum.failed | {n} failed | {n} 个失败 | {n} 個失敗 |
+| upload.sum.large | {n} too large | {n} 个过大 | {n} 個過大 |
+| upload.sum.cancelled | {n} cancelled | {n} 个已取消 | {n} 個已取消 |
+| upload.sum.renamed | {n} saved under a new name | {n} 个以新名称保存 | {n} 個以新名稱儲存 |
+| upload.sum.folders.one | 1 folder created | 已创建 1 个文件夹 | 已建立 1 個資料夾 |
+| upload.sum.folders.other | {n} folders created | 已创建 {n} 个文件夹 | 已建立 {n} 個資料夾 |
+| upload.large.one | 1 file is over {limit} and is left out: {names} | 1 个文件超过 {limit}，不会上传：{names} | 1 個檔案超過 {limit}，不會上傳：{names} |
+| upload.large.other | {n} files are over {limit} and are left out: {names} | {n} 个文件超过 {limit}，不会上传：{names} | {n} 個檔案超過 {limit}，不會上傳：{names} |
+| upload.more | {n} more | 另外 {n} 个 | 另外 {n} 個 |
+| upload.title.there | Everything is already there | 所有文件都已存在 | 所有檔案都已存在 |
+| upload.title.partial.one | 1 file was not uploaded | 1 个文件未上传 | 1 個檔案未上傳 |
+| upload.title.partial.other | {n} files were not uploaded | {n} 个文件未上传 | {n} 個檔案未上傳 |
+| upload.title.paused | Upload paused | 上传已暂停 | 上傳已暫停 |
+| upload.paused.drive | The drive is not connected. The upload continues when it is back. | 硬盘未连接，重新接好后会继续上传。 | 硬碟未連接，重新接好後會繼續上傳。 |
+| upload.paused.box | Cloud Home can’t be reached. The upload continues when it is back. | 无法连接到 Cloud Home，恢复后会继续上传。 | 無法連線到 Cloud Home，恢復後會繼續上傳。 |
+| upload.paused.offline | Waiting for the network connection. | 正在等待网络连接。 | 正在等待網路連線。 |
+| upload.paused.full | The drive is full. Make room, then try again. | 硬盘已满。请先腾出空间，再重试。 | 硬碟已滿。請先騰出空間，再試一次。 |
+| upload.continue | Continue | 继续 | 繼續 |
+| upload.details | Details | 详细信息 | 詳細資訊 |
+| upload.details.title | Upload Details | 上传详细信息 | 上傳詳細資訊 |
+| upload.details.failed | Failed | 失败 | 失敗 |
+| upload.details.large | Over {limit} | 超过 {limit} | 超過 {limit} |
+| upload.details.renamed | Saved under a new name | 以新名称保存 | 以新名稱儲存 |
+| upload.details.renamed_why | A file with this name but another size was already there. Both are kept. | 已有同名但大小不同的文件，两个文件都会保留。 | 已有同名但大小不同的檔案，兩個檔案都會保留。 |
+| upload.retry_failed | Retry Failed | 重试失败的项目 | 重試失敗的項目 |
+| upload.cancel_all.resume | Uploaded files stay. To continue later, add the same folder again. | 已上传的文件会保留。以后想继续时，再次添加同一个文件夹即可。 | 已上傳的檔案會保留。之後想繼續時，再次加入同一個資料夾即可。 |
+| upload.announce | {percent} done | 已完成 {percent} | 已完成 {percent} |
+| error.FILE_UNREADABLE | This file can’t be read. It may have been moved or changed. | 无法读取这个文件，它可能已被移动或修改。 | 無法讀取這個檔案，它可能已被移動或修改。 |
+
+### O2. Google Photos import
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| gp.title | Import from Google Photos | 从 Google 相册导入 | 從 Google 相簿匯入 |
+| gp.intro | Everything goes into Photos. Nothing already in Cloud Home is replaced. | 所有内容会添加到“照片”。Cloud Home 中已有的内容不会被替换。 | 所有內容會加入「照片」。Cloud Home 中既有的內容不會被取代。 |
+| gp.reading | Reading Google’s data… {done} of {n} | 正在读取 Google 的数据… {done} / {n} | 正在讀取 Google 的資料… {done} / {n} |
+| gp.photos | Photos | 照片 | 照片 |
+| gp.videos | Videos | 视频 | 影片 |
+| gp.videos.sub | Stored next to the photos. They show in Drive, not in Photos. | 与照片存放在一起，在云盘中显示，不在“照片”中显示。 | 與照片存放在一起，在雲端硬碟中顯示，不在「照片」中顯示。 |
+| gp.albums | Albums | 相簿 | 相簿 |
+| gp.albums.exist.one | 1 added to an existing album | 其中 1 个并入已有的相簿 | 其中 1 個併入既有的相簿 |
+| gp.albums.exist.other | {n} added to existing albums | 其中 {n} 个并入已有的相簿 | 其中 {n} 個併入既有的相簿 |
+| gp.favorites | Favorites | 个人收藏 | 個人收藏 |
+| gp.there | Already there | 已存在 | 已存在 |
+| gp.there.sub | Photos and videos that are not uploaded again | 不会重复上传的照片和视频 | 不會重複上傳的照片和影片 |
+| gp.size | To upload | 需要上传 | 需要上傳 |
+| gp.size.sub | {free} free on the drive | 硬盘可用空间 {free} | 硬碟可用空間 {free} |
+| gp.note.data | Dates and places come from Google’s data. Descriptions are not imported. | 日期和地点取自 Google 的数据。说明文字不会导入。 | 日期和地點取自 Google 的資料。說明文字不會匯入。 |
+| gp.note.time | A large library takes hours. Keep this tab open and the computer awake. You can stop and continue later. | 照片较多时需要几个小时。请保持此标签页打开，并让电脑保持唤醒。你可以随时停止，以后再继续。 | 照片較多時需要幾個小時。請保持這個分頁開啟，並讓電腦保持喚醒。你可以隨時停止，之後再繼續。 |
+| gp.import | Import | 导入 | 匯入 |
+| gp.missing.title | Parts of the export seem to be missing | 导出内容似乎不完整 | 匯出內容似乎不完整 |
+| gp.missing.zips.one | 1 Takeout zip file is not unzipped. | 1 个 Takeout zip 文件还没有解压。 | 1 個 Takeout zip 檔案還沒有解壓縮。 |
+| gp.missing.zips.other | {n} Takeout zip files are not unzipped. | {n} 个 Takeout zip 文件还没有解压。 | {n} 個 Takeout zip 檔案還沒有解壓縮。 |
+| gp.missing.nojson.one | 1 photo or video has no Google data. | 1 个照片或视频没有 Google 的数据。 | 1 個照片或影片沒有 Google 的資料。 |
+| gp.missing.nojson.other | {n} photos and videos have no Google data. | {n} 个照片和视频没有 Google 的数据。 | {n} 個照片和影片沒有 Google 的資料。 |
+| gp.missing.nomedia.one | 1 data file has no photo or video. | 1 个数据文件没有对应的照片或视频。 | 1 個資料檔沒有對應的照片或影片。 |
+| gp.missing.nomedia.other | {n} data files have no photo or video. | {n} 个数据文件没有对应的照片或视频。 | {n} 個資料檔沒有對應的照片或影片。 |
+| gp.missing.fix | Better: unzip every Takeout file and drop all the folders together. Photos imported without Google’s data keep their own date, even if you import again. | 建议先解压所有 Takeout 文件，再将所有文件夹一起拖入。没有 Google 数据的照片会保留自己的日期，再次导入也不会改变。 | 建議先將所有 Takeout 檔案解壓縮，再把所有資料夾一起拖入。沒有 Google 資料的照片會保留自己的日期，再次匯入也不會改變。 |
+| gp.nodata | There is no Google data in this folder. Albums, favorites, places and corrected dates can’t be imported. | 这个文件夹中没有 Google 的数据，无法导入相簿、个人收藏、地点和修正过的日期。 | 這個資料夾中沒有 Google 的資料，無法匯入相簿、個人收藏、地點和修正過的日期。 |
+| gp.space | There is not enough space. The import needs {need}, and the drive has {free} free. | 空间不足。导入需要 {need}，硬盘可用空间为 {free}。 | 空間不足。匯入需要 {need}，硬碟可用空間為 {free}。 |
+| gp.zip.title | Unzip the Takeout files first | 请先解压 Takeout 文件 | 請先將 Takeout 檔案解壓縮 |
+| gp.zip.text | These are the zip files from Google. Unzip all of them, then drop all the folders onto Photos together. | 这些是 Google 提供的 zip 文件。请全部解压，然后将所有文件夹一起拖到“照片”中。 | 這些是 Google 提供的 zip 檔案。請全部解壓縮，然後把所有資料夾一起拖到「照片」中。 |
+| gp.zip.ok | OK | 好 | 好 |
+| gp.name | Google Photos | Google 相册 | Google 相簿 |
+| gp.active.one | Importing 1 item | 正在导入 1 个项目 | 正在匯入 1 個項目 |
+| gp.active.other | Importing {n} items | 正在导入 {n} 个项目 | 正在匯入 {n} 個項目 |
+| gp.progress | {done} of {n} items | {done} / {n} 个项目 | {done} / {n} 個項目 |
+| gp.finishing | Adding albums… | 正在添加相簿… | 正在加入相簿… |
+| gp.paused | Import paused | 导入已暂停 | 匯入已暫停 |
+| gp.stopped | Import stopped | 导入已停止 | 匯入已停止 |
+| gp.done | Import finished | 导入完成 | 匯入完成 |
+| gp.partial.one | Finished, 1 item failed | 导入完成，1 个项目失败 | 匯入完成，1 個項目失敗 |
+| gp.partial.other | Finished, {n} items failed | 导入完成，{n} 个项目失败 | 匯入完成，{n} 個項目失敗 |
+| gp.imported.one | 1 item imported | 已导入 1 个项目 | 已匯入 1 個項目 |
+| gp.imported.other | {n} items imported | 已导入 {n} 个项目 | 已匯入 {n} 個項目 |
+| gp.show_summary | Show Summary | 显示摘要 | 顯示摘要 |
+| gp.stop | Stop the import | 停止导入 | 停止匯入 |
+| gp.stop.title | Stop the import? | 要停止导入吗？ | 要停止匯入嗎？ |
+| gp.stop.text | What is already in Cloud Home stays there. Albums and favorites are added at the end, so they are still missing. To continue later, add the Takeout folder in Photos again. | 已进入 Cloud Home 的内容会保留。相簿和个人收藏在最后才添加，因此目前还没有。以后想继续时，请在“照片”中再次添加 Takeout 文件夹。 | 已進入 Cloud Home 的內容會保留。相簿和個人收藏在最後才加入，因此目前還沒有。之後想繼續時，請在「照片」中再次加入 Takeout 資料夾。 |
+| gp.stop.keep | Keep Importing | 继续导入 | 繼續匯入 |
+| gp.stop.confirm | Stop Import | 停止导入 | 停止匯入 |
+| gp.sum.title | Google Photos Import | Google 相册导入 | Google 相簿匯入 |
+| gp.sum.nojson | Without Google’s data | 没有 Google 数据 | 沒有 Google 資料 |
+| gp.sum.nojson.sub | Imported with the date in the photo or of the file | 已导入，使用照片或文件自身的日期 | 已匯入，使用照片或檔案本身的日期 |
+| gp.sum.failed | Failed | 失败 | 失敗 |
+| gp.sum.trash | In Google’s Trash | 在 Google 的回收站中 | 在 Google 的垃圾桶中 |
+| gp.sum.other | Other files | 其他文件 | 其他檔案 |
+| gp.sum.left_out | Not imported | 未导入 | 未匯入 |
+| gp.sum.desc.one | 1 description was not imported. It is still in the Takeout folder. | 1 条说明文字未导入，仍保留在 Takeout 文件夹中。 | 1 則說明文字未匯入，仍保留在 Takeout 資料夾中。 |
+| gp.sum.desc.other | {n} descriptions were not imported. They are still in the Takeout folder. | {n} 条说明文字未导入，仍保留在 Takeout 文件夹中。 | {n} 則說明文字未匯入，仍保留在 Takeout 資料夾中。 |
+| gp.sum.album_failed | Album “{name}” | 相簿“{name}” | 相簿「{name}」 |
+| gp.set.hint | Choose the unzipped Takeout folder, or drop it onto Photos. | 选择解压后的 Takeout 文件夹，或将它拖到“照片”中。 | 選擇解壓縮後的 Takeout 資料夾，或把它拖到「照片」中。 |
+| gp.set.choose | Choose Folder… | 选择文件夹… | 選擇資料夾… |
+| photos.src.import | From Google Photos | 来自 Google 相册 | 來自 Google 相簿 |
+
+### O3. First run
+
+| Key | English | 简体中文 | 繁體中文 (Taiwan) |
+|---|---|---|---|
+| auth.first.title | Welcome to Cloud Home | 欢迎使用 Cloud Home | 歡迎使用 Cloud Home |
+| auth.first.sub | Create the first account. | 创建第一个账户。 | 建立第一個帳號。 |
+| auth.first.none | There is no account on this Cloud Home yet. Create the first one. | 这台 Cloud Home 上还没有账户，请先创建第一个账户。 | 這台 Cloud Home 上還沒有帳號，請先建立第一個帳號。 |

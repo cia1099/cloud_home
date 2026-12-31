@@ -371,7 +371,7 @@ Class names are those in `app.css`; states are all shown in the mockup (Review p
 | **Banner** `.banner` | Glass pill under the toolbar: new version available (Reload, Later) / will reload after the upload. Non-blocking. | |
 | **Updating overlay** `.updating` | Full-stage blur with logo, "Updating, reconnecting…", calm copy, indeterminate bar, retry countdown. Not red, not an alert. | |
 | **Offline / reconnect strip** `.offline-strip` | Amber "Offline. Changes will wait." or blue "Reconnecting…" under the toolbar; content stays visible. | |
-| **Upload panel** `.up` | Floating glass card bottom-end (full-width above the tab bar on phone): progress ring + "Uploading 3 items" + "2 min left to {folder}"; minimise, close; rows with file tile, name (final name if the server renamed it, with the renamed note), linear progress with percent and bytes, cancel. | uploading, waiting, paused (offline), done (check, renamed note), failed (red text + retry), cancelled, minimised (header only), all done (green ring) |
+| **Upload panel** `.up` | Floating glass card bottom-end (full-width above the tab bar on phone): progress ring, title, subtitle; minimise, close; one row per loose file, dropped folder or import: icon, name (final name if the server renamed it, with the renamed note), linear progress, status lines, buttons. | reading and checking (spinner), uploading, waiting, paused (pause glyph and reason), done (check, renamed note), finished with problems (red text, Retry Failed, Details), stopped (Continue), minimised (header only). Texts per state: `import-spec.md` 2.2, 3.5 |
 | **Drop overlay** `.drop` | Dashed blue 24 px frame over the whole content, big upload glyph, "Drop files here to upload", "They will be added to {folder}". Hovered folder tile gets the blue ring. | |
 | **Empty / error state** `.state` | 96 px icon tile (blue empty, amber warning, red error, grey neutral), title, one sentence, one action. | empty folder, no results, load error, drive missing, offline, trash empty, nothing shared |
 | **Skeleton** `.sk` | Same footprint as tiles or rows, shimmer. | |
@@ -554,3 +554,21 @@ One behaviour for every copy button (share link, reset link, pairing code, place
 - **Where:** if the dialog already shows the text in a field, that field is selected and the hint goes under it. Otherwise the field appears directly under the copy button's row. Outside a dialog (*Shared by You*, info panel) a 440 px dialog (sheet on phone) opens, titled like the button, with the field, the hint and *Close*.
 - It stays until the dialog closes or a later copy works. When the person then copies by hand (`copy` event on the field) the normal toast confirms it and the hint goes away.
 - The field is named `copy.field` or `copy.field_text`.
+
+## 29. Folder upload and Google Photos import (R-120, R-121)
+
+Spec: `import-spec.md`. No new color tokens except `--well`.
+
+| Component | Values | States |
+|---|---|---|
+| **Facts list** `.facts` (in a `Dialog`) | background `--well` = `#fff`, dark `rgba(120,120,128,.16)` (text stands on a calm solid, not on glass: `--text-2` 5.0:1); radius 14; side padding 14; row padding 11, hairline `--line` between rows; label 15/500 left, value 15 tabular right, second line 13 `--text-2` over the full width; links in dark `#64b5ff` | value unknown yet: bar 52 x 14, radius 7, `--meter-track` |
+| **Facts row with a list** (`<details>`) | same row plus `chevD` 16 px, turned 180° when open; list 13 px, max 176 px high, scrolls; row target 44 px on touch | closed, open |
+| **Notice in a dialog** `.notice` | `--warn` on `--warn-bg`, radius 12, padding 12 / 14, `alert` glyph 20, 14 px text, optional bold first line | |
+| **Panel ring, more tones** `.ring-wrap` | `spin`: arc of 28 %, 1 s per turn (reduced motion 2.4 s); `wait`: arc `--text-2` and pause glyph; `warn`: glyph `--warn` | |
+| **Buttons in a panel row** `.up-act` | `.btn.text`, gap 4, starting 8 px left of the text so that the label lines up with it | |
+
+**Tracks in the panel:** `.pbar` and `.ring .tr` inside `.up` use `--meter-track`. The dark `--track` (`#2c2c2e`) is the color of the panel itself, so the unfilled part cannot be seen there today.
+
+**Dialogs with fixed ends:** a dialog whose content can be taller than the window scrolls between title and buttons (`.body`), so the buttons are always in view.
+
+**Stopping something long:** the button that keeps it running is blue and focused, the one that stops it is grey.
