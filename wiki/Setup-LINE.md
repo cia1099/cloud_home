@@ -2,9 +2,7 @@
 
 # LINE: an Official Account for approvals, and pairing yourself as admin
 
-*Built, only partly tested with a real account.* Approved by [A-018](https://report.cia1099.cloudns.ch/decisions/#A-018).
-
-> **Built; only admin pairing is tested with a real LINE account.** The box side and the relay are built and pass their tests with a fake LINE. On 2026-12-24 the admin pairing was tested with a real LINE Official Account (the box ran from source). Not yet tested for real: the member link, approvals in both chats, the reset link, unlinking and the quota card. LINE needs the v0.5.0 build, which is not released as a package yet. Expect small differences between this guide and what you see on screen (the LINE Developers console and the Cloudflare dashboard change their labels from time to time). If a step does not match, stop and tell us what you saw instead.
+*Works today.* Approved by [A-018](https://report.cia1099.cloudns.ch/decisions/#A-018).
 
 The same job as the Telegram guide, for people who use LINE: when someone signs up, the box messages you with Approve and Deny buttons, and family members can connect their own LINE for password reset links and new-device alerts. LINE cannot call a box that opens no port, so you deploy one tiny relay on your own free Cloudflare account, once (about 20 minutes). The box then asks the relay for new messages; nothing reaches the box from outside. LINE works at the same time as Telegram if you set up both: each app is on when its own settings are in.
 
@@ -12,6 +10,7 @@ The same job as the Telegram guide, for people who use LINE: when someone signs 
 
 - A LINE account on your phone, and a free Cloudflare account with a domain on it (the relay answers at `line.<your-domain>`). A computer with [bun](https://bun.sh) installed and a copy of this project for the relay folder `relay/line/`.
 - Cost: the Cloudflare free plans are enough for one home box. LINE’s free plan allows 200 pushed messages a month; every connected account uses pushes. If you need more, LINE sells paid tiers (3,000 or 6,000 a month, prices in [the decision](https://report.cia1099.cloudns.ch/decisions/#A-018)).
+- Pairing, the member link, new-device approval, the reset link and unlinking have all been tried with a real LINE Official Account. What you see on screen may differ a little from this guide, because the LINE Developers console and the Cloudflare dashboard change their labels from time to time. If a step does not match, stop and tell us what you saw instead.
 - The relay keeps only messages the box has not yet picked up, and deletes them after the box confirms them or after 24 hours. Your LINE channel access token never goes to the relay: the box keeps it.
 - You need to be on the home network (or on the box) for the pairing step, because the administrator calls only answer there.
 

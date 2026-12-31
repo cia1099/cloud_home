@@ -10,7 +10,7 @@ Everything you set up yourself, kept after the decisions that asked for it are c
 | [Moving from Google Drive](Setup-Move-from-Google-Drive) | Works today | Copy Drive to a computer, drop the folder, continue after a stop. |
 | [Moving from Google Photos](Setup-Move-from-Google-Photos) | Built, only partly tested with a real account | Takeout, unzip, drop onto Photos; continue after a stop. |
 | [Telegram: a bot for approvals, and pairing yourself as admin](Setup-Telegram) | Works today | A bot that messages you when someone signs up, and how to pair yourself as admin. Works today. |
-| [LINE: an Official Account for approvals, and pairing yourself as admin](Setup-LINE) | Built, only partly tested with a real account | The LINE version of the approval bot: a small relay on your own Cloudflare account. Built; admin pairing is tested with a real LINE Official Account, the rest is not yet tested for real. Needs v0.5.0. |
+| [LINE: an Official Account for approvals, and pairing yourself as admin](Setup-LINE) | Works today | The LINE version of the approval bot: a small relay on your own Cloudflare account. Tested with a real LINE Official Account. Needs v0.5.0 or later. |
 | [Firebase: “Continue with Google” on the box](Setup-Firebase) | Works today | The four public values for the box, the Google switch and the allowed addresses. Works today. |
 | [Settings files and how to load them](Setup-Env-files) | Works today | Which file holds what, how to lock it, and how to load it before starting. Works today. |
 | [ffmpeg: video posters and converting videos](Setup-ffmpeg) | Works today | Optional. Posters for videos and playback of formats browsers cannot play. Works today. |

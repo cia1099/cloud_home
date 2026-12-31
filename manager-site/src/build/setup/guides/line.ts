@@ -9,16 +9,9 @@ export const LINE: Guide = {
     'The same job as the Telegram guide, for people who use LINE: when someone signs up, the box messages you with Approve and Deny buttons, and family members can connect their own LINE for password reset links and new-device alerts. LINE cannot call a box that opens no port, so you deploy one tiny relay on your own free Cloudflare account, once (about 20 minutes). The box then asks the relay for new messages; nothing reaches the box from outside. LINE works at the same time as Telegram if you set up both: each app is on when its own settings are in.',
     '和 Telegram 指南是同一件事，给用 LINE 的人：有人注册时，设备会给你发一条带“批准”和“拒绝”按钮的消息，家人也可以连接自己的 LINE，用来接收重设密码链接和新设备提醒。LINE 无法主动联系一台不开放端口的设备，所以你要在自己免费的 Cloudflare 账号上部署一个很小的中转服务，只做一次（约 20 分钟）。之后由设备去向中转服务取新消息，外面没有任何东西能到达设备。如果两个都设置了，LINE 和 Telegram 会同时工作：每个应用只要自己的设置齐全就会开启。',
   ],
-  blurb: ['The LINE version of the approval bot: a small relay on your own Cloudflare account. Built; admin pairing is tested with a real LINE Official Account, the rest is not yet tested for real. Needs v0.5.0.', '审批机器人的 LINE 版本：在你自己的 Cloudflare 账号上放一个小中转服务。已构建；管理员配对已用真实 LINE 官方账号测试，其余部分尚未实测。需要 v0.5.0。'],
-  availability: 'partial',
+  blurb: ['The LINE version of the approval bot: a small relay on your own Cloudflare account. Tested with a real LINE Official Account. Needs v0.5.0 or later.', '审批机器人的 LINE 版本：在你自己的 Cloudflare 账号上放一个小中转服务。已用真实的 LINE 官方账号测试过。需要 v0.5.0 或更新版本。'],
+  availability: 'works',
   approvedBy: ['A-018'],
-  status: {
-    title: ['Built; only admin pairing is tested with a real LINE account', '已构建；只有管理员配对用真实 LINE 账号测试过'],
-    text: [
-      'The box side and the relay are built and pass their tests with a fake LINE. On 2026-12-24 the admin pairing was tested with a real LINE Official Account (the box ran from source). Not yet tested for real: the member link, approvals in both chats, the reset link, unlinking and the quota card. LINE needs the v0.5.0 build, which is not released as a package yet. Expect small differences between this guide and what you see on screen (the LINE Developers console and the Cloudflare dashboard change their labels from time to time). If a step does not match, stop and tell us what you saw instead.',
-      '设备一侧和中转服务都已做好，并且在模拟的 LINE 下通过了测试。2026-12-24 已用真实的 LINE 官方账号测试了管理员配对（设备从源码运行）。尚未实测的有：成员关联、两个聊天里的审批、重设链接、解除关联和额度卡片。LINE 需要 v0.5.0 版本，它还没有作为安装包发布。本指南和你屏幕上看到的可能有细微出入（LINE Developers 控制台和 Cloudflare 后台会不时改名称）。如果某一步对不上，请先停下，并告诉我们你看到的是什么。',
-    ],
-  },
   sections: [
     {
       id: 'before',
@@ -28,6 +21,7 @@ export const LINE: Guide = {
           list: [
             ['A LINE account on your phone, and a free Cloudflare account with a domain on it (the relay answers at `line.<your-domain>`). A computer with [bun](https://bun.sh) installed and a copy of this project for the relay folder `relay/line/`.', '手机上有 LINE 账号，还有一个免费的 Cloudflare 账号，账号里有一个域名（中转服务的地址是 `line.<your-domain>`）。一台装了 [bun](https://bun.sh) 的电脑，以及本项目的一份副本（里面的 `relay/line/` 文件夹就是中转服务）。'],
             ['Cost: the Cloudflare free plans are enough for one home box. LINE’s free plan allows 200 pushed messages a month; every connected account uses pushes. If you need more, LINE sells paid tiers (3,000 or 6,000 a month, prices in [the decision](id:A-018)).', '费用：一台家用设备用 Cloudflare 免费方案就够了。LINE 免费方案每月 200 条推送消息，每个已连接的账号都会用到推送。不够用时 LINE 有付费档（每月 3,000 或 6,000 条，价格见[决策](id:A-018)）。'],
+            ['Pairing, the member link, new-device approval, the reset link and unlinking have all been tried with a real LINE Official Account. What you see on screen may differ a little from this guide, because the LINE Developers console and the Cloudflare dashboard change their labels from time to time. If a step does not match, stop and tell us what you saw instead.', '配对、成员关联、新设备审批、重设链接和解除关联都已用真实的 LINE 官方账号试过。你屏幕上看到的可能和本指南略有出入，因为 LINE Developers 控制台和 Cloudflare 后台会不时改名称。如果某一步对不上，请先停下，并告诉我们你看到的是什么。'],
             ['The relay keeps only messages the box has not yet picked up, and deletes them after the box confirms them or after 24 hours. Your LINE channel access token never goes to the relay: the box keeps it.', '中转服务只保存设备还没取走的消息，设备确认后或 24 小时后就删除。你的 LINE 频道访问令牌不会交给中转服务，只放在设备上。'],
             ['You need to be on the home network (or on the box) for the pairing step, because the administrator calls only answer there.', '配对这一步需要你在家里的网络里（或就在设备上），因为管理员接口只在那里应答。'],
           ],
