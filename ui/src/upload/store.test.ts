@@ -239,6 +239,27 @@ describe('pauses', () => {
     expect(rows(store)[0].counts).toMatchObject({ uploaded: 3, failed: 0 })
   })
 
+  it('makes no folder twice when the answer to making it was lost', async () => {
+    const b = box()
+    const create = b.createFolder
+    let lost = true
+    b.createFolder = async (name, parent) => {
+      const made = await create(name, parent)
+      if (name !== 's' || !lost) return made
+      lost = false
+      b.answers = 'gone'
+      throw new ApiError(0, 'NETWORK', 'lost')
+    }
+    const store = new UploadStore(b)
+    store.add(drop('D/s/a', 'D/s/b', 'D/s/c'), root)
+    await settle()
+    expect(store.getSnapshot().pause).toBe('box')
+    b.answers = 'ok'
+    await vi.advanceTimersByTimeAsync(5000)
+    await settle()
+    expect(paths(b)).toEqual(['D', 'D/s', 'D/s/a', 'D/s/b', 'D/s/c'])
+  })
+
   it('waits for Try Again on a full drive', async () => {
     const { b, store } = await started()
     b.open[0].fail('INSUFFICIENT_STORAGE')

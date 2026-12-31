@@ -290,7 +290,8 @@ export class UploadStore {
     else if (!this.backend.online()) this.setPause('offline')
     else if (this.pause === null) {
       const answer = await this.backend.probe()
-      if (answer === 'ok') return false
+      // Another request may have found the box away meanwhile: then this one was cut off too.
+      if (answer === 'ok') return this.pause !== null
       this.setPause(answer === 'drive' ? 'drive' : 'box')
     }
     return true
@@ -304,6 +305,8 @@ export class UploadStore {
     }
     const order = [...this.jobs.filter((job) => job.kind === 'file'), ...this.jobs.filter((job) => job.kind === 'folder')]
     for (const job of order) {
+      // Nothing of a job is sent while it is being compared: a folder whose making got no answer would be made twice.
+      if (job.checking) continue
       while (this.running.size + this.runningDirs < MAX_CONCURRENT) {
         const dir = job.dirs.find((d) => d.state === 'wait')
         if (dir) void this.makeDir(job, dir)
