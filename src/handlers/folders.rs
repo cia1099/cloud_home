@@ -9,6 +9,7 @@ use crate::models::event::{ChangeKind, FileChangeEvent};
 use crate::models::file::{CreateFolderDto, FILE_TYPE_FOLDER, FileResponse, FolderColorDto};
 use crate::openapi::ApiResponse;
 use crate::services::file_service;
+use crate::services::photo_service::GivenMeta;
 use crate::state::AppState;
 
 /// POST /folders
@@ -22,6 +23,7 @@ use crate::state::AppState;
         (status = 400, description = "名称不合法", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "parent_id 不存在", body = ErrorResponse),
+        (status = 507, description = "硬盘剩余空间不足（code=INSUFFICIENT_STORAGE）", body = ErrorResponse),
     ),
     security(("cookie_auth" = []), ("bearer_auth" = []))
 )]
@@ -45,6 +47,7 @@ pub async fn create(
         None,
         None,
         None,
+        &GivenMeta::default(),
     )
     .await?;
 

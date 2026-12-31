@@ -8355,6 +8355,71 @@ fn imported_date_and_place_beat_exif_and_survive_a_rescan() {
     check(&srv);
 }
 
+/// 给出的时间与 EXIF 相差 24 小时以内（只差时区）用 EXIF，超过一秒就用给出的值；
+/// 没有 EXIF 时总用给出的值。回填重扫得出同样的结果。
+#[test]
+fn a_camera_date_within_a_day_of_the_given_one_is_kept() {
+    let srv = Server::start();
+    let alice = srv.signup("alice");
+    let camera = "2020-01-01T10:00:00Z";
+    let jpg = jpeg_with_exif("2020:01:01 10:00:00");
+    // (文件名, 给出的时间, 应得的时间, 来源)
+    let cases = [
+        ("same.jpg", camera, camera, "exif"),
+        ("later.jpg", "2020-01-02T10:00:00Z", camera, "exif"),
+        ("earlier.jpg", "2019-12-31T10:00:00Z", camera, "exif"),
+        (
+            "too-late.jpg",
+            "2020-01-02T10:00:01Z",
+            "2020-01-02T10:00:01Z",
+            "import",
+        ),
+        (
+            "too-early.jpg",
+            "2019-12-31T09:59:59Z",
+            "2019-12-31T09:59:59Z",
+            "import",
+        ),
+        // PNG 没有 EXIF，回退到的修改时间即使紧挨着给出的时间也不算数。
+        (
+            "bare.png",
+            "2020-01-01T11:00:00Z",
+            "2020-01-01T11:00:00Z",
+            "import",
+        ),
+    ];
+    for (name, given, _, _) in cases {
+        let content = if name.ends_with("png") {
+            png_bytes()
+        } else {
+            jpg.clone()
+        };
+        let fields = [("taken_at", given), ("modified_at", given)];
+        let r = srv.upload_with(&alice, None, name, &content, &fields, &[]);
+        assert_eq!(r.status, 201, "{name}: {}", r.body);
+    }
+    let check = |srv: &Server| {
+        for (name, _, taken_at, source) in cases {
+            let p = wait_photo(srv, &alice, name, |_| true);
+            assert_eq!(p["taken_at"], taken_at, "{p}");
+            assert_eq!(p["taken_source"], source, "{p}");
+        }
+    };
+    check(&srv);
+    srv.clear_photo_meta();
+    let srv = Server::start_in(srv.stop(), &[]);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while srv.get(&alice, "/photos").items().len() < cases.len() {
+        assert!(
+            Instant::now() < deadline,
+            "回填没有完成：{}",
+            srv.log_text()
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    check(&srv);
+}
+
 /// 无效值、`(0,0)`、只给一半经纬度：上传照常成功，按 EXIF / 修改时间处理；视频等非图片不受影响。
 #[test]
 fn senseless_import_values_are_ignored() {
@@ -8436,4 +8501,112 @@ fn adding_to_albums_and_favourites_twice_adds_nothing() {
             .len(),
         2
     );
+}
+
+// =====================================================================
+// R-120：硬盘写满
+// =====================================================================
+
+/// 挂在测试目录 `drive/` 上的一块很小的真实硬盘（磁盘映像），drop 时卸载。
+#[cfg(target_os = "macos")]
+struct SmallDrive(PathBuf);
+
+#[cfg(target_os = "macos")]
+impl SmallDrive {
+    fn attach(dir: &Path) -> Self {
+        let image = dir.join("small.dmg");
+        let mount = dir.join("drive");
+        std::fs::create_dir_all(&mount).unwrap();
+        let (image, at) = (image.to_str().unwrap(), mount.to_str().unwrap());
+        hdiutil(&[
+            "create", "-size", "24m", "-fs", "HFS+", "-volname", "ch-full", image,
+        ]);
+        hdiutil(&["attach", image, "-mountpoint", at, "-nobrowse"]);
+        Self(mount)
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Drop for SmallDrive {
+    fn drop(&mut self) {
+        hdiutil(&["detach", self.0.to_str().unwrap(), "-force"]);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn hdiutil(args: &[&str]) {
+    let out = Command::new("hdiutil").args(args).output().unwrap();
+    assert!(
+        out.status.success(),
+        "hdiutil {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// 硬盘写满时上传与建资料夹答 507，不留半截文件也不留条目；腾出空间后照常。
+#[cfg(target_os = "macos")]
+#[test]
+fn a_full_drive_answers_507_and_leaves_nothing_behind() {
+    let dir = std::env::temp_dir().join(format!("ch-api-{}", uuid::Uuid::new_v4()));
+    let disk = SmallDrive::attach(&dir);
+    let srv = Server::start_in(dir, &[]);
+    srv.set_registration("open");
+    let alice = srv.signup("alice");
+    srv.upload(&alice, None, "small.bin", &vec![1u8; 1 << 20]);
+    let full = |r: Resp| {
+        assert_eq!(
+            (r.status, r.code()),
+            (507, "INSUFFICIENT_STORAGE"),
+            "{}",
+            r.body
+        );
+    };
+
+    // 写到一半满了：请求体远大于剩余空间，客户端仍要读得到答复。
+    full(srv.upload_with(
+        &alice,
+        None,
+        "big.jpg",
+        &vec![2u8; 48 << 20],
+        &[("taken_at", "2011-01-01T00:00:00Z")],
+        &[("latitude", "1")],
+    ));
+    assert_eq!(srv.list(&alice, None).names(), ["small.bin"]);
+    assert_eq!(srv.disk_files().len(), 1);
+
+    // 塞满整块盘，让数据库也写不下。
+    let filler = disk.0.join("filler");
+    let mut f = std::fs::File::create(&filler).unwrap();
+    for chunk in [1 << 16, 1 << 9] {
+        while f.write_all(&vec![0u8; chunk]).is_ok() {}
+    }
+    drop(f);
+    full(srv.upload_raw(&alice, None, "one-more.bin", &vec![3u8; 1 << 16]));
+    assert_eq!(srv.disk_files().len(), 1);
+
+    // 数据库还有些空页与可重用的 WAL，建到写不下为止。
+    let mut made = 0;
+    let r = loop {
+        let name = format!("{made:0>250}");
+        let r = srv.call(
+            Some(&alice),
+            "POST",
+            "/folders",
+            Some(&json!({"name": name})),
+        );
+        if r.status != 201 {
+            break r;
+        }
+        made += 1;
+        assert!(made < 20_000, "数据库一直没有写满");
+    };
+    full(r);
+    assert_eq!(srv.list(&alice, None).items().len(), made + 1);
+
+    std::fs::remove_file(filler).unwrap();
+    srv.upload(&alice, None, "after.bin", b"ok");
+
+    let dir = srv.stop();
+    drop(disk);
+    std::fs::remove_dir_all(dir).unwrap();
 }

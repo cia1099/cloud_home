@@ -65,7 +65,7 @@ pub enum AppError {
     #[error("缺少 If-Match 请求头")]
     PreconditionRequired,
 
-    /// 507：硬盘剩余空间不足以写入。
+    /// 507：硬盘剩余空间不足以写入。写文件或写库时系统报「空间不足」也归到这里（见下面的 `From`）。
     #[error("硬盘剩余空间不足")]
     InsufficientStorage,
 
@@ -97,13 +97,38 @@ pub enum AppError {
     BadGateway,
 
     #[error(transparent)]
-    Database(#[from] sqlx::Error),
+    Database(sqlx::Error),
 
     #[error(transparent)]
-    Io(#[from] std::io::Error),
+    Io(std::io::Error),
 
     #[error(transparent)]
     Other(#[from] anyhow::Error),
+}
+
+/// SQLite 的主结果码 `SQLITE_FULL`：数据库写不下了。
+const SQLITE_FULL: &str = "13";
+
+impl From<sqlx::Error> for AppError {
+    fn from(e: sqlx::Error) -> Self {
+        let code = e.as_database_error().and_then(|d| d.code());
+        if code.is_some_and(|c| c == SQLITE_FULL) {
+            AppError::InsufficientStorage
+        } else {
+            AppError::Database(e)
+        }
+    }
+}
+
+impl From<std::io::Error> for AppError {
+    fn from(e: std::io::Error) -> Self {
+        use std::io::ErrorKind::{QuotaExceeded, StorageFull};
+        match e.kind() {
+            // ENOSPC 与 EDQUOT。
+            StorageFull | QuotaExceeded => AppError::InsufficientStorage,
+            _ => AppError::Io(e),
+        }
+    }
 }
 
 impl AppError {
@@ -127,6 +152,9 @@ impl AppError {
                     crate::log_text!(ErrDriveUnavailable)
                 );
             }
+            AppError::InsufficientStorage => {
+                tracing::warn!(reason = "drive_full", "{}", crate::log_text!(ErrRejected));
+            }
             AppError::Conflict(_)
             | AppError::CodedConflict(..)
             | AppError::Gone
@@ -144,7 +172,6 @@ impl AppError {
             | AppError::BadRequest(_)
             | AppError::PreconditionFailed
             | AppError::PreconditionRequired
-            | AppError::InsufficientStorage
             | AppError::BadGateway
             | AppError::Coded(..) => {
                 tracing::debug!(error = %self, "{}", crate::log_text!(ErrRejected));
@@ -310,6 +337,44 @@ pub type AppResult<T> = Result<T, AppError>;
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn running_out_of_space_is_insufficient_storage() {
+        // ENOSPC 在 macOS 与 Linux 上都是 28；EDQUOT 两边不同。
+        let quota = if cfg!(target_os = "macos") { 69 } else { 122 };
+        for errno in [28, quota] {
+            let e = AppError::from(std::io::Error::from_raw_os_error(errno));
+            assert!(matches!(e, AppError::InsufficientStorage), "{errno}: {e:?}");
+        }
+        let other = AppError::from(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        assert!(matches!(other, AppError::Io(_)), "{other:?}");
+    }
+
+    /// 用页数上限让 SQLite 真的报 `SQLITE_FULL`。
+    #[tokio::test]
+    async fn a_full_database_is_insufficient_storage() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        for sql in ["CREATE TABLE t (b BLOB)", "PRAGMA max_page_count = 4"] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        let e = sqlx::query("INSERT INTO t VALUES (zeroblob(100000))")
+            .execute(&db)
+            .await
+            .unwrap_err();
+        let e = AppError::from(e);
+        assert!(matches!(e, AppError::InsufficientStorage), "{e:?}");
+
+        let e = sqlx::query("SELECT nothing")
+            .execute(&db)
+            .await
+            .unwrap_err();
+        let e = AppError::from(e);
+        assert!(matches!(e, AppError::Database(_)), "{e:?}");
+    }
+
     use super::*;
 
     #[test]

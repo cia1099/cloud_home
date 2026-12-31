@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `POST /files/upload` takes an optional `modified_at` (RFC 3339): the file's original modified time. It becomes `updated_at` (lists and sorting by date show it) and the date of a photo without EXIF; a value that is unreadable, before 1970 or in the future is ignored and the upload still succeeds (R-120).
-- `POST /files/upload` takes optional `taken_at`, `latitude` and `longitude` for an image: they become the photo's date and place (new `taken_source` value `import`), win over EXIF and survive rescans. Invalid values and the place `0,0` are ignored (R-121).
+- `POST /files/upload` takes optional `taken_at`, `latitude` and `longitude` for an image: they become the photo's date and place (new `taken_source` value `import`) and survive rescans. The place wins over EXIF; a camera date (EXIF `DateTimeOriginal`) within 24 hours of `taken_at` is kept, because the two then differ by the time zone only. Invalid values and the place `0,0` are ignored (R-121).
 - `GET /usage` (and the SSE `usage` event) has `max_upload_bytes`, the largest file the box accepts (R-120).
 - `GET /health` has `needs_first_account`: `true` only while the box has no account at all, so the web app can open on *Create the first account* (R-128). It is `false` when the drive or database cannot be read; a box that started without its drive still answers `503`.
 
@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
+- On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).
 
 ## [0.6.0] - 2026-12-31
 
