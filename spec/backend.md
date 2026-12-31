@@ -345,6 +345,8 @@ Base URL: `http://localhost:8080/api/v1`
 
 `auth/extractor.rs` 读取优先级：先找 Cookie `auth_token`，找不到再找 `Authorization` header。
 
+**账户核对头（可选）`X-Account-Id: <用户 id>`（B-018）：** 同一浏览器的标签页共用 Cookie，别的标签页换了账户后，旧页面的请求会落到新账户上。需认证的请求可带此头声明「我以为自己是谁」：与认证出的用户 id 不完全一致（读不懂的值、同名头里任何一个不对都算）→ `409 ACCOUNT_CHANGED`，什么都不做（登出也不执行）。不带则行为不变（`<img>` / `<video>` / EventSource 带不了，API 客户端不必带）。核对在 `AuthUser` 提取器里，覆盖全部需认证端点，早于读取上传请求体与任何写入；未认证仍是 `401`，`/public/*` 与只凭运维口令的 `/admin/*` 不看此头。`POST /files/upload` 与 `PUT /files/:id/content` 在答复前把请求体读完（丢弃），否则连接被断、客户端读不到 409。审计事件 `auth.account_mismatch`（只记认证出的 `user_id`，不记头里的值）。CORS 允许该请求头。
+
 错误格式: `{ "error": { "code": "ERROR_CODE", "message": "..." } }`
 
 请求体 JSON 解析失败同样返回该信封（由 `error.rs` 的 `ApiJson` 提取器统一处理）：语法错误 `400 INVALID_JSON`，字段缺失/类型错误 `422 INVALID_BODY`，缺少或错误的 Content-Type `415 UNSUPPORTED_MEDIA_TYPE`，请求体过大 `413 PAYLOAD_TOO_LARGE`。
@@ -1493,6 +1495,7 @@ JWT 的 `Claims` 因此新增 `username` 字段（`#[serde(default)]` 兼容改�
 | `auth.firebase_keys` failure | `auth/firebase.rs` | warn，`reason`：刷新 Google 签名公钥失败 |
 | `auth.oauth_sync` skipped | `services/oauth_service.rs` | warn，`reason="email_taken"`，同步邮箱撞名被跳过 |
 | `auth.token_rejected` | `auth/extractor.rs`（`token_missing`）、`auth/jwt.rs`（`token_invalid`） | warn, `reason` |
+| `auth.account_mismatch` | `auth/extractor.rs`（`X-Account-Id` 不符） | warn, `reason="account_changed"`, `user_id`（认证出的账户） |
 | `file.upload` | `handlers/files.rs` | `file_id`, `file_name`, `file_path`, `size_bytes` |
 | `file.download` | 同上 | `file_id`, `file_name`, `file_path`, `size_bytes` |
 | `file.raw` | 同上 | `file_id`, `file_name`, `size_bytes`——**刻意不解析路径**（媒体拖动每次 seek 都是新请求，避免每次都触发一次路径回溯查询） |

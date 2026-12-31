@@ -18,6 +18,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use utoipa::ToSchema;
 
 use crate::auth::AuthUser;
+use crate::auth::extractor::ACCOUNT_CHANGED;
 use crate::drive::path_resolver;
 use crate::error::{ApiJson, AppError, AppResult, ErrorResponse};
 use crate::models::common::OkResponse;
@@ -95,6 +96,7 @@ pub async fn get_metadata(
         (status = 201, description = "上传成功；若同名已存在会自动追加 (1)/(2)…… 后缀", body = ApiResponse<FileResponse>),
         (status = 400, description = "参数校验失败", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
+        (status = 409, description = "X-Account-Id 与当前账户不符（code=ACCOUNT_CHANGED），不留文件与条目", body = ErrorResponse),
         (status = 413, description = "请求体超过 MAX_UPLOAD_SIZE_MB（code=PAYLOAD_TOO_LARGE）", body = ErrorResponse),
         (status = 503, description = "外接硬盘不可用", body = ErrorResponse),
         (status = 507, description = "硬盘剩余空间不足（code=INSUFFICIENT_STORAGE），不留文件与条目", body = ErrorResponse),
@@ -103,9 +105,20 @@ pub async fn get_metadata(
 )]
 pub async fn upload(
     State(state): State<AppState>,
-    user: AuthUser,
+    user: Result<AuthUser, AppError>,
     mut multipart: Multipart,
 ) -> AppResult<(StatusCode, ApiResponse<FileResponse>)> {
+    let user = match user {
+        Ok(user) => user,
+        Err(e) => {
+            // 账户不符时调用方是已登录的：读完请求体再答复，否则连接被断，客户端读不到 409。
+            // 其他认证失败照旧立即答复（不替匿名调用方读请求体）。
+            if is_account_changed(&e) {
+                while let Ok(Some(_)) = multipart.next_field().await {}
+            }
+            return Err(e);
+        }
+    };
     // 上传期间计为在途传输，handler 返回时自动注销。
     let _activity = state.activity.begin();
     let data_root = state.drive_manager.require_data_root().await?;
@@ -270,6 +283,10 @@ pub async fn upload(
         }
         Err(e) => Err(e),
     }
+}
+
+fn is_account_changed(e: &AppError) -> bool {
+    matches!(e, AppError::CodedConflict(ACCOUNT_CHANGED, _))
 }
 
 /// 把上传的文件部分写到 `path`，写入的字节数累加到 `size`。
@@ -509,6 +526,7 @@ pub async fn raw(
         (status = 400, description = "资料夹、非文本文件或内容不是合法 UTF-8", body = ErrorResponse),
         (status = 401, description = "认证失败", body = ErrorResponse),
         (status = 404, description = "文件不存在、在回收站或不属于当前账户", body = ErrorResponse),
+        (status = 409, description = "X-Account-Id 与当前账户不符（code=ACCOUNT_CHANGED），内容不动", body = ErrorResponse),
         (status = 412, description = "If-Match 与当前版本不一致（code=PRECONDITION_FAILED）", body = ErrorResponse),
         (status = 413, description = "内容超过 5 MiB（code=PAYLOAD_TOO_LARGE）", body = ErrorResponse),
         (status = 428, description = "缺少 If-Match（code=PRECONDITION_REQUIRED）", body = ErrorResponse),
@@ -519,11 +537,21 @@ pub async fn raw(
 )]
 pub async fn save_content(
     State(state): State<AppState>,
-    user: AuthUser,
+    user: Result<AuthUser, AppError>,
     AxumPath(id): AxumPath<String>,
     headers: HeaderMap,
     body: Body,
 ) -> AppResult<ApiResponse<FileResponse>> {
+    let user = match user {
+        Ok(user) => user,
+        Err(e) => {
+            // 同上传：账户不符时先读完请求体（上限即可保存的大小），客户端才读得到 409。
+            if is_account_changed(&e) {
+                let _ = axum::body::to_bytes(body, file_service::MAX_CONTENT_BYTES).await;
+            }
+            return Err(e);
+        }
+    };
     let _activity = state.activity.begin();
     let version = headers
         .get(IF_MATCH)

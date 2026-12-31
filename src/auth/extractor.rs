@@ -1,14 +1,23 @@
 //! `AuthUser` extractor：Cookie `auth_token` 优先，回退 `Authorization: Bearer`。
+//!
+//! 请求可带 [`ACCOUNT_ID_HEADER`] 说明「我以为自己是哪个账户」：同一浏览器的标签页共用 Cookie，
+//! 别的标签页换了账户后，旧页面发出的请求靠它拦下（`409 ACCOUNT_CHANGED`）。
 
 use axum::extract::FromRequestParts;
-use axum::http::HeaderMap;
 use axum::http::header::{AUTHORIZATION, COOKIE};
 use axum::http::request::Parts;
+use axum::http::{HeaderMap, HeaderName};
 
 use crate::auth::jwt;
 use crate::error::AppError;
 use crate::services::session_service;
 use crate::state::AppState;
+
+/// 客户端声明自己所属账户 id 的可选请求头。
+pub const ACCOUNT_ID_HEADER: HeaderName = HeaderName::from_static("x-account-id");
+
+/// 上面的请求头与当前会话的账户不一致时的错误码。
+pub const ACCOUNT_CHANGED: &str = "ACCOUNT_CHANGED";
 
 /// 已认证用户，携带用户 id 与所属会话 id。
 ///
@@ -64,6 +73,28 @@ impl FromRequestParts<AppState> for AuthUser {
         let span = tracing::Span::current();
         span.record("user_id", claims.sub.as_str());
         span.record("username", username.as_str());
+
+        // 可以不带（`<img>` / `<video>` / EventSource 带不了）；带了就每一个值都必须正好是本账户 id，
+        // 读不懂的值同样算不一致。日志不记请求头里的值：它未经任何校验。
+        if parts
+            .headers
+            .get_all(ACCOUNT_ID_HEADER)
+            .iter()
+            .any(|v| v.as_bytes() != claims.sub.as_bytes())
+        {
+            crate::audit!(
+                warn,
+                "auth.account_mismatch",
+                "failure",
+                reason = "account_changed",
+                user_id = %claims.sub,
+                "{}", crate::log_text!(AuthAccountChanged)
+            );
+            return Err(AppError::CodedConflict(
+                ACCOUNT_CHANGED,
+                "当前登录的账户已经改变".into(),
+            ));
+        }
 
         Ok(AuthUser {
             user_id: claims.sub,

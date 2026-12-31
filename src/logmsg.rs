@@ -68,6 +68,7 @@ macro_rules! catalog {
 catalog! {
     // 认证与令牌
     AuthSessionEnded, "auth.session.ended", "Session was signed out, expired, or its account is deactivated", "会话已登出、已过期，或对应账户已停用";
+    AuthAccountChanged, "auth.account.changed", "Request was sent for another account than the signed-in one", "请求所指的账户与当前登录的账户不一致";
     AuthTokenMissing, "auth.token.missing", "Authentication token missing", "缺少认证令牌";
     AuthTokenInvalid, "auth.token.invalid", "Token verification failed", "令牌验证失败";
 
