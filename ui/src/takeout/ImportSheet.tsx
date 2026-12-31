@@ -47,7 +47,7 @@ function StartSheet({ offer, onClose }: { offer: Offer; onClose: () => void }) {
       setProgress({ done, total })
     })
     const [settings, usage, albums, onBox] = await Promise.all([getPhotosSettings(signal), getUsage(signal), listAlbums(signal), scanPhotos((id) => listFolder(id, signal))])
-    const plan = planImport(library, { monthly: settings.organize_by_month, onBox: onBox.files, albums, limit: usage.max_upload_bytes })
+    const plan = await planImport(library, { monthly: settings.organize_by_month, onBox: onBox.files, albums, limit: usage.max_upload_bytes })
     return { library, plan, free: usage.volume_available_bytes }
   })
 

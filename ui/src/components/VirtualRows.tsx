@@ -37,6 +37,7 @@ export function VirtualRows<T>({
   body,
   initialTop,
   focusRow,
+  focusable = false,
 }: {
   items: readonly T[]
   rowHeight: number
@@ -58,6 +59,8 @@ export function VirtualRows<T>({
   initialTop?: number
   /** A new object scrolls that row into view and focuses it. */
   focusRow?: { key: string } | null
+  /** For rows without a control of their own: the list itself takes the focus, so the keyboard can scroll it. */
+  focusable?: boolean
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
@@ -160,6 +163,7 @@ export function VirtualRows<T>({
   return (
     <div
       ref={scroller}
+      tabIndex={focusable ? 0 : undefined}
       className={drag.active ? 'scroller marqueeing' : 'scroller'}
       data-scrolled={metrics.top > 8 || undefined}
       onScroll={measure}

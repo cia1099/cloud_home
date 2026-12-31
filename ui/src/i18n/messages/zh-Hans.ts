@@ -201,6 +201,7 @@ export const zhHans: Messages = {
   'error.DOWNLOAD_INCOMPLETE': '下载没有完成。可能是网络连接中断，或这台设备的可用空间不足。',
   'error.UNKNOWN': '出了点问题，请重试。',
   'error.UNAUTHORIZED': '请重新登录',
+  'error.ACCOUNT_CHANGED': '此浏览器已登录另一个账户，因此这个标签页已停止。尚未发送的内容没有上传。',
   'error.FORBIDDEN': '你没有权限执行此操作。',
   'error.BAD_REQUEST': '部分信息无效，请检查后重试。',
   'error.NOT_FOUND': '该项目已不存在。',

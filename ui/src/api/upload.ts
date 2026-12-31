@@ -1,5 +1,5 @@
 import type { Given } from '../upload/model'
-import { acceptLanguage, API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
+import { acceptLanguage, accountHeader, API_BASE, ApiError, isErrorEnvelope, reportErrorCode, reportUnauthorized } from './client'
 import type { FileItem } from './files'
 
 /**
@@ -32,6 +32,7 @@ export function uploadFile(file: File, parentId: string | null, onProgress: (loa
 
     xhr.open('POST', `${API_BASE}/files/upload`)
     xhr.setRequestHeader('Accept-Language', acceptLanguage())
+    for (const [name, value] of Object.entries(accountHeader())) xhr.setRequestHeader(name, value)
     xhr.responseType = 'json'
     xhr.upload.onprogress = (event) => onProgress(event.loaded)
     xhr.onerror = () => reject(new ApiError(0, 'NETWORK', 'network error'))
@@ -43,6 +44,7 @@ export function uploadFile(file: File, parentId: string | null, onProgress: (loa
         return
       }
       if (xhr.status === 401) reportUnauthorized()
+      if (isErrorEnvelope(payload)) reportErrorCode(payload.error.code)
       // The body limit answers 413 with an empty body.
       if (xhr.status === 413) reject(new ApiError(413, 'PAYLOAD_TOO_LARGE', 'payload too large'))
       else if (isErrorEnvelope(payload)) reject(new ApiError(xhr.status, payload.error.code, payload.error.message))

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ForgotPage } from './auth/ForgotPage'
 import { PendingPage } from './auth/PendingPage'
@@ -33,16 +32,6 @@ import { landingPath } from './shell/mode'
 import { RequireAuth } from './shell/RequireAuth'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { ToastProvider } from './toast/ToastProvider'
-import type { MessageKey } from './i18n/messages/en'
-import { useI18n } from './i18n/useI18n'
-import { usePageTitle } from './shell/usePageTitle'
-
-/** Names the window for the screens outside the app; those inside name themselves. */
-function Titled({ title, children }: { title: MessageKey; children: ReactNode }) {
-  const { t } = useI18n()
-  usePageTitle(t(title))
-  return children
-}
 
 export function App() {
   return (
@@ -53,11 +42,11 @@ export function App() {
             <ToastProvider>
             <DriveGate>
             <Routes>
-              <Route path="/signin" element={<Titled title="auth.sign_in.title"><SignInPage /></Titled>} />
+              <Route path="/signin" element={<SignInPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/forgot" element={<Titled title="forgot.title"><ForgotPage /></Titled>} />
+              <Route path="/forgot" element={<ForgotPage />} />
               <Route path="/reset/:token" element={<ResetPage />} />
-              <Route path="/pending" element={<Titled title="approval.submitted.title"><PendingPage /></Titled>} />
+              <Route path="/pending" element={<PendingPage />} />
               <Route path="/s/:token/:folderId?" element={<PublicSharePage />} />
               <Route element={<RequireAuth />}>
                 <Route element={<AppShell />}>

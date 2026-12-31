@@ -201,6 +201,7 @@ export const en = {
   'error.DOWNLOAD_INCOMPLETE': 'The download did not finish. The connection may have dropped, or this device may not have enough free space.',
   'error.UNKNOWN': 'Something went wrong. Please try again.',
   'error.UNAUTHORIZED': 'Please sign in again',
+  'error.ACCOUNT_CHANGED': 'This browser is now signed in to another account, so this tab stopped. Anything still waiting here was not sent.',
   'error.FORBIDDEN': 'You don’t have permission to do this.',
   'error.BAD_REQUEST': 'Some of the details are not valid. Check them and try again.',
   'error.NOT_FOUND': 'That item no longer exists.',

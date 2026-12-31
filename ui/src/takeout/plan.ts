@@ -18,9 +18,11 @@ interface Planned extends ImportPlan {
 }
 
 /** `monthly` = the Photos month setting; `onBox` = every file anywhere below `Photos/`. */
-export function planImport(library: Library, { monthly, onBox, albums, limit }: { monthly: boolean; onBox: readonly FileItem[]; albums: readonly Album[]; limit: number }): Planned {
+export async function planImport(library: Library, { monthly, onBox, albums, limit }: { monthly: boolean; onBox: readonly FileItem[]; albums: readonly Album[]; limit: number }): Promise<Planned> {
   const { items } = library
-  const matches = matchFiles(onBox, items.map((item) => ({ name: item.file.name, size: item.file.size })), new Set(items.map((item) => sameName(item.file.name))), new Set())
+  // The numbers of a sheet: name and size are taken at their word here, the queue compares the content when it matters.
+  const named = items.map((item) => ({ name: item.file.name, size: item.file.size }))
+  const matches = await matchFiles(onBox, named, new Set(items.map((item) => sameName(item.file.name))), new Set(), async () => true)
   const pictures = items.filter((item) => !item.video)
   const names = new Set(pictures.flatMap((item) => item.albums.map(sameName)))
   const manual = new Set(albums.filter((album) => album.kind === 'album').map((album) => sameName(album.name)))

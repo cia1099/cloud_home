@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, setApiLanguage, setUnauthorizedHandler } from './client'
+import { api, ApiError, onAccountChanged, setApiAccount, setApiLanguage, setUnauthorizedHandler } from './client'
 import { errorKey } from './errors'
 
 function respond(status: number, body: unknown): void {
@@ -70,5 +70,36 @@ describe('errorKey', () => {
     expect(errorKey(new ApiError(0, 'NETWORK', ''))).toBe('error.NETWORK')
     expect(errorKey(new ApiError(409, 'SOMETHING_NEW', ''))).toBe('error.UNKNOWN')
     expect(errorKey(new Error('boom'))).toBe('error.UNKNOWN')
+  })
+})
+
+describe('the account of the tab', () => {
+  const headers = () => new Headers(vi.mocked(fetch).mock.lastCall?.[1]?.headers)
+
+  it('is named once known, and not while signed out', async () => {
+    respond(200, { data: null })
+    await api('/auth/login', { method: 'POST', body: {} })
+    expect(headers().has('X-Account-Id')).toBe(false)
+    setApiAccount('u1')
+    await api('/files')
+    expect(headers().get('X-Account-Id')).toBe('u1')
+    setApiAccount(null)
+    await api('/auth/register', { method: 'POST', body: {} })
+    expect(headers().has('X-Account-Id')).toBe(false)
+  })
+
+  it('once the box says it changed, tells the app once and sends nothing more, signed out or not', async () => {
+    respond(409, { error: { code: 'ACCOUNT_CHANGED', message: 'x' } })
+    const changed = vi.fn()
+    const stop = onAccountChanged(changed)
+    setApiAccount('u1')
+    await expect(api('/files')).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' })
+    await expect(api('/files')).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' })
+    setApiAccount(null)
+    await expect(api('/files')).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(changed).toHaveBeenCalledTimes(1)
+    setApiAccount('u2') // a new sign-in starts over
+    stop()
   })
 })

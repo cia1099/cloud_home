@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { User } from '../api/auth'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
@@ -47,6 +47,20 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
   const open = useRef(true)
   const passwordField = useRef<HTMLInputElement>(null)
   const codeField = useRef<HTMLInputElement>(null)
+  /** The blue button (*Done* when there is no way to prove anything). */
+  const mainButton = useRef<HTMLButtonElement>(null)
+  const chatButton = useRef<HTMLButtonElement>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
+  /** Where the focus goes once nothing is locked: a button that is disabled while something runs has lost it. */
+  const refocus = useRef<RefObject<HTMLElement | null> | null>(null)
+  const waiting = busy !== null || (proofs.google && popup === 'loading')
+
+  useEffect(() => {
+    if (waiting || !refocus.current) return
+    // The button that was used may be gone with the chat: then the blue one.
+    ;(refocus.current.current ?? mainButton.current)?.focus()
+    refocus.current = null
+  })
 
   const address = user.email ?? (user.phone ? formatPhone(user.phone) : user.username)
 
@@ -56,9 +70,9 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
       .then((config) => loadGoogle(config, { choose: true }))
       .then(
         (opener) => setPopup({ open: opener }),
-        (cause: unknown) => {
+        () => {
           setPopup('failed')
-          setFailure(googleProofFailure(cause, window.location.hostname))
+          setFailure({ key: 'methods.reauth.google_off' })
         },
       )
   }, [])
@@ -98,18 +112,21 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
     return true
   }
 
-  const sendCode = async () => {
+  /** `from`: the button that asked for the code on step 1; on step 2 it was *Send Again*, and the code field is next. */
+  const sendCode = async (from: RefObject<HTMLElement | null>) => {
     if (sentAt === null && !longEnough()) return
     setBusy('send')
     setFailure(null)
     try {
       await sendFirstPasswordCode()
       if (!open.current) return
+      if (sentAt !== null) refocus.current = codeField
       setSentAt(Date.now())
       setCode('')
       setWrong(0)
     } catch (cause) {
       if (!open.current) return
+      refocus.current = sentAt === null ? from : codeField
       if (!refused(cause)) setFailure({ key: cause instanceof ApiError && cause.status === 400 ? 'account.code.limit' : errorKey(cause) })
     }
     setBusy(null)
@@ -118,6 +135,7 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
   const continueWithGoogle = async () => {
     if (popup === 'loading') return
     if (popup === 'failed') {
+      refocus.current = mainButton
       setFailure(null)
       setPopup('loading')
       load()
@@ -134,6 +152,7 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
       return
     } catch (cause) {
       if (!open.current) return
+      refocus.current = mainButton
       if (!(cause instanceof PopupClosed) && !refused(cause)) setFailure(googleProofFailure(cause, window.location.hostname))
     }
     setBusy(null)
@@ -152,7 +171,11 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
         setFailure({ key: wrong + 1 >= CODE_TRIES ? 'pwset.code_used_up' : 'account.code.wrong' })
         // Selected, so that typing replaces it (a locked field takes none).
         if (wrong + 1 < CODE_TRIES) window.setTimeout(() => codeField.current?.select())
-      } else if (!refused(cause)) setFailure({ key: errorKey(cause) })
+        else refocus.current = cancelButton
+      } else {
+        refocus.current = mainButton
+        if (!refused(cause)) setFailure({ key: errorKey(cause) })
+      }
     }
     setBusy(null)
   }
@@ -161,7 +184,7 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
     event.preventDefault()
     if (sentAt !== null) void setWithCode()
     else if (proofs.google) void continueWithGoogle()
-    else void sendCode()
+    else void sendCode(mainButton)
   }
 
   const message = failure ? t(failure.key, failure.params) : null
@@ -172,15 +195,13 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
         <ErrorLine message={message} />
         <p className="hint">{t('pwset.no_way')}</p>
         <div className="row-end">
-          <button type="button" className="btn primary" onClick={onClose}>
+          <button ref={mainButton} type="button" className="btn primary" onClick={onClose}>
             {t('share.done')}
           </button>
         </div>
       </Dialog>
     )
   }
-
-  const waiting = busy !== null || (proofs.google && popup === 'loading')
 
   return (
     <Dialog title={t(sentAt === null ? 'pwset.title' : 'methods.reauth.title')} onClose={onClose}>
@@ -215,7 +236,7 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
               setFailure(null)
             }}
             sentAt={sentAt}
-            onResend={() => void sendCode()}
+            onResend={() => void sendCode(codeField)}
             busy={busy !== null}
             invalid={failure?.key === 'account.code.wrong'}
             locked={wrong >= CODE_TRIES}
@@ -224,7 +245,7 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
         )}
         <ErrorLine id={errorId} message={message} />
         {sentAt === null && proofs.google && chat && (
-          <button type="button" className="btn text start" disabled={busy !== null} onClick={() => void sendCode()}>
+          <button ref={chatButton} type="button" className="btn text start" disabled={busy !== null} onClick={() => void sendCode(chatButton)}>
             {t('pwset.use_chat')}
           </button>
         )}
@@ -242,10 +263,10 @@ export function FirstPasswordDialog({ user, proofs, onDone, onTaken, onClose }: 
           </button>
         )}
         <div className="row-end">
-          <button type="button" className="btn plain" onClick={onClose}>
+          <button ref={cancelButton} type="button" className="btn plain" onClick={onClose}>
             {t('files.cancel')}
           </button>
-          <button type="submit" className="btn primary" disabled={waiting || (sentAt !== null && (!isCodeComplete(code) || wrong >= CODE_TRIES))} aria-busy={waiting}>
+          <button ref={mainButton} type="submit" className="btn primary" disabled={waiting || (sentAt !== null && (!isCodeComplete(code) || wrong >= CODE_TRIES))} aria-busy={waiting}>
             {waiting && <Icon name="spinner" size={16} className="spin" />}
             {t(sentAt !== null ? 'pwset.title' : proofs.google ? 'oauth.continue_google' : 'account.code.send')}
           </button>

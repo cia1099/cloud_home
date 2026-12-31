@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { fetchMe } from '../api/auth'
-import { API_BASE } from '../api/client'
+import { accountLost, API_BASE, onAccountChanged } from '../api/client'
 import { backoffDelay } from './backoff'
 import { STREAM_EVENTS, StreamContext, type Listener, type StreamEvent, type StreamStatus } from './useEventStream'
 
@@ -14,12 +14,34 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
     let timer: number | undefined
     let attempt = 0
 
+    const later = () => {
+      timer = window.setTimeout(connect, backoffDelay(attempt++))
+    }
+
     const connect = () => {
       const stream = new EventSource(`${API_BASE}/events/stream`)
       source = stream
+      // The stream cannot name the tab's account, and it opens with whatever cookie the browser has by then: nothing of a
+      // connection is used before an ordinary request, which does name it, has been answered.
+      let confirmed = Promise.resolve(false)
       stream.onopen = () => {
-        attempt = 0
-        setStatus('open')
+        const check = fetchMe().then(
+          () => true,
+          () => false,
+        )
+        confirmed = check
+        void check.then((ok) => {
+          // Closed or cut off meanwhile: there is nothing to say about this connection.
+          if (check !== confirmed || stream.readyState !== EventSource.OPEN) return
+          if (ok) {
+            attempt = 0
+            setStatus('open')
+          } else {
+            stream.close()
+            setStatus('reconnecting')
+            later()
+          }
+        })
       }
       for (const name of STREAM_EVENTS) {
         stream.addEventListener(name, (event) => {
@@ -29,7 +51,9 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
           } catch {
             return
           }
-          listeners.current.get(name)?.forEach((listener) => listener(data))
+          void confirmed.then((ok) => {
+            if (ok && !accountLost()) listeners.current.get(name)?.forEach((listener) => listener(data))
+          })
         })
       }
       stream.onerror = () => {
@@ -40,14 +64,19 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         if (stream.readyState !== EventSource.CLOSED) return
         stream.close()
         void fetchMe().catch(() => undefined)
-        timer = window.setTimeout(connect, backoffDelay(attempt++))
+        later()
       }
     }
 
-    connect()
-    return () => {
+    const close = () => {
       window.clearTimeout(timer)
       source?.close()
+    }
+    const unsubscribe = onAccountChanged(close)
+    connect()
+    return () => {
+      unsubscribe()
+      close()
     }
   }, [])
 

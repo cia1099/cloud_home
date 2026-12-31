@@ -1,3 +1,4 @@
+import { accountHeader } from './client'
 import { counted, ensureOk, type SeparateFile } from './download'
 
 /** How several files are saved: the share sheet (phones, images and videos), a chosen folder (Chrome, Edge), else one by one. */
@@ -52,7 +53,7 @@ export function fetchFiles(files: readonly SeparateFile[], signal?: AbortSignal,
   return counted(() =>
     Promise.all(
       files.map(async (file) => {
-        const response = await ensureOk(await fetch(file.href, { credentials: 'same-origin', signal }))
+        const response = await ensureOk(await fetch(file.href, { credentials: 'same-origin', headers: accountHeader(), signal }))
         const chunks: Uint8Array<ArrayBuffer>[] = []
         const reader = (response.body as ReadableStream<Uint8Array<ArrayBuffer>>).getReader()
         for (;;) {
@@ -149,7 +150,7 @@ async function saveOne(directory: DirectoryHandle, file: SeparateFile, signal: A
       handle = await directory.getFileHandle(final, { create: true })
     }
     writable = await handle.createWritable()
-    const response = await ensureOk(await fetch(file.href, { credentials: 'same-origin', signal }))
+    const response = await ensureOk(await fetch(file.href, { credentials: 'same-origin', headers: accountHeader(), signal }))
     let loaded = 0
     const count = new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {

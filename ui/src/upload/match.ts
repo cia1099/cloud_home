@@ -46,15 +46,17 @@ export function matchFolder(listing: readonly FileItem[], name: string, dropped:
 
 /**
  * Which of `files` (name and size) are already in this listing of the box (a folder, or all of `Photos/` for an import): the same name and size, or, when the name is
- * taken, a numbered sibling of the same size whose name the drop does not carry itself (`dropped`). Each file of the box
- * answers for one dropped file only (`claimed` collects their ids). Returns the box's file per dropped one, or null.
+ * taken, a numbered sibling of the same size. Where the drop carries the sibling's own name too, name and size cannot tell
+ * whose it is (`a(1).txt` may be the `a.txt` of an earlier run, numbered): then `same` compares the content. Each file of
+ * the box answers for one dropped file only (`claimed` collects their ids). Returns the box's file per dropped one, or null.
  */
-export function matchFiles(
+export async function matchFiles(
   listing: readonly FileItem[],
   files: readonly { name: string; size: number }[],
   dropped: ReadonlySet<string>,
   claimed: Set<string>,
-): (FileItem | null)[] {
+  same: (index: number, item: FileItem) => Promise<boolean>,
+): Promise<(FileItem | null)[]> {
   const onBox = listing.filter((item) => item.file_type === 'file')
   const byName = new Map<string, FileItem[]>()
   for (const item of onBox) {
@@ -65,18 +67,29 @@ export function matchFiles(
   const copies = numbered(onBox, false)
   const taken = new Set(listing.map((item) => sameName(item.name)))
   const found: (FileItem | null)[] = files.map(() => null)
-  const claim = (index: number, item: FileItem | undefined) => {
-    if (!item) return
+  const claim = (index: number, item: FileItem) => {
     claimed.add(item.id)
     found[index] = item
   }
   const free = (size: number) => (item: FileItem) => item.size_bytes === size && !claimed.has(item.id)
+  // The dropped files whose name the box holds with another size only: a numbered sibling may be theirs.
+  const displaced = new Set(files.filter((file) => taken.has(sameName(file.name)) && !byName.get(sameName(file.name))?.some((item) => item.size_bytes === file.size)).map((file) => `${sameName(file.name)}:${file.size}`))
   // Exact names first, so that a numbered sibling is never taken away from the file that carries its name.
-  files.forEach((file, i) => claim(i, byName.get(sameName(file.name))?.find(free(file.size))))
-  files.forEach((file, i) => {
+  for (const [i, file] of files.entries()) {
+    const item = byName.get(sameName(file.name))?.find(free(file.size))
+    if (!item) continue
+    const of = unnumbered(sameName(item.name), false)
+    if (of && displaced.has(`${of.name}:${file.size}`) && !(await same(i, item))) continue
+    claim(i, item)
+  }
+  for (const [i, file] of files.entries()) {
     const name = sameName(file.name)
-    if (found[i] || !taken.has(name)) return
-    claim(i, copies.get(name)?.find((item) => !dropped.has(sameName(item.name)) && free(file.size)(item)))
-  })
+    if (found[i] || !taken.has(name)) continue
+    for (const item of copies.get(name) ?? []) {
+      if (!free(file.size)(item) || (dropped.has(sameName(item.name)) && !(await same(i, item)))) continue
+      claim(i, item)
+      break
+    }
+  }
   return found
 }

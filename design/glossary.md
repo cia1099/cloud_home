@@ -1952,3 +1952,4 @@ Reused as they are: `account.password.new`, `auth.password.hint`, `account.passw
 | methods.reauth.google_old | That Google sign-in is too old. Continue with Google again. | 这次 Google 登录已过期，请重新通过 Google 继续。 | 這次 Google 登入已過期，請再次使用 Google 繼續。 |
 | methods.reauth.google_failed | Google couldn’t confirm that it’s you. Try again. | Google 无法确认是你本人，请重试。 | Google 無法確認是你本人，請再試一次。 |
 | methods.reauth.google_off | Google sign-in is not available right now. Try again later. | Google 登录暂时无法使用，请稍后再试。 | Google 登入暫時無法使用，請稍後再試。 |
+| error.ACCOUNT_CHANGED | This browser is now signed in to another account, so this tab stopped. Anything still waiting here was not sent. | 此浏览器已登录另一个账户，因此这个标签页已停止。尚未发送的内容没有上传。 | 此瀏覽器已登入另一個帳號，因此這個分頁已停止。尚未傳送的內容並未上傳。 |

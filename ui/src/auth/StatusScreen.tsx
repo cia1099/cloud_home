@@ -1,6 +1,7 @@
 import { Icon, type IconName } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/messages/en'
+import { usePageTitle } from '../shell/usePageTitle'
 
 /** Full-screen outcomes of sign-in and registration; none of them is a route (design/app-spec.md section 1). */
 export type StatusKind = 'submitted' | 'account-pending' | 'rejected' | 'closed' | 'busy'
@@ -16,6 +17,7 @@ const SCREENS: Record<StatusKind, { mark: 'acc' | 'warn' | 'err'; icon: IconName
 export function StatusScreen({ kind, onBack }: { kind: StatusKind; onBack: () => void }) {
   const { t } = useI18n()
   const screen = SCREENS[kind]
+  usePageTitle(t(screen.title))
   return (
     <>
       <span className={`statusmark ${screen.mark}`} aria-hidden="true">

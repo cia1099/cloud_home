@@ -157,6 +157,10 @@ describe('a video without Google’s data (the motion file of a live photo)', ()
   const takenOf = async (tree: Tree, name: string) => (await analysed(tree)).items.find((item) => item.file.name === name)!.taken
   const day = (iso: string) => wallClock(Date.parse(iso) / 1000)
 
+  it('takes the date of the photo a Pixel names after it: `X.MP` beside `X.MP.jpg`', async () => {
+    expect(await takenOf({ [`${Y}/PXL_2.MP.jpg`]: 1, [`${Y}/PXL_2.MP.jpg.json`]: data('PXL_2.MP.jpg', at), [`${Y}/PXL_2.MP`]: 2 }, 'PXL_2.MP')).toBe(day(at))
+  })
+
   it('takes the date of the photo of the same name in its folder, and still counts as without data', async () => {
     const tree: Tree = { [`${Y}/IMG_1.HEIC`]: 1, [`${Y}/IMG_1.HEIC.json`]: data('IMG_1.HEIC', at), [`${Y}/IMG_1.MP4`]: 2 }
     const library = await analysed(tree)

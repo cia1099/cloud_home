@@ -14,6 +14,8 @@ import { scanPhotos } from './scanPhotos'
 export interface Backend {
   list: (parentId: string | null) => Promise<FileItem[]>
   createFolder: (name: string, parentId: string | null) => Promise<FileItem>
+  /** Whether the box holds these very bytes; asked only where name and size cannot tell. */
+  sameContent: (file: File, item: FileItem) => Promise<boolean>
   upload: (file: File, parentId: string | null, onProgress: (loaded: number) => void, signal: AbortSignal, given?: Given) => Promise<FileItem>
   albums: () => Promise<Album[]>
   createAlbum: (name: string) => Promise<Album>
@@ -510,12 +512,17 @@ export class UploadStore {
     for (const [at, group] of perDir) {
       const listing = listings.get(at)
       if (!listing) continue
-      const matches = matchFiles(listing, group.map((f) => ({ name: f.file.name, size: f.file.size })), droppedFiles.get(at) ?? new Set(), job.claimed)
+      const matches = await this.match(job, listing, group, droppedFiles.get(at) ?? new Set())
       matches.forEach((match, i) => {
         if (match) found.set(group[i], match)
       })
     }
     return { files: found, dirs: new Set(dirs.filter((dir) => onBox.has(key(dir.path)))) }
+  }
+
+  private match(job: Job, listing: readonly FileItem[], files: readonly UploadFile[], dropped: ReadonlySet<string>) {
+    const named = files.map((f) => ({ name: f.file.name, size: f.file.size }))
+    return matchFiles(listing, named, dropped, job.claimed, (i, item) => this.backend.sameContent(files[i].file, item))
   }
 
   /** Which photos and videos of an export are anywhere below `Photos/`: the month setting may have changed. */
@@ -525,7 +532,7 @@ export class UploadStore {
     const ids = this.folders.get(job) ?? new Map<string, Promise<string | null>>()
     for (const [path, id] of onBox.folders) ids.set(path, Promise.resolve(id))
     this.folders.set(job, ids)
-    const matches = matchFiles(onBox.files, files.map((f) => ({ name: f.file.name, size: f.file.size })), new Set(job.files.map((f) => sameName(f.file.name))), job.claimed)
+    const matches = await this.match(job, onBox.files, files, new Set(job.files.map((f) => sameName(f.file.name))))
     const root = onBox.folders.get(PHOTOS_FOLDER)
     if (root) this.photosFolder.set(job, root)
     return new Map(files.flatMap((f, i) => (matches[i] ? [[f, matches[i]] as const] : [])))
@@ -547,7 +554,7 @@ export class UploadStore {
       if (f.given!.favorite) favorites.push(f.box.id)
     }
     // Stopped, or taken over by a later drop of the export.
-    const over = () => job.stopped || job.gp !== gp
+    const over = () => job.stopped || job.gp !== gp || !this.jobs.includes(job)
     const inBatches = async (ids: string[], add: (batch: string[]) => Promise<unknown>) => {
       for (let at = 0; at < ids.length && !over(); at += IDS_AT_ONCE) await add(ids.slice(at, at + IDS_AT_ONCE))
     }
@@ -604,7 +611,11 @@ export class UploadStore {
     if (!id) {
       const name = path[path.length - 1]
       id = this.folderId(job, path.slice(0, -1))
-        .then((parent) => this.backend.createFolder(name, parent))
+        .then((parent) => {
+          // Dropped meanwhile (the session ended): a folder under the root would land in whoever's drive is open now.
+          if (!this.jobs.includes(job)) throw new DOMException('aborted', 'AbortError')
+          return this.backend.createFolder(name, parent)
+        })
         .then((folder) => {
           const dir = job.dirs.find((d) => key(d.path) === at)
           if (dir) dir.state = 'made'

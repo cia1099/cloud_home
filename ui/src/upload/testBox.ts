@@ -28,6 +28,8 @@ export function box(limit = 100): Box {
     self.items.push(item)
     return item
   }
+  /** What was uploaded, by the id it got; other items hold nothing a test compares. */
+  const contents = new Map<string, File>()
   const self: Box = {
     items: [],
     open: [],
@@ -37,10 +39,15 @@ export function box(limit = 100): Box {
     hold: false,
     list: async (parent) => self.items.filter((i) => i.parent_id === parent),
     createFolder: async (name, parent) => add(name, parent, 'folder', 0),
+    sameContent: async (file, item) => (await contents.get(item.id)?.text()) === (await file.text()),
     upload: (file, parent, _progress, signal) =>
       new Promise((resolve, reject) => {
         self.started.push(file.name)
-        const finish = () => resolve(add(file.name, parent, 'file', file.size, /\.(mp4|mov|mp)$/i.test(file.name) ? 'video/mp4' : /\.(jpe?g|heic)$/i.test(file.name) ? 'image/jpeg' : null))
+        const finish = () => {
+          const item = add(file.name, parent, 'file', file.size, /\.(mp4|mov|mp)$/i.test(file.name) ? 'video/mp4' : /\.(jpe?g|heic)$/i.test(file.name) ? 'image/jpeg' : null)
+          contents.set(item.id, file)
+          resolve(item)
+        }
         const fail = (code: string) => reject(new ApiError(code === 'NETWORK' ? 0 : 500, code, code))
         signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
         if (self.hold) self.open.push({ name: file.name, finish, fail })

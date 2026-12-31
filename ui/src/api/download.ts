@@ -1,4 +1,4 @@
-import { acceptLanguage, API_BASE, ApiError, isErrorEnvelope, reportUnauthorized } from './client'
+import { acceptLanguage, accountHeader, API_BASE, ApiError, isErrorEnvelope, reportErrorCode, reportUnauthorized } from './client'
 
 export type ArchiveFormat = 'zip' | 'tar.gz'
 
@@ -73,16 +73,18 @@ export function startFile(href: string): void {
  * A refused one must be found here, or the browser would save the error answer as the file.
  */
 export async function checkDownload(href: string): Promise<void> {
+  const headers = accountHeader()
   let response: Response
   try {
-    response = await fetch(href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' })
+    response = await fetch(href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', headers })
   } catch {
     throw new ApiError(0, 'NETWORK', 'network error')
   }
   if (response.ok) return
   if (response.status === 401) reportUnauthorized()
   // A `HEAD` answer has no body: the status is all there is to go by.
-  const code = response.status === 429 ? 'ARCHIVE_BUSY' : response.status === 503 ? 'DRIVE_UNAVAILABLE' : 'UNKNOWN'
+  const code = response.status === 409 ? 'ACCOUNT_CHANGED' : response.status === 429 ? 'ARCHIVE_BUSY' : response.status === 503 ? 'DRIVE_UNAVAILABLE' : 'UNKNOWN'
+  reportErrorCode(code)
   throw new ApiError(response.status, code, response.statusText)
 }
 
@@ -132,12 +134,13 @@ async function collect(response: Response, onProgress: ArchiveWatch['onProgress'
 
 /** The archive endpoint takes a JSON body, which a plain form cannot send, so it is fetched. */
 async function requestArchive(ids: readonly string[], format: ArchiveFormat, signal?: AbortSignal): Promise<Response> {
+  const tab = accountHeader()
   let response: Response
   try {
     response = await fetch(`${API_BASE}/files/download`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'Accept-Language': acceptLanguage() },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': acceptLanguage(), ...tab },
       body: JSON.stringify({ ids, format }),
       signal,
     })
@@ -153,7 +156,10 @@ export async function ensureOk(response: Response): Promise<Response> {
   if (response.ok) return response
   if (response.status === 401) reportUnauthorized()
   const payload: unknown = await response.json().catch(() => undefined)
-  if (isErrorEnvelope(payload)) throw new ApiError(response.status, payload.error.code, payload.error.message)
+  if (isErrorEnvelope(payload)) {
+    reportErrorCode(payload.error.code)
+    throw new ApiError(response.status, payload.error.code, payload.error.message)
+  }
   throw new ApiError(response.status, 'UNKNOWN', response.statusText)
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ApiError } from '../../api/client'
+import { accountHeader, accountLost, ApiError } from '../../api/client'
+import { ensureOk } from '../../api/download'
 import { errorKey } from '../../api/errors'
 import { getFile, saveContent, type FileItem } from '../../api/files'
 import { Icon } from '../../components/Icon'
@@ -39,14 +40,15 @@ type Save = { status: 'idle' } | { status: 'saving' } | { status: 'saved' } | { 
 async function fetchDocument(id: string, src: string, withVersion: boolean, signal: AbortSignal): Promise<Loaded> {
   // The version is read first: if the file changes in between, the text is newer than the version and a save is refused rather than lost.
   const updatedAt = withVersion ? (await getFile(id, signal)).updated_at : null
+  const headers = accountHeader()
   let response: Response
   try {
-    response = await fetch(src, { signal, cache: 'no-store', credentials: 'same-origin' })
+    response = await fetch(src, { signal, cache: 'no-store', credentials: 'same-origin', headers })
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
     throw new ApiError(0, 'NETWORK', 'network error')
   }
-  if (!response.ok) throw new ApiError(response.status, response.status === 404 ? 'NOT_FOUND' : 'UNKNOWN', response.statusText)
+  await ensureOk(response)
   return { text: await response.text(), updatedAt }
 }
 
@@ -90,7 +92,10 @@ export default function MarkdownDocument({ id, name, sizeBytes, src, download, r
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   useEffect(() => {
     if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    // A tab whose account is gone reloads, and nothing of it can be saved any more.
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!accountLost()) event.preventDefault()
+    }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])

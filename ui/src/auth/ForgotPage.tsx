@@ -6,6 +6,7 @@ import { requestReset } from '../api/reset'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
 import { useSession } from '../session/useSession'
+import { usePageTitle } from '../shell/usePageTitle'
 import { AuthLayout } from './AuthLayout'
 import { redirectTarget } from './redirect'
 
@@ -24,6 +25,7 @@ export function ForgotPage() {
   const [wait, setWait] = useState(0)
   const [sent, setSent] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  usePageTitle(t(sent ? 'forgot.sent_t' : 'forgot.title'))
 
   useEffect(() => {
     if (wait <= 0) return
