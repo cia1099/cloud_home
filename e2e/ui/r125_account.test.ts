@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { translate } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
+import { dropFiles } from './drop'
 import { ENGINES, launch, startServer, USER_PASSWORD, type Engine, type Server } from './harness'
 import { folder, register, type Account } from './photos_data'
 
@@ -107,6 +108,41 @@ describe.each([...ENGINES])('R-125 last screen in %s', (engine) => {
     await page.getByText(t('files.gone.title')).waitFor()
     await shows(t('files.gone.title'))
     expect(await page.locator('.crumbs').textContent()).toBe(t('files.title'))
+    await context.close()
+  })
+
+  test('what is added on a folder that is gone goes to the top folder (SI-23)', async () => {
+    const who = await register(server.url, `parent${++users}`, USER_PASSWORD)
+    const context = await browsers.get(engine)!.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
+    context.setDefaultTimeout(15_000)
+    const page = await context.newPage()
+    const gone = async () => {
+      await page.goto(`${server.url}/files/no-such-folder`)
+      await page.getByText(t('files.gone.title')).waitFor()
+    }
+    /** `name` is listed in Files, the top folder. */
+    const inFiles = async (name: string) => {
+      await page.locator('[role=option]').filter({ hasText: name }).waitFor()
+      expect(at(page)).toBe('/files')
+    }
+    const text = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name) })
+    await page.goto(`${server.url}/signin`)
+    await signIn(page, who)
+
+    await gone()
+    await press(page, page.getByRole('button', { name: t('files.new_folder'), exact: true }))
+    const field = page.locator('.rename-input')
+    await field.fill('From a gone folder')
+    await field.press('Enter')
+    await inFiles('From a gone folder')
+
+    await gone()
+    await page.locator('input[type=file][multiple]').setInputFiles(text('picked.txt'))
+    await inFiles('picked.txt')
+
+    await gone()
+    await dropFiles(page, [{ path: 'dropped.txt', content: btoa('dropped') }], Date.now())
+    await inFiles('dropped.txt')
     await context.close()
   })
 })
