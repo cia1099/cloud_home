@@ -33,6 +33,11 @@ import { RequireAuth } from './shell/RequireAuth'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { ToastProvider } from './toast/ToastProvider'
 
+/** `/` and unknown addresses: behind sign-in, so that the last screen is the one of the account that is there. */
+function Start() {
+  return <Navigate to={landingPath()} replace />
+}
+
 export function App() {
   return (
     <ThemeProvider>
@@ -73,8 +78,8 @@ export function App() {
                   <Route path="/update" element={<SystemUpdatePage />} />
                   <Route path="/admin" element={<AdminPage />} />
                 </Route>
+                <Route path="*" element={<Start />} />
               </Route>
-              <Route path="*" element={<Navigate to={landingPath()} replace />} />
             </Routes>
             </DriveGate>
             </ToastProvider>

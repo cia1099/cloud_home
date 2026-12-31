@@ -3,7 +3,7 @@ import type { MapView } from './mercator'
 
 const KEY = 'photos.map'
 
-/** What is remembered of the map on this device: where it looked, on which provider's coordinates. */
+/** What is remembered of the map on this device until another account signs in: where it looked, on which provider's coordinates. */
 interface Saved extends MapView {
   provider: ProviderId
 }
@@ -21,6 +21,8 @@ export function parseCamera(raw: string | null, provider: ProviderId): MapView |
 }
 
 export const readCamera = (provider: ProviderId): MapView | null => parseCamera(localStorage.getItem(KEY), provider)
+
+export const forgetCamera = (): void => localStorage.removeItem(KEY)
 
 export function saveCamera(provider: ProviderId, view: MapView): void {
   localStorage.setItem(KEY, JSON.stringify({ provider, lat: view.lat, lng: view.lng, zoom: view.zoom } satisfies Saved))

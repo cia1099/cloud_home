@@ -33,7 +33,7 @@ export function ForgotPage() {
     return () => window.clearTimeout(timer)
   }, [wait])
 
-  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
+  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state, session.user.id)} replace />
 
   async function submit(event: FormEvent) {
     event.preventDefault()

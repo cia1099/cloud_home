@@ -32,7 +32,7 @@ export function SignInPage() {
   // The waiting and status screens name the window themselves.
   usePageTitle(approval || status ? null : t('auth.sign_in.title'))
 
-  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state)} replace />
+  if (session.phase === 'authed') return <Navigate to={redirectTarget(location.state, session.user.id)} replace />
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -80,7 +80,7 @@ export function SignInPage() {
       <h1>{t('auth.sign_in.title')}</h1>
       <p className="sub">{t('auth.sign_in.sub')}</p>
       {session.phase === 'anon' && session.ended && (
-        <p className="notice" role="status">
+        <p id="signin-notice" className="notice" role="status">
           <Icon name="alert" size={18} />
           {t(session.ended === 'account' ? 'error.ACCOUNT_CHANGED' : 'session.expired')}
         </p>
@@ -103,6 +103,8 @@ export function SignInPage() {
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             aria-invalid={invalid || undefined}
+            // The cursor starts here, past the notice: a screen reader hears it with the field.
+            aria-describedby={session.phase === 'anon' && session.ended ? 'signin-notice' : undefined}
             required
           />
         </div>

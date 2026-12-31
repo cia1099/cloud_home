@@ -109,7 +109,9 @@ export function FilesPage() {
   const reloadSearch = search.reload
   const trail = useCrumbs(folderId)
   const listing = searching ? search.listing : folderListing
-  usePageTitle(folderId ? (trail.at(-1)?.name ?? null) : t('files.title'))
+  const errorCode = listing.status === 'error' && listing.error instanceof ApiError ? listing.error.code : ''
+  const folderGone = !searching && (errorCode === 'NOT_FOUND' || errorCode === 'BAD_REQUEST')
+  usePageTitle(folderGone ? t('files.gone.title') : folderId ? (trail.at(-1)?.name ?? null) : t('files.title'))
 
   // Selection belongs to one folder or query; changing either empties it without an effect.
   const scope = `${folderId ?? ''}|${query}`
@@ -441,15 +443,14 @@ export function FilesPage() {
   if (listing.status === 'loading') {
     instead = <Skeleton list={view === 'list'} />
   } else if (listing.status === 'error') {
-    const code = listing.error instanceof ApiError ? listing.error.code : ''
     const retry = (
       <button type="button" className="btn primary" onClick={refresh}>
         {t('retry')}
       </button>
     )
-    if (code === 'DRIVE_UNAVAILABLE') instead = <StateView icon="drive" tone="warn" title={t('files.error_drive.title')} text={t('files.error_drive.text')}>{retry}</StateView>
-    else if (code === 'NETWORK') instead = <StateView icon="wifioff" tone="gray" title={t('files.offline.title')} text={t('files.offline.text')}>{retry}</StateView>
-    else if (!searching && (code === 'NOT_FOUND' || code === 'BAD_REQUEST')) {
+    if (errorCode === 'DRIVE_UNAVAILABLE') instead = <StateView icon="drive" tone="warn" title={t('files.error_drive.title')} text={t('files.error_drive.text')}>{retry}</StateView>
+    else if (errorCode === 'NETWORK') instead = <StateView icon="wifioff" tone="gray" title={t('files.offline.title')} text={t('files.offline.text')}>{retry}</StateView>
+    else if (folderGone) {
       instead = (
         <StateView icon="folder" tone="gray" title={t('files.gone.title')} text={t(errorKey(listing.error))}>
           <button type="button" className="btn primary" onClick={() => void navigate('/files')}>

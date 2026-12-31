@@ -712,7 +712,7 @@ a.cell:focus-visible { outline-offset: -3px; }
 .notice.import-note b { display: block; font-weight: 600; }
 .notice.import-note p { color: inherit; }
 .facts details { padding: 11px 0; }
-.facts summary { margin-inline: -14px; padding-inline: 14px; list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; column-gap: 8px; align-items: center; min-height: 22px; font-weight: 500; }
+.facts summary { margin-inline: -14px; padding-inline: 14px; list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; column-gap: 8px; align-items: center; min-height: 44px; margin-block: -11px; font-weight: 500; }
 .facts summary::-webkit-details-marker { display: none; }
 .facts summary .num { font-weight: 400; font-variant-numeric: tabular-nums; }
 .facts summary .ic { color: var(--text-2); transition: rotate var(--d1); }
@@ -721,15 +721,15 @@ a.cell:focus-visible { outline-offset: -3px; }
 .facts .names { list-style: none; margin: 8px 0 0; padding: 0; max-height: 176px; overflow-y: auto; font-size: 13px; }
 .facts .names li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .facts .sub-line { display: block; color: var(--text-2); }
-.facts .virtual-names { height: 176px; display: flex; flex-direction: column; }
+/* The list reaches 8 px past the text on both sides, so that its focus ring does not run through the first letter. */
+.facts .virtual-names { height: 176px; display: flex; flex-direction: column; margin-inline: -8px; }
 .facts .virtual-names .scroller { padding: 0; }
 .facts .virtual-names .scroller:focus-visible { outline-offset: -3px; }
 /* The lines of the short list, not the rows of a file list. */
-.facts .virtual-names .rrow { display: block; padding: 7px 0 8px; line-height: 18px; border-radius: 0; border-top: 1px solid var(--line); overflow: hidden; }
+.facts .virtual-names .rrow { display: block; margin-inline: 8px; padding: 7px 0 8px; line-height: 18px; border-radius: 0; border-top: 1px solid var(--line); overflow: hidden; }
 .facts .virtual-names .rrow::before { content: none; }
 .facts .virtual-names .one { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .facts summary:focus-visible { outline-offset: -3px; }
-@media (pointer: coarse) { .facts summary { min-height: 44px; margin-block: -11px; } }
 .ic.flip { transform: rotate(180deg); }
 @media (max-width: 699px) {
   .bar .btn.primary:has(.btn-label) { width: 44px; padding: 0; } /* a button without an icon stays a text button */
