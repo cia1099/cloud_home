@@ -43,7 +43,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 - DEPLOY PENDING: the Mac is not on the home network (it has a 172.20.x address, the report server a 192.168.66.x one), so ssh times out; the live site still shows the older content · waiting: reports 2026-12-31-1130-v060-stable and 2026-12-31-1510-folder-upload, A-032 · next: when `nc -z -w 5` to the server answers, run `scripts/deploy_report.sh` and check the live page
 - R-120 UP-1..5, R-128 FR-1..3, R-127 SE-8..10, then the R-129 dialog · frontend-engineer · branch agent/R-129-password-and-review-fixes · worktree (Agent isolation) · state: delegated · next: verify, merge, second look by the designer (R-120, R-129)
-- R-121 UI · merged (ui 775, browser 206/206 in 8 files) · designer · main checkout · state: layout review delegated · keep: design/.scratch/r121 · next: verdict, fixes
+- R-121 UI · merged b548871 (ui 775, browser 206/206 in 8 files) · designer verdict 3c25970: CHANGES NEEDED (GP-1 blocks, GP-2..9) · fixes added to the running frontend task below/above (agent/R-129-password-and-review-fixes) · next: second look by the designer
 - Queue: LINE page "tested" text; then the tester (R-120, R-121, R-127, R-128, R-129, and the R-068 look at real situations)
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
