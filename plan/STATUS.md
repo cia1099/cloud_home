@@ -41,10 +41,12 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - DEPLOY PENDING: report 2026-12-31-1130-v060-stable is built and committed, NOT live: `scripts/deploy_report.sh` failed on 2026-12-31, ssh to the report server timed out (the old site is still up) · next: run the script again, then check the live page
-- R-120 + R-121 design · designer · main checkout, design/ only · state: delegated · next: merge spec into the frontend brief
-- R-128 + R-120 + R-121 backend, R-126 `memory/` removal · backend-engineer · branch agent/R-120-backend · worktree (Agent isolation) · state: delegated · next: verify, merge
-- R-127 Settings order + Add to Album keeps the selection · frontend-engineer · branch agent/R-127-settings-order · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
-- Queue: R-128 UI, R-120 UI, R-121 UI, Setup/wiki how-tos + LINE page "tested" text, tester (incl. R-068 real look)
+- Merged and verified 2026-12-31 (71b147c): R-120/R-121/R-128 backend, R-126 `memory/`, R-127 Settings; design 111e515. cargo 593, clippy 0, ui 727, site 36, browser r127 + r125_layout 92/92
+- R-127 layout review · designer · main checkout, writes design/reviews/ only · state: delegated · next: pass → tester
+- R-121 EXIF within 24 h + R-120 507 on a full drive · backend-engineer · branch agent/R-120-backend-fixes · worktree (Agent isolation) · state: delegated · next: verify, merge
+- R-128 first page, then R-120 folder upload · frontend-engineer · branch agent/R-120-folder-upload · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
+- Wiki: 4 changed pages describe unreleased behaviour (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats): publish with the next version, after v0.6.0 is out
+- Queue: R-121 UI (after R-120 is merged), Setup/wiki how-tos + LINE page "tested" text, tester (incl. R-068 real look)
 - Note for A-024: a fresh checkout resolves rustls 0.23.49 and shows 3 deprecation warnings that the main checkout (0.23.46) does not
 - Session 55 results: see Overall. Known gaps: a late tap on an old LINE button is answered with a push (relay has no reply token); an old .env with CHAT_BOT_TOKEN starts with chat off silently (documented). Stray dir .claude/worktrees/agent-a03d24f2b185bab57 (not a registered worktree, only ui/) left alone.
 - Session 54 results: cargo 530 (416+89+18+7), clippy 0, ui 577/64, relay 28/28, e2e_ui 332/332 (tester cd79adc). R-119 review; R-068 blocked on A-025. Pre-existing UI nit (not a requirement): dark-mode sidebar Drive segment icon dim on grey.
