@@ -61,10 +61,15 @@ use crate::openapi::{ApiDoc, docs_router};
 use crate::services::user_service;
 use crate::state::AppState;
 
+/// 请求体上限比 `MAX_UPLOAD_SIZE_MB` 多出的部分。
+const MULTIPART_OVERHEAD: usize = 64 * 1024;
+
 /// 构造完整的应用 Router（含 `/api/v1` 前缀、`/docs` 文档与中间件）。
 pub fn build_router(state: AppState) -> Router {
     let cors = build_cors(&state);
-    let body_limit = RequestBodyLimitLayer::new(state.config.max_upload_size_bytes());
+    // 上限针对文件本身（上传 handler 按文件字节数判定）；请求体另留 multipart 边界与文本字段的余量。
+    let body_limit =
+        RequestBodyLimitLayer::new(state.config.max_upload_size_bytes() + MULTIPART_OVERHEAD);
     let trust_proxy = state.config.trust_proxy_headers;
 
     let api: OpenApiRouter<AppState> = OpenApiRouter::new()

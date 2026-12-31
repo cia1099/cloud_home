@@ -10,6 +10,7 @@ use axum::http::header::{
 };
 use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -115,8 +116,10 @@ pub async fn upload(
 
     let mut parent_id: Option<String> = None;
     let mut name: Option<String> = None;
+    let mut modified_at = None;
     let mut wrote_file = false;
     let mut size_bytes: i64 = 0;
+    let max_bytes = state.config.max_upload_size_bytes() as i64;
 
     while let Some(mut field) = multipart
         .next_field()
@@ -144,6 +147,11 @@ pub async fn upload(
                     name = Some(trimmed.to_string());
                 }
             }
+            Some("modified_at") => {
+                // 可选且从不让上传失败：读不出、不合理的值当作没给。
+                let v = field.text().await.unwrap_or_default();
+                modified_at = file_service::client_modified_time(&v);
+            }
             Some("file") => {
                 if name.is_none() {
                     name = field.file_name().map(|s| s.to_string());
@@ -156,14 +164,27 @@ pub async fn upload(
                     .await
                     .map_err(|e| multipart_error(e, "文件流读取失败"))?
                 {
-                    out.write_all(&chunk).await?;
                     size_bytes += chunk.len() as i64;
+                    if size_bytes > max_bytes {
+                        return Err(AppError::PayloadTooLarge);
+                    }
+                    out.write_all(&chunk).await?;
                 }
                 out.flush().await?;
                 wrote_file = true;
             }
             _ => {}
         }
+    }
+
+    // 盘上文件的修改时间也设成原时间：照片没有 EXIF 时回退到它（含以后的重扫），
+    // tar.gz 打包带的也是它。设不上不影响上传（库里的 `updated_at` 仍是原时间）。
+    if wrote_file && let Some(t) = modified_at {
+        let file = tokio::fs::File::options()
+            .write(true)
+            .open(&physical_path)
+            .await?;
+        let _ = file.into_std().await.set_modified(t.into());
     }
 
     // 校验与落库；失败时由 guard 清理已写入的物理文件，避免孤儿。
@@ -176,6 +197,7 @@ pub async fn upload(
         wrote_file,
         size_bytes,
         &physical_path,
+        modified_at,
     )
     .await;
 
@@ -271,6 +293,7 @@ async fn finalize_upload(
     wrote_file: bool,
     size_bytes: i64,
     physical_path: &std::path::Path,
+    modified_at: Option<DateTime<Utc>>,
 ) -> AppResult<FileEntry> {
     if !wrote_file {
         return Err(AppError::BadRequest("缺少 file 字段".into()));
@@ -292,6 +315,7 @@ async fn finalize_upload(
         size_bytes,
         mime.as_deref(),
         Some(&path_str),
+        modified_at,
     )
     .await
 }

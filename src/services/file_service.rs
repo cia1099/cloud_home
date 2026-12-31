@@ -3,11 +3,16 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use chrono::{DateTime, TimeDelta, Utc};
+
 use crate::db::Db;
 use crate::drive::path_resolver;
 use crate::error::{AppError, AppResult};
 use crate::models::file::{FILE_TYPE_FOLDER, FileEntry};
 use crate::util::now_rfc3339;
+
+/// 浏览器时钟可以比盒子快多少，客户端给的时间仍算数。
+const CLOCK_SKEW: TimeDelta = TimeDelta::minutes(5);
 
 /// 资料夹允许的颜色（`files.color` 只会是其中之一或 NULL）。
 pub const FOLDER_COLORS: [&str; 7] = ["red", "orange", "yellow", "green", "blue", "purple", "gray"];
@@ -177,7 +182,15 @@ pub async fn dedupe_name(
     Err(AppError::Conflict(format!("无法为 {desired} 生成可用名称")))
 }
 
+/// 解析上传时带来的「原文件修改时间」（RFC 3339）。解析不了、早于 1970 年、或比现在晚
+/// [`CLOCK_SKEW`] 以上的值视为没有（调用方回退到上传时间），从不让上传失败。
+pub fn client_modified_time(value: &str) -> Option<DateTime<Utc>> {
+    let t = DateTime::parse_from_rfc3339(value.trim()).ok()?.to_utc();
+    (t >= DateTime::UNIX_EPOCH && t <= Utc::now() + CLOCK_SKEW).then_some(t)
+}
+
 /// 插入一条文件/资料夹行。同名已存在时不拒绝，实际名称见返回值（[`dedupe_name`]）。
+/// `updated_at` 是内容的修改时间：`modified_at` 给了就用它，否则同 `created_at`（现在）。
 #[allow(clippy::too_many_arguments)]
 pub async fn insert_entry(
     db: &Db,
@@ -190,6 +203,7 @@ pub async fn insert_entry(
     size_bytes: i64,
     mime_type: Option<&str>,
     physical_path: Option<&str>,
+    modified_at: Option<DateTime<Utc>>,
 ) -> AppResult<FileEntry> {
     let _names = NAME_LOCK.lock().await;
     let name = dedupe_name(db, owner_id, parent_id, name, file_type == FILE_TYPE_FOLDER).await?;
@@ -209,7 +223,7 @@ pub async fn insert_entry(
     .bind(mime_type)
     .bind(physical_path)
     .bind(&now)
-    .bind(&now)
+    .bind(modified_at.map_or_else(|| now.clone(), |t| t.to_rfc3339()))
     .execute(db)
     .await?;
 
@@ -223,9 +237,8 @@ pub async fn rename(db: &Db, owner_id: &str, id: &str, new_name: &str) -> AppRes
     validate_name(new_name)?;
     ensure_name_available(db, owner_id, entry.parent_id.as_deref(), new_name).await?;
 
-    sqlx::query("UPDATE files SET name = ?, updated_at = ? WHERE id = ? AND owner_id = ?")
+    sqlx::query("UPDATE files SET name = ? WHERE id = ? AND owner_id = ?")
         .bind(new_name)
-        .bind(now_rfc3339())
         .bind(id)
         .bind(owner_id)
         .execute(db)
@@ -256,9 +269,8 @@ pub async fn move_entry(
 
     ensure_name_available(db, owner_id, target_parent_id, &entry.name).await?;
 
-    sqlx::query("UPDATE files SET parent_id = ?, updated_at = ? WHERE id = ? AND owner_id = ?")
+    sqlx::query("UPDATE files SET parent_id = ? WHERE id = ? AND owner_id = ?")
         .bind(target_parent_id)
-        .bind(now_rfc3339())
         .bind(id)
         .bind(owner_id)
         .execute(db)

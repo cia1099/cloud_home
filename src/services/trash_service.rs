@@ -73,14 +73,11 @@ pub async fn soft_delete_many(
     for i in tops {
         let (entry, subtree) = &targets[i];
         for fid in subtree {
-            sqlx::query(
-                "UPDATE files SET is_deleted = 1, updated_at = ? WHERE id = ? AND owner_id = ?",
-            )
-            .bind(&now_str)
-            .bind(fid)
-            .bind(owner_id)
-            .execute(&mut *tx)
-            .await?;
+            sqlx::query("UPDATE files SET is_deleted = 1 WHERE id = ? AND owner_id = ?")
+                .bind(fid)
+                .bind(owner_id)
+                .execute(&mut *tx)
+                .await?;
         }
         let trash_id = uuid::Uuid::new_v4().to_string();
         sqlx::query(
@@ -132,13 +129,10 @@ pub async fn soft_delete_all_for_user(
     let mut tx = db.begin().await?;
 
     // 整棵树一次更新即可，无需逐个子树遍历。
-    sqlx::query(
-        "UPDATE files SET is_deleted = 1, updated_at = ? WHERE owner_id = ? AND is_deleted = 0",
-    )
-    .bind(at)
-    .bind(owner_id)
-    .execute(&mut *tx)
-    .await?;
+    sqlx::query("UPDATE files SET is_deleted = 1 WHERE owner_id = ? AND is_deleted = 0")
+        .bind(owner_id)
+        .execute(&mut *tx)
+        .await?;
 
     for (id, name) in &roots {
         sqlx::query(
@@ -205,30 +199,23 @@ pub async fn restore(db: &Db, owner_id: &str, trash_id: &str) -> AppResult<FileE
     }
 
     let subtree = file_service::collect_subtree_ids(db, owner_id, &trash.file_id).await?;
-    let now = now_rfc3339();
 
     let mut tx = db.begin().await?;
     // 顶层项目先更新父目录与（可能调整后的）名称，再解除删除标记：
     // 顺序反过来，原名会在原目录里撞上唯一索引。
-    sqlx::query(
-        "UPDATE files SET parent_id = ?, name = ?, updated_at = ? WHERE id = ? AND owner_id = ?",
-    )
-    .bind(restore_parent.as_deref())
-    .bind(&name)
-    .bind(&now)
-    .bind(&trash.file_id)
-    .bind(owner_id)
-    .execute(&mut *tx)
-    .await?;
-    for fid in &subtree {
-        sqlx::query(
-            "UPDATE files SET is_deleted = 0, updated_at = ? WHERE id = ? AND owner_id = ?",
-        )
-        .bind(&now)
-        .bind(fid)
+    sqlx::query("UPDATE files SET parent_id = ?, name = ? WHERE id = ? AND owner_id = ?")
+        .bind(restore_parent.as_deref())
+        .bind(&name)
+        .bind(&trash.file_id)
         .bind(owner_id)
         .execute(&mut *tx)
         .await?;
+    for fid in &subtree {
+        sqlx::query("UPDATE files SET is_deleted = 0 WHERE id = ? AND owner_id = ?")
+            .bind(fid)
+            .bind(owner_id)
+            .execute(&mut *tx)
+            .await?;
     }
 
     sqlx::query("DELETE FROM trash WHERE id = ? AND owner_id = ?")

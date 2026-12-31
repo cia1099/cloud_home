@@ -16,7 +16,7 @@ Cloud Home reads its settings from environment variables. It also loads a `.env`
 | `VOLUMES_WATCH_PATH` | `/Volumes` | macOS only: where external drives appear. Linux scans `/media/` and `/run/media/` and ignores this key. |
 | `DRIVE_DATA_DIR` | `cloud_home_data` | Folder created on the drive for the database and files. A drive that already holds a `.cloud_home_marker` is preferred when several are plugged in. |
 | `DEV_DRIVE_PATH` | unset | When no external drive is found, use this folder as the drive. Meant for development. |
-| `MAX_UPLOAD_SIZE_MB` | `4096` | Largest single upload, in megabytes. |
+| `MAX_UPLOAD_SIZE_MB` | `4096` | Largest single file that can be uploaded, in megabytes. |
 
 An installed box (one with the `/opt/cloud_home/current` link) never uses `DEV_DRIVE_PATH` or `dev_drive`: when it finds no usable drive it waits, logs a warning, serves the web page and answers every API request with `503 DRIVE_UNAVAILABLE` until a drive appears. See [Installation](Installation), section "Prepare the external drive". A development run (started with `cargo run`) falls back to `DEV_DRIVE_PATH`, then to a `dev_drive` folder in its working directory, so that development works without a drive.
 

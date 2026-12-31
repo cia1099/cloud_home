@@ -64,7 +64,7 @@ pub async fn stream(
         resync.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
         // 连接即推首帧，客户端无需等待变更即可拿到当前值。
-        let mut last = usage_service::snapshot(&state.db, &state.drive_manager, &owner_id)
+        let mut last = usage_service::snapshot(&state, &owner_id)
             .await
             .ok();
         if let Some(snap) = &last
@@ -142,7 +142,7 @@ pub async fn stream(
                 },
                 _ = debounce.tick(), if usage_dirty => {
                     usage_dirty = false;
-                    if let Ok(snap) = usage_service::snapshot(&state.db, &state.drive_manager, &owner_id).await
+                    if let Ok(snap) = usage_service::snapshot(&state, &owner_id).await
                         && last.as_ref() != Some(&snap)
                     {
                         if let Ok(ev) = Event::default().event("usage").json_data(&snap) {

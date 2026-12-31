@@ -27,7 +27,7 @@ pub async fn current(
     State(state): State<AppState>,
     user: AuthUser,
 ) -> AppResult<ApiResponse<UsageResponse>> {
-    let snapshot = usage_service::snapshot(&state.db, &state.drive_manager, &user.user_id).await?;
+    let snapshot = usage_service::snapshot(&state, &user.user_id).await?;
     Ok(ApiResponse::new(snapshot))
 }
 

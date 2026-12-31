@@ -6,15 +6,17 @@ use crate::db::Db;
 use crate::drive::DriveManager;
 use crate::error::AppResult;
 use crate::models::usage::{UsageBreakdownResponse, UsageResponse, UserUsageItem};
+use crate::state::AppState;
 
 /// 单账户空间占用快照。硬盘不可用时返回全零快照（`drive_available = false`），不查询数据库
 /// ——数据库文件本身就存放在该硬盘上，此时查询必然失败。
-pub async fn snapshot(db: &Db, dm: &DriveManager, owner_id: &str) -> AppResult<UsageResponse> {
-    let Some(mount) = dm.active_mount().await else {
-        return Ok(zero_usage());
+pub async fn snapshot(state: &AppState, owner_id: &str) -> AppResult<UsageResponse> {
+    let max_upload_bytes = state.config.max_upload_size_bytes() as i64;
+    let Some(mount) = state.drive_manager.active_mount().await else {
+        return Ok(zero_usage(max_upload_bytes));
     };
 
-    let (used_bytes, trashed_bytes, file_count) = fetch_owner_totals(db, owner_id).await?;
+    let (used_bytes, trashed_bytes, file_count) = fetch_owner_totals(&state.db, owner_id).await?;
     let (volume_total_bytes, volume_available_bytes) = statvfs_bytes(&mount).await?;
 
     Ok(UsageResponse {
@@ -24,6 +26,7 @@ pub async fn snapshot(db: &Db, dm: &DriveManager, owner_id: &str) -> AppResult<U
         volume_total_bytes,
         volume_available_bytes,
         drive_available: true,
+        max_upload_bytes,
     })
 }
 
@@ -92,7 +95,7 @@ pub async fn breakdown(db: &Db, dm: &DriveManager) -> AppResult<UsageBreakdownRe
     })
 }
 
-fn zero_usage() -> UsageResponse {
+fn zero_usage(max_upload_bytes: i64) -> UsageResponse {
     UsageResponse {
         used_bytes: 0,
         trashed_bytes: 0,
@@ -100,6 +103,7 @@ fn zero_usage() -> UsageResponse {
         volume_total_bytes: 0,
         volume_available_bytes: 0,
         drive_available: false,
+        max_upload_bytes,
     }
 }
 

@@ -183,7 +183,7 @@ pub struct DownloadRequest {
 ///
 /// handler 实际使用 axum 的 `Multipart` 提取器手动解析字段，没有对应的数据结构，
 /// 所以这里是不带字段的标记类型，schema 手写——
-/// 若日后修改 `files::upload` 手动匹配的字段名（`file` / `name` / `parent_id`），需同步更新此处。
+/// 若日后修改 `files::upload` 手动匹配的字段名，需同步更新此处。
 pub struct UploadForm;
 
 impl utoipa::PartialSchema for UploadForm {
@@ -198,6 +198,12 @@ impl utoipa::PartialSchema for UploadForm {
             .required("file")
             .property("name", text())
             .property("parent_id", text())
+            .property(
+                "modified_at",
+                text().description(Some(
+                    "原文件的修改时间（RFC 3339）。解析不了、早于 1970 年或在未来的值被忽略，不使上传失败",
+                )),
+            )
             .into()
     }
 }
@@ -216,5 +222,6 @@ mod tests {
         assert_eq!(json["required"][0], "file");
         assert!(json["properties"]["name"].is_object());
         assert!(json["properties"]["parent_id"].is_object());
+        assert!(json["properties"]["modified_at"].is_object());
     }
 }
