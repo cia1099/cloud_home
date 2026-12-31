@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Dialog } from '../components/Dialog'
 import { Fact, Facts } from '../components/Facts'
 import { useI18n } from '../i18n/useI18n'
+import { fileLine } from '../upload/model'
 import { Group } from '../upload/UploadDetails'
 import { useUploadStore } from '../upload/useUpload'
 
@@ -13,10 +14,11 @@ export function ImportSummary({ id, onClose }: { id: string; onClose: () => void
   const [summary] = useState(() => store.summary(id))
   if (!summary) return null
   const failed = [
-    ...summary.failed.map((f) => ({ path: f.path, note: t(f.error ?? 'error.UNKNOWN') })),
-    ...summary.albumsFailed.map((f) => ({ path: f.name === null ? t('nav.favorites') : t('gp.sum.album_failed', { name: f.name }), note: t(f.error ?? 'error.UNKNOWN') })),
+    ...summary.failed.map((f) => fileLine(f.path, t(f.error ?? 'error.UNKNOWN'))),
+    // Not `fileLine`: an album name may hold a slash.
+    ...summary.albumsFailed.map((f) => ({ folder: '', name: f.name === null ? t('nav.favorites') : t('gp.sum.album_failed', { name: f.name }), note: t(f.error ?? 'error.UNKNOWN') })),
   ]
-  const names = (paths: string[]) => paths.map((path) => ({ path }))
+  const names = (paths: string[]) => paths.map((path) => fileLine(path))
   const videos = (
     <>
       {t('gp.videos.sub')}{' '}
@@ -56,7 +58,7 @@ export function ImportSummary({ id, onClose }: { id: string; onClose: () => void
             {t('upload.retry_failed')}
           </button>
         )}
-        <button type="button" className="btn primary" onClick={onClose}>
+        <button ref={(el) => el?.setAttribute('autofocus', '')} type="button" className="btn primary" onClick={onClose}>
           {t('share.done')}
         </button>
       </div>

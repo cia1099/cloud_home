@@ -45,7 +45,7 @@ describe.each([...ENGINES])('R-128 in %s', (engine) => {
       await heading(page).getByText(t('auth.first.title', locale)).waitFor()
       expect(at(page)).toBe('/register')
       await page.getByText(t('auth.first.sub', locale)).waitFor()
-      expect(await page.title()).toBe(`${t('auth.first.title', locale)} – Cloud Home`)
+      expect(await page.title()).toBe(t('auth.first.title', locale))
       for (const [width, height, scheme] of [[390, 844, 'light'], [390, 844, 'dark'], [800, 800, 'light'], [1280, 800, 'dark']] as const) {
         await page.setViewportSize({ width, height })
         await page.emulateMedia({ colorScheme: scheme })

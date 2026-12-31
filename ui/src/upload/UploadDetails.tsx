@@ -5,22 +5,22 @@ import { Icon } from '../components/Icon'
 import { VirtualRows } from '../components/VirtualRows'
 import { formatNumber } from '../i18n/locale'
 import { useI18n } from '../i18n/useI18n'
+import { fileLine, type Line } from './model'
 import { useUploadStore } from './useUpload'
 
 /** From this many lines on, a list renders only what is in view. */
 const VIRTUAL_FROM = 200
-const LINE_HEIGHT = 64
+const LINE_HEIGHT = 70
 
-interface Line {
-  path: string
-  note?: string
-}
+const pathOf = ({ folder, name }: Line) => (folder ? `${folder}/${name}` : name)
 
-const Entry = ({ line }: { line: Line }) => (
-  <>
-    <span className="path">{line.path}</span>
-    {line.note && <span className="sub-line">{line.note}</span>}
-  </>
+/** A line of a long list: a row of fixed height, so the name stands on its own line and is never what gets cut off. */
+const FixedEntry = ({ line }: { line: Line }) => (
+  <div title={pathOf(line)}>
+    <span className="one">{line.name}</span>
+    {line.folder && <span className="one sub-line">{line.folder}</span>}
+    {line.note && <span className="one sub-line">{line.note}</span>}
+  </div>
 )
 
 /** A disclosure in a list of facts: a title, a count and the files. */
@@ -36,13 +36,14 @@ export function Group({ title, lines, why, open = false }: { title: string; line
       {why && <p className="why">{why}</p>}
       {lines.length >= VIRTUAL_FROM ? (
         <div className="names virtual-names">
-          <VirtualRows items={lines} rowHeight={LINE_HEIGHT} itemKey={(line) => String(lines.indexOf(line))} label={title} render={(line) => <div><Entry line={line} /></div>} />
+          <VirtualRows items={lines} rowHeight={LINE_HEIGHT} itemKey={(line) => String(lines.indexOf(line))} label={title} render={(line) => <FixedEntry line={line} />} />
         </div>
       ) : (
         <ul className="names" tabIndex={0} aria-label={title}>
           {lines.map((line, i) => (
             <li key={i}>
-              <Entry line={line} />
+              {pathOf(line)}
+              {line.note && <span className="sub-line">{line.note}</span>}
             </li>
           ))}
         </ul>
@@ -57,9 +58,9 @@ export function UploadDetails({ id, onClose }: { id: string; onClose: () => void
   const store = useUploadStore()
   const [details] = useState(() => store.details(id))
   const groups = [
-    { title: t('upload.details.failed'), lines: details.failed.map((f) => ({ path: f.path, note: t(f.error ?? 'error.UNKNOWN') })) },
-    { title: t('upload.details.large', { limit: bytes(details.limit) }), lines: details.large.map((f) => ({ path: f.path, note: bytes(f.size) })) },
-    { title: t('upload.details.renamed'), why: t('upload.details.renamed_why'), lines: details.renamed.map((f) => ({ path: f.path, note: t('upload.saved_as', { name: f.savedAs }) })) },
+    { title: t('upload.details.failed'), lines: details.failed.map((f) => fileLine(f.path, t(f.error ?? 'error.UNKNOWN'))) },
+    { title: t('upload.details.large', { limit: bytes(details.limit) }), lines: details.large.map((f) => fileLine(f.path, bytes(f.size))) },
+    { title: t('upload.details.renamed'), why: t('upload.details.renamed_why'), lines: details.renamed.map((f) => fileLine(f.path, t('upload.saved_as', { name: f.savedAs }))) },
   ].filter((group) => group.lines.length > 0)
   return (
     <Dialog title={t('upload.details.title')} onClose={onClose}>
@@ -83,7 +84,8 @@ export function UploadDetails({ id, onClose }: { id: string; onClose: () => void
             {t('upload.retry_failed')}
           </button>
         )}
-        <button type="button" className="btn primary" onClick={onClose}>
+        {/* `autofocus` is what the dialog looks for: Return closes it, not the first group. */}
+        <button ref={(el) => el?.setAttribute('autofocus', '')} type="button" className="btn primary" onClick={onClose}>
           {t('share.done')}
         </button>
       </div>

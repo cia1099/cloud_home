@@ -143,7 +143,7 @@ export const zhHans: Messages = {
   'auth.no_account': '还没有账户？',
   'auth.have_account': '已有账户？',
   'auth.identifier': '邮箱或手机号',
-  'auth.identifier.placeholder': 'name@example.com 或 +86 138 0013 8000',
+  'auth.identifier.placeholder': 'name@example.com 或 +86 138…',
   'auth.email': '邮箱',
   'auth.phone': '手机号',
   'auth.display_name': '显示名称',

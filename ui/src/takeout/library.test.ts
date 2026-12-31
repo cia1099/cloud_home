@@ -152,6 +152,40 @@ describe('recognising a drop', () => {
   })
 })
 
+describe('a video without Google’s data (the motion file of a live photo)', () => {
+  const analysed = (tree: Tree) => analyse(collected(tree), signal)
+  const takenOf = async (tree: Tree, name: string) => (await analysed(tree)).items.find((item) => item.file.name === name)!.taken
+  const day = (iso: string) => wallClock(Date.parse(iso) / 1000)
+
+  it('takes the date of the photo of the same name in its folder, and still counts as without data', async () => {
+    const tree: Tree = { [`${Y}/IMG_1.HEIC`]: 1, [`${Y}/IMG_1.HEIC.json`]: data('IMG_1.HEIC', at), [`${Y}/IMG_1.MP4`]: 2 }
+    const library = await analysed(tree)
+    const video = library.items.find((item) => item.video)!
+    expect(video).toMatchObject({ taken: day(at), data: false, place: null, favorite: false })
+    expect(library.withoutData).toEqual(['Photos from 2019/IMG_1.MP4'])
+  })
+
+  it('keeps no date without such a photo: another name, another folder, or a photo without data', async () => {
+    expect(await takenOf({ [`${Y}/IMG_1.jpg`]: 1, [`${Y}/IMG_1.jpg.json`]: data('IMG_1.jpg', at), [`${Y}/IMG_2.mp4`]: 2 }, 'IMG_2.mp4')).toBeNull()
+    expect(await takenOf({ [`${Y}/IMG_1.jpg`]: 1, [`${Y}/IMG_1.jpg.json`]: data('IMG_1.jpg', at), 'Takeout/Google Photos/Trip/IMG_1.mp4': 2 }, 'IMG_1.mp4')).toBeNull()
+    expect(await takenOf({ [`${Y}/IMG_1.jpg`]: 1, [`${Y}/IMG_1.mp4`]: 2 }, 'IMG_1.mp4')).toBeNull()
+  })
+
+  it('keeps its own data when it has some', async () => {
+    const own = '2018-03-03T10:00:00Z'
+    expect(await takenOf({ [`${Y}/a.jpg`]: 1, [`${Y}/a.jpg.json`]: data('a.jpg', at), [`${Y}/a.mp4`]: 2, [`${Y}/a.mp4.json`]: data('a.mp4', own) }, 'a.mp4')).toBe(day(own))
+  })
+
+  it('of two photos with data takes the first by name, whatever order they were dropped in', async () => {
+    const other = '2019-08-20T10:00:00Z'
+    const heic: Tree = { [`${Y}/b.HEIC`]: 1, [`${Y}/b.HEIC.json`]: data('b.HEIC', at) }
+    const jpg: Tree = { [`${Y}/b.jpg`]: 2, [`${Y}/b.jpg.json`]: data('b.jpg', other) }
+    const video: Tree = { [`${Y}/b.mp4`]: 3 }
+    expect(await takenOf({ ...video, ...heic, ...jpg }, 'b.mp4')).toBe(day(at))
+    expect(await takenOf({ ...jpg, ...heic, ...video }, 'b.mp4')).toBe(day(at))
+  })
+})
+
 describe('Google’s UTC time as this computer’s clock', () => {
   it.each([
     ['Europe/Berlin', '2019-01-15T23:30:00Z', '2019-01-16T00:30:00.000Z'],

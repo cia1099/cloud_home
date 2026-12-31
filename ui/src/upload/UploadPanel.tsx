@@ -38,8 +38,15 @@ function Bar({ name, fraction }: { name: string; fraction: number }) {
 
 const join = (...parts: (string | false)[]) => parts.filter(Boolean).join(' · ')
 
+interface RowProps {
+  row: Row
+  pause: PauseReason | null
+  /** For a button of the row that takes itself away: the focus goes to the panel's title, not to the page. */
+  onAct: (act: () => void) => void
+}
+
 /** A dropped folder: one row for all its files. */
-function FolderRow({ row, pause, onDetails }: { row: Row; pause: PauseReason | null; onDetails: (id: string) => void }) {
+function FolderRow({ row, pause, onAct, onDetails }: RowProps & { onDetails: (id: string) => void }) {
   const { t, tn, bytes, locale } = useI18n()
   const store = useUploadStore()
   const { counts } = row
@@ -83,17 +90,17 @@ function FolderRow({ row, pause, onDetails }: { row: Row; pause: PauseReason | n
         )}
         <div className="up-act">
           {pause === 'full' && running && (
-            <button type="button" className="btn text" onClick={() => store.resume()}>
+            <button type="button" className="btn text" onClick={() => onAct(() => store.resume())}>
               {t('retry')}
             </button>
           )}
           {row.status === 'stopped' && (
-            <button type="button" className="btn text" onClick={() => store.again(row.id, 'cancelled')}>
+            <button type="button" className="btn text" onClick={() => onAct(() => store.again(row.id, 'cancelled'))}>
               {t('upload.continue')}
             </button>
           )}
           {!running && counts.failed > 0 && (
-            <button type="button" className="btn text" onClick={() => store.again(row.id, 'failed')}>
+            <button type="button" className="btn text" onClick={() => onAct(() => store.again(row.id, 'failed'))}>
               {t('upload.retry_failed')}
             </button>
           )}
@@ -109,7 +116,7 @@ function FolderRow({ row, pause, onDetails }: { row: Row; pause: PauseReason | n
 }
 
 /** A Google Photos import: one row (design/import-spec.md section 3.5). */
-function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | null; onSummary: (id: string) => void }) {
+function ImportRow({ row, pause, onAct, onSummary }: RowProps & { onSummary: (id: string) => void }) {
   const { t, tn, bytes } = useI18n()
   const store = useUploadStore()
   const { counts } = row
@@ -143,19 +150,19 @@ function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | n
         {failed > 0 && <div className="st err">{t('upload.sum.failed', { n: failed })}</div>}
         <div className="up-act">
           {pause === 'full' && running && (
-            <button type="button" className="btn text" onClick={() => store.resume()}>
+            <button type="button" className="btn text" onClick={() => onAct(() => store.resume())}>
               {t('retry')}
             </button>
           )}
           {row.status === 'stopped' && (
-            <button type="button" className="btn text" onClick={() => store.again(row.id, 'cancelled')}>
+            <button type="button" className="btn text" onClick={() => onAct(() => store.again(row.id, 'cancelled'))}>
               {t('upload.continue')}
             </button>
           )}
           {row.status === 'finished' && (
             <>
               {failed > 0 && (
-                <button type="button" className="btn text" onClick={() => store.again(row.id, 'failed')}>
+                <button type="button" className="btn text" onClick={() => onAct(() => store.again(row.id, 'failed'))}>
                   {t('upload.retry_failed')}
                 </button>
               )}
@@ -171,7 +178,7 @@ function ImportRow({ row, pause, onSummary }: { row: Row; pause: PauseReason | n
 }
 
 /** A loose file: its own row, with its own cancel and retry. */
-function FileRow({ row, pause }: { row: Row; pause: PauseReason | null }) {
+function FileRow({ row, pause, onAct }: RowProps) {
   const { t, bytes, locale } = useI18n()
   const store = useUploadStore()
   const fraction = row.total > 0 ? row.loaded / row.total : 0
@@ -203,7 +210,7 @@ function FileRow({ row, pause }: { row: Row; pause: PauseReason | null }) {
         {uploaded > 0 && row.savedAs && <div className="st">{t('upload.saved_as', { name: row.savedAs })}</div>}
         {pause === 'full' && running && (
           <div className="up-act">
-            <button type="button" className="btn text" onClick={() => store.resume()}>
+            <button type="button" className="btn text" onClick={() => onAct(() => store.resume())}>
               {t('retry')}
             </button>
           </div>
@@ -214,8 +221,9 @@ function FileRow({ row, pause }: { row: Row; pause: PauseReason | null }) {
           <Icon name="x" size={16} />
         </button>
       )}
-      {!running && (failed > 0 || cancelled > 0) && (
-        <button type="button" className="btn text" aria-label={t('upload.retry', { name: row.name })} onClick={() => store.again(row.id, failed > 0 ? 'failed' : 'cancelled')}>
+      {/* A file over the limit can only fail again. */}
+      {!running && (failed > 0 || cancelled > 0) && row.error !== 'error.PAYLOAD_TOO_LARGE' && (
+        <button type="button" className="btn text" aria-label={t('upload.retry', { name: row.name })} onClick={() => onAct(() => store.again(row.id, failed > 0 ? 'failed' : 'cancelled'))}>
           {t('retry')}
         </button>
       )}
@@ -365,6 +373,10 @@ export function UploadPanel() {
   }
 
   const remaining = rows.reduce((sum, row) => sum + row.counts.left, 0)
+  const actThenFocusTitle = (act: () => void) => {
+    act()
+    title.current?.focus({ preventScroll: true })
+  }
 
   return (
     <section
@@ -398,9 +410,9 @@ export function UploadPanel() {
       {!minimized && !early && (
         <ul className="up-list">
           {rows.map((row) => {
-            if (row.kind === 'folder') return <FolderRow key={row.id} row={row} pause={pause} onDetails={setDetailsOf} />
-            if (row.kind === 'import') return <ImportRow key={row.id} row={row} pause={pause} onSummary={setSummaryOf} />
-            return <FileRow key={row.id} row={row} pause={pause} />
+            if (row.kind === 'folder') return <FolderRow key={row.id} row={row} pause={pause} onAct={actThenFocusTitle} onDetails={setDetailsOf} />
+            if (row.kind === 'import') return <ImportRow key={row.id} row={row} pause={pause} onAct={actThenFocusTitle} onSummary={setSummaryOf} />
+            return <FileRow key={row.id} row={row} pause={pause} onAct={actThenFocusTitle} />
           })}
         </ul>
       )}

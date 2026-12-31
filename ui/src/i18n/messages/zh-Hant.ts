@@ -144,7 +144,7 @@ export const zhHant: Messages = {
   'auth.no_account': '還沒有帳號？',
   'auth.have_account': '已有帳號？',
   'auth.identifier': '電子郵件或手機號碼',
-  'auth.identifier.placeholder': 'name@example.com 或 +886 912 345 678',
+  'auth.identifier.placeholder': 'name@example.com 或 +886 912…',
   'auth.email': '電子郵件',
   'auth.phone': '手機號碼',
   'auth.display_name': '顯示名稱',

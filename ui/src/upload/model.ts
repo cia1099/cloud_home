@@ -241,3 +241,15 @@ export function headerOf({ rows, pause, active, checking, reading }: { rows: rea
 export const relativePath = (dirs: readonly string[], name: string) => [...dirs.slice(1), name].join('/')
 
 export const isRunning = (row: Row) => row.status === 'waiting' || row.status === 'uploading' || row.status === 'finishing'
+
+/** A file as its folder and name (an album has no folder), and what there is to say about it. */
+export interface Line {
+  folder: string
+  name: string
+  note?: string
+}
+
+export const fileLine = (path: string, note?: string): Line => {
+  const slash = path.lastIndexOf('/')
+  return { folder: path.slice(0, Math.max(0, slash)), name: path.slice(slash + 1), note }
+}

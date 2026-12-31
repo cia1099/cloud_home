@@ -12,7 +12,10 @@ interface Item {
   file: File
   dirs: string[]
   video: boolean
-  /** Google's date taken as this computer's wall clock, written as if it were UTC (ms); null without one. */
+  /**
+   * Google's date taken as this computer's wall clock, written as if it were UTC (ms); null without one. A video without
+   * data may have its photo's (`dateVideos`).
+   */
   taken: number | null
   place: { latitude: number; longitude: number } | null
   /** Names of the albums it is in. */
@@ -256,6 +259,28 @@ interface Found {
   trashed: boolean
 }
 
+/**
+ * A video without Google's data (the motion file of a live photo) takes the date of the photo of its folder that has the
+ * same name apart from the extension and has data. It stays an item without data. Of several such photos, the one lying
+ * next to the video, then the first by name.
+ */
+function dateVideos(entries: readonly Found[]) {
+  const stem = ({ item }: Found) => stemOf(sameName(item.file.name)).stem
+  const photos = new Map<string, Found[]>()
+  for (const entry of entries) {
+    if (entry.item.video || entry.item.taken === null) continue
+    const list = photos.get(stem(entry))
+    if (list) list.push(entry)
+    else photos.set(stem(entry), [entry])
+  }
+  for (const entry of entries) {
+    if (!entry.item.video || entry.item.data) continue
+    const apart = (photo: Found) => Number(photo.item.dirs.join('/') !== entry.item.dirs.join('/'))
+    const [best] = [...(photos.get(stem(entry)) ?? [])].sort((a, b) => apart(a) - apart(b) || a.item.file.name.localeCompare(b.item.file.name, 'en'))
+    if (best) entry.item.taken = best.item.taken
+  }
+}
+
 /** `onRead` hears how many of the data files have been read. */
 export async function analyse({ files }: Collected, signal: AbortSignal, onRead: (done: number, total: number) => void = () => undefined): Promise<Library> {
   const media: (Picked & { video: boolean })[] = []
@@ -319,6 +344,8 @@ export async function analyse({ files }: Collected, signal: AbortSignal, onRead:
     else folders.set(folder, [entry])
   }
 
+  for (const entries of folders.values()) dateVideos(entries)
+
   const years = yearFolders(folders)
   const albumOf = (folder: string) => (years.has(folder) ? undefined : albumNames.get(folder))
 
@@ -336,6 +363,7 @@ export async function analyse({ files }: Collected, signal: AbortSignal, onRead:
     else {
       same.item.albums = [...new Set([...same.item.albums, ...entry.item.albums])]
       same.item.favorite ||= entry.item.favorite
+      same.item.taken ??= entry.item.taken
       same.trashed &&= entry.item.data ? entry.trashed : true
     }
   }
