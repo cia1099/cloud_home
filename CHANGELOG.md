@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0-rc.1] - 2027-01-01
+
+Release candidate for 0.7.0. Move from Google Drive and Google Photos: drop a folder or an unzipped Google Takeout, and a stopped upload goes on where it was. Settings have a new order, a new box opens on *Create the first account*, and an account made with Google can set a password. Uploads no longer end up in another person's account on a shared browser, and pulling the data drive no longer stops the server. Nothing in `.env` changes. The database is converted when the new version first opens it.
+
 ### Added
 - **Web app: import from Google Photos (R-121).** An unzipped Google Takeout folder dropped onto Photos (or picked in Settings → Photos) is recognised and offered as an import: each photo once, with the date and place from Google's data, albums and favorites recreated, videos stored next to the photos, and a summary of what came along and what did not. A folder chosen in Settings always shows what will happen before anything is sent. It can be stopped and continued, and running it again adds nothing twice. Descriptions are not imported. A video without Google's data, such as the motion video of a live photo, takes the date of the photo of the same name in its folder. That includes a Pixel motion photo's `X.MP` beside `X.MP.jpg`. Built from published descriptions of Takeout and not yet tried with a real export. New how-to *Moving from Google Photos* on the Setup pages and in the wiki.
 - **Web app: folder upload that is safe for a migration (R-120).** A dropped or picked folder is merged into an existing folder of the same name at every level; files that are already there (same name and size) are not sent again, so a stopped upload goes on by adding the folder again; another size is stored under a numbered name, once. Empty folders are created (drop), files keep their modified time, files over the upload limit are named before sending, and system files such as `.DS_Store` are left out of folders. The upload pauses while the box, the drive or the network is away or the drive is full, instead of failing files. New how-to *Moving from Google Drive* on the Setup pages and in the wiki.
@@ -990,7 +994,8 @@ Read **Breaking** before you update from 0.3.1: everybody signs in once more, an
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.7.0-rc.1...HEAD
+[0.7.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.6.0...v0.7.0-rc.1
 [0.6.0]: https://github.com/cia1099/cloud_home/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cia1099/cloud_home/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0
