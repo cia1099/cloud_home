@@ -7785,6 +7785,11 @@ fn waiting_for_the_drive_serves_the_web_app_and_503_for_the_api() {
     ] {
         let r = srv.send(method, path, &[], b"");
         assert_eq!((r.status, r.code()), (503, "DRIVE_UNAVAILABLE"), "{path}");
+        assert!(
+            r.body.get("needs_first_account").is_none(),
+            "没有硬盘时不能说还没有账户：{}",
+            r.body
+        );
     }
 
     // 插上硬盘：端口交给正式服务，页面应答与等待时一致。
@@ -7795,6 +7800,30 @@ fn waiting_for_the_drive_serves_the_web_app_and_503_for_the_api() {
     for (path, before) in pages.iter().zip(&waiting) {
         assert_eq!(&page(path), before, "{path}");
     }
+
+    // 空盒子说需要首个账户；运行中拔盘后不能再这么说。
+    let needs = || srv.send("GET", "/health", &[], b"").body["needs_first_account"].clone();
+    assert_eq!(needs(), true);
+    std::fs::remove_dir_all(volumes.join("usb")).unwrap();
+    wait_log("drive.detached");
+    assert_eq!(needs(), false);
+}
+
+/// R-128：`/health` 只在一个账户都没有时说需要首个账户；被软删除的账户仍然算有。
+#[test]
+fn health_asks_for_the_first_account_only_while_there_is_none() {
+    let srv = Server::start();
+    let needs = || {
+        let r = srv.send("GET", "/health", &[], b"");
+        assert_eq!(r.status, 200, "{}", r.body);
+        r.body["needs_first_account"].clone()
+    };
+    assert_eq!(needs(), true);
+    let alice = srv.signup("alice");
+    assert_eq!(needs(), false);
+    let r = srv.admin("/admin/users/delete", &json!({"identifier": alice.email}));
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(needs(), false);
 }
 
 // =====================================================================

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `GET /health` has `needs_first_account`: `true` only while the box has no account at all, so the web app can open on *Create the first account* (R-128). It is `false` when the drive or database cannot be read; a box that started without its drive still answers `503`.
+
 ### Removed
 - The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
 

@@ -41,7 +41,7 @@ pub mod usage;
 pub mod users;
 
 use axum::Router;
-use axum::extract::DefaultBodyLimit;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderValue, Method};
 use axum::response::{IntoResponse, Response};
@@ -58,6 +58,7 @@ use utoipa_axum::routes;
 
 use crate::logging;
 use crate::openapi::{ApiDoc, docs_router};
+use crate::services::user_service;
 use crate::state::AppState;
 
 /// 构造完整的应用 Router（含 `/api/v1` 前缀、`/docs` 文档与中间件）。
@@ -286,16 +287,22 @@ pub struct HealthResponse {
     pub version: &'static str,
     /// 编译目标三元组，用于在线更新挑选对应的发布包。
     pub target: &'static str,
+    /// 盒子上还没有任何账户（网页首屏据此打开「创建第一个账户」）。读不到数据库或硬盘不在时为
+    /// `false`：宁可显示登录页，也不能在无法确认时说「还没有账户」。
+    pub needs_first_account: bool,
 }
 
 #[utoipa::path(get, path = "/health", tag = "health", responses(
     (status = 200, description = "服务健康，附带版本信息", body = HealthResponse)
 ))]
-async fn health() -> axum::Json<HealthResponse> {
+async fn health(State(state): State<AppState>) -> axum::Json<HealthResponse> {
+    let needs_first_account = state.drive_manager.is_available().await
+        && user_service::none_exists(&state.db).await.unwrap_or(false);
     axum::Json(HealthResponse {
         status: "ok",
         version: crate::version::VERSION,
         target: crate::version::TARGET,
+        needs_first_account,
     })
 }
 
