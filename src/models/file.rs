@@ -207,7 +207,7 @@ impl utoipa::PartialSchema for UploadForm {
             .property(
                 "taken_at",
                 text().description(Some(
-                    "图片的拍摄时间（RFC 3339，1800 年至今），优先于 EXIF；无效值忽略；非图片忽略",
+                    "图片的拍摄时间（RFC 3339，1800 年至今）；EXIF 拍摄时间与它相差 24 小时以内时仍用 EXIF；无效值忽略；非图片忽略",
                 )),
             )
             .property(

@@ -44,7 +44,12 @@ const SOURCE_IMPORT: &str = "import";
 /// 上传时给出的拍摄时间最早可以是哪一年（相机发明之前的值一定是错的）。
 const EARLIEST_GIVEN_YEAR: i32 = 1800;
 
-/// 上传时给出的拍摄时间与地点（R-121）：优先于 EXIF，存在 `files.given_*`。
+/// 给出的拍摄时间与 EXIF 相差不超过这么多时仍用 EXIF：两者只差时区（如旅行时拍的）；
+/// 差得更多说明主人在来源处改过日期。
+const CAMERA_DATE_TOLERANCE_SECS: i64 = 24 * 60 * 60;
+
+/// 上传时给出的拍摄时间与地点（R-121），存在 `files.given_*`。地点优先于 EXIF；时间见
+/// [`CAMERA_DATE_TOLERANCE_SECS`]。
 #[derive(Debug, Default, PartialEq)]
 pub struct GivenMeta {
     /// 固定格式 UTC 字符串。
@@ -105,7 +110,7 @@ pub struct PhotoMeta {
     pub height: Option<i64>,
     /// 排序时间，固定格式 UTC 字符串。
     pub photo_at: String,
-    /// 排序时间的来源：`exif` / `mtime` / `upload`（上传时给出的值在写库时覆盖它）。
+    /// 排序时间的来源：`exif` / `mtime` / `upload`（上传时给出的值可在写库时覆盖它）。
     pub source: &'static str,
 }
 
@@ -123,7 +128,8 @@ pub struct PhotoItem {
     /// 像素宽高；无法解码的文件（损坏、格式不支持）为 null，前端应显示占位。
     pub width: Option<i64>,
     pub height: Option<i64>,
-    /// 拍摄时间（上传时给出的值，其次 EXIF DateTimeOriginal、文件修改时间、上传时间），UTC。
+    /// 拍摄时间（上传时给出的值、EXIF DateTimeOriginal、文件修改时间、上传时间，依次回退；
+    /// 但与给出的值相差 24 小时以内的 EXIF 时间优先于它），UTC。
     /// EXIF 不带时区，按 UTC 原样解读。
     pub taken_at: String,
     /// `taken_at` 的来源：`exif`（EXIF DateTimeOriginal）、`mtime`（文件修改时间）、`upload`（上传时间）、`import`（上传时随文件给出，如 Google 导入）。
@@ -410,13 +416,22 @@ pub async fn scan_and_store(
     let meta = tokio::task::spawn_blocking(move || read_meta(&path, &created_at))
         .await
         .map_err(|e| AppError::Other(anyhow::anyhow!("照片元数据任务失败: {e}")))?;
+    // 只有 EXIF 时间能胜过给出的时间；绑 NULL 时比较结果也是 NULL，落到给出的值上。
+    let camera = (meta.source == SOURCE_EXIF).then_some(&meta.photo_at);
     sqlx::query(
-        "UPDATE files SET width = ?, height = ?, photo_at = COALESCE(given_taken_at, ?), \
-         photo_source = CASE WHEN given_taken_at IS NULL THEN ? ELSE ? END \
-         WHERE id = ? AND owner_id = ?",
+        "UPDATE files SET width = ?1, height = ?2, \
+         photo_at = CASE WHEN given_taken_at IS NULL \
+             OR abs(unixepoch(given_taken_at) - unixepoch(?3)) <= ?4 \
+             THEN ?5 ELSE given_taken_at END, \
+         photo_source = CASE WHEN given_taken_at IS NULL \
+             OR abs(unixepoch(given_taken_at) - unixepoch(?3)) <= ?4 \
+             THEN ?6 ELSE ?7 END \
+         WHERE id = ?8 AND owner_id = ?9",
     )
     .bind(meta.width)
     .bind(meta.height)
+    .bind(camera)
+    .bind(CAMERA_DATE_TOLERANCE_SECS)
     .bind(&meta.photo_at)
     .bind(meta.source)
     .bind(SOURCE_IMPORT)
