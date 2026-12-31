@@ -44,8 +44,8 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - Report 2026-12-31-1835-v070-rc1: live (deployed 2027-01-01, all media 200); GitHub wiki published c955d51
-- B-025 + B-026 + B-027 - MERGED (9f59113; cargo 632, clippy 0, ui 872); tester PASS (real force-detached disk image twice, pages back within 10 s, cut-off upload complete with no leftover; 8 real tabs in headed Chromium load in under 0.2 s) - full browser suite still running. A half-typed name is saved when the tab is left: kept, app-spec says leaving the field saves
-- B-025 layout fixes DR-1..DR-5 - branch agent/B-025-layout-fixes 046ba02 - worktree .claude/worktrees/agent-a8d149b7553dc0ce5 - state: committed, diff read, ui 876 re-run by the manager, no merge conflict, screenshots not seen yet - next: merge when the browser suite ends, build, designer looks again (icon height at 390: 314 Files, 288 Albums, 318 Photos), report
+- B-025 + B-026 + B-027 - MERGED (9f59113; cargo 632, clippy 0, ui 872); tester PASS (real force-detached disk image twice, pages back within 10 s, cut-off upload complete with no leftover; 8 real tabs in headed Chromium load in under 0.2 s) - full browser suite 982/982 (39 files). A half-typed name is saved when the tab is left: kept, app-spec says leaving the field saves
+- B-025 layout fixes DR-1..DR-5 - MERGED 2b30ed6 (ui 876), worktree removed - affected browser tests and the designer's second look running in the main checkout - next: verdict, look at the pictures, report, main forward
 - B-026 MERGED (cargo 632), worktree removed; ships with the next candidate
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
