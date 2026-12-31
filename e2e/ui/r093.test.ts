@@ -1,10 +1,11 @@
 // R-093 password-confirmed Google link, in a real browser against the real server with the Google endpoints stubbed:
 // the 409 OAUTH_EMAIL_UNVERIFIED_LINK opens the dialog, a wrong password shows an inline error and keeps the dialog,
-// the right one signs in. The Firebase popup is replaced by patching the lazily loaded SDK chunk (signInWithPopup).
+// the right one signs in. The Firebase popup is replaced (google_stub.ts).
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Browser, BrowserContext, Page, Route } from 'playwright-core'
 import { LOCALES, translate, type Locale } from '../../ui/src/i18n/locale'
 import type { MessageKey } from '../../ui/src/i18n/messages/en'
+import { fakePopup } from './google_stub'
 import { launch, startServer, USER_PASSWORD, type Server } from './harness'
 import { shot } from './media'
 import { register } from './photos_data'
@@ -24,16 +25,6 @@ afterAll(async () => {
 
 const t = (locale: Locale, key: MessageKey, params?: Record<string, string>) => translate(locale, key, params)
 const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
-
-/** Replaces the Google popup with an instant fake ID token: appends an assignment to the SDK chunk, whose exported name is read from its own export list. */
-async function fakePopup(ctx: BrowserContext): Promise<void> {
-  await ctx.route('**/assets/index.esm-*.js', async (route) => {
-    const source = await (await route.fetch()).text()
-    const local = /(\w+) as signInWithPopup/.exec(source)?.[1]
-    if (!local) return route.continue()
-    await route.fulfill({ contentType: 'text/javascript', body: `${source}\n${local}=async()=>({user:{getIdToken:async()=>'fake-id-token'}});` })
-  })
-}
 
 async function open(locale: Locale): Promise<{ ctx: BrowserContext; page: Page; confirms: string[] }> {
   const ctx = await browser.newContext({ locale, viewport: { width: 1280, height: 800 } })

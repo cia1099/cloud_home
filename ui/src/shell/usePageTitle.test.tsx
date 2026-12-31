@@ -17,6 +17,8 @@ describe('window titles (R-127)', () => {
     expect(document.title).toBe('Cloud Home')
     rerender({ title: 'Kyoto' })
     expect(document.title).toBe('Kyoto – Cloud Home')
+    rerender({ title: 'Sign in to Cloud Home' })
+    expect(document.title).toBe('Sign in to Cloud Home')
     unmount()
     expect(document.title).toBe('Cloud Home')
   })

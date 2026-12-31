@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { Dialog } from '../components/Dialog'
 import { Fact, Facts } from '../components/Facts'
 import { useI18n } from '../i18n/useI18n'
-import { Group } from '../upload/UploadDetails'
+import { canRetry, fileLine } from '../upload/model'
+import { Group, ReportButtons } from '../upload/UploadDetails'
 import { useUploadStore } from '../upload/useUpload'
 
 /** What an import brought in and what it left out (design/import-spec.md section 3.6). */
@@ -13,10 +14,11 @@ export function ImportSummary({ id, onClose }: { id: string; onClose: () => void
   const [summary] = useState(() => store.summary(id))
   if (!summary) return null
   const failed = [
-    ...summary.failed.map((f) => ({ path: f.path, note: t(f.error ?? 'error.UNKNOWN') })),
-    ...summary.albumsFailed.map((f) => ({ path: f.name === null ? t('nav.favorites') : t('gp.sum.album_failed', { name: f.name }), note: t(f.error ?? 'error.UNKNOWN') })),
+    ...summary.failed.map((f) => fileLine(f.path, t(f.error ?? 'error.UNKNOWN'))),
+    // Not `fileLine`: an album name may hold a slash.
+    ...summary.albumsFailed.map((f) => ({ folder: '', name: f.name === null ? t('nav.favorites') : t('gp.sum.album_failed', { name: f.name }), note: t(f.error ?? 'error.UNKNOWN') })),
   ]
-  const names = (paths: string[]) => paths.map((path) => ({ path }))
+  const names = (paths: string[]) => paths.map((path) => fileLine(path))
   const videos = (
     <>
       {t('gp.videos.sub')}{' '}
@@ -43,23 +45,7 @@ export function ImportSummary({ id, onClose }: { id: string; onClose: () => void
         </Facts>
         {summary.descriptions > 0 && <p className="fine">{tn('gp.sum.desc', summary.descriptions)}</p>}
       </div>
-      <div className="row-end">
-        {failed.length > 0 && (
-          <button
-            type="button"
-            className="btn plain"
-            onClick={() => {
-              store.again(id, 'failed')
-              onClose()
-            }}
-          >
-            {t('upload.retry_failed')}
-          </button>
-        )}
-        <button type="button" className="btn primary" onClick={onClose}>
-          {t('share.done')}
-        </button>
-      </div>
+      <ReportButtons onRetry={summary.albumsFailed.length > 0 || summary.failed.some((f) => canRetry(f.error)) ? () => store.again(id, 'failed') : null} onClose={onClose} />
     </Dialog>
   )
 }

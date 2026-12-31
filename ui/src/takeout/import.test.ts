@@ -193,7 +193,16 @@ describe('an import', () => {
     store.importTakeout(planned)
     await settle()
     expect(store.summary(row(store).id)!.failed).toEqual([{ path: 'Photos from 2019/d.jpg', error: 'error.PAYLOAD_TOO_LARGE' }])
+    // Neither is it "without Google's data": that says what was imported.
+    expect(store.summary(row(store).id)!.withoutData).toEqual(['Photos from 2019/c.mp4'])
+    expect(row(store).retry).toBe(false)
     addsUp(store, planned)
+
+    // A second run finds the rest on the box: nothing was imported, so nothing is listed.
+    const again = new UploadStore(b)
+    again.importTakeout(await plan(b, false))
+    await settle()
+    expect(again.summary(row(again).id)).toMatchObject({ there: 3, withoutData: [] })
   })
 
   it('takes what a second drop of the export adds into the running import', async () => {

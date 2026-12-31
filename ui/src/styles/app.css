@@ -5,7 +5,7 @@
   --bg: #fbfbfd; --bg-alt: #f5f5f7; --surface: #ffffff; --surface-2: #f5f5f7; --surface-3: #ececf0;
   --text: #1d1d1f; --text-2: #6e6e73; --text-3: #86868b; --ph: #636366;
   --line: rgba(0,0,0,.09); --line-strong: #d2d2d7;
-  --glass: rgba(251,251,253,.72); --glass-pop: rgba(255,255,255,.88); --glass-side: rgba(245,245,247,.78); --track: #e8e8ed; --meter-track: #d1d1d6; --meter-edge: #8e8e93; --well: #fff;
+  --glass: rgba(251,251,253,.72); --glass-pop: rgba(255,255,255,.88); --glass-panel: rgba(255,255,255,.95); --glass-side: rgba(245,245,247,.78); --track: #e8e8ed; --meter-track: #d1d1d6; --meter-edge: #8e8e93; --well: #fff;
   --accent: #0066cc; --accent-fill: #0071e3; --btn-fill: #0071e3; --accent-tint: rgba(0,113,227,.10); --accent-tint-2: rgba(0,113,227,.16); --focus: #0071e3; --mq-fill: rgba(0,113,227,.12); --mq-line: #0071e3;
   --ok: #1b7339; --ok-bg: #e0f3e6; --warn: #8a4b00; --warn-bg: #fff3df; --warn-dot: #e08a00; --err: #bf2f1a; --err-bg: #fce8e4; --err-fill: #d93a22;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
@@ -32,7 +32,7 @@
   --bg: #000; --bg-alt: #0b0b0d; --surface: #1c1c1e; --surface-2: #2c2c2e; --surface-3: #3a3a3c;
   --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --ph: #a1a1a6;
   --line: rgba(255,255,255,.12); --line-strong: #48484a;
-  --glass: rgba(28,28,30,.72); --glass-pop: rgba(44,44,46,.9); --glass-side: rgba(28,28,30,.78); --track: #2c2c2e; --meter-track: #48484a; --meter-edge: #8e8e93; --well: rgba(120,120,128,.16);
+  --glass: rgba(28,28,30,.72); --glass-pop: rgba(44,44,46,.9); --glass-panel: rgba(44,44,46,.96); --glass-side: rgba(28,28,30,.78); --track: #2c2c2e; --meter-track: #48484a; --meter-edge: #8e8e93; --well: rgba(120,120,128,.12);
   --accent: #2997ff; --accent-fill: #0a84ff; --btn-fill: #0071e3; --accent-tint: rgba(41,151,255,.16); --accent-tint-2: rgba(41,151,255,.24); --focus: #64b5ff; --mq-fill: rgba(10,132,255,.20); --mq-line: #0a84ff;
   --ok: #4cd77a; --ok-bg: #203d28; --warn: #ffc971; --warn-bg: #33260f; --warn-dot: #ff9f0a; --err: #ff8a7a; --err-bg: #452323; --err-fill: #ff453a;
   --folder: #4a9bff; --folder-2: #7cb8ff; --scrim: rgba(0,0,0,.55);
@@ -114,6 +114,7 @@ h1, h2, h3, p { margin: 0; }
 .input { height: 48px; width: 100%; border: 0; border-radius: 12px; padding: 0 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 17px; transition: box-shadow var(--d1); }
 .input::placeholder { color: var(--ph); }
 select.input { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 18px; }
+.input:disabled { opacity: .45; }
 .input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus), 0 0 0 4px var(--accent-tint-2); }
 .input[aria-invalid=true] { box-shadow: inset 0 0 0 2px var(--err-fill); }
 /* The field the copy command selects: there for a moment, never seen, and it moves nothing. 16 px keeps iOS from zooming. */
@@ -159,6 +160,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .auth-card .logo { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto; }
 .auth-card h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; text-align: center; text-wrap: balance; }
 .auth-card .sub { text-align: center; color: var(--text-2); font-size: 16px; text-wrap: pretty; }
+.auth-card h1 + .sub { margin-top: -14px; } /* a title and its sentence are one pair: 8 px */
 .auth-card form { display: grid; gap: 14px; }
 .auth-card .field + [role=alert]:not(:empty) { padding-top: 6px; }
 .auth-foot { text-align: center; font-size: 14px; color: var(--text-2); }
@@ -374,12 +376,14 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .menu-label { flex: 1; text-align: start; }
 @keyframes pop { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
 
-.dialog { --dlg-pad: 24px; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; border: 0; border-radius: 22px; background: var(--glass-pop); color: var(--text); -webkit-backdrop-filter: saturate(180%) blur(40px); backdrop-filter: saturate(180%) blur(40px); box-shadow: var(--sh-2); padding: var(--dlg-pad); margin: auto; }
+.dialog { --dlg-pad: 24px; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; border: 0; border-radius: 22px; background: var(--glass-panel); color: var(--text); -webkit-backdrop-filter: saturate(180%) blur(40px); backdrop-filter: saturate(180%) blur(40px); box-shadow: var(--sh-2); padding: var(--dlg-pad); margin: auto; }
 .dialog[open] { display: grid; gap: 16px; animation: dlg var(--d2) var(--ease); }
 .dialog::backdrop { background: var(--scrim); }
 @keyframes dlg { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 .dialog h2 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .dialog-form { display: grid; gap: 16px; }
+.dialog-form > .btn.start { justify-self: start; }
+.plain-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* there before it speaks, so that it is heard; empty, it takes no room */
 .dialog-form > .work:empty { position: absolute; }
 .dialog:has(> .alert-actions) { width: min(340px, calc(100% - 32px)); text-align: center; padding: 22px 18px 16px; }
@@ -392,7 +396,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 @media (max-width: 699px) {
   .dialog:not([role=alertdialog]) { --dlg-pad: 20px; width: 100%; max-width: 100%; max-height: calc(100% - 24px); margin: auto auto 0; border-radius: 22px 22px 0 0; padding-bottom: calc(var(--dlg-pad) + env(safe-area-inset-bottom, 0px)); gap: 12px; }
   .dialog:not([role=alertdialog])[open] { animation-name: sheet; }
-  .dialog:not([role=alertdialog])::before { content: ""; justify-self: center; width: 36px; height: 5px; margin-bottom: 2px; border-radius: 3px; background: var(--surface-3); }
+  .dialog:not([role=alertdialog])::before { content: ""; justify-self: center; align-self: center; flex: none; width: 36px; height: 5px; margin-bottom: 2px; border-radius: 3px; background: var(--surface-3); }
   .dialog:not([role=alertdialog]) h2 { font-size: 17px; }
   .dialog:not([role=alertdialog]) .row-end .btn { flex: 1 1 130px; height: 50px; }
   .dialog:not([role=alertdialog]) > .btn { width: 100%; height: 50px; }
@@ -597,6 +601,11 @@ h1[tabindex="-1"]:focus-visible { outline: none; } /* focused by script for scre
 .rowicon { display: inline-flex; align-items: center; gap: 12px; }
 .phone-only { display: none; }
 a.cell { color: var(--text); }
+/* The card clips, so the ring lies inside the row and follows the card's corners. */
+a.cell:focus-visible { outline-offset: -3px; }
+.cell-list > a.cell:first-child:focus-visible { border-start-start-radius: var(--r-l); border-start-end-radius: var(--r-l); }
+.cell-list > a.cell:last-child:focus-visible { border-end-start-radius: var(--r-l); border-end-end-radius: var(--r-l); }
+@media (min-width: 700px) { .cell-list > a.cell:has(+ .phone-only:last-child):focus-visible { border-end-start-radius: var(--r-l); border-end-end-radius: var(--r-l); } }
 .centered-inline { display: grid; place-items: center; padding: 24px; color: var(--accent-fill); }
 .public-file { display: grid; place-items: center; }
 .share-note { display: flex; gap: 10px; margin: 0; font-size: 13.5px; color: var(--text-2); }
@@ -638,7 +647,7 @@ a.cell { color: var(--text); }
 .drop p { color: var(--text-2); }
 @keyframes bob { to { transform: translateY(-6px); } }
 .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.up { position: fixed; z-index: 45; inset-inline-end: 20px; bottom: 20px; width: 360px; max-width: calc(100% - 24px); border-radius: 20px; background: var(--glass-pop); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); overflow: hidden; animation: pop var(--d2) var(--ease); }
+.up { position: fixed; z-index: 45; inset-inline-end: 20px; bottom: 20px; width: 360px; max-width: calc(100% - 24px); border-radius: 20px; background: var(--glass-panel); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--sh-2); overflow: hidden; animation: pop var(--d2) var(--ease); }
 .up-h { display: flex; align-items: center; gap: 10px; padding: 12px 8px 12px 16px; }
 .up-h .t { flex: 1; min-width: 0; }
 .up-h b { font-size: 15px; font-weight: 600; display: block; }
@@ -649,6 +658,7 @@ a.cell { color: var(--text); }
 .up-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 8px 10px 16px; position: relative; }
 .up-row + .up-row::before { content: ""; position: absolute; top: 0; inset-inline: 16px 0; height: 1px; background: var(--line); }
 .up-row.off { opacity: .55; }
+[data-theme=dark] .up .btn.text { color: #64b5ff; }
 .up-row > .ic { color: var(--folder); margin-top: 2px; }
 .up-row > .ibtn, .up-row > .btn { align-self: center; }
 .up-row .t { flex: 1; min-width: 0; }
@@ -689,12 +699,13 @@ a.cell { color: var(--text); }
 .facts .fact dt { font-weight: 500; }
 .facts .fact dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; color: var(--text); }
 .facts .fact .d { grid-column: 1 / -1; font-size: 13px; color: var(--text-2); text-align: start; }
-.facts .fact .wait { width: 52px; height: 14px; border-radius: 7px; background: var(--track); align-self: center; }
+.facts .fact .wait { width: 52px; height: 14px; border-radius: 7px; background: var(--meter-track); align-self: center; }
 .facts a { color: var(--accent); }
 [data-theme=dark] .facts a { color: #64b5ff; }
 /* the Google Photos sheet and summary */
 .dialog > .body > * + * { margin-top: 16px; }
 .dialog .fine { font-size: 13px; color: var(--text-2); }
+.import-lead { min-height: 2lh; } /* one line while counting, two afterwards: the buttons stay put */
 .notice.import-note { align-items: flex-start; font-weight: 400; }
 .notice.import-note b { display: block; font-weight: 600; }
 .notice.import-note p { color: inherit; }
@@ -711,10 +722,10 @@ a.cell { color: var(--text); }
 .facts .virtual-names { height: 176px; display: flex; flex-direction: column; }
 .facts .virtual-names .scroller { padding: 0; }
 /* The lines of the short list, not the rows of a file list. */
-.facts .virtual-names .rrow { display: block; padding: 7px 0; border-radius: 0; border-top: 1px solid var(--line); overflow: hidden; }
+.facts .virtual-names .rrow { display: block; padding: 7px 0 8px; line-height: 18px; border-radius: 0; border-top: 1px solid var(--line); overflow: hidden; }
 .facts .virtual-names .rrow::before { content: none; }
-.facts .virtual-names .path { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.facts .virtual-names .sub-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facts .virtual-names .one { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facts summary:focus-visible { outline-offset: -3px; }
 @media (pointer: coarse) { .facts summary { min-height: 44px; margin-block: -11px; } }
 .ic.flip { transform: rotate(180deg); }
 @media (max-width: 699px) {

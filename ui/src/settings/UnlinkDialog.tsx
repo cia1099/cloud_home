@@ -5,7 +5,7 @@ import { errorKey } from '../api/errors'
 import { fetchFirebaseConfig } from '../api/firebase'
 import { fetchUnlinkStatus, reauth, unlinkIdentity, type UnlinkRequest, type UnlinkStatus } from '../api/methods'
 import { POLL_MS } from '../auth/approval'
-import { firebaseFailure, googleIdToken, PopupClosed } from '../auth/googleSignIn'
+import { googleIdToken, googleProofFailure, PopupClosed } from '../auth/googleSignIn'
 import { PasswordField } from '../auth/PasswordField'
 import { formatRemaining } from '../chat/model'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -148,7 +148,7 @@ function ReauthStep({ user, onProven, onClose }: { user: User; onProven: () => v
   const [error, setError] = useState<string | null>(null)
   const hasGoogle = user.identities.some((i) => i.provider === 'google')
 
-  const prove = async (proof: () => Promise<{ password: string } | { id_token: string }>) => {
+  const prove = async (proof: () => Promise<{ password: string } | { id_token: string }>, google = false) => {
     setBusy(true)
     setError(null)
     try {
@@ -157,8 +157,10 @@ function ReauthStep({ user, onProven, onClose }: { user: User; onProven: () => v
     } catch (cause) {
       setBusy(false)
       if (cause instanceof PopupClosed) return
-      const firebase = firebaseFailure(cause, window.location.hostname)
-      setError(cause instanceof ApiError && cause.status === 401 ? t('account.password.wrong') : firebase ? t(firebase.key, firebase.params) : t(errorKey(cause)))
+      if (google) {
+        const failure = googleProofFailure(cause, window.location.hostname)
+        setError(t(failure.key, failure.params))
+      } else setError(t(cause instanceof ApiError && cause.status === 401 ? 'account.password.wrong' : errorKey(cause)))
     }
   }
 
@@ -185,7 +187,7 @@ function ReauthStep({ user, onProven, onClose }: { user: User; onProven: () => v
             {t('files.cancel')}
           </button>
           {hasGoogle && (
-            <button type="button" className="btn plain" disabled={busy} onClick={() => void prove(async () => ({ id_token: await googleIdToken(await fetchFirebaseConfig()) }))}>
+            <button type="button" className="btn plain" disabled={busy} onClick={() => void prove(async () => ({ id_token: await googleIdToken(await fetchFirebaseConfig(), { choose: true }) }), true)}>
               {t('oauth.continue_google')}
             </button>
           )}

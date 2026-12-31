@@ -63,18 +63,20 @@ function StartSheet({ offer, onClose }: { offer: Offer; onClose: () => void }) {
   const missing = ready?.library
   const partsMissing = missing !== undefined && !nodata && (missing.zips > 0 || missing.orphans > 0 || missing.picturesWithoutData > missing.pictures * 0.05)
 
-  /** A row of the sheet; a grey bar keeps its place while counting. Rows at 0 are left out unless `always`. */
+  /** A row of the sheet; a grey bar and the second line keep their place while counting. Rows at 0 are left out unless `always`. */
   const row = (label: string, pick: (plan: NonNullable<typeof ready>['plan']) => number, sub?: string, always = false) =>
-    !ready ? <Fact label={label} value={null} /> : always || pick(ready.plan) > 0 ? <Fact label={label} value={pick(ready.plan)} sub={sub} /> : null
+    !ready ? <Fact label={label} value={null} sub={sub} /> : always || pick(ready.plan) > 0 ? <Fact label={label} value={pick(ready.plan)} sub={sub} /> : null
 
   return (
     <Dialog title={t('gp.title')} onClose={onClose}>
       <div className="body" aria-busy={state.status === 'loading'}>
-        {state.status === 'loading' && <p className="num">{t('gp.reading', { done: progress.done, n: progress.total })}</p>}
-        {/* In the page from the start, so that screen readers hear the sentence once the counts are in. */}
-        <p role="status" className={ready ? undefined : 'sr-only'}>
-          {ready && t('gp.intro')}
-        </p>
+        <div className="import-lead">
+          {state.status === 'loading' && <p className="num">{t('gp.reading', { done: progress.done, n: progress.total })}</p>}
+          {/* In the page from the start, so that screen readers hear the sentence once the counts are in. */}
+          <p role="status" className={ready ? undefined : 'sr-only'}>
+            {ready && t('gp.intro')}
+          </p>
+        </div>
         {state.status === 'error' && (
           <Notice>
             <p role="alert">{t(errorKey(state.error))}</p>
@@ -114,7 +116,7 @@ function StartSheet({ offer, onClose }: { offer: Offer; onClose: () => void }) {
             {!nodata && row(t('gp.albums'), (plan) => plan.albums, ready && ready.plan.albumsExisting > 0 ? tn('gp.albums.exist', ready.plan.albumsExisting) : undefined)}
             {!nodata && row(t('gp.favorites'), (plan) => plan.favorites)}
             {ready && ready.plan.there > 0 && <Fact label={t('gp.there')} value={ready.plan.there} sub={t('gp.there.sub')} />}
-            <Fact label={t('gp.size')} value={ready ? bytes(ready.plan.bytes) : null} sub={ready ? t('gp.size.sub', { free: bytes(ready.free) }) : undefined} />
+            <Fact label={t('gp.size')} value={ready ? bytes(ready.plan.bytes) : null} sub={ready ? t('gp.size.sub', { free: bytes(ready.free) }) : '\u00a0'} />
           </Facts>
         )}
         <p className="fine">{joinSentences(locale, [nodata ? '' : t('gp.note.data'), t('gp.note.time')])}</p>

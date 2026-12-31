@@ -23,3 +23,13 @@ export const fetchUnlinkStatus = (id: string, signal?: AbortSignal) =>
 
 /** Confirms the person again with the password or a Google ID token (exactly one); a wrong secret is `401`, which must not end the session. */
 export const reauth = (proof: { password: string } | { id_token: string }) => api<void>('/me/reauth', { method: 'POST', body: proof, keepSession: true })
+
+/** Sends the code for the first password of an account to its own chat (R-129). */
+export const sendFirstPasswordCode = () => api<void>('/me/password/first/code', { method: 'POST' })
+
+/**
+ * Sets the first password with exactly one fresh proof. A refused Google token is a `401`, which must not end the
+ * session.
+ */
+export const setFirstPassword = (new_password: string, proof: { id_token: string } | { code: string }) =>
+  api<User>('/me/password/first', { method: 'POST', body: { new_password, ...proof }, keepSession: 'id_token' in proof })

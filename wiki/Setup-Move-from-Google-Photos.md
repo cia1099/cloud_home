@@ -45,7 +45,7 @@ After a closed tab, a restart or **Stop Import**, add the same folders again. Wh
 - Photos go into `Photos/`, and into year and month folders when that setting is on, by the date from Google’s data. The time is shown as the clock of the computer you import from.
 - Videos are stored next to the photos. They show in Drive, not in Photos, and are not put into albums.
 - Edited copies are imported next to the originals, and archived photos like all others. Photos in Google’s Trash are left out. Descriptions are not imported.
-- A photo without Google’s data keeps its own date, even if you import again later. The motion part of a live photo usually has none.
+- A photo without Google’s data keeps its own date, even if you import again later. The motion part of a live photo usually has none; it takes the date of its photo.
 - “Already there” means the same name and size anywhere below `Photos/`. Photos elsewhere in Drive are not compared.
 - A photo you removed from an imported album comes back into it when the import runs again.
 - An album that already exists under the same name gets the photos; no second album is made.

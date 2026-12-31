@@ -56,8 +56,8 @@ export function App() {
               <Route path="/signin" element={<Titled title="auth.sign_in.title"><SignInPage /></Titled>} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot" element={<Titled title="forgot.title"><ForgotPage /></Titled>} />
-              <Route path="/reset/:token" element={<Titled title="reset.title"><ResetPage /></Titled>} />
-              <Route path="/pending" element={<Titled title="approval.pending.title"><PendingPage /></Titled>} />
+              <Route path="/reset/:token" element={<ResetPage />} />
+              <Route path="/pending" element={<Titled title="approval.submitted.title"><PendingPage /></Titled>} />
               <Route path="/s/:token/:folderId?" element={<PublicSharePage />} />
               <Route element={<RequireAuth />}>
                 <Route element={<AppShell />}>

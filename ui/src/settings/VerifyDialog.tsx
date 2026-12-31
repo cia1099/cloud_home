@@ -56,7 +56,7 @@ export function VerifyDialog({ provider, identifier, sentAt: firstSentAt, onDone
     <Dialog title={t(`account.verify.title.${provider}` as MessageKey)} onClose={onClose}>
       <form className="dialog-form" onSubmit={(event) => void submit(event)} noValidate>
         <CodeStep
-          to={identifier.startsWith('+') ? formatPhone(identifier) : identifier}
+          sent={t('account.code.sent_to', { to: identifier.startsWith('+') ? formatPhone(identifier) : identifier })}
           code={code}
           onCode={(value) => {
             setCode(value)

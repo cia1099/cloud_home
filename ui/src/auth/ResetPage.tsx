@@ -5,6 +5,7 @@ import { errorKey } from '../api/errors'
 import { checkResetLink, resetPassword } from '../api/reset'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
+import { usePageTitle } from '../shell/usePageTitle'
 import { AuthLayout } from './AuthLayout'
 import { InAppNote } from './InAppNote'
 import { PasswordField } from './PasswordField'
@@ -24,6 +25,7 @@ export function ResetPage() {
   const [blurred, setBlurred] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  usePageTitle(t(phase === 'bad' ? 'reset.bad_t' : phase === 'done' ? 'reset.done_t' : 'reset.title'))
 
   // The link is a secret: it must not leak to other sites through the Referer header.
   useEffect(() => {

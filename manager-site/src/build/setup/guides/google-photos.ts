@@ -70,7 +70,7 @@ export const GOOGLE_PHOTOS: Guide = {
             ['Photos go into `Photos/`, and into year and month folders when that setting is on, by the date from Google’s data. The time is shown as the clock of the computer you import from.', '照片进入 `Photos/`；开启了按年月整理时，按 Google 数据里的日期放进对应文件夹。时间按执行导入的那台电脑的时区显示。'],
             ['Videos are stored next to the photos. They show in Drive, not in Photos, and are not put into albums.', '视频与照片放在一起，在云盘中显示，不在“照片”中显示，也不会放进相簿。'],
             ['Edited copies are imported next to the originals, and archived photos like all others. Photos in Google’s Trash are left out. Descriptions are not imported.', '编辑过的副本会和原图一起导入，已归档的照片照常导入。Google 回收站里的照片不导入。说明文字不会导入。'],
-            ['A photo without Google’s data keeps its own date, even if you import again later. The motion part of a live photo usually has none.', '没有 Google 数据的照片保留自己的日期，以后再导入也不会改变。实况照片的视频部分通常没有数据。'],
+            ['A photo without Google’s data keeps its own date, even if you import again later. The motion part of a live photo usually has none; it takes the date of its photo.', '没有 Google 数据的照片保留自己的日期，以后再导入也不会改变。实况照片的视频部分通常没有数据，会使用照片的日期。'],
             ['“Already there” means the same name and size anywhere below `Photos/`. Photos elsewhere in Drive are not compared.', '“已存在”指 `Photos/` 下任意位置有同名且同大小的文件。云盘其他地方的照片不参与比较。'],
             ['A photo you removed from an imported album comes back into it when the import runs again.', '从导入的相簿里移出的照片，再次导入时会被放回去。'],
             ['An album that already exists under the same name gets the photos; no second album is made.', '已经有同名相簿时，照片会加进去，不会另建一个。'],

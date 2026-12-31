@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { errorKey } from '../api/errors'
 import { fetchMe, type User } from '../api/auth'
+import { getChat } from '../api/chat'
+import { fetchProviders } from '../api/firebase'
 import { sendVerifyCode } from '../api/profile'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n/useI18n'
@@ -9,6 +11,7 @@ import type { MessageKey } from '../i18n/messages/en'
 import { useSession } from '../session/useSession'
 import { useToast } from '../toast/useToast'
 import { formatPhone } from './countries'
+import { FirstPasswordDialog, type Proofs } from './FirstPasswordDialog'
 import { IdentifierDialog, type IdentifierAction } from './IdentifierDialog'
 import { PasswordDialog } from './PasswordDialog'
 import { canRemove, canUnlinkThirdParty, identityOf, thirdPartyIdentities, type Provider } from './model'
@@ -22,6 +25,7 @@ type Open =
   | { kind: 'verify'; provider: Provider; identifier: string; sentAt: number }
   | { kind: 'unlink'; provider: string }
   | { kind: 'password' }
+  | { kind: 'first-password'; proofs: Proofs }
 
 const providerName = (provider: string) => provider.charAt(0).toUpperCase() + provider.slice(1)
 
@@ -32,6 +36,29 @@ export function SignInMethods({ user }: { user: User }) {
   const toast = useToast()
   const [open, setOpen] = useState<Open | null>(null)
   const [sending, setSending] = useState<Provider | null>(null)
+  const [asking, setAsking] = useState(false)
+  const passwordButton = useRef<HTMLButtonElement>(null)
+
+  // The dialog opens once both answers are there, so that nothing appears in it later.
+  const startFirstPassword = async () => {
+    if (asking) return
+    setAsking(true)
+    try {
+      const hasGoogle = user.identities.some((i) => i.provider === 'google')
+      const [providers, chat] = await Promise.all([hasGoogle ? fetchProviders() : 'off', getChat()])
+      setOpen({ kind: 'first-password', proofs: { google: providers !== 'off', chat: chat.apps.some((a) => a.enabled && a.linked && !a.unreachable) } })
+    } catch (cause) {
+      toast({ text: t(errorKey(cause)) })
+    } finally {
+      setAsking(false)
+    }
+  }
+
+  /** The dialog is gone; the row has the focus, whose button now says Change. */
+  const passwordIsSet = (updated: User, text: MessageKey) => {
+    done(updated, text)
+    window.setTimeout(() => passwordButton.current?.focus())
+  }
 
   const startVerify = async (provider: Provider, identifier: string) => {
     setSending(provider)
@@ -150,13 +177,20 @@ export function SignInMethods({ user }: { user: User }) {
             <span className="lbl">{t('auth.password')}</span>
             {!user.has_password && <span className="hint">{t('account.password.none')}</span>}
           </div>
-          {user.has_password && (
-            <div className="method-actions">
-              <button type="button" className="btn plain" onClick={() => setOpen({ kind: 'password' })}>
-                {t('account.change')}
-              </button>
-            </div>
-          )}
+          <div className="method-actions">
+            {/* One button for both, so that it keeps the focus when it turns into Change. */}
+            <button
+              ref={passwordButton}
+              type="button"
+              className="btn plain"
+              aria-label={user.has_password ? undefined : t('pwset.title')}
+              aria-busy={asking}
+              onClick={() => (user.has_password ? setOpen({ kind: 'password' }) : void startFirstPassword())}
+            >
+              {asking && <Icon name="spinner" size={16} className="spin" />}
+              {t(user.has_password ? 'account.change' : 'pwset.set')}
+            </button>
+          </div>
         </div>
       </div>
       {lastOne && <p className="hint group-note">{t('account.keep_one')}</p>}
@@ -177,6 +211,24 @@ export function SignInMethods({ user }: { user: User }) {
             setOpen(null)
             toast({ text: t('account.password.changed') })
           }}
+        />
+      )}
+      {open?.kind === 'first-password' && (
+        <FirstPasswordDialog
+          user={user}
+          proofs={open.proofs}
+          onClose={() => setOpen(null)}
+          onDone={(updated) => passwordIsSet(updated, 'pwset.done')}
+          // Set in the meantime (another tab or device): show the account as it is now.
+          onTaken={() =>
+            void fetchMe().then(
+              (updated) => passwordIsSet(updated, 'error.PASSWORD_ALREADY_SET'),
+              (cause: unknown) => {
+                setOpen(null)
+                toast({ text: t(errorKey(cause)) })
+              },
+            )
+          }
         />
       )}
       {open?.kind === 'unlink' && (

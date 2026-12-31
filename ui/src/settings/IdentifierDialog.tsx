@@ -202,7 +202,7 @@ export function IdentifierDialog({ user, provider, action, onDone, onClose }: Pr
       ) : (
         <form className="dialog-form" onSubmit={(event) => void submitCode(event)} noValidate>
           <CodeStep
-            to={shown(target ?? '')}
+            sent={t('account.code.sent_to', { to: shown(target ?? '') })}
             code={code}
             onCode={(value) => {
               setCode(value)

@@ -221,7 +221,8 @@ describe.each([...ENGINES])('R-127 in %s', (engine) => {
     const page = await open(engine, 1280, '/settings')
     const titled = async (path: string, title: string) => {
       await page.goto(server.url + path)
-      await page.waitForFunction((wanted) => document.title === wanted, `${title} – Cloud Home`)
+      // A title that names the product already is not followed by it.
+      await page.waitForFunction((wanted) => document.title === wanted, title.includes('Cloud Home') ? title : `${title} – Cloud Home`)
     }
     const pages: [string, MessageKey][] = [
       ['/files', 'files.title'], ['/photos', 'photos.title'], ['/photos/albums', 'nav.albums'], ['/photos/explore', 'nav.explore'],
