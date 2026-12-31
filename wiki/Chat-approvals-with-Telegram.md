@@ -22,7 +22,7 @@ Anyone else who writes to the bot gets no answer at all; the attempt is only rec
 | `/delete <email or phone>` | Removes an account; asks for a confirmation code first |
 | `/purge <email or phone>` | Empties that account's Trash for good; asks for a confirmation code first |
 | `/reset <email or phone>` | Creates a one-time password reset link (valid 15 minutes) and shows it only to you, to hand to the person. You never see or choose a password |
-| `/unlink <email or phone>` | Disconnects that member's own chat (the same as their *Disconnect*; *Approve new devices* turns off). They are told at their next sign-in |
+| `/unlink <email or phone>` | Disconnects that member's own chat (the same as their *Disconnect*; *Approve new devices* turns off). Nothing more about the account is sent to that chat, not even the sign-in code of a request made before. They are told at their next sign-in |
 | `/confirm <code>`, `/cancel` | Carries out or drops the staged `/delete` or `/purge` (code valid 2 minutes) |
 
 ## Alerts
@@ -49,7 +49,7 @@ Someone without a linked chat asks an administrator: `/reset <email or phone>` i
 
 Cloud Home remembers the devices you sign in from with a random cookie (no fingerprinting; clearing cookies makes a browser a new device). When someone signs in to your account from a device it has not seen, and you have linked your own chat, the bot writes "New sign-in: Safari on macOS, 203.0.113.5, 2026-12-08 14:03 UTC. Was this you?" with **Yes** and **No, sign it out**. *No* ends that sign-in at once and offers a button that sends you a password reset link. Settings, Devices lists every signed-in device with a *Sign out* button and *Sign Out Everywhere Else*; accounts without a linked chat see new sign-ins there.
 
-**Approve New Devices** (Settings, Devices) turns on by itself when you link your chat, and you can turn it off there (it only works while a chat is linked, so you cannot lock yourself out; disconnecting the chat turns it off). A new device then waits after the correct password until you tap **Approve** in the chat; the chat then shows a 4-digit code that the new device must type to finish signing in (three wrong tries end the request, and never share the code). The request expires after 5 minutes, and the person signing in can resend it (at most 3 times, 30 seconds apart) or cancel. This applies to password and Google sign-ins alike. At most 5 alert or approval messages per account every 15 minutes are sent.
+**Approve New Devices** (Settings, Devices) turns on by itself when you link your chat, and you can turn it off there (it only works while a chat is linked, so you cannot lock yourself out; disconnecting the chat turns it off). A new device then waits after the correct password until you tap **Approve** in the chat; the chat then shows a 4-digit code that the new device must type to finish signing in (three wrong tries end the request, and never share the code). The request expires after 5 minutes, and the person signing in can resend it (at most 3 times, 30 seconds apart) or cancel. This applies to password and Google sign-ins alike. At most 5 alert or approval messages per account every 15 minutes are sent. A button that no longer works (replaced by a newer message, expired or already used) is answered *This button is no longer valid*.
 
 ## If the chat service is down
 

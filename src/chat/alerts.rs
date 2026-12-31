@@ -221,6 +221,16 @@ impl ChatService {
         }
     }
 
+    /// 把一位管理员从后备名单里去掉。
+    pub(super) fn forget_alert_recipient(&self, id: &str) {
+        self.inner
+            .alert_state
+            .lock()
+            .unwrap()
+            .admins
+            .retain(|a| a.id != id);
+    }
+
     /// 直接发给每位管理员；`install_version` 有值时附「立即安装」按钮。失败只记日志。
     async fn broadcast(&self, text: String, install_version: Option<&str>) {
         if !self.is_enabled() {

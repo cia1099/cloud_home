@@ -28,6 +28,14 @@ impl Owner {
         }
     }
 
+    /// 请求本身的表（带 `user_id`，副本按它认账户）。
+    fn request_table(self) -> &'static str {
+        match self {
+            Self::Session => "sessions",
+            Self::MethodChange => "method_changes",
+        }
+    }
+
     fn id_column(self) -> &'static str {
         match self {
             Self::Session => "session_id",
@@ -67,6 +75,8 @@ impl ChatService {
         Ok(())
     }
 
+    /// 这个请求的副本里，聊天**现在仍绑定着请求所属账户**的那些：解除绑定（本人、管理员或 `/unlink`）之后，
+    /// 原来的聊天再也收不到这个账户的任何跟进或编辑（数字码就在里面）。
     pub(super) async fn copies(
         &self,
         owner: Owner,
@@ -74,7 +84,11 @@ impl ChatService {
     ) -> AppResult<Vec<(ChatApp, MessageRef)>> {
         let (table, col) = (owner.table(), owner.id_column());
         let rows: Vec<(ChatApp, String, String)> = sqlx::query_as(AssertSqlSafe(format!(
-            "SELECT app, chat, msg FROM {table} WHERE {col} = ? ORDER BY app, chat"
+            "SELECT c.app, c.chat, c.msg FROM {table} c \
+             JOIN {request} r ON r.id = c.{col} \
+             JOIN member_app_links m ON m.user_id = r.user_id AND m.app = c.app AND m.chat_id = c.chat \
+             WHERE c.{col} = ? ORDER BY c.app, c.chat",
+            request = owner.request_table()
         )))
         .bind(id)
         .fetch_all(&self.inner.db)

@@ -909,7 +909,7 @@ async fn unpaired_sender_cannot_press_and_is_audited() {
 
     assert_eq!(status_of(&h, &u.id).await.0, "pending");
     assert_eq!(h.fake.sent().len(), sent_before, "陌生人没有任何回复");
-    assert!(h.fake.acks().is_empty());
+    assert_eq!(h.fake.acks(), ["ack-666"], "只结束转圈，不带内容");
     assert!(
         logged.contains("unauthorized") && logged.contains("666"),
         "{logged}"

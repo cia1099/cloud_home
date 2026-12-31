@@ -204,6 +204,8 @@ impl ChatService {
         let Some((label, sender_id, app)) = removed else {
             return Err(AppError::NotFound);
         };
+        // 告警在库读不到时用缓存的名单：取消配对的人也要从里面拿掉。
+        self.forget_alert_recipient(id);
         crate::audit!(
             info,
             "chat.unpair",

@@ -75,20 +75,31 @@ impl ChatService {
             return self.on_member_start(app, from, args).await;
         }
 
-        // 会话按钮（新设备提醒 / 审批 / 重置提议）：令牌认主，发送者必须是该账户绑定的聊天。
-        if from.private
-            && let Update::ButtonPress { token, ack, .. } = &update
-            && self.on_session_button(app, from, token, ack).await?
-        {
-            return Ok(());
-        }
-
-        // 登录方式按钮（绑定后的「不是我，移除」/ 解除登录方式的批准）：同样令牌认主。
-        if from.private
-            && let Update::ButtonPress { token, ack, .. } = &update
-            && self.on_method_button(app, from, token, ack).await?
-        {
-            return Ok(());
+        if let Update::ButtonPress { token, ack, .. } = &update {
+            // 每次点击都应答（Telegram 的按钮否则一直转圈）；应答不带任何内容。
+            self.ack(app, ack).await;
+            // 会话按钮（新设备提醒 / 审批 / 重置提议）与登录方式按钮（绑定后的「不是我，移除」/
+            // 解除的批准）：令牌认主，发送者必须是该账户绑定的聊天。
+            if from.private
+                && (self.on_session_button(app, from, token).await?
+                    || self.on_method_button(app, from, token).await?)
+            {
+                return Ok(());
+            }
+            // 成员自己聊天里的旧按钮（已被取代、过期或用过）：回一句「已失效」。
+            if from.private && self.is_stale_member_button(app, from, token).await? {
+                crate::audit!(
+                    warn,
+                    "chat.command",
+                    "invalid_token",
+                    provider = app.as_str(),
+                    sender_id = %from.id,
+                    "{}", crate::log_text!(ChatButtonTokenInvalid)
+                );
+                self.reply(app, &from.chat, self.inner.texts.session_button_invalid())
+                    .await;
+                return Ok(());
+            }
         }
 
         // 只处理与机器人的私聊；群聊里的一切都当陌生人。
@@ -154,12 +165,33 @@ impl ChatService {
                 // /start、/help 与任何未知指令都回帮助。
                 _ => self.reply(app, &from.chat, self.inner.texts.help()).await,
             },
-            Update::ButtonPress { token, ack, .. } => {
-                self.on_button(&admin, from, token, ack).await?;
+            Update::ButtonPress { token, .. } => {
+                self.on_button(&admin, from, token).await?;
             }
             Update::Friend { .. } => {}
         }
         Ok(())
+    }
+
+    /// 没被认领的点击：发送者是这个应用里绑定着账户的成员，且令牌不是管理员按钮的。
+    /// 成员的旧令牌大多已删除（重发、过期、会话清理），所以不按令牌是否还在库里判断；
+    /// 回复里没有任何账户信息。没绑定的聊天仍按陌生人处理。
+    async fn is_stale_member_button(
+        &self,
+        app: ChatApp,
+        from: &Sender,
+        token: &str,
+    ) -> AppResult<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM member_app_links WHERE app = ?1 AND sender_id = ?2) \
+             AND NOT EXISTS(SELECT 1 FROM chat_action_tokens WHERE token_hash = ?3) \
+             AND NOT EXISTS(SELECT 1 FROM chat_update_tokens WHERE token_hash = ?3)",
+        )
+        .bind(app)
+        .bind(&from.id)
+        .bind(super::digest(token))
+        .fetch_one(&self.inner.db)
+        .await?)
     }
 
     fn audit_unauthorized(&self, app: ChatApp, from: &Sender, command: &str) {
@@ -217,15 +249,7 @@ impl ChatService {
 
     /// 审批按钮。校验顺序：授权（调用方已过）→ 令牌（存在、属于本管理员、未过期、未用，
     /// 一条 UPDATE 原子消费）→ 账户仍 pending → 走与管理端点相同的 `decide`。
-    async fn on_button(
-        &self,
-        admin: &Identity,
-        from: &Sender,
-        token: &str,
-        ack: &str,
-    ) -> AppResult<()> {
-        self.ack(admin.app, ack).await;
-
+    async fn on_button(&self, admin: &Identity, from: &Sender, token: &str) -> AppResult<()> {
         // 告警里的「安装更新」按钮与审批按钮共用同一条回调通道，先认前者。
         if let Some(version) = self.claim_update_token(admin, token).await? {
             self.install_from_chat(admin, &from.id, &version).await;
