@@ -40,6 +40,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
+- DEPLOY PENDING: report 2026-12-31-1130-v060-stable is built and committed, NOT live: `scripts/deploy_report.sh` failed on 2026-12-31, ssh to the report server timed out (the old site is still up) · next: run the script again, then check the live page
 - R-120 + R-121 design · designer · main checkout, design/ only · state: delegated · next: merge spec into the frontend brief
 - R-128 + R-120 + R-121 backend, R-126 `memory/` removal · backend-engineer · branch agent/R-120-backend · worktree (Agent isolation) · state: delegated · next: verify, merge
 - R-127 Settings order + Add to Album keeps the selection · frontend-engineer · branch agent/R-127-settings-order · worktree (Agent isolation) · state: delegated · next: verify, merge, layout review
