@@ -242,7 +242,7 @@ Verified: `LibraryRow` uses the class `lrow`, which `ui/src/styles/app.css` also
 
 ## B-022 (P3, backend, chat) A tap on a superseded or expired sign-in request gets no answer at all
 
-**Status: open.** Found in the R-068 look at real situations (2026-12-31). `spec/admin_chat.md` says old buttons die when a new message is sent and that a used or expired token is answered "This button is no longer valid". The member gets nothing instead, and in Telegram the button is not even acknowledged, so it keeps spinning.
+**Status: fixed** (R-068): every tap is acknowledged, and an unclaimed tap from a linked member chat is answered "This button is no longer valid"; strangers get nothing.
 
 **Repro (two-app harness of `src/chat/multi_app_tests.rs`; on a real box the same with the buttons):**
 1. Account linked on Telegram (T1) and LINE (L1), Approve New Devices on; `request_approval` for a new device. Keep the button tokens.

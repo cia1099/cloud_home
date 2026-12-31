@@ -647,6 +647,111 @@ async fn unpairing_an_admin_stops_queued_messages_and_cached_alerts() {
     assert_eq!(texts_to(&h, TG, "2").len(), before);
 }
 
+// ---- 失效的按钮 ----
+
+const INVALID: &str = "This button is no longer valid (used, expired or not yours).";
+
+/// 某个应用里的一次点击：发给它的聊天里新增的消息，以及是否应答了这次点击。
+async fn tap(h: &H2, app: ChatApp, sender: &str, token: &str) -> (Vec<String>, bool) {
+    let before = texts_to(h, app, sender).len();
+    let acks = fake_of(h, app).acks().len();
+    h.svc.handle_update(app, press(sender, token)).await;
+    (
+        texts_to(h, app, sender).split_off(before),
+        fake_of(h, app).acks().len() == acks + 1,
+    )
+}
+
+/// 把新设备批准请求换掉 / 拖到过期，返回第一条消息上的按钮令牌。
+async fn dead_approval_buttons(h: &H2, alice: &User, superseded: bool) -> Vec<String> {
+    let device = device();
+    let pending = h
+        .svc
+        .request_approval(alice, &new_session(alice, &device))
+        .await
+        .unwrap()
+        .unwrap();
+    let tokens = tokens_in(h, LN, "L1");
+    if superseded {
+        sqlx::query("UPDATE sessions SET alert_sent_at = '2000-01-01T00:00:00+00:00'")
+            .execute(&h.db)
+            .await
+            .unwrap();
+        h.svc.resend_approval(&pending.request_id).await.unwrap();
+    } else {
+        sqlx::query("UPDATE sessions SET expires_at = '2000-01-01T00:00:00+00:00'")
+            .execute(&h.db)
+            .await
+            .unwrap();
+        h.svc.approval_state(&pending.request_id).await.unwrap();
+    }
+    tokens
+}
+
+#[tokio::test]
+async fn a_superseded_or_expired_sign_in_button_is_answered_and_acknowledged() {
+    for superseded in [true, false] {
+        let h = harness2().await;
+        let alice = linked_everywhere(&h).await;
+        let tokens = dead_approval_buttons(&h, &alice, superseded).await;
+        for (app, chat) in [(TG, "T1"), (LN, "L1")] {
+            let (said, acked) = tap(&h, app, chat, &tokens[0]).await;
+            assert_eq!(said, [INVALID], "{app:?} superseded={superseded}");
+            assert!(acked, "{app:?} superseded={superseded}");
+        }
+        // 会话记录被清理之后（令牌随之消失）也一样。
+        sqlx::query("DELETE FROM sessions")
+            .execute(&h.db)
+            .await
+            .unwrap();
+        assert_eq!(tap(&h, LN, "L1", &tokens[0]).await.0, [INVALID]);
+    }
+}
+
+#[tokio::test]
+async fn a_dead_button_says_nothing_to_a_stranger_or_an_unlinked_chat() {
+    let h = harness2().await;
+    let alice = linked_everywhere(&h).await;
+    let tokens = dead_approval_buttons(&h, &alice, true).await;
+    let live = tokens_in(&h, TG, "T1");
+    for (how, chat) in [(None, "stranger"), (Some(Unlink::Member), "L1")] {
+        if let Some(how) = how {
+            unlink_line(&h, &alice, how).await;
+        }
+        for token in [&tokens[0], &live[0]] {
+            let (said, acked) = tap(&h, LN, chat, token).await;
+            assert!(said.is_empty(), "{chat}: {said:?}");
+            assert!(acked, "点击总是应答");
+        }
+    }
+    // 别人的点击没有消费掉还有效的按钮。
+    h.svc.handle_update(TG, press("T1", &live[0])).await;
+    assert!(h.tg.edits().pop().unwrap().1.text.contains("Approved"));
+}
+
+#[tokio::test]
+async fn an_admin_who_is_also_a_member_is_answered_for_each_kind_of_button() {
+    let h = harness2().await;
+    let alice = linked_everywhere(&h).await;
+    pair(&h, TG, "T1").await;
+    let tokens = dead_approval_buttons(&h, &alice, true).await;
+    assert_eq!(tap(&h, TG, "T1", &tokens[0]).await.0, [INVALID]);
+
+    // 过期的注册审批按钮仍是管理员的话术（指向 /pending）。
+    let bob = pending_user(&h.db, "Bob", "bob@gmail.com").await;
+    h.svc.notify_registration(&bob).await;
+    h.svc.deliver_due().await;
+    let admin_tokens = tokens_in(&h, TG, "T1");
+    sqlx::query("UPDATE chat_action_tokens SET expires_at = '2000-01-01T00:00:00+00:00'")
+        .execute(&h.db)
+        .await
+        .unwrap();
+    let (said, acked) = tap(&h, TG, "T1", &admin_tokens[0]).await;
+    assert!(acked);
+    assert_eq!(said.len(), 1);
+    assert!(said[0].contains("/pending"), "{said:?}");
+}
+
 // ---- 每个应用各自的错误 ----
 
 #[tokio::test]

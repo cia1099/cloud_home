@@ -579,17 +579,15 @@ impl ChatService {
     }
 
     /// 私聊里的按钮点击：若是会话按钮（提醒 / 审批 / 重置提议）就在这里处理并返回 `true`；
-    /// 不是会话按钮返回 `false`，交给管理员按钮逻辑。
+    /// 否则返回 `false`，交给后面的逻辑。
     ///
-    /// 令牌只有在发送者正是该账户绑定的聊天时才被消费；别人点（或令牌已用 / 过期）只会得到「已失效」。
+    /// 令牌只有在发送者正是该账户绑定的聊天、且未用未过期时才被消费。
     pub(super) async fn on_session_button(
         &self,
         app: ChatApp,
         from: &Sender,
         token: &str,
-        ack: &str,
     ) -> AppResult<bool> {
-        let hash = digest(token);
         let now = now_rfc3339();
         let claimed: Option<(String, String)> = sqlx::query_as(
             "UPDATE session_chat_tokens SET used_at = ? \
@@ -600,34 +598,15 @@ impl ChatService {
              RETURNING session_id, action",
         )
         .bind(&now)
-        .bind(&hash)
+        .bind(digest(token))
         .bind(&now)
         .bind(app)
         .bind(&from.id)
         .fetch_optional(&self.inner.db)
         .await?;
         let Some((session_id, action)) = claimed else {
-            let known: Option<(i64,)> =
-                sqlx::query_as("SELECT 1 FROM session_chat_tokens WHERE token_hash = ?")
-                    .bind(&hash)
-                    .fetch_optional(&self.inner.db)
-                    .await?;
-            if known.is_none() {
-                return Ok(false);
-            }
-            self.ack(app, ack).await;
-            crate::audit!(
-                warn,
-                "session.alert",
-                "invalid_token",
-                sender_id = %from.id,
-                "{}", crate::log_text!(ChatButtonTokenInvalid)
-            );
-            self.reply(app, &from.chat, self.inner.texts.session_button_invalid())
-                .await;
-            return Ok(true);
+            return Ok(false);
         };
-        self.ack(app, ack).await;
         self.answer_session_button(app, &session_id, &action)
             .await?;
         Ok(true)
@@ -652,8 +631,7 @@ impl ChatService {
                 .bind(session_id)
                 .fetch_one(db)
                 .await?;
-        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废：标成已用而不是删掉，
-        // 之后有人点到旧按钮会得到「按钮已失效」的回复，而不是石沉大海（重置提议的令牌在下面重新签发）。
+        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废（重置提议的令牌在下面重新签发）。
         sqlx::query(
             "UPDATE session_chat_tokens SET used_at = ? WHERE session_id = ? AND used_at IS NULL",
         )

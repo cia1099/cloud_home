@@ -285,17 +285,15 @@ impl ChatService {
         Ok((change.status, change.expires_at))
     }
 
-    /// 私聊里的按钮点击：若是登录方式按钮就在这里处理并返回 `true`；不是返回 `false`，交给后面的逻辑。
-    /// 令牌只有在发送者正是该账户绑定的聊天时才被消费；别人点（或令牌已用 / 过期）只会得到「已失效」。
+    /// 私聊里的按钮点击：若是登录方式按钮就在这里处理并返回 `true`；否则返回 `false`，交给后面的逻辑。
+    /// 令牌只有在发送者正是该账户绑定的聊天、且未用未过期时才被消费。
     pub(super) async fn on_method_button(
         &self,
         app: ChatApp,
         from: &Sender,
         token: &str,
-        ack: &str,
     ) -> AppResult<bool> {
         let db = &self.inner.db;
-        let hash = digest(token);
         let now = now_rfc3339();
         let claimed: Option<(String, String)> = sqlx::query_as(
             "UPDATE method_change_tokens SET used_at = ? \
@@ -306,35 +304,16 @@ impl ChatService {
              RETURNING change_id, action",
         )
         .bind(&now)
-        .bind(&hash)
+        .bind(digest(token))
         .bind(&now)
         .bind(app)
         .bind(&from.id)
         .fetch_optional(db)
         .await?;
         let Some((change_id, action)) = claimed else {
-            let known: Option<(i64,)> =
-                sqlx::query_as("SELECT 1 FROM method_change_tokens WHERE token_hash = ?")
-                    .bind(&hash)
-                    .fetch_optional(db)
-                    .await?;
-            if known.is_none() {
-                return Ok(false);
-            }
-            self.ack(app, ack).await;
-            crate::audit!(
-                warn,
-                "method.notice",
-                "invalid_token",
-                sender_id = %from.id,
-                "{}", crate::log_text!(ChatButtonTokenInvalid)
-            );
-            self.reply(app, &from.chat, self.inner.texts.session_button_invalid())
-                .await;
-            return Ok(true);
+            return Ok(false);
         };
-        self.ack(app, ack).await;
-        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废：标成已用，之后点到旧按钮会得到「已失效」的回复。
+        // 同一条消息（各个聊天里的副本）上的其它按钮随这次回答作废：标成已用。
         sqlx::query(
             "UPDATE method_change_tokens SET used_at = ? WHERE change_id = ? AND used_at IS NULL",
         )
