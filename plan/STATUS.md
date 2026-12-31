@@ -3,6 +3,7 @@
 _Last updated: 2026-12-31T14:00:25Z (UTC)._
 
 ## Overall
+2027-01-01 (session 72): resumed after the usage limit; no open owner issues; release v0.6.0 fine; wiki waits for the next version. Finishing the chat faults B-022..B-024 and the designer's last short look.
 2026-12-31 (session 71): resumed after the usage limit. B-018, B-019, B-020 fixed and merged; R-120, R-121, R-127, R-128, R-129 → review (designer pass, browser suite 973/973, cargo 615, ui 799). Last tag v0.6.0 (published). Wiki held for the next version. Report 2026-12-31-2205-uploads-stay-with-their-account.
 2026-12-31 (session 70): resumed after an interruption. Owner issues #170-#175: R-119, R-123..R-126 accepted, A-028 approved. v0.6.0 is published (release run success). Recovered and merged R-120/R-128 UI (8a8968e). The Xcode license is accepted again, no DEVELOPER_DIR needed.
 2026-12-31 (session 69): owner issues #161-#169 processed: v0.6.0 stable approved (A-030), no v0.5.1 (A-031), R-120/R-121/R-127/R-128 added, LINE + Telegram checks all worked. **v0.6.0 tagged LOCALLY on 9c3cd2b (not pushed; owner: `git push origin main`, then `git push origin v0.6.0`)**; cargo 583, clippy 0, ui 715, update 100, install 460, drive 126 on that commit; browser suite not re-run (873 on rc.2, same product code). Report 2026-12-31-1130-v060-stable. Release v0.5.0 fine; wiki current.
@@ -43,10 +44,10 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 
 ## Active tasks
 - Report site: up to date since 2026-12-31 19:25 (owner deployed; both waiting reports are live). The deploys failed because the owner's Mac was away from the home network, not because of a fault. If `scripts/deploy_report.sh` says `NOT DEPLOYED` again: same reason, do not look for a cause and do not retry in that session (new rule in `.claude/agents/manager.md`, Cadence: re-read it)
-- Session 71 resumed after the usage limit: both worktrees of the workers below were empty and were removed; the tester's bugs B-018..B-021 are committed (3b74661), the result of its full browser run was lost
-- Shared-browser fixes (SI-17..19, UP-8..9, map provider choice, no Google sign-in data kept) · MERGED (browser 110/110 in 9 files, ui 815), worktree removed · designer: short look, main checkout, state: delegated, NO rebuild meanwhile · next: verdict
+- Session 72 resumed after the usage limit: B-022/B-023 found committed on agent/R-068-chat-faults (nothing uncommitted); the full test run was missing and shows one failing test that holds the old rule
+- Shared-browser fixes (SI-17..19, UP-8..9, map provider choice) · MERGED · designer: main checkout, all measurements done, verdict was lost · keep: design/.scratch/look5 · state: delegated, NO rebuild of target/ or ui/dist meanwhile · next: verdict
 - B-021 (P4) stays open, recorded in plan/BUGS.md
-- R-068 look at real situations · tester DONE (3714152, c5f7ea7): fakes hold up, 3 faults B-022..B-024; live part stopped: another program polls the same Telegram bot (Q-R068-manager-2, default: no box is started with the owner's keys) · fixes: backend-engineer · branch agent/R-068-chat-faults · worktree (Agent isolation) · state: delegated · next: verify, merge, then R-068 to review
+- R-068 look at real situations · tester DONE (3714152, c5f7ea7); live part stopped: another program polls the same Telegram bot (Q-R068-manager-2) · fixes: backend-engineer (Agent isolation) · B-022/B-023 on branch agent/R-068-chat-faults: reviewed, one old test + one line in spec/backend.md to correct · B-024 (crash when the drive is pulled) on branch agent/B-024-drive-pulled: not started before · state: delegated · next: verify, merge each, then R-068 to review
 - Queue: v0.7.0-rc.1 if the conditions hold
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
 - Wiki: changed pages describe behaviour after v0.6.0 (API-overview, Configuration, Setup-ffmpeg, Video-and-audio-formats, the Google Drive how-to, first run): publish with the next version
