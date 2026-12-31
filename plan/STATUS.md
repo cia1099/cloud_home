@@ -1,6 +1,6 @@
 # STATUS — maintained by the manager
 
-_Last updated: 2026-12-31T02:55:34Z (UTC)._
+_Last updated: 2026-12-31T06:44:39Z (UTC)._
 
 ## Overall
 2026-12-31 (session 70): resumed after an interruption. Owner issues #170-#175: R-119, R-123..R-126 accepted, A-028 approved. v0.6.0 is published (release run success). Recovered and merged R-120/R-128 UI (8a8968e). The Xcode license is accepted again, no DEVELOPER_DIR needed.
@@ -107,21 +107,21 @@ The report site renders the Overview from this block. Every field is optional; w
 
 ```json site-status
 {
-  "updated": "2026-12-31T02:55:34Z",
+  "updated": "2026-12-31T06:44:39Z",
   "chip": {
     "tone": "ok",
     "text": {
-      "en": "v0.6.0 ready for you to push",
-      "zh": "v0.6.0 等你推送"
+      "en": "v0.6.0 is published",
+      "zh": "v0.6.0 已发布"
     }
   },
   "headline": {
-    "en": "Stable v0.6.0 is tagged on this Mac, as you approved. Publish it with `git push origin main`, then `git push origin v0.6.0`. It fixes the Trash fault of v0.5.0. Work on the Google Drive and Google Photos move has started.",
-    "zh": "按你的批准，稳定版 v0.6.0 已在本机打标签。先运行 `git push origin main`，再运行 `git push origin v0.6.0` 即可发布。它修复了 v0.5.0 的回收站问题。Google 云端硬盘和 Google 相册的迁移工作已开始。"
+    "en": "v0.6.0 is published: all release jobs passed. The folder upload that can be continued and the first page of a new box are merged and in layout review; the Google Photos import is being built.",
+    "zh": "v0.6.0 已发布，所有发布任务都已通过。可以接着传的文件夹上传和新设备的首页已合并，正在做布局审查；Google 相册导入正在开发。"
   },
   "lede": {
-    "en": "Last tag: v0.6.0 (2026-12-31, local only, not pushed), no product change since. Last release: v0.5.0. Counted from SPEC.md: 93 requirements, 76 done, 5 in review (R-119, R-123, R-124, R-125, R-126), 7 doing (R-120, R-121, R-127, R-128, R-068, R-040, R-072), 2 todo (process rows R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: push v0.6.0; A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), A-024, A-014.",
-    "zh": "最新标签：v0.6.0（2026-12-31，仅本地，未推送），此后产品没有改动。最新发布：v0.5.0。按 SPEC.md 统计：93 项需求，76 项完成，5 项待验收（R-119、R-123、R-124、R-125、R-126），7 项进行中（R-120、R-121、R-127、R-128、R-068、R-040、R-072），2 项待办（流程行 R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：推送 v0.6.0；A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、A-024、A-014。"
+    "en": "Last tag and release: v0.6.0 (2026-12-31); about 50 commits since, no requirement accepted for the next version yet. 94 requirements: 81 done, 0 in review, 8 doing (R-068, R-120, R-121, R-127, R-128, R-129 and the standing R-040, R-072), 2 process rows (R-025, R-050), 2 blocked (R-022, R-080), 1 dropped. Open for you: A-029 and Q-R122-manager-1..4 (WeChat), Q-R120-manager-1 and Q-R121-manager-2..3 (size and videos of your Google data), Q-R121-designer-1..2 (edited and archived photos), A-024, A-014.",
+    "zh": "最新标签和发布：v0.6.0（2026-12-31）；此后约 50 次提交，下一版本还没有完成的需求。共 94 项需求：81 项完成，0 项待验收，8 项进行中（R-068、R-120、R-121、R-127、R-128、R-129，以及长期的 R-040、R-072），2 项流程行（R-025、R-050），2 项阻塞（R-022、R-080），1 项取消。等你处理：A-029 和 Q-R122-manager-1..4（微信）、Q-R120-manager-1 和 Q-R121-manager-2..3（Google 数据的大小和视频）、Q-R121-designer-1..2（编辑过和归档的照片）、A-024、A-014。"
   },
   "built_before_plan": {
     "backend": 10
@@ -130,42 +130,42 @@ The report site renders the Overview from this block. Every field is optional; w
     "manager": {
       "working": true,
       "task": {
-        "en": "v0.6.0 tagged; running the next four requirements",
-        "zh": "v0.6.0 已打标签；推进接下来的四项需求"
+        "en": "Merged R-120 and R-128, processed six owner issues",
+        "zh": "合并 R-120 和 R-128，处理六个负责人 issue"
       },
-      "at": "2026-12-31T02:55:34Z"
+      "at": "2026-12-31T06:44:39Z"
     },
     "backend": {
-      "working": true,
+      "working": false,
       "task": {
-        "en": "Upload dates, photo dates and places, first-account flag (R-120, R-121, R-128)",
-        "zh": "上传日期、照片日期和地点、首个账户标志（R-120、R-121、R-128）"
+        "en": "Server parts of R-120, R-121, R-128 and R-129 are merged",
+        "zh": "R-120、R-121、R-128、R-129 的服务器部分已合并"
       },
-      "at": "2026-12-31T02:55:34Z"
+      "at": "2026-12-31T06:44:39Z"
     },
     "frontend": {
       "working": true,
       "task": {
-        "en": "Settings in the new order (R-127)",
-        "zh": "设置的新顺序（R-127）"
+        "en": "Google Photos import (R-121)",
+        "zh": "Google 相册导入（R-121）"
       },
-      "at": "2026-12-31T02:55:34Z"
+      "at": "2026-12-31T06:44:39Z"
     },
     "designer": {
       "working": true,
       "task": {
-        "en": "Folder upload and Google Photos import (R-120, R-121)",
-        "zh": "文件夹上传和 Google 相册导入（R-120、R-121）"
+        "en": "Layout review of folder upload and first run (R-120, R-128)",
+        "zh": "文件夹上传和首次使用的布局审查（R-120、R-128）"
       },
-      "at": "2026-12-31T02:55:34Z"
+      "at": "2026-12-31T06:44:39Z"
     },
     "tester": {
       "working": false,
       "task": {
-        "en": "Waits for the next merge",
-        "zh": "等待下一次合并"
+        "en": "Waits for the photos import and the password dialog",
+        "zh": "等待照片导入和密码对话框"
       },
-      "at": "2026-12-31T02:55:34Z"
+      "at": "2026-12-31T06:44:39Z"
     }
   },
   "checks": [
@@ -176,8 +176,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "v0.6.0 is tagged locally, not pushed; v0.5.0 is the latest release",
-        "zh": "v0.6.0 已在本地打标签，未推送；最新发布为 v0.5.0"
+        "en": "v0.6.0 published 2026-12-31 (run 52906807245, all jobs passed)",
+        "zh": "v0.6.0 于 2026-12-31 发布（运行 52906807245，全部任务通过）"
       }
     },
     {
@@ -187,8 +187,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "583 passed, 0 failed, 2026-12-31",
-        "zh": "583 项通过，0 失败，2026-12-31"
+        "en": "604 passed, 0 failed, 2026-12-31",
+        "zh": "604 项通过，0 失败，2026-12-31"
       }
     },
     {
@@ -198,8 +198,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "715 passed, 0 failed, 2026-12-31",
-        "zh": "715 项通过，0 失败，2026-12-31"
+        "en": "754 passed, 0 failed, 2026-12-31",
+        "zh": "754 项通过，0 失败，2026-12-31"
       }
     },
     {
@@ -209,8 +209,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, 2026-12-31",
-        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，2026-12-31"
+        "en": "e2e_update 100/100, e2e_install 460/460, e2e_drive_setup 126/126, on v0.6.0; not run on newer code",
+        "zh": "e2e_update 100/100、e2e_install 460/460、e2e_drive_setup 126/126，基于 v0.6.0；新代码尚未运行"
       }
     },
     {
@@ -220,8 +220,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "873 passed, 0 failed, on rc.2 (same product code), 2026-12-30",
-        "zh": "873 项通过，0 失败，基于 rc.2（产品代码相同），2026-12-30"
+        "en": "300 passed, 0 failed in the 8 suites the new work touches, 2026-12-31; full run 873/873 on rc.2",
+        "zh": "与新工作相关的 8 个套件 300 项通过，0 失败，2026-12-31；完整运行 873/873 基于 rc.2"
       }
     },
     {
@@ -231,8 +231,8 @@ The report site renders the Overview from this block. Every field is optional; w
       },
       "state": "ok",
       "detail": {
-        "en": "Published 2026-12-30 (dd7e793)",
-        "zh": "2026-12-30 已发布（dd7e793）"
+        "en": "Published for v0.6.0 (dd7e793); newer pages wait for the next version",
+        "zh": "v0.6.0 的内容已发布（dd7e793）；较新的页面等下一版本"
       }
     }
   ]
