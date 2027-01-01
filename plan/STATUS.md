@@ -44,8 +44,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 | Report site | published and current | next report after the next milestone |
 
 ## Active tasks
-- R-040 stable v0.7.0 · backend-engineer · branch agent/R-040-v0.7.0 (from v0.7.0-rc.1, NOT from agent/manager) · state: delegated · next: verify, tag v0.7.0 on its commit, merge into agent/manager (keep B-025..B-027 under [Unreleased]), report
-- R-100 wording (Setup pages and wiki name 0.7.0) · frontend-engineer · branch agent/R-100-v070-wording · state: delegated · next: verify, merge, publish wiki, deploy with the v0.7.0 report
+- R-040 stable v0.7.0 · backend-engineer · branch agent/R-040-v0.7.0 (from v0.7.0-rc.1, NOT from agent/manager) · state: committed 5d28ca2 (reviewed: only CHANGELOG.md and Cargo.toml differ from rc.1), suites running · next: suite counts, tag v0.7.0 on its commit, merge into agent/manager (keep B-025..B-027 under [Unreleased]), report
 - Seen once in many runs, not investigated: `api_http` test `every_protected_endpoint_rejects_anonymous_and_garbage_tokens` failed on PATCH /files/{id} with "Connection reset by peer"; 12 of 12 repeats and the full group passed afterwards
 - Report 2026-12-31-2215-drive-comes-back: live (deployed 2027-01-01, all media 200)
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
