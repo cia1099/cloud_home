@@ -150,7 +150,7 @@ CHAT_LINE_RELAY_KEY=<your-box-key>
 CHAT_LANGUAGE=en
 ```
 
-LINE needs v0.5.0, the next release: v0.4.0 does not have LINE at all. Update first, then add these lines.
+LINE needs v0.5.0 or newer: v0.4.0 does not have LINE at all. Update first, then add these lines.
 
 To turn LINE off, take the three lines out and restart. Nobody is unlinked: the links are kept and work again when you put the lines back.
 

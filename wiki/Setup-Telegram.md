@@ -35,7 +35,7 @@ CHAT_TELEGRAM_BOT_TOKEN=<paste-your-token-here>
 CHAT_LANGUAGE=en
 ```
 
-These per-app settings apply from v0.5.0, the next release. On v0.4.0 the box still reads `CHAT_PROVIDER=telegram` and `CHAT_BOT_TOKEN`: update first, or use those two names.
+These per-app settings need v0.5.0 or newer. On v0.4.0 the box still reads `CHAT_PROVIDER=telegram` and `CHAT_BOT_TOKEN`: update first, or use those two names.
 
 To turn Telegram off, take the line out and restart. Nobody is unlinked: the links are kept and work again when you put the token back.
 
