@@ -4,7 +4,7 @@
 
 *Works today.* Approved by [R-120](https://report.cia1099.cloudns.ch/requirements/#R-120).
 
-> **Part of the next version, not v0.6.0.** Merging into folders, skipping files that are already there and continuing after a stop arrive with the next version. In v0.6.0, adding the same folder again makes a second copy of everything. Update the box before you start.
+> **Needs version 0.7.0 or newer.** Merging into folders, skipping files that are already there and continuing after a stop need version 0.7.0 or newer. In 0.6.0, adding the same folder again makes a second copy of everything. Update the box before you start.
 
 Copy your Drive to a computer, then drop the folder onto Cloud Home. If it stops, drop the same folder again: only what is missing is sent.
 

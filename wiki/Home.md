@@ -7,8 +7,8 @@ Cloud Home is a family cloud drive that runs on a small computer at home and kee
 | I want to... | Read |
 |---|---|
 | Set up my own Cloud Home | [Installation](Installation) |
-| Move my files from Google Drive (next version) | [Moving from Google Drive](Setup-Move-from-Google-Drive) |
-| Move my photos from Google Photos (next version) | [Moving from Google Photos](Setup-Move-from-Google-Photos) |
+| Move my files from Google Drive (needs version 0.7.0 or newer) | [Moving from Google Drive](Setup-Move-from-Google-Drive) |
+| Move my photos from Google Photos (needs version 0.7.0 or newer) | [Moving from Google Photos](Setup-Move-from-Google-Photos) |
 | Understand every setting | [Configuration](Configuration) |
 | Create the first account and let family members in | [First run and account approval](First-run-and-account-approval) |
 | Set up Telegram, Google sign-in, Maps, ffmpeg, HEIC/AVIF and the settings files, step by step | [Setup](Setup) |

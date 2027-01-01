@@ -11,10 +11,10 @@ export const DRIVE: Guide = {
   blurb: ['Copy Drive to a computer, drop the folder, continue after a stop.', '把云端硬盘复制到电脑，拖入文件夹，停了可以接着传。'],
   availability: 'works',
   status: {
-    title: ['Part of the next version, not v0.6.0', '下一个版本才有，v0.6.0 还没有'],
+    title: ['Needs version 0.7.0 or newer', '需要 0.7.0 或更新的版本'],
     text: [
-      'Merging into folders, skipping files that are already there and continuing after a stop arrive with the next version. In v0.6.0, adding the same folder again makes a second copy of everything. Update the box before you start.',
-      '合并到已有文件夹、跳过已存在的文件、停止后接着传，都从下一个版本开始提供。在 v0.6.0 里，再次添加同一个文件夹会把所有内容再复制一份。开始之前请先更新设备。',
+      'Merging into folders, skipping files that are already there and continuing after a stop need version 0.7.0 or newer. In 0.6.0, adding the same folder again makes a second copy of everything. Update the box before you start.',
+      '合并到已有文件夹、跳过已存在的文件、停止后接着传，都需要 0.7.0 或更新的版本。在 0.6.0 里，再次添加同一个文件夹会把所有内容再复制一份。开始之前请先更新设备。',
     ],
   },
   approvedBy: ['R-120'],

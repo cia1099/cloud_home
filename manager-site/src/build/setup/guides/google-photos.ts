@@ -11,10 +11,10 @@ export const GOOGLE_PHOTOS: Guide = {
   blurb: ['Takeout, unzip, drop onto Photos; continue after a stop.', '导出、解压、拖到“照片”，停了可以接着传。'],
   availability: 'partial',
   status: {
-    title: ['Part of the next version, not v0.6.0. Not tried with a real export', '下一个版本才有，v0.6.0 还没有。尚未用真实的导出数据试过'],
+    title: ['Needs version 0.7.0 or newer. Not tried with a real export', '需要 0.7.0 或更新的版本。尚未用真实的导出数据试过'],
     text: [
-      'The import arrives with the next version; update the box before you start. It was built from published descriptions of Takeout and tested with made-up data only, not with a real export from Google. Check the summary, and keep your export and your photos at Google until you have looked through the result.',
-      '导入功能从下一个版本开始提供，开始之前请先更新设备。它是按公开的 Takeout 说明编写的，只用虚构数据测试过，还没有用过 Google 真实导出的内容。请核对摘要；在看过结果之前，保留导出文件和 Google 上的照片。',
+      'The import needs version 0.7.0 or newer; 0.6.0 does not have it, so update the box before you start. It was built from published descriptions of Takeout and tested with made-up data only, not with a real export from Google. Check the summary, and keep your export and your photos at Google until you have looked through the result.',
+      '导入功能需要 0.7.0 或更新的版本；0.6.0 没有这项功能，开始之前请先更新设备。它是按公开的 Takeout 说明编写的，只用虚构数据测试过，还没有用过 Google 真实导出的内容。请核对摘要；在看过结果之前，保留导出文件和 Google 上的照片。',
     ],
   },
   approvedBy: ['R-121'],

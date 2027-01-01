@@ -4,7 +4,7 @@
 
 A new box starts open: the **first account** is active as soon as it registers, and the box then switches itself to approval, so every later account waits for you. That first account is your administrator account in practice: register it yourself, right after the install, from a device at home. (If you set the registration mode to approval before any account exists, the first account is approved automatically only when the person registering is on the same machine or the home network.) The mode is kept in the box's database, not in `.env`; you change it with the New Accounts switch on the Administration page. If a later account stays pending and you cannot approve it behind a reverse proxy, see [Installation](Installation#troubleshooting). A member who opens the Administration page from outside is refused and is shown the box's home address with a QR code, to open at home.
 
-1. Open the box's address in a browser. A box that has no account yet opens on **Create the first account** (from the version after 0.6.0; in 0.6.0 choose **Create account** on the sign-in page).
+1. Open the box's address in a browser. A box that has no account yet opens on **Create the first account** (needs version 0.7.0 or newer; in 0.6.0 choose **Create account** on the sign-in page).
 2. Enter a name (a display name, not unique, you can change it later), an email address or a phone number, and a password. You sign in with the email or phone, not with the name.
 3. You are signed in. Upload something to try it.
 

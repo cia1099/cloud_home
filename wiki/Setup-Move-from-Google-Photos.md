@@ -4,7 +4,7 @@
 
 *Built, only partly tested with a real account.* Approved by [R-121](https://report.cia1099.cloudns.ch/requirements/#R-121).
 
-> **Part of the next version, not v0.6.0. Not tried with a real export.** The import arrives with the next version; update the box before you start. It was built from published descriptions of Takeout and tested with made-up data only, not with a real export from Google. Check the summary, and keep your export and your photos at Google until you have looked through the result.
+> **Needs version 0.7.0 or newer. Not tried with a real export.** The import needs version 0.7.0 or newer; 0.6.0 does not have it, so update the box before you start. It was built from published descriptions of Takeout and tested with made-up data only, not with a real export from Google. Check the summary, and keep your export and your photos at Google until you have looked through the result.
 
 Export your library with Google Takeout, unzip it and drop the folders onto Photos. Dates, places, albums and favorites come along.
 
