@@ -1,14 +1,14 @@
 #!/bin/bash
 # Free disk space before a manager run (called by scripts/run_manager.sh, which holds the lock).
-#   - Empties the team's temp folders: /private/tmp/cloud_home_team, design/.tmp and design/.scratch.
+#   - Empties the team's temp folders: target/team_tmp, design/.tmp and design/.scratch.
 #     An entry stays when "## Active tasks" in plan/STATUS.md says "keep: <path>" (the path as
 #     written in temp_dirs below, without spaces), or when a program has it open.
-#   - Empties target/ when it is over 10 GB, unless a build or the app is running from it.
+#   - Empties the rest of target/ when it is over 10 GB, unless a build or the app is running from it.
 # Never touches reports/, worktrees, node_modules or anything else.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-temp_dirs=(/private/tmp/cloud_home_team design/.tmp design/.scratch)
+temp_dirs=(target/team_tmp design/.tmp design/.scratch)
 target_limit_gb=10
 
 say() { echo "[clean_leftovers] $*"; }
@@ -43,7 +43,8 @@ if [ -d target ]; then
   elif pgrep -x "cargo|rustc" >/dev/null || [ -n "$(lsof -t target/debug/cloud_home target/release/cloud_home 2>/dev/null || true)" ]; then
     say "target/ is $((size_kb / 1048576)) GB, but a build or the app is running; kept"
   else
-    cargo clean --quiet
+    # Not "cargo clean": that would also delete the temp folders kept above.
+    find target -mindepth 1 -maxdepth 1 ! -name team_tmp ! -name CACHEDIR.TAG -exec rm -rf {} +
     say "emptied target/ ($((size_kb / 1048576)) GB)"
   fi
 fi

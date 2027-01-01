@@ -29,7 +29,8 @@ Report back: what you covered, pass/fail counts with commands, bugs found (with 
 
 # Disk space (owner rule, 2026-12-29)
 Storage on the owner's Mac is expensive. Leave nothing behind that nobody needs.
-- Put every temp file, test drive, log and trial copy in your own folder: `mkdir -p /private/tmp/cloud_home_team && mktemp -d /private/tmp/cloud_home_team/<R-id>-XXXXXX`. Nowhere else in `/tmp`, and never in the repo.
+- Put every temp file, test drive, log and trial copy in your own folder: from the root of your checkout, `mkdir -p target/team_tmp && mktemp -d "$PWD/target/team_tmp/<R-id>-XXXXXX"`. Nowhere else: not in `/tmp`, not in another folder of the repo.
+- That folder lies inside the project, so tools look upwards and find its files: run `git init` in a trial project before any git command there, and give it its own `Cargo.toml` or `package.json`. Never run `cargo clean`: it deletes everyone's temp folders.
 - Never copy the whole project, `target/` or `node_modules/`: work in your git worktree. Delete large test files (over 100 MB) as soon as the check is done.
 - Pictures, recordings and results a report needs go into `reports/`: only the ones it shows, each once. Temp folders are emptied at the next manager start.
 - List in your report the temp folders you leave, with their size, and say which one unfinished work still needs.
