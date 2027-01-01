@@ -332,7 +332,7 @@ ipconfig getifaddr en0
 hostname
 ```
 
-Register yourself first, from a device at home. A box that has no account yet opens on **Create the first account** (from the version after 0.6.0; in 0.6.0 choose **Create account** on the sign-in page). A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the New Accounts switch on the Administration page, as described in [Registration mode](#2-registration-mode). [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
+Register yourself first, from a device at home. A box that has no account yet opens on **Create the first account** (needs version 0.7.0 or newer; in 0.6.0 choose **Create account** on the sign-in page). A new install starts open: the first account is active as soon as it registers, and from then on the box switches itself to approval, so every later account waits for your approval. You can change this any time with the New Accounts switch on the Administration page, as described in [Registration mode](#2-registration-mode). [First run and account approval](First-run-and-account-approval) has the details and how to let family members in.
 
 Signing in works over plain `http://` on the home network: the sign-in cookie is marked `Secure` only when the request itself arrives over HTTPS, see [the Secure cookie](#3-the-secure-cookie).
 
