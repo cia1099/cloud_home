@@ -47,7 +47,7 @@ Known flake (tester, once): journey tests saw the New button disabled (`!online`
 ## Active tasks
 _none_
 - Seen once in many runs, not investigated: `api_http` test `every_protected_endpoint_rejects_anonymous_and_garbage_tokens` failed on PATCH /files/{id} with "Connection reset by peer"; 12 of 12 repeats and the full group passed afterwards
-- Report 2026-12-31-2215-drive-comes-back: live (deployed 2027-01-01, all media 200)
+- Report 2027-01-01-0400-v070-stable: live (all media 200)
 - Seen, not in SPEC, not started: a folder deleted elsewhere while it is open keeps its old listing until the page is loaded again; New Folder on the 503 screen shows nothing
 - B-021 (P4) stays open, recorded in plan/BUGS.md
 - Role files name `reports/media/` for screenshots, but the site build fails on a folder there that is not a report; name `design/.scratch/` or the report folder in briefs
