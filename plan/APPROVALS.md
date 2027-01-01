@@ -389,7 +389,7 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh If approved: 请在备注中写明选项（`wait` 或 `patch`）；没有备注则按 **patch** 处理。 zh If denied: 修复只随 v0.6.0 发布。
 - Owner note: DENIED 2026-12-31 (issue #161): "I will test in developing built, doesn't need to publish beta version". No v0.5.1; the Trash fix is in v0.6.0.
 
-### A-032 [ ] Let the team's file tools use its own temp folder — 2026-12-31 — requested by manager
+### A-032 [!] Let the team's file tools use its own temp folder — 2026-12-31 — requested by manager
 - What: add `Read(//private/tmp/cloud_home_team/**)` and `Edit(//private/tmp/cloud_home_team/**)` to the allow list in `.claude/manager.settings.json`. Your disk rule sends every temp file to that folder, but in unattended runs the tools that read and write files are refused there. On 2026-12-31 this stopped the layout review of the folder upload halfway.
 - Why: the two rules contradict each other. A worker that follows the disk rule cannot look at its own screenshots or correct its own script.
 - Risk: low. The folder holds only the team's throwaway files and is emptied at each manager start. Nothing else in `/tmp` or on the Mac is opened up.
@@ -401,8 +401,9 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 低。该文件夹只存放团队的一次性文件，每次经理启动时清空。`/tmp` 的其他部分和 Mac 上的其他内容都不会开放。
 - zh 经理建议: 批准。我不会自行更改团队的权限，请你加入这两行，或在备注中写明我可以加。
 - zh If approved: 请在备注里写“已添加”或“你可以添加”。 zh If denied: 审查继续不使用脚本文件，图片保存在 `design/.scratch/`，速度较慢。
+- Owner note: DENIED 2027-01-01 (issue #180): "temp folder moved into the project". The folder is now `target/team_tmp`, so no extra permission is needed.
 
-### A-033 [ ] Approve stable v0.7.0 after you have tested v0.7.0-rc.1 — 2027-01-01 — requested by manager
+### A-033 [x] Approve stable v0.7.0 after you have tested v0.7.0-rc.1 — 2027-01-01 — requested by manager
 - What: **Candidate: `v0.7.0-rc.1`** (local tag, not pushed). To publish it, run `git push origin main`, then `git push origin v0.7.0-rc.1`. You can also test it in a development build, as you did for v0.6.0. **Please test:** (1) drop a real folder from Google Drive onto Files, cancel halfway, then add it again: it must go on, not start over; (2) drop a small unzipped Google Takeout onto Photos and compare dates, places and albums; (3) sign in as two people in two tabs of one browser: the first tab must stop; (4) the new order of Settings; (5) pull the data drive while the box runs and plug it back in; (6) one check on a real phone. In review: R-068, R-120, R-121, R-127, R-128, R-129. **The database is converted** when this version first opens it; v0.6.0 can still open it after a rollback. Known in this candidate: a page that shows "The drive is not connected" needs *Try Again* after the drive is back (B-025); an upload cut off by pulling the drive leaves its unfinished copy until a restart (B-026); with six or more tabs open on a plain-http address the next one may not load (B-027). **All three were fixed on 2027-01-01, after the tag, so they are not in rc.1.** To get them into v0.7.0, write "with fixes" in the note: I then cut rc.2 for your test first.
 - Why: every release goes out as a release candidate first and as stable only after you approve (R-040). It also stops uploads from reaching another person's account on a shared browser, and the server from stopping when the drive is pulled. Both faults are in v0.6.0.
 - Risk: medium. All suites pass on this code (backend 630, web app 862, browser 980, update 100, install 460, drive setup 126). Not tested: a real Google export, a real USB drive being pulled, Linux for the pulled drive, a real phone, Safari itself. Saving is about 10 to 20 % slower when many people write at once, measured on a fast internal disk; a slow USB disk may show more.
@@ -414,3 +415,17 @@ A decision card has only *Approve* and *Deny*. For a choice between named varian
 - zh Risk: 中等。此代码上的所有测试均通过（后端 630、网页应用 862、浏览器 980、更新 100、安装 460、硬盘设置 126）。未测试：真实的 Google 导出数据、真实 USB 硬盘被拔下、Linux 上拔盘、真实手机、Safari 本身。多人同时写入时，保存大约慢 10% 到 20%（在快速内置硬盘上测得），较慢的 USB 硬盘可能差距更大。
 - zh 经理建议: 先测试候选版，再批准。
 - zh If approved: 我在测试过的代码上本地打 `v0.7.0` 标签，由你推送。 zh If denied: 告诉我哪里失败了；我修复后出 rc.2。
+- Owner note: APPROVED 2027-01-01 (issue #179, empty note). "with fixes" was not written, so `v0.7.0` is the code of rc.1, without B-025, B-026 and B-027; those go into the next version (A-034).
+
+### A-034 [ ] Three small fixes made after your test: cut v0.7.1-rc.1 now? — 2027-01-01 — requested by manager
+- What: v0.7.0 is exactly the version you tested, so three fixes made after it are not inside: (1) a page that says "The drive is not connected" continues by itself when the drive is back; in v0.7.0 you press *Try Again*; (2) an upload cut off by pulling the drive leaves nothing behind; in v0.7.0 its unfinished copy stays until a restart; (3) more than six tabs load over plain http; in v0.7.0 the next one may stay blank. They are finished and tested. Approve means: I cut the candidate `v0.7.1-rc.1` with these three fixes now.
+- Why: my release rule waits for 5 finished requirements before the next candidate, and only 4 have been finished since the last tag. Without your word the fixes wait for the next larger version.
+- Risk: low. No setting and no database change. Checked with a disk image, not with a real USB drive.
+- Manager recommendation: push v0.7.0 first, and approve this only if one of the three bothers you. Nothing is lost by waiting.
+- If approved: I run all suites and tag `v0.7.1-rc.1` locally; you test and push it. If denied: the fixes come with the next larger version.
+- zh title: 你测试之后又做了三个小修复：现在就出 v0.7.1-rc.1 吗？
+- zh What: v0.7.0 与你测试的版本完全相同，因此不包含之后的三个修复：（1）显示“硬盘未连接”的页面在硬盘恢复后自动继续；v0.7.0 中需要点“重试”；（2）因拔盘中断的上传不留残余；v0.7.0 中未完成的副本会保留到重启；（3）在普通 http 地址上可以打开六个以上的标签页；v0.7.0 中下一个可能是空白。它们已完成并测试。批准表示：我现在就用这三个修复出候选版 `v0.7.1-rc.1`。
+- zh Why: 我的发布规则要求完成 5 项需求后才出下一个候选版，而上次标签以来只完成了 4 项。没有你的决定，这些修复会等到下一个较大的版本。
+- zh Risk: 低。不改设置，也不改数据库。使用磁盘映像检查过，没有用真实的 USB 硬盘。
+- zh 经理建议: 先推送 v0.7.0；只有当其中某个问题困扰你时才批准。等待不会有任何损失。
+- zh If approved: 我运行全部测试并在本地打 `v0.7.1-rc.1` 标签，由你测试和推送。 zh If denied: 这些修复随下一个较大的版本发布。

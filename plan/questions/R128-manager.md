@@ -7,4 +7,5 @@
 2. From anywhere, as today.
 **Default in use:** option 2, as today. Create your own account right after installing.
 **Blocking:** no
-**Status:** open
+**Status:** answered 2027-01-01 (issue #176)
+Option 2: from anywhere, as today. (As built; nothing changes.)

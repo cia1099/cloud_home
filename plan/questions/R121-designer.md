@@ -10,7 +10,8 @@ Design: `design/import-spec.md` section 3, mockup `design/mockups/folder-import.
 3. Import only the original.
 **Default in use:** option 1.
 **Blocking:** no
-**Status: open**
+**Status:** answered 2027-01-01 (issue #177)
+Option 1: import both. (As built; nothing changes.)
 
 ## Q-R121-designer-2: What should happen to photos you archived in Google Photos?
 **Context:** Archived photos are kept out of the main view in Google Photos (often receipts and screenshots). Cloud Home has *Hidden*, which does nearly the same: a hidden photo shows only on the Hidden page.

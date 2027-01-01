@@ -21,4 +21,5 @@ Option 3: all of them worked. "You're doing well this job. I had tested the func
 3. No, only the Mac uses them. Then tell us what else may be running with the bot, and the team looks again.
 **Default in use:** option 2. The team does not start a box with your keys until you answer.
 **Blocking:** no
-**Status:** open
+**Status:** answered 2027-01-01 (issue #178)
+Option 2: both use the same keys, and no more live checks are needed. (The team no longer starts a box with the owner's keys.)
