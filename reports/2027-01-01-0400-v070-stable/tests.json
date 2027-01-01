@@ -1,0 +1,34 @@
+{
+ "suites": [
+  {
+   "name": "cargo test",
+   "passed": 630,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "web app (vitest)",
+   "passed": 862,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "update e2e",
+   "passed": 100,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "install e2e",
+   "passed": 460,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "drive setup e2e",
+   "passed": 126,
+   "failed": 0,
+   "skipped": 0
+  }
+ ]
+}

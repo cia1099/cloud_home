@@ -1,0 +1,379 @@
+{
+ "kind": "weekly",
+ "cover": {
+  "style": "c2",
+  "icon": "check"
+ },
+ "title": {
+  "en": "Stable v0.7.0 is tagged and ready for you to publish",
+  "zh": "稳定版 v0.7.0 已打标签，等你发布"
+ },
+ "summary": {
+  "en": "You approved v0.7.0, so it is tagged on this Mac. It is not published until you push it: run `git push origin main`, then `git push origin v0.7.0`. The product code is exactly the v0.7.0-rc.1 you approved; only the version number and the changelog changed. Three small fixes made after the candidate are not in it, because your approval did not ask for them; A-034 lets you have them as v0.7.1-rc.1. Your other eight answers are recorded and four requirements are done.",
+  "zh": "你已批准 v0.7.0，标签已打在本机。推送之后才会发布：先运行 `git push origin main`，再运行 `git push origin v0.7.0`。产品代码与你批准的 v0.7.0-rc.1 完全相同，只改了版本号和更新日志。候选版之后的三个小修复不在其中，因为你的批准没有要求包含它们；你可以通过 A-034 让我出 v0.7.1-rc.1。你的另外八条答复已记录，四项需求已完成。"
+ },
+ "chip": {
+  "tone": "ok",
+  "icon": "check",
+  "text": {
+   "en": "v0.7.0 ready to push",
+   "zh": "v0.7.0 可以推送"
+  }
+ },
+ "sections": [
+  {
+   "id": "publish",
+   "title": {
+    "en": "Your step: publish v0.7.0",
+    "zh": "你的操作：发布 v0.7.0"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Run `git push origin main`, then `git push origin v0.7.0`. GitHub then builds the packages for all three platforms.",
+      "zh": "先运行 `git push origin main`，再运行 `git push origin v0.7.0`。随后 GitHub 会构建三个平台的安装包。"
+     },
+     {
+      "en": "Please do not use `git push --tags`: it would also publish the candidate.",
+      "zh": "请不要使用 `git push --tags`：它会同时发布候选版。"
+     },
+     {
+      "en": "The database is converted when v0.7.0 first opens it. v0.6.0 can still open it after a rollback. Nothing in `.env` changes.",
+      "zh": "v0.7.0 首次打开数据库时会进行转换。回滚后 v0.6.0 仍可打开。`.env` 无需改动。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "decision",
+   "title": {
+    "en": "Needs your decision",
+    "zh": "需要你决定"
+   },
+   "component": "decisions",
+   "data": {
+    "ids": [
+     "A-034",
+     "A-024"
+    ]
+   }
+  },
+  {
+   "id": "kpis",
+   "title": {
+    "en": "Checked on the tagged commit",
+    "zh": "在打标签的提交上检查"
+   },
+   "component": "kpis",
+   "data": {
+    "items": [
+     {
+      "label": {
+       "en": "Backend tests",
+       "zh": "后端测试"
+      },
+      "value": 630,
+      "of": 630,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Web app tests",
+       "zh": "网页应用测试"
+      },
+      "value": 862,
+      "of": 862,
+      "sub": {
+       "en": "0 failed",
+       "zh": "0 失败"
+      }
+     },
+     {
+      "label": {
+       "en": "Update, install, drive setup",
+       "zh": "更新、安装、硬盘设置"
+      },
+      "value": 686,
+      "of": 686,
+      "sub": {
+       "en": "100 + 460 + 126 checks",
+       "zh": "100 + 460 + 126 项检查"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "new",
+   "title": {
+    "en": "New since v0.6.0",
+    "zh": "v0.6.0 之后的新内容"
+   },
+   "intro": {
+    "en": "Pictures from the tests of 2026-12-31, with invented data. These screens have not changed since.",
+    "zh": "图片来自 2026-12-31 的测试，数据均为虚构。这些界面此后没有改动。"
+   },
+   "component": "gallery",
+   "data": {
+    "shots": [
+     {
+      "src": "../2026-12-31-2205-uploads-stay-with-their-account/media/import-sheet.jpg",
+      "alt": {
+       "en": "Google Photos import: what will happen",
+       "zh": "导入 Google 相册：说明将会做什么"
+      },
+      "title": {
+       "en": "Google Photos import: what will happen",
+       "zh": "导入 Google 相册：说明将会做什么"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-31-2205-uploads-stay-with-their-account/media/uploading.jpg",
+      "alt": {
+       "en": "Folder upload that can be stopped and continued",
+       "zh": "可以停止再继续的文件夹上传"
+      },
+      "title": {
+       "en": "Folder upload that can be stopped and continued",
+       "zh": "可以停止再继续的文件夹上传"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-31-2205-uploads-stay-with-their-account/media/settings.jpg",
+      "alt": {
+       "en": "Settings in the new order",
+       "zh": "新顺序的设置"
+      },
+      "title": {
+       "en": "Settings in the new order",
+       "zh": "新顺序的设置"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-31-2205-uploads-stay-with-their-account/media/first-account.jpg",
+      "alt": {
+       "en": "A new box opens on the first account",
+       "zh": "新设备打开时先创建第一个账户"
+      },
+      "title": {
+       "en": "A new box opens on the first account",
+       "zh": "新设备打开时先创建第一个账户"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-31-2205-uploads-stay-with-their-account/media/set-password.jpg",
+      "alt": {
+       "en": "A first password for an account made with Google",
+       "zh": "为用 Google 创建的账户设置首个密码"
+      },
+      "title": {
+       "en": "A first password for an account made with Google",
+       "zh": "为用 Google 创建的账户设置首个密码"
+      },
+      "language": "en",
+      "theme": "light",
+      "wide": true
+     },
+     {
+      "src": "../2026-12-31-1835-v070-rc1/media/zh-Hans-390-gone-upload-paused.jpg",
+      "alt": {
+       "en": "The drive was pulled: the upload waits",
+       "zh": "硬盘被拔下：上传会等待"
+      },
+      "title": {
+       "en": "The drive was pulled: the upload waits",
+       "zh": "硬盘被拔下：上传会等待"
+      },
+      "language": "zh-Hans",
+      "theme": "light",
+      "wide": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "answers",
+   "title": {
+    "en": "Your nine answers",
+    "zh": "你的九条答复"
+   },
+   "component": "table",
+   "data": {
+    "columns": [
+     {
+      "en": "You said",
+      "zh": "你的答复"
+     },
+     {
+      "en": "What happens",
+      "zh": "处理结果"
+     }
+    ],
+    "rows": [
+     [
+      {
+       "en": "A-033: approve stable v0.7.0",
+       "zh": "A-033：批准稳定版 v0.7.0"
+      },
+      {
+       "en": "Tagged on this Mac, not pushed",
+       "zh": "已在本机打标签，未推送"
+      }
+     ],
+     [
+      {
+       "en": "A-032: no; the temp folder moved into the project",
+       "zh": "A-032：不批准；临时文件夹已移入项目"
+      },
+      {
+       "en": "Closed, no permission changed",
+       "zh": "已关闭，没有更改权限"
+      }
+     ],
+     [
+      {
+       "en": "Accepted: R-068, R-127, R-128, R-129",
+       "zh": "验收：R-068、R-127、R-128、R-129"
+      },
+      {
+       "en": "All four are done",
+       "zh": "四项均已完成"
+      }
+     ],
+     [
+      {
+       "en": "Your box and your Mac share the same bot; no more live checks",
+       "zh": "你的设备和 Mac 共用同一个机器人；不再需要真实检查"
+      },
+      {
+       "en": "The team no longer starts a box with your keys",
+       "zh": "团队不再用你的密钥启动设备"
+      }
+     ],
+     [
+      {
+       "en": "Edited photos: import both",
+       "zh": "编辑过的照片：两张都导入"
+      },
+      {
+       "en": "Already works this way",
+       "zh": "现在就是这样"
+      }
+     ],
+     [
+      {
+       "en": "First account: from anywhere",
+       "zh": "第一个账户：可从任何地方创建"
+      },
+      {
+       "en": "Already works this way. Create your own account right after installing",
+       "zh": "现在就是这样。安装后请立即创建自己的账户"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "docs",
+   "title": {
+    "en": "Setup pages and wiki",
+    "zh": "设置页面和 wiki"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "Both now say that moving from Google and the first-account page need version 0.7.0 or newer. Before, they said \"the next version\". The same stale wording about v0.5.0 on the Telegram and LINE pages is corrected.",
+      "zh": "两者现在都写明：从 Google 迁移和第一个账户页面需要 0.7.0 或更新的版本，之前写的是“下一个版本”。Telegram 和 LINE 页面上关于 v0.5.0 的同类过时说法也已更正。"
+     },
+     {
+      "en": "Wiki: \"GitHub wiki published (47f8353, from 9cfc979)\", 10 pages.",
+      "zh": "Wiki：“GitHub wiki published (47f8353, from 9cfc979)”，共 10 页。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "areas",
+   "title": {
+    "en": "Progress by area",
+    "zh": "各部分进度"
+   },
+   "component": "areas",
+   "data": {}
+  },
+  {
+   "id": "tests",
+   "title": {
+    "en": "Test runs on the tagged commit",
+    "zh": "打标签的提交上的测试运行"
+   },
+   "component": "tests",
+   "data": {}
+  },
+  {
+   "id": "notverified",
+   "title": {
+    "en": "Not checked, and known limits",
+    "zh": "未检查的内容和已知限制"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "The browser suite was not run again for this tag. It passed 980 of 980 on the candidate, whose product code is the same.",
+      "zh": "此标签没有重新运行浏览器测试。它在候选版上 980 项全部通过，产品代码相同。"
+     },
+     {
+      "en": "The team has not tried a real Google export, a real USB drive being pulled, a real phone or Safari.",
+      "zh": "团队没有试过真实的 Google 导出数据、拔下真实的 USB 硬盘、真实手机或 Safari。"
+     },
+     {
+      "en": "Known in v0.7.0: press *Try Again* after the drive is back; an upload cut off by pulling the drive leaves its unfinished copy until a restart; a seventh tab over plain http may stay blank. The release notes say so too.",
+      "zh": "v0.7.0 的已知问题：硬盘恢复后需要点“重试”；因拔盘中断的上传会留下未完成的副本，直到重启；在普通 http 地址上第七个标签页可能是空白。发布说明中也写明了。"
+     },
+     {
+      "en": "The development branch with the three fixes passes too: backend 632, web app 876.",
+      "zh": "包含这三个修复的开发分支也通过了测试：后端 632，网页应用 876。"
+     }
+    ]
+   }
+  },
+  {
+   "id": "next",
+   "title": {
+    "en": "Next",
+    "zh": "下一步"
+   },
+   "component": "text",
+   "data": {
+    "bullets": [
+     {
+      "en": "You: push v0.7.0, answer A-034, and accept R-120 and R-121 once you have moved some real files and photos.",
+      "zh": "你：推送 v0.7.0，回答 A-034，并在迁移了一些真实文件和照片之后验收 R-120 和 R-121。"
+     },
+     {
+      "en": "The team: nothing is left that can go on without you. After your push I check the published packages.",
+      "zh": "团队：目前没有可以在你答复之前继续的工作。你推送之后，我会检查发布的安装包。"
+     }
+    ]
+   }
+  }
+ ]
+}
