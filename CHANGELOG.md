@@ -12,9 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Web app: a page that says the drive is not connected picks up by itself (B-025).** Folders, Photos, Albums, Devices and the other pages that were already open load again soon after the drive is back; *Try Again* stays. A hidden tab does not ask. Devices no longer claims that no chat app is connected while the drive is gone, Chat Apps shows the same state as the other pages, the state is centred on Files and Albums too, and the keyboard focus stays on the page when it goes away.
 - **Web app: any number of tabs load over plain HTTP (B-027).** A browser opens at most 6 connections to the box, and every tab held one for live updates, so a seventh tab stayed blank. A tab in the background now holds none and loads again when it is shown. Seven or more windows that are all visible at once still reach the limit.
 
-## [0.7.0-rc.1] - 2027-01-01
+## [0.7.0] - 2027-01-01
 
-Release candidate for 0.7.0. Move from Google Drive and Google Photos: drop a folder or an unzipped Google Takeout, and a stopped upload goes on where it was. Settings have a new order, a new box opens on *Create the first account*, and an account made with Google can set a password. Uploads no longer end up in another person's account on a shared browser, and pulling the data drive no longer stops the server. Nothing in `.env` changes. The database is converted when the new version first opens it.
+Everything new since 0.6.0.
+
+- **Move from Google:** drop a folder or an unzipped Google Takeout into the web app. A stopped upload goes on where it was when you add the same folder again.
+- **Settings** have a new order, a new box opens on *Create the first account*, and an account made with Google can set a password.
+- **Shared browsers:** uploads no longer end up in another person's account.
+- **Pulling the data drive** no longer stops the server.
+
+Nothing in `.env` changes. The database is converted when the new version first opens it.
+
+Known small faults, fixed in the next version: a page that says the drive is not connected needs *Try Again* after the drive is back; an upload cut off by pulling the drive leaves its unfinished copy until a restart; over plain http a seventh open tab may stay blank.
 
 ### Added
 - **Web app: import from Google Photos (R-121).** An unzipped Google Takeout folder dropped onto Photos (or picked in Settings → Photos) is recognised and offered as an import: each photo once, with the date and place from Google's data, albums and favorites recreated, videos stored next to the photos, and a summary of what came along and what did not. A folder chosen in Settings always shows what will happen before anything is sent. It can be stopped and continued, and running it again adds nothing twice. Descriptions are not imported. A video without Google's data, such as the motion video of a live photo, takes the date of the photo of the same name in its folder. That includes a Pixel motion photo's `X.MP` beside `X.MP.jpg`. Built from published descriptions of Takeout and not yet tried with a real export. New how-to *Moving from Google Photos* on the Setup pages and in the wiki.
@@ -33,9 +42,6 @@ Release candidate for 0.7.0. Move from Google Drive and Google Photos: drop a fo
 - **Web app:** in the *Cancel all uploads?* dialog, *Keep Uploading* is now the blue button and has the focus (R-120).
 - **Web app: Settings in a new order (R-127).** Profile, Security (Chat Apps and Devices in one card), Ways to sign in (with the password as its last row), Language, Appearance, Downloads, Photos, Video and Audio, Storage and System (phone) and Account. *Video and Audio* is now one row that opens its own page at `/settings/media`.
 
-### Removed
-- The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
-
 ### Fixed
 - Pulling the data drive while the box is running no longer kills the server (B-024, seen on macOS as a `SIGBUS` crash). It stays up, the API answers `503 DRIVE_UNAVAILABLE` (except `GET /health`), and plugging the same drive back in at the same path works without a restart. The database now uses SQLite's rollback journal (`cloud_home.db-journal`) instead of WAL; an existing database is converted when it is opened, and an older version can still open it after a rollback. A completely full drive can now still delete files. Writes are somewhat slower (about 10 to 20% more latency when many run at once, measured on an internal SSD).
 - A tap on a superseded or expired sign-in (or sign-in method) button was not answered at all, and Telegram kept the button spinning. The linked chat now gets *This button is no longer valid*, and every tap is acknowledged.
@@ -47,17 +53,17 @@ Release candidate for 0.7.0. Move from Google Drive and Google Photos: drop a fo
 - **Web app:** closing *Add to Album* with Esc, *Cancel* or a click outside keeps the selected photos, in Photos and on the map (R-127).
 - On a full drive (or disk quota), `POST /files/upload` and `POST /folders` answer `507 INSUFFICIENT_STORAGE` instead of `500 INTERNAL_ERROR`, and a failed upload leaves no partial file and no entry (R-120).
 - **Web app:** after another account signed in to the same browser (in a second tab), a tab no longer goes on sending its waiting uploads and imports into that account: it stops everything, sends nothing more and shows sign-in with the reason (B-018).
-- **Web app:** folder upload no longer counts `a(1).txt` as already there when the box's file of that name is in fact the `a.txt` of a stopped upload (same size): the content is compared (B-019).
-- **Web app:** in *Set Password* the keyboard focus is no longer lost after a refusal, a closed Google window or *Send Again* (R-129); in the report of an upload or import the focus ring of a group no longer runs through its text and a long list can be scrolled with the keyboard in Safari (R-120, R-121).
 - **Web app:** when another person signs in on the same browser, they start at their own start page and no longer in the last folder of the person before ("This folder no longer exists"); the map view kept on the device is forgotten too. The same person still returns to the page they were on. A link they open while signed out, such as Settings or Admin, is still opened after sign-in unless it names something of an account (a folder, an album, a share, a search). Pressing Sign Out now forgets the last screen, so the next sign-in starts at Files or Photos and not in Settings (R-125).
 - **Web app:** after Sign Out, the next account no longer gets the previous account's map provider until the page is reloaded (R-125).
 - **Web app:** the Google account used to sign in, link or confirm is no longer kept in the browser by the Google library after Sign Out; what earlier versions stored there is deleted when the app opens (R-125).
 - **Web app:** a folder in Files that is gone names the window after its heading and no longer shows "…" in its header, *New Folder*, *Upload* and a drop on it go to the top folder and open *Files* instead of doing nothing or failing, and a screen reader hears the sign-in notice with the first field (R-125).
-- **Web app:** in the report of an upload or import, the focus ring of a long list no longer runs through the first letter of its lines, and the ring of a group header has room above and below with a mouse too (R-120, R-121).
 - **Web app:** the screens that replace a page (approval wait, request and account status, *Check your messages* after a password reset request, a folder or share that is gone) name the window after their heading.
 - **Web app:** going back to Settings or Chat Apps returns to the same place, with the focus on the row that was opened; every page names the window after itself (R-127).
 - **Web app:** the note under *Ways to sign in* now says what the box enforces: keep at least one email address or phone number (R-127).
 - **Web app:** on *Video and Audio* the chips stay at the end of their rows, *Install ffmpeg* is level with its field and a failed installation is shown as an error; on a phone *Video and Audio* and *Storage* share one card (R-127).
+
+### Removed
+- The two unused style guides in `memory/` and the lines about them in `.github/copilot-instructions.md` (R-126, #169).
 
 ## [0.6.0] - 2026-12-31
 
@@ -999,8 +1005,8 @@ Read **Breaking** before you update from 0.3.1: everybody signs in once more, an
 ### Docs
 - Added install and run instructions to the README.
 
-[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.7.0-rc.1...HEAD
-[0.7.0-rc.1]: https://github.com/cia1099/cloud_home/compare/v0.6.0...v0.7.0-rc.1
+[Unreleased]: https://github.com/cia1099/cloud_home/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/cia1099/cloud_home/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cia1099/cloud_home/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cia1099/cloud_home/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cia1099/cloud_home/compare/v0.3.1...v0.4.0
